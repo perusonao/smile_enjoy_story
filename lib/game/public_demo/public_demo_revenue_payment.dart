@@ -22,6 +22,7 @@ class PublicDemoRevenuePayment {
 
   static PublicDemoRevenuePaymentResult apply({
     required PublicDemoState state,
+    List<int>? assignedRates,
   }) {
     if (state.fiscalYearCompleted) {
       return PublicDemoRevenuePaymentResult._(
@@ -31,8 +32,13 @@ class PublicDemoRevenuePayment {
       );
     }
     final revenueReceived = state.pendingRevenue;
-    final revenueRecognized = PublicDemoRevenue.monthlyRevenueForAssignedCount(
-      state.engineersAssigned,
+    // 再設計 第1段階: each assigned engineer bills their own contract
+    // price; [assignedRates] comes from [PublicDemoAssignmentPricing
+    // .assignedRates]. Without it (a caller with no roster) the unpriced
+    // fallback applies.
+    final revenueRecognized = PublicDemoRevenue.monthlyRevenue(
+      assignedCount: state.engineersAssigned,
+      rates: assignedRates,
     );
     return PublicDemoRevenuePaymentResult._(
       state: state.copyWith(

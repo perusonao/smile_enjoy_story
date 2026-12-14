@@ -1,3 +1,4 @@
+import 'public_demo_founding_loan.dart';
 import 'public_demo_monthly_cash_flow.dart';
 import 'public_demo_recruitment.dart';
 import 'public_demo_revenue_payment.dart';
@@ -57,12 +58,16 @@ class PublicDemoMonthlyClose {
   static PublicDemoMonthlyCloseResult closeApril({
     required PublicDemoState state,
     required int monthlyExpenses,
+    List<int>? assignedRates,
     required int orderedEngineers,
   }) {
     final closedMonth = state.month;
     final isApril = closedMonth == 4 && !state.isCloseBlocked;
     final revenueResult = isApril
-        ? PublicDemoRevenuePayment.apply(state: state)
+        ? PublicDemoRevenuePayment.apply(
+            state: state,
+            assignedRates: assignedRates,
+          )
         : null;
     final revenueApplied = revenueResult?.state ?? state;
     var next = revenueApplied.advanceToMay(
@@ -74,6 +79,7 @@ class PublicDemoMonthlyClose {
         _cashFlow(
           closedMonth: closedMonth,
           openingCash: state.monthOpeningCash,
+          openingLoanBalance: state.foundingLoanBalance,
           revenueResult: revenueResult!,
           monthlyExpenses: monthlyExpenses,
           bonusPaid: 0,
@@ -111,13 +117,17 @@ class PublicDemoMonthlyClose {
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
     required int monthlyExpenses,
+    List<int>? assignedRates,
     required int acceptedHires,
     required int hiredWithOrders,
   }) {
     final closedMonth = state.month;
     final isMay = closedMonth == 5 && !state.isCloseBlocked;
     final revenueResult = isMay
-        ? PublicDemoRevenuePayment.apply(state: state)
+        ? PublicDemoRevenuePayment.apply(
+            state: state,
+            assignedRates: assignedRates,
+          )
         : null;
     final revenueApplied = revenueResult?.state ?? state;
     var next = revenueApplied.advanceToJune(
@@ -131,6 +141,7 @@ class PublicDemoMonthlyClose {
         _cashFlow(
           closedMonth: closedMonth,
           openingCash: state.monthOpeningCash,
+          openingLoanBalance: state.foundingLoanBalance,
           revenueResult: revenueResult!,
           monthlyExpenses: monthlyExpenses,
           bonusPaid: 0,
@@ -154,12 +165,16 @@ class PublicDemoMonthlyClose {
   static PublicDemoMonthlyCloseResult closeJune({
     required PublicDemoState state,
     required int monthlyExpenses,
+    List<int>? assignedRates,
     required int assignedInJuly,
   }) {
     final closedMonth = state.month;
     final isJune = closedMonth == 6 && !state.isCloseBlocked;
     final revenueResult = isJune
-        ? PublicDemoRevenuePayment.apply(state: state)
+        ? PublicDemoRevenuePayment.apply(
+            state: state,
+            assignedRates: assignedRates,
+          )
         : null;
     final revenueApplied = revenueResult?.state ?? state;
     var next = revenueApplied.advanceToJuly(
@@ -171,6 +186,7 @@ class PublicDemoMonthlyClose {
         _cashFlow(
           closedMonth: closedMonth,
           openingCash: state.monthOpeningCash,
+          openingLoanBalance: state.foundingLoanBalance,
           revenueResult: revenueResult!,
           monthlyExpenses: monthlyExpenses,
           bonusPaid: 0,
@@ -212,13 +228,17 @@ class PublicDemoMonthlyClose {
   static PublicDemoSummerBonusSettlementPreview previewJuly({
     required PublicDemoState state,
     required int monthlyExpenses,
+    List<int>? assignedRates,
     required Iterable<PublicDemoApplicant> applicants,
     required PublicDemoSummerBonusPlan plan,
   }) {
     final revenueEligible =
         state.month == 7 && !state.summerBonusPaid && !state.isCloseBlocked;
     final revenueApplied = revenueEligible
-        ? PublicDemoRevenuePayment.apply(state: state).state
+        ? PublicDemoRevenuePayment.apply(
+            state: state,
+            assignedRates: assignedRates,
+          ).state
         : state;
     return PublicDemoSummerBonusPayment.preview(
       state: revenueApplied,
@@ -231,6 +251,7 @@ class PublicDemoMonthlyClose {
   static PublicDemoMonthlyCloseResult closeJuly({
     required PublicDemoState state,
     required int monthlyExpenses,
+    List<int>? assignedRates,
     required Iterable<PublicDemoApplicant> applicants,
   }) {
     final closedMonth = state.month;
@@ -239,6 +260,7 @@ class PublicDemoMonthlyClose {
       monthlyExpenses: monthlyExpenses,
       applicants: applicants,
       plan: state.summerBonusSelection,
+      assignedRates: assignedRates,
     );
     if (!preview.isEligible) {
       return PublicDemoMonthlyCloseResult._(
@@ -253,7 +275,10 @@ class PublicDemoMonthlyClose {
     final revenueEligible =
         closedMonth == 7 && !state.summerBonusPaid && !state.isCloseBlocked;
     final revenueResult = revenueEligible
-        ? PublicDemoRevenuePayment.apply(state: state)
+        ? PublicDemoRevenuePayment.apply(
+            state: state,
+            assignedRates: assignedRates,
+          )
         : null;
     final revenueApplied = revenueResult?.state ?? state;
     final result = PublicDemoSummerBonusPayment.closeJuly(
@@ -267,6 +292,7 @@ class PublicDemoMonthlyClose {
         _cashFlow(
           closedMonth: closedMonth,
           openingCash: state.monthOpeningCash,
+          openingLoanBalance: state.foundingLoanBalance,
           revenueResult: revenueResult!,
           monthlyExpenses: monthlyExpenses,
           bonusPaid: result.bonusAmount,
@@ -315,12 +341,16 @@ class PublicDemoMonthlyClose {
   static PublicDemoMonthlyCloseResult closeOrdinaryMonth({
     required PublicDemoState state,
     required int monthlyExpenses,
+    List<int>? assignedRates,
   }) {
     final closedMonth = state.month;
     final isOrdinaryMonth =
         closedMonth >= 8 && closedMonth <= 15 && !state.isCloseBlocked;
     final revenueResult = isOrdinaryMonth
-        ? PublicDemoRevenuePayment.apply(state: state)
+        ? PublicDemoRevenuePayment.apply(
+            state: state,
+            assignedRates: assignedRates,
+          )
         : null;
     final revenueApplied = revenueResult?.state ?? state;
     var next = closedMonth == 15
@@ -333,6 +363,7 @@ class PublicDemoMonthlyClose {
         _cashFlow(
           closedMonth: closedMonth,
           openingCash: state.monthOpeningCash,
+          openingLoanBalance: state.foundingLoanBalance,
           revenueResult: revenueResult!,
           monthlyExpenses: monthlyExpenses,
           bonusPaid: 0,
@@ -355,6 +386,7 @@ class PublicDemoMonthlyClose {
   static PublicDemoMonthlyCashFlow _cashFlow({
     required int closedMonth,
     required int openingCash,
+    required int openingLoanBalance,
     required PublicDemoRevenuePaymentResult revenueResult,
     required int monthlyExpenses,
     required int bonusPaid,
@@ -378,6 +410,13 @@ class PublicDemoMonthlyClose {
     closingCash: next.cash,
     revenue: revenueResult.revenueRecognized,
     receivables: next.pendingRevenue,
+    loanReceived: closedMonth == PublicDemoFoundingLoan.offerMonth &&
+            next.foundingLoanTaken
+        ? PublicDemoFoundingLoan.principal
+        : 0,
+    loanRepaid: openingLoanBalance - next.foundingLoanBalance > 0
+        ? openingLoanBalance - next.foundingLoanBalance
+        : 0,
   );
 }
 

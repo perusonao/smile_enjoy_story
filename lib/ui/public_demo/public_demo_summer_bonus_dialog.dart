@@ -14,11 +14,16 @@ class PublicDemoSummerBonusDialog extends StatelessWidget {
     required this.state,
     required this.applicants,
     required this.monthlyExpenses,
+    this.assignedRates,
   });
 
   final PublicDemoState state;
   final Iterable<PublicDemoApplicant> applicants;
   final int monthlyExpenses;
+
+  /// 再設計 第1段階: contract rates July bills (see
+  /// [PublicDemoAggregate.billingRates]).
+  final List<int>? assignedRates;
 
   /// FIRST-FUN-QUARTER-VISUAL-POLISH P1-E: one icon per plan so the three
   /// choices are visually scannable, not three identically-styled buttons
@@ -43,6 +48,7 @@ class PublicDemoSummerBonusDialog extends StatelessWidget {
         monthlyExpenses: monthlyExpenses,
         applicants: applicants,
         plan: plan,
+        assignedRates: assignedRates,
       );
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),

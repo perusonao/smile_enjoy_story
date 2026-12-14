@@ -4,6 +4,7 @@ import '../../domain/models/sales_profile.dart' show Industry;
 import '../engine/rng.dart' show stableHash;
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_financial_status.dart';
+import 'public_demo_founding_loan.dart';
 import 'public_demo_growth_engine.dart';
 import 'public_demo_monthly_cash_flow.dart';
 import 'public_demo_monthly_growth.dart';
@@ -69,6 +70,8 @@ class PublicDemoState {
     int monthRecruitmentSpent = 0,
     PublicDemoMonthlyCashFlow? latestMonthlyCashFlow,
     int runSeed = 0,
+    bool foundingLoanTaken = false,
+    int foundingLoanBalance = 0,
   }) => PublicDemoState._(
     month: month,
     cash: cash,
@@ -119,6 +122,10 @@ class PublicDemoState {
         : monthRecruitmentSpent,
     latestMonthlyCashFlow: latestMonthlyCashFlow,
     runSeed: runSeed,
+    foundingLoanTaken: foundingLoanTaken,
+    foundingLoanBalance: foundingLoanTaken && foundingLoanBalance > 0
+        ? foundingLoanBalance
+        : 0,
   );
 
   const PublicDemoState._({
@@ -149,7 +156,41 @@ class PublicDemoState {
     required this.monthRecruitmentSpent,
     required this.latestMonthlyCashFlow,
     required this.runSeed,
+    required this.foundingLoanTaken,
+    required this.foundingLoanBalance,
   });
+
+  /// 再設計 第1段階: whether the one-time May founding loan was taken
+  /// ([PublicDemoFoundingLoan]).
+  final bool foundingLoanTaken;
+
+  /// 再設計 第1段階: founding-loan principal still owed (¥). `0` when the
+  /// loan was never taken.
+  final int foundingLoanBalance;
+
+  /// Whether the founding loan can be taken right now: May, not yet taken,
+  /// and the month still open.
+  bool get canTakeFoundingLoan =>
+      month == PublicDemoFoundingLoan.offerMonth &&
+      !foundingLoanTaken &&
+      !isCloseBlocked;
+
+  /// Takes the founding loan: cash +¥3,000,000 and the same amount owed.
+  /// A no-op ([this]) whenever [canTakeFoundingLoan] is false.
+  PublicDemoState takeFoundingLoan() {
+    if (!canTakeFoundingLoan) return this;
+    return _copyWith(
+      cash: cash + PublicDemoFoundingLoan.principal,
+      foundingLoanTaken: true,
+      foundingLoanBalance: PublicDemoFoundingLoan.principal,
+    );
+  }
+
+  /// Founding-loan repayment due at this month's close.
+  int get foundingLoanRepaymentDue => PublicDemoFoundingLoan.repaymentFor(
+    month: month,
+    balance: foundingLoanBalance,
+  );
 
   /// Starts a brand-new playthrough (SEEDED-RNG-REUSE-1). [runSeed] is the
   /// stable per-playthrough seed every future independently-reproducible
@@ -597,8 +638,10 @@ class PublicDemoState {
   /// assignment-renewal UI beyond June's.
   PublicDemoState advanceToNextOrdinaryMonth({required int monthlyExpenses}) {
     if (month < 8 || month > 14 || isCloseBlocked) return this;
-    final nextCash = cash - monthlyExpenses;
-    return copyWith(
+    final repayment = foundingLoanRepaymentDue;
+    final nextCash = cash - monthlyExpenses - repayment;
+    return _copyWith(
+      foundingLoanBalance: foundingLoanBalance - repayment,
       month: month + 1,
       cash: nextCash,
       salesUsed: 0,
@@ -629,13 +672,15 @@ class PublicDemoState {
   /// a no-op, matching every other idempotent close guard in this class.
   PublicDemoState completeFiscalYear({required int monthlyExpenses}) {
     if (month != 15 || isCloseBlocked) return this;
-    final nextCash = cash - monthlyExpenses;
+    final repayment = foundingLoanRepaymentDue;
+    final nextCash = cash - monthlyExpenses - repayment;
     final nextStatus = PublicDemoFinancialStatus.afterClose(
       previous: financialStatus,
       isMarch: true,
       closingCash: nextCash,
     );
-    return copyWith(
+    return _copyWith(
+      foundingLoanBalance: foundingLoanBalance - repayment,
       cash: nextCash,
       salesUsed: 0,
       fiscalYearCompleted: !nextStatus.isTerminal,
@@ -941,6 +986,8 @@ class PublicDemoState {
     int? monthTrainingSpent,
     int? monthRecruitmentSpent,
     PublicDemoMonthlyCashFlow? latestMonthlyCashFlow,
+    bool? foundingLoanTaken,
+    int? foundingLoanBalance,
   }) => PublicDemoState(
     month: month ?? this.month,
     cash: cash ?? this.cash,
@@ -975,6 +1022,8 @@ class PublicDemoState {
     monthTrainingSpent: monthTrainingSpent ?? this.monthTrainingSpent,
     monthRecruitmentSpent: monthRecruitmentSpent ?? this.monthRecruitmentSpent,
     latestMonthlyCashFlow: latestMonthlyCashFlow ?? this.latestMonthlyCashFlow,
+    foundingLoanTaken: foundingLoanTaken ?? this.foundingLoanTaken,
+    foundingLoanBalance: foundingLoanBalance ?? this.foundingLoanBalance,
     // Always this.runSeed, never a parameter: every ordinary transition
     // reaches [PublicDemoState] construction only through here, so this is
     // what actually guarantees runSeed survives unchanged across every
@@ -1016,6 +1065,11 @@ class PublicDemoState {
     'monthRecruitmentSpent': monthRecruitmentSpent,
     'latestMonthlyCashFlow': latestMonthlyCashFlow?.toJson(),
     'runSeed': runSeed,
+    // 再設計 第1段階: emitted only once the loan exists, so every save
+    // without a loan (including every save written before this field)
+    // round-trips byte-for-byte through the strict save codec.
+    if (foundingLoanTaken) 'foundingLoanTaken': true,
+    if (foundingLoanTaken) 'foundingLoanBalance': foundingLoanBalance,
   };
   factory PublicDemoState.fromJson(
     Map<String, dynamic> json,
@@ -1093,6 +1147,10 @@ class PublicDemoState {
     runSeed: json['runSeed'] is int
         ? json['runSeed'] as int
         : _legacyRunSeedFallback(json),
+    foundingLoanTaken: json['foundingLoanTaken'] == true,
+    foundingLoanBalance: json['foundingLoanBalance'] is int
+        ? json['foundingLoanBalance'] as int
+        : 0,
   );
 
   /// SEEDED-RNG-REUSE-1: a save persisted before [runSeed] existed carries

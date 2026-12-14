@@ -7,7 +7,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_summer_bonus_plan
 void main() {
   group('PublicDemoRevenue domain', () {
     test('defines the provisional per-assigned-engineer monthly rate', () {
-      expect(PublicDemoRevenue.ratePerAssignedEngineer, 600000);
+      expect(PublicDemoRevenue.unpricedRatePerEngineer, 600000);
     });
   });
 
@@ -28,13 +28,13 @@ void main() {
       for (final assignedCount in [3, 5, 10]) {
         expect(
           PublicDemoRevenue.monthlyRevenueForAssignedCount(assignedCount),
-          assignedCount * PublicDemoRevenue.ratePerAssignedEngineer,
+          assignedCount * PublicDemoRevenue.unpricedRatePerEngineer,
         );
       }
     });
 
     test('always multiplies by ratePerAssignedEngineer, not a copy of it', () {
-      expect(PublicDemoRevenue.ratePerAssignedEngineer, 600000);
+      expect(PublicDemoRevenue.unpricedRatePerEngineer, 600000);
       expect(PublicDemoRevenue.monthlyRevenueForAssignedCount(4), 2400000);
     });
 

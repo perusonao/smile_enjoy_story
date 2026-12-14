@@ -1,45 +1,47 @@
-/// Revenue constants and pure calculation for Public Demo 0.1.
+/// Monthly SES revenue for Public Demo 01.
 ///
-/// REVENUE-2 deliberately stops at the calculation: booking it onto
-/// [PublicDemoState.pendingRevenue] and settling it into cash at month-end
-/// belongs to REVENUE-3/REVENUE-4 (see
-/// SES_REVENUE-0_Research_ClaudeCode_Report.md). This class exists only so
-/// [ratePerAssignedEngineer] and the calculation it drives have a single
-/// named source.
+/// 再設計 第1段階（2026-12-15 Owner決定）: the flat ¥600,000 × assigned
+/// headcount is abolished. Each assignment bills its own contract price
+/// ([PublicDemoAssignment.monthlyRate], see [PublicDemoAssignmentPricing]),
+/// and [monthlyRevenueForRates] is the single sum every revenue path uses.
+/// [monthlyRevenueForAssignedCount] remains only as the fallback for
+/// headcount with no priced contract behind it (a legacy save's unpriced
+/// assignment, or a caller with no roster at hand), billed at
+/// [unpricedRatePerEngineer] — the entry band's midpoint.
 class PublicDemoRevenue {
   const PublicDemoRevenue._();
 
-  /// ¥/assigned engineer/month. Originally a provisional balance value from
-  /// REVENUE-0's research (§16, 500,000).
-  ///
-  /// Issue #223 (FIRST-FUN-YEAR Seeded Balance Fix) Fresh Audit tuning:
-  /// raised 500,000 -> 600,000 (+20%). At 500,000, margin per assigned
-  /// engineer (rate minus salary) was too thin relative to the cash-flow lag
-  /// a new hire's own salary/recruitment cost creates before that hire is
-  /// ever actually assigned (interview + pre-entry pipeline months) — every
-  /// seeded strategy that hired at all (Balanced, Growth) bankrupted more
-  /// often than the no-hire Conservative baseline, the opposite of "早期採用
-  /// に将来売上を増やす合理的メリットがある" (see the Result report's
-  /// authoritative-economy and tuning-rationale sections for the full
-  /// before/after seed comparison). Combined with the
-  /// [PublicDemoGrowthEngine] internal-training-rate fix, this makes the
-  /// Balanced strategy reliably completable while Growth/Poor-decisions stay
-  /// genuinely risky — see
-  /// `docs/reports/SES_FIRST-FUN-YEAR_Seeded-Balance-Fix_Result.md`.
-  static const int ratePerAssignedEngineer = 600000;
+  /// ¥/month for an engineer with no priced contract: the entry band's
+  /// midpoint (入門 45〜55万円 → 50万円).
+  static const int unpricedRatePerEngineer = 500000;
 
-  /// Revenue booked for one month from [assignedCount] assigned engineers.
-  ///
-  /// This has no notion of engineer status itself: callers must pass the
-  /// count already restricted to the assignment source (see
-  /// [PublicDemoState.engineersAssigned]), not waiting or training counts.
-  ///
-  /// The assert fails fast in debug/test; release builds strip asserts, so
-  /// a negative count (e.g. from unnormalized JSON) is also clamped to 0
-  /// rather than producing negative revenue.
+  /// Sum of the given per-engineer contract rates.
+  static int monthlyRevenueForRates(Iterable<int> rates) {
+    var total = 0;
+    for (final rate in rates) {
+      assert(rate >= 0, 'rate must not be negative');
+      if (rate > 0) total += rate;
+    }
+    return total;
+  }
+
+  /// Fallback for [assignedCount] engineers with no priced contract.
   static int monthlyRevenueForAssignedCount(int assignedCount) {
     assert(assignedCount >= 0, 'assignedCount must not be negative');
     final normalizedCount = assignedCount < 0 ? 0 : assignedCount;
-    return normalizedCount * ratePerAssignedEngineer;
+    return normalizedCount * unpricedRatePerEngineer;
+  }
+
+  /// [rates] when given, reconciled to [assignedCount] (cut, or padded
+  /// with [unpricedRatePerEngineer]); otherwise the unpriced fallback.
+  static int monthlyRevenue({
+    required int assignedCount,
+    List<int>? rates,
+  }) {
+    if (rates == null) return monthlyRevenueForAssignedCount(assignedCount);
+    final count = assignedCount < 0 ? 0 : assignedCount;
+    final used = rates.length > count ? rates.sublist(0, count) : rates;
+    return monthlyRevenueForRates(used) +
+        monthlyRevenueForAssignedCount(count - used.length);
   }
 }

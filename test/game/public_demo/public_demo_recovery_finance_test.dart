@@ -86,6 +86,6 @@ void main() {
     // No engineer is ever Recovered here — this is a pure regression
     // sanity check that PublicDemoRevenue itself is untouched.
     expect(PublicDemoRevenue.monthlyRevenueForAssignedCount(2), 1200000);
-    expect(PublicDemoRevenue.ratePerAssignedEngineer, 600000);
+    expect(PublicDemoRevenue.unpricedRatePerEngineer, 600000);
   });
 }

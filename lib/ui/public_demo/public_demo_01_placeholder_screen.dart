@@ -683,7 +683,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   /// is never passed to it, and neither [_game] nor any command on it ever
   /// leaves this widget.
   HomeDashboardDisplayData get _homeDashboardData =>
-      HomeDashboardDisplayData.fromPublicDemoState(s);
+      HomeDashboardDisplayData.fromPublicDemoState(
+        s,
+        assignedRates: _game.billingRates,
+      );
 
   /// HOME-RUNTIME-2B — the Office Stage's read-only projection.
   ///
@@ -1059,7 +1062,11 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   PublicDemoFinanceSummaryModel get _financeSummary {
     final latest = s.latestMonthlyCashFlow;
     return PublicDemoFinanceSummaryModel(
-      payroll: latest?.salaryPaid ?? PublicDemoSalary.initialTotalMonthlySalary,
+      payroll:
+          latest?.salaryPaid ??
+          PublicDemoSalary.laborCostFor(
+            PublicDemoSalary.initialTotalMonthlySalary,
+          ),
       fixedCosts:
           latest?.fixedCostsPaid ?? PublicDemoSalary.otherMonthlyFixedCost,
       // SES ACCOUNTING-UI-PHASE-1 (Fresh Audit label-truthfulness fix): see
@@ -2762,6 +2769,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         state: s,
         applicants: workflow.joinedApplicants,
         monthlyExpenses: _julyMonthlyExpenses,
+        assignedRates: _game.billingRates,
       ),
     );
     if (!mounted || decision == null) return;
@@ -2777,6 +2785,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       monthlyExpenses: _julyMonthlyExpenses,
       applicants: workflow.joinedApplicants,
       plan: decision,
+      assignedRates: _game.billingRates,
     );
     _commitAggregate(_game.confirmSummerBonusDecision(decision));
     if (!mounted) return;

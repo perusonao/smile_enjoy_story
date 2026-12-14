@@ -196,6 +196,11 @@ class PublicDemoSaveCodec {
       // worse outcome than the eligibility bug this field exists to fix in
       // the first place.
       baseline = _withMigratedApplicantQaEvaluationApplies(baseline);
+      // 再設計 第1段階: the same additive-new-key-inside-each-entry gap,
+      // for `workflow.assignments[*].priceTier`/`monthlyRate`. A save
+      // written before contracts carried a price decodes every assignment
+      // unpriced (`null`), exactly what the re-encoded aggregate emits.
+      baseline = _withMigratedAssignmentPricing(baseline);
       if (_canonicalJson(baseline) != _canonicalJson(toJson(aggregate))) {
         return null;
       }
@@ -1125,6 +1130,42 @@ class PublicDemoSaveCodec {
       } else {
         changed = true;
         migratedAssignments.add({...entry, 'monthsCredited': 0});
+      }
+    }
+    if (!changed) return envelope;
+    return {
+      ...envelope,
+      'aggregate': {
+        ...aggregate,
+        'workflow': {...workflow, 'assignments': migratedAssignments},
+      },
+    };
+  }
+
+  /// Splices `null` `priceTier`/`monthlyRate` into each
+  /// `aggregate.workflow.assignments` entry that lacks them — a save from
+  /// before 再設計 第1段階. `null` is the genuine value: that contract was
+  /// never priced (see [PublicDemoAssignment.priceTier]).
+  static Map<String, dynamic> _withMigratedAssignmentPricing(
+    Map<String, dynamic> envelope,
+  ) {
+    final aggregate = (envelope['aggregate'] as Map).cast<String, dynamic>();
+    final workflow = (aggregate['workflow'] as Map).cast<String, dynamic>();
+    final assignmentsRaw = workflow['assignments'];
+    if (assignmentsRaw is! List) return envelope;
+    var changed = false;
+    final migratedAssignments = <Map<String, dynamic>>[];
+    for (final raw in assignmentsRaw) {
+      final entry = (raw as Map).cast<String, dynamic>();
+      if (entry.containsKey('priceTier') && entry.containsKey('monthlyRate')) {
+        migratedAssignments.add(entry);
+      } else {
+        changed = true;
+        migratedAssignments.add({
+          'priceTier': null,
+          'monthlyRate': null,
+          ...entry,
+        });
       }
     }
     if (!changed) return envelope;

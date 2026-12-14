@@ -1,0 +1,340 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_founding_loan.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_price_tier.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_revenue.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
+
+import 'test_support/public_demo_strategy_bot.dart';
+
+/// 再設計 第1段階（経済構造の判定, Owner決定 2026-12-15）.
+void main() {
+  group('単価帯と入場条件', () {
+    PublicDemoPriceTierContext ctx({
+      int month = 6,
+      int level = 1,
+      int headcount = 2,
+      bool coworker = false,
+      List<int> team = const [],
+    }) => PublicDemoPriceTierContext(
+      month: month,
+      engineerLevel: level,
+      companyEngineerCount: headcount,
+      hasCoworkerAtSameClient: coworker,
+      teamMemberLevels: team,
+    );
+
+    test('bands match the Owner decision', () {
+      expect(
+        [
+          for (final t in PublicDemoPriceTier.values)
+            (t.minRate, t.maxRate, t.requiredLevel, t.headcount),
+        ],
+        [
+          (450000, 550000, 1, 1),
+          (600000, 750000, 2, 1),
+          (750000, 900000, 3, 1),
+          (800000, 900000, 4, 2),
+          (850000, 950000, 4, 3),
+        ],
+      );
+      expect(PublicDemoPriceTier.lead.availableFromMonth, 9);
+      expect(PublicDemoPriceTier.team.availableFromMonth, 10);
+    });
+
+    test('Lv comes from capability: <70 Lv1, 70s Lv2, 80s Lv3, 90+ Lv4', () {
+      expect(
+        [52, 69, 70, 79, 80, 89, 90, 100].map(
+          PublicDemoEngineerLevel.fromCapability,
+        ),
+        [1, 1, 2, 2, 3, 3, 4, 4],
+      );
+    });
+
+    test('entry has no condition; standard needs Lv2', () {
+      expect(
+        PublicDemoPriceTierEligibility.bestSinglePersonTier(ctx(level: 1)),
+        PublicDemoPriceTier.entry,
+      );
+      expect(
+        PublicDemoPriceTierEligibility.bestSinglePersonTier(ctx(level: 2)),
+        PublicDemoPriceTier.standard,
+      );
+    });
+
+    test('upper needs Lv3 and a coworker at the client or 5 engineers', () {
+      expect(
+        PublicDemoPriceTierEligibility.bestSinglePersonTier(ctx(level: 3)),
+        PublicDemoPriceTier.standard,
+      );
+      expect(
+        PublicDemoPriceTierEligibility.bestSinglePersonTier(
+          ctx(level: 3, coworker: true),
+        ),
+        PublicDemoPriceTier.upper,
+      );
+      expect(
+        PublicDemoPriceTierEligibility.bestSinglePersonTier(
+          ctx(level: 3, headcount: 5),
+        ),
+        PublicDemoPriceTier.upper,
+      );
+      final judged = PublicDemoPriceTierEligibility.judge(
+        PublicDemoPriceTier.upper,
+        ctx(level: 2),
+      );
+      expect(judged.isEligible, isFalse);
+      expect(
+        judged.blockers,
+        containsAll([
+          PublicDemoPriceTierBlocker.levelTooLow,
+          PublicDemoPriceTierBlocker.needsCoworkerOrHeadcount,
+        ]),
+      );
+    });
+
+    test('lead: Lv4 leader plus one member, from September', () {
+      expect(
+        PublicDemoPriceTierEligibility.judge(
+          PublicDemoPriceTier.lead,
+          ctx(month: 8, level: 4, team: const [4, 2]),
+        ).blockers,
+        [PublicDemoPriceTierBlocker.notYetAvailable],
+      );
+      expect(
+        PublicDemoPriceTierEligibility.judge(
+          PublicDemoPriceTier.lead,
+          ctx(month: 9, level: 4, team: const [4, 1]),
+        ).isEligible,
+        isTrue,
+      );
+      expect(
+        PublicDemoPriceTierEligibility.judge(
+          PublicDemoPriceTier.lead,
+          ctx(month: 9, level: 3, team: const [3, 3]),
+        ).isEligible,
+        isFalse,
+      );
+    });
+
+    test('team: three members including a Lv4, from October', () {
+      expect(
+        PublicDemoPriceTierEligibility.judge(
+          PublicDemoPriceTier.team,
+          ctx(month: 10, level: 4, team: const [4, 2, 2]),
+        ).isEligible,
+        isTrue,
+      );
+      expect(
+        PublicDemoPriceTierEligibility.judge(
+          PublicDemoPriceTier.team,
+          ctx(month: 10, level: 4, team: const [4, 2]),
+        ).isEligible,
+        isFalse,
+      );
+    });
+
+    test('a drawn rate is deterministic, inside its band, in 1万 steps', () {
+      for (final tier in PublicDemoPriceTier.values) {
+        for (var i = 0; i < 50; i++) {
+          final rate = PublicDemoPriceTierRate.draw(
+            tier: tier,
+            runSeed: i,
+            month: 6,
+            contractIdentity: 'eng-01:p',
+          );
+          expect(rate, inInclusiveRange(tier.minRate, tier.maxRate));
+          expect(rate % 10000, 0);
+          expect(
+            PublicDemoPriceTierRate.draw(
+              tier: tier,
+              runSeed: i,
+              month: 6,
+              contractIdentity: 'eng-01:p',
+            ),
+            rate,
+          );
+        }
+      }
+    });
+  });
+
+  group('売上は契約単価の合計', () {
+    test('the flat 60万 is gone: revenue is the sum of contract rates', () {
+      expect(
+        PublicDemoRevenue.monthlyRevenue(
+          assignedCount: 2,
+          rates: const [740000, 490000],
+        ),
+        1230000,
+      );
+      // Headcount with no priced contract bills the entry midpoint.
+      expect(
+        PublicDemoRevenue.monthlyRevenue(
+          assignedCount: 3,
+          rates: const [740000],
+        ),
+        740000 + 2 * PublicDemoRevenue.unpricedRatePerEngineer,
+      );
+      expect(PublicDemoRevenue.unpricedRatePerEngineer, 500000);
+    });
+
+    test('every assignment a real playthrough creates is priced, and the '
+        'revenue booked equals the billed contracts', () {
+      for (final seed in [0, 1, 42]) {
+        final r = PublicDemoStrategyBot.run(
+          seed,
+          PublicDemoStrategyPolicy.growthWithLoan,
+        );
+        final assignments = r.finalAggregate.workflow.assignments;
+        expect(assignments, isNotEmpty);
+        for (final PublicDemoAssignment a in assignments) {
+          expect(a.isPriced, isTrue, reason: 'seed $seed ${a.engineerId}');
+          expect(
+            a.monthlyRate,
+            inInclusiveRange(a.priceTier!.minRate, a.priceTier!.maxRate),
+          );
+        }
+      }
+    });
+  });
+
+  group('人件費 = 給与×1.15', () {
+    test('labor cost and the April baseline', () {
+      expect(PublicDemoSalary.laborCostFor(300000), 345000);
+      expect(
+        PublicDemoSalary.baselineMonthlyExpenses,
+        (750000 * 115 ~/ 100) + 50000,
+      );
+    });
+  });
+
+  group('創業融資', () {
+    PublicDemoAggregate toMay(int seed) =>
+        PublicDemoAggregate.initial(runSeed: seed).closeApril(
+          monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+        );
+
+    test('only in May, only once, +300万 and the same owed', () {
+      final april = PublicDemoAggregate.initial(runSeed: 1);
+      expect(identical(april.takeFoundingLoan(), april), isTrue);
+      final may = toMay(1);
+      expect(may.state.month, 5);
+      final taken = may.takeFoundingLoan();
+      expect(taken.state.cash, may.state.cash + 3000000);
+      expect(taken.state.foundingLoanTaken, isTrue);
+      expect(taken.state.foundingLoanBalance, 3000000);
+      expect(identical(taken.takeFoundingLoan(), taken), isTrue);
+    });
+
+    test('repays 10万 at every close from November; 250万 left at year end',
+        () {
+      var state = PublicDemoState(
+        month: 10,
+        cash: 5000000,
+        engineerCount: 2,
+        adminCount: 1,
+        salesCapacity: 4,
+        salesUsed: 0,
+        engineersWaiting: 2,
+        engineersAssigned: 0,
+        foundingLoanTaken: true,
+        foundingLoanBalance: 3000000,
+      );
+      state = state.advanceToNextOrdinaryMonth(monthlyExpenses: 0);
+      expect(state.cash, 5000000, reason: 'October close repays nothing');
+      for (var m = 11; m <= 14; m++) {
+        state = state.advanceToNextOrdinaryMonth(monthlyExpenses: 0);
+      }
+      expect(state.month, 15);
+      expect(state.foundingLoanBalance, 2600000);
+      state = state.completeFiscalYear(monthlyExpenses: 0);
+      expect(state.foundingLoanBalance, 2500000);
+      expect(state.cash, 5000000 - 500000);
+      expect(
+        PublicDemoFoundingLoan.repaymentFor(month: 11, balance: 50000),
+        50000,
+      );
+    });
+
+    test('the loan survives a save round-trip; a loan-free save keeps its '
+        'pre-redesign shape', () {
+      const codec = PublicDemoSaveCodec();
+      final taken = toMay(7).takeFoundingLoan();
+      final restored = codec.decode(codec.encode(taken));
+      expect(restored, isNotNull);
+      expect(restored!.state.foundingLoanBalance, 3000000);
+      final plain = toMay(7);
+      final json = plain.state.toJson();
+      expect(json.containsKey('foundingLoanTaken'), isFalse);
+      expect(json.containsKey('foundingLoanBalance'), isFalse);
+    });
+
+    test('a pre-redesign save (assignments without price keys) still loads',
+        () {
+      const codec = PublicDemoSaveCodec();
+      final may = toMay(0);
+      final json = codec.toJson(may);
+      final workflow =
+          ((json['aggregate'] as Map)['workflow'] as Map).cast<String, dynamic>();
+      final legacyAssignments = [
+        for (final raw in workflow['assignments'] as List)
+          (Map<String, dynamic>.from(raw as Map)
+            ..remove('priceTier')
+            ..remove('monthlyRate')),
+      ];
+      final legacy = {
+        ...json,
+        'aggregate': {
+          ...(json['aggregate'] as Map).cast<String, dynamic>(),
+          'workflow': {...workflow, 'assignments': legacyAssignments},
+        },
+      };
+      expect(codec.fromJson(legacy), isNotNull);
+    });
+  });
+
+  group('企業価値と称号', () {
+    test('retention coefficient', () {
+      expect(PublicDemoEnterpriseValue.retentionCoefficientFor(70), 1.0);
+      expect(PublicDemoEnterpriseValue.retentionCoefficientFor(69.9), 0.85);
+      expect(PublicDemoEnterpriseValue.retentionCoefficientFor(50), 0.85);
+      expect(PublicDemoEnterpriseValue.retentionCoefficientFor(49.9), 0.7);
+    });
+
+    test('titles: S 1500万 / A 1200万 / B 900万 / C 600万 / D below', () {
+      expect(
+        [15000000, 14999999, 12000000, 9000000, 6000000, 5999999].map(
+          (v) => PublicDemoCompanyTitle.forValue(v).label,
+        ),
+        ['S', 'A', 'A', 'B', 'C', 'D'],
+      );
+      expect(
+        PublicDemoCompanyTitle.forValue(16000000, sThreshold: 17000000).label,
+        'A',
+      );
+    });
+
+    test('value = net cash + gross profit×6×coefficient − waiting cost', () {
+      final r = PublicDemoStrategyBot.run(
+        0,
+        PublicDemoStrategyPolicy.conservative,
+      );
+      final ev = r.yearEndValue!;
+      expect(
+        ev.netCash,
+        ev.cash + ev.pendingRevenue - ev.loanBalance,
+      );
+      expect(
+        ev.value,
+        ev.netCash +
+            (ev.monthlyGrossProfit * 6 * ev.retentionCoefficient).round() -
+            ev.monthlyWaitingCost * 6,
+      );
+    });
+  });
+}

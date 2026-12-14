@@ -2,6 +2,8 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
 import '../../game/public_demo/public_demo_aggregate.dart';
+import '../../game/public_demo/public_demo_enterprise_value.dart';
+import '../../game/public_demo/public_demo_founding_loan.dart';
 import '../../game/public_demo/public_demo_assignment.dart';
 import '../../game/public_demo/public_demo_cash_advice_selector.dart';
 import '../../game/public_demo/public_demo_cash_forecast.dart';
@@ -6267,6 +6269,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
           _accountingFundStatusSection(),
           _accountingMonthlyBalanceSection(),
           _accountingForecastSection(),
+          _accountingLoanAndValueSection(),
           _accountingDecisionSection(),
           _accountingMonthlyResultSection(c),
         ],
@@ -6419,6 +6422,85 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       ],
     ),
   );
+
+  /// 再設計 第1段階: 借入と企業価値の見込み. In May, the one-time founding
+  /// loan choice ([PublicDemoAggregate.takeFoundingLoan]); once taken, the
+  /// balance and repayment schedule; always, the running enterprise-value
+  /// projection ([PublicDemoEnterpriseValue]) and the title it would earn
+  /// — labelled 見込み until the March close makes it the year-end result.
+  Widget _accountingLoanAndValueSection() {
+    final value = PublicDemoEnterpriseValue.evaluate(
+      state: s,
+      workflow: workflow,
+    );
+    final isFinal = s.fiscalYearCompleted;
+    return Padding(
+      key: const Key('public-demo-accounting-loan-value-section'),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionHeader('借入と企業価値', icon: Icons.trending_up_outlined),
+          if (s.canTakeFoundingLoan)
+            PublicDemoAccountingCard(
+              key: const Key('public-demo-founding-loan-offer'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('創業融資（5月だけ・1回だけ）'),
+                  Text(
+                    '${formatYen(PublicDemoFoundingLoan.principal)}を利息なしで借りられます。'
+                    '11月から毎月${formatYen(PublicDemoFoundingLoan.monthlyRepayment)}ずつ返済します。'
+                    '年度末の企業価値では借入残を差し引きます。',
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.tonal(
+                    key: const Key('public-demo-take-founding-loan'),
+                    onPressed: () =>
+                        _commitAggregate(_game.takeFoundingLoan()),
+                    child: Text(
+                      '${formatYen(PublicDemoFoundingLoan.principal)}を借りる',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (s.foundingLoanTaken)
+            PublicDemoAccountingCard(
+              key: const Key('public-demo-founding-loan-status'),
+              child: Text(
+                '借入残 ${formatYen(s.foundingLoanBalance)}'
+                '（11月から毎月${formatYen(PublicDemoFoundingLoan.monthlyRepayment)}返済）',
+              ),
+            ),
+          PublicDemoAccountingCard(
+            key: const Key('public-demo-enterprise-value-projection'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isFinal
+                      ? '年度末の企業価値 ${formatYen(value.value)}'
+                      : '企業価値の見込み ${formatYen(value.value)}',
+                ),
+                Text(
+                  isFinal
+                      ? '称号 ${value.title.label}'
+                      : '今のペースなら 称号 ${value.title.label}',
+                ),
+                Text(
+                  '純資金 ${formatYen(value.netCash)}'
+                  ' ＋ 稼ぐ力 ${formatYen(value.earningPower)}'
+                  ' − 待機 ${formatYen(value.waitingCost)}'
+                  '（定着係数 ${value.retentionCoefficient}）',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   /// Section 3 — 将来の資金予測・リスク: [PublicDemoCashForecast.forecast], the
   /// exact same pure, confirmed-information-only projection
@@ -6656,6 +6738,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
           if (s.fiscalYearCompleted)
             PublicDemoYearEndResultCard(
               data: PublicDemoYearEndDisplayData.fromPublicDemoState(s),
+              enterpriseValue: PublicDemoEnterpriseValue.evaluate(
+                state: s,
+                workflow: workflow,
+              ),
               isReplaying: _isRestarting,
               onReplay: _confirmRestartFromApril,
             ),

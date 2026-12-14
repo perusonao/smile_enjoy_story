@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../engine/client_interview_engine.dart';
 import '../models/client_interview.dart';
+import '../public_demo/public_demo_founding_loan.dart';
 import '../public_demo/public_demo_aggregate.dart';
 import '../public_demo/public_demo_engineer_runtime.dart';
 import '../public_demo/public_demo_matching_fit.dart';
@@ -338,9 +339,21 @@ class PublicDemoSaveCodec {
     if (fiscalYearCompleted && (month != 15 || status != 'normal')) {
       return false;
     }
+    // 再設計 第1段階: the founding loan is the one in-month cash inflow — it
+    // can only be taken in May (see [PublicDemoState.takeFoundingLoan]), so
+    // May's cash may sit exactly its principal above the opening balance.
+    final loanTaken = state['foundingLoanTaken'] == true;
+    final loanBalance = state['foundingLoanBalance'];
+    if (state.containsKey('foundingLoanTaken') &&
+        (!loanTaken || loanBalance is! int || loanBalance < 0)) {
+      return false;
+    }
+    final inMonthLoan = loanTaken && month == PublicDemoFoundingLoan.offerMonth
+        ? PublicDemoFoundingLoan.principal
+        : 0;
     if (trainingSpent < 0 ||
         recruitmentSpent < 0 ||
-        cash != monthOpeningCash - trainingSpent - recruitmentSpent) {
+        cash != monthOpeningCash - trainingSpent - recruitmentSpent + inMonthLoan) {
       return false;
     }
 
@@ -376,7 +389,9 @@ class PublicDemoSaveCodec {
                   fixedCostsPaid -
                   bonusPaid -
                   trainingCost -
-                  recruitmentCost !=
+                  recruitmentCost +
+                  (flow['loanReceived'] is int ? flow['loanReceived'] as int : 0) -
+                  (flow['loanRepaid'] is int ? flow['loanRepaid'] as int : 0) !=
               closingCash ||
           closingCash != monthOpeningCash ||
           revenue != receivables ||

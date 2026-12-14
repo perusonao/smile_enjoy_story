@@ -95,8 +95,7 @@ publicDemoAprilMissionCopy = {
     title: '技術者を案件に参画させる',
     purpose: '受注した案件に技術者が参画すると、SES事業の売上が発生します。',
     nextAction: '月を進めて、参画を確定させましょう。',
-    hiyoriComment:
-        '参画すると売上が発生します。ただし、入金は後になります。入金予定も確認していきましょう。',
+    hiyoriComment: '参画すると売上が発生します。ただし、入金は後になります。入金予定も確認していきましょう。',
   ),
 };
 
@@ -170,7 +169,8 @@ class PublicDemoMissionScreen extends StatelessWidget {
       .where((entry) => entry.status == PublicDemoMissionStatus.completed)
       .length;
 
-  bool get _isMainMissionComplete => missions.isNotEmpty && _completedCount == missions.length;
+  bool get _isMainMissionComplete =>
+      missions.isNotEmpty && _completedCount == missions.length;
 
   int get _recruitmentCompletedCount => recruitmentMissions
       .where((entry) => entry.status == PublicDemoMissionStatus.completed)
@@ -186,7 +186,9 @@ class PublicDemoMissionScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             if (_isMainMissionComplete)
-              _MissionCompleteBanner(key: const Key('public-demo-mission-complete-banner'))
+              _MissionCompleteBanner(
+                key: const Key('public-demo-mission-complete-banner'),
+              )
             else
               _MainMissionHeader(
                 completedCount: _completedCount,
@@ -234,7 +236,10 @@ class PublicDemoMissionScreen extends StatelessWidget {
 }
 
 class _MainMissionHeader extends StatelessWidget {
-  const _MainMissionHeader({required this.completedCount, required this.totalCount});
+  const _MainMissionHeader({
+    required this.completedCount,
+    required this.totalCount,
+  });
 
   final int completedCount;
   final int totalCount;
@@ -249,7 +254,10 @@ class _MainMissionHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('4月の目標', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+            const Text(
+              '4月の目標',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            ),
             const SizedBox(height: 6),
             const Text(
               publicDemoAprilHeadlineGoal,
@@ -299,7 +307,10 @@ class _RecruitmentMissionHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('採用の目標', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+            const Text(
+              '採用の目標',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            ),
             const SizedBox(height: 6),
             const Text(
               '技術者を新しく採用しよう',
@@ -345,7 +356,11 @@ class _MissionCompleteBanner extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'MISSION COMPLETE',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, letterSpacing: 1.1),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      letterSpacing: 1.1,
+                    ),
                   ),
                 ),
               ],
@@ -382,7 +397,9 @@ class _NextMissionPlaceholderCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Text(
           '次の経営目標は今後解放されます。',
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
     );
@@ -412,9 +429,18 @@ class _MissionTile extends StatelessWidget {
     final isCurrent = entry.status == PublicDemoMissionStatus.available;
 
     final Widget statusIcon = switch (entry.status) {
-      PublicDemoMissionStatus.completed => const Icon(Icons.check_circle, color: Colors.green),
-      PublicDemoMissionStatus.available => const Icon(Icons.arrow_circle_right, color: Colors.blue),
-      PublicDemoMissionStatus.locked => Icon(Icons.lock_outline, color: Colors.grey.shade500),
+      PublicDemoMissionStatus.completed => const Icon(
+        Icons.check_circle,
+        color: Colors.green,
+      ),
+      PublicDemoMissionStatus.available => const Icon(
+        Icons.arrow_circle_right,
+        color: Colors.blue,
+      ),
+      PublicDemoMissionStatus.locked => Icon(
+        Icons.lock_outline,
+        color: Colors.grey.shade500,
+      ),
     };
 
     return Card(
@@ -444,20 +470,29 @@ class _MissionTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       copy.purpose,
-                      style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Colors.grey.shade700,
+                      ),
                     ),
                     if (isCurrent) ...[
                       const SizedBox(height: 4),
                       Text(
                         '次に行う操作: ${copy.nextAction}',
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                     if (isCompleted) ...[
                       const SizedBox(height: 4),
                       Text(
                         'ひより: ${copy.hiyoriComment}',
-                        style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Colors.grey.shade700,
+                        ),
                       ),
                     ],
                   ],

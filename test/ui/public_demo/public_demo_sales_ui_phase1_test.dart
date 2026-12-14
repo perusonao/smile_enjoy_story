@@ -202,23 +202,22 @@ const _targetSizes = <Size>[Size(360, 800), Size(390, 844)];
 
 void main() {
   group('Section 1 (現在の営業・採用状況): always renders a truthful overview', () {
-    testWidgets(
-      'April (before May exists): 営業残 is full capacity, and 候補者/案件 '
-      'both read genuinely zero — no fabricated pipeline activity',
-      (tester) async {
-        final game = emptyPipelineAtMonth(4);
-        await pumpSalesTab(tester, game);
-        final state = currentState(tester);
+    testWidgets('April (before May exists): 営業残 is full capacity, and 候補者/案件 '
+        'both read genuinely zero — no fabricated pipeline activity', (
+      tester,
+    ) async {
+      final game = emptyPipelineAtMonth(4);
+      await pumpSalesTab(tester, game);
+      final state = currentState(tester);
 
-        expect(find.byKey(_overviewKey), findsOneWidget);
-        expect(
-          find.textContaining('営業残 ${state.salesRemaining}回'),
-          findsOneWidget,
-        );
-        expect(find.textContaining('候補者 0名'), findsOneWidget);
-        expect(find.textContaining('案件 0件'), findsOneWidget);
-      },
-    );
+      expect(find.byKey(_overviewKey), findsOneWidget);
+      expect(
+        find.textContaining('営業残 ${state.salesRemaining}回'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('候補者 0名'), findsOneWidget);
+      expect(find.textContaining('案件 0件'), findsOneWidget);
+    });
 
     testWidgets(
       'May with real applicants: 候補者 count matches the in-pipeline '
@@ -232,10 +231,7 @@ void main() {
             .length;
         expect(pipelineCount, greaterThan(0), reason: 'fixture sanity');
 
-        expect(
-          find.textContaining('候補者 $pipelineCount名'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('候補者 $pipelineCount名'), findsOneWidget);
       },
     );
 
@@ -273,24 +269,23 @@ void main() {
   });
 
   group('May recruitment/applicant state', () {
-    testWidgets(
-      '今やるべき営業アクション shows the recruitment-media card and '
-      '採用・候補者進捗 shows the real applicant funnel — no empty state',
-      (tester) async {
-        final game = mayWithApplicants();
-        await pumpSalesTab(tester, game);
-        expect(currentState(tester).month, 5);
+    testWidgets('今やるべき営業アクション shows the recruitment-media card and '
+        '採用・候補者進捗 shows the real applicant funnel — no empty state', (
+      tester,
+    ) async {
+      final game = mayWithApplicants();
+      await pumpSalesTab(tester, game);
+      expect(currentState(tester).month, 5);
 
-        expect(find.byKey(_nextActionsKey), findsOneWidget);
-        expect(
-          find.byKey(const Key('public-demo-recruitment-media-card')),
-          findsOneWidget,
-        );
-        expect(find.byKey(_applicantProgressKey), findsOneWidget);
-        expect(find.byKey(_emptyStateKey), findsNothing);
-        expect(find.byKey(_projectStatusKey), findsNothing);
-      },
-    );
+      expect(find.byKey(_nextActionsKey), findsOneWidget);
+      expect(
+        find.byKey(const Key('public-demo-recruitment-media-card')),
+        findsOneWidget,
+      );
+      expect(find.byKey(_applicantProgressKey), findsOneWidget);
+      expect(find.byKey(_emptyStateKey), findsNothing);
+      expect(find.byKey(_projectStatusKey), findsNothing);
+    });
 
     testWidgets(
       'existing CTA unchanged: the recruitment-media button still opens the '
@@ -386,59 +381,52 @@ void main() {
   );
 
   group('June assignment state', () {
-    testWidgets(
-      '案件・参画/継続状況 shows the real assignment decision card — no '
-      'empty state, no applicant-progress section',
-      (tester) async {
-        final game = juneWithAssignment();
-        await pumpSalesTab(tester, game);
-        expect(currentState(tester).month, 6);
+    testWidgets('案件・参画/継続状況 shows the real assignment decision card — no '
+        'empty state, no applicant-progress section', (tester) async {
+      final game = juneWithAssignment();
+      await pumpSalesTab(tester, game);
+      expect(currentState(tester).month, 6);
 
-        expect(find.byKey(_projectStatusKey), findsOneWidget);
-        expect(find.text('7月分の発注を確認'), findsOneWidget);
-        expect(find.byKey(_emptyStateKey), findsNothing);
-        expect(find.byKey(_applicantProgressKey), findsNothing);
-      },
-    );
+      expect(find.byKey(_projectStatusKey), findsOneWidget);
+      expect(find.text('7月分の発注を確認'), findsOneWidget);
+      expect(find.byKey(_emptyStateKey), findsNothing);
+      expect(find.byKey(_applicantProgressKey), findsNothing);
+    });
   });
 
   group('July result', () {
-    testWidgets(
-      '案件・参画/継続状況 shows the closing narrative — no empty state',
-      (tester) async {
-        final game = julyWithResult();
-        await pumpSalesTab(tester, game);
-        expect(currentState(tester).month, 7);
+    testWidgets('案件・参画/継続状況 shows the closing narrative — no empty state', (
+      tester,
+    ) async {
+      final game = julyWithResult();
+      await pumpSalesTab(tester, game);
+      expect(currentState(tester).month, 7);
 
-        expect(find.byKey(_projectStatusKey), findsOneWidget);
-        expect(find.text('7月開始結果'), findsOneWidget);
-        expect(find.byKey(_emptyStateKey), findsNothing);
-      },
-    );
+      expect(find.byKey(_projectStatusKey), findsOneWidget);
+      expect(find.text('7月開始結果'), findsOneWidget);
+      expect(find.byKey(_emptyStateKey), findsNothing);
+    });
   });
 
   group('August unused-recruiting-window state', () {
-    testWidgets(
-      'month 8 with recruiting never used: 今やるべき営業アクション still shows '
-      'the recruitment-media card (PR #210 merge-blocker fix: '
-      '_recruitmentMediaCardVisible spans May-August) — no empty state, no '
-      'applicant progress since nothing was ever recruited',
-      (tester) async {
-        final game = emptyPipelineAtMonth(8);
-        await pumpSalesTab(tester, game);
-        expect(currentState(tester).month, 8);
+    testWidgets('month 8 with recruiting never used: 今やるべき営業アクション still shows '
+        'the recruitment-media card (PR #210 merge-blocker fix: '
+        '_recruitmentMediaCardVisible spans May-August) — no empty state, no '
+        'applicant progress since nothing was ever recruited', (tester) async {
+      final game = emptyPipelineAtMonth(8);
+      await pumpSalesTab(tester, game);
+      expect(currentState(tester).month, 8);
 
-        expect(find.byKey(_overviewKey), findsOneWidget);
-        expect(find.byKey(_nextActionsKey), findsOneWidget);
-        expect(
-          find.byKey(const Key('public-demo-recruitment-media-card')),
-          findsOneWidget,
-        );
-        expect(find.byKey(_emptyStateKey), findsNothing);
-        expect(find.byKey(_applicantProgressKey), findsNothing);
-        expect(find.byKey(_projectStatusKey), findsNothing);
-      },
-    );
+      expect(find.byKey(_overviewKey), findsOneWidget);
+      expect(find.byKey(_nextActionsKey), findsOneWidget);
+      expect(
+        find.byKey(const Key('public-demo-recruitment-media-card')),
+        findsOneWidget,
+      );
+      expect(find.byKey(_emptyStateKey), findsNothing);
+      expect(find.byKey(_applicantProgressKey), findsNothing);
+      expect(find.byKey(_projectStatusKey), findsNothing);
+    });
   });
 
   group('Sep-Feb no-action / employee-routing state', () {
@@ -487,34 +475,27 @@ void main() {
   group('360x800 / 390x844, TextScaler 1.3 / 2.0: no horizontal overflow', () {
     for (final size in _targetSizes) {
       for (final textScale in [1.0, 1.3, 2.0]) {
-        testWidgets(
-          'May (richest content: overview + next-action + applicant '
-          'progress) at ${size.width.toInt()}x${size.height.toInt()} / '
-          'textScale $textScale',
-          (tester) async {
-            await pumpSalesTab(
-              tester,
-              mayWithApplicants(),
-              size: size,
-              textScale: textScale,
-            );
+        testWidgets('May (richest content: overview + next-action + applicant '
+            'progress) at ${size.width.toInt()}x${size.height.toInt()} / '
+            'textScale $textScale', (tester) async {
+          await pumpSalesTab(
+            tester,
+            mayWithApplicants(),
+            size: size,
+            textScale: textScale,
+          );
 
-            expect(tester.takeException(), isNull);
-            for (final key in [
-              _overviewKey,
-              _nextActionsKey,
-              _applicantProgressKey,
-            ]) {
-              final rect = tester.getRect(find.byKey(key));
-              expect(rect.left, greaterThanOrEqualTo(0.0), reason: '$key');
-              expect(
-                rect.right,
-                lessThanOrEqualTo(size.width),
-                reason: '$key',
-              );
-            }
-          },
-        );
+          expect(tester.takeException(), isNull);
+          for (final key in [
+            _overviewKey,
+            _nextActionsKey,
+            _applicantProgressKey,
+          ]) {
+            final rect = tester.getRect(find.byKey(key));
+            expect(rect.left, greaterThanOrEqualTo(0.0), reason: '$key');
+            expect(rect.right, lessThanOrEqualTo(size.width), reason: '$key');
+          }
+        });
 
         testWidgets(
           'August (overview + recruitment-media card, unused window) at '
@@ -532,85 +513,73 @@ void main() {
             for (final key in [_overviewKey, _nextActionsKey]) {
               final rect = tester.getRect(find.byKey(key));
               expect(rect.left, greaterThanOrEqualTo(0.0), reason: '$key');
-              expect(
-                rect.right,
-                lessThanOrEqualTo(size.width),
-                reason: '$key',
-              );
+              expect(rect.right, lessThanOrEqualTo(size.width), reason: '$key');
             }
           },
         );
 
-        testWidgets(
-          'September (overview + empty state) at '
-          '${size.width.toInt()}x${size.height.toInt()} / textScale '
-          '$textScale',
-          (tester) async {
-            await pumpSalesTab(
-              tester,
-              emptyPipelineAtMonth(9),
-              size: size,
-              textScale: textScale,
-            );
+        testWidgets('September (overview + empty state) at '
+            '${size.width.toInt()}x${size.height.toInt()} / textScale '
+            '$textScale', (tester) async {
+          await pumpSalesTab(
+            tester,
+            emptyPipelineAtMonth(9),
+            size: size,
+            textScale: textScale,
+          );
 
-            expect(tester.takeException(), isNull);
-            for (final key in [_overviewKey, _emptyStateKey]) {
-              final rect = tester.getRect(find.byKey(key));
-              expect(rect.left, greaterThanOrEqualTo(0.0), reason: '$key');
-              expect(
-                rect.right,
-                lessThanOrEqualTo(size.width),
-                reason: '$key',
-              );
-            }
-          },
-        );
+          expect(tester.takeException(), isNull);
+          for (final key in [_overviewKey, _emptyStateKey]) {
+            final rect = tester.getRect(find.byKey(key));
+            expect(rect.left, greaterThanOrEqualTo(0.0), reason: '$key');
+            expect(rect.right, lessThanOrEqualTo(size.width), reason: '$key');
+          }
+        });
       }
     }
   });
 
   group('HOME Freeze / Employee UI regression', () {
-    testWidgets(
-      'switching 社員 → 営業 → ホーム and 営業 → 社員 leaves HOME/社員 exactly '
-      'as before — no 営業-only key or section leaks into either',
-      (tester) async {
-        final game = mayWithApplicants();
-        await tester.pumpWidget(
-          MaterialApp(
-            home: PublicDemo01PlaceholderScreen(
-              saveService: _FixedSaveService(game),
-            ),
+    testWidgets('switching 社員 → 営業 → ホーム and 営業 → 社員 leaves HOME/社員 exactly '
+        'as before — no 営業-only key or section leaks into either', (
+      tester,
+    ) async {
+      final game = mayWithApplicants();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PublicDemo01PlaceholderScreen(
+            saveService: _FixedSaveService(game),
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await switchPublicDemoTab(tester, PublicDemoTab.employees);
-        expect(
-          find.byKey(const Key('public-demo-employee-roster-section')),
-          findsOneWidget,
-        );
+      await switchPublicDemoTab(tester, PublicDemoTab.employees);
+      expect(
+        find.byKey(const Key('public-demo-employee-roster-section')),
+        findsOneWidget,
+      );
 
-        await switchPublicDemoTab(tester, PublicDemoTab.sales);
-        expect(find.byKey(_overviewKey), findsOneWidget);
+      await switchPublicDemoTab(tester, PublicDemoTab.sales);
+      expect(find.byKey(_overviewKey), findsOneWidget);
 
-        await switchPublicDemoTab(tester, PublicDemoTab.home);
-        expect(find.byKey(_overviewKey), findsNothing);
-        expect(
-          find.byKey(const Key('public-demo-employee-roster-section')),
-          findsNothing,
-        );
-        expect(
-          find.byKey(const Key('public-demo-important-tasks')),
-          findsOneWidget,
-        );
+      await switchPublicDemoTab(tester, PublicDemoTab.home);
+      expect(find.byKey(_overviewKey), findsNothing);
+      expect(
+        find.byKey(const Key('public-demo-employee-roster-section')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('public-demo-important-tasks')),
+        findsOneWidget,
+      );
 
-        await switchPublicDemoTab(tester, PublicDemoTab.employees);
-        expect(find.byKey(_overviewKey), findsNothing);
-        expect(
-          find.byKey(const Key('public-demo-employee-roster-section')),
-          findsOneWidget,
-        );
-      },
-    );
+      await switchPublicDemoTab(tester, PublicDemoTab.employees);
+      expect(find.byKey(_overviewKey), findsNothing);
+      expect(
+        find.byKey(const Key('public-demo-employee-roster-section')),
+        findsOneWidget,
+      );
+    });
   });
 }

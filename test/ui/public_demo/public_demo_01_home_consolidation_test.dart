@@ -314,7 +314,8 @@ void main() {
       expect(
         find.text('待機'),
         findsNWidgets(3),
-        reason: 'the KPI tile plus both April engineers\' own 社員の様子 '
+        reason:
+            'the KPI tile plus both April engineers\' own 社員の様子 '
             'status cards are on HOME now',
       );
       await switchPublicDemoTab(tester, PublicDemoTab.employees);
@@ -329,7 +330,8 @@ void main() {
       expect(
         find.text('待機'),
         findsNothing,
-        reason: 'the roster no longer shares one generic label between a '
+        reason:
+            'the roster no longer shares one generic label between a '
             'field-sales-ready and a not-yet-ready waiting engineer',
       );
       expect(find.text('営業可能'), findsOneWidget);
@@ -857,29 +859,28 @@ void main() {
       },
     );
 
-    testWidgets(
-      '2B: the legacy スキルシート確認 button still exists, is not on HOME '
-      'any more (PUBLIC-DEMO-HOME-UI-3B moved it to its own 社員 tab, real '
-      'content rather than merely scrolled past), and still works there',
-      (tester) async {
-        await pumpDemoAt(tester, const Size(360, 800));
+    testWidgets('2B: the legacy スキルシート確認 button still exists, is not on HOME '
+        'any more (PUBLIC-DEMO-HOME-UI-3B moved it to its own 社員 tab, real '
+        'content rather than merely scrolled past), and still works there', (
+      tester,
+    ) async {
+      await pumpDemoAt(tester, const Size(360, 800));
 
-        // HOME-RUNTIME-2B moved this button below the browser-chrome budget
-        // (see group 16-17); PUBLIC-DEMO-HOME-UI-3B moves it off HOME
-        // entirely. Neither removed it, disabled it, or changed what it
-        // does — this pins the difference between "relocated" and "lost".
-        expect(actionButton('スキルシート確認'), findsNothing);
+      // HOME-RUNTIME-2B moved this button below the browser-chrome budget
+      // (see group 16-17); PUBLIC-DEMO-HOME-UI-3B moves it off HOME
+      // entirely. Neither removed it, disabled it, or changed what it
+      // does — this pins the difference between "relocated" and "lost".
+      expect(actionButton('スキルシート確認'), findsNothing);
 
-        await switchPublicDemoTab(tester, PublicDemoTab.employees);
-        final button = actionButton('スキルシート確認');
-        expect(button, findsOneWidget);
-        expect(tester.widget<ButtonStyleButton>(button).onPressed, isNotNull);
+      await switchPublicDemoTab(tester, PublicDemoTab.employees);
+      final button = actionButton('スキルシート確認');
+      expect(button, findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(button).onPressed, isNotNull);
 
-        // Reachable and functional by ordinary scrolling, on its own tab.
-        await tapAndSettle(tester, 'スキルシート確認');
-        expect(actionButton('営業開始'), findsWidgets);
-      },
-    );
+      // Reachable and functional by ordinary scrolling, on its own tab.
+      await tapAndSettle(tester, 'スキルシート確認');
+      expect(actionButton('営業開始'), findsWidgets);
+    });
 
     testWidgets('18: the internal-training action still runs the same '
         'command, with the same key and the same eligibility', (tester) async {

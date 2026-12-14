@@ -27,7 +27,9 @@ class _FinanceSheet extends StatelessWidget {
     final inflow = FinanceEngine.expectedInflowThisMonth(state);
     final outflow = FinanceEngine.expectedOutflowThisMonth(state);
     final projected = FinanceEngine.projectedMonthEndCash(state);
-    final projectedColor = projected >= 0 ? Colors.green.shade700 : Colors.red.shade700;
+    final projectedColor = projected >= 0
+        ? Colors.green.shade700
+        : Colors.red.shade700;
     final runway = FinanceEngine.cashRunwayMonths(state);
     final closing = state.latestClosing;
 
@@ -46,15 +48,32 @@ class _FinanceSheet extends StatelessWidget {
             _Row(label: '今月入金予定', value: inflow, positive: true),
             _Row(label: '今月支払予定', value: -outflow, positive: false),
             const Divider(height: 20),
-            _Row(label: '月末予想現金', value: projected, positive: projected >= 0, emphasis: true, color: projectedColor),
+            _Row(
+              label: '月末予想現金',
+              value: projected,
+              positive: projected >= 0,
+              emphasis: true,
+              color: projectedColor,
+            ),
             const SizedBox(height: 10),
             RunwayIndicator(months: runway),
             if (closing != null) ...[
               const SizedBox(height: 18),
-              Text('${closing.label} の実績', style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                '${closing.label} の実績',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
               const SizedBox(height: 6),
-              _Row(label: '会計上利益', value: closing.accountingProfit, positive: closing.accountingProfit >= 0),
-              _Row(label: '現金増減', value: closing.monthCashMovement, positive: closing.monthCashMovement >= 0),
+              _Row(
+                label: '会計上利益',
+                value: closing.accountingProfit,
+                positive: closing.accountingProfit >= 0,
+              ),
+              _Row(
+                label: '現金増減',
+                value: closing.monthCashMovement,
+                positive: closing.monthCashMovement >= 0,
+              ),
             ],
           ],
         ),
@@ -65,7 +84,11 @@ class _FinanceSheet extends StatelessWidget {
 
 /// 資金余命 (§12): green ≥6 months, yellow 3-6 months, red <3 months.
 class RunwayIndicator extends StatelessWidget {
-  const RunwayIndicator({super.key, required this.months, this.compact = false});
+  const RunwayIndicator({
+    super.key,
+    required this.months,
+    this.compact = false,
+  });
 
   final double months;
   final bool compact;
@@ -101,7 +124,11 @@ class RunwayIndicator extends StatelessWidget {
     if (compact) {
       return Text(
         label,
-        style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 13),
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.bold,
+          fontSize: 13,
+        ),
       );
     }
     return Container(
@@ -116,7 +143,14 @@ class RunwayIndicator extends StatelessWidget {
         children: [
           Icon(Icons.hourglass_bottom, color: color, size: 18),
           const SizedBox(width: 8),
-          Text('資金余命: $label', style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 13)),
+          Text(
+            '資金余命: $label',
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+          ),
         ],
       ),
     );
@@ -140,8 +174,11 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolvedColor = color ??
-        (emphasis ? (positive ? Colors.green.shade700 : Colors.red.shade700) : Colors.black87);
+    final resolvedColor =
+        color ??
+        (emphasis
+            ? (positive ? Colors.green.shade700 : Colors.red.shade700)
+            : Colors.black87);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(

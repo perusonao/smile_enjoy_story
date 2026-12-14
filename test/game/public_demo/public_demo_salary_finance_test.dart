@@ -57,7 +57,8 @@ void main() {
         baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
         hires: [hireAt(320000)],
       ),
-      1120000,
+      // 再設計第1段階: 基準912,500＋320,000×1.15。
+      1280500,
     );
   });
 
@@ -67,7 +68,7 @@ void main() {
         baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
         hires: [hireAt(280000)],
       ),
-      1080000,
+      1234500,
     );
   });
 
@@ -77,7 +78,7 @@ void main() {
         baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
         hires: [hireAt(360000)],
       ),
-      1160000,
+      1326500,
     );
   });
 }

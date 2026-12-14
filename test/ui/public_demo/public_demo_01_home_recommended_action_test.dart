@@ -375,7 +375,8 @@ void main() {
         expect(
           recommended(tester),
           isNull,
-          reason: 'April has no eligible candidate left; falls back to the '
+          reason:
+              'April has no eligible candidate left; falls back to the '
               'month goal text',
         );
       }
@@ -1018,10 +1019,7 @@ void main() {
       // recruiting window and it has not been used yet, so 求人媒体 is
       // recommended instead of the true "nothing eligible" fallback this
       // test used to document.
-      expect(
-        currentState(tester).canUseRecruitmentMediaInMonth(6),
-        isTrue,
-      );
+      expect(currentState(tester).canUseRecruitmentMediaInMonth(6), isTrue);
       expect(
         recommended(tester)!.kind,
         HomeRecommendedActionKind.recruitmentMedia,

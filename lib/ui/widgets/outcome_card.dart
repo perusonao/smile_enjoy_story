@@ -18,7 +18,10 @@ class OutcomeCard extends StatelessWidget {
     this.celebration = false,
     this.details,
     this.nextStep,
-  }) : assert(success || nextStep != null, 'Failure outcomes must state the next step (Failure-safe Flow, §8).');
+  }) : assert(
+         success || nextStep != null,
+         'Failure outcomes must state the next step (Failure-safe Flow, §8).',
+       );
 
   final bool success;
   final String title;
@@ -39,12 +42,20 @@ class OutcomeCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(success ? Icons.check_circle : Icons.info_outline, color: color, size: 30),
+            Icon(
+              success ? Icons.check_circle : Icons.info_outline,
+              color: color,
+              size: 30,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 celebration ? '🎉 $title' : title,
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color),
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
               ),
             ),
           ],
@@ -59,16 +70,35 @@ class OutcomeCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: (success ? color : Colors.blueGrey).withValues(alpha: 0.07),
+              color: (success ? color : Colors.blueGrey).withValues(
+                alpha: 0.07,
+              ),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: (success ? color : Colors.blueGrey).withValues(alpha: 0.3)),
+              border: Border.all(
+                color: (success ? color : Colors.blueGrey).withValues(
+                  alpha: 0.3,
+                ),
+              ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.arrow_forward, size: 16, color: Colors.blueGrey),
+                const Icon(
+                  Icons.arrow_forward,
+                  size: 16,
+                  color: Colors.blueGrey,
+                ),
                 const SizedBox(width: 6),
-                Expanded(child: Text(nextStep!, style: const TextStyle(fontSize: 13, height: 1.5, fontWeight: FontWeight.w600))),
+                Expanded(
+                  child: Text(
+                    nextStep!,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

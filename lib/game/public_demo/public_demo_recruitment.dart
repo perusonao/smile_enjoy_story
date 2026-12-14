@@ -231,7 +231,9 @@ class PublicDemoApplicant {
     'salaryRelationshipReason': salaryRelationshipReason,
     'employeeMorale': employeeMorale,
     'employeeCompanyTrust': employeeCompanyTrust,
-    'relationshipHistory': relationshipHistory.map((event) => event.toJson()).toList(),
+    'relationshipHistory': relationshipHistory
+        .map((event) => event.toJson())
+        .toList(),
     'raiseDecision': raiseDecision?.name,
     'raisedMonthlySalary': raisedMonthlySalary,
     'raiseEffectiveMonth': raiseEffectiveMonth,
@@ -251,12 +253,16 @@ class PublicDemoApplicant {
 
     final id = required<String>('id');
     final stageName = required<String>('stage');
-    final stage = PublicDemoApplicantStage.values.where((value) => value.name == stageName).firstOrNull;
+    final stage = PublicDemoApplicantStage.values
+        .where((value) => value.name == stageName)
+        .firstOrNull;
     if (stage == null) throw const FormatException('Invalid applicant stage');
     final raiseName = json['raiseDecision'];
     final raiseDecision = raiseName == null
         ? null
-        : PublicDemoRaiseDecision.values.where((value) => value.name == raiseName).firstOrNull;
+        : PublicDemoRaiseDecision.values
+              .where((value) => value.name == raiseName)
+              .firstOrNull;
     if (raiseName != null && (raiseName is! String || raiseDecision == null)) {
       throw const FormatException('Invalid applicant raise decision');
     }
@@ -268,7 +274,8 @@ class PublicDemoApplicant {
         (joinId != null && joinId is! String)) {
       throw const FormatException('Invalid applicant provenance');
     }
-    if ((interviewId != null && interviewId != id) || (joinId != null && joinId != id)) {
+    if ((interviewId != null && interviewId != id) ||
+        (joinId != null && joinId != id)) {
       throw const FormatException('Mismatched applicant provenance');
     }
     final historyRaw = required<List>('relationshipHistory');
@@ -288,8 +295,11 @@ class PublicDemoApplicant {
       employeeMorale: json['employeeMorale'] as int?,
       employeeCompanyTrust: json['employeeCompanyTrust'] as int?,
       relationshipHistory: historyRaw.map((event) {
-        if (event is! Map) throw const FormatException('Invalid relationship event');
-        return EmployeeRelationshipEvent.fromJson(event.cast<String, dynamic>());
+        if (event is! Map)
+          throw const FormatException('Invalid relationship event');
+        return EmployeeRelationshipEvent.fromJson(
+          event.cast<String, dynamic>(),
+        );
       }).toList(),
       raiseDecision: raiseDecision,
       raisedMonthlySalary: json['raisedMonthlySalary'] as int?,
@@ -297,11 +307,15 @@ class PublicDemoApplicant {
       stage: stage,
       bindingOffer: offerRaw == null
           ? null
-          : PublicDemoBindingOffer.fromJson((offerRaw as Map).cast<String, dynamic>()),
+          : PublicDemoBindingOffer.fromJson(
+              (offerRaw as Map).cast<String, dynamic>(),
+            ),
       interviewRecord: interviewId == null
           ? null
           : PublicDemoInterviewRecord._(applicantId: interviewId),
-      joinRecord: joinId == null ? null : PublicDemoJoinRecord._(applicantId: joinId),
+      joinRecord: joinId == null
+          ? null
+          : PublicDemoJoinRecord._(applicantId: joinId),
       // Absent for any save written before this field existed -- defaults
       // to `false`, which is exactly the "grandfathered" state this P1-1
       // fix requires (see this field's own doc).

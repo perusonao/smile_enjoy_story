@@ -410,7 +410,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     } catch (_) {
       restored = null;
     }
-    final showOpening = await _resolveShowOpening(hasRestoredSave: restored != null);
+    final showOpening = await _resolveShowOpening(
+      hasRestoredSave: restored != null,
+    );
     if (!mounted) return;
     setState(() {
       _game =
@@ -521,7 +523,8 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     // this can never mutate any aggregate/state/workflow from inside the
     // report.
     final recommendedAction = _recommendedActionSlot;
-    final nextActionHeadline = recommendedAction is HomeRecommendedActionAvailable
+    final nextActionHeadline =
+        recommendedAction is HomeRecommendedActionAvailable
         ? recommendedAction.candidate.action.headline
         : null;
     final data = PublicDemoMonthlyReportDisplayData.fromSnapshot(
@@ -569,7 +572,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
 
   List<PublicDemoMissionStatusEntry> get _recruitmentMissions =>
       _recruitmentMissionsVisible
-      ? PublicDemoMissionResolver.resolveRecruitment(workflow: workflow, state: s)
+      ? PublicDemoMissionResolver.resolveRecruitment(
+          workflow: workflow,
+          state: s,
+        )
       : const <PublicDemoMissionStatusEntry>[];
 
   void _openMissionScreen() {
@@ -625,7 +631,8 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       workflow: workflow,
       state: s,
     );
-    if (_missionBadgeAcknowledgedIndex != publicDemoMissionFrontIndex(missions)) {
+    if (_missionBadgeAcknowledgedIndex !=
+        publicDemoMissionFrontIndex(missions)) {
       return true;
     }
     // Codex review (PR #268 P2): only compare the Recruitment chain's own
@@ -1659,8 +1666,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
               projectId: projectId,
             ),
           ),
-          onOrder: (projectId) =>
-              _recordOfferCandidateOrder(engineer: engineer, projectId: projectId),
+          onOrder: (projectId) => _recordOfferCandidateOrder(
+            engineer: engineer,
+            projectId: projectId,
+          ),
         ),
       ),
     );
@@ -1692,7 +1701,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       builder: (context) => PublicDemoEventDialog(
         title: '案件を受注しました',
         imageAsset: AssetPaths.eventOrderDecision,
-        imageKey: const Key('public-demo-offer-comparison-order-decision-image'),
+        imageKey: const Key(
+          'public-demo-offer-comparison-order-decision-image',
+        ),
         message: '${engineer.name}さんの案件を受注しました。',
         nextAction: '翌月からの参画に備え、残りの営業状況も確認しましょう。',
       ),
@@ -2150,7 +2161,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   Future<void> _startClientInterview(int i) async {
     final engineer = workflow.engineers[i];
     if (_game.projectInterviewCandidateFor(engineer.id) != null) {
-      await _openProjectInterview(engineer.id, type: PublicDemoInterviewType.client);
+      await _openProjectInterview(
+        engineer.id,
+        type: PublicDemoInterviewType.client,
+      );
     } else {
       await ei(i, PublicDemoInterviewType.client);
     }
@@ -2169,7 +2183,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   Future<void> _startPartnerInterview(int i) async {
     final engineer = workflow.engineers[i];
     if (_game.projectInterviewCandidateFor(engineer.id) != null) {
-      await _openProjectInterview(engineer.id, type: PublicDemoInterviewType.partner);
+      await _openProjectInterview(
+        engineer.id,
+        type: PublicDemoInterviewType.partner,
+      );
     } else {
       await ei(i, PublicDemoInterviewType.partner);
     }
@@ -2319,13 +2336,13 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   /// find the real Q&A data [PublicDemoRecruitmentInterview
   /// .finalEvaluationScore] needs; they must never fall back to displaying
   /// or gating on anything before this exists.
-  RecruitmentInterviewSession? _completedInterviewSession(
-    String applicantId,
-  ) => workflow.interviewSessions
-      .where(
-        (session) => session.applicantId == applicantId && session.completed,
-      )
-      .firstOrNull;
+  RecruitmentInterviewSession? _completedInterviewSession(String applicantId) =>
+      workflow.interviewSessions
+          .where(
+            (session) =>
+                session.applicantId == applicantId && session.completed,
+          )
+          .firstOrNull;
 
   /// The real, post-interview evaluation for [applicant] (AI Replay Audit
   /// #3 P1 fix) -- `null` until their interactive interview session is
@@ -3012,8 +3029,8 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     // doc for the exact case this covers (a pre-entry-order joiner, still
     // `stage == waiting`). Reads the same shared, non-HOME-owned helper HOME
     // itself now reads — one authoritative fact, not two.
-    isActivelyAssignedAtWaitingStage: engineer.stage ==
-            PublicDemoSalesStage.waiting &&
+    isActivelyAssignedAtWaitingStage:
+        engineer.stage == PublicDemoSalesStage.waiting &&
         _hasActiveAssignmentDespiteWaitingStage(engineer.id),
   );
 
@@ -4193,12 +4210,17 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
               // hook point a future Phase 5 (Matching) surface can follow.
               if (_engineerById(a.engineerId) case final engineer?)
                 IconButton(
-                  key: Key('public-demo-sales-assignment-skill-sheet-${a.engineerId}'),
+                  key: Key(
+                    'public-demo-sales-assignment-skill-sheet-${a.engineerId}',
+                  ),
                   tooltip: 'スキルシートを見る',
                   icon: const Icon(Icons.description_outlined, size: 20),
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
                   onPressed: () => unawaited(_viewEmployeeSkillSheet(engineer)),
                 ),
             ],
@@ -5043,7 +5065,8 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     final pending = [
       for (final a in workflow.applicants)
         if (!a.hasJoined &&
-            _applicantLifecycleBucket(a) == _ApplicantLifecycleBucket.awaitingJoin)
+            _applicantLifecycleBucket(a) ==
+                _ApplicantLifecycleBucket.awaitingJoin)
           a,
     ];
     if (pending.isEmpty) return const SizedBox.shrink();
@@ -5083,7 +5106,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -6456,8 +6481,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
                   const SizedBox(height: 8),
                   FilledButton.tonal(
                     key: const Key('public-demo-take-founding-loan'),
-                    onPressed: () =>
-                        _commitAggregate(_game.takeFoundingLoan()),
+                    onPressed: () => _commitAggregate(_game.takeFoundingLoan()),
                     child: Text(
                       '${formatYen(PublicDemoFoundingLoan.principal)}を借りる',
                     ),
@@ -7077,7 +7101,9 @@ class _RecruitmentMediumOption extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text('費用: ${formatYen(medium.cost)} / 応募: ${medium.applicantCount}名'),
+            Text(
+              '費用: ${formatYen(medium.cost)} / 応募: ${medium.applicantCount}名',
+            ),
             Text(description),
             if (medium.cost > 0)
               Text('利用後の現預金: ${formatYen(state.cash - medium.cost)}'),

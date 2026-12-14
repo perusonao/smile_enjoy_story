@@ -83,7 +83,10 @@ class PublicDemoGrowthResultCard extends StatelessWidget {
           // month it is actually describing, with no change to when/whether
           // it renders (still gated on `delta == 0` alone).
           if (delta == 0)
-            Text('大きな変化はありませんでした', style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              '大きな変化はありませんでした',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
         ],
       ),
     );

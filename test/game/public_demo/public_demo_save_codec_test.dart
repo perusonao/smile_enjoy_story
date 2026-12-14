@@ -69,82 +69,78 @@ void main() {
     expect(restored!.workflow.applicants[1].stage.name, 'offerDeclined');
   });
 
-  test(
-    'AI Replay Audit #3 P1-1: a legacy save with no qaEvaluationApplies '
-    'key at all (every save written before this fix) still decodes '
-    'through the real codec, rather than being wholesale rejected',
-    () {
-      var aggregate = PublicDemoAggregate.initial(
-        runSeed: 1,
-      ).closeApril(monthlyExpenses: 800000);
-      final recruited = aggregate.recruit(PublicDemoRecruitmentMedium.free);
-      expect(recruited.isSuccess, isTrue, reason: 'fixture sanity');
-      aggregate = recruited.aggregate!;
-      final id = aggregate.workflow.applicants.first.id;
-      aggregate = aggregate.completeInterview(id).aggregate;
-      aggregate = aggregate
-          .startInterviewSession(id)
-          .askInterviewQuestion(id, InterviewQuestionCategory.technical)
-          .askInterviewQuestion(id, InterviewQuestionCategory.career)
-          .askInterviewQuestion(id, InterviewQuestionCategory.teamwork)
-          .answerInterviewReverseQuestion(id, 0);
-      aggregate = aggregate.concludeInterviewSession(
-        id,
-        InterviewOutcome.hired,
-      );
-      expect(
-        aggregate.workflow.applicants.first.qaEvaluationApplies,
-        isTrue,
-        reason: 'fixture sanity',
-      );
+  test('AI Replay Audit #3 P1-1: a legacy save with no qaEvaluationApplies '
+      'key at all (every save written before this fix) still decodes '
+      'through the real codec, rather than being wholesale rejected', () {
+    var aggregate = PublicDemoAggregate.initial(
+      runSeed: 1,
+    ).closeApril(monthlyExpenses: 800000);
+    final recruited = aggregate.recruit(PublicDemoRecruitmentMedium.free);
+    expect(recruited.isSuccess, isTrue, reason: 'fixture sanity');
+    aggregate = recruited.aggregate!;
+    final id = aggregate.workflow.applicants.first.id;
+    aggregate = aggregate.completeInterview(id).aggregate;
+    aggregate = aggregate
+        .startInterviewSession(id)
+        .askInterviewQuestion(id, InterviewQuestionCategory.technical)
+        .askInterviewQuestion(id, InterviewQuestionCategory.career)
+        .askInterviewQuestion(id, InterviewQuestionCategory.teamwork)
+        .answerInterviewReverseQuestion(id, 0);
+    aggregate = aggregate.concludeInterviewSession(id, InterviewOutcome.hired);
+    expect(
+      aggregate.workflow.applicants.first.qaEvaluationApplies,
+      isTrue,
+      reason: 'fixture sanity',
+    );
 
-      final encoded = codec.toJson(aggregate);
-      final workflow = Map<String, dynamic>.from(
-        (encoded['aggregate'] as Map)['workflow'] as Map,
-      );
-      final applicants = (workflow['applicants'] as List)
-          .map(
-            (entry) => Map<String, dynamic>.from(entry as Map)
-              ..remove('qaEvaluationApplies'),
-          )
-          .toList();
-      final legacy = {
-        ...encoded,
-        'aggregate': {
-          ...(encoded['aggregate'] as Map<String, dynamic>),
-          'workflow': {...workflow, 'applicants': applicants},
-        },
-      };
+    final encoded = codec.toJson(aggregate);
+    final workflow = Map<String, dynamic>.from(
+      (encoded['aggregate'] as Map)['workflow'] as Map,
+    );
+    final applicants = (workflow['applicants'] as List)
+        .map(
+          (entry) =>
+              Map<String, dynamic>.from(entry as Map)
+                ..remove('qaEvaluationApplies'),
+        )
+        .toList();
+    final legacy = {
+      ...encoded,
+      'aggregate': {
+        ...(encoded['aggregate'] as Map<String, dynamic>),
+        'workflow': {...workflow, 'applicants': applicants},
+      },
+    };
 
-      final restored = codec.fromJson(legacy);
+    final restored = codec.fromJson(legacy);
 
-      expect(
-        restored,
-        isNotNull,
-        reason:
-            'without the migration splice, this save would be rejected '
-            'wholesale by the strict round-trip comparison the instant '
-            'this field shipped, discarding every existing player\'s '
-            'progress',
-      );
-      final restoredApplicant = restored!.workflow.applicants.firstWhere(
-        (a) => a.id == id,
-      );
-      expect(restoredApplicant.qaEvaluationApplies, isFalse);
-      final restoredSession = restored.workflow.interviewSessions.firstWhere(
-        (s) => s.applicantId == id,
-      );
-      expect(
-        PublicDemoRecruitmentInterview.finalEvaluationScore(
-          applicant: restoredApplicant,
-          session: restoredSession,
-        ),
-        restoredApplicant.interviewScore,
-        reason: 'grandfathered to the original interviewScore, through the '
-            'real save codec, not just PublicDemoAggregate.fromJson',
-      );
-    },
-  );
+    expect(
+      restored,
+      isNotNull,
+      reason:
+          'without the migration splice, this save would be rejected '
+          'wholesale by the strict round-trip comparison the instant '
+          'this field shipped, discarding every existing player\'s '
+          'progress',
+    );
+    final restoredApplicant = restored!.workflow.applicants.firstWhere(
+      (a) => a.id == id,
+    );
+    expect(restoredApplicant.qaEvaluationApplies, isFalse);
+    final restoredSession = restored.workflow.interviewSessions.firstWhere(
+      (s) => s.applicantId == id,
+    );
+    expect(
+      PublicDemoRecruitmentInterview.finalEvaluationScore(
+        applicant: restoredApplicant,
+        session: restoredSession,
+      ),
+      restoredApplicant.interviewScore,
+      reason:
+          'grandfathered to the original interviewScore, through the '
+          'real save codec, not just PublicDemoAggregate.fromJson',
+    );
+  });
 
   test('rejects corrupt, incompatible, normalized, and inconsistent saves', () {
     final encoded = codec.toJson(_advancedAggregate());
@@ -203,9 +199,8 @@ void main() {
         'Phase 5) still decodes, rather than being wholesale rejected', () {
       final encoded = codec.toJson(PublicDemoAggregate.initial());
       final aggregate = (encoded['aggregate'] as Map<String, dynamic>);
-      final workflow = Map<String, dynamic>.from(
-        aggregate['workflow'] as Map,
-      )..remove('matchingProposals');
+      final workflow = Map<String, dynamic>.from(aggregate['workflow'] as Map)
+        ..remove('matchingProposals');
       final state = Map<String, dynamic>.from(aggregate['state'] as Map);
       state['engineerRuntimes'] = (state['engineerRuntimes'] as List)
           .map(
@@ -229,7 +224,8 @@ void main() {
         expect(
           runtime.totalItExperienceMonths,
           runtime.confirmedLanguages.contains(runtime.primaryLanguage)
-              ? (runtime.languageSkills[runtime.primaryLanguage]
+              ? (runtime
+                        .languageSkills[runtime.primaryLanguage]
                         ?.actualExperienceMonths ??
                     0)
               : 0,
@@ -251,10 +247,7 @@ void main() {
 
       expect(restored, isNotNull);
       expect(restored!.workflow.matchingProposals, hasLength(1));
-      expect(
-        restored.matchingProposalFor('eng-01')?.projectId,
-        candidate.id,
-      );
+      expect(restored.matchingProposalFor('eng-01')?.projectId, candidate.id);
       expect(codec.toJson(restored), codec.toJson(withProposal));
     });
   });
@@ -416,8 +409,9 @@ void main() {
       );
       final engineers = (workflow['engineers'] as List)
           .map(
-            (entry) => Map<String, dynamic>.from(entry as Map)
-              ..remove('interviewRecordProjectId'),
+            (entry) =>
+                Map<String, dynamic>.from(entry as Map)
+                  ..remove('interviewRecordProjectId'),
           )
           .toList();
       final legacy = {
@@ -478,7 +472,10 @@ void main() {
         (e) => e.id == 'eng-01',
       );
       expect(afterEngineer.stage, beforeEngineer.stage);
-      expect(afterEngineer.lastInterviewScore, beforeEngineer.lastInterviewScore);
+      expect(
+        afterEngineer.lastInterviewScore,
+        beforeEngineer.lastInterviewScore,
+      );
       expect(
         afterEngineer.genuineInterviewProjectId,
         beforeEngineer.genuineInterviewProjectId,
@@ -609,7 +606,9 @@ void main() {
         'the same engineer holding independent sessions for two projects '
         'is now a normal, legitimate save shape', () {
       var aggregate = readySessionAggregate();
-      final projectA = aggregate.projectInterviewSessionFor('eng-01')!.projectId;
+      final projectA = aggregate
+          .projectInterviewSessionFor('eng-01')!
+          .projectId;
       final otherProject = aggregate
           .projectCandidatesForMonth(aggregate.state.month)
           .firstWhere((candidate) => candidate.id != projectA);
@@ -632,10 +631,7 @@ void main() {
         isNotNull,
       );
       expect(
-        restored.workflow.projectInterviewSessionFor(
-          'eng-01',
-          otherProject.id,
-        ),
+        restored.workflow.projectInterviewSessionFor('eng-01', otherProject.id),
         isNotNull,
       );
     });
@@ -682,18 +678,12 @@ void main() {
         session = aggregate.projectInterviewSessionFor('eng-01')!;
       }
       aggregate = aggregate.concludeProjectInterview('eng-01');
-      expect(
-        aggregate.projectInterviewSessionFor('eng-01')!.completed,
-        isTrue,
-      );
+      expect(aggregate.projectInterviewSessionFor('eng-01')!.completed, isTrue);
 
       final restored = codec.decode(codec.encode(aggregate));
 
       expect(restored, isNotNull);
-      expect(
-        restored!.projectInterviewSessionFor('eng-01')!.completed,
-        isTrue,
-      );
+      expect(restored!.projectInterviewSessionFor('eng-01')!.completed, isTrue);
       expect(codec.toJson(restored), codec.toJson(aggregate));
     });
   });
@@ -1123,7 +1113,10 @@ void main() {
         (e) => e.id == 'eng-01',
       );
       expect(afterEngineer.stage, beforeEngineer.stage);
-      expect(afterEngineer.lastInterviewScore, beforeEngineer.lastInterviewScore);
+      expect(
+        afterEngineer.lastInterviewScore,
+        beforeEngineer.lastInterviewScore,
+      );
       expect(codec.toJson(restored), codec.toJson(aggregate));
     });
   });
@@ -1259,9 +1252,8 @@ void main() {
         'no engineer is at a relevant legacy stage', () {
       final encoded = codec.toJson(PublicDemoAggregate.initial());
       final aggregate = (encoded['aggregate'] as Map<String, dynamic>);
-      final workflow = Map<String, dynamic>.from(
-        aggregate['workflow'] as Map,
-      )..remove('offerCandidates');
+      final workflow = Map<String, dynamic>.from(aggregate['workflow'] as Map)
+        ..remove('offerCandidates');
       final legacy = {
         ...encoded,
         'aggregate': {...aggregate, 'workflow': workflow},
@@ -1350,9 +1342,7 @@ void main() {
         'codec already guards', () {
       final encoded = codec.toJson(PublicDemoAggregate.initial());
       final aggregate = (encoded['aggregate'] as Map<String, dynamic>);
-      final workflow = Map<String, dynamic>.from(
-        aggregate['workflow'] as Map,
-      );
+      final workflow = Map<String, dynamic>.from(aggregate['workflow'] as Map);
       workflow['offerCandidates'] = [
         {
           'engineerId': 'not-a-real-engineer',
@@ -1381,9 +1371,7 @@ void main() {
         'never actually happened merely by matching the identity fields', () {
       final encoded = codec.toJson(PublicDemoAggregate.initial());
       final aggregate = (encoded['aggregate'] as Map<String, dynamic>);
-      final workflow = Map<String, dynamic>.from(
-        aggregate['workflow'] as Map,
-      );
+      final workflow = Map<String, dynamic>.from(aggregate['workflow'] as Map);
       workflow['offerCandidates'] = [
         {
           'engineerId': 'eng-01',
@@ -1418,9 +1406,7 @@ void main() {
         'pre-check', () {
       final encoded = codec.toJson(PublicDemoAggregate.initial());
       final aggregate = (encoded['aggregate'] as Map<String, dynamic>);
-      final workflow = Map<String, dynamic>.from(
-        aggregate['workflow'] as Map,
-      );
+      final workflow = Map<String, dynamic>.from(aggregate['workflow'] as Map);
       final entry = {
         'engineerId': 'eng-01',
         'projectId': 'project-4-1',
@@ -1526,14 +1512,15 @@ Map<String, dynamic> _withMatchingProposal(
 }) {
   final aggregate = source['aggregate'] as Map<String, dynamic>;
   final workflow = aggregate['workflow'] as Map<String, dynamic>;
-  final proposals = ((workflow['matchingProposals'] as List?) ?? [])
-      .map((entry) => Map<String, dynamic>.from(entry as Map))
-      .toList()
-    ..add({
-      'engineerId': engineerId,
-      'projectId': projectId,
-      'decidedMonth': decidedMonth,
-    });
+  final proposals =
+      ((workflow['matchingProposals'] as List?) ?? [])
+          .map((entry) => Map<String, dynamic>.from(entry as Map))
+          .toList()
+        ..add({
+          'engineerId': engineerId,
+          'projectId': projectId,
+          'decidedMonth': decidedMonth,
+        });
   return {
     ...source,
     'aggregate': {

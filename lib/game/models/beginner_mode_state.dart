@@ -99,7 +99,8 @@ class BeginnerModeState {
   /// starting from a safe default, never crash/guess).
   static const BeginnerModeState initial = BeginnerModeState();
 
-  bool has(BeginnerMilestone milestone) => completedMilestones.contains(milestone);
+  bool has(BeginnerMilestone milestone) =>
+      completedMilestones.contains(milestone);
 
   /// Returns a copy with [milestone] marked shown at [week] — a no-op if it
   /// was already shown (milestones only move forward, same as
@@ -124,7 +125,9 @@ class BeginnerModeState {
 
   Map<String, dynamic> toJson() => {
     'completedMilestones': completedMilestones.map((m) => m.name).toList(),
-    'milestoneWeeks': milestoneWeeks.map((key, value) => MapEntry(key.name, value)),
+    'milestoneWeeks': milestoneWeeks.map(
+      (key, value) => MapEntry(key.name, value),
+    ),
   };
 
   /// `null` (or any key/value this enum no longer recognizes) is treated as
@@ -145,9 +148,14 @@ class BeginnerModeState {
         if (byName(name as String) != null) byName(name)!,
     };
     final weeks = <BeginnerMilestone, int>{
-      for (final entry in (json['milestoneWeeks'] as Map<String, dynamic>? ?? const {}).entries)
+      for (final entry
+          in (json['milestoneWeeks'] as Map<String, dynamic>? ?? const {})
+              .entries)
         if (byName(entry.key) != null) byName(entry.key)!: entry.value as int,
     };
-    return BeginnerModeState(completedMilestones: milestones, milestoneWeeks: weeks);
+    return BeginnerModeState(
+      completedMilestones: milestones,
+      milestoneWeeks: weeks,
+    );
   }
 }

@@ -406,9 +406,7 @@ Future<void> _driveToActualCashShortage(WidgetTester tester) async {
       // SES ISSUE-232 Phase B: the Monthly Management Report is the last
       // dialog in the chain (shown only once `_commitAggregate` has
       // already run) — dismiss it exactly like the two dialogs above.
-      final report = find.byKey(
-        const Key('public-demo-monthly-report-dialog'),
-      );
+      final report = find.byKey(const Key('public-demo-monthly-report-dialog'));
       if (report.evaluate().isNotEmpty) {
         await dismissMonthlyReportIfPresent(tester);
         continue;
@@ -446,11 +444,7 @@ Future<void> _driveToActualCashShortage(WidgetTester tester) async {
   await dismissClientInterview(tester);
   await switchPublicDemoTab(tester, PublicDemoTab.home);
 
-  for (final label in [
-    '4月を終了して5月へ',
-    '5月を終了して6月へ',
-    '6月を終了して7月へ',
-  ]) {
+  for (final label in ['4月を終了して5月へ', '5月を終了して6月へ', '6月を終了して7月へ']) {
     await tapAndSettle(label);
     await dismissAnyMonthCloseDialogs();
   }

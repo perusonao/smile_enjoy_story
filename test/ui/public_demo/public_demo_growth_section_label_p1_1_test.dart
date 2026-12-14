@@ -61,24 +61,23 @@ Future<void> _pumpScreen(
 }
 
 void main() {
-  testWidgets(
-    'training未選択: May, before any training is selected, the growth '
-    'section already reads as a past result (先月の成長結果), never 今月の成長',
-    (tester) async {
-      final aggregate = PublicDemoAggregate.initial(
-        runSeed: 1,
-      ).closeApril(monthlyExpenses: _expense);
-      await _pumpScreen(tester, aggregate);
-      await switchPublicDemoTab(tester, PublicDemoTab.employees);
+  testWidgets('training未選択: May, before any training is selected, the growth '
+      'section already reads as a past result (先月の成長結果), never 今月の成長', (
+    tester,
+  ) async {
+    final aggregate = PublicDemoAggregate.initial(
+      runSeed: 1,
+    ).closeApril(monthlyExpenses: _expense);
+    await _pumpScreen(tester, aggregate);
+    await switchPublicDemoTab(tester, PublicDemoTab.employees);
 
-      expect(find.text('先月の成長結果'), findsOneWidget);
-      expect(find.text('今月の成長'), findsNothing);
-      // April's own flat (待機/自己学習) result never mislabels itself as
-      // describing the month in progress either.
-      expect(find.text('大きな変化はありませんでした'), findsWidgets);
-      expect(find.text('今月は大きな変化なし'), findsNothing);
-    },
-  );
+    expect(find.text('先月の成長結果'), findsOneWidget);
+    expect(find.text('今月の成長'), findsNothing);
+    // April's own flat (待機/自己学習) result never mislabels itself as
+    // describing the month in progress either.
+    expect(find.text('大きな変化はありませんでした'), findsWidgets);
+    expect(find.text('今月は大きな変化なし'), findsNothing);
+  });
 
   testWidgets(
     'training選択直後: selecting 社内研修 for an engineer does not change the '

@@ -193,7 +193,8 @@ class PublicDemoAggregate {
   /// candidate currently held, across every engineer/project — purely
   /// additive, not read by any existing gameplay authority in this phase
   /// (see [PublicDemoWorkflowState.offerCandidates]'s own doc).
-  List<PublicDemoOfferCandidate> get offerCandidates => workflow.offerCandidates;
+  List<PublicDemoOfferCandidate> get offerCandidates =>
+      workflow.offerCandidates;
 
   /// The candidate for this exact `(engineerId, projectId)` pair, if one
   /// exists (see [PublicDemoWorkflowState.offerCandidateFor]).
@@ -287,7 +288,8 @@ class PublicDemoAggregate {
         engineerId: engineerId,
         projectId: projectId,
         profile: engineer.interviewProfile,
-        actualCapability: state.runtimeForOrNull(engineerId)?.actualCapability ?? 0,
+        actualCapability:
+            state.runtimeForOrNull(engineerId)?.actualCapability ?? 0,
       ),
     );
   }
@@ -316,7 +318,8 @@ class PublicDemoAggregate {
         engineerId: engineerId,
         projectId: projectId,
         profile: engineer.interviewProfile,
-        actualCapability: state.runtimeForOrNull(engineerId)?.actualCapability ?? 0,
+        actualCapability:
+            state.runtimeForOrNull(engineerId)?.actualCapability ?? 0,
       ),
     );
   }
@@ -607,11 +610,7 @@ class PublicDemoAggregate {
   /// ([PublicDemoAssignmentPricing.assignedRates]). Used by the closes that
   /// fold this month's joins into the billed headcount before revenue, so a
   /// newly joined engineer's pre-entry order bills its own contract price.
-  ({
-    PublicDemoState state,
-    PublicDemoWorkflowState workflow,
-    List<int> rates,
-  })
+  ({PublicDemoState state, PublicDemoWorkflowState workflow, List<int> rates})
   _billing(
     PublicDemoState billedState,
     PublicDemoWorkflowState workflow,
@@ -637,11 +636,10 @@ class PublicDemoAggregate {
   /// ([PublicDemoAssignmentPricing.assignedRates]) — what a read-only
   /// preview (the summer-bonus dialog, the dashboard) passes so it bills
   /// exactly what the real close will.
-  List<int> get billingRates =>
-      PublicDemoAssignmentPricing.assignedRates(
-        state: state,
-        workflow: workflow,
-      );
+  List<int> get billingRates => PublicDemoAssignmentPricing.assignedRates(
+    state: state,
+    workflow: workflow,
+  );
 
   // ---------------------------------------------------------------------
   // 再設計 第1段階: founding loan (Owner決定 2026-12-15 #2)
@@ -1826,10 +1824,11 @@ class PublicDemoAggregate {
         for (final applicant in joinedNow)
           PublicDemoEngineerRuntime.fromApplicant(
             applicant,
-            sourceApplicant: PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
-              runSeed: state.runSeed,
-              applicant: applicant,
-            ),
+            sourceApplicant:
+                PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
+                  runSeed: state.runSeed,
+                  applicant: applicant,
+                ),
           ),
       ],
     );
@@ -2064,10 +2063,11 @@ class PublicDemoAggregate {
             for (final applicant in newlyJoined)
               PublicDemoEngineerRuntime.fromApplicant(
                 applicant,
-                sourceApplicant: PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
-                  runSeed: state.runSeed,
-                  applicant: applicant,
-                ),
+                sourceApplicant:
+                    PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
+                      runSeed: state.runSeed,
+                      applicant: applicant,
+                    ),
               ),
           ],
         );
@@ -2168,6 +2168,7 @@ enum PublicDemoInterviewCompletionStatus {
   noSalesSlot,
   fiscalYearCompleted,
   unknownApplicant,
+
   /// SES First Fun Quarter Mission Phase 4 (Document Screening): the
   /// applicant was already declined (pre- or post-interview) — see
   /// [PublicDemoAggregate.completeInterview]'s own doc for why this is

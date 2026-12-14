@@ -40,7 +40,11 @@ Future<void> _openEmployees(WidgetTester tester, GameState state) async {
 /// Flutter's `SliverList` only materializes children within/near the
 /// current viewport, so a fresh route mount never has it in the widget
 /// tree until scrolled into view.
-Future<void> _openEmployeeDetail(WidgetTester tester, GameState state, Engineer engineer) async {
+Future<void> _openEmployeeDetail(
+  WidgetTester tester,
+  GameState state,
+  Engineer engineer,
+) async {
   await _openEmployees(tester, state);
   await tester.tap(find.text(engineer.profile.name));
   await tester.pumpAndSettle();
@@ -94,7 +98,10 @@ GameState _stateWithApplications(int count, {bool offer = false}) {
   );
 }
 
-Future<void> _pumpEmployeeProjectList(WidgetTester tester, GameState state) async {
+Future<void> _pumpEmployeeProjectList(
+  WidgetTester tester,
+  GameState state,
+) async {
   SharedPreferences.setMockInitialValues({
     'ses_playable_save_v1': jsonEncode(state.toJson()),
   });
@@ -112,7 +119,9 @@ Future<void> _pumpEmployeeProjectList(WidgetTester tester, GameState state) asyn
 
 void main() {
   for (final count in [0, 1, 3]) {
-    testWidgets('employee detail shows parallel sales $count/3', (tester) async {
+    testWidgets('employee detail shows parallel sales $count/3', (
+      tester,
+    ) async {
       final state = _stateWithApplications(count);
       await _openEmployeeDetail(tester, state, state.engineers.first);
       expect(find.textContaining('並行営業 $count / 3'), findsWidgets);
@@ -137,26 +146,23 @@ void main() {
     expect(find.text('参画オファー比較・回答'), findsOneWidget);
   });
 
-  testWidgets(
-    'project market has no direct proposal action',
-    (tester) async {
-      final state = GameEngine.newGame(seed: 42);
-      final engineer = state.engineers.first;
+  testWidgets('project market has no direct proposal action', (tester) async {
+    final state = GameEngine.newGame(seed: 42);
+    final engineer = state.engineers.first;
     await _pumpEmployeeProjectList(tester, state);
 
-      expect(engineer.id,isNotEmpty);
-      expect(find.widgetWithText(AppBar, '市場の案件情報'), findsOneWidget);
-      expect(find.text('提案する'), findsNothing);
-      expect(find.textContaining('応募は社員詳細から営業を開始'), findsWidgets);
-    },
-  );
+    expect(engineer.id, isNotEmpty);
+    expect(find.widgetWithText(AppBar, '市場の案件情報'), findsOneWidget);
+    expect(find.text('提案する'), findsNothing);
+    expect(find.textContaining('応募は社員詳細から営業を開始'), findsWidgets);
+  });
 
   testWidgets('project market remains read-only at the three-project limit', (
     tester,
   ) async {
     final state = _stateWithApplications(3);
     await _pumpEmployeeProjectList(tester, state);
-    expect(find.text('提案する'),findsNothing);
+    expect(find.text('提案する'), findsNothing);
   });
 
   for (final flow in <SelectionFlow>[

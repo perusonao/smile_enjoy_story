@@ -129,10 +129,7 @@ class _PublicDemoOfferComparisonScreenState
           if (candidates.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
-              child: Text(
-                '現在、提案中の案件がありません。',
-                textAlign: TextAlign.center,
-              ),
+              child: Text('現在、提案中の案件がありません。', textAlign: TextAlign.center),
             )
           else ...[
             // SES First Fun Quarter P1-4 (Issue #245/#260 Fresh Audit):
@@ -244,7 +241,10 @@ class _PublicDemoOfferComparisonScreenState
 (String, PublicDemoSalesStatusTone) _candidateStatus(
   PublicDemoOfferCandidateStage stage,
 ) => switch (stage) {
-  PublicDemoOfferCandidateStage.proposed => ('提案中', PublicDemoSalesStatusTone.inProgress),
+  PublicDemoOfferCandidateStage.proposed => (
+    '提案中',
+    PublicDemoSalesStatusTone.inProgress,
+  ),
   PublicDemoOfferCandidateStage.partnerInterviewPassed => (
     '上位会社面談 通過',
     PublicDemoSalesStatusTone.inProgress,
@@ -261,8 +261,14 @@ class _PublicDemoOfferComparisonScreenState
     '客先面談 不通過',
     PublicDemoSalesStatusTone.negative,
   ),
-  PublicDemoOfferCandidateStage.ordered => ('受注', PublicDemoSalesStatusTone.positive),
-  PublicDemoOfferCandidateStage.declined => ('見送り', PublicDemoSalesStatusTone.negative),
+  PublicDemoOfferCandidateStage.ordered => (
+    '受注',
+    PublicDemoSalesStatusTone.positive,
+  ),
+  PublicDemoOfferCandidateStage.declined => (
+    '見送り',
+    PublicDemoSalesStatusTone.negative,
+  ),
 };
 
 String _interviewResultLabel(int? score, bool passed) =>
@@ -317,13 +323,19 @@ class _OfferCandidateCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   p?.title ?? '案件情報を取得できません',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 8),
               Flexible(
-                child: PublicDemoSalesStatusBadge(label: statusLabel, tone: tone),
+                child: PublicDemoSalesStatusBadge(
+                  label: statusLabel,
+                  tone: tone,
+                ),
               ),
             ],
           ),
@@ -338,7 +350,10 @@ class _OfferCandidateCard extends StatelessWidget {
             Text(
               '${projectTypeLabels[p.project.type] ?? p.project.type.name}｜'
               '月額${formatYen(p.monthlyRate)}',
-              style: const TextStyle(fontWeight: FontWeight.bold, color: SesTheme.primaryBlue),
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: SesTheme.primaryBlue,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
@@ -398,7 +413,8 @@ class _OfferCandidateCard extends StatelessWidget {
           ),
           onPressed: onInterviewPartner,
           child: Text(
-            candidate.stage == PublicDemoOfferCandidateStage.partnerInterviewFailed
+            candidate.stage ==
+                    PublicDemoOfferCandidateStage.partnerInterviewFailed
                 ? '上位会社面談を再実施'
                 : '上位会社面談を実施',
           ),
@@ -411,16 +427,15 @@ class _OfferCandidateCard extends StatelessWidget {
           ),
           onPressed: onInterviewClient,
           child: Text(
-            candidate.stage == PublicDemoOfferCandidateStage.clientInterviewFailed
+            candidate.stage ==
+                    PublicDemoOfferCandidateStage.clientInterviewFailed
                 ? '客先面談を再実施'
                 : '客先面談を実施',
           ),
         );
       case PublicDemoOfferCandidateStage.clientInterviewPassed:
         return FilledButton(
-          key: Key(
-            'public-demo-offer-comparison-order-${candidate.projectId}',
-          ),
+          key: Key('public-demo-offer-comparison-order-${candidate.projectId}'),
           onPressed: onOrder,
           child: const Text('この案件を受注'),
         );

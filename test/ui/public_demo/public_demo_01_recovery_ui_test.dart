@@ -175,9 +175,7 @@ Future<void> _sellFoundingEngineerAndCloseApril(WidgetTester tester) async {
 Future<void> _hireAppOneWithoutPreEntrySales(WidgetTester tester) async {
   // The recruiting/applicant pipeline is on 営業 now.
   await switchPublicDemoTab(tester, PublicDemoTab.sales);
-  await tester.tap(
-    find.byKey(const Key('public-demo-open-recruitment-media')),
-  );
+  await tester.tap(find.byKey(const Key('public-demo-open-recruitment-media')));
   await tester.pumpAndSettle();
   await tester.tap(
     find.byKey(const Key('public-demo-recruitment-medium-engineer')),

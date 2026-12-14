@@ -71,8 +71,8 @@ class PublicDemoEnterpriseValue {
 
     final netCash =
         state.cash + state.pendingRevenue - state.foundingLoanBalance;
-    final earningPower =
-        (grossProfit * earningPowerMonths * coefficient).round();
+    final earningPower = (grossProfit * earningPowerMonths * coefficient)
+        .round();
     final waitingCost = waitingMonthlyCost * earningPowerMonths;
     return PublicDemoEnterpriseValueBreakdown(
       cash: state.cash,

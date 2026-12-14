@@ -218,6 +218,11 @@ void main() {
         // assignment JSON since this phase — see
         // PublicDemoAssignment.monthsCredited's own doc.
         'monthsCredited',
+        // Economy redesign stage 1: additive contract price tier and
+        // monthly rate, set once when the contract is priced — also
+        // unrelated to Recovery specifically.
+        'priceTier',
+        'monthlyRate',
       });
     });
   });

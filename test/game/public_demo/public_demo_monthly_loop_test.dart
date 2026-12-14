@@ -80,9 +80,10 @@ void main() {
     final lowJuly = throughJuly(280000);
     final standardJuly = throughJuly(320000);
     final highJuly = throughJuly(360000);
-    expect(standardJuly.cash, 1280000);
-    expect(lowJuly.cash, standardJuly.cash + 40000);
-    expect(highJuly.cash, standardJuly.cash - 40000);
+    // 人件費は給与×1.15（再設計第1段階）。給与差40,000円は人件費差46,000円。
+    expect(standardJuly.cash, 1232000);
+    expect(lowJuly.cash, standardJuly.cash + 46000);
+    expect(highJuly.cash, standardJuly.cash - 46000);
   });
 
   test('declined applicants are excluded from the salary finance input', () {

@@ -36,11 +36,31 @@ class MainShell extends StatelessWidget {
   ];
 
   static const _destinations = [
-    NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'ホーム'),
-    NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: '社員'),
-    NavigationDestination(icon: Icon(Icons.person_search_outlined), selectedIcon: Icon(Icons.person_search), label: '採用'),
-    NavigationDestination(icon: Icon(Icons.work_outline), selectedIcon: Icon(Icons.work), label: '案件'),
-    NavigationDestination(icon: Icon(Icons.more_horiz), selectedIcon: Icon(Icons.more_horiz), label: 'その他'),
+    NavigationDestination(
+      icon: Icon(Icons.home_outlined),
+      selectedIcon: Icon(Icons.home),
+      label: 'ホーム',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.groups_outlined),
+      selectedIcon: Icon(Icons.groups),
+      label: '社員',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.person_search_outlined),
+      selectedIcon: Icon(Icons.person_search),
+      label: '採用',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.work_outline),
+      selectedIcon: Icon(Icons.work),
+      label: '案件',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.more_horiz),
+      selectedIcon: Icon(Icons.more_horiz),
+      label: 'その他',
+    ),
   ];
 
   @override
@@ -56,7 +76,9 @@ class MainShell extends StatelessWidget {
               child: Column(
                 children: [
                   ManagementHud(state: state),
-                  Expanded(child: IndexedStack(index: index, children: _screens)),
+                  Expanded(
+                    child: IndexedStack(index: index, children: _screens),
+                  ),
                 ],
               ),
             ),

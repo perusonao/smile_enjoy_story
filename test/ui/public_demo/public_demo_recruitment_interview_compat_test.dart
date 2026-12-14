@@ -108,13 +108,18 @@ _preUpdateSaveWithDecidedHiredApplicant() {
   final decidedApplicant = aggregate.workflow.applicants.firstWhere(
     (a) => a.id == id,
   );
-  expect(decidedApplicant.qaEvaluationApplies, isTrue, reason: 'fixture sanity');
+  expect(
+    decidedApplicant.qaEvaluationApplies,
+    isTrue,
+    reason: 'fixture sanity',
+  );
 
   final json = aggregate.toJson();
   final workflow = Map<String, dynamic>.from(json['workflow'] as Map);
   final applicants = (workflow['applicants'] as List)
       .map(
-        (a) => Map<String, dynamic>.from(a as Map)..remove('qaEvaluationApplies'),
+        (a) =>
+            Map<String, dynamic>.from(a as Map)..remove('qaEvaluationApplies'),
       )
       .toList();
   workflow['applicants'] = applicants;
@@ -162,25 +167,23 @@ HomeRecommendedAction? _recommended(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets(
-    '3. HOME guided route: a pre-update-save candidate whose raw '
-    'interviewScore (61) still clears 60 keeps offering 給与を提示 through '
-    'HOME\'s CTA',
-    (tester) async {
-      final fixture = _preUpdateSaveWithDecidedHiredApplicant();
-      await _pumpScreen(tester, fixture.aggregate);
+  testWidgets('3. HOME guided route: a pre-update-save candidate whose raw '
+      'interviewScore (61) still clears 60 keeps offering 給与を提示 through '
+      'HOME\'s CTA', (tester) async {
+    final fixture = _preUpdateSaveWithDecidedHiredApplicant();
+    await _pumpScreen(tester, fixture.aggregate);
 
-      expect(
-        _recommended(tester)?.kind,
-        HomeRecommendedActionKind.applicantSalaryOffer,
-        reason: 'HOME must still recommend the offer for a grandfathered '
-            'candidate',
-      );
-      await tester.tap(_ctaFinder);
-      await tester.pumpAndSettle();
-      expect(find.text('給与を提示'), findsOneWidget);
-    },
-  );
+    expect(
+      _recommended(tester)?.kind,
+      HomeRecommendedActionKind.applicantSalaryOffer,
+      reason:
+          'HOME must still recommend the offer for a grandfathered '
+          'candidate',
+    );
+    await tester.tap(_ctaFinder);
+    await tester.pumpAndSettle();
+    expect(find.text('給与を提示'), findsOneWidget);
+  });
 
   testWidgets(
     '4. Sales direct route: the same pre-update-save candidate\'s own '
@@ -196,7 +199,8 @@ void main() {
       expect(
         offerButton.onPressed,
         isNotNull,
-        reason: 'the grandfathered candidate\'s offer button must stay '
+        reason:
+            'the grandfathered candidate\'s offer button must stay '
             'legally pressable',
       );
       await tester.tap(find.widgetWithText(FilledButton, '合格・給与提示'));

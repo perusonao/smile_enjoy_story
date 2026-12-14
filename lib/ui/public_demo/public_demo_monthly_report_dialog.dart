@@ -33,8 +33,7 @@ String? _cashDivergenceCaption(PublicDemoMonthlyReportDisplayData data) {
       isMarch
           ? '売上${formatYen(data.revenue)}は年度末時点で未収'
           : '売上${formatYen(data.revenue)}は来月入金予定',
-    if (data.cashReceived > 0)
-      '入金${formatYen(data.cashReceived)}は先月分の売上',
+    if (data.cashReceived > 0) '入金${formatYen(data.cashReceived)}は先月分の売上',
   ];
   if (parts.isEmpty) return null;
   return '${parts.join('・')}のため現金増減とは一致しません。';
@@ -56,7 +55,11 @@ String? _cashDivergenceCaption(PublicDemoMonthlyReportDisplayData data) {
 /// "rent+utilities+etc. aggregate" note) without inventing a per-category
 /// breakdown no authority actually holds.
 class _ReportStatRow extends StatelessWidget {
-  const _ReportStatRow({required this.label, required this.value, this.caption});
+  const _ReportStatRow({
+    required this.label,
+    required this.value,
+    this.caption,
+  });
 
   final String label;
   final String value;
@@ -118,8 +121,11 @@ class _HiyoriPortrait extends StatelessWidget {
               : Image.asset(
                   path,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) =>
-                      Icon(Icons.person, size: 20, color: scheme.onSurfaceVariant),
+                  errorBuilder: (context, error, stackTrace) => Icon(
+                    Icons.person,
+                    size: 20,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
         ),
       ),

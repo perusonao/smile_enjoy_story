@@ -237,7 +237,11 @@ class _TitleBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          IconButton(key: closeKey, onPressed: onClose, icon: const Icon(Icons.close)),
+          IconButton(
+            key: closeKey,
+            onPressed: onClose,
+            icon: const Icon(Icons.close),
+          ),
         ],
       ),
     );
@@ -278,7 +282,9 @@ class _InterviewLocationBanner extends StatelessWidget {
               color: scheme.surfaceContainerHighest,
               alignment: Alignment.center,
               child: Icon(
-                isPartner ? Icons.meeting_room_outlined : Icons.storefront_outlined,
+                isPartner
+                    ? Icons.meeting_room_outlined
+                    : Icons.storefront_outlined,
                 size: 28,
               ),
             ),

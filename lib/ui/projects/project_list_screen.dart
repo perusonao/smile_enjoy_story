@@ -20,8 +20,13 @@ class ProjectListScreen extends StatelessWidget {
     if (employeeId != null) {
       employee = state.engineerById(employeeId!);
     }
-    final unlockedClientIds = state.clientRelations.where((r) => r.unlocked).map((r) => r.clientId).toSet();
-    final entries = state.openProjects.where((e) => unlockedClientIds.contains(e.project.clientId)).toList();
+    final unlockedClientIds = state.clientRelations
+        .where((r) => r.unlocked)
+        .map((r) => r.clientId)
+        .toSet();
+    final entries = state.openProjects
+        .where((e) => unlockedClientIds.contains(e.project.clientId))
+        .toList();
     if (employee != null) {
       entries.sort((a, b) {
         final fitA = MatchingEngine.computeFit(employee!, a.project).total;
@@ -40,11 +45,7 @@ class ProjectListScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          '市場の案件情報',
-        ),
-      ),
+      appBar: AppBar(title: Text('市場の案件情報')),
       body: entries.isEmpty
           ? const Center(child: Text('現在公開中の案件はありません。'))
           : ListView.separated(
@@ -206,7 +207,10 @@ class _ProjectCard extends StatelessWidget {
                 children: [
                   FitBadge(fit: MatchingEngine.visibleFit(employee!, project)),
                   const Spacer(),
-                  const Text('応募は社員詳細から営業を開始',style:TextStyle(fontSize:12,color:Colors.black54)),
+                  const Text(
+                    '応募は社員詳細から営業を開始',
+                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                  ),
                 ],
               ),
             ],

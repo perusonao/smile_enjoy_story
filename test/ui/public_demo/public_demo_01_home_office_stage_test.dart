@@ -411,113 +411,115 @@ void main() {
     });
   });
 
-  group('POST-HOME-FREEZE Small-UX-Fix: truthful ordered-vs-assigned status', () {
-    // Before this fix, `engineerStatus` read `engineer.stage` alone: once an
-    // engineer reached `ordered` (via a real client-interview win) the Office
-    // Stage kept showing '翌月参画予定' forever — `ordered` has no further
-    // production transition, so the label stayed stale even after
-    // `assignOrderedForMay` actually assigned them. These pin the fix at its
-    // two truthful states, both read from the existing
-    // `workflow.assignedEngineerIds` authority — no new domain fact.
-    testWidgets('an ordered-but-not-yet-assigned engineer still truthfully '
-        'shows 翌月参画予定', (tester) async {
-      await pumpDemoAt(tester);
-      await playApril(tester);
+  group(
+    'POST-HOME-FREEZE Small-UX-Fix: truthful ordered-vs-assigned status',
+    () {
+      // Before this fix, `engineerStatus` read `engineer.stage` alone: once an
+      // engineer reached `ordered` (via a real client-interview win) the Office
+      // Stage kept showing '翌月参画予定' forever — `ordered` has no further
+      // production transition, so the label stayed stale even after
+      // `assignOrderedForMay` actually assigned them. These pin the fix at its
+      // two truthful states, both read from the existing
+      // `workflow.assignedEngineerIds` authority — no new domain fact.
+      testWidgets('an ordered-but-not-yet-assigned engineer still truthfully '
+          'shows 翌月参画予定', (tester) async {
+        await pumpDemoAt(tester);
+        await playApril(tester);
 
-      final workflow = currentWorkflow(tester);
-      final sato = workflow.engineers.firstWhere((e) => e.name == '佐藤 健');
-      expect(sato.stage, PublicDemoSalesStage.ordered);
-      expect(
-        workflow
-            .assignedEngineerIds(month: currentState(tester).month)
-            .contains(sato.id),
-        isFalse,
-        reason: 'assignOrderedForMay has not run yet in April',
-      );
+        final workflow = currentWorkflow(tester);
+        final sato = workflow.engineers.firstWhere((e) => e.name == '佐藤 健');
+        expect(sato.stage, PublicDemoSalesStage.ordered);
+        expect(
+          workflow
+              .assignedEngineerIds(month: currentState(tester).month)
+              .contains(sato.id),
+          isFalse,
+          reason: 'assignOrderedForMay has not run yet in April',
+        );
 
-      final member = stageDisplay(
-        tester,
-      ).members.firstWhere((m) => m.id == sato.id);
-      expect(member.status, '翌月参画予定');
-    });
-
-    testWidgets('once April\'s close actually assigns that engineer, the '
-        'Office Stage shows the truthful 参画中 throughout May, never the '
-        'stale 翌月参画予定', (
-      tester,
-    ) async {
-      await pumpDemoAt(tester);
-      await playApril(tester);
-      final satoId = currentWorkflow(
-        tester,
-      ).engineers.firstWhere((e) => e.name == '佐藤 健').id;
-
-      // Issue #227 P1: `assignOrderedForMay` — the call that actually
-      // builds the assignment roster for an engineer won in April — now
-      // also runs inside `closeApril` (April's own close), the same
-      // authority `closeMay` already used; see
-      // `PublicDemoAggregate.closeApril`'s own doc. So the engineer is
-      // truthfully assigned the moment May begins, not only from June.
-      await tapAndSettle(tester, '4月を終了して5月へ');
-      await dismiss(tester);
-      expect(currentState(tester).month, 5);
-      expect(
-        currentWorkflow(
+        final member = stageDisplay(
           tester,
-        ).assignedEngineerIds(month: 5).contains(satoId),
-        isTrue,
-        reason: 'assignOrderedForMay ran inside closeApril, so May opens '
-            'with the assignment already in place',
-      );
+        ).members.firstWhere((m) => m.id == sato.id);
+        expect(member.status, '翌月参画予定');
+      });
 
-      final mayMember = stageDisplay(
+      testWidgets('once April\'s close actually assigns that engineer, the '
+          'Office Stage shows the truthful 参画中 throughout May, never the '
+          'stale 翌月参画予定', (tester) async {
+        await pumpDemoAt(tester);
+        await playApril(tester);
+        final satoId = currentWorkflow(
+          tester,
+        ).engineers.firstWhere((e) => e.name == '佐藤 健').id;
+
+        // Issue #227 P1: `assignOrderedForMay` — the call that actually
+        // builds the assignment roster for an engineer won in April — now
+        // also runs inside `closeApril` (April's own close), the same
+        // authority `closeMay` already used; see
+        // `PublicDemoAggregate.closeApril`'s own doc. So the engineer is
+        // truthfully assigned the moment May begins, not only from June.
+        await tapAndSettle(tester, '4月を終了して5月へ');
+        await dismiss(tester);
+        expect(currentState(tester).month, 5);
+        expect(
+          currentWorkflow(
+            tester,
+          ).assignedEngineerIds(month: 5).contains(satoId),
+          isTrue,
+          reason:
+              'assignOrderedForMay ran inside closeApril, so May opens '
+              'with the assignment already in place',
+        );
+
+        final mayMember = stageDisplay(
+          tester,
+        ).members.firstWhere((m) => m.id == satoId);
+        expect(mayMember.status, '参画中');
+        expect(mayMember.status, isNot('翌月参画予定'));
+
+        await tapAndSettle(tester, '5月を終了して6月へ');
+        await dismissMonthGuardIfPresent(tester);
+        expect(currentState(tester).month, 6);
+
+        final workflow = currentWorkflow(tester);
+        expect(
+          workflow.assignedEngineerIds(month: 6).contains(satoId),
+          isTrue,
+          reason: 'the assignment survives May\'s own close untouched',
+        );
+        expect(
+          workflow.engineers.firstWhere((e) => e.id == satoId).stage,
+          PublicDemoSalesStage.ordered,
+          reason:
+              'the engineer\'s own stage never advances past ordered — the '
+              'fix must read assignment, not wait for a stage change that '
+              'never comes',
+        );
+
+        final member = stageDisplay(
+          tester,
+        ).members.firstWhere((m) => m.id == satoId);
+        expect(member.status, '参画中');
+        expect(member.status, isNot('翌月参画予定'));
+      });
+
+      testWidgets('a still-waiting engineer is unaffected by the fix', (
         tester,
-      ).members.firstWhere((m) => m.id == satoId);
-      expect(mayMember.status, '参画中');
-      expect(mayMember.status, isNot('翌月参画予定'));
+      ) async {
+        await pumpDemoAt(tester);
+        await playApril(tester);
 
-      await tapAndSettle(tester, '5月を終了して6月へ');
-      await dismissMonthGuardIfPresent(tester);
-      expect(currentState(tester).month, 6);
+        final workflow = currentWorkflow(tester);
+        final suzuki = workflow.engineers.firstWhere((e) => e.name == '鈴木 葵');
+        expect(suzuki.stage, PublicDemoSalesStage.waiting);
 
-      final workflow = currentWorkflow(tester);
-      expect(
-        workflow.assignedEngineerIds(month: 6).contains(satoId),
-        isTrue,
-        reason: 'the assignment survives May\'s own close untouched',
-      );
-      expect(
-        workflow.engineers.firstWhere((e) => e.id == satoId).stage,
-        PublicDemoSalesStage.ordered,
-        reason:
-            'the engineer\'s own stage never advances past ordered — the '
-            'fix must read assignment, not wait for a stage change that '
-            'never comes',
-      );
-
-      final member = stageDisplay(
-        tester,
-      ).members.firstWhere((m) => m.id == satoId);
-      expect(member.status, '参画中');
-      expect(member.status, isNot('翌月参画予定'));
-    });
-
-    testWidgets('a still-waiting engineer is unaffected by the fix', (
-      tester,
-    ) async {
-      await pumpDemoAt(tester);
-      await playApril(tester);
-
-      final workflow = currentWorkflow(tester);
-      final suzuki = workflow.engineers.firstWhere((e) => e.name == '鈴木 葵');
-      expect(suzuki.stage, PublicDemoSalesStage.waiting);
-
-      final member = stageDisplay(
-        tester,
-      ).members.firstWhere((m) => m.id == suzuki.id);
-      expect(member.status, '待機');
-    });
-  });
+        final member = stageDisplay(
+          tester,
+        ).members.firstWhere((m) => m.id == suzuki.id);
+        expect(member.status, '待機');
+      });
+    },
+  );
 
   group('M, N: no new authority, no overflow on the real screen', () {
     for (final size in const [Size(360, 800), Size(390, 844)]) {

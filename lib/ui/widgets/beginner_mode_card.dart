@@ -30,7 +30,10 @@ class BeginnerModeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final remainingWeeks = (BeginnerModeEngine.lastWeek - state.week + 1).clamp(0, BeginnerModeEngine.lastWeek);
+    final remainingWeeks = (BeginnerModeEngine.lastWeek - state.week + 1).clamp(
+      0,
+      BeginnerModeEngine.lastWeek,
+    );
     final nextAr = BeginnerModeEngine.nextExpectedCollection(state);
 
     return Container(
@@ -48,7 +51,10 @@ class BeginnerModeCard extends StatelessWidget {
               const Icon(Icons.school_outlined, size: 16, color: Colors.teal),
               const SizedBox(width: 6),
               const Expanded(
-                child: Text('初心者経営期間 (4〜6月)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                child: Text(
+                  '初心者経営期間 (4〜6月)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                ),
               ),
               Text(
                 remainingWeeks > 0 ? 'あと$remainingWeeks週' : '最終週',
@@ -67,12 +73,22 @@ class BeginnerModeCard extends StatelessWidget {
           // without any layout change here.
           const Text(
             '今月の経営ポイント',
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.teal, letterSpacing: 0.3),
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.bold,
+              color: Colors.teal,
+              letterSpacing: 0.3,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             BeginnerModeEngine.currentThemeLabel(state),
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.teal.shade900, height: 1.25),
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.bold,
+              color: Colors.teal.shade900,
+              height: 1.25,
+            ),
           ),
           const SizedBox(height: 3),
           const Text(
@@ -85,11 +101,18 @@ class BeginnerModeCard extends StatelessWidget {
               children: [
                 const Icon(Icons.schedule, size: 13, color: Colors.black54),
                 const SizedBox(width: 4),
-                const Text('次回入金予定: ', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                const Text(
+                  '次回入金予定: ',
+                  style: TextStyle(fontSize: 11, color: Colors.black54),
+                ),
                 Expanded(
                   child: Text(
                     '${formatCompactYen(nextAr.amount)}（${GameCalendar.monthEndLabel(nextAr.dueMonth)}）',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black87),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

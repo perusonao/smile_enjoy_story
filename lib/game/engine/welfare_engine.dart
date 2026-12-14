@@ -16,7 +16,9 @@ class WelfareEngine {
     if (base <= 0) return base;
     final skills = engineer.profile.techSkills;
     final technical =
-        skills.backend >= 3 || skills.frontend >= 3 || skills.infrastructure >= 3;
+        skills.backend >= 3 ||
+        skills.frontend >= 3 ||
+        skills.infrastructure >= 3;
     return technical ? base + 1 : base;
   }
 
@@ -40,7 +42,8 @@ class WelfareEngine {
     return (base * mult).round();
   }
 
-  static int bonusTrustDelta(BonusPlan plan) => bonusPlanConfigs[plan]!.trustEffect;
+  static int bonusTrustDelta(BonusPlan plan) =>
+      bonusPlanConfigs[plan]!.trustEffect;
 
   static String bonusReaction(EmployeePreference preference, BonusPlan plan) {
     if (plan == BonusPlan.none) return '「賞与がないのは正直厳しいです…」';
@@ -60,7 +63,10 @@ class WelfareEngine {
 
   /// §25-26: social employees love it, privateLife-oriented employees would
   /// rather have the day off, compensation-oriented employees are lukewarm.
-  static int tripMoraleDelta(CompanyTripType type, EmployeePreference preference) {
+  static int tripMoraleDelta(
+    CompanyTripType type,
+    EmployeePreference preference,
+  ) {
     final base = type == CompanyTripType.dayTrip ? 4 : 8;
     final mult = switch (preference) {
       EmployeePreference.social => 1.5,
@@ -72,11 +78,12 @@ class WelfareEngine {
     return (base * mult).round();
   }
 
-  static String tripReaction(EmployeePreference preference) => switch (preference) {
-    EmployeePreference.social => '「みんなと話せて楽しかったです」',
-    EmployeePreference.privateLife => '「正直、休みの方が嬉しかったですね」',
-    EmployeePreference.compensation => '「旅行より賞与のほうが良かったです」',
-    EmployeePreference.growth => '「息抜きにはなりましたが、次は勉強会とかもいいですね」',
-    EmployeePreference.stability => '「毎年恒例なら、それはそれで安心します」',
-  };
+  static String tripReaction(EmployeePreference preference) =>
+      switch (preference) {
+        EmployeePreference.social => '「みんなと話せて楽しかったです」',
+        EmployeePreference.privateLife => '「正直、休みの方が嬉しかったですね」',
+        EmployeePreference.compensation => '「旅行より賞与のほうが良かったです」',
+        EmployeePreference.growth => '「息抜きにはなりましたが、次は勉強会とかもいいですね」',
+        EmployeePreference.stability => '「毎年恒例なら、それはそれで安心します」',
+      };
 }

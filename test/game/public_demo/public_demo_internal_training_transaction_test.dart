@@ -58,26 +58,23 @@ void main() {
   // so a player could tap 研修する during a cash shortage and see nothing
   // happen. This pins the domain rule itself; the UI fix is covered
   // separately in `public_demo_internal_training_financial_restriction_test.dart`.
-  test(
-    'a cash-shortage-restricted state rejects a new training purchase '
-    'atomically, even with sufficient cash',
-    () {
-      final before = state().copyWith(
-        financialStatus: PublicDemoFinancialStatus.cashShortage,
-      );
-      final result = transaction.execute(
-        state: before,
-        engineerId: 'eng-01',
-        assignedEngineerIds: const {},
-      );
-      expect(
-        result.status,
-        PublicDemoInternalTrainingStatus.blockedByFinancialShortage,
-      );
-      expect(identical(result.state, before), isTrue);
-      expect(result.state.trainingSelections, isEmpty);
-    },
-  );
+  test('a cash-shortage-restricted state rejects a new training purchase '
+      'atomically, even with sufficient cash', () {
+    final before = state().copyWith(
+      financialStatus: PublicDemoFinancialStatus.cashShortage,
+    );
+    final result = transaction.execute(
+      state: before,
+      engineerId: 'eng-01',
+      assignedEngineerIds: const {},
+    );
+    expect(
+      result.status,
+      PublicDemoInternalTrainingStatus.blockedByFinancialShortage,
+    );
+    expect(identical(result.state, before), isTrue);
+    expect(result.state.trainingSelections, isEmpty);
+  });
 
   test('assigned, unknown, and duplicate engineer are rejected unchanged', () {
     final before = state();

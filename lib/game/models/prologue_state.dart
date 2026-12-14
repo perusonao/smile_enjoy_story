@@ -160,7 +160,8 @@ class PrologueState {
       interviewingCandidateId: identical(interviewingCandidateId, _unset)
           ? this.interviewingCandidateId
           : interviewingCandidateId as String?,
-      lastRecruitmentInterviewPrologueWeek: identical(lastRecruitmentInterviewPrologueWeek, _unset)
+      lastRecruitmentInterviewPrologueWeek:
+          identical(lastRecruitmentInterviewPrologueWeek, _unset)
           ? this.lastRecruitmentInterviewPrologueWeek
           : lastRecruitmentInterviewPrologueWeek as int?,
       skillSheetConfirmed: skillSheetConfirmed ?? this.skillSheetConfirmed,
@@ -183,7 +184,8 @@ class PrologueState {
     'candidateAId': candidateAId,
     'candidateBId': candidateBId,
     'interviewingCandidateId': interviewingCandidateId,
-    'lastRecruitmentInterviewPrologueWeek': lastRecruitmentInterviewPrologueWeek,
+    'lastRecruitmentInterviewPrologueWeek':
+        lastRecruitmentInterviewPrologueWeek,
     'skillSheetConfirmed': skillSheetConfirmed,
     'targetProjectId': targetProjectId,
     'triedProjectIds': triedProjectIds,
@@ -203,13 +205,19 @@ class PrologueState {
       candidateAId: json['candidateAId'] as String?,
       candidateBId: json['candidateBId'] as String?,
       interviewingCandidateId: json['interviewingCandidateId'] as String?,
-      lastRecruitmentInterviewPrologueWeek: json['lastRecruitmentInterviewPrologueWeek'] as int?,
+      lastRecruitmentInterviewPrologueWeek:
+          json['lastRecruitmentInterviewPrologueWeek'] as int?,
       skillSheetConfirmed: json['skillSheetConfirmed'] as bool? ?? false,
       targetProjectId: json['targetProjectId'] as String?,
-      triedProjectIds: (json['triedProjectIds'] as List? ?? const []).cast<String>(),
+      triedProjectIds: (json['triedProjectIds'] as List? ?? const [])
+          .cast<String>(),
       failedAttempts: json['failedAttempts'] as int? ?? 0,
       completed: json['completed'] as bool? ?? false,
-      recruitmentMediaType: json['recruitmentMediaType'] == null ? null : RecruitmentMediaType.fromJson(json['recruitmentMediaType'] as String),
+      recruitmentMediaType: json['recruitmentMediaType'] == null
+          ? null
+          : RecruitmentMediaType.fromJson(
+              json['recruitmentMediaType'] as String,
+            ),
     );
   }
 }

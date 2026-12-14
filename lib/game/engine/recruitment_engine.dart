@@ -9,7 +9,9 @@ class RecruitmentEngine {
 
   /// `70 + companyCredit * 0.2`, clamped to `[0, 100]` (§10).
   static int acceptanceRate(int companyCredit, {int companyImpression = 50}) =>
-      (60 + companyCredit * 0.2 + (companyImpression - 50) * 0.55).round().clamp(5, 95);
+      (60 + companyCredit * 0.2 + (companyImpression - 50) * 0.55)
+          .round()
+          .clamp(5, 95);
 
   static bool rollAcceptance({
     required int rate,

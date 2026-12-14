@@ -92,7 +92,8 @@ void main() {
             matching: find.textContaining('実力$threshold以上が必要'),
           ),
           findsNothing,
-          reason: 'a ready engineer needs no reason caption for a gate '
+          reason:
+              'a ready engineer needs no reason caption for a gate '
               'that does not apply to them',
         );
 
@@ -111,7 +112,8 @@ void main() {
             ),
           ),
           findsOneWidget,
-          reason: 'the reason must read the same authoritative threshold/'
+          reason:
+              'the reason must read the same authoritative threshold/'
               'capability the Section 2 lock banner already uses, not an '
               'independently invented copy',
         );
@@ -129,7 +131,9 @@ void main() {
         // → closeJune → closeJuly, nobody ever run through the sales
         // pipeline, so eng-02 stays genuinely waiting throughout).
         var aggregate = publicDemoAggregateAtMonth(8);
-        var ready = aggregate.state.runtimeForOrNull('eng-02')!.isReadyForFieldSales;
+        var ready = aggregate.state
+            .runtimeForOrNull('eng-02')!
+            .isReadyForFieldSales;
         expect(ready, isFalse);
 
         // Real production commands only: select internal training for
@@ -143,13 +147,16 @@ void main() {
         while (!ready && aggregate.state.month <= 14 && months < 10) {
           aggregate = aggregate.selectInternalTraining('eng-02');
           aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000);
-          ready = aggregate.state.runtimeForOrNull('eng-02')!.isReadyForFieldSales;
+          ready = aggregate.state
+              .runtimeForOrNull('eng-02')!
+              .isReadyForFieldSales;
           months++;
         }
         expect(
           ready,
           isTrue,
-          reason: 'repeated internal training must eventually clear the '
+          reason:
+              'repeated internal training must eventually clear the '
               'field-sales threshold — if this fails, PublicDemoGrowthEngine '
               'itself regressed, not this Issue #231 UI change',
         );
@@ -252,9 +259,10 @@ void main() {
             aggregate.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
             isTrue,
           );
-          expect(aggregate.workflow.applicants.any(
-            (a) => a.id == 'eng-01',
-          ), isFalse);
+          expect(
+            aggregate.workflow.applicants.any((a) => a.id == 'eng-01'),
+            isFalse,
+          );
 
           await _pumpDemoWith(tester, aggregate);
 
@@ -275,53 +283,49 @@ void main() {
         },
       );
 
-      testWidgets(
-        'July (month 8, inside the RECOVERY-LOOP-1 window): the same '
-        'still-waiting, ready eng-01 now DOES read 営業可能 — proving the '
-        'gate is month/reachability-specific, not a blanket suppression',
-        (tester) async {
-          final aggregate = publicDemoAggregateAtMonth(8);
-          expect(
-            aggregate.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
-            isTrue,
-          );
+      testWidgets('July (month 8, inside the RECOVERY-LOOP-1 window): the same '
+          'still-waiting, ready eng-01 now DOES read 営業可能 — proving the '
+          'gate is month/reachability-specific, not a blanket suppression', (
+        tester,
+      ) async {
+        final aggregate = publicDemoAggregateAtMonth(8);
+        expect(
+          aggregate.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
+          isTrue,
+        );
 
-          await _pumpDemoWith(tester, aggregate);
+        await _pumpDemoWith(tester, aggregate);
 
-          expect(
-            find.descendant(
-              of: find.byKey(_rosterRowKey('eng-01')),
-              matching: find.text('営業可能'),
-            ),
-            findsOneWidget,
-          );
-        },
-      );
+        expect(
+          find.descendant(
+            of: find.byKey(_rosterRowKey('eng-01')),
+            matching: find.text('営業可能'),
+          ),
+          findsOneWidget,
+        );
+      });
     });
 
-    test(
-      'save/reload (PublicDemoSaveCodec round trip) preserves the same '
-      'readiness fact the roster label is derived from — no UI-local state '
-      'is persisted or duplicated for this label',
-      () {
-        const codec = PublicDemoSaveCodec();
-        final aggregate = PublicDemoAggregate.initial();
-        final before = (
-          eng01: aggregate.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
-          eng02: aggregate.state.runtimeForOrNull('eng-02')!.isReadyForFieldSales,
-        );
+    test('save/reload (PublicDemoSaveCodec round trip) preserves the same '
+        'readiness fact the roster label is derived from — no UI-local state '
+        'is persisted or duplicated for this label', () {
+      const codec = PublicDemoSaveCodec();
+      final aggregate = PublicDemoAggregate.initial();
+      final before = (
+        eng01: aggregate.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
+        eng02: aggregate.state.runtimeForOrNull('eng-02')!.isReadyForFieldSales,
+      );
 
-        final restored = codec.decode(codec.encode(aggregate));
-        expect(restored, isNotNull);
-        final after = (
-          eng01: restored!.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
-          eng02: restored.state.runtimeForOrNull('eng-02')!.isReadyForFieldSales,
-        );
+      final restored = codec.decode(codec.encode(aggregate));
+      expect(restored, isNotNull);
+      final after = (
+        eng01: restored!.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
+        eng02: restored.state.runtimeForOrNull('eng-02')!.isReadyForFieldSales,
+      );
 
-        expect(after, equals(before));
-        expect(before.eng01, isTrue);
-        expect(before.eng02, isFalse);
-      },
-    );
+      expect(after, equals(before));
+      expect(before.eng01, isTrue);
+      expect(before.eng02, isFalse);
+    });
   });
 }

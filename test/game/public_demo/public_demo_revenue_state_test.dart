@@ -6,8 +6,16 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_summer_bonus_plan
 
 void main() {
   group('PublicDemoRevenue domain', () {
-    test('defines the provisional per-assigned-engineer monthly rate', () {
-      expect(PublicDemoRevenue.unpricedRatePerEngineer, 600000);
+    // 再設計第1段階: 一律60万円は廃止。単価未設定の稼働だけ入門帯中央値で計上する。
+    test('defines the unpriced fallback rate as the entry-band midpoint', () {
+      expect(PublicDemoRevenue.unpricedRatePerEngineer, 500000);
+    });
+
+    test('priced revenue is the sum of the contract rates', () {
+      expect(
+        PublicDemoRevenue.monthlyRevenueForRates(const [480000, 690000]),
+        1170000,
+      );
     });
   });
 
@@ -17,11 +25,11 @@ void main() {
     });
 
     test('1 assigned engineer books the per-engineer rate', () {
-      expect(PublicDemoRevenue.monthlyRevenueForAssignedCount(1), 600000);
+      expect(PublicDemoRevenue.monthlyRevenueForAssignedCount(1), 500000);
     });
 
     test('2 assigned engineers books double the per-engineer rate', () {
-      expect(PublicDemoRevenue.monthlyRevenueForAssignedCount(2), 1200000);
+      expect(PublicDemoRevenue.monthlyRevenueForAssignedCount(2), 1000000);
     });
 
     test('scales linearly with assigned count', () {
@@ -34,8 +42,8 @@ void main() {
     });
 
     test('always multiplies by ratePerAssignedEngineer, not a copy of it', () {
-      expect(PublicDemoRevenue.unpricedRatePerEngineer, 600000);
-      expect(PublicDemoRevenue.monthlyRevenueForAssignedCount(4), 2400000);
+      expect(PublicDemoRevenue.unpricedRatePerEngineer, 500000);
+      expect(PublicDemoRevenue.monthlyRevenueForAssignedCount(4), 2000000);
     });
 
     test('negative assigned count is rejected', () {
@@ -73,7 +81,7 @@ void main() {
         PublicDemoRevenue.monthlyRevenueForAssignedCount(
           state.engineersAssigned,
         ),
-        600000,
+        500000,
       );
     });
   });

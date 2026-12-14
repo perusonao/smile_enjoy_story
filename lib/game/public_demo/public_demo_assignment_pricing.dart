@@ -100,8 +100,9 @@ class PublicDemoAssignmentPricing {
   /// ¥/month of each engineer the revenue counter
   /// ([PublicDemoState.engineersAssigned]) bills for this month, reconciled
   /// to that counter: the rates of [workflow]'s assigned engineers for
-  /// [PublicDemoState.month], cut to the counter, then padded with
-  /// [unpricedAssignmentRate] when the counter exceeds the roster. The
+  /// [PublicDemoState.month] first, then the other priced assignment rows,
+  /// cut to the counter, then padded with [unpricedAssignmentRate] when the
+  /// counter exceeds the roster. The
   /// counter stays the single authority on *how many* engineers bill; the
   /// roster only says *at what price*.
   static List<int> assignedRates({
@@ -110,10 +111,19 @@ class PublicDemoAssignmentPricing {
   }) {
     final count = state.engineersAssigned < 0 ? 0 : state.engineersAssigned;
     final ids = workflow.assignedEngineerIds(month: state.month);
+    // When the counter bills more engineers than the month's filtered
+    // roster names (a legacy close path that set the counter directly),
+    // the remaining assignment rows' own contract rates come next, before
+    // the unpriced fallback: a priced contract is never billed at the
+    // fallback just because its next-order answer is still open.
     final rates = <int>[
       for (final assignment in workflow.assignments)
         if (ids.contains(assignment.engineerId))
           assignment.monthlyRate ?? unpricedAssignmentRate,
+      for (final assignment in workflow.assignments)
+        if (!ids.contains(assignment.engineerId) &&
+            assignment.monthlyRate != null)
+          assignment.monthlyRate!,
     ];
     if (rates.length > count) return rates.sublist(0, count);
     return [

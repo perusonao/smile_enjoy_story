@@ -107,224 +107,200 @@ void main() {
       ),
     );
 
-    test(
-      'an experienced hire with a recoverable source applicant carries the '
-      'real main language, its real LanguageSkill, and real techSkills '
-      'through instead of a hard-coded Java/zero placeholder',
-      () {
-        final runtime = PublicDemoEngineerRuntime.fromApplicant(
-          experienced,
-          sourceApplicant: flavorApplicant,
-        );
+    test('an experienced hire with a recoverable source applicant carries the '
+        'real main language, its real LanguageSkill, and real techSkills '
+        'through instead of a hard-coded Java/zero placeholder', () {
+      final runtime = PublicDemoEngineerRuntime.fromApplicant(
+        experienced,
+        sourceApplicant: flavorApplicant,
+      );
 
-        expect(runtime.primaryLanguage, ProgrammingLanguage.python);
-        expect(runtime.confirmedLanguages, {ProgrammingLanguage.python});
-        expect(
-          runtime.languageSkills[ProgrammingLanguage.python],
-          flavorApplicant.skillFor(ProgrammingLanguage.python),
-        );
-        // The skill number itself is unchanged -- only its language
-        // attribution is fixed. Continuity of the actual capability value.
-        expect(runtime.actualCapability, experienced.salesSkillFit);
-        expect(runtime.techSkills.toJson(), flavorApplicant.techSkills.toJson());
-        // Data preservation only: no new stat, no schema change.
-        expect(
-          runtime.totalItExperienceMonths,
-          experienced.experienceMonths,
-          reason: 'aggregate experience authority is unchanged by this fix',
-        );
-      },
-    );
+      expect(runtime.primaryLanguage, ProgrammingLanguage.python);
+      expect(runtime.confirmedLanguages, {ProgrammingLanguage.python});
+      expect(
+        runtime.languageSkills[ProgrammingLanguage.python],
+        flavorApplicant.skillFor(ProgrammingLanguage.python),
+      );
+      // The skill number itself is unchanged -- only its language
+      // attribution is fixed. Continuity of the actual capability value.
+      expect(runtime.actualCapability, experienced.salesSkillFit);
+      expect(runtime.techSkills.toJson(), flavorApplicant.techSkills.toJson());
+      // Data preservation only: no new stat, no schema change.
+      expect(
+        runtime.totalItExperienceMonths,
+        experienced.experienceMonths,
+        reason: 'aggregate experience authority is unchanged by this fix',
+      );
+    });
 
-    test(
-      'an experienced hire with no recoverable source applicant (legacy '
-      'app-01/app-02/free-template-* pool) reproduces the exact pre-existing '
-      'placeholder behavior -- no regression for legacy saves',
-      () {
-        final runtime = PublicDemoEngineerRuntime.fromApplicant(experienced);
+    test('an experienced hire with no recoverable source applicant (legacy '
+        'app-01/app-02/free-template-* pool) reproduces the exact pre-existing '
+        'placeholder behavior -- no regression for legacy saves', () {
+      final runtime = PublicDemoEngineerRuntime.fromApplicant(experienced);
 
-        expect(runtime.primaryLanguage, ProgrammingLanguage.java);
-        expect(runtime.confirmedLanguages, isEmpty);
-        expect(runtime.languageSkills[ProgrammingLanguage.java]?.actualSkill, 70);
-        expect(runtime.techSkills.toJson(), const TechSkillLevels.zero().toJson());
-      },
-    );
+      expect(runtime.primaryLanguage, ProgrammingLanguage.java);
+      expect(runtime.confirmedLanguages, isEmpty);
+      expect(runtime.languageSkills[ProgrammingLanguage.java]?.actualSkill, 70);
+      expect(
+        runtime.techSkills.toJson(),
+        const TechSkillLevels.zero().toJson(),
+      );
+    });
 
-    test(
-      'a genuinely inexperienced hire never fabricates a language identity '
-      'even when a source applicant is supplied -- the résumé itself never '
-      'names a language for this hire',
-      () {
-        final withSource = PublicDemoEngineerRuntime.fromApplicant(
-          inexperienced,
-          sourceApplicant: flavorApplicant,
-        );
-        final withoutSource = PublicDemoEngineerRuntime.fromApplicant(
-          inexperienced,
-        );
+    test('a genuinely inexperienced hire never fabricates a language identity '
+        'even when a source applicant is supplied -- the résumé itself never '
+        'names a language for this hire', () {
+      final withSource = PublicDemoEngineerRuntime.fromApplicant(
+        inexperienced,
+        sourceApplicant: flavorApplicant,
+      );
+      final withoutSource = PublicDemoEngineerRuntime.fromApplicant(
+        inexperienced,
+      );
 
-        expect(withSource.primaryLanguage, ProgrammingLanguage.java);
-        expect(withSource.confirmedLanguages, {ProgrammingLanguage.java});
-        expect(withSource.toJson(), withoutSource.toJson());
-      },
-    );
+      expect(withSource.primaryLanguage, ProgrammingLanguage.java);
+      expect(withSource.confirmedLanguages, {ProgrammingLanguage.java});
+      expect(withSource.toJson(), withoutSource.toJson());
+    });
 
-    test(
-      'toJson/fromJson round-trips unchanged -- no new save-schema key is '
-      'introduced by carrying the real language/tech data through',
-      () {
-        final runtime = PublicDemoEngineerRuntime.fromApplicant(
-          experienced,
-          sourceApplicant: flavorApplicant,
-        );
-        final json = runtime.toJson();
-        expect(
-          json.keys.toSet(),
-          {
-            'engineerId',
-            'primaryLanguage',
-            'languageSkills',
-            'techSkills',
-            'hidden',
-            'abilities',
-            'industryExperience',
-            'careerHistory',
-            'confirmedLanguages',
-            'totalItExperienceMonths',
-          },
-        );
-        final reloaded = PublicDemoEngineerRuntime.fromJson(json);
-        expect(reloaded.toJson(), json);
-        expect(reloaded.primaryLanguage, ProgrammingLanguage.python);
-      },
-    );
+    test('toJson/fromJson round-trips unchanged -- no new save-schema key is '
+        'introduced by carrying the real language/tech data through', () {
+      final runtime = PublicDemoEngineerRuntime.fromApplicant(
+        experienced,
+        sourceApplicant: flavorApplicant,
+      );
+      final json = runtime.toJson();
+      expect(json.keys.toSet(), {
+        'engineerId',
+        'primaryLanguage',
+        'languageSkills',
+        'techSkills',
+        'hidden',
+        'abilities',
+        'industryExperience',
+        'careerHistory',
+        'confirmedLanguages',
+        'totalItExperienceMonths',
+      });
+      final reloaded = PublicDemoEngineerRuntime.fromJson(json);
+      expect(reloaded.toJson(), json);
+      expect(reloaded.primaryLanguage, ProgrammingLanguage.python);
+    });
 
-    test(
-      'the SkillSheet display projection now shows the real primary '
-      'language and tech skills for this runtime, instead of the previous '
-      'always-empty state every experienced hire showed before this fix',
-      () {
-        final runtime = PublicDemoEngineerRuntime.fromApplicant(
-          experienced,
-          sourceApplicant: flavorApplicant,
-        );
-        final sales = PublicDemoEngineerSales.fromApplicant(experienced);
-        final display = PublicDemoSkillSheetDisplayFactory.create(
-          engineer: sales,
-          statusLabel: '待機',
-          runtime: runtime,
-          currentAssignment: null,
-        );
+    test('the SkillSheet display projection now shows the real primary '
+        'language and tech skills for this runtime, instead of the previous '
+        'always-empty state every experienced hire showed before this fix', () {
+      final runtime = PublicDemoEngineerRuntime.fromApplicant(
+        experienced,
+        sourceApplicant: flavorApplicant,
+      );
+      final sales = PublicDemoEngineerSales.fromApplicant(experienced);
+      final display = PublicDemoSkillSheetDisplayFactory.create(
+        engineer: sales,
+        statusLabel: '待機',
+        runtime: runtime,
+        currentAssignment: null,
+      );
 
-        expect(display.primaryLanguageLabel, isNotNull);
-        expect(display.experienceComparisons, isNotEmpty);
-        expect(display.techSkillChips, isNotEmpty);
-      },
-    );
+      expect(display.primaryLanguageLabel, isNotNull);
+      expect(display.experienceComparisons, isNotEmpty);
+      expect(display.techSkillChips, isNotEmpty);
+    });
 
-    test(
-      'Matching now treats the real confirmed language as genuine '
-      'experience instead of unmatched/poor for every experienced hire',
-      () {
-        final runtime = PublicDemoEngineerRuntime.fromApplicant(
-          experienced,
-          sourceApplicant: flavorApplicant,
-        );
-        final engineerProfile = PublicDemoEngineerProjectFit.engineerFor(runtime);
+    test('Matching now treats the real confirmed language as genuine '
+        'experience instead of unmatched/poor for every experienced hire', () {
+      final runtime = PublicDemoEngineerRuntime.fromApplicant(
+        experienced,
+        sourceApplicant: flavorApplicant,
+      );
+      final engineerProfile = PublicDemoEngineerProjectFit.engineerFor(runtime);
 
-        expect(
-          engineerProfile.profile.languageSkills[ProgrammingLanguage.python],
-          isNotNull,
-          reason:
-              'the confirmed language now reaches the placeholder Engineer '
-              'Matching itself scores, instead of being filtered out as '
-              'unconfirmed',
-        );
-      },
-    );
+      expect(
+        engineerProfile.profile.languageSkills[ProgrammingLanguage.python],
+        isNotNull,
+        reason:
+            'the confirmed language now reaches the placeholder Engineer '
+            'Matching itself scores, instead of being filtered out as '
+            'unconfirmed',
+      );
+    });
   });
 
   group('Issue #248: end-to-end recruit -> interview -> offer -> join -> '
       'Engineer materialization continuity (production aggregate path)', () {
-    test(
-      'a seeded, generated engineer-medium hire keeps their real main '
-      'language and tech skills all the way through the actual production '
-      'closeApril/closeMay join pipeline',
-      () {
-        // CORE-GAMEPLAY Phase 4.5: runSeed 1 is already relied on elsewhere
-        // (public_demo_aggregate_test.dart) as one whose first
-        // engineer-medium candidate clears the acceptance threshold at zero
-        // salary delta, keeping this test deterministic.
-        const runSeed = 1;
-        // Mirrors public_demo_aggregate_test.dart's "TEST E: genuine
-        // applicant happy path" exactly: recruit in April, close April
-        // first (-> May), then interview/offer/pre-entry-sales/order all
-        // happen against May's own fiscal close, so closeMay's join step
-        // actually succeeds.
-        var aggregate = PublicDemoAggregate.initial(runSeed: runSeed)
-            .recruit(PublicDemoRecruitmentMedium.engineer)
-            .aggregate!
-            .closeApril(monthlyExpenses: 800000);
-        final applicant = aggregate.workflow.applicants.first;
-        final expectedDomainApplicant =
-            PublicDemoSeededRecruitmentGenerator.regenerateDomainApplicant(
-              runSeed: runSeed,
-              applicantId: applicant.id,
-            )!;
+    test('a seeded, generated engineer-medium hire keeps their real main '
+        'language and tech skills all the way through the actual production '
+        'closeApril/closeMay join pipeline', () {
+      // CORE-GAMEPLAY Phase 4.5: runSeed 1 is already relied on elsewhere
+      // (public_demo_aggregate_test.dart) as one whose first
+      // engineer-medium candidate clears the acceptance threshold at zero
+      // salary delta, keeping this test deterministic.
+      const runSeed = 1;
+      // Mirrors public_demo_aggregate_test.dart's "TEST E: genuine
+      // applicant happy path" exactly: recruit in April, close April
+      // first (-> May), then interview/offer/pre-entry-sales/order all
+      // happen against May's own fiscal close, so closeMay's join step
+      // actually succeeds.
+      var aggregate = PublicDemoAggregate.initial(runSeed: runSeed)
+          .recruit(PublicDemoRecruitmentMedium.engineer)
+          .aggregate!
+          .closeApril(monthlyExpenses: 800000);
+      final applicant = aggregate.workflow.applicants.first;
+      final expectedDomainApplicant =
+          PublicDemoSeededRecruitmentGenerator.regenerateDomainApplicant(
+            runSeed: runSeed,
+            applicantId: applicant.id,
+          )!;
 
-        aggregate = aggregate.completeInterview(applicant.id).aggregate;
-        final interviewed = aggregate.workflow.applicants.firstWhere(
-          (a) => a.id == applicant.id,
-        );
-        final offer = PublicDemoSalaryOfferEvaluator.evaluate(
-          applicant: interviewed,
-          offeredMonthlySalary: interviewed.requestedMonthlySalary,
-        );
-        aggregate = aggregate.acceptOffer(
-          applicantId: applicant.id,
-          offer: offer,
-          fiscalCloseId: PublicDemoFiscalCloseId.forMonth(aggregate.state.month),
-        );
-        aggregate = aggregate
-            .beginPreEntrySkillSheet(applicant.id)
-            .beginPreEntrySelling(applicant.id)
-            .introducePreEntryProject(applicant.id)
-            .recordPreEntryPartnerInterviewResult(applicant.id)
-            .recordPreEntryClientInterviewResult(applicant.id)
-            .recordJuneOrder(applicant.id);
+      aggregate = aggregate.completeInterview(applicant.id).aggregate;
+      final interviewed = aggregate.workflow.applicants.firstWhere(
+        (a) => a.id == applicant.id,
+      );
+      final offer = PublicDemoSalaryOfferEvaluator.evaluate(
+        applicant: interviewed,
+        offeredMonthlySalary: interviewed.requestedMonthlySalary,
+      );
+      aggregate = aggregate.acceptOffer(
+        applicantId: applicant.id,
+        offer: offer,
+        fiscalCloseId: PublicDemoFiscalCloseId.forMonth(aggregate.state.month),
+      );
+      aggregate = aggregate
+          .beginPreEntrySkillSheet(applicant.id)
+          .beginPreEntrySelling(applicant.id)
+          .introducePreEntryProject(applicant.id)
+          .recordPreEntryPartnerInterviewResult(applicant.id)
+          .recordPreEntryClientInterviewResult(applicant.id)
+          .recordJuneOrder(applicant.id);
 
-        final closedMay = aggregate.closeMay(week: 9, monthlyExpenses: 800000);
-        expect(
-          closedMay.workflow.applicants
-              .firstWhere((a) => a.id == applicant.id)
-              .hasJoined,
-          isTrue,
-          reason: 'fixture sanity: the join this test verifies must genuinely '
-              'happen',
-        );
+      final closedMay = aggregate.closeMay(week: 9, monthlyExpenses: 800000);
+      expect(
+        closedMay.workflow.applicants
+            .firstWhere((a) => a.id == applicant.id)
+            .hasJoined,
+        isTrue,
+        reason:
+            'fixture sanity: the join this test verifies must genuinely '
+            'happen',
+      );
 
-        final runtime = closedMay.state.runtimeFor(applicant.id);
-        expect(runtime.primaryLanguage, expectedDomainApplicant.mainLanguage);
-        expect(
-          runtime.confirmedLanguages,
-          {expectedDomainApplicant.mainLanguage},
-        );
-        expect(runtime.actualCapability, applicant.salesSkillFit);
-        expect(
-          runtime.techSkills.toJson(),
-          expectedDomainApplicant.techSkills.toJson(),
-        );
+      final runtime = closedMay.state.runtimeFor(applicant.id);
+      expect(runtime.primaryLanguage, expectedDomainApplicant.mainLanguage);
+      expect(runtime.confirmedLanguages, {
+        expectedDomainApplicant.mainLanguage,
+      });
+      expect(runtime.actualCapability, applicant.salesSkillFit);
+      expect(
+        runtime.techSkills.toJson(),
+        expectedDomainApplicant.techSkills.toJson(),
+      );
 
-        // Idempotency: re-deriving state.toJson()/fromJson() (a save then
-        // reload immediately after join) must reproduce the exact same
-        // runtime -- no drift, no duplicate materialization.
-        final reloaded = PublicDemoState.fromJson(closedMay.state.toJson());
-        expect(
-          reloaded.runtimeFor(applicant.id).toJson(),
-          runtime.toJson(),
-        );
-      },
-    );
+      // Idempotency: re-deriving state.toJson()/fromJson() (a save then
+      // reload immediately after join) must reproduce the exact same
+      // runtime -- no drift, no duplicate materialization.
+      final reloaded = PublicDemoState.fromJson(closedMay.state.toJson());
+      expect(reloaded.runtimeFor(applicant.id).toJson(), runtime.toJson());
+    });
   });
 
   group(
@@ -369,10 +345,11 @@ void main() {
             count: 1,
           ).single;
 
-          final verified = PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
-            runSeed: runSeed,
-            applicant: generated,
-          );
+          final verified =
+              PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
+                runSeed: runSeed,
+                applicant: generated,
+              );
 
           expect(verified, isNotNull);
           expect(
@@ -390,21 +367,26 @@ void main() {
         'pre-seeded-generator pending-applicant case) is rejected -- '
         'regenerateProjectedApplicant genuinely differs from what is stored',
         () {
-          final projected = PublicDemoSeededRecruitmentGenerator.regenerateProjectedApplicant(
-            runSeed: runSeed,
-            applicantId: legacyStyleApplicant.id,
-          );
+          final projected =
+              PublicDemoSeededRecruitmentGenerator.regenerateProjectedApplicant(
+                runSeed: runSeed,
+                applicantId: legacyStyleApplicant.id,
+              );
           // Fixture sanity: the projected (seed-generated) candidate for
           // this exact id must genuinely differ from the legacy-style
           // fixture, or this test would not be exercising the mismatch path
           // at all.
           expect(projected, isNotNull);
-          expect(projected!.salesSkillFit, isNot(legacyStyleApplicant.salesSkillFit));
-
-          final verified = PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
-            runSeed: runSeed,
-            applicant: legacyStyleApplicant,
+          expect(
+            projected!.salesSkillFit,
+            isNot(legacyStyleApplicant.salesSkillFit),
           );
+
+          final verified =
+              PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
+                runSeed: runSeed,
+                applicant: legacyStyleApplicant,
+              );
 
           expect(
             verified,
@@ -421,10 +403,11 @@ void main() {
         'behavior for such a mismatched legacy-style applicant -- it never '
         'adopts the unrelated regenerated profile\'s language/skill/tech',
         () {
-          final unverifiedSource = PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
-            runSeed: runSeed,
-            applicant: legacyStyleApplicant,
-          );
+          final unverifiedSource =
+              PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
+                runSeed: runSeed,
+                applicant: legacyStyleApplicant,
+              );
           final runtime = PublicDemoEngineerRuntime.fromApplicant(
             legacyStyleApplicant,
             sourceApplicant: unverifiedSource,
@@ -432,7 +415,10 @@ void main() {
 
           expect(runtime.primaryLanguage, ProgrammingLanguage.java);
           expect(runtime.confirmedLanguages, isEmpty);
-          expect(runtime.techSkills.toJson(), const TechSkillLevels.zero().toJson());
+          expect(
+            runtime.techSkills.toJson(),
+            const TechSkillLevels.zero().toJson(),
+          );
           // Salary/experience authority is untouched by this fix either way
           // -- it never depended on sourceApplicant.
           expect(runtime.actualCapability, legacyStyleApplicant.salesSkillFit);
@@ -443,79 +429,83 @@ void main() {
         },
       );
 
-      test(
-        'end-to-end through the actual production join pipeline: a legacy '
-        'pending applicant whose id collides with the seeded scheme still '
-        'joins with its own real salary/experience and the safe placeholder '
-        'technology profile -- never an unrelated regenerated identity',
-        () {
-          // Splices the legacy-style applicant into the JSON envelope
-          // exactly the way `withLegacyFoundingApplicants`
-          // (test_support/public_demo_legacy_applicant_test_helpers.dart)
-          // simulates a pre-existing save, rather than fabricating a
-          // production API to inject an applicant directly.
-          final initialJson = PublicDemoAggregate.initial(
-            runSeed: runSeed,
-          ).toJson();
-          final workflowJson = Map<String, dynamic>.from(
-            initialJson['workflow'] as Map,
-          );
-          workflowJson['applicants'] = [legacyStyleApplicant.toJson()];
-          // Mirrors TEST E in public_demo_aggregate_test.dart: close April
-          // first (-> May) so the interview/offer/pre-entry-sales chain and
-          // closeMay's own join step all run against the same (May) fiscal
-          // close -- closeMay is a structural no-op while state.month != 5.
-          var aggregate = PublicDemoAggregate.fromJson({
-            ...initialJson,
-            'workflow': workflowJson,
-          }).closeApril(monthlyExpenses: 800000);
+      test('end-to-end through the actual production join pipeline: a legacy '
+          'pending applicant whose id collides with the seeded scheme still '
+          'joins with its own real salary/experience and the safe placeholder '
+          'technology profile -- never an unrelated regenerated identity', () {
+        // Splices the legacy-style applicant into the JSON envelope
+        // exactly the way `withLegacyFoundingApplicants`
+        // (test_support/public_demo_legacy_applicant_test_helpers.dart)
+        // simulates a pre-existing save, rather than fabricating a
+        // production API to inject an applicant directly.
+        final initialJson = PublicDemoAggregate.initial(
+          runSeed: runSeed,
+        ).toJson();
+        final workflowJson = Map<String, dynamic>.from(
+          initialJson['workflow'] as Map,
+        );
+        workflowJson['applicants'] = [legacyStyleApplicant.toJson()];
+        // Mirrors TEST E in public_demo_aggregate_test.dart: close April
+        // first (-> May) so the interview/offer/pre-entry-sales chain and
+        // closeMay's own join step all run against the same (May) fiscal
+        // close -- closeMay is a structural no-op while state.month != 5.
+        var aggregate = PublicDemoAggregate.fromJson({
+          ...initialJson,
+          'workflow': workflowJson,
+        }).closeApril(monthlyExpenses: 800000);
 
-          aggregate = aggregate.completeInterview(legacyStyleApplicant.id).aggregate;
-          final offer = PublicDemoSalaryOfferEvaluator.evaluate(
-            applicant: aggregate.workflow.applicants.firstWhere(
-              (a) => a.id == legacyStyleApplicant.id,
-            ),
-            offeredMonthlySalary: legacyStyleApplicant.requestedMonthlySalary,
-          );
-          aggregate = aggregate.acceptOffer(
-            applicantId: legacyStyleApplicant.id,
-            offer: offer,
-            fiscalCloseId: PublicDemoFiscalCloseId.forMonth(aggregate.state.month),
-          );
-          aggregate = aggregate
-              .beginPreEntrySkillSheet(legacyStyleApplicant.id)
-              .beginPreEntrySelling(legacyStyleApplicant.id)
-              .introducePreEntryProject(legacyStyleApplicant.id)
-              .recordPreEntryPartnerInterviewResult(legacyStyleApplicant.id)
-              .recordPreEntryClientInterviewResult(legacyStyleApplicant.id)
-              .recordJuneOrder(legacyStyleApplicant.id);
-
-          final closedMay = aggregate.closeMay(week: 9, monthlyExpenses: 800000);
-          final joined = closedMay.workflow.applicants.firstWhere(
+        aggregate = aggregate
+            .completeInterview(legacyStyleApplicant.id)
+            .aggregate;
+        final offer = PublicDemoSalaryOfferEvaluator.evaluate(
+          applicant: aggregate.workflow.applicants.firstWhere(
             (a) => a.id == legacyStyleApplicant.id,
-          );
-          expect(joined.hasJoined, isTrue, reason: 'fixture sanity');
+          ),
+          offeredMonthlySalary: legacyStyleApplicant.requestedMonthlySalary,
+        );
+        aggregate = aggregate.acceptOffer(
+          applicantId: legacyStyleApplicant.id,
+          offer: offer,
+          fiscalCloseId: PublicDemoFiscalCloseId.forMonth(
+            aggregate.state.month,
+          ),
+        );
+        aggregate = aggregate
+            .beginPreEntrySkillSheet(legacyStyleApplicant.id)
+            .beginPreEntrySelling(legacyStyleApplicant.id)
+            .introducePreEntryProject(legacyStyleApplicant.id)
+            .recordPreEntryPartnerInterviewResult(legacyStyleApplicant.id)
+            .recordPreEntryClientInterviewResult(legacyStyleApplicant.id)
+            .recordJuneOrder(legacyStyleApplicant.id);
 
-          final runtime = closedMay.state.runtimeFor(legacyStyleApplicant.id);
-          expect(runtime.primaryLanguage, ProgrammingLanguage.java);
-          expect(runtime.confirmedLanguages, isEmpty);
-          expect(runtime.techSkills.toJson(), const TechSkillLevels.zero().toJson());
-          expect(runtime.actualCapability, legacyStyleApplicant.salesSkillFit);
+        final closedMay = aggregate.closeMay(week: 9, monthlyExpenses: 800000);
+        final joined = closedMay.workflow.applicants.firstWhere(
+          (a) => a.id == legacyStyleApplicant.id,
+        );
+        expect(joined.hasJoined, isTrue, reason: 'fixture sanity');
 
-          // Duplicate/retry: re-closing (a no-op month guard) and reloading
-          // never re-materializes or drifts this runtime.
-          final reloaded = PublicDemoState.fromJson(closedMay.state.toJson());
-          expect(
-            reloaded.runtimeFor(legacyStyleApplicant.id).toJson(),
-            runtime.toJson(),
-          );
-          final retried = closedMay.closeMay(week: 9, monthlyExpenses: 800000);
-          expect(
-            retried.state.runtimeFor(legacyStyleApplicant.id).toJson(),
-            runtime.toJson(),
-          );
-        },
-      );
+        final runtime = closedMay.state.runtimeFor(legacyStyleApplicant.id);
+        expect(runtime.primaryLanguage, ProgrammingLanguage.java);
+        expect(runtime.confirmedLanguages, isEmpty);
+        expect(
+          runtime.techSkills.toJson(),
+          const TechSkillLevels.zero().toJson(),
+        );
+        expect(runtime.actualCapability, legacyStyleApplicant.salesSkillFit);
+
+        // Duplicate/retry: re-closing (a no-op month guard) and reloading
+        // never re-materializes or drifts this runtime.
+        final reloaded = PublicDemoState.fromJson(closedMay.state.toJson());
+        expect(
+          reloaded.runtimeFor(legacyStyleApplicant.id).toJson(),
+          runtime.toJson(),
+        );
+        final retried = closedMay.closeMay(week: 9, monthlyExpenses: 800000);
+        expect(
+          retried.state.runtimeFor(legacyStyleApplicant.id).toJson(),
+          runtime.toJson(),
+        );
+      });
     },
   );
 }

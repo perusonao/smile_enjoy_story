@@ -35,23 +35,33 @@ class UnlockEngine {
     if (state.activeAssignments.isEmpty) return UnlockPhase.founding;
 
     final hasSecondEngineer = state.engineers.length >= 2;
-    final hasUsedWelfare = state.lastHealthCheckWeek != null || state.lastBonusWeek != null || state.lastCompanyTripWeek != null;
+    final hasUsedWelfare =
+        state.lastHealthCheckWeek != null ||
+        state.lastBonusWeek != null ||
+        state.lastCompanyTripWeek != null;
     if (hasUsedWelfare) return UnlockPhase.freeManagement;
     if (hasSecondEngineer) return UnlockPhase.employeeManagement;
 
-    final firstAssignmentWeek = state.foundingProgress.milestoneWeeks[FoundingMilestone.firstAssignment];
-    final weeksSinceFirstAssignment = firstAssignmentWeek == null ? 0 : (state.week - firstAssignmentWeek);
-    if (weeksSinceFirstAssignment < weeksBeforeCompanyGrowth) return UnlockPhase.basicManagement;
+    final firstAssignmentWeek = state
+        .foundingProgress
+        .milestoneWeeks[FoundingMilestone.firstAssignment];
+    final weeksSinceFirstAssignment = firstAssignmentWeek == null
+        ? 0
+        : (state.week - firstAssignmentWeek);
+    if (weeksSinceFirstAssignment < weeksBeforeCompanyGrowth)
+      return UnlockPhase.basicManagement;
     return UnlockPhase.companyGrowth;
   }
 
   /// Recruitment additionally needs [UnlockPhase.companyGrowth] or later —
   /// on top of [ProgressionEngine.canUseRecruitment], which every game
   /// (Prologue or not) already has to satisfy first.
-  static bool canUseRecruitment(GameState state) => currentPhase(state).order >= UnlockPhase.companyGrowth.order;
+  static bool canUseRecruitment(GameState state) =>
+      currentPhase(state).order >= UnlockPhase.companyGrowth.order;
 
   /// Welfare additionally needs [UnlockPhase.employeeManagement] or later.
-  static bool canUseWelfare(GameState state) => currentPhase(state).order >= UnlockPhase.employeeManagement.order;
+  static bool canUseWelfare(GameState state) =>
+      currentPhase(state).order >= UnlockPhase.employeeManagement.order;
 
   /// Short, player-facing reason shown on the locked recruitment/welfare
   /// cards (§8) — never a raw enum name.

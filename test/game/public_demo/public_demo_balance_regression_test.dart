@@ -25,7 +25,7 @@ void main() {
     });
 
     test('normal one-hire route reaches fiscal completion with a positive '
-        '¥2,500,000 March cash buffer', () {
+        '¥2,540,000 March cash buffer', () {
       // This is the reasonable PLAYTEST-BALANCE-1A route, not a
       // survival-optimized scenario: one founder wins an initial order,
       // one May applicant is hired at the requested salary and also wins an
@@ -93,7 +93,9 @@ void main() {
         baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
         hires: [hire],
       );
-      expect(monthlyExpenses, 1120000);
+      // Redesign stage 1: labor cost is salary x 1.15 (912,500 baseline +
+      // the hire's 320,500 x 1.15).
+      expect(monthlyExpenses, 1280500);
 
       // CORE-GAMEPLAY Phase 4.5: recruiting the May hire above now costs the
       // real engineer-medium fee (¥100,000, `PublicDemoRecruitmentMedium
@@ -135,26 +137,33 @@ void main() {
       // to the pre-tuning figures this fixture used to lock — see
       // docs/reports/SES_FIRST-FUN-YEAR_Seeded-Balance-Fix_Result.md for the
       // full before/after rationale.
+      //
+      // Economy redesign stage 1 (Owner decision 2026-12-15): revenue is the
+      // sum of contract rates instead of a flat 600,000 per engineer, and
+      // labor cost is salary x 1.15. Both engineers here price into the
+      // standard band (670,000 and 730,000 = 1,400,000/month) against
+      // 1,280,500/month of expenses, so the route keeps a positive buffer.
+      expect(aggregate.billingRates, [670000, 730000]);
       expect(monthlyCashCheckpoints, {
         'April': 3100000,
-        'May': 2300000,
-        'June': 1780000,
-        'July': 1860000,
-        'August': 1940000,
-        'September': 2020000,
-        'October': 2100000,
-        'November': 2180000,
-        'December': 2260000,
-        'January': 2340000,
-        'February': 2420000,
-        'March': 2500000,
+        'May': 2075000,
+        'June': 1464500,
+        'July': 1584000,
+        'August': 1703500,
+        'September': 1823000,
+        'October': 1942500,
+        'November': 2062000,
+        'December': 2181500,
+        'January': 2301000,
+        'February': 2420500,
+        'March': 2540000,
       });
       final minimumCashBuffer = monthlyCashCheckpoints.values.reduce(
         (lowest, cash) => cash < lowest ? cash : lowest,
       );
-      expect(minimumCashBuffer, 1780000);
+      expect(minimumCashBuffer, 1464500);
       expect(aggregate.state.cash, greaterThan(0));
-      expect(aggregate.state.cash, 2500000);
+      expect(aggregate.state.cash, 2540000);
       expect(aggregate.state.fiscalYearCompleted, isTrue);
       expect(aggregate.state.financialStatus, PublicDemoFinancialStatus.normal);
     });

@@ -99,11 +99,7 @@ class _SkillSheetHeaderFacts extends StatelessWidget {
       children: [
         if (data.primaryLanguageLabel != null)
           SkillChip(data.primaryLanguageLabel!, icon: Icons.code),
-        SkillChip(
-          data.statusLabel,
-          icon: Icons.timelapse,
-          color: Colors.teal,
-        ),
+        SkillChip(data.statusLabel, icon: Icons.timelapse, color: Colors.teal),
       ],
     );
   }
@@ -124,9 +120,7 @@ class _SummaryBand extends StatelessWidget {
         color: const Color(0xFF1565C0).withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: SkillChipRow(
-        chips: [for (final chip in chips) SkillChip(chip)],
-      ),
+      child: SkillChipRow(chips: [for (final chip in chips) SkillChip(chip)]),
     );
   }
 }
@@ -300,8 +294,7 @@ class _ExperienceSection extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                     softWrap: true,
                   ),
-                  if (entry.role.isNotEmpty)
-                    Text(entry.role, softWrap: true),
+                  if (entry.role.isNotEmpty) Text(entry.role, softWrap: true),
                   Text(
                     formatExperience(entry.experienceMonths),
                     style: const TextStyle(fontSize: 12, color: Colors.black54),

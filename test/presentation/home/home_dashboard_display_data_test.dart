@@ -287,28 +287,23 @@ void main() {
       );
     });
 
-    test(
-      'July-March never point at recruitment media or contract renewal',
-      () {
-        // Issue #125 scope: recruitment media's own UI never reappears
-        // after May and no transition past advanceToJune ever increases
-        // engineerCount, so a July-March hint that names hiring/media
-        // would point at a structurally unreachable path. Likewise there
-        // is no per-month assignment-renewal decision to point at.
-        for (final entry in expectedByMonth.entries) {
-          final state = PublicDemoState.aprilStart().copyWith(
-            month: entry.key,
-          );
-          final text = HomeDashboardDisplayData.fromPublicDemoState(
-            state,
-          ).monthGoalText;
+    test('July-March never point at recruitment media or contract renewal', () {
+      // Issue #125 scope: recruitment media's own UI never reappears
+      // after May and no transition past advanceToJune ever increases
+      // engineerCount, so a July-March hint that names hiring/media
+      // would point at a structurally unreachable path. Likewise there
+      // is no per-month assignment-renewal decision to point at.
+      for (final entry in expectedByMonth.entries) {
+        final state = PublicDemoState.aprilStart().copyWith(month: entry.key);
+        final text = HomeDashboardDisplayData.fromPublicDemoState(
+          state,
+        ).monthGoalText;
 
-          expect(text, isNot(contains('求人')));
-          expect(text, isNot(contains('採用')));
-          expect(text, isNot(contains('更新')));
-        }
-      },
-    );
+        expect(text, isNot(contains('求人')));
+        expect(text, isNot(contains('採用')));
+        expect(text, isNot(contains('更新')));
+      }
+    });
   });
 
   group('monthGoalText — April-June unaffected by the July-March table', () {

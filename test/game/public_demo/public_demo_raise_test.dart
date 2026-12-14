@@ -46,7 +46,8 @@ void main() {
         hires: [decided],
         month: 6,
       ),
-      1120000,
+      // 人件費は給与×1.15（320,000→368,000）。
+      1168000,
     );
     expect(
       PublicDemoSalaryFinance.monthlyExpenses(
@@ -54,7 +55,8 @@ void main() {
         hires: [decided],
         month: 7,
       ),
-      1180000,
+      // 380,000×1.15＝437,000。
+      1237000,
     );
   });
 

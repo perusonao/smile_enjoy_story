@@ -18,7 +18,10 @@ import 'public_demo_skill_sheet_sections.dart' show SkillSheetMetricRow;
 /// transition separately, exactly as before this phase — this sheet only
 /// decides what to *show*, never what to advance.
 class PublicDemoCandidateSkillSheetSheet extends StatelessWidget {
-  const PublicDemoCandidateSkillSheetSheet({super.key, required this.applicant});
+  const PublicDemoCandidateSkillSheetSheet({
+    super.key,
+    required this.applicant,
+  });
 
   final PublicDemoApplicant applicant;
 

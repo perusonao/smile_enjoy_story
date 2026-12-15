@@ -26,6 +26,10 @@ enum PublicDemoDecisionKind {
   teamProposal,
   // 第3.5段階（モックv2の遷移）.
   placeIdle,
+
+  /// プレイ検証の指摘3: 待機中だがまだ案件に出せない人（力が足りない）を
+  /// 研修で伸ばす.
+  trainIdle,
   attendInterview,
   startWork,
   preEntrySales,
@@ -400,7 +404,8 @@ class PublicDemoDecisions {
           cost: '行動1',
           outcome: '月末に満足度+$gain（予想$after）',
           chance: chance,
-          chanceReason: '満足度$sat＋1on1で$after。退職ラインは$line（待機中は毎月さらに下がる）',
+          chanceNote: '予想$after',
+          chanceReason: '1on1で満足度$after。退職ラインは$line',
           ifDeclined: '満足度は下がり続け、予兆から2か月で退職することがある',
           disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
         ),
@@ -457,6 +462,7 @@ class PublicDemoDecisions {
           cost: 'なし',
           outcome: '単価${publicDemoManYen(rate)}のまま続ける',
           chance: PublicDemoChance.ofPercent(same),
+          chanceNote: '$same%',
           chanceReason: reason,
           ifDeclined: '交渉するか、契約を終える',
         ),
@@ -467,6 +473,7 @@ class PublicDemoDecisions {
           outcome:
               '通れば単価${publicDemoManYen(rate + PublicDemoContract.negotiatedRaise)}。失敗すると客先関係−${PublicDemoContract.failedNegotiationRelationPenalty}',
           chance: PublicDemoChance.ofPercent(negotiate),
+          chanceNote: '$negotiate%',
           chanceReason: reason,
           ifDeclined: '単価は上がらないが、関係は守れる',
           disabledReason: _noTurn(aggregate),
@@ -517,6 +524,7 @@ class PublicDemoDecisions {
           cost: '行動1',
           outcome: '受注すれば来月から6か月の契約',
           chance: PublicDemoChance.ofPercent(chance),
+          chanceNote: '$chance%',
           chanceReason: '${kind.label}の基本の見込み${repActive ? '＋営業担当' : ''}',
           ifDeclined: '今の案件のまま。来月また提案できる（1月まで）',
           disabledReason: disabled,
@@ -552,6 +560,7 @@ class PublicDemoDecisions {
       required String outcome,
       required String ifDeclined,
       PublicDemoChance? chance,
+      String? chanceNote,
       String? chanceReason,
     }) => PublicDemoDecisionOption(
       id: option.id,
@@ -559,6 +568,7 @@ class PublicDemoDecisions {
       cost: option.usesTurn ? '行動1' : 'なし',
       outcome: outcome,
       chance: chance,
+      chanceNote: chanceNote,
       chanceReason: chanceReason,
       ifDeclined: ifDeclined,
       disabledReason: option.usesTurn ? _noTurn(aggregate) : null,
@@ -637,6 +647,7 @@ class PublicDemoDecisions {
               chance: PublicDemoChance.ofPercent(
                 (sat + options[0].satisfactionDelta) >= 50 ? 80 : 45,
               ),
+              chanceNote: '満足${sat + options[0].satisfactionDelta}',
               chanceReason:
                   '満足度$sat＋${options[0].satisfactionDelta}。50以上なら気持ちが残る',
               ifDeclined: '話を聞かないまま2月を迎える',

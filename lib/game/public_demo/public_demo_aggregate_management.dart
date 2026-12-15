@@ -173,7 +173,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                 month: state.month,
                 kind: PublicDemoManagementEventKind.story,
                 engineerId: target,
-                text: '${kind.title}：${name == null ? '' : '$name。'}${option.result}',
+                text:
+                    '${kind.title}：${name == null ? '' : '$name。'}${option.result}',
               ),
             ),
       ),
@@ -310,6 +311,43 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             ),
       );
 
+  static bool _salesRepJoinsAfter(PublicDemoManagementState m, int month) =>
+      m.salesRepActiveIn(month + 1) && !m.salesRepActiveIn(month);
+
+  static PublicDemoManagementEvent _salesRepJoinedEvent(int month) =>
+      PublicDemoManagementEvent(
+        month: month,
+        kind: PublicDemoManagementEventKind.salesRepJoined,
+        text: '営業担当が入社した（今月の行動+${PublicDemoSalesRep.addedSalesCapacity}）',
+      );
+
+  /// プレイ検証の指摘1: April's close runs before [_afterClose] applies
+  /// (satisfaction starts in May), so a rep hired in April never added
+  /// their 2 actions while their pay was already charged from May. This is
+  /// the same "the rep starts working" step, for April's close only.
+  PublicDemoAggregate _afterAprilClose(PublicDemoAggregate closed) {
+    final m = closed.state.management;
+    if (identical(closed, this) ||
+        closed.state.financialStatus.isTerminal ||
+        !_salesRepJoinsAfter(m, state.month)) {
+      return closed;
+    }
+    return PublicDemoAggregate._(
+      state: closed.state
+          .copyWith(
+            salesCapacity:
+                closed.state.salesCapacity +
+                PublicDemoSalesRep.addedSalesCapacity,
+          )
+          .withManagement(
+            m.copyWith(
+              events: [...m.events, _salesRepJoinedEvent(state.month)],
+            ),
+          ),
+      workflow: closed.workflow,
+    );
+  }
+
   /// The month-end management step. `this` is the aggregate before the
   /// close; [closed] is the close's result. Applies, for the month just
   /// closed: satisfaction changes, client-relation drift, contract
@@ -418,7 +456,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ),
       );
     }
-    if (relationDeltas.isNotEmpty || renewals.isNotEmpty || endedIds.isNotEmpty) {
+    if (relationDeltas.isNotEmpty ||
+        renewals.isNotEmpty ||
+        endedIds.isNotEmpty) {
       final ended = [
         for (final assignment in nextWorkflow.assignments)
           if (endedIds.contains(assignment.engineerId)) assignment,
@@ -607,20 +647,12 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     }
 
     // 5. The sales rep starts working.
-    if (!yearEnd &&
-        m.salesRepActiveIn(month + 1) &&
-        !m.salesRepActiveIn(month)) {
+    if (!yearEnd && _salesRepJoinsAfter(m, month)) {
       nextState = nextState.copyWith(
         salesCapacity:
             nextState.salesCapacity + PublicDemoSalesRep.addedSalesCapacity,
       );
-      events.add(
-        PublicDemoManagementEvent(
-          month: month,
-          kind: PublicDemoManagementEventKind.salesRepJoined,
-          text: '営業担当が入社した（今月の行動+${PublicDemoSalesRep.addedSalesCapacity}）',
-        ),
-      );
+      events.add(_salesRepJoinedEvent(month));
     }
 
     m = m.copyWith(

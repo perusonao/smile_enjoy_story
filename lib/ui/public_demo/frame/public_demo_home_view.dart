@@ -69,10 +69,7 @@ class PublicDemoHighlight {
       workflow: aggregate.workflow,
     );
     final display = PublicDemoFrameDisplay.of(aggregate);
-    final working = display.faces
-        .where((f) => f.state == PublicDemoFaceState.working)
-        .length;
-    final waiting = display.faces.length - working;
+    final counts = PublicDemoRosterCounts.of(aggregate);
     if (story != null) {
       final decision = pending.where((d) => d.storyKind == story).firstOrNull;
       final choice = aggregate.management.storyChoiceFor(story.key);
@@ -98,11 +95,59 @@ class PublicDemoHighlight {
         : '次の山場は${publicDemoMonthLabel(next.month)}の「${_nextTitle(next)}」。';
     return PublicDemoHighlight(
       eyebrow: '${publicDemoMonthLabel(month)}の動き',
-      title: waiting == 0 ? '全員が稼働しています' : '待機中が$waiting人います',
-      body: waiting == 0
+      title: counts.headline,
+      body: counts.waiting == 0
           ? '稼ぐ力は月${publicDemoManYen(display.earningPower)}。$nextLine'
           : '待機中は給与だけが出ていきます。営業で案件に入れましょう。$nextLine',
     );
+  }
+}
+
+/// プレイ検証の指摘3: 人数の数え方を1か所にまとめる。稼働＝今月売上が立つ人、
+/// 受注済み＝受注が決まり稼働を待つ人（待機に数えない）、待機＝それ以外の
+/// 技術者。営業担当は案件に出ないので、どれにも数えない.
+class PublicDemoRosterCounts {
+  const PublicDemoRosterCounts({
+    required this.working,
+    required this.pending,
+    required this.waiting,
+    required this.salesRep,
+  });
+
+  final int working;
+  final int pending;
+  final int waiting;
+  final bool salesRep;
+
+  static PublicDemoRosterCounts of(PublicDemoAggregate aggregate) {
+    var working = 0, pending = 0, waiting = 0;
+    for (final engineer in aggregate.workflow.engineers) {
+      if (!aggregate.satisfactionByEngineerId.containsKey(engineer.id)) {
+        continue;
+      }
+      if (PublicDemoFrameDisplay.isWorking(aggregate, engineer.id)) {
+        working++;
+      } else if (PublicDemoFrameDisplay.isPending(aggregate, engineer.id)) {
+        pending++;
+      } else {
+        waiting++;
+      }
+    }
+    return PublicDemoRosterCounts(
+      working: working,
+      pending: pending,
+      waiting: waiting,
+      salesRep: aggregate.management.salesRepActiveIn(aggregate.state.month),
+    );
+  }
+
+  /// 「待機1人・受注済み1人」/「全員が稼働しています」.
+  String get headline {
+    if (waiting == 0 && pending == 0) return '全員が稼働しています';
+    return [
+      if (waiting > 0) '待機$waiting人',
+      if (pending > 0) '受注済み$pending人（稼働待ち）',
+    ].join('・');
   }
 }
 
@@ -161,7 +206,7 @@ class PublicDemoHiyoriLines {
     }
     // 翻訳: 待機と危険.
     final waiting = display.faces
-        .where((f) => f.state != PublicDemoFaceState.working)
+        .where((f) => f.state == PublicDemoFaceState.waiting)
         .toList();
     final danger = display.faces
         .where((f) => f.state == PublicDemoFaceState.danger)
@@ -172,6 +217,13 @@ class PublicDemoHiyoriLines {
       );
     } else if (waiting.isNotEmpty) {
       lines.add('灰色の顔は待機中です。給与は出るのに売上がありません。');
+    }
+    final counts = PublicDemoRosterCounts.of(aggregate);
+    if (counts.pending > 0) {
+      lines.add('受注済みの${counts.pending}人は稼働待ちです。待機には数えません。');
+    }
+    if (counts.salesRep) {
+      lines.add('営業担当は案件に出ないので、稼働・待機の人数に入りません。');
     }
     lines.add('稼ぐ力は「単価−人件費」の合計です。企業価値はこれの6か月分が中心です。');
     return lines;
@@ -235,6 +287,7 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.summerBonus => Icons.card_giftcard,
     PublicDemoDecisionKind.salesRep => Icons.badge,
     PublicDemoDecisionKind.continuation => Icons.event_repeat,
+    PublicDemoDecisionKind.trainIdle => Icons.school,
     _ => Icons.work,
   };
 

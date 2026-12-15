@@ -18,7 +18,8 @@ extension PublicDemoTabKey on PublicDemoTab {
     PublicDemoTab.employees => const Key('public-demo-nav-employees'),
     PublicDemoTab.sales => const Key('public-demo-nav-sales'),
     PublicDemoTab.accounting => const Key('public-demo-nav-accounting'),
-    PublicDemoTab.menu => const Key('public-demo-nav-menu'),
+    // 第3段階: メニュータブは廃止し、上部バー右上の⚙（設定）に移った。
+    PublicDemoTab.menu => const Key('public-demo-settings'),
   };
 }
 
@@ -32,6 +33,20 @@ Future<void> switchPublicDemoTab(WidgetTester tester, PublicDemoTab tab) async {
   // a no-op when nothing is showing.
   await dismissMonthlyReportIfPresent(tester);
   await tester.tap(find.byKey(tab.navKey));
+  await tester.pumpAndSettle();
+  // 再設計 第3段階: 人・営業・会計タブは標準で新しいカードだけを出す。
+  // 既存テストが触る第2段階までの詳しい操作・内訳は「詳しく見る」の先。
+  await openPublicDemoTabDetails(tester);
+}
+
+/// 人・営業・会計タブの「詳しい操作／内訳」表示へ切り替える（すでに詳しい
+/// 表示なら何もしない）。
+Future<void> openPublicDemoTabDetails(WidgetTester tester) async {
+  final opener = find.byKey(const Key('public-demo-tab-details-open'));
+  if (opener.evaluate().isEmpty) return;
+  await tester.ensureVisible(opener);
+  await tester.pumpAndSettle();
+  await tester.tap(opener);
   await tester.pumpAndSettle();
 }
 
@@ -119,3 +134,19 @@ Future<void> holdOneOnOneToRetain(
   }
   await switchPublicDemoTab(tester, PublicDemoTab.home);
 }
+
+/// 第3段階: 月の表示は上部バーの「4月」（旧 MonthHeaderBar の「1年目 4月」）。
+/// [month] は「4月」のような上部バーの表記。
+Finder topBarMonthLabel(String month) => find.descendant(
+  of: find.byKey(const Key('public-demo-top-bar')),
+  matching: find.text(month),
+);
+
+/// 第3段階: 旧KPIの参画/待機タイルの代わりに、稼ぐ力帯の顔列を数える.
+/// [state] は working / waiting / danger.
+Finder bandFaces(String state) => find.byWidgetPredicate((widget) {
+  final key = widget.key;
+  return key is ValueKey<String> &&
+      key.value.startsWith('public-demo-face-') &&
+      key.value.endsWith('-$state');
+});

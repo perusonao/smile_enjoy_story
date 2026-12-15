@@ -1,7 +1,7 @@
 // PUBLIC-DEMO-E2E-1A — the smallest real-browser check that the separately
 // routed Public Demo is reachable as a playable fresh start. This does not
 // drive month progression or inject state: it only follows the first action
-// a player can take on the actual Public Demo HOME surface.
+// a player can take on the actual Public Demo surface (第3段階: 人タブ).
 import { test, expect } from '@playwright/test';
 import { watchForErrors } from '../helpers/artifacts';
 
@@ -70,14 +70,20 @@ test.describe('Public Demo fresh start', () => {
       expect(raw, 'Public Demo identity').toContain('S.E.S. Public Demo 0.1');
       expect(raw, 'fresh-start month').toContain('4月');
       expect(raw, 'initial employee').toContain('佐藤 健');
-      expect(raw, 'initial real action').toContain('スキルシートを確認');
       expect(raw, 'fresh start must not already be terminal').not.toContain('このプレイスルーは終了しました。');
       expect(raw, 'fresh start must not already be bankrupt').not.toContain('倒産');
     }).toPass({ timeout: 15_000 });
 
-    // The production HOME action now opens inspectable SkillSheet content
-    // first. Merely opening it must not silently advance the sales stage.
-    await page.getByRole('button', { name: 'スキルシートを確認', exact: true }).click();
+    // 再設計 第3段階: HOME の推奨行動は廃止され、最初の実際の行動は
+    // 人タブ →「詳しい操作」→「スキルシート確認」にある。開くだけでは
+    // 営業段階が進まないことを確かめる。
+    await page.getByRole('tab', { name: '人', exact: true }).click();
+    await waitForRenderedFrames(page);
+    await page.getByRole('button', { name: '詳しい操作（スキルシート・研修・営業）' }).click();
+    await waitForRenderedFrames(page);
+    const skillSheetButton = page.getByRole('button', { name: 'スキルシート確認', exact: true }).first();
+    await expect(skillSheetButton, 'initial real action').toBeVisible({ timeout: 15_000 });
+    await skillSheetButton.click();
     await expect(page.getByText('営業用スキルシート', { exact: false })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Java / SQL・開発経験3年', { exact: true })).toBeVisible();
 
@@ -88,19 +94,19 @@ test.describe('Public Demo fresh start', () => {
     await scrollSheetUntilVisible(page, page.getByText('案件スキル適合', { exact: true }));
     await expect(page.getByText('案件スキル適合', { exact: true })).toBeVisible();
     await expect(page.getByText('ヒューマンスキル', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: '営業を開始', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '営業開始', exact: true })).toHaveCount(0);
 
     // Back/cancel is a no-op. The same SkillSheet action remains available
     // and sales start is still unavailable.
     await page.getByRole('button', { name: '戻る', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'スキルシートを確認', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: '営業を開始', exact: true })).toHaveCount(0);
+    await expect(skillSheetButton).toBeVisible();
+    await expect(page.getByRole('button', { name: '営業開始', exact: true })).toHaveCount(0);
 
     // Only explicit confirmation advances to the existing sales-start step.
-    await page.getByRole('button', { name: 'スキルシートを確認', exact: true }).click();
+    await skillSheetButton.click();
     await expect(page.getByText('営業用スキルシート', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: '内容を確認', exact: true }).click();
-    await expect(page.getByRole('button', { name: '営業を開始', exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: '営業開始', exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
     const afterSkillSheet = await page.locator('body').ariaSnapshot();
     expect(afterSkillSheet, 'playthrough must remain non-terminal after confirming SkillSheet').not.toContain(

@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
-import 'package:smile_enjoy_story/ui/public_demo/public_demo_home_dashboard_section.dart';
 
 import 'public_demo_project_interview_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
@@ -128,7 +127,7 @@ void main() {
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await tapAndSettle(tester, '4月を終了して5月へ');
       await dismissDialog(tester, '確認');
-      expect(find.text('1年目 5月'), findsOneWidget);
+      expect(topBarMonthLabel('5月'), findsOneWidget);
 
       // May and June: no further hiring or order-renewal interaction. Sato's
       // April order alone is enough Revenue for July's cash guard to pass.
@@ -141,7 +140,7 @@ void main() {
       await tester.tap(find.byKey(const Key('public-demo-summer-bonus-none')));
       await tester.pumpAndSettle();
       await tapAndSettle(tester, '7月を終了して8月へ');
-      expect(find.text('1年目 8月'), findsOneWidget);
+      expect(topBarMonthLabel('8月'), findsOneWidget);
       // 12MONTH-3-FIX1 P1-2 originally asserted the paid recruitment-media
       // CTA never renders past May, since no UI flow existed past month 5
       // to process a generated applicant (September-March genuinely still
@@ -189,7 +188,7 @@ void main() {
       ];
       for (final (buttonLabel, nextMonthLabel) in closes) {
         await tapAndSettle(tester, buttonLabel);
-        expect(find.text('1年目 $nextMonthLabel'), findsOneWidget);
+        expect(topBarMonthLabel(nextMonthLabel), findsOneWidget);
         // Checked on 営業. 経済構造の再設計 第2段階 opened recruiting from
         // April to February, so the recruitment-media card stays while the
         // company can still trade, and goes once bankruptcy (the October
@@ -222,7 +221,7 @@ void main() {
           expect(
             tester.getTopLeft(shortage).dy,
             lessThan(
-              tester.getTopLeft(find.byType(PublicDemoHomeDashboardSection)).dy,
+              tester.getTopLeft(find.byKey(const Key('public-demo-highlight-card'))).dy,
             ),
           );
           await switchPublicDemoTab(tester, PublicDemoTab.accounting);
@@ -233,7 +232,7 @@ void main() {
           await switchPublicDemoTab(tester, PublicDemoTab.home);
         }
       }
-      expect(find.text('1年目 11月'), findsOneWidget);
+      expect(topBarMonthLabel('11月'), findsOneWidget);
       expect(
         currentState(tester).financialStatus,
         PublicDemoFinancialStatus.bankruptcy,

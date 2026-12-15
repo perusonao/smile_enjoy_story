@@ -222,7 +222,8 @@ class _PublicDemoOpeningContextScreenState
           key: const Key('public-demo-opening-goal-detail'),
           icon: Icons.emoji_events_outlined,
           title: '4月の目標',
-          body: 'まずは$publicDemoAprilHeadlineGoal。'
+          body:
+              'まずは$publicDemoAprilHeadlineGoal。'
               'SkillSheetの確認や営業など、必要な操作はMISSIONが順番に案内します。',
         ),
       ],
@@ -258,7 +259,8 @@ class _PublicDemoOpeningContextScreenState
           key: Key('public-demo-opening-risk'),
           icon: Icons.warning_amber_outlined,
           title: '注意',
-          body: '売上がない月が続くと、固定費の分だけ資金が減っていきます。'
+          body:
+              '売上がない月が続くと、固定費の分だけ資金が減っていきます。'
               '資金が尽きると倒産につながるため、早めに案件への参画を進めましょう。',
           tone: _OpeningSectionTone.caution,
         ),
@@ -275,8 +277,9 @@ class _PublicDemoOpeningContextScreenState
           key: Key('public-demo-opening-mission-guide'),
           icon: Icons.explore_outlined,
           title: '迷ったらMISSIONを確認',
-          body: '画面右上のミッションアイコンから、次に何を目指せばよいか'
-               'いつでも確認できます。',
+          body:
+              '画面右上のミッションアイコンから、次に何を目指せばよいか'
+              'いつでも確認できます。',
         ),
       ],
     );
@@ -323,7 +326,10 @@ class _FoundingRosterSection extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 '創業メンバー',
-                style: TextStyle(fontWeight: FontWeight.bold, color: scheme.primary),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: scheme.primary,
+                ),
               ),
             ],
           ),
@@ -336,12 +342,18 @@ class _FoundingRosterSection extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: founder.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
                     ),
                     const TextSpan(text: '　'),
                     TextSpan(
                       text: founder.summary,
-                      style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Colors.black54,
+                      ),
                     ),
                   ],
                 ),
@@ -455,13 +467,20 @@ class _NavigatorIntro extends StatelessWidget {
             children: [
               Text(
                 '${HomeNavigatorIdentity.role} ${HomeNavigatorIdentity.name}',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
               ),
               const SizedBox(height: 4),
               const Text(
                 'はじめまして。総務の佐倉です。これからこの会社の経営を一緒に'
                 '進めましょう。まずは簡単にご案内しますね。',
-                style: TextStyle(fontSize: 12.5, height: 1.4, color: Colors.black54),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.4,
+                  color: Colors.black54,
+                ),
               ),
             ],
           ),

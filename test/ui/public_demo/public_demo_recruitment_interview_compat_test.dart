@@ -12,9 +12,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
-import 'package:smile_enjoy_story/presentation/home/models/home_recommended_action.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
-import 'package:smile_enjoy_story/ui/public_demo/public_demo_home_dashboard_section.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 import 'public_demo_tab_test_helpers.dart';
@@ -150,37 +148,7 @@ Future<void> _pumpScreen(
   await tester.pumpAndSettle();
 }
 
-Finder get _ctaFinder => find.byKey(const Key('home-recommended-action-cta'));
-
-HomeRecommendedAction? _recommended(WidgetTester tester) {
-  final slot = tester
-      .widget<PublicDemoHomeDashboardSection>(
-        find.byType(PublicDemoHomeDashboardSection),
-      )
-      .recommendedAction;
-  return slot is HomeRecommendedActionAvailable ? slot.candidate.action : null;
-}
-
 void main() {
-  testWidgets(
-    '3. HOME guided route: a pre-update-save candidate whose raw '
-    'interviewScore (61) still clears 60 keeps offering 給与を提示 through '
-    'HOME\'s CTA',
-    (tester) async {
-      final fixture = _preUpdateSaveWithDecidedHiredApplicant();
-      await _pumpScreen(tester, fixture.aggregate);
-
-      expect(
-        _recommended(tester)?.kind,
-        HomeRecommendedActionKind.applicantSalaryOffer,
-        reason: 'HOME must still recommend the offer for a grandfathered '
-            'candidate',
-      );
-      await tester.tap(_ctaFinder);
-      await tester.pumpAndSettle();
-      expect(find.text('給与を提示'), findsOneWidget);
-    },
-  );
 
   testWidgets(
     '4. Sales direct route: the same pre-update-save candidate\'s own '

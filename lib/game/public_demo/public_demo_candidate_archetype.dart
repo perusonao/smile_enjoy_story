@@ -253,6 +253,198 @@ class PublicDemoCandidateArchetype {
     veteranLead,
   ];
 
+  // -------------------------------------------------------------------
+  // 再設計 第3段階「見た目と物語」: 残り6名の文面.
+  //
+  // 見直し案 §4 の残りのタイプ（転職5回・未経験の若手・残業できない事情持ち）
+  // と、顔ぶれを12名にそろえる3名。名前・経歴・スキルシート・面接メモ・
+  // 口調（面接メモの言い回し）までをここに置く。
+  //
+  // 出現の抽選（[all] / [appearingIn]）にはまだ入れていない。入れると
+  // 求人の乱数の引き方が変わり、第1・2段階のシード数値（合格4件）が
+  // 動くため。年齢・性別・学歴で能力を補正しない方針は前半6名と同じで、
+  // 能力値は経歴と本人の癖だけから決めている。
+  // -------------------------------------------------------------------
+
+  static const jobHopper = PublicDemoCandidateArchetype(
+    key: 'jobHopper',
+    label: '転職5回',
+    name: '高橋 亮',
+    age: 37,
+    resumeSummary: 'Java / Spring 10年・37歳 / 在籍は各社1〜2年',
+    skillSheet: [
+      '経歴欄が2ページ。5社とも在籍は1〜2年で、退職理由は「キャリアアップ」',
+      'どの会社でも設計〜リリースまで担当と、記載は具体的',
+      '希望欄に「単価の高い案件を希望」と書いてある',
+    ],
+    interviewNotes: [
+      '自信があり、技術の質問にはよどみなく答える',
+      '話の半分は条件（給与・在宅・案件の単価）について',
+      '「前の会社は評価が遅かったので」と、辞めた理由をはっきり言う',
+    ],
+    firstMonth: 9,
+    lastMonth: 11,
+    experienceMonths: 120,
+    actualCapability: 80,
+    requestedMonthlySalary: 400000,
+    interviewScore: 72,
+    acceptanceScore: 55,
+    joiningMorale: 58,
+    growthPotential: 2,
+    retention: 1,
+  );
+
+  static const rookie = PublicDemoCandidateArchetype(
+    key: 'rookie',
+    label: '未経験の若手',
+    name: '小西 陽向',
+    age: 23,
+    resumeSummary: 'IT未経験・23歳 / 独学でJavaScriptを半年',
+    skillSheet: [
+      '職歴欄はほぼ空。前職は飲食店のアルバイトリーダー',
+      '独学で作ったToDoアプリのリンクだけが書いてある',
+      '資格欄は「基本情報 勉強中」',
+    ],
+    interviewNotes: [
+      '素直で前のめり。分からないことは分からないと言う',
+      '作ったアプリの話になると、つまずいた所と直し方を自分の言葉で話す',
+      '「何でもやります。早く現場に出たいです」',
+    ],
+    firstMonth: 6,
+    lastMonth: 9,
+    experienceMonths: 0,
+    actualCapability: 38,
+    requestedMonthlySalary: 240000,
+    interviewScore: 58,
+    acceptanceScore: 82,
+    joiningMorale: 76,
+    growthPotential: 5,
+    retention: 4,
+    fastLearner: true,
+  );
+
+  static const fixedHours = PublicDemoCandidateArchetype(
+    key: 'fixedHours',
+    label: '残業できない事情持ち',
+    name: '岡本 千尋',
+    age: 35,
+    resumeSummary: 'PHP / Laravel 7年・35歳 / 定時・リモート希望',
+    skillSheet: [
+      '希望欄に「リモート中心・定時退社（家庭の事情）」と最初に書いてある',
+      'EC サイトの改修を7年。テストの書き方とレビューの記載が丁寧',
+      '残業時間の欄は「月10時間以内」',
+    ],
+    interviewNotes: [
+      '条件をはっきり言い、そこは譲らない',
+      '時間内に終わらせる段取りの話が具体的で、見積もりが現実的',
+      '「条件さえ合えば、長く腰を据えたいです」',
+    ],
+    firstMonth: 7,
+    lastMonth: 10,
+    experienceMonths: 84,
+    actualCapability: 70,
+    requestedMonthlySalary: 330000,
+    interviewScore: 66,
+    acceptanceScore: 70,
+    joiningMorale: 74,
+    growthPotential: 2,
+    retention: 5,
+  );
+
+  static const freelancer = PublicDemoCandidateArchetype(
+    key: 'freelancer',
+    label: 'フリーランス帰り',
+    name: '吉田 拓海',
+    age: 31,
+    resumeSummary: 'TypeScript / React 6年・31歳 / 直近3年はフリーランス',
+    skillSheet: [
+      '直近3年は個人で受託。案件名は守秘で伏せてあり、規模が分かりにくい',
+      'ポートフォリオに公開中のWebサービスが2つ',
+      '「営業と経理に疲れたので会社員に戻りたい」と備考欄',
+    ],
+    interviewNotes: [
+      '客先とのやりとりに慣れていて、要件の聞き返しがうまい',
+      '体制の中で動いた経験は少なく、レビューを受ける話になると歯切れが悪い',
+      '「技術以外の雑務から解放されたいです」',
+    ],
+    firstMonth: 8,
+    lastMonth: 11,
+    experienceMonths: 72,
+    actualCapability: 74,
+    requestedMonthlySalary: 360000,
+    interviewScore: 70,
+    acceptanceScore: 60,
+    joiningMorale: 66,
+    growthPotential: 3,
+    retention: 3,
+  );
+
+  static const infraConvert = PublicDemoCandidateArchetype(
+    key: 'infraConvert',
+    label: 'インフラからの転向組',
+    name: '中川 健太',
+    age: 40,
+    resumeSummary: 'サーバー運用12年・40歳 / 開発は Python 1年',
+    skillSheet: [
+      'データセンターの夜間運用から始めて、構築まで12年',
+      '開発欄は「運用スクリプトをPythonで1年」と短い',
+      '資格欄に AWS とネットワーク系が並ぶ',
+    ],
+    interviewNotes: [
+      '障害の話になると落ち着いて、手順を順番に話す',
+      '開発の質問には「勉強中です」と正直に答える',
+      '「現場がつらい時にこそ役に立てると思います」',
+    ],
+    firstMonth: 9,
+    lastMonth: 12,
+    experienceMonths: 144,
+    actualCapability: 66,
+    requestedMonthlySalary: 350000,
+    interviewScore: 62,
+    acceptanceScore: 72,
+    joiningMorale: 68,
+    growthPotential: 3,
+    retention: 4,
+  );
+
+  static const mentor = PublicDemoCandidateArchetype(
+    key: 'mentor',
+    label: '面倒見のいい教え役',
+    name: '松本 由紀',
+    age: 42,
+    resumeSummary: 'Java / COBOL 15年・42歳 / 新人研修の講師経験',
+    skillSheet: [
+      '大手の子会社で15年。後半5年は新人研修の講師も兼任',
+      '担当工程は保守・改修が中心で、新規開発の記載は少ない',
+      '「若手の育成に関わりたい」と希望欄',
+    ],
+    interviewNotes: [
+      '説明が分かりやすく、こちらの質問の意図をくみ取って答える',
+      '最新の技術の話題には少し距離を置いている',
+      '「一人で目立つより、チームで結果を出すのが好きです」',
+    ],
+    firstMonth: 10,
+    lastMonth: 12,
+    experienceMonths: 180,
+    actualCapability: 72,
+    requestedMonthlySalary: 380000,
+    interviewScore: 68,
+    acceptanceScore: 66,
+    joiningMorale: 70,
+    growthPotential: 2,
+    retention: 4,
+  );
+
+  /// 第3段階で文面だけ足した6名（出現の抽選には未投入）.
+  static const later = [
+    jobHopper,
+    rookie,
+    fixedHours,
+    freelancer,
+    infraConvert,
+    mentor,
+  ];
+
   static PublicDemoCandidateArchetype? forApplicantId(String applicantId) {
     if (!applicantId.startsWith(idPrefix)) return null;
     return all

@@ -48,7 +48,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: PublicDemo01PlaceholderScreen()),
     );
-    expect(find.text('1年目 4月'), findsOneWidget);
+    expect(topBarMonthLabel('4月'), findsOneWidget);
 
     // April: advance without winning an order. The demo must still recover into May.
     await tapAndSettle(tester, '4月を終了して5月へ');
@@ -72,7 +72,7 @@ void main() {
     );
     await tester.tap(find.widgetWithText(FilledButton, '確認'));
     await tester.pumpAndSettle();
-    expect(find.text('1年目 5月'), findsOneWidget);
+    expect(topBarMonthLabel('5月'), findsOneWidget);
     // The completed April growth is visible without another modal — on 社員
     // now (PUBLIC-DEMO-HOME-UI-3B moved growth results off HOME). Both
     // engineers waited, so no practical experience is claimed.
@@ -90,7 +90,7 @@ void main() {
     // has nothing left to warn about, kept for robustness against fixture
     // changes (e.g. Sato/Suzuki-related warnings unrelated to recruiting).
     await dismissMonthGuardIfPresent(tester);
-    expect(find.text('1年目 6月'), findsOneWidget);
+    expect(topBarMonthLabel('6月'), findsOneWidget);
     // Issue #243 FIRST-FUN-YEAR P1 (Fresh Audit Finding 1): both founding
     // engineers are still genuinely untouched at this point (this
     // playthrough's own deliberate no-sell/no-hire recovery route), and June
@@ -98,13 +98,10 @@ void main() {
     // the exact gap this Issue closes — so that outranks 求人媒体's P3
     // candidate here (still real and reachable, just no longer top-ranked
     // when a genuine per-engineer action also exists).
+    // 第3段階: 旧HOMEの推奨行動は廃止。ホームは山場カード＋判断待ちに
+    // なったので、山場カードが出ていることだけを確かめる。
     expect(
-      find.byWidgetPredicate(
-        (w) =>
-            w.key == const Key('home-recommended-action-headline') &&
-            w is Text &&
-            (w.data?.endsWith('のスキルシートを確認') ?? false),
-      ),
+      find.byKey(const Key('public-demo-highlight-card')),
       findsOneWidget,
     );
     // 求人媒体 stays a real, reachable action on 営業 even though it no
@@ -126,27 +123,15 @@ void main() {
     // same "player deliberately ignores the warning" route this whole
     // playthrough already exercises at the April/May closes above.
     await dismissMonthGuardIfPresent(tester);
-    expect(find.text('1年目 7月'), findsOneWidget);
+    expect(topBarMonthLabel('7月'), findsOneWidget);
     // SES-FIRST-FUN-YEAR-UI-PHASE-1: the July recap's own
     // "参画 X名 / 待機 Y名" line was removed as a duplicate of the always-
     // visible compact KPI's 参画/待機 tiles, which already carry this exact
     // fact on every build (see public_demo_01_placeholder_screen.dart's
     // July-block comment). Assert the fact through its one remaining home,
     // the KPI tile, rather than a line that no longer exists.
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('home-kpi-compact-assigned')),
-        matching: find.text('0名'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('home-kpi-compact-waiting')),
-        matching: find.text('2名'),
-      ),
-      findsOneWidget,
-    );
+    expect(bandFaces('working'), findsNWidgets(0));
+    expect(bandFaces('waiting'), findsNWidgets(2));
 
     // PR #210 merge-blocker follow-up: 求人媒体 is no longer fixed to May —
     // `canUseRecruitmentMediaInMonth`/`isRecruitmentMediaWindowMonth` both

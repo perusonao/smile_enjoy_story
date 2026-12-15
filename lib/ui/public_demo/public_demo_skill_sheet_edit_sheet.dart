@@ -153,10 +153,7 @@ class _PublicDemoSkillSheetEditSheetState
                   const SizedBox(height: 4),
                   Text(
                     '${widget.languageLabel}の営業用表示',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Colors.black54,
-                    ),
+                    style: const TextStyle(fontSize: 13, color: Colors.black54),
                   ),
                   const SizedBox(height: 4),
                   Row(

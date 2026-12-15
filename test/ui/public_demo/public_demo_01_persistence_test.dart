@@ -411,8 +411,13 @@ void main() {
 
       expect(_screenState(tester).toJson(), canonical.state.toJson());
       expect(_screenWorkflow(tester).toJson(), canonical.workflow.toJson());
-      expect(find.text('1年目 4月'), findsOneWidget);
-      expect(find.text('スキルシートを確認'), findsWidgets);
+      expect(topBarMonthLabel('4月'), findsOneWidget);
+      // 第3段階: 4月のホーム（山場カード＋月を進める）に戻る。
+      expect(find.byKey(const Key('public-demo-highlight-card')), findsOneWidget);
+      expect(
+        find.byKey(const Key('public-demo-monthly-primary-cta')),
+        findsOneWidget,
+      );
     }
     expect(service.clearCalls, 2);
   });
@@ -438,7 +443,7 @@ void main() {
       // HOME, exactly where a real player would still be if they had opened
       // メニュー themselves and then backed out.
       await switchPublicDemoTab(tester, PublicDemoTab.home);
-      expect(find.text('1年目 7月'), findsOneWidget);
+      expect(topBarMonthLabel('7月'), findsOneWidget);
     },
   );
 

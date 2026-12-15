@@ -1,0 +1,422 @@
+import 'package:flutter/material.dart';
+
+import '../../asset_paths.dart';
+import 'public_demo_frame_display.dart';
+
+/// 再設計 第3段階「見た目と物語」: the resident frame (360×800 基準).
+///
+/// 上部バー ≤54 / 稼ぐ力帯 ≤56 / 中央 580 / ひより ≤48 / 下部タブ ≤62.
+class PublicDemoFrameMetrics {
+  const PublicDemoFrameMetrics._();
+
+  static const double topBarHeight = 54;
+  static const double earningBandHeight = 56;
+  static const double hiyoriLineHeight = 48;
+  static const double bottomTabHeight = 62;
+
+  /// Body text never goes below this; numbers never below [numberFont].
+  static const double bodyFont = 12;
+  static const double numberFont = 15;
+}
+
+/// Colours of the frame (kept here so cards and band agree).
+class PublicDemoFrameColors {
+  const PublicDemoFrameColors._();
+
+  static const Color working = Color(0xFF1E88E5);
+  static const Color waiting = Color(0xFF9E9E9E);
+  static const Color danger = Color(0xFFD32F2F);
+  static const Color positive = Color(0xFF2E7D32);
+  static const Color band = Color(0xFFE8F1FB);
+  static const Color hiyori = Color(0xFFFFF7E6);
+  static const Color sales = Color(0xFFFFEDE6);
+
+  static Color forFace(PublicDemoFaceState state) => switch (state) {
+    PublicDemoFaceState.working => working,
+    PublicDemoFaceState.waiting => waiting,
+    PublicDemoFaceState.danger => danger,
+  };
+}
+
+/// 顔枠: a circle with the person's first character. 絵は顔枠のみ — no
+/// portrait art is drawn for employees, candidates or clients.
+class PublicDemoFaceFrame extends StatelessWidget {
+  const PublicDemoFaceFrame({
+    super.key,
+    required this.initial,
+    required this.color,
+    this.size = 26,
+    this.filled = true,
+  });
+
+  final String initial;
+  final Color color;
+  final double size;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: filled ? color : Colors.white,
+      border: Border.all(color: color, width: 2),
+    ),
+    child: Text(
+      initial,
+      style: TextStyle(
+        fontSize: size * 0.46,
+        height: 1,
+        fontWeight: FontWeight.bold,
+        color: filled ? Colors.white : color,
+      ),
+    ),
+  );
+}
+
+/// 上部バー: 月・現金と来月末見込み・手番 and the ⚙ entry (the former
+/// メニュー tab).
+class PublicDemoTopBar extends StatelessWidget {
+  const PublicDemoTopBar({
+    super.key,
+    required this.display,
+    required this.onSettings,
+    this.settingsOpen = false,
+  });
+
+  final PublicDemoFrameDisplay display;
+  final VoidCallback onSettings;
+  final bool settingsOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final delta = display.nextMonthEndDelta;
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      key: const Key('public-demo-top-bar'),
+      height: PublicDemoFrameMetrics.topBarHeight,
+      padding: const EdgeInsets.only(left: 12, right: 2),
+      color: scheme.primary,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: Colors.white),
+        child: Row(
+          children: [
+            Text(
+              display.monthLabel,
+              key: const Key('public-demo-top-bar-month'),
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              // 文字を大きくする設定でも高さ54に収まるよう縮める。
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '現金 ${publicDemoManYen(display.cash)}',
+                      key: const Key('public-demo-top-bar-cash'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: display.cash < 0
+                            ? const Color(0xFFFFCDD2)
+                            : Colors.white,
+                      ),
+                    ),
+                    Text(
+                      delta == null
+                          ? '来月末の見込みなし'
+                          : '来月末 ${publicDemoManYen(display.nextMonthEndCash!)}'
+                                '（${delta >= 0 ? '▲' : '▼'}${publicDemoManYen(delta.abs())}）',
+                      key: const Key('public-demo-top-bar-forecast'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            _TurnDots(
+              remaining: display.turnsRemaining,
+              capacity: display.turnCapacity,
+            ),
+            IconButton(
+              key: const Key('public-demo-settings'),
+              tooltip: settingsOpen ? '設定を閉じる' : '設定',
+              onPressed: onSettings,
+              icon: Icon(
+                settingsOpen ? Icons.close : Icons.settings_outlined,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TurnDots extends StatelessWidget {
+  const _TurnDots({required this.remaining, required this.capacity});
+
+  final int remaining;
+  final int capacity;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '手番 残り$remaining回（月$capacity回）',
+    child: Column(
+      key: const Key('public-demo-top-bar-turns'),
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          '手番 $remaining/$capacity',
+          style: const TextStyle(fontSize: 12, color: Colors.white),
+        ),
+        const SizedBox(height: 2),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < capacity; i++)
+              Padding(
+                padding: const EdgeInsets.only(left: 3),
+                child: Icon(
+                  i < remaining ? Icons.circle : Icons.circle_outlined,
+                  size: 11,
+                  color: Colors.white,
+                ),
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// 稼ぐ力帯: 今月の稼ぐ力 and the face row (稼働=色／待機=灰／危険=赤, 最大8人+n).
+class PublicDemoEarningBand extends StatelessWidget {
+  const PublicDemoEarningBand({super.key, required this.display, this.onTap});
+
+  final PublicDemoFrameDisplay display;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: PublicDemoFrameColors.band,
+    child: InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        key: const Key('public-demo-earning-band'),
+        height: PublicDemoFrameMetrics.earningBandHeight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('今月の稼ぐ力', style: TextStyle(fontSize: 12)),
+                    Text(
+                      '${publicDemoManYen(display.earningPower, signed: true)}/月',
+                      key: const Key('public-demo-earning-power'),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: display.earningPower < 0
+                            ? PublicDemoFrameColors.danger
+                            : PublicDemoFrameColors.positive,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    key: const Key('public-demo-earning-faces'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final face in display.visibleFaces)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 2),
+                          child: Semantics(
+                            label:
+                                '${face.name} ${switch (face.state) {
+                                  PublicDemoFaceState.working => '稼働',
+                                  PublicDemoFaceState.waiting => '待機',
+                                  PublicDemoFaceState.danger => '危険',
+                                }}',
+                            child: PublicDemoFaceFrame(
+                              key: Key(
+                                'public-demo-face-${face.engineerId}-${face.state.name}',
+                              ),
+                              initial: face.initial,
+                              color: PublicDemoFrameColors.forFace(face.state),
+                            ),
+                          ),
+                        ),
+                      if (display.hiddenFaceCount > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4),
+                          child: Text(
+                            '+${display.hiddenFaceCount}',
+                            key: const Key('public-demo-earning-faces-more'),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// ひより1行: the 慎重派 voice above the tabs. One line; tapping opens the
+/// full message (予告・翻訳) as an overlay so the frame never changes height.
+class PublicDemoHiyoriLine extends StatelessWidget {
+  const PublicDemoHiyoriLine({
+    super.key,
+    required this.message,
+    required this.expanded,
+    required this.onToggle,
+    this.caution = false,
+  });
+
+  final String message;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final bool caution;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: PublicDemoFrameColors.hiyori,
+    child: InkWell(
+      key: const Key('public-demo-hiyori-line'),
+      onTap: onToggle,
+      child: SizedBox(
+        height: PublicDemoFrameMetrics.hiyoriLineHeight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              PublicDemoHiyoriFace(caution: caution),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  message,
+                  key: const Key('public-demo-hiyori-text'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+              Icon(expanded ? Icons.expand_more : Icons.expand_less, size: 20),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class PublicDemoHiyoriFace extends StatelessWidget {
+  const PublicDemoHiyoriFace({super.key, this.caution = false, this.size = 40});
+
+  final bool caution;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ClipOval(
+    child: SizedBox(
+      width: size,
+      height: size,
+      child: Image.asset(
+        caution ? AssetPaths.navigatorCaution : AssetPaths.navigatorHomeCompact,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        errorBuilder: (_, _, _) => const PublicDemoFaceFrame(
+          initial: 'ひ',
+          color: Color(0xFFF59E0B),
+          size: 40,
+        ),
+      ),
+    ),
+  );
+}
+
+/// The expanded ひより message, drawn over the bottom of the centre area.
+class PublicDemoHiyoriExpanded extends StatelessWidget {
+  const PublicDemoHiyoriExpanded({
+    super.key,
+    required this.lines,
+    required this.onClose,
+  });
+
+  final List<String> lines;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    key: const Key('public-demo-hiyori-expanded'),
+    elevation: 6,
+    color: PublicDemoFrameColors.hiyori,
+    borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+    child: InkWell(
+      onTap: onClose,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'ひより（総務）',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            for (final line in lines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(line, style: const TextStyle(fontSize: 13)),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// 第3段階の高さ上限（360×800・標準の文字サイズで測った値）を、端末の文字サイズ設定に
+/// 合わせて伸ばす。標準では上限そのまま、文字を大きくすると同じ割合で伸びる。
+double publicDemoScaledMaxHeight(BuildContext context, double maxHeight) {
+  final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+  return scale <= 1 ? maxHeight : maxHeight * scale;
+}

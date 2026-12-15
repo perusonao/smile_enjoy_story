@@ -339,8 +339,37 @@ void main() {
         ev.value,
         ev.netCash +
             (ev.monthlyGrossProfit * 6 * ev.retentionCoefficient).round() -
-            ev.monthlyWaitingCost * 6,
+            ev.monthlyWaitingCost * 6 -
+            ev.departureLoss,
       );
+    });
+
+    // 再設計 第3段階（2026-12-15 Owner決定）: 退職1名ごとに採用費相当を
+    // 企業価値から引く。現金は減らさない。
+    test('each departure costs 求人10万 + 面接1手番 (12.65万) of value only', () {
+      expect(PublicDemoEnterpriseValue.departureRecruitmentCost, 100000);
+      expect(PublicDemoEnterpriseValue.turnValue, 126500);
+      expect(PublicDemoEnterpriseValue.replacementCostPerDeparture, 226500);
+      final r = PublicDemoStrategyBot.run(
+        0,
+        PublicDemoStrategyPolicy.conservative,
+      );
+      final state = r.finalAggregate.state;
+      final workflow = r.finalAggregate.workflow;
+      final none = PublicDemoEnterpriseValue.evaluate(
+        state: state,
+        workflow: workflow,
+      );
+      final two = PublicDemoEnterpriseValue.evaluate(
+        state: state,
+        workflow: workflow,
+        departureCount: 2,
+      );
+      expect(none.departureLoss, 0);
+      expect(two.departureLoss, 453000);
+      expect(two.value, none.value - 453000);
+      expect(two.cash, none.cash);
+      expect(two.netCash, none.netCash);
     });
   });
 }

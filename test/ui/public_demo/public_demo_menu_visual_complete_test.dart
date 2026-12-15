@@ -65,10 +65,9 @@ void main() {
   group('メニュー section header', () {
     testWidgets('renders an icon-led "メニュー" header', (tester) async {
       await pumpMenuTab(tester, buildInfo: _availableBuildInfo());
-      // Exactly 2: the new icon-led section header text, plus the
-      // always-present bottom-navigation destination label (unrelated to
-      // this Visual Complete change — the nav bar itself is unchanged).
-      expect(find.text('メニュー'), findsNWidgets(2));
+      // 第3段階: メニュータブは廃止され右上⚙から開くので、下部タブの
+      // 「メニュー」ラベルはもう無い。見出しの1つだけ。
+      expect(find.text('メニュー'), findsOneWidget);
       expect(find.byIcon(Icons.menu_outlined), findsOneWidget);
     });
   });

@@ -91,7 +91,8 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
               Text(
                 '内訳: 純資金 ${formatYen(enterpriseValue!.netCash)}'
                 ' ＋ 稼ぐ力 ${formatYen(enterpriseValue!.earningPower)}'
-                ' − 待機 ${formatYen(enterpriseValue!.waitingCost)}',
+                ' − 待機 ${formatYen(enterpriseValue!.waitingCost)}'
+                '${enterpriseValue!.departureCount > 0 ? ' − 退職 ${formatYen(enterpriseValue!.departureLoss)}' : ''}',
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 12),
@@ -128,10 +129,7 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
               label: '最終社員数',
               value: '${data.finalEmployeeCount}名',
             ),
-            _YearEndStatRow(
-              label: '年間採用数',
-              value: '${data.annualHireCount}名',
-            ),
+            _YearEndStatRow(label: '年間採用数', value: '${data.annualHireCount}名'),
             _YearEndStatRow(
               label: '最終参画人数',
               value: '${data.finalParticipatingCount}名',
@@ -151,7 +149,9 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
             const Divider(height: 12),
             for (final founder in data.founderGrowth)
               _YearEndStatRow(
-                key: Key('public-demo-year-end-founder-growth-${founder.engineerId}'),
+                key: Key(
+                  'public-demo-year-end-founder-growth-${founder.engineerId}',
+                ),
                 label: founder.name,
                 value:
                     '${founder.initialCapability} → ${founder.currentCapability}'

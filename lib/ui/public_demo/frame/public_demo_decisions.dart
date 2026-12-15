@@ -1,0 +1,714 @@
+import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_assignment.dart';
+import '../../../game/public_demo/public_demo_contract.dart';
+import '../../../game/public_demo/public_demo_founding_loan.dart';
+import '../../../game/public_demo/public_demo_management_state.dart';
+import '../../../game/public_demo/public_demo_month_label.dart';
+import '../../../game/public_demo/public_demo_recruitment.dart';
+import '../../../game/public_demo/public_demo_sales_rep.dart';
+import '../../../game/public_demo/public_demo_satisfaction.dart';
+import '../../../game/public_demo/public_demo_story_event.dart';
+import '../../../game/public_demo/public_demo_team_project.dart';
+import 'public_demo_decision_sheet.dart';
+import 'public_demo_frame_display.dart';
+
+/// 再設計 第3段階「見た目と物語」: 判断待ち.
+///
+/// The management decisions stage 2 added (契約更新、退職予兆の1on1、
+/// リード／チーム案件の提案) and the 山場 of the month, as items the home
+/// lists (最大3件、重要度順) and the 判断シート they open. Pure: built from
+/// the aggregate, applied through the aggregate's own commands.
+enum PublicDemoDecisionKind { story, departureWarning, renewal, teamProposal }
+
+/// What the screen does after a decision (when the choice lives elsewhere).
+enum PublicDemoDecisionFollowUp { none, openPeople, openSales }
+
+class PublicDemoPendingDecision {
+  const PublicDemoPendingDecision({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.detail,
+    required this.costLabel,
+    required this.importance,
+    this.engineerId,
+    this.teamKind,
+    this.storyKind,
+  });
+
+  final String id;
+  final PublicDemoDecisionKind kind;
+
+  /// One line: "鈴木 葵の契約更新".
+  final String title;
+
+  /// One line under it.
+  final String detail;
+
+  /// Cost chip on the row: "手番1" / "なし".
+  final String costLabel;
+
+  /// Lower comes first.
+  final int importance;
+  final String? engineerId;
+  final PublicDemoTeamProjectKind? teamKind;
+  final PublicDemoStoryEventKind? storyKind;
+}
+
+class PublicDemoDecisionResult {
+  const PublicDemoDecisionResult(
+    this.aggregate, [
+    this.followUp = PublicDemoDecisionFollowUp.none,
+  ]);
+
+  final PublicDemoAggregate aggregate;
+  final PublicDemoDecisionFollowUp followUp;
+}
+
+class PublicDemoDecisions {
+  const PublicDemoDecisions._();
+
+  /// Home shows at most this many.
+  static const int homeLimit = 3;
+
+  static const String _skip = PublicDemoStoryEvent.skipOptionId;
+
+  static String _nameOf(PublicDemoAggregate aggregate, String engineerId) =>
+      aggregate.workflow.engineers
+          .where((engineer) => engineer.id == engineerId)
+          .firstOrNull
+          ?.name ??
+      engineerId;
+
+  static String salesVoiceNameFor(PublicDemoAggregate aggregate) =>
+      aggregate.management.salesRepActiveIn(aggregate.state.month)
+      ? '営業・早川'
+      : '営業の見方';
+
+  /// Every unresolved decision this month, most important first.
+  /// [dismissed] holds ids the player passed on this month.
+  static List<PublicDemoPendingDecision> of(
+    PublicDemoAggregate aggregate, {
+    Set<String> dismissed = const {},
+  }) {
+    final state = aggregate.state;
+    if (state.isCloseBlocked) return const [];
+    final month = state.month;
+    final management = aggregate.management;
+    final items = <PublicDemoPendingDecision>[];
+
+    // 山場.
+    final story = PublicDemoStoryEvent.kindFor(
+      state: state,
+      workflow: aggregate.workflow,
+    );
+    if (story != null && !_storyResolved(aggregate, story)) {
+      items.add(
+        PublicDemoPendingDecision(
+          id: 'story-${story.key}',
+          kind: PublicDemoDecisionKind.story,
+          title: story.title,
+          detail: _storyDetail(aggregate, story),
+          costLabel: _storyCost(story),
+          importance: 10,
+          storyKind: story,
+        ),
+      );
+    }
+
+    // 退職予兆 (and anyone below the warning line): 1on1.
+    final satisfaction = aggregate.satisfactionByEngineerId;
+    final atRisk = [
+      for (final engineer in aggregate.workflow.engineers)
+        if (satisfaction.containsKey(engineer.id) &&
+            (management.isWarned(engineer.id) ||
+                satisfaction[engineer.id]! <
+                    PublicDemoSatisfaction.warningThreshold) &&
+            !management.hadOneOnOne(engineer.id, month))
+          engineer.id,
+    ]..sort((a, b) => satisfaction[a]!.compareTo(satisfaction[b]!));
+    for (final id in atRisk) {
+      final warnedAt = management.warningMonths[id];
+      items.add(
+        PublicDemoPendingDecision(
+          id: 'warning-$id',
+          kind: PublicDemoDecisionKind.departureWarning,
+          title: '${_nameOf(aggregate, id)}の様子',
+          detail: warnedAt == null
+              ? '満足度${satisfaction[id]}。このままだと退職の予兆が出る'
+              : '退職の予兆。${publicDemoMonthLabel(warnedAt + PublicDemoSatisfaction.graceMonths)}末までに持ち直さないと退職',
+          costLabel: '手番1',
+          importance: 20,
+          engineerId: id,
+        ),
+      );
+    }
+
+    // 契約更新.
+    for (final assignment in aggregate.contractsEndingThisMonth) {
+      if (management.renewalChoices.containsKey(assignment.engineerId)) {
+        continue;
+      }
+      items.add(
+        PublicDemoPendingDecision(
+          id: 'renewal-${assignment.engineerId}',
+          kind: PublicDemoDecisionKind.renewal,
+          title: '${assignment.engineerName}の契約更新',
+          detail:
+              '${assignment.projectName}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}。今月末で期限',
+          costLabel: '交渉は手番1',
+          importance: 30,
+          engineerId: assignment.engineerId,
+        ),
+      );
+    }
+
+    // リード／チーム案件の提案（そろっていて、今月まだ提案していない）.
+    for (final kind in PublicDemoTeamProjectKind.values) {
+      if (story == PublicDemoStoryEventKind.teamProject &&
+          kind == PublicDemoStoryEvent.octoberTeamKind) {
+        continue;
+      }
+      final members = PublicDemoTeamProject.suggestedMembers(
+        state: state,
+        workflow: aggregate.workflow,
+        kind: kind,
+      );
+      if (members == null ||
+          aggregate.teamProjectBlockers(kind, members).isNotEmpty) {
+        continue;
+      }
+      items.add(
+        PublicDemoPendingDecision(
+          id: 'team-${kind.key}',
+          kind: PublicDemoDecisionKind.teamProposal,
+          title: '${kind.label}に提案できる',
+          detail:
+              '${members.map((id) => _nameOf(aggregate, id)).join('・')}で組める',
+          costLabel: '手番1',
+          importance: 40,
+          teamKind: kind,
+        ),
+      );
+    }
+
+    final open = [
+      for (final item in items)
+        if (!dismissed.contains(item.id)) item,
+    ]..sort((a, b) => a.importance.compareTo(b.importance));
+    return open;
+  }
+
+  static bool _storyResolved(
+    PublicDemoAggregate aggregate,
+    PublicDemoStoryEventKind kind,
+  ) {
+    final state = aggregate.state;
+    final management = aggregate.management;
+    if (management.storyChoices.containsKey(kind.key)) return true;
+    return switch (kind) {
+      PublicDemoStoryEventKind.foundingLoan => !state.canTakeFoundingLoan,
+      PublicDemoStoryEventKind.firstHire => aggregate.workflow.applicants.any(
+        (a) => a.stage.index >= PublicDemoApplicantStage.interviewed.index,
+      ),
+      PublicDemoStoryEventKind.teamProject =>
+        management.hasWon(PublicDemoStoryEvent.octoberTeamKind) ||
+            management.proposedIn(
+              PublicDemoStoryEvent.octoberTeamKind,
+              state.month,
+            ),
+      PublicDemoStoryEventKind.poaching ||
+      PublicDemoStoryEventKind.founderBranch =>
+        PublicDemoStoryEvent.targetFor(
+              kind: kind,
+              state: state,
+              workflow: aggregate.workflow,
+            ) ==
+            null,
+      PublicDemoStoryEventKind.yearEnd => false,
+    };
+  }
+
+  static String _storyCost(PublicDemoStoryEventKind kind) => switch (kind) {
+    PublicDemoStoryEventKind.foundingLoan => '借入300万円',
+    PublicDemoStoryEventKind.firstHire => '面接は手番1',
+    PublicDemoStoryEventKind.teamProject => '手番1',
+    PublicDemoStoryEventKind.poaching ||
+    PublicDemoStoryEventKind.founderBranch => '手番1か約束',
+    PublicDemoStoryEventKind.yearEnd => 'なし',
+  };
+
+  static String _storyDetail(
+    PublicDemoAggregate aggregate,
+    PublicDemoStoryEventKind kind,
+  ) {
+    final target = PublicDemoStoryEvent.targetFor(
+      kind: kind,
+      state: aggregate.state,
+      workflow: aggregate.workflow,
+    );
+    return switch (kind) {
+      PublicDemoStoryEventKind.foundingLoan => '公庫が300万円を利息なしで貸してくれる。借りるのは今月だけ',
+      PublicDemoStoryEventKind.firstHire => '応募者と面接して「この人に賭ける」か決める',
+      PublicDemoStoryEventKind.teamProject => '1人85万円以上・3名＋Lv4のリーダーが条件',
+      PublicDemoStoryEventKind.poaching =>
+        '${target == null ? '' : _nameOf(aggregate, target)}に他社から声がかかった',
+      PublicDemoStoryEventKind.founderBranch => '佐藤 健が「独立したい」と打ち明けた',
+      PublicDemoStoryEventKind.yearEnd => '1年の締め。来期の方針を1つ選ぶ',
+    };
+  }
+
+  /// The 判断シート of [decision].
+  static PublicDemoDecisionSpec specFor(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) => switch (decision.kind) {
+    PublicDemoDecisionKind.story => _storySpec(aggregate, decision),
+    PublicDemoDecisionKind.departureWarning => _warningSpec(
+      aggregate,
+      decision,
+    ),
+    PublicDemoDecisionKind.renewal => _renewalSpec(aggregate, decision),
+    PublicDemoDecisionKind.teamProposal => _teamSpec(
+      aggregate,
+      decision,
+      decision.teamKind!,
+    ),
+  };
+
+  static String? _noTurn(PublicDemoAggregate aggregate) =>
+      aggregate.state.salesRemaining > 0 ? null : '今月の手番が残っていません';
+
+  static PublicDemoDecisionSpec _warningSpec(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) {
+    final id = decision.engineerId!;
+    final name = _nameOf(aggregate, id);
+    final sat = aggregate.satisfactionByEngineerId[id] ?? 50;
+    final repeated = aggregate.management.hadOneOnOne(
+      id,
+      aggregate.state.month - 1,
+    );
+    final gain = repeated
+        ? PublicDemoSatisfaction.repeatedOneOnOneDelta
+        : PublicDemoSatisfaction.oneOnOneDelta;
+    final after = sat + gain;
+    final line = PublicDemoSatisfaction.departureThreshold;
+    final canTalk = PublicDemoSatisfaction.canHoldOneOnOne(
+      state: aggregate.state,
+      workflow: aggregate.workflow,
+      engineerId: id,
+    );
+    final chance = after >= line + 6
+        ? PublicDemoChance.high
+        : after >= line
+        ? PublicDemoChance.medium
+        : PublicDemoChance.low;
+    return PublicDemoDecisionSpec(
+      id: decision.id,
+      title: '$nameと話すか',
+      situation:
+          '満足度$sat（${PublicDemoMoodLevel.of(satisfaction: sat, warned: aggregate.management.isWarned(id)).label}）。${decision.detail}',
+      hiyoriOpinion: '$nameさん、最近お昼を一人で食べています。辞めてしまう前に話を聞きましょう。',
+      salesOpinion: '1on1に手番を使うと営業が1件減ります。案件に入れて稼働させる方が早いです。',
+      salesVoiceName: salesVoiceNameFor(aggregate),
+      options: [
+        PublicDemoDecisionOption(
+          id: 'talk',
+          label: '1on1で話す',
+          cost: '手番1',
+          outcome: '月末に満足度+$gain（予想$after）',
+          chance: chance,
+          chanceReason: '満足度$sat＋1on1で$after。退職ラインは$line（待機中は毎月さらに下がる）',
+          ifDeclined: '満足度は下がり続け、予兆から2か月で退職することがある',
+          disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
+        ),
+        const PublicDemoDecisionOption(
+          id: 'wait',
+          label: '今月は様子を見る',
+          cost: 'なし',
+          outcome: '手番を営業に回せる',
+          ifDeclined: '手番1を使って1on1をすることになる',
+        ),
+      ],
+    );
+  }
+
+  static PublicDemoDecisionSpec _renewalSpec(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) {
+    final id = decision.engineerId!;
+    final assignment = aggregate.contractsEndingThisMonth
+        .where((a) => a.engineerId == id)
+        .first;
+    final relation = assignment.clientRelation ?? 50;
+    final sat = aggregate.satisfactionByEngineerId[id] ?? 50;
+    final repActive = aggregate.management.salesRepActiveIn(
+      aggregate.state.month,
+    );
+    final same =
+        (PublicDemoContract.renewSameChance(
+                  clientRelation: relation,
+                  satisfaction: sat,
+                ) +
+                (repActive ? PublicDemoContract.salesRepRenewalBonus : 0))
+            .clamp(15, 97);
+    final negotiate = PublicDemoContract.negotiateChance(
+      clientRelation: relation,
+      satisfaction: sat,
+      salesRepBonus: repActive ? PublicDemoSalesRep.negotiationBonus : 0,
+    );
+    final rate = assignment.monthlyRate ?? 0;
+    final reason = '客先関係$relation・満足度$sat${repActive ? '・営業担当あり' : ''}';
+    return PublicDemoDecisionSpec(
+      id: decision.id,
+      title: '${assignment.engineerName}の契約をどうするか',
+      situation:
+          '${assignment.projectName}（単価${publicDemoManYen(rate)}）が今月末で期限。決めなければ同条件で更新を申し込む',
+      hiyoriOpinion: '同条件なら通りやすいです。交渉で関係を崩すと、更新そのものが危うくなります。',
+      salesOpinion: '+5万円は半年で30万円の差です。関係が良いうちに単価を上げましょう。',
+      salesVoiceName: salesVoiceNameFor(aggregate),
+      options: [
+        PublicDemoDecisionOption(
+          id: PublicDemoRenewalChoice.renewSame.name,
+          label: '同条件で更新',
+          cost: 'なし',
+          outcome: '単価${publicDemoManYen(rate)}のまま続ける',
+          chance: PublicDemoChance.ofPercent(same),
+          chanceReason: reason,
+          ifDeclined: '交渉するか、契約を終える',
+        ),
+        PublicDemoDecisionOption(
+          id: PublicDemoRenewalChoice.negotiateRaise.name,
+          label: '+5万円で交渉',
+          cost: '手番1',
+          outcome:
+              '通れば単価${publicDemoManYen(rate + PublicDemoContract.negotiatedRaise)}。失敗すると客先関係−${PublicDemoContract.failedNegotiationRelationPenalty}',
+          chance: PublicDemoChance.ofPercent(negotiate),
+          chanceReason: reason,
+          ifDeclined: '単価は上がらないが、関係は守れる',
+          disabledReason: _noTurn(aggregate),
+        ),
+        PublicDemoDecisionOption(
+          id: PublicDemoRenewalChoice.end.name,
+          label: '契約を終える',
+          cost: '来月から売上${publicDemoManYen(rate)}がなくなる',
+          outcome: '来月は待機。別の案件へ営業できる',
+          ifDeclined: '今の案件で稼働を続ける',
+        ),
+      ],
+    );
+  }
+
+  static PublicDemoDecisionSpec _teamSpec(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+    PublicDemoTeamProjectKind kind,
+  ) {
+    final state = aggregate.state;
+    final members = PublicDemoTeamProject.suggestedMembers(
+      state: state,
+      workflow: aggregate.workflow,
+      kind: kind,
+    );
+    final blockers = aggregate.teamProjectBlockers(kind, members ?? const []);
+    final tier = PublicDemoTeamProject.tierFor(kind);
+    final chance = PublicDemoTeamProject.chanceFor(state: state, kind: kind);
+    final repActive = aggregate.management.salesRepActiveIn(state.month);
+    final disabled = members == null
+        ? '${tier.headcount}名（Lv${tier.requiredLevel}のリーダーを含む）がそろっていない'
+        : blockers.isNotEmpty
+        ? blockers.join('、')
+        : _noTurn(aggregate);
+    return PublicDemoDecisionSpec(
+      id: decision.id,
+      title: '${kind.label}に提案するか',
+      situation:
+          '1人${publicDemoManYen(tier.minRate)}〜・${tier.headcount}名で半年。${members == null ? '体制がそろっていない' : '${members.map((id) => _nameOf(aggregate, id)).join('・')}で組める'}',
+      hiyoriOpinion: '${tier.headcount}名を半年まとめて出すので、外れると待機が一気に増えます。',
+      salesOpinion: 'ここを取れば稼ぐ力が一段上がります。来期の顔ぶれが変わる案件です。',
+      salesVoiceName: salesVoiceNameFor(aggregate),
+      options: [
+        PublicDemoDecisionOption(
+          id: 'propose',
+          label: '提案する',
+          cost: '手番1',
+          outcome: '受注すれば来月から6か月の契約',
+          chance: PublicDemoChance.ofPercent(chance),
+          chanceReason: '${kind.label}の基本の見込み${repActive ? '＋営業担当' : ''}',
+          ifDeclined: '今の案件のまま。来月また提案できる（1月まで）',
+          disabledReason: disabled,
+        ),
+        const PublicDemoDecisionOption(
+          id: _skip,
+          label: '今月は見送る',
+          cost: 'なし',
+          outcome: '手番を他の営業に回せる',
+          ifDeclined: '手番1を使って提案する',
+        ),
+      ],
+    );
+  }
+
+  static PublicDemoDecisionSpec _storySpec(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) {
+    final kind = decision.storyKind!;
+    final voice = salesVoiceNameFor(aggregate);
+    final target = PublicDemoStoryEvent.targetFor(
+      kind: kind,
+      state: aggregate.state,
+      workflow: aggregate.workflow,
+    );
+    final targetName = target == null ? '' : _nameOf(aggregate, target);
+    final sat = target == null
+        ? 50
+        : aggregate.satisfactionByEngineerId[target] ?? 50;
+    PublicDemoDecisionOption storyOption(
+      PublicDemoStoryOption option, {
+      required String outcome,
+      required String ifDeclined,
+      PublicDemoChance? chance,
+      String? chanceReason,
+    }) => PublicDemoDecisionOption(
+      id: option.id,
+      label: option.label,
+      cost: option.usesTurn ? '手番1' : 'なし',
+      outcome: outcome,
+      chance: chance,
+      chanceReason: chanceReason,
+      ifDeclined: ifDeclined,
+      disabledReason: option.usesTurn ? _noTurn(aggregate) : null,
+    );
+    switch (kind) {
+      case PublicDemoStoryEventKind.foundingLoan:
+        return PublicDemoDecisionSpec(
+          id: decision.id,
+          title: '創業融資を借りるか',
+          situation:
+              '${publicDemoManYen(PublicDemoFoundingLoan.principal)}を利息なしで。11月から毎月${publicDemoManYen(PublicDemoFoundingLoan.monthlyRepayment)}返す',
+          hiyoriOpinion: '採用しないなら借りなくても回ります。返済は年度末に250万円残ります。',
+          salesOpinion: '借りて今のうちに人を採りましょう。上の単価帯は人数がないと受けられません。',
+          salesVoiceName: voice,
+          options: const [
+            PublicDemoDecisionOption(
+              id: 'borrow',
+              label: '300万円を借りる',
+              cost: '借入300万円（11月から月10万円返済）',
+              outcome: '9月の資金の谷を越えて採用できる',
+              ifDeclined: '採用を増やすと9月ごろに資金が尽きることがある',
+            ),
+            PublicDemoDecisionOption(
+              id: _skip,
+              label: '借りない',
+              cost: 'なし',
+              outcome: '返済なし。採用は手元資金の範囲で',
+              ifDeclined: '借入残が企業価値から引かれる',
+            ),
+          ],
+        );
+      case PublicDemoStoryEventKind.firstHire:
+        return PublicDemoDecisionSpec(
+          id: decision.id,
+          title: 'はじめての採用面接',
+          situation: '応募者のスキルシートと面接メモを見て、この人に賭けるかを決める',
+          hiyoriOpinion: '最初の1人は慎重に。シートの書き方より、面接で具体例が出るかを見てください。',
+          salesOpinion: '今採れば夏から稼げます。待つほど良い人は他社に行きます。',
+          salesVoiceName: voice,
+          options: const [
+            PublicDemoDecisionOption(
+              id: 'people',
+              label: '候補者を見る（人タブ）',
+              cost: '面接1人につき手番1',
+              outcome: '候補者カードから採用面接か見送りを選ぶ',
+              ifDeclined: '今月は採用が進まない',
+            ),
+            PublicDemoDecisionOption(
+              id: _skip,
+              label: '今月は採用しない',
+              cost: 'なし',
+              outcome: '人件費は増えない。手番を営業に回せる',
+              ifDeclined: '面接に手番を使う',
+            ),
+          ],
+        );
+      case PublicDemoStoryEventKind.teamProject:
+        return _teamSpec(
+          aggregate,
+          decision,
+          PublicDemoStoryEvent.octoberTeamKind,
+        );
+      case PublicDemoStoryEventKind.poaching:
+        final options = PublicDemoStoryEvent.poachingOptions;
+        return PublicDemoDecisionSpec(
+          id: decision.id,
+          title: '$targetNameを引き留めるか',
+          situation: '他社が$targetNameに今より高い給与を提示した。満足度$sat',
+          hiyoriOpinion: '$targetNameさん、迷っているようです。話を聞くなら今です。',
+          salesOpinion: '引き留めに手番を使うより、その分で新しい案件を取りましょう。',
+          salesVoiceName: voice,
+          options: [
+            storyOption(
+              options[0],
+              outcome: '満足度+${options[0].satisfactionDelta}',
+              chance: PublicDemoChance.ofPercent(
+                (sat + options[0].satisfactionDelta) >= 50 ? 80 : 45,
+              ),
+              chanceReason:
+                  '満足度$sat＋${options[0].satisfactionDelta}。50以上なら気持ちが残る',
+              ifDeclined: '話を聞かないまま2月を迎える',
+            ),
+            storyOption(
+              options[1],
+              outcome: '満足度+${options[1].satisfactionDelta}。来期の人件費が月3万円増える',
+              ifDeclined: '来期の固定費は増えない',
+            ),
+            storyOption(
+              options[2],
+              outcome: '満足度はそのまま',
+              ifDeclined: '手番か来期の昇給を使って引き留める',
+            ),
+          ],
+        );
+      case PublicDemoStoryEventKind.founderBranch:
+        final options = PublicDemoStoryEvent.founderOptions;
+        return PublicDemoDecisionSpec(
+          id: decision.id,
+          title: '佐藤 健にどう応えるか',
+          situation: '創業から支えてきた佐藤 健が「独立したい」と打ち明けた。満足度$sat',
+          hiyoriOpinion: '佐藤さんが抜けると稼ぎ頭がいなくなります。まずは気持ちを受け止めましょう。',
+          salesOpinion: 'リーダーを任せれば、チーム案件の芯になります。背中を押しましょう。',
+          salesVoiceName: voice,
+          options: [
+            storyOption(
+              options[0],
+              outcome: '満足度+${options[0].satisfactionDelta}。来期はリーダーとして残る',
+              ifDeclined: '来期の体制にリーダーがいない',
+            ),
+            storyOption(
+              options[1],
+              outcome: '満足度+${options[1].satisfactionDelta}。年度末までは今の案件で稼働',
+              ifDeclined: '独立の話は宙に浮いたまま',
+            ),
+            storyOption(
+              options[2],
+              outcome: '満足度はそのまま',
+              ifDeclined: 'どちらかの答えを伝える',
+            ),
+          ],
+        );
+      case PublicDemoStoryEventKind.yearEnd:
+        final options = PublicDemoStoryEvent.yearEndOptions;
+        return PublicDemoDecisionSpec(
+          id: decision.id,
+          title: '来期の方針を1つ選ぶ',
+          situation: '決算の月。選んだ方針は年度末の振り返りに残る',
+          hiyoriOpinion: '来期は今の顧客と社員を守るのが安全です。',
+          salesOpinion: '称号を上げるなら、採用を増やして上の単価帯を狙いましょう。',
+          salesVoiceName: voice,
+          options: [
+            for (final option in options)
+              storyOption(
+                option,
+                outcome: option.result,
+                ifDeclined: '別の方針で来期を始める',
+              ),
+          ],
+        );
+    }
+  }
+
+  /// Applies [optionId] of [decision] through the aggregate's own commands.
+  static PublicDemoDecisionResult apply(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+    String optionId,
+  ) {
+    switch (decision.kind) {
+      case PublicDemoDecisionKind.departureWarning:
+        if (optionId == 'talk') {
+          return PublicDemoDecisionResult(
+            aggregate.holdOneOnOne(decision.engineerId!),
+          );
+        }
+        return PublicDemoDecisionResult(aggregate);
+      case PublicDemoDecisionKind.renewal:
+        final choice = PublicDemoRenewalChoice.fromName(optionId);
+        if (choice == null) return PublicDemoDecisionResult(aggregate);
+        return PublicDemoDecisionResult(
+          aggregate.setRenewalChoice(decision.engineerId!, choice),
+        );
+      case PublicDemoDecisionKind.teamProposal:
+        return PublicDemoDecisionResult(
+          _propose(aggregate, decision.teamKind!, optionId),
+        );
+      case PublicDemoDecisionKind.story:
+        final kind = decision.storyKind!;
+        switch (kind) {
+          case PublicDemoStoryEventKind.foundingLoan:
+            return PublicDemoDecisionResult(
+              optionId == 'borrow'
+                  ? aggregate.takeFoundingLoan()
+                  : aggregate.chooseStoryOption(kind, _skip),
+            );
+          case PublicDemoStoryEventKind.firstHire:
+            if (optionId == 'people') {
+              return PublicDemoDecisionResult(
+                aggregate,
+                PublicDemoDecisionFollowUp.openPeople,
+              );
+            }
+            return PublicDemoDecisionResult(
+              aggregate.chooseStoryOption(kind, _skip),
+            );
+          case PublicDemoStoryEventKind.teamProject:
+            if (optionId == _skip) {
+              return PublicDemoDecisionResult(
+                aggregate.chooseStoryOption(kind, _skip),
+              );
+            }
+            return PublicDemoDecisionResult(
+              _propose(
+                aggregate,
+                PublicDemoStoryEvent.octoberTeamKind,
+                optionId,
+              ),
+            );
+          case PublicDemoStoryEventKind.poaching:
+          case PublicDemoStoryEventKind.founderBranch:
+          case PublicDemoStoryEventKind.yearEnd:
+            return PublicDemoDecisionResult(
+              aggregate.chooseStoryOption(kind, optionId),
+            );
+        }
+    }
+  }
+
+  static PublicDemoAggregate _propose(
+    PublicDemoAggregate aggregate,
+    PublicDemoTeamProjectKind kind,
+    String optionId,
+  ) {
+    if (optionId != 'propose') return aggregate;
+    final members = PublicDemoTeamProject.suggestedMembers(
+      state: aggregate.state,
+      workflow: aggregate.workflow,
+      kind: kind,
+    );
+    if (members == null) return aggregate;
+    return aggregate.proposeTeamProject(kind, members);
+  }
+
+  /// Whether choosing [optionId] closes [decision] for this month even when
+  /// the aggregate did not change (the "見送る／様子を見る" options).
+  static bool dismisses(PublicDemoPendingDecision decision, String optionId) =>
+      optionId == _skip || optionId == 'wait';
+
+  /// Contracts list helper for tests.
+  static List<PublicDemoAssignment> endingContracts(
+    PublicDemoAggregate aggregate,
+  ) => aggregate.contractsEndingThisMonth;
+}

@@ -14,55 +14,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_workflow_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
-import 'package:smile_enjoy_story/ui/public_demo/public_demo_home_dashboard_section.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_home_view.dart';
 
 import 'public_demo_tab_test_helpers.dart';
-
-class _FixedSaveService extends PublicDemoSaveService {
-  _FixedSaveService(this._aggregate);
-  final PublicDemoAggregate _aggregate;
-
-  @override
-  Future<PublicDemoAggregate?> load() async => _aggregate;
-
-  @override
-  Future<void> save(PublicDemoAggregate aggregate) async {}
-
-  @override
-  Future<bool> clear() async => true;
-}
-
-/// Sells eng-01 fully through April's real sales pipeline via direct domain
-/// commands (never the interview mini-game UI, whose pass/fail this file's
-/// own unseeded `pumpDemo` cannot pin), reaching May with them already
-/// `ordered` + assigned (April's own `assignOrderedForMay`) — the same
-/// shape `public_demo_01_month_guard_recommended_test.dart`'s own
-/// `_sellFirstEngineerAndCloseApril` already uses.
-PublicDemoAggregate _reachMayWithEng01SoldAndEng02Untouched() {
-  final expense = PublicDemoSalary.baselineMonthlyExpenses;
-  var game = PublicDemoAggregate.initial();
-  final engineerId = game.workflow.engineers[0].id;
-  game = game.startSkillSheetReview(engineerId);
-  game = game.beginSelling(engineerId);
-  game = game.introduceProject(engineerId);
-  game = game.recordEngineerInterviewResult(
-    engineerId: engineerId,
-    type: PublicDemoInterviewType.partner,
-  );
-  game = game.recordEngineerInterviewResult(
-    engineerId: engineerId,
-    type: PublicDemoInterviewType.client,
-  );
-  game = game.recordOrder(engineerId);
-  return game.closeApril(monthlyExpenses: expense);
-}
 
 PublicDemoState currentState(WidgetTester tester) =>
     (tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic).s
@@ -151,7 +108,7 @@ void main() {
         // HOME (index 0, the default): its own dashboard section is
         // present, and the content that used to live below it on the same
         // screen (the employee sales-progression card) is not.
-        expect(find.byType(PublicDemoHomeDashboardSection), findsOneWidget);
+        expect(find.byType(PublicDemoHomeView), findsOneWidget);
         expect(actionButton('スキルシート確認'), findsNothing);
 
         // 社員: the employee card is real content here, and — the actual
@@ -160,7 +117,7 @@ void main() {
         // past.
         await switchPublicDemoTab(tester, PublicDemoTab.employees);
         expect(actionButton('スキルシート確認'), findsOneWidget);
-        expect(find.byType(PublicDemoHomeDashboardSection), findsNothing);
+        expect(find.byType(PublicDemoHomeView), findsNothing);
 
         // 営業: the recruiting/assignment pipeline's tab. April renders no
         // card of its own here (nothing to sell yet), but this proves the
@@ -168,7 +125,7 @@ void main() {
         // into 営業 either.
         await switchPublicDemoTab(tester, PublicDemoTab.sales);
         expect(actionButton('スキルシート確認'), findsNothing);
-        expect(find.byType(PublicDemoHomeDashboardSection), findsNothing);
+        expect(find.byType(PublicDemoHomeView), findsNothing);
 
         // 会計: the finance summary is real content here.
         await switchPublicDemoTab(tester, PublicDemoTab.accounting);
@@ -176,7 +133,7 @@ void main() {
           find.byKey(const Key('public-demo-finance-summary')),
           findsOneWidget,
         );
-        expect(find.byType(PublicDemoHomeDashboardSection), findsNothing);
+        expect(find.byType(PublicDemoHomeView), findsNothing);
 
         // メニュー: the dev/test menu toggle is real content here.
         await switchPublicDemoTab(tester, PublicDemoTab.menu);
@@ -184,12 +141,12 @@ void main() {
           find.byKey(const Key('public-demo-dev-menu-toggle')),
           findsOneWidget,
         );
-        expect(find.byType(PublicDemoHomeDashboardSection), findsNothing);
+        expect(find.byType(PublicDemoHomeView), findsNothing);
 
         // Back to ホーム: the dashboard section returns, and the employee
         // card is gone again.
         await switchPublicDemoTab(tester, PublicDemoTab.home);
-        expect(find.byType(PublicDemoHomeDashboardSection), findsOneWidget);
+        expect(find.byType(PublicDemoHomeView), findsOneWidget);
         expect(actionButton('スキルシート確認'), findsNothing);
       },
     );
@@ -205,11 +162,13 @@ void main() {
 
         expect(navBar().selectedIndex, 0);
 
+        // 第3段階: 下部タブは4つ（ホーム/人/営業/会計）。設定（旧メニュー）は
+        // 上部バーの⚙で開き、開いている間の下部タブはホームを指す。
         const order = [
           (PublicDemoTab.employees, 1),
           (PublicDemoTab.sales, 2),
           (PublicDemoTab.accounting, 3),
-          (PublicDemoTab.menu, 4),
+          (PublicDemoTab.menu, 0),
           (PublicDemoTab.home, 0),
         ];
         for (final (tab, expectedIndex) in order) {
@@ -241,6 +200,11 @@ void main() {
       'top instead of doing nothing — the one convenience carried over '
       'from the retired scroll-jump design, not a second mutation path',
       (tester) async {
+        // 第3段階: HOME は 360×800 でスクロールなしに収まるため、低い画面で
+        // スクロールさせてから確かめる。
+        tester.view.physicalSize = const Size(360, 420);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
         await pumpDemo(tester);
 
         // Scroll HOME down first.
@@ -270,83 +234,4 @@ void main() {
     );
   });
 
-  group('PR #172 Codex review fix: shared cross-cutting CTAs route to the tab '
-      'that actually owns the eligible action, not blindly to 営業', () {
-    // Fresh April: the starting engineer (佐藤 健) is `waiting`, which is
-    // only ever offered as an action on 社員 (`_employeeTabSalesActionKinds`
-    // → `ec(i)`/スキルシート確認). 営業 renders no card of its own this
-    // early — no assignment or applicant has reached a sellable stage yet.
-    // Before the fix, every one of these three shared entry points sent
-    // the player to that blank 営業 tab anyway; each of the following
-    // proves the destination is now 社員, where スキルシート確認 actually is.
-    testWidgets(
-      'important-task 営業 row: fresh April sends the player to 社員, not '
-      'blank 営業',
-      (tester) async {
-        await pumpDemo(tester);
-        final engineer = currentWorkflow(tester).engineers.first;
-        expect(engineer.name, '佐藤 健');
-
-        final cta = importantTaskCta('営業活動を進める');
-        await tester.ensureVisible(cta);
-        await tester.pumpAndSettle();
-        await tester.tap(cta);
-        await tester.pumpAndSettle();
-
-        final navBar = tester.widget<NavigationBar>(
-          find.byKey(const Key('public-demo-bottom-nav')),
-        );
-        expect(
-          navBar.selectedIndex,
-          1,
-          reason: '社員 is index 1 — see PublicDemoTab.employees.navKey',
-        );
-        expect(actionButton('スキルシート確認'), findsOneWidget);
-        expect(find.byType(PublicDemoHomeDashboardSection), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'important-task 採用 row is unaffected by the fix: it still always '
-      'routes to 営業, its own unambiguous home',
-      (tester) async {
-        // Issue #243 FIRST-FUN-YEAR P1 (Fresh Audit Finding 1): a fresh,
-        // completely untouched May now also gives eng-01 (ready for field
-        // sales) a real 営業 action — exactly the gap this Issue fixes — so
-        // this scenario needs eng-01 already sold to `ordered` + assigned
-        // before entering May to stay unambiguous. eng-02 stays genuinely
-        // untouched and below `fieldSalesCapabilityRequirement`, so neither
-        // engineer contributes a 営業 candidate here. Built via real domain
-        // commands directly (never the interview mini-game UI, whose
-        // pass/fail this file's own unseeded `pumpDemo` cannot pin).
-        await tester.pumpWidget(
-          MaterialApp(
-            home: PublicDemo01PlaceholderScreen(
-              saveService: _FixedSaveService(
-                _reachMayWithEng01SoldAndEng02Untouched(),
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(currentState(tester).month, 5);
-        expect(find.text('営業活動を進める'), findsNothing);
-
-        final cta = importantTaskCta('採用・面談に対応する');
-        await tester.ensureVisible(cta);
-        await tester.pumpAndSettle();
-        await tester.tap(cta);
-        await tester.pumpAndSettle();
-
-        final navBar = tester.widget<NavigationBar>(
-          find.byKey(const Key('public-demo-bottom-nav')),
-        );
-        expect(
-          navBar.selectedIndex,
-          2,
-          reason: '営業 is index 2 — see PublicDemoTab.sales.navKey',
-        );
-      },
-    );
-  });
 }

@@ -144,7 +144,7 @@ void main() {
     await tapAndSettle(tester, '4月を終了して5月へ');
     await dismissMonthGuardIfPresent(tester);
     await dismissDialog(tester, '確認');
-    expect(find.text('1年目 5月'), findsOneWidget);
+    expect(topBarMonthLabel('5月'), findsOneWidget);
     expect(
       currentState(tester).runtimeFor(_suzukiId).actualCapability,
       54,
@@ -175,7 +175,7 @@ void main() {
     );
     await switchPublicDemoTab(tester, PublicDemoTab.home);
     await _trainSuzukiAndCloseMonth(tester, '5月を終了して6月へ');
-    expect(find.text('1年目 6月'), findsOneWidget);
+    expect(topBarMonthLabel('6月'), findsOneWidget);
     expect(currentState(tester).runtimeFor(_suzukiId).actualCapability, 56);
 
     // ---- June: accept July's continuation for Sato (Revenue funds the
@@ -194,7 +194,7 @@ void main() {
     expect(actionButton('スキルシート確認'), findsNothing);
     await switchPublicDemoTab(tester, PublicDemoTab.home);
     await _trainSuzukiAndCloseMonth(tester, '6月を終了して7月へ');
-    expect(find.text('1年目 7月'), findsOneWidget);
+    expect(topBarMonthLabel('7月'), findsOneWidget);
     expect(currentState(tester).runtimeFor(_suzukiId).actualCapability, 58);
 
     // ---- July: train, then close past the mandatory (default "none")
@@ -212,7 +212,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapAndSettle(tester, '7月を終了して8月へ');
     await dismissMonthGuardIfPresent(tester);
-    expect(find.text('1年目 8月'), findsOneWidget);
+    expect(topBarMonthLabel('8月'), findsOneWidget);
     final suzukiInAugust = currentState(tester).runtimeFor(_suzukiId);
     expect(
       suzukiInAugust.actualCapability,

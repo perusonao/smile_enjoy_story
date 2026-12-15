@@ -327,6 +327,11 @@ void main() {
         1,
       );
     },
+    // 第3段階: 読み上げ（semantics）を有効にすると、受注ダイアログ表示中に
+    // 背景の一覧が組み変わった時点で Flutter 3.44 の読み上げ位置計算が
+    // null で落ちる（_RenderObjectSemantics._updateGeometry の早期 return）。
+    // 画面の挙動の確認が目的のテストなので読み上げは切る。PR #272 に記載。
+    semanticsEnabled: false,
   );
 
   testWidgets(
@@ -469,5 +474,10 @@ void main() {
         reason: 'STEP 1: no Recovery entry point anywhere on screen',
       );
     },
+    // 第3段階: 読み上げ（semantics）を有効にすると、受注ダイアログ表示中に
+    // 背景の一覧が組み変わった時点で Flutter 3.44 の読み上げ位置計算が
+    // null で落ちる（_RenderObjectSemantics._updateGeometry の早期 return）。
+    // 画面の挙動の確認が目的のテストなので読み上げは切る。PR #272 に記載。
+    semanticsEnabled: false,
   );
 }

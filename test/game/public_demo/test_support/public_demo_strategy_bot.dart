@@ -689,6 +689,29 @@ class PublicDemoStrategyPolicy {
   String get name => label ?? kind.name;
 
   /// This policy with the sales rep hired in [month] (`null` = without).
+  /// 第3段階: 1on1 をする／しないの比較用（退職の損失計上の効きを測る）.
+  PublicDemoStrategyPolicy withOneOnOne(bool use) => PublicDemoStrategyPolicy(
+    kind: kind,
+    recruitMonths: recruitMonths,
+    selectiveHiring: selectiveHiring,
+    minQualityForHire: minQualityForHire,
+    maxSalaryForHire: maxSalaryForHire,
+    cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+    trainWaitingEngineers: trainWaitingEngineers,
+    releaseDeclinedAssignments: releaseDeclinedAssignments,
+    ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+    takeFoundingLoan: takeFoundingLoan,
+    maxTotalHires: maxTotalHires,
+    minExperienceMonthsForHire: minExperienceMonthsForHire,
+    renewalStyle: renewalStyle,
+    useOneOnOne: use,
+    oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+    pursueTeamProjects: pursueTeamProjects,
+    salesRepHireMonth: salesRepHireMonth,
+    maxIdleForOffer: maxIdleForOffer,
+    label: '$name${use ? '' : '(1on1なし)'}',
+  );
+
   PublicDemoStrategyPolicy withSalesRep(int? month, {String? label}) =>
       PublicDemoStrategyPolicy(
         kind: kind,
@@ -887,6 +910,7 @@ class PublicDemoStrategyPlaythroughResult {
       ? PublicDemoEnterpriseValue.evaluate(
           state: finalAggregate.state,
           workflow: finalAggregate.workflow,
+          departureCount: finalAggregate.management.departures.length,
         )
       : null;
 

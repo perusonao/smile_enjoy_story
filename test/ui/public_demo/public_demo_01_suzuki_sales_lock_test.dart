@@ -228,7 +228,7 @@ void main() {
     // by proceeding; it does not change anything this test asserts below.
     await dismissMonthGuardIfPresent(tester);
     await dismissDialog(tester, '確認');
-    expect(find.text('1年目 5月'), findsOneWidget);
+    expect(topBarMonthLabel('5月'), findsOneWidget);
     final capabilityAfterApril = currentState(
       tester,
     ).runtimeFor(suzuki.id).actualCapability;
@@ -261,7 +261,7 @@ void main() {
     // recruitment media was never used this month — genuine outstanding
     // candidates, dismissed the same way.
     await dismissMonthGuardIfPresent(tester);
-    expect(find.text('1年目 6月'), findsOneWidget);
+    expect(topBarMonthLabel('6月'), findsOneWidget);
     // June's founding-engineer sales card (Issue #243 FIRST-FUN-YEAR P1,
     // Fresh Audit Finding 1: widened from "newly joined applicants only" to
     // every not-yet-ordered, not-assigned engineer) now also covers Sato
@@ -285,7 +285,7 @@ void main() {
     // — proceed past it, the same "player deliberately ignores it" route
     // already used above.
     await dismissMonthGuardIfPresent(tester);
-    expect(find.text('1年目 7月'), findsOneWidget);
+    expect(topBarMonthLabel('7月'), findsOneWidget);
     // Month 7 re-renders Suzuki's sales-flow card (RECOVERY-LOOP-1's own
     // July-February window — see public_demo_01_suzuki_sales_reentry_test
     // .dart), but a single month of April training left her well short of

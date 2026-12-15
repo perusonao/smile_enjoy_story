@@ -147,7 +147,7 @@ class PublicDemoRosterCounts {
     if (waiting == 0 && pending == 0) return '全員が稼働しています';
     return [
       if (waiting > 0) '待機$waiting人',
-      if (pending > 0) '受注済み$pending人',
+      if (pending > 0) '参画決定$pending人',
     ].join('・');
   }
 }
@@ -221,7 +221,7 @@ class PublicDemoHiyoriLines {
     }
     final counts = PublicDemoRosterCounts.of(aggregate);
     if (counts.pending > 0) {
-      lines.add('受注済みの${counts.pending}人は稼働待ちです。待機には数えません。');
+      lines.add('参画が決まった${counts.pending}人は来月から稼働します。待機には数えません。');
     }
     if (counts.salesRep) {
       lines.add('営業担当は案件に出ないので、稼働・待機の人数に入りません。');
@@ -1082,7 +1082,7 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
                             PublicDemoFacePalette.working,
                           ),
                           column(
-                            '受注済み',
+                            '参画決定',
                             counts.pending,
                             PublicDemoFaceState.pending,
                             PublicDemoFacePalette.pending,
@@ -1214,7 +1214,7 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
               InkWell(
                 onTap: onTap,
                 child: Text(
-                  'みんなの様子　稼働${counts.working}・受注済み${counts.pending}・'
+                  'みんなの様子　稼働${counts.working}・参画決定${counts.pending}・'
                   '待機${counts.waiting}${counts.salesRep ? '（営業担当は別）' : ''}',
                   key: const Key('public-demo-home-roster-summary'),
                   maxLines: 1,
@@ -1283,13 +1283,14 @@ class PublicDemoHomeView extends StatelessWidget {
     super.key,
     required this.next,
     required this.highlight,
+    this.showHighlight = true,
     required this.outlook,
     required this.otherCount,
     required this.onNext,
     required this.onOpenHighlight,
     required this.onOpenOthers,
     required this.monthLabel,
-    required this.pendingCount,
+    required this.pendingLabels,
     this.scrollController,
     required this.onAdvanceMonth,
     this.alerts = const [],
@@ -1300,6 +1301,9 @@ class PublicDemoHomeView extends StatelessWidget {
 
   final PublicDemoNextActionData? next;
   final PublicDemoHighlight highlight;
+
+  /// false のとき山場のカードを出さない（山場が次にやることと同じ判断）.
+  final bool showHighlight;
   final PublicDemoOutlook outlook;
 
   /// 「次にやること」以外の判断待ち（山場は除く）.
@@ -1310,7 +1314,8 @@ class PublicDemoHomeView extends StatelessWidget {
   final String? monthLabel;
 
   /// Every pending decision (for the warning above the month button).
-  final int pendingCount;
+  /// 未決定の判断の短い名前（同じ種類は1つにまとめる）.
+  final List<String> pendingLabels;
   final VoidCallback? onAdvanceMonth;
   final ScrollController? scrollController;
   final List<Widget> alerts;
@@ -1444,11 +1449,15 @@ class PublicDemoHomeView extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 8),
-          PublicDemoHighlightRow(
-            highlight: highlight,
-            onDecide: onOpenHighlight,
-          ),
+          // Owner実プレイ指摘: 山場が「次にやること」になっている月は、
+          // 山場のカードを重ねて出さない.
+          if (showHighlight) ...[
+            const SizedBox(height: 8),
+            PublicDemoHighlightRow(
+              highlight: highlight,
+              onDecide: onOpenHighlight,
+            ),
+          ],
           const SizedBox(height: 8),
           PublicDemoOutlookCard(outlook: outlook, large: next == null),
           if (roster case final roster?)
@@ -1462,18 +1471,22 @@ class PublicDemoHomeView extends StatelessWidget {
           else
             const Spacer(),
           if (monthLabel != null) ...[
-            if (pendingCount > 0)
+            if (pendingLabels.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  '未決定$pendingCount件は今月見送りになります',
-                  key: const Key('public-demo-undecided-warning'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: PublicDemoFrameMetrics.bodyFont,
-                    color: PublicDemoFrameColors.danger,
+                // 1行に収める（ホーム中央の「みんなの様子」の高さを削らない）.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    // Owner実プレイ指摘: 何が未決定かを書く.
+                    '未決定（${pendingLabels.length <= 3 ? pendingLabels.join('・') : '${pendingLabels.take(3).join('・')}ほか${pendingLabels.length - 3}種'}）は今月見送り',
+                    key: const Key('public-demo-undecided-warning'),
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: PublicDemoFrameMetrics.bodyFont,
+                      color: PublicDemoFrameColors.danger,
+                    ),
                   ),
                 ),
               ),

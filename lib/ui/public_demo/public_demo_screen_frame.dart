@@ -12,8 +12,50 @@ extension _SFrame on _S {
       if (key.startsWith('${s.month}:')) key.substring('${s.month}:'.length),
   };
 
-  List<PublicDemoPendingDecision> get _pendingDecisions =>
-      PublicDemoDecisions.of(_game, dismissed: _dismissedThisMonth);
+  List<PublicDemoPendingDecision> get _pendingDecisions {
+    final base = PublicDemoDecisions.of(_game, dismissed: _dismissedThisMonth);
+    return [...base, ..._monthTaskDecisions(base)];
+  }
+
+  /// プレイ検証の指摘9: 月末の確認（Month Guard）が「未対応」と言う推奨の
+  /// 行動のうち、判断待ちにまだ並んでいないものを最初から並べる。月末に
+  /// 初めて知らされることがないようにする.
+  List<PublicDemoPendingDecision> _monthTaskDecisions(
+    List<PublicDemoPendingDecision> base,
+  ) {
+    final covered = {
+      for (final d in base)
+        ...[d.engineerId, d.applicantId, d.personId].whereType<String>(),
+    };
+    final kinds = {for (final d in base) d.kind};
+    return [
+      for (final candidate in _recommendedActionCandidates)
+        if (_isMonthGuardKind(candidate.action.kind) &&
+            !covered.contains(candidate.action.targetId) &&
+            !(candidate.action.kind == HomeRecommendedActionKind.raiseRequest &&
+                kinds.contains(PublicDemoDecisionKind.raise)))
+          PublicDemoPendingDecision(
+            id: 'month-task:${_monthTaskId(candidate.action)}',
+            kind: PublicDemoDecisionKind.monthTask,
+            title: candidate.action.headline,
+            detail: '月末までに済ませる推奨の行動',
+            costLabel: '要確認',
+            importance: 90,
+            buttonLabel: candidate.action.kind.ctaLabel,
+          ),
+    ];
+  }
+
+  static String _monthTaskId(HomeRecommendedAction action) =>
+      action.targetId == null
+      ? action.kind.name
+      : '${action.kind.name}:${action.targetId}';
+
+  bool _isMonthGuardKind(HomeRecommendedActionKind kind) =>
+      !kind.isInformational &&
+      kind != HomeRecommendedActionKind.summerBonusDecision &&
+      kind != HomeRecommendedActionKind.founderFollowUp &&
+      kind != HomeRecommendedActionKind.recruitmentMedia;
 
   List<String> get _hiyoriLines =>
       PublicDemoHiyoriLines.of(_game, _pendingDecisions);
@@ -50,6 +92,13 @@ extension _SFrame on _S {
               .where((e) => e.id == decision.engineerId)
               .firstOrNull;
           if (engineer != null) await founderFollowUp(engineer);
+        case PublicDemoDecisionKind.monthTask:
+          final candidate = _recommendedActionCandidates
+              .where(
+                (c) => 'month-task:${_monthTaskId(c.action)}' == decision.id,
+              )
+              .firstOrNull;
+          candidate?.invoke();
         default:
           break;
       }
@@ -159,6 +208,8 @@ extension _SFrame on _S {
     return PublicDemoHomeView(
       next: next == null ? null : PublicDemoNextActionData.of(_game, next),
       highlight: highlight,
+      showHighlight:
+          highlight.decision == null || highlight.decision!.id != next?.id,
       outlook: PublicDemoOutlook.of(_game),
       otherCount: others.length,
       onNext: () => unawaited(_openDecision(next!)),
@@ -178,7 +229,7 @@ extension _SFrame on _S {
           _switchTab(_S._employeesTabIndex);
         }
       },
-      pendingCount: listed.length,
+      pendingLabels: {for (final d in listed) d.kind.shortLabel}.toList(),
       monthLabel: monthly?.label,
       scrollController: _scrollController,
       onAdvanceMonth: monthly == null || !monthly.enabled
@@ -435,7 +486,16 @@ extension _SFrameTabs on _S {
         ],
         _stage3SectionTitle(
           '進行中',
-          trailing: rows.isEmpty ? null : '${rows.length}件',
+          trailing: rows.isEmpty
+              ? null
+              : [
+                  if (rows.where((r) => r.phase.isSelling).length case final n
+                      when n > 0)
+                    '営業中$n件',
+                  if (rows.where((r) => !r.phase.isSelling).length case final n
+                      when n > 0)
+                    '参画中$n人',
+                ].join('・'),
         ),
         PublicDemoSalesPipeline(rows: rows),
         const SizedBox(height: 6),

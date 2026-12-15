@@ -43,9 +43,40 @@ enum PublicDemoDecisionKind {
   raise,
   founderFollowUp,
 
+  /// プレイ検証の指摘9: 月末の確認で「未対応」と言われる推奨の行動。
+  /// ほかの判断に含まれていないものを、ホームの判断待ちに最初から並べる.
+  monthTask,
+
   /// 案件カード・社員カードから開くシート（ホームには並ばない）.
   proposeProject,
   employee,
+}
+
+/// Owner実プレイ指摘: 「未決定N件」が何なのかを短い名前で示す.
+extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
+  String get shortLabel => switch (this) {
+    PublicDemoDecisionKind.story => '出来事',
+    PublicDemoDecisionKind.departureWarning => '退職の相談',
+    PublicDemoDecisionKind.renewal => '契約更新',
+    PublicDemoDecisionKind.teamProposal => 'チーム案件',
+    PublicDemoDecisionKind.placeIdle ||
+    PublicDemoDecisionKind.proposeProject => '案件への提案',
+    PublicDemoDecisionKind.trainIdle => '研修',
+    PublicDemoDecisionKind.attendInterview => '面談の同席',
+    PublicDemoDecisionKind.startWork => '参画',
+    PublicDemoDecisionKind.preEntrySales => '入社前の営業',
+    PublicDemoDecisionKind.continuation => '継続の確認',
+    PublicDemoDecisionKind.replacement => '交代',
+    PublicDemoDecisionKind.candidateInterview => '採用面接',
+    PublicDemoDecisionKind.hireDecision => '採用の決定',
+    PublicDemoDecisionKind.recruit => '求人',
+    PublicDemoDecisionKind.summerBonus => '夏の賞与',
+    PublicDemoDecisionKind.salesRep => '営業担当の採用',
+    PublicDemoDecisionKind.raise => '昇給の相談',
+    PublicDemoDecisionKind.founderFollowUp => 'フォロー面談',
+    PublicDemoDecisionKind.monthTask => '未対応のタスク',
+    PublicDemoDecisionKind.employee => '社員の判断',
+  };
 }
 
 /// What the screen does after a decision (when the choice lives elsewhere).
@@ -340,7 +371,8 @@ class PublicDemoDecisions {
       switch (decision.kind) {
         PublicDemoDecisionKind.placeIdle ||
         PublicDemoDecisionKind.raise ||
-        PublicDemoDecisionKind.founderFollowUp => false,
+        PublicDemoDecisionKind.founderFollowUp ||
+        PublicDemoDecisionKind.monthTask => false,
         _ => true,
       };
 

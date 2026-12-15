@@ -121,7 +121,10 @@ Future<String?> showPublicDemoDecisionSheet(
     isScrollControlled: true,
     showDragHandle: true,
     constraints: BoxConstraints(
-      maxHeight: height * PublicDemoDecisionSpec.maxHeightFactor,
+      // 画面の大きさが分からないとき（0）は高さを絞らない.
+      maxHeight: height > 0
+          ? height * PublicDemoDecisionSpec.maxHeightFactor
+          : double.infinity,
     ),
     builder: (sheetContext) => PublicDemoDecisionSheet(
       spec: spec,
@@ -160,15 +163,11 @@ class PublicDemoDecisionSheet extends StatelessWidget {
         children: [
           Text(
             spec.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
           ),
           Text(
             spec.situation,
             key: const Key('public-demo-decision-situation'),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, color: Colors.black54),
           ),
           const SizedBox(height: 8),
@@ -193,8 +192,7 @@ class PublicDemoDecisionSheet extends StatelessWidget {
                     text: spec.salesOpinion,
                     color: PublicDemoFrameColors.sales,
                     face: const PublicDemoFace(
-                      personId: 'sales-voice',
-                      hairColor: Color(0xFFE65100),
+                      personId: 'sales-rep',
                       ring: PublicDemoFaceRing.staff,
                       size: 30,
                     ),
@@ -260,12 +258,8 @@ class _Opinion extends StatelessWidget {
               topLeft: Radius.circular(3),
             ),
           ),
-          child: Text(
-            text,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, height: 1.3),
-          ),
+          // Owner実プレイ指摘: 吹き出しは省略記号で切らない.
+          child: Text(text, style: const TextStyle(fontSize: 12, height: 1.3)),
         ),
       ),
     ],
@@ -322,8 +316,6 @@ class _OptionButton extends StatelessWidget {
                     children: [
                       Text(
                         option.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
@@ -341,8 +333,6 @@ class _OptionButton extends StatelessWidget {
                               key: Key(
                                 'public-demo-decision-outcome-${option.id}',
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: option.disabledReason != null
@@ -357,8 +347,6 @@ class _OptionButton extends StatelessWidget {
                         Text(
                           third,
                           key: Key('public-demo-decision-note-${option.id}'),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11,
                             color: Colors.black54,
@@ -514,8 +502,7 @@ Future<void> showPublicDemoOutcomeSheet(
           Text(
             line,
             key: const Key('public-demo-outcome-line'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 14),
           ),
           const SizedBox(height: 14),

@@ -97,7 +97,13 @@ Future<void> _tapCtaAndSettle(WidgetTester tester) async {
 Future<void> _proceedPastGuardOnly(WidgetTester tester) async {
   final guard = find.byKey(const Key('public-demo-month-guard-warning-dialog'));
   if (guard.evaluate().isEmpty) return;
-  await tester.tap(find.byKey(const Key('public-demo-month-guard-proceed')));
+  await tester.ensureVisible(
+    find.byKey(const Key('public-demo-decision-option-month-guard-proceed')),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.byKey(const Key('public-demo-decision-option-month-guard-proceed')),
+  );
   for (var i = 0; i < 10; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 150)),
@@ -126,7 +132,10 @@ void main() {
       // portrait are wired into the real production dialog, not just the
       // isolated widget fixture in
       // `public_demo_monthly_report_dialog_test.dart`.
-      expect(find.textContaining('固定費（家賃・水道光熱費など）'), findsOneWidget);
+      expect(
+        find.byKey(const Key('public-demo-monthly-report-cash')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const Key('public-demo-monthly-report-hiyori-portrait')),
         findsOneWidget,
@@ -253,7 +262,13 @@ void main() {
         find.byKey(const Key('public-demo-month-guard-warning-dialog')),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const Key('public-demo-month-guard-review')));
+      await tester.ensureVisible(
+        find.byKey(const Key('public-demo-decision-option-month-guard-review')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('public-demo-decision-option-month-guard-review')),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byKey(_reportKey), findsNothing);

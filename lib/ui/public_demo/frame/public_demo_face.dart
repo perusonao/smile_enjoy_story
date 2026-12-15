@@ -54,8 +54,16 @@ class PublicDemoFacePalette {
     Color(0xFF212121), // 黒
   ];
 
+  /// モックv3の創業メンバーと営業担当の髪の色（佐藤＝紺、鈴木＝茶）.
+  static const Map<String, Color> fixedHair = {
+    'eng-01': Color(0xFF1A237E), // 佐藤 健: 紺
+    'eng-02': Color(0xFF795548), // 鈴木 葵: 茶
+    'sales-rep': Color(0xFFE65100), // 営業担当: 橙（営業の吹き出しと同じ）
+  };
+
   /// A stable hair colour for [personId] (same person, same colour).
   static Color hairFor(String personId) {
+    if (fixedHair[personId] case final color?) return color;
     var hash = 0;
     for (final unit in personId.codeUnits) {
       hash = (hash * 31 + unit) & 0x7fffffff;

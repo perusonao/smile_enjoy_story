@@ -9,12 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_founder_follow_up.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_month_guard.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_decision_specs.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_month_guard_warning_dialog.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 class _FixedSaveService extends PublicDemoSaveService {
@@ -173,6 +176,125 @@ void main() {
     test('案件カードは客先名を持ち、同名案件を見分けられる', () {
       final cards = PublicDemoProjectCardData.ofMonth(game);
       expect(cards.every((c) => c.clientName.isNotEmpty), isTrue);
+    });
+  });
+
+  group('Owner指摘（まとめて）', () {
+    final game = PublicDemoAggregate.initial(runSeed: 7);
+
+    test('営業担当の採用: 候補者の顔と名前、月給22万円固定（歩合なし）', () {
+      final decision = PublicDemoDecisions.of(
+        game,
+      ).singleWhere((d) => d.kind == PublicDemoDecisionKind.salesRep);
+      expect(decision.personId, PublicDemoSalesRep.personId);
+      final spec = PublicDemoDecisions.specFor(game, decision);
+      expect(spec.situation, contains(PublicDemoSalesRep.candidateName));
+      expect(spec.hiyoriOpinion, contains('月給22万円固定（歩合なし）'));
+      final hire = spec.options.singleWhere((o) => o.id == 'hire-rep');
+      expect(hire.personId, PublicDemoSalesRep.personId);
+      expect(hire.label, contains(PublicDemoSalesRep.candidateName));
+      // 成否のない判断には成功率の円を出さない.
+      expect(spec.options.every((o) => o.chance == null), isTrue);
+    });
+
+    test('未決定は何が残っているかを短い名前で言える', () {
+      final labels = {
+        for (final d in PublicDemoDecisions.of(game))
+          if (d.listed) d.kind.shortLabel,
+      };
+      expect(labels, contains('営業担当の採用'));
+      expect(labels.every((l) => l.isNotEmpty), isTrue);
+    });
+
+    test('未対応タスクの確認は判断シート（成功率の円なし）', () {
+      final spec = PublicDemoMonthGuardWarningDialog.specFor(const [
+        PublicDemoMonthGuardItem(
+          id: 'x',
+          level: PublicDemoMonthGuardLevel.recommended,
+          message: '佐藤 健のスキルシートを確認 が未対応です。',
+        ),
+      ]);
+      expect(spec.situation, contains('が未対応です'));
+      expect(spec.options.map((o) => o.id), [
+        PublicDemoMonthGuardWarningDialog.reviewId,
+        PublicDemoMonthGuardWarningDialog.proceedId,
+      ]);
+      expect(spec.options.every((o) => o.chance == null), isTrue);
+    });
+
+    testWidgets('ホームは何が未決定かを書き、未決定の確認は判断シートで出す', (tester) async {
+      await _pump(tester);
+      final warning = tester.widget<Text>(
+        find.byKey(const Key('public-demo-undecided-warning')),
+      );
+      expect(warning.data, startsWith('未決定（'));
+      expect(warning.data, contains('案件への提案'));
+      await tester.tap(
+        find.byKey(const Key('public-demo-monthly-primary-cta')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('public-demo-month-guard-warning-dialog')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('public-demo-decision-sheet-month-guard')),
+        findsOneWidget,
+      );
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.tap(
+        find.byKey(const Key('public-demo-decision-option-month-guard-review')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('public-demo-month-guard-warning-dialog')),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('営業タブの進行中: 参画中の人は1行にまとめ、営業中の行を押し出さない', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      const rows = [
+        PublicDemoSalesRow(
+          personId: 'eng-03',
+          name: '黒田 翔',
+          phase: PublicDemoSalesPhase.proposing,
+        ),
+        PublicDemoSalesRow(
+          personId: 'eng-04',
+          name: '山田 花',
+          phase: PublicDemoSalesPhase.clientInterview,
+        ),
+        PublicDemoSalesRow(
+          personId: 'eng-01',
+          name: '佐藤 健',
+          phase: PublicDemoSalesPhase.working,
+        ),
+        PublicDemoSalesRow(
+          personId: 'eng-02',
+          name: '鈴木 葵',
+          phase: PublicDemoSalesPhase.working,
+        ),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SesTheme.build(),
+          home: const Scaffold(body: PublicDemoSalesPipeline(rows: rows)),
+        ),
+      );
+      expect(
+        find.byKey(const Key('public-demo-sales-phase-working')),
+        findsOneWidget,
+      );
+      expect(find.text('参画中'), findsOneWidget);
+      expect(
+        find.byKey(const Key('public-demo-sales-phase-proposing-eng-03')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     });
   });
 }

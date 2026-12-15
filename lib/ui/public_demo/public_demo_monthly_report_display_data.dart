@@ -270,3 +270,19 @@ String publicDemoMonthlyReportHiyoriComment(
 
   return sentences.join('');
 }
+
+/// Owner実プレイ指摘: 月末の経営結果に出す、ひよりの一言（1行・万円単位）.
+String publicDemoMonthlyReportHiyoriLine(
+  PublicDemoMonthlyReportDisplayData data,
+) {
+  if (data.isFinanciallyTerminal) return '今月の結果を振り返りましょう。';
+  if (data.isFiscalYearCompleted) return '1年間の経営結果を確認しましょう。';
+  final waiting = data.waitingCount;
+  if (data.netIncome < 0) {
+    return waiting > 0 ? '赤字です。待機の$waiting人を案件に入れましょう。' : '赤字です。支出を見直しましょう。';
+  }
+  if (data.netIncome > 0) {
+    return waiting > 0 ? '黒字です。待機の$waiting人も案件に入れましょう。' : '黒字です。この調子でいきましょう。';
+  }
+  return waiting > 0 ? '待機の$waiting人を案件に入れましょう。' : '収支はとんとんでした。';
+}

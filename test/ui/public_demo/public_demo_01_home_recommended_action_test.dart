@@ -108,9 +108,11 @@ Future<void> tapAndSettle(WidgetTester tester, String text) async {
   // warning itself, so proceed through it exactly as a player choosing
   // "このまま月末処理を進める" would, preserving every trajectory below.
   final monthGuardProceed = find.byKey(
-    const Key('public-demo-month-guard-proceed'),
+    const Key('public-demo-decision-option-month-guard-proceed'),
   );
   if (monthGuardProceed.evaluate().isNotEmpty) {
+    await tester.ensureVisible(monthGuardProceed);
+    await tester.pumpAndSettle();
     await tester.tap(monthGuardProceed);
     // Issue #168: proceeding here resumes the month-close handler
     // (`april()`'s own event dialog, in particular) past the point this

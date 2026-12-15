@@ -86,10 +86,25 @@ Future<void> _pump(
 }
 
 void main() {
-  group('1. 固定費 caption (SES ISSUE-250)', () {
-    testWidgets('固定費 row shows a short composition caption', (tester) async {
+  group('1. 大きな数字3つと棒（第3.5段階プレイ検証の補足4）', () {
+    testWidgets('売上・支出・月末の現金を万円で大きく出し、棒を2本添える', (tester) async {
       await _pump(tester, _fixture());
-      expect(find.textContaining('固定費（家賃・水道光熱費など）'), findsOneWidget);
+      expect(
+        find.byKey(const Key('public-demo-monthly-report-cash')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('public-demo-monthly-report-revenue-bar')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('public-demo-monthly-report-expenses-bar')),
+        findsOneWidget,
+      );
+      // 細かい金額（¥912,500等）と¥0の行の表は出さない.
+      expect(find.textContaining('¥'), findsNothing);
+      expect(find.textContaining('固定費（家賃・水道光熱費など）'), findsNothing);
+      expect(find.textContaining('110万円'), findsWidgets);
     });
   });
 
@@ -103,95 +118,35 @@ void main() {
     });
   });
 
-  group('3. 次に考えること (SES ISSUE-250)', () {
-    testWidgets('a non-null nextActionHeadline renders the section with '
-        'that exact text', (tester) async {
+  group('3. ひよりの一言は1行（第3.5段階プレイ検証の補足4）', () {
+    testWidgets('次の行動の欄はやめ、ひよりの一言1行にまとめる', (tester) async {
       await _pump(tester, _fixture(nextActionHeadline: '佐藤 健のスキルシートを確認'));
-      expect(find.byKey(_nextActionKey), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.byKey(_nextActionKey)).data,
-        '佐藤 健のスキルシートを確認',
-      );
-    });
-
-    testWidgets('a null nextActionHeadline omits the section entirely — '
-        'never shows an impossible future action', (tester) async {
-      await _pump(tester, _fixture());
       expect(find.byKey(_nextActionKey), findsNothing);
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(
+                const Key('public-demo-monthly-report-hiyori-comment'),
+              ),
+            )
+            .data,
+        '黒字です。待機の1人も案件に入れましょう。',
+      );
     });
 
-    testWidgets('bankruptcy (isFinanciallyTerminal) with a non-null '
-        'nextActionHeadline still renders it — the dialog never '
-        'second-guesses a value it is handed; the actual terminal gate '
-        'lives entirely in the owner screen, not here', (tester) async {
-      // This fixture is deliberately inconsistent with real production
-      // wiring (the owner screen's own [_recommendedActionSlot] never
-      // supplies a headline once `s.isCloseBlocked` holds) — included only
-      // to document that the dialog's own rendering rule is a plain
-      // null-check, with the actual terminal gate living entirely in the
-      // owner screen per [PublicDemoMonthlyReportDisplayData
-      // .nextActionHeadline]'s own doc.
-      await _pump(
-        tester,
-        _fixture(
-          isFinanciallyTerminal: true,
-          nextActionHeadline: '佐藤 健のスキルシートを確認',
+    testWidgets('赤字・倒産・年度末の一言', (tester) async {
+      expect(
+        publicDemoMonthlyReportHiyoriLine(
+          _fixture(isFinanciallyTerminal: true),
         ),
+        '今月の結果を振り返りましょう。',
       );
-      expect(find.byKey(_nextActionKey), findsOneWidget);
-    });
-  });
-
-  group('5. 現金増減 vs 純利益相当 divergence caption (SES First Fun Quarter AI '
-      'Replay Audit #2 P2-3, Codex Broad Review PR #269 P2)', () {
-    testWidgets(
-      'a normal month with both revenue and cashReceived positive (and '
-      'unequal) states both halves',
-      (tester) async {
-        await _pump(tester, _fixture(revenue: 800000, cashReceived: 500000));
-        expect(find.textContaining('売上80万円は来月入金'), findsOneWidget);
-        expect(find.textContaining('入金50万円は先月分'), findsOneWidget);
-        expect(find.textContaining('現金の増減と合いません。'), findsOneWidget);
-      },
-    );
-
-    testWidgets('a normal month with revenue > 0 and cashReceived == 0 (first '
-        'billing close) states only the revenue half — never claims a ¥0 '
-        'receipt is last month\'s sales', (tester) async {
-      await _pump(tester, _fixture(revenue: 800000, cashReceived: 0));
-      expect(find.textContaining('売上80万円は来月入金'), findsOneWidget);
-      expect(find.textContaining('先月分'), findsNothing);
-    });
-
-    testWidgets('a normal month with revenue == 0 and cashReceived > 0 (an '
-        'assignment just ended, prior receivables still collected) states '
-        'only the cashReceived half — never claims a ¥0 sale is due next '
-        'month', (tester) async {
-      await _pump(tester, _fixture(revenue: 0, cashReceived: 500000));
-      expect(find.textContaining('入金50万円は先月分'), findsOneWidget);
-      expect(find.textContaining('は来月入金'), findsNothing);
-    });
-
-    testWidgets('March (closedMonth 15, fiscal year end) never promises a "来月" '
-        'collection that cannot happen — states the weaker, still-true '
-        '"not yet collected as of year end" instead', (tester) async {
-      await _pump(
-        tester,
-        _fixture(closedMonth: 15, revenue: 800000, cashReceived: 0),
+      expect(
+        publicDemoMonthlyReportHiyoriLine(
+          _fixture(isFiscalYearCompleted: true),
+        ),
+        '1年間の経営結果を確認しましょう。',
       );
-      expect(find.textContaining('は来月入金'), findsNothing);
-      expect(find.textContaining('年度末時点で未収'), findsOneWidget);
-    });
-
-    testWidgets('revenue == cashReceived (including both zero) shows no '
-        'divergence caption at all — 現金増減 and 純利益相当 already agree', (
-      tester,
-    ) async {
-      await _pump(tester, _fixture(revenue: 800000, cashReceived: 800000));
-      expect(find.textContaining('現金の増減と合いません'), findsNothing);
-
-      await _pump(tester, _fixture(revenue: 0, cashReceived: 0));
-      expect(find.textContaining('現金の増減と合いません'), findsNothing);
     });
   });
 

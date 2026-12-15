@@ -122,9 +122,11 @@ Future<void> tapAndSettle(WidgetTester tester, String text) async {
   // exercising that warning itself. See the identical clause in
   // public_demo_01_home_recommended_action_test.dart's own tapAndSettle.
   final monthGuardProceed = find.byKey(
-    const Key('public-demo-month-guard-proceed'),
+    const Key('public-demo-decision-option-month-guard-proceed'),
   );
   if (monthGuardProceed.evaluate().isNotEmpty) {
+    await tester.ensureVisible(monthGuardProceed);
+    await tester.pumpAndSettle();
     await tester.tap(monthGuardProceed);
     // Issue #168: proceeding here can resume a month-close handler's own
     // event dialog (April's, in particular), which needs the same

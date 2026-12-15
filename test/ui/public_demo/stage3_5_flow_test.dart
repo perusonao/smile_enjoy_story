@@ -442,7 +442,7 @@ void main() {
     );
     await _shot(tester, '09_sales_after');
     await _tab(tester, PublicDemoTab.employees);
-    expect(find.text('受注・稼働待ち'), findsOneWidget);
+    expect(find.text('参画決定・来月から稼働'), findsOneWidget);
     await _shot(tester, '10_people_after');
     await _tab(tester, PublicDemoTab.accounting);
     await _shot(tester, '11_accounting_after');

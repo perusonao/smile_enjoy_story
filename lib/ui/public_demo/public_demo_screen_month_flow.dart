@@ -786,13 +786,9 @@ extension _SMonthFlow on _S {
         .where((item) => item.level == PublicDemoMonthGuardLevel.recommended)
         .toList();
     if (recommended.isEmpty) return true;
-    final proceed = await showDialog<bool>(
-      context: context,
-      builder: (context) =>
-          PublicDemoMonthGuardWarningDialog(items: recommended),
-    );
+    final proceed = await showPublicDemoMonthGuardSheet(context, recommended);
     if (!mounted) return false;
-    return proceed ?? false;
+    return proceed;
   }
 
   Future<void> july() async {

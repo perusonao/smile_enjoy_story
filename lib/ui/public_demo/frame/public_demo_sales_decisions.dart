@@ -516,11 +516,12 @@ class PublicDemoSalesDecisions {
           kind: PublicDemoDecisionKind.salesRep,
           title: '営業担当を採用するか',
           detail:
-              '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}（月給${publicDemoManYen(PublicDemoSalesRep.monthlySalary)}）',
+              '${PublicDemoSalesRep.candidateName}・翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}（月給${publicDemoManYen(PublicDemoSalesRep.monthlySalary)}固定）',
           costLabel:
               '人件費 月${publicDemoManYen(PublicDemoSalesRep.monthlyLaborCost)}',
           importance: 50,
           buttonLabel: '採用を決める',
+          personId: PublicDemoSalesRep.personId,
         ),
       );
     }
@@ -855,9 +856,6 @@ class PublicDemoSalesDecisions {
     final assignment = aggregate.workflow.assignments
         .where((a) => a.engineerId == id)
         .firstOrNull;
-    final will =
-        assignment?.willOfferNextMonthFor(_capabilityOf(aggregate, id)) ??
-        false;
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${_nameOf(aggregate, id)}の7月以降',
@@ -870,9 +868,8 @@ class PublicDemoSalesDecisions {
           id: 'confirm',
           label: '客先に確かめる',
           cost: 'なし',
-          outcome: '続くなら7月以降もそのまま',
-          chance: will ? PublicDemoChance.high : PublicDemoChance.low,
-          chanceReason: '現場での働きぶりから',
+          // Owner実プレイ指摘: 成否のない確認には成功率の円を出さない.
+          outcome: '続くなら7月以降もそのまま。断られたら次の案件を探す',
           ifDeclined: '7月以降が決まらない',
         ),
         const PublicDemoDecisionOption(
@@ -1114,33 +1111,41 @@ class PublicDemoSalesDecisions {
   static PublicDemoDecisionSpec _salesRepSpec(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
-  ) => PublicDemoDecisionSpec(
-    id: decision.id,
-    title: '営業担当を採用するか',
-    situation: '1名まで。案件には出ない（稼働・待機の人数に入らない）',
-    // プレイ検証の指摘1: 月給22万円と人件費25万円（給与×1.15）を並べて書く.
-    hiyoriOpinion:
-        '月給${publicDemoManYen(PublicDemoSalesRep.monthlySalary)}＋社会保険で、人件費は月${publicDemoManYen(PublicDemoSalesRep.monthlyLaborCost)}増えます。',
-    salesOpinion: '行動が増えれば待機を減らせます。',
-    salesVoiceName: _voice(aggregate),
-    options: [
-      PublicDemoDecisionOption(
-        id: 'hire-rep',
-        label: '採用する',
-        cost: '人件費 月${publicDemoManYen(PublicDemoSalesRep.monthlyLaborCost)}',
-        outcome:
-            '翌月から今月の行動が${PublicDemoSalesRep.baseSalesCapacity}→${PublicDemoSalesRep.baseSalesCapacity + PublicDemoSalesRep.addedSalesCapacity}回',
-        ifDeclined: '行動は月${PublicDemoSalesRep.baseSalesCapacity}回のまま',
-      ),
-      const PublicDemoDecisionOption(
-        id: _skip,
-        label: '営業担当は今は採用しない',
-        cost: 'なし',
-        outcome: '固定費は増えない',
-        ifDeclined: '採用する',
-      ),
-    ],
-  );
+  ) {
+    const name = PublicDemoSalesRep.candidateName;
+    final salary = publicDemoManYen(PublicDemoSalesRep.monthlySalary);
+    final labor = publicDemoManYen(PublicDemoSalesRep.monthlyLaborCost);
+    const base = PublicDemoSalesRep.baseSalesCapacity;
+    const added = PublicDemoSalesRep.addedSalesCapacity;
+    return PublicDemoDecisionSpec(
+      id: decision.id,
+      title: '営業担当を採用するか',
+      situation: '候補は$name。案件には出ず、営業だけを担当する（1名まで）',
+      // Owner実プレイ指摘: 月給は固定（歩合なし）。社会保険込みの人件費と
+      // 同じ数字だけを使い、「固定費」とは呼ばない.
+      hiyoriOpinion: '月給$salary固定（歩合なし）。社会保険込みで人件費は月$labor増えます。',
+      salesOpinion: '行動が増えれば待機を減らせます。',
+      salesVoiceName: _voice(aggregate),
+      options: [
+        PublicDemoDecisionOption(
+          id: 'hire-rep',
+          label: '$nameを採用する',
+          personId: PublicDemoSalesRep.personId,
+          cost: '人件費 月$labor',
+          outcome: '月給$salary固定（歩合なし）。翌月から今月の行動が$base→${base + added}回',
+          ifDeclined: '行動は月$base回のまま',
+        ),
+        const PublicDemoDecisionOption(
+          id: _skip,
+          label: '営業担当は今は採用しない',
+          cost: 'なし',
+          outcome: '人件費は増えない。行動は月$base回のまま',
+          ifDeclined: '$nameを採用する',
+          pass: true,
+        ),
+      ],
+    );
+  }
 
   static PublicDemoDecisionSpec _employeeSpec(
     PublicDemoAggregate aggregate,
@@ -1163,7 +1168,11 @@ class PublicDemoSalesDecisions {
       id: decision.id,
       title: name,
       situation:
-          '満足度$sat・${working ? '参画中' : '待機中'}${ready ? '' : '・力$capability（${PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement}で案件に出せる）'}',
+          '満足度$sat・${working
+              ? '参画中'
+              : PublicDemoFrameDisplay.of(aggregate).faces.any((f) => f.engineerId == id && f.state == PublicDemoFaceState.pending)
+              ? '参画決定・来月から稼働'
+              : '待機中'}${ready ? '' : '・力$capability（${PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement}で案件に出せる）'}',
       hiyoriOpinion: '話を聞くと気持ちが上向きます。',
       salesOpinion: '研修で力がつけば単価が上がります。',
       salesVoiceName: _voice(aggregate),

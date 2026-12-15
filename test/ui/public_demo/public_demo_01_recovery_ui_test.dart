@@ -97,9 +97,11 @@ Future<void> _tapAndSettle(WidgetTester tester, String text) async {
   // assertions are about button visibility, not this warning, so proceed
   // through it exactly as "このまま月末処理を進める" would.
   final monthGuardProceed = find.byKey(
-    const Key('public-demo-month-guard-proceed'),
+    const Key('public-demo-decision-option-month-guard-proceed'),
   );
   if (monthGuardProceed.evaluate().isNotEmpty) {
+    await tester.ensureVisible(monthGuardProceed);
+    await tester.pumpAndSettle();
     await tester.tap(monthGuardProceed);
     // Issue #168: proceeding here can resume a month-close handler's own
     // event dialog (April's, in particular), which needs the same
@@ -175,9 +177,7 @@ Future<void> _sellFoundingEngineerAndCloseApril(WidgetTester tester) async {
 Future<void> _hireAppOneWithoutPreEntrySales(WidgetTester tester) async {
   // The recruiting/applicant pipeline is on 営業 now.
   await switchPublicDemoTab(tester, PublicDemoTab.sales);
-  await tester.tap(
-    find.byKey(const Key('public-demo-open-recruitment-media')),
-  );
+  await tester.tap(find.byKey(const Key('public-demo-open-recruitment-media')));
   await tester.pumpAndSettle();
   await tester.tap(
     find.byKey(const Key('public-demo-recruitment-medium-engineer')),

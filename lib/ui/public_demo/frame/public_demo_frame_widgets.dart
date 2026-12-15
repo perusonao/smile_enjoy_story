@@ -326,7 +326,7 @@ String publicDemoFaceStateLabel(PublicDemoFaceState state) => switch (state) {
   PublicDemoFaceState.working => '稼働',
   PublicDemoFaceState.waiting => '待機',
   PublicDemoFaceState.danger => '危険',
-  PublicDemoFaceState.pending => '受注・稼働待ち',
+  PublicDemoFaceState.pending => '参画決定・来月から稼働',
 };
 
 /// ひより1行: the 慎重派 voice above the tabs. One line; tapping opens the

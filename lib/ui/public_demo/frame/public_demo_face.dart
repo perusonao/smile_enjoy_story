@@ -59,6 +59,7 @@ class PublicDemoFacePalette {
     'eng-01': Color(0xFF1A237E), // 佐藤 健: 紺
     'eng-02': Color(0xFF795548), // 鈴木 葵: 茶
     'sales-rep': Color(0xFFE65100), // 営業担当: 橙（営業の吹き出しと同じ）
+    'hiyori': Color(0xFFEC407A), // 佐倉ひより: ピンク（モックv3）
   };
 
   /// A stable hair colour for [personId] (same person, same colour).

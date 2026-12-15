@@ -716,6 +716,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         founders: [
           for (final engineer in publicDemoInitialEngineers)
             PublicDemoOpeningFounder(
+              id: engineer.id,
               name: engineer.name,
               summary: engineer.summary,
             ),

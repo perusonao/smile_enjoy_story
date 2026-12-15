@@ -24,9 +24,11 @@ import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart'
-    show PublicDemoSalesStage;
+    show PublicDemoSalesStage, publicDemoInitialEngineers;
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_opening_context_screen.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
@@ -297,6 +299,48 @@ PublicDemoAggregate _botMonth(int seed, int month) {
 }
 
 void main() {
+  testWidgets('第3.5段階: 1枚の開始画面（360×800、スクロールなし）', (tester) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    tester.view.physicalSize = _size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SesTheme.build(),
+        builder: (context, child) =>
+            RepaintBoundary(key: _boundaryKey, child: child),
+        home: PublicDemoOpeningContextScreen(
+          startingCash: PublicDemoState.aprilStart().cash,
+          monthlyFixedCost: PublicDemoSalary.baselineMonthlyExpenses,
+          founders: [
+            for (final e in publicDemoInitialEngineers)
+              PublicDemoOpeningFounder(
+                id: e.id,
+                name: e.name,
+                summary: e.summary,
+              ),
+          ],
+          onStart: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(Scrollable), findsNothing);
+    if (_shots) {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(_boundaryKey),
+      );
+      final bytes = await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 2.0);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        return data!.buffer.asUint8List();
+      });
+      final dir = Directory(_outDir)..createSync(recursive: true);
+      File('${dir.path}/00_start.png').writeAsBytesSync(bytes!);
+    }
+  });
+
   testWidgets('第3.5段階: 次にやること → 案件 → 提案 → 面談同席 → 結果', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     await _pump(tester, PublicDemoAggregate.initial(runSeed: 7));

@@ -1,0 +1,177 @@
+import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_cash_forecast.dart';
+import '../../../game/public_demo/public_demo_enterprise_value.dart';
+import '../../../game/public_demo/public_demo_month_label.dart';
+import '../../../game/public_demo/public_demo_salary.dart';
+import '../../../game/public_demo/public_demo_satisfaction.dart';
+
+/// 再設計 第3段階「見た目と物語」: what the resident frame shows.
+///
+/// Pure projections of the aggregate — the frame never computes a number of
+/// its own. The 稼ぐ力 is the enterprise value's own 参画粗利 (単価 − 人件費 of
+/// every billing engineer, [PublicDemoEnterpriseValueBreakdown
+/// .monthlyGrossProfit]); the 来月末見込み is the cash forecast's next close
+/// ([PublicDemoCashForecast]).
+
+/// A face in the 稼ぐ力帯: 稼働 (colour), 待機 (grey) or 危険 (red: a
+/// departure warning, or satisfaction under the warning line).
+enum PublicDemoFaceState { working, waiting, danger }
+
+/// 満足度の3段表示（安定／様子見／危険）.
+enum PublicDemoMoodLevel {
+  stable('安定'),
+  watch('様子見'),
+  danger('危険');
+
+  const PublicDemoMoodLevel(this.label);
+  final String label;
+
+  static PublicDemoMoodLevel of({required int satisfaction, required bool warned}) {
+    if (warned || satisfaction < PublicDemoSatisfaction.warningThreshold) {
+      return danger;
+    }
+    if (satisfaction < 50) return watch;
+    return stable;
+  }
+}
+
+class PublicDemoFaceDisplay {
+  const PublicDemoFaceDisplay({
+    required this.engineerId,
+    required this.name,
+    required this.state,
+  });
+
+  final String engineerId;
+  final String name;
+  final PublicDemoFaceState state;
+
+  /// The one or two characters the face frame shows (the family name's
+  /// first character; 絵は顔枠のみ).
+  String get initial =>
+      name.isEmpty ? '?' : String.fromCharCode(name.runes.first);
+}
+
+class PublicDemoFrameDisplay {
+  const PublicDemoFrameDisplay({
+    required this.monthLabel,
+    required this.cash,
+    required this.nextMonthEndCash,
+    required this.turnsRemaining,
+    required this.turnCapacity,
+    required this.earningPower,
+    required this.faces,
+  });
+
+  /// Max faces the band draws before "+n".
+  static const int maxFaces = 8;
+
+  final String monthLabel;
+  final int cash;
+
+  /// Projected cash at the next month-end close (null once no close is
+  /// ahead: the year is complete or the run has ended).
+  final int? nextMonthEndCash;
+  final int turnsRemaining;
+  final int turnCapacity;
+
+  /// 今月の稼ぐ力 (月額の参画粗利).
+  final int earningPower;
+  final List<PublicDemoFaceDisplay> faces;
+
+  int? get nextMonthEndDelta =>
+      nextMonthEndCash == null ? null : nextMonthEndCash! - cash;
+
+  List<PublicDemoFaceDisplay> get visibleFaces =>
+      faces.length <= maxFaces ? faces : faces.sublist(0, maxFaces);
+
+  int get hiddenFaceCount =>
+      faces.length <= maxFaces ? 0 : faces.length - maxFaces;
+
+  int get waitingCount =>
+      faces.where((face) => face.state == PublicDemoFaceState.waiting).length;
+
+  int get dangerCount =>
+      faces.where((face) => face.state == PublicDemoFaceState.danger).length;
+
+  static PublicDemoFrameDisplay of(PublicDemoAggregate aggregate) {
+    final state = aggregate.state;
+    final workflow = aggregate.workflow;
+    final forecast = PublicDemoCashForecast.forecast(
+      state: state,
+      workflow: workflow,
+      monthsAhead: 1,
+    );
+    final value = PublicDemoEnterpriseValue.evaluate(
+      state: state,
+      workflow: workflow,
+    );
+    return PublicDemoFrameDisplay(
+      monthLabel: publicDemoMonthLabel(state.month),
+      cash: state.cash,
+      nextMonthEndCash: forecast.months.isEmpty
+          ? null
+          : forecast.months.first.closingCash,
+      turnsRemaining: state.salesRemaining,
+      turnCapacity: state.salesCapacity,
+      earningPower: value.monthlyGrossProfit,
+      faces: facesOf(aggregate),
+    );
+  }
+
+  /// Every engineer on the roster, in roster order, danger first so a face
+  /// that needs the player is never hidden behind "+n".
+  static List<PublicDemoFaceDisplay> facesOf(PublicDemoAggregate aggregate) {
+    final workflow = aggregate.workflow;
+    final satisfaction = aggregate.satisfactionByEngineerId;
+    final warnings = aggregate.management.warningMonths;
+    final billing = workflow.assignedEngineerIds(month: aggregate.state.month);
+    final faces = <PublicDemoFaceDisplay>[
+      for (final engineer in workflow.engineers)
+        if (satisfaction.containsKey(engineer.id))
+          PublicDemoFaceDisplay(
+            engineerId: engineer.id,
+            name: engineer.name,
+            state:
+                PublicDemoMoodLevel.of(
+                      satisfaction: satisfaction[engineer.id]!,
+                      warned: warnings.containsKey(engineer.id),
+                    ) ==
+                    PublicDemoMoodLevel.danger
+                ? PublicDemoFaceState.danger
+                : billing.contains(engineer.id)
+                ? PublicDemoFaceState.working
+                : PublicDemoFaceState.waiting,
+          ),
+    ];
+    int rank(PublicDemoFaceState state) => switch (state) {
+      PublicDemoFaceState.danger => 0,
+      PublicDemoFaceState.waiting => 1,
+      PublicDemoFaceState.working => 2,
+    };
+    final indexed = faces.asMap().entries.toList()
+      ..sort((a, b) {
+        final byState = rank(a.value.state).compareTo(rank(b.value.state));
+        return byState != 0 ? byState : a.key.compareTo(b.key);
+      });
+    return [for (final entry in indexed) entry.value];
+  }
+
+  /// Monthly labour cost of [engineerId] at [month] (給与 × 1.15).
+  static int laborCostOf(PublicDemoAggregate aggregate, String engineerId) =>
+      PublicDemoSalary.laborCostFor(
+        PublicDemoSalary.currentMonthlySalaryFor(
+              engineerId,
+              applicants: aggregate.workflow.joinedApplicants.toList(),
+              month: aggregate.state.month,
+            ) ??
+            0,
+      );
+}
+
+/// 万円 text for the frame: "543万円", "−37万円", "＋45万円".
+String publicDemoManYen(int yen, {bool signed = false}) {
+  final man = (yen.abs() / 10000).round();
+  final sign = yen < 0 ? '−' : (signed ? '＋' : '');
+  return '$sign$man万円';
+}

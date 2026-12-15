@@ -3,17 +3,6 @@ part of 'public_demo_01_placeholder_screen.dart';
 /// 第3段階の分割（挙動不変）: 状態ラベルと共通カード。
 /// 元は [_S] のメソッドで、同じライブラリの拡張に移しただけです。
 extension _SStatusCards on _S {
-  String engineerStatus(PublicDemoEngineerSales e) => switch (e.stage) {
-    PublicDemoSalesStage.waiting => '待機',
-    PublicDemoSalesStage.skillSheet => '営業準備',
-    PublicDemoSalesStage.selling => '営業中',
-    PublicDemoSalesStage.introduced => '案件紹介済',
-    PublicDemoSalesStage.partnerInterviewPassed => '上位面談通過',
-    PublicDemoSalesStage.partnerInterviewFailed => '上位面談不合格',
-    PublicDemoSalesStage.clientInterviewPassed => '客先面談通過',
-    PublicDemoSalesStage.clientInterviewFailed => '客先面談不合格',
-    PublicDemoSalesStage.ordered => '翌月参画予定',
-  };
   int engineerStep(PublicDemoEngineerSales e) => switch (e.stage) {
     PublicDemoSalesStage.waiting || PublicDemoSalesStage.skillSheet => 0,
     PublicDemoSalesStage.selling => 1,

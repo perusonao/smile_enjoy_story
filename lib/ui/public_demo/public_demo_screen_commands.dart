@@ -774,14 +774,8 @@ extension _SCommands on _S {
       // from the Menu tab's test-only restart control.
       _selectedTabIndex = _S._homeTabIndex;
       _showOpening = showOpening;
-      // Phase 2: a restart resets the Mission chain to its own fresh
-      // front (index 0) — forgetting any prior acknowledgement so the
-      // badge is never suppressed by an acknowledgement carried over from
-      // the abandoned playthrough (e.g. one that happened to be recorded
-      // at the same index a fresh game also starts at). Phase 4: same for
-      // the Recruitment chain's own independent acknowledgement.
-      _missionBadgeAcknowledgedIndex = null;
-      _recruitmentMissionBadgeAcknowledgedIndex = null;
+      _hiyoriExpanded = false;
+      _dismissedDecisionKeys.clear();
     });
     _resetMonthScroll();
   }

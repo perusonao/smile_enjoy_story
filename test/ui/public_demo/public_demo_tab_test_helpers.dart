@@ -18,7 +18,8 @@ extension PublicDemoTabKey on PublicDemoTab {
     PublicDemoTab.employees => const Key('public-demo-nav-employees'),
     PublicDemoTab.sales => const Key('public-demo-nav-sales'),
     PublicDemoTab.accounting => const Key('public-demo-nav-accounting'),
-    PublicDemoTab.menu => const Key('public-demo-nav-menu'),
+    // 第3段階: メニュータブは廃止し、上部バー右上の⚙（設定）に移った。
+    PublicDemoTab.menu => const Key('public-demo-settings'),
   };
 }
 

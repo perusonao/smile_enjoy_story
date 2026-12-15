@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../engine/client_interview_engine.dart';
 import '../models/client_interview.dart';
+import '../public_demo/public_demo_founding_loan.dart';
 import '../public_demo/public_demo_aggregate.dart';
 import '../public_demo/public_demo_engineer_runtime.dart';
 import '../public_demo/public_demo_matching_fit.dart';
@@ -196,6 +197,11 @@ class PublicDemoSaveCodec {
       // worse outcome than the eligibility bug this field exists to fix in
       // the first place.
       baseline = _withMigratedApplicantQaEvaluationApplies(baseline);
+      // 再設計 第1段階: the same additive-new-key-inside-each-entry gap,
+      // for `workflow.assignments[*].priceTier`/`monthlyRate`. A save
+      // written before contracts carried a price decodes every assignment
+      // unpriced (`null`), exactly what the re-encoded aggregate emits.
+      baseline = _withMigratedAssignmentPricing(baseline);
       if (_canonicalJson(baseline) != _canonicalJson(toJson(aggregate))) {
         return null;
       }
@@ -333,9 +339,21 @@ class PublicDemoSaveCodec {
     if (fiscalYearCompleted && (month != 15 || status != 'normal')) {
       return false;
     }
+    // 再設計 第1段階: the founding loan is the one in-month cash inflow — it
+    // can only be taken in May (see [PublicDemoState.takeFoundingLoan]), so
+    // May's cash may sit exactly its principal above the opening balance.
+    final loanTaken = state['foundingLoanTaken'] == true;
+    final loanBalance = state['foundingLoanBalance'];
+    if (state.containsKey('foundingLoanTaken') &&
+        (!loanTaken || loanBalance is! int || loanBalance < 0)) {
+      return false;
+    }
+    final inMonthLoan = loanTaken && month == PublicDemoFoundingLoan.offerMonth
+        ? PublicDemoFoundingLoan.principal
+        : 0;
     if (trainingSpent < 0 ||
         recruitmentSpent < 0 ||
-        cash != monthOpeningCash - trainingSpent - recruitmentSpent) {
+        cash != monthOpeningCash - trainingSpent - recruitmentSpent + inMonthLoan) {
       return false;
     }
 
@@ -371,7 +389,9 @@ class PublicDemoSaveCodec {
                   fixedCostsPaid -
                   bonusPaid -
                   trainingCost -
-                  recruitmentCost !=
+                  recruitmentCost +
+                  (flow['loanReceived'] is int ? flow['loanReceived'] as int : 0) -
+                  (flow['loanRepaid'] is int ? flow['loanRepaid'] as int : 0) !=
               closingCash ||
           closingCash != monthOpeningCash ||
           revenue != receivables ||
@@ -1125,6 +1145,42 @@ class PublicDemoSaveCodec {
       } else {
         changed = true;
         migratedAssignments.add({...entry, 'monthsCredited': 0});
+      }
+    }
+    if (!changed) return envelope;
+    return {
+      ...envelope,
+      'aggregate': {
+        ...aggregate,
+        'workflow': {...workflow, 'assignments': migratedAssignments},
+      },
+    };
+  }
+
+  /// Splices `null` `priceTier`/`monthlyRate` into each
+  /// `aggregate.workflow.assignments` entry that lacks them — a save from
+  /// before 再設計 第1段階. `null` is the genuine value: that contract was
+  /// never priced (see [PublicDemoAssignment.priceTier]).
+  static Map<String, dynamic> _withMigratedAssignmentPricing(
+    Map<String, dynamic> envelope,
+  ) {
+    final aggregate = (envelope['aggregate'] as Map).cast<String, dynamic>();
+    final workflow = (aggregate['workflow'] as Map).cast<String, dynamic>();
+    final assignmentsRaw = workflow['assignments'];
+    if (assignmentsRaw is! List) return envelope;
+    var changed = false;
+    final migratedAssignments = <Map<String, dynamic>>[];
+    for (final raw in assignmentsRaw) {
+      final entry = (raw as Map).cast<String, dynamic>();
+      if (entry.containsKey('priceTier') && entry.containsKey('monthlyRate')) {
+        migratedAssignments.add(entry);
+      } else {
+        changed = true;
+        migratedAssignments.add({
+          'priceTier': null,
+          'monthlyRate': null,
+          ...entry,
+        });
       }
     }
     if (!changed) return envelope;

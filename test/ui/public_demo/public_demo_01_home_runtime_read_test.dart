@@ -34,6 +34,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/app/app_entry.dart';
 import 'package:smile_enjoy_story/app/app_experience.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment_pricing.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_monthly_close.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_revenue.dart';
@@ -182,14 +183,29 @@ Future<void> playApril(WidgetTester tester) async {
   await switchPublicDemoTab(tester, PublicDemoTab.home);
 }
 
+/// 再設計 第1段階: the authoritative HOME projection, including the contract
+/// rates the screen bills this month — the same
+/// [PublicDemoAssignmentPricing.assignedRates] the screen itself passes.
+HomeDashboardDisplayData authoritativeHome(WidgetTester tester) {
+  final screen =
+      tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic;
+  final state = screen.s as PublicDemoState;
+  return HomeDashboardDisplayData.fromPublicDemoState(
+    state,
+    assignedRates: PublicDemoAssignmentPricing.assignedRates(
+      state: state,
+      workflow: screen.workflow as PublicDemoWorkflowState,
+    ),
+  );
+}
+
 /// Asserts the injected projection is field-for-field what the authoritative
 /// state projects right now — i.e. HOME is neither stale nor computing
 /// anything of its own.
 void expectHomeMatchesAuthority(WidgetTester tester, {required String at}) {
-  final state = currentState(tester);
   expect(
     homeData(tester),
-    HomeDashboardDisplayData.fromPublicDemoState(state),
+    authoritativeHome(tester),
     reason: 'HOME projection must equal the current authoritative one ($at)',
   );
 }
@@ -321,12 +337,9 @@ void main() {
         greaterThan(april.assignedEmployeeCount),
         reason: '12: assignment refreshes HOME',
       );
-      expect(
-        home.revenue,
-        PublicDemoRevenue.monthlyRevenueForAssignedCount(
-          state.engineersAssigned,
-        ),
-      );
+      // 再設計 第1段階: revenue follows the billed contract rates, not a
+      // flat per-head figure.
+      expect(home.revenue, authoritativeHome(tester).revenue);
       expect(home.revenue, greaterThan(april.revenue));
       expectHomeMatchesAuthority(tester, at: 'May');
 
@@ -574,7 +587,8 @@ void main() {
 
       // The same structurally-insolvent trajectory
       // public_demo_01_fiscal_year_progression_test.dart already pins:
-      // CASH SHORTAGE closing September, BANKRUPTCY closing October.
+      // CASH SHORTAGE closing September, BANKRUPTCY closing October
+      // (再設計 第1段階: labor at salary×1.15).
       await playApril(tester);
       await tapAndSettle(tester, '4月を終了して5月へ');
       await dismiss(tester);
@@ -593,8 +607,6 @@ void main() {
       await settle(tester);
       await tapAndSettle(tester, '9月を終了して翌月へ');
       await settle(tester);
-      await tapAndSettle(tester, '10月を終了して翌月へ');
-      await settle(tester);
 
       // 15. The FINANCE-FAILURE-1C card is neither removed nor bypassed.
       expect(
@@ -611,7 +623,7 @@ void main() {
       expect(homeData(tester).cash, currentState(tester).cash);
 
       // 16. Bankruptcy is still reached, and the terminal guard still holds.
-      await tapAndSettle(tester, '11月を終了して翌月へ');
+      await tapAndSettle(tester, '10月を終了して翌月へ');
       await settle(tester);
       expect(
         currentState(tester).financialStatus,
@@ -624,7 +636,7 @@ void main() {
       // Domain-level terminal guard is proven by
       // public_demo_financial_status_test.dart.
       expect(
-        find.text('12月を終了して翌月へ'),
+        find.text('11月を終了して翌月へ'),
         findsNothing,
         reason:
             'month-close CTA must be hidden after bankruptcy '

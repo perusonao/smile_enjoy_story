@@ -1,0 +1,163 @@
+import 'public_demo_assignment_pricing.dart';
+import 'public_demo_salary.dart';
+import 'public_demo_state.dart';
+import 'public_demo_workflow_state.dart';
+
+/// 再設計 第1段階（2026-12-15 Owner決定 1）: 年度末評価 = 企業価値.
+///
+/// 企業価値 = 純資金 + 参画粗利 × 6 × 定着係数 − 待機コスト
+///
+/// * 純資金 = 現金 + 売掛金 − 借入残 ([PublicDemoState.foundingLoanBalance]).
+/// * 参画粗利 = 稼働中の各契約の（単価 − 人件費）の月額合計. 人件費 =
+///   給与 × 1.15 ([PublicDemoSalary.laborCostFor]).
+/// * 待機コスト = 待機中エンジニアの人件費の月額合計 × 6. The Owner formula
+///   names it without a horizon; it is taken over the same six months as
+///   参画粗利, so the value reads as "net cash + the next half-year's
+///   earning power" (the proposal's 月次利益×6) — see the PR body.
+/// * 定着係数 = 社員の平均満足度で 70以上 1.0 / 50〜69 0.85 / 50未満 0.7.
+///
+/// Read at any month as a running projection (会計の「評価見込み」); the
+/// figure at the March close is the year-end evaluation.
+class PublicDemoEnterpriseValue {
+  const PublicDemoEnterpriseValue._();
+
+  /// Months of earning power the value counts.
+  static const int earningPowerMonths = 6;
+
+  static double retentionCoefficientFor(double averageSatisfaction) {
+    if (averageSatisfaction >= 70) return 1.0;
+    if (averageSatisfaction >= 50) return 0.85;
+    return 0.7;
+  }
+
+  static PublicDemoEnterpriseValueBreakdown evaluate({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+  }) {
+    final applicants = workflow.joinedApplicants.toList(growable: false);
+    int laborCostOf(String engineerId) => PublicDemoSalary.laborCostFor(
+      PublicDemoSalary.currentMonthlySalaryFor(
+            engineerId,
+            applicants: applicants,
+            month: state.month,
+          ) ??
+          0,
+    );
+
+    final billing = workflow.assignedEngineerIds(month: state.month);
+    var grossProfit = 0;
+    for (final assignment in workflow.assignments) {
+      if (!billing.contains(assignment.engineerId)) continue;
+      final rate =
+          assignment.monthlyRate ??
+          PublicDemoAssignmentPricing.unpricedAssignmentRate;
+      grossProfit += rate - laborCostOf(assignment.engineerId);
+    }
+
+    final rosterIds = <String>{
+      for (final engineer in workflow.engineers) engineer.id,
+      for (final applicant in applicants) applicant.id,
+    };
+    var waitingMonthlyCost = 0;
+    for (final id in rosterIds) {
+      if (!billing.contains(id)) waitingMonthlyCost += laborCostOf(id);
+    }
+
+    final morale = workflow.moraleByEngineerId.values.toList();
+    final averageSatisfaction = morale.isEmpty
+        ? 0.0
+        : morale.fold<int>(0, (sum, value) => sum + value) / morale.length;
+    final coefficient = retentionCoefficientFor(averageSatisfaction);
+
+    final netCash =
+        state.cash + state.pendingRevenue - state.foundingLoanBalance;
+    final earningPower =
+        (grossProfit * earningPowerMonths * coefficient).round();
+    final waitingCost = waitingMonthlyCost * earningPowerMonths;
+    return PublicDemoEnterpriseValueBreakdown(
+      cash: state.cash,
+      pendingRevenue: state.pendingRevenue,
+      loanBalance: state.foundingLoanBalance,
+      monthlyGrossProfit: grossProfit,
+      monthlyWaitingCost: waitingMonthlyCost,
+      averageSatisfaction: averageSatisfaction,
+      retentionCoefficient: coefficient,
+      value: netCash + earningPower - waitingCost,
+    );
+  }
+}
+
+class PublicDemoEnterpriseValueBreakdown {
+  const PublicDemoEnterpriseValueBreakdown({
+    required this.cash,
+    required this.pendingRevenue,
+    required this.loanBalance,
+    required this.monthlyGrossProfit,
+    required this.monthlyWaitingCost,
+    required this.averageSatisfaction,
+    required this.retentionCoefficient,
+    required this.value,
+  });
+
+  final int cash;
+  final int pendingRevenue;
+  final int loanBalance;
+
+  /// 参画粗利（月額）.
+  final int monthlyGrossProfit;
+
+  /// 待機中エンジニアの人件費（月額）.
+  final int monthlyWaitingCost;
+  final double averageSatisfaction;
+  final double retentionCoefficient;
+
+  /// 企業価値（円）.
+  final int value;
+
+  int get netCash => cash + pendingRevenue - loanBalance;
+
+  /// 参画粗利 × 6 × 定着係数.
+  int get earningPower =>
+      (monthlyGrossProfit *
+              PublicDemoEnterpriseValue.earningPowerMonths *
+              retentionCoefficient)
+          .round();
+
+  /// 待機コスト（6か月分）.
+  int get waitingCost =>
+      monthlyWaitingCost * PublicDemoEnterpriseValue.earningPowerMonths;
+
+  PublicDemoCompanyTitle get title => PublicDemoCompanyTitle.forValue(value);
+}
+
+/// 年度末の称号.
+enum PublicDemoCompanyTitle {
+  s('S', '業界で名前が出る会社'),
+  a('A', '頼られる会社'),
+  b('B', '手堅く伸びる会社'),
+  c('C', '堅実な小さな会社'),
+  d('D', '立て直しが要る会社');
+
+  const PublicDemoCompanyTitle(this.label, this.description);
+
+  final String label;
+  final String description;
+
+  /// S の下限（円）. Owner決定は 1,500万円; the seed sweep reports both
+  /// 1,500万 and 1,700万 — see the PR body for the adopted value.
+  static const int sThreshold = 15000000;
+  static const int aThreshold = 12000000;
+  static const int bThreshold = 9000000;
+  static const int cThreshold = 6000000;
+
+  static PublicDemoCompanyTitle forValue(
+    int value, {
+    int sThreshold = PublicDemoCompanyTitle.sThreshold,
+  }) {
+    if (value >= sThreshold) return s;
+    if (value >= aThreshold) return a;
+    if (value >= bThreshold) return b;
+    if (value >= cThreshold) return c;
+    return d;
+  }
+}

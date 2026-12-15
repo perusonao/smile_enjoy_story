@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../game/public_demo/public_demo_enterprise_value.dart';
 import '../theme.dart';
 import 'public_demo_year_end_display_data.dart';
 
@@ -49,7 +50,11 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
     required this.data,
     required this.onReplay,
     this.isReplaying = false,
+    this.enterpriseValue,
   });
+
+  /// 再設計 第1段階: 年度末の企業価値と称号. `null` hides the block.
+  final PublicDemoEnterpriseValueBreakdown? enterpriseValue;
 
   final PublicDemoYearEndDisplayData data;
   final VoidCallback onReplay;
@@ -73,6 +78,24 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
             const SizedBox(height: 4),
             const Text('1年間の経営が終了しました。'),
             const SizedBox(height: 12),
+            if (enterpriseValue != null) ...[
+              Text(
+                '企業価値 ${formatYen(enterpriseValue!.value)}',
+                key: const Key('public-demo-year-end-enterprise-value'),
+                style: theme.textTheme.titleMedium,
+              ),
+              Text(
+                '称号 ${enterpriseValue!.title.label}（${enterpriseValue!.title.description}）',
+                key: const Key('public-demo-year-end-title'),
+              ),
+              Text(
+                '内訳: 純資金 ${formatYen(enterpriseValue!.netCash)}'
+                ' ＋ 稼ぐ力 ${formatYen(enterpriseValue!.earningPower)}'
+                ' − 待機 ${formatYen(enterpriseValue!.waitingCost)}',
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+            ],
 
             Text(
               '資金',

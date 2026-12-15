@@ -167,12 +167,15 @@ void main() {
       // FINANCE-FAILURE-1A+1B: this playthrough deliberately never renews
       // Sato's assignment past June (see the class doc above) and never
       // orders a second engineer, so Revenue (0-500,000/month) never covers
-      // the founding team's fixed 800,000/month payroll+overhead — a real
+      // the founding team's fixed 912,500/month labor cost+overhead — a real
       // structural deficit, not a bug. Under the pre-FINANCE-FAILURE
       // contract that deficit accumulated as unlimited free debt all the
       // way to a false fiscal "success"; the approved contract instead
-      // enters CASH SHORTAGE (closing October) and then BANKRUPTCY
-      // (closing November) — see public_demo_monthly_close_ordinary_month_
+      // enters CASH SHORTAGE and then BANKRUPTCY. Economy redesign stage 1
+      // (labor cost = salary x 1.15, contract-rate revenue) makes the
+      // deficit larger, so shortage now comes one close earlier (closing
+      // September) and bankruptcy at the October close — see
+      // public_demo_monthly_close_ordinary_month_
       // test.dart's own fiscal-year test for the same trajectory verified
       // at the pure-domain level with a solvent fixture, and
       // public_demo_financial_status_test.dart for the shortage/bankruptcy
@@ -183,7 +186,6 @@ void main() {
         ('8月を終了して翌月へ', '9月'),
         ('9月を終了して翌月へ', '10月'),
         ('10月を終了して翌月へ', '11月'),
-        ('11月を終了して翌月へ', '12月'),
       ];
       for (final (buttonLabel, nextMonthLabel) in closes) {
         await tapAndSettle(tester, buttonLabel);
@@ -197,7 +199,7 @@ void main() {
           reason: 'month $nextMonthLabel',
         );
         await switchPublicDemoTab(tester, PublicDemoTab.home);
-        if (nextMonthLabel == '11月') {
+        if (nextMonthLabel == '10月') {
           expect(
             currentState(tester).financialStatus,
             PublicDemoFinancialStatus.cashShortage,
@@ -229,20 +231,20 @@ void main() {
           await switchPublicDemoTab(tester, PublicDemoTab.home);
         }
       }
-      expect(find.text('1年目 12月'), findsOneWidget);
+      expect(find.text('1年目 11月'), findsOneWidget);
       expect(
         currentState(tester).financialStatus,
         PublicDemoFinancialStatus.bankruptcy,
         reason:
-            'closing November (12月終了) is the second consecutive '
-            'negative-cash close, so this fiscal year is already bankrupt',
+            'closing October is the second consecutive negative-cash '
+            'close, so this fiscal year is already bankrupt',
       );
 
       // PLAYTEST-BLOCKER-1A: once bankrupt the month-close button is hidden,
       // not a silent no-op. The domain-level terminal guard (§22/23 test X)
       // is proven by public_demo_financial_status_test.dart.
       expect(
-        find.text('12月を終了して翌月へ'),
+        find.text('11月を終了して翌月へ'),
         findsNothing,
         reason:
             'month-close CTA must be hidden after bankruptcy '

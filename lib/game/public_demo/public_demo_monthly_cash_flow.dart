@@ -34,7 +34,17 @@ class PublicDemoMonthlyCashFlow {
     required this.closingCash,
     required this.revenue,
     required this.receivables,
+    this.loanReceived = 0,
+    this.loanRepaid = 0,
   });
+
+  /// 再設計 第1段階: founding-loan principal received this month (May only,
+  /// when taken). Financing, not revenue — never part of [netIncome].
+  final int loanReceived;
+
+  /// 再設計 第1段階: founding-loan principal repaid at this month's close.
+  /// Financing, not an expense — never part of [totalOutflow]/[netIncome].
+  final int loanRepaid;
 
   /// The internal month number (4-15) that was closed.
   final int month;
@@ -91,6 +101,10 @@ class PublicDemoMonthlyCashFlow {
     'closingCash': closingCash,
     'revenue': revenue,
     'receivables': receivables,
+    // 再設計 第1段階: emitted only when non-zero, so every month without
+    // loan movement (and every pre-loan save) round-trips unchanged.
+    if (loanReceived != 0) 'loanReceived': loanReceived,
+    if (loanRepaid != 0) 'loanRepaid': loanRepaid,
   };
 
   factory PublicDemoMonthlyCashFlow.fromJson(Map<String, dynamic> json) =>
@@ -108,5 +122,9 @@ class PublicDemoMonthlyCashFlow {
         closingCash: json['closingCash'] as int,
         revenue: json['revenue'] as int,
         receivables: json['receivables'] as int,
+        loanReceived: json['loanReceived'] is int
+            ? json['loanReceived'] as int
+            : 0,
+        loanRepaid: json['loanRepaid'] is int ? json['loanRepaid'] as int : 0,
       );
 }

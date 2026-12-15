@@ -35,12 +35,15 @@ void main() {
     aggregate = publicDemoAdvanceEngineerToOrdered(aggregate, 'eng-01');
     aggregate = aggregate.recoverAssignment('eng-01');
     expect(aggregate.state.engineersAssigned, 1);
+    // 再設計第1段階: 売上は稼働中の案件単価の合計。
+    final rates = aggregate.billingRates;
+    expect(rates, hasLength(1));
 
     aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 800000);
 
     expect(
       aggregate.state.pendingRevenue,
-      PublicDemoRevenue.monthlyRevenueForAssignedCount(1),
+      PublicDemoRevenue.monthlyRevenueForRates(rates),
       reason:
           'the existing PublicDemoRevenue formula, applied to the '
           're-projected engineersAssigned count, must book the Recovered '
@@ -85,7 +88,7 @@ void main() {
       'unaffected by Recovery existing on the same class', () {
     // No engineer is ever Recovered here — this is a pure regression
     // sanity check that PublicDemoRevenue itself is untouched.
-    expect(PublicDemoRevenue.monthlyRevenueForAssignedCount(2), 1200000);
-    expect(PublicDemoRevenue.ratePerAssignedEngineer, 600000);
+    expect(PublicDemoRevenue.monthlyRevenueForAssignedCount(2), 1000000);
+    expect(PublicDemoRevenue.unpricedRatePerEngineer, 500000);
   });
 }

@@ -581,6 +581,9 @@ void main() {
           'eng-01',
           nextOrderStatus: PublicDemoNextOrderStatus.notOffered,
         );
+        // 再設計第1段階: 売上は案件単価の合計。6月に稼働した1名の単価を控える。
+        final juneRates = aggregate.billingRates;
+        expect(juneRates, hasLength(1));
         aggregate = aggregate.endAssignment('eng-01');
 
         aggregate = aggregate.closeJune(
@@ -590,7 +593,7 @@ void main() {
 
         expect(
           aggregate.state.pendingRevenue,
-          PublicDemoRevenue.monthlyRevenueForAssignedCount(1),
+          PublicDemoRevenue.monthlyRevenueForRates(juneRates),
           reason: 'June\'s billing must still reflect the 1 engineer who '
               'genuinely worked through June, not 0',
         );

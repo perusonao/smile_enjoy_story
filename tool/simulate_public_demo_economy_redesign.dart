@@ -1,0 +1,97 @@
+// Dev-only reporting script — NOT part of the shipped app.
+//
+// 再設計 第1段階（経済構造の判定）のシード検証. Drives
+// `PublicDemoStrategyBot` through the real `PublicDemoAggregate` commands for
+// each strategy in `PublicDemoStrategyPolicy.redesign`, and prints, per
+// strategy: completion rate, average enterprise value (non-completers count
+// as 0) and the completers-only average, the title distribution under both
+// S thresholds (1,500万 / 1,700万), and the partner/client interview pass
+// rates the real game produced — so the result can be checked against the
+// Owner's pass conditions.
+//
+// Run with:
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset]
+// ignore_for_file: avoid_print
+import 'dart:isolate';
+
+import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
+
+import '../test/game/public_demo/test_support/public_demo_strategy_bot.dart';
+
+const sThresholds = [15000000, 17000000];
+
+Future<void> main(List<String> args) async {
+  final seedCount = args.isNotEmpty ? int.parse(args[0]) : 1000;
+  final seedOffset = args.length > 1 ? int.parse(args[1]) : 0;
+  print('seeds $seedOffset..${seedOffset + seedCount - 1} (n=$seedCount)');
+  final summaries = await Future.wait([
+    for (final policy in PublicDemoStrategyPolicy.redesign)
+      Isolate.run(() => _summarize(policy, seedCount, seedOffset)),
+  ]);
+  for (final line in summaries) {
+    print(line);
+  }
+}
+
+String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
+  var completed = 0;
+  var valueSum = 0;
+  var partnerAttempts = 0, partnerPasses = 0;
+  var clientAttempts = 0, clientPasses = 0;
+  var netCashSum = 0, earningSum = 0, waitingSum = 0;
+  var hires = 0;
+  final titles = {
+    for (final t in sThresholds) t: <String, int>{},
+  };
+  for (var i = 0; i < count; i++) {
+    final r = PublicDemoStrategyBot.run(offset + i, policy);
+    partnerAttempts += r.interviewTally.partnerAttempts;
+    partnerPasses += r.interviewTally.partnerPasses;
+    clientAttempts += r.interviewTally.clientAttempts;
+    clientPasses += r.interviewTally.clientPasses;
+    hires += r.totalHires;
+    final ev = r.yearEndValue;
+    for (final t in sThresholds) {
+      final label = ev == null
+          ? '未完走'
+          : PublicDemoCompanyTitle.forValue(ev.value, sThreshold: t).label;
+      titles[t]![label] = (titles[t]![label] ?? 0) + 1;
+    }
+    if (ev == null) continue;
+    completed += 1;
+    valueSum += ev.value;
+    netCashSum += ev.netCash;
+    earningSum += ev.earningPower;
+    waitingSum += ev.waitingCost;
+  }
+  String man(num yen) => '${(yen / 10000).round()}万';
+  String pct(int a, int b) =>
+      b == 0 ? 'n/a' : '${(a / b * 100).toStringAsFixed(1)}%';
+  String dist(Map<String, int> d) => [
+    for (final k in ['S', 'A', 'B', 'C', 'D', '未完走'])
+      '$k ${pct(d[k] ?? 0, count)}',
+  ].join(' / ');
+  final b = StringBuffer()
+    ..writeln('')
+    ..writeln('=== ${policy.kind.name} ===')
+    ..writeln('完走率 ${pct(completed, count)} ($completed/$count)')
+    ..writeln(
+      '平均企業価値（未完走=0） ${man(valueSum / count)} '
+      '| 完走時平均 ${completed == 0 ? "n/a" : man(valueSum / completed)}',
+    )
+    ..writeln(
+      '完走時内訳平均: 純資金 ${completed == 0 ? "-" : man(netCashSum / completed)} '
+      '+ 稼ぐ力 ${completed == 0 ? "-" : man(earningSum / completed)} '
+      '- 待機 ${completed == 0 ? "-" : man(waitingSum / completed)}',
+    )
+    ..writeln('平均採用数 ${(hires / count).toStringAsFixed(2)}')
+    ..writeln(
+      '面談成功率: 上位会社 ${pct(partnerPasses, partnerAttempts)} '
+      '($partnerPasses/$partnerAttempts) | 客先 ${pct(clientPasses, clientAttempts)} '
+      '($clientPasses/$clientAttempts)',
+    );
+  for (final t in sThresholds) {
+    b.writeln('称号（S≥${man(t)}）: ${dist(titles[t]!)}');
+  }
+  return b.toString();
+}

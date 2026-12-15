@@ -1,6 +1,7 @@
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_engineer_runtime.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_fiscal_close_id.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
@@ -52,6 +53,7 @@ class PublicDemoStrategyBot {
     PublicDemoStrategyPolicy policy,
   ) {
     var aggregate = PublicDemoAggregate.initial(runSeed: seed);
+    _tally = PublicDemoInterviewTally();
     final cashByMonth = <int, int>{};
     final engagementByEngineerMonth = <String, Map<int, bool>>{};
     final hiresByMonth = <int, int>{};
@@ -81,7 +83,15 @@ class PublicDemoStrategyBot {
     for (var month = firstMonth; month <= lastMonth; month++) {
       if (aggregate.state.isCloseBlocked) break;
 
-      if (policy.recruitMonths.contains(month)) {
+      // 再設計 第1段階: a loan-taking policy takes the founding loan the
+      // moment May opens, before any spending decision that month.
+      if (month == 5 && policy.takeFoundingLoan) {
+        aggregate = aggregate.takeFoundingLoan();
+      }
+
+      if (policy.recruitMonths.contains(month) &&
+          (policy.maxTotalHires == null ||
+              _committedHires(aggregate) < policy.maxTotalHires!)) {
         final cashBefore = aggregate.state.cash;
         aggregate = _maybeRecruit(aggregate, policy);
         final spent = cashBefore - aggregate.state.cash;
@@ -168,8 +178,33 @@ class PublicDemoStrategyBot {
       terminalMonth: terminalMonth,
       terminalStatus: terminalStatus,
       reachedMarch: aggregate.state.fiscalYearCompleted,
+      interviewTally: _tally,
     );
   }
+
+  static PublicDemoInterviewTally _tally = PublicDemoInterviewTally();
+
+  /// Applicants already holding (or past) an accepted offer — the hires a
+  /// capped policy has committed to.
+  static int _committedHires(PublicDemoAggregate aggregate) => aggregate
+      .workflow
+      .applicants
+      .where(
+        (a) =>
+            a.hasJoined ||
+            const {
+              PublicDemoApplicantStage.offerAccepted,
+              PublicDemoApplicantStage.preEntrySkillSheet,
+              PublicDemoApplicantStage.preEntrySelling,
+              PublicDemoApplicantStage.preEntryIntroduced,
+              PublicDemoApplicantStage.preEntryPartnerPassed,
+              PublicDemoApplicantStage.preEntryPartnerFailed,
+              PublicDemoApplicantStage.preEntryClientPassed,
+              PublicDemoApplicantStage.preEntryClientFailed,
+              PublicDemoApplicantStage.juneOrdered,
+            }.contains(a.stage),
+      )
+      .length;
 
   static int _capabilityFor(PublicDemoAggregate aggregate, String engineerId) =>
       aggregate.state.runtimeForOrNull(engineerId)?.actualCapability ?? 0;
@@ -230,6 +265,9 @@ class PublicDemoStrategyBot {
             final resultStage = current.workflow.engineers
                 .firstWhere((candidate) => candidate.id == engineer.id)
                 .stage;
+            _tally.recordClient(
+              passed: resultStage == PublicDemoSalesStage.clientInterviewPassed,
+            );
             if (resultStage == PublicDemoSalesStage.clientInterviewFailed) {
               exhaustedThisMonth.add(engineer.id);
             }
@@ -266,10 +304,14 @@ class PublicDemoStrategyBot {
             // to everyone the real [PublicDemoSalaryOfferEvaluator] says
             // would accept, exactly like the original
             // [PublicDemoSeededPlaythroughBot].
-            final passesSelection = !policy.selectiveHiring ||
+            final underHireCap = policy.maxTotalHires == null ||
+                _committedHires(current) < policy.maxTotalHires!;
+            final passesSelection = underHireCap &&
+                (!policy.selectiveHiring ||
                 (applicant.interviewScore >= policy.minQualityForHire &&
                     applicant.acceptanceScore >= policy.minQualityForHire &&
-                    applicant.requestedMonthlySalary <= policy.maxSalaryForHire);
+                    applicant.requestedMonthlySalary <= policy.maxSalaryForHire &&
+                    applicant.experienceMonths >= policy.minExperienceMonthsForHire));
             if (passesSelection) {
               final offer = PublicDemoSalaryOfferEvaluator.evaluate(
                 applicant: applicant,
@@ -291,6 +333,14 @@ class PublicDemoStrategyBot {
             current = current.introducePreEntryProject(applicant.id);
           case PublicDemoApplicantStage.preEntryPartnerPassed:
             current = current.recordPreEntryClientInterviewResult(applicant.id);
+            final clientStage = current.workflow.applicants
+                .firstWhere((candidate) => candidate.id == applicant.id)
+                .stage;
+            if (clientStage != PublicDemoApplicantStage.preEntryPartnerPassed) {
+              _tally.recordClient(
+                passed: clientStage == PublicDemoApplicantStage.preEntryClientPassed,
+              );
+            }
           case PublicDemoApplicantStage.preEntryClientPassed:
             current = current.recordJuneOrder(applicant.id);
           case PublicDemoApplicantStage.preEntryPartnerFailed:
@@ -324,6 +374,9 @@ class PublicDemoStrategyBot {
         final resultStage = next.workflow.engineers
             .firstWhere((candidate) => candidate.id == engineer.id)
             .stage;
+        _tally.recordPartner(
+          passed: resultStage == PublicDemoSalesStage.partnerInterviewPassed,
+        );
         if (resultStage == PublicDemoSalesStage.partnerInterviewFailed) {
           exhaustedThisMonth.add(engineer.id);
         }
@@ -338,7 +391,14 @@ class PublicDemoStrategyBot {
     }
     for (final applicant in aggregate.workflow.applicants) {
       if (applicant.stage == PublicDemoApplicantStage.preEntryIntroduced) {
-        return aggregate.recordPreEntryPartnerInterviewResult(applicant.id);
+        final next = aggregate.recordPreEntryPartnerInterviewResult(applicant.id);
+        final stage = next.workflow.applicants
+            .firstWhere((candidate) => candidate.id == applicant.id)
+            .stage;
+        _tally.recordPartner(
+          passed: stage == PublicDemoApplicantStage.preEntryPartnerPassed,
+        );
+        return next;
       }
     }
     return aggregate;
@@ -431,7 +491,18 @@ class PublicDemoStrategyBot {
 /// every field is a real decision a player makes with the same
 /// résumé-visible information a human player has, never a hidden-field or
 /// omniscient shortcut.
-enum PublicDemoStrategyKind { conservative, balanced, growth, poorDecisions }
+enum PublicDemoStrategyKind {
+  conservative,
+  balanced,
+  growth,
+  poorDecisions,
+
+  /// 再設計 第1段階: 標準 — 1名だけ厳選採用（5〜6月に募集、7月までに入社）.
+  standard,
+
+  /// 再設計 第1段階: 成長＋融資 — 成長と同じ積極採用に、5月の創業融資を足す.
+  growthWithLoan,
+}
 
 class PublicDemoStrategyPolicy {
   const PublicDemoStrategyPolicy({
@@ -444,7 +515,21 @@ class PublicDemoStrategyPolicy {
     required this.trainWaitingEngineers,
     required this.releaseDeclinedAssignments,
     this.ignoreCashBufferForRecruitment = false,
+    this.takeFoundingLoan = false,
+    this.maxTotalHires,
+    this.minExperienceMonthsForHire = 0,
   });
+
+  /// 再設計 第1段階: a selective policy's résumé bar on IT experience
+  /// (visible before any interview), how a player picks a 中堅 hire.
+  final int minExperienceMonthsForHire;
+
+  /// 再設計 第1段階: take the May founding loan.
+  final bool takeFoundingLoan;
+
+  /// Stop buying recruitment media once this many hires are committed
+  /// (`null` = no cap).
+  final int? maxTotalHires;
 
   final PublicDemoStrategyKind kind;
 
@@ -532,11 +617,51 @@ class PublicDemoStrategyPolicy {
     ignoreCashBufferForRecruitment: true,
   );
 
+  /// 標準: 中堅を1名だけ厳選して採用する（提案の「中堅1名、7月入社」）.
+  /// 中堅かどうかは履歴書で見える IT 経験年数（8年以上）で選ぶ — 採用前に
+  /// 見えない salesSkillFit は使わない.
+  static const standard = PublicDemoStrategyPolicy(
+    kind: PublicDemoStrategyKind.standard,
+    recruitMonths: {5, 6},
+    selectiveHiring: true,
+    minQualityForHire: 45,
+    maxSalaryForHire: 380000,
+    cashBufferForDiscretionarySpend: 300000,
+    trainWaitingEngineers: true,
+    releaseDeclinedAssignments: true,
+    maxTotalHires: 1,
+    minExperienceMonthsForHire: 96,
+  );
+
+  static const growthWithLoan = PublicDemoStrategyPolicy(
+    kind: PublicDemoStrategyKind.growthWithLoan,
+    recruitMonths: {5, 6, 7, 8},
+    selectiveHiring: false,
+    minQualityForHire: 0,
+    maxSalaryForHire: 1000000,
+    cashBufferForDiscretionarySpend: 150000,
+    trainWaitingEngineers: true,
+    releaseDeclinedAssignments: true,
+    takeFoundingLoan: true,
+  );
+
   static const all = [conservative, balanced, growth, poorDecisions];
+
+  /// 再設計 第1段階のシード検証で比べる戦略: 慎重・標準・成長＋融資・
+  /// 判断ミス多め（合格条件の4戦略）に、対照として融資なし成長と
+  /// 既存の balanced を並べる.
+  static const redesign = [
+    conservative,
+    standard,
+    growthWithLoan,
+    poorDecisions,
+    growth,
+    balanced,
+  ];
 }
 
 class PublicDemoStrategyPlaythroughResult {
-  const PublicDemoStrategyPlaythroughResult({
+  PublicDemoStrategyPlaythroughResult({
     required this.seed,
     required this.policy,
     required this.finalAggregate,
@@ -548,7 +673,19 @@ class PublicDemoStrategyPlaythroughResult {
     required this.terminalMonth,
     required this.terminalStatus,
     required this.reachedMarch,
-  });
+    PublicDemoInterviewTally? interviewTally,
+  }) : interviewTally = interviewTally ?? PublicDemoInterviewTally();
+
+  /// 上位会社面談・客先面談の実施数と合格数（この1回のプレイ分）.
+  final PublicDemoInterviewTally interviewTally;
+
+  /// 年度末の企業価値（完走時）. 完走しなかった回は `null`.
+  PublicDemoEnterpriseValueBreakdown? get yearEndValue => reachedMarch
+      ? PublicDemoEnterpriseValue.evaluate(
+          state: finalAggregate.state,
+          workflow: finalAggregate.workflow,
+        )
+      : null;
 
   final int seed;
   final PublicDemoStrategyPolicy policy;
@@ -595,5 +732,25 @@ class PublicDemoStrategyPlaythroughResult {
       }
     }
     return longest;
+  }
+}
+
+/// 面談の実施数と合格数（シード検証で「実ゲームの面談成功率」を出すため）.
+class PublicDemoInterviewTally {
+  PublicDemoInterviewTally();
+
+  int partnerAttempts = 0;
+  int partnerPasses = 0;
+  int clientAttempts = 0;
+  int clientPasses = 0;
+
+  void recordPartner({required bool passed}) {
+    partnerAttempts += 1;
+    if (passed) partnerPasses += 1;
+  }
+
+  void recordClient({required bool passed}) {
+    clientAttempts += 1;
+    if (passed) clientPasses += 1;
   }
 }

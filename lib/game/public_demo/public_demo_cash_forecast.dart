@@ -1,3 +1,5 @@
+import 'public_demo_assignment_pricing.dart';
+import 'public_demo_founding_loan.dart';
 import 'public_demo_revenue.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_salary_finance.dart';
@@ -107,13 +109,25 @@ class PublicDemoCashForecast {
       // installs a new value from already-confirmed workflow facts — see
       // this class's own doc comment.
       var assignedCount = state.engineersAssigned;
+      var loanBalance = state.foundingLoanBalance;
+      // 再設計 第1段階: the contract rates already on the roster. The one
+      // later change (April's close installing May's ordered count) has no
+      // priced contracts yet, so it falls back to the unpriced rate.
+      var assignedRates = PublicDemoAssignmentPricing.assignedRates(
+        state: state,
+        workflow: PublicDemoAssignmentPricing.priceUnpriced(
+          state: state,
+          workflow: workflow,
+        ),
+      );
 
       for (var step = 0; step < steps; step++) {
         final closedMonth = state.month + step;
         final openingCash = cash;
         final cashReceived = pendingRevenue;
-        final revenueRecognized = PublicDemoRevenue.monthlyRevenueForAssignedCount(
-          assignedCount,
+        final revenueRecognized = PublicDemoRevenue.monthlyRevenue(
+          assignedCount: assignedCount,
+          rates: assignedRates,
         );
         final monthlyExpenses = PublicDemoSalaryFinance.monthlyExpenses(
           baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
@@ -127,7 +141,14 @@ class PublicDemoCashForecast {
                 month: 7,
               )
             : 0;
-        final closingCash = openingCash + cashReceived - monthlyExpenses - bonusPaid;
+        // 再設計 第1段階: founding-loan repayment at this close.
+        final loanRepaid = PublicDemoFoundingLoan.repaymentFor(
+          month: closedMonth,
+          balance: loanBalance,
+        );
+        final closingCash =
+            openingCash + cashReceived - monthlyExpenses - bonusPaid - loanRepaid;
+        loanBalance -= loanRepaid;
 
         months.add(
           PublicDemoCashForecastMonth(
@@ -137,6 +158,7 @@ class PublicDemoCashForecast {
             revenueRecognized: revenueRecognized,
             monthlyExpenses: monthlyExpenses,
             bonusPaid: bonusPaid,
+            loanRepaid: loanRepaid,
             closingCash: closingCash,
           ),
         );
@@ -152,6 +174,19 @@ class PublicDemoCashForecast {
           assignedCount = workflow.orderedEngineerCount.clamp(
             0,
             state.engineerCount,
+          );
+          // The same May roster April's close builds, priced the way the
+          // committed close prices it (contract start month 5).
+          final mayState = state.copyWith(
+            month: 5,
+            engineersAssigned: assignedCount,
+          );
+          assignedRates = PublicDemoAssignmentPricing.assignedRates(
+            state: mayState,
+            workflow: PublicDemoAssignmentPricing.priceUnpriced(
+              state: mayState,
+              workflow: workflow.assignOrderedForMay(),
+            ),
           );
         }
       }
@@ -184,8 +219,12 @@ class PublicDemoCashForecastMonth {
     required this.revenueRecognized,
     required this.monthlyExpenses,
     required this.bonusPaid,
+    this.loanRepaid = 0,
     required this.closingCash,
   });
+
+  /// 再設計 第1段階: founding-loan repayment at this close.
+  final int loanRepaid;
 
   /// The internal month number (4-15) this projected close targets.
   final int month;

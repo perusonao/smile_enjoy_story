@@ -1,0 +1,134 @@
+import 'public_demo_assignment.dart';
+import 'public_demo_price_tier.dart';
+import 'public_demo_project_generator.dart';
+import 'public_demo_state.dart';
+import 'public_demo_workflow_state.dart';
+
+/// 再設計 第1段階（経済構造）: prices every contract by its own price band
+/// instead of the old flat ¥600,000 × assigned headcount.
+///
+/// A contract is priced exactly once, the first time the aggregate commits
+/// a transition that contains it (see [priceUnpriced]); its tier is the best
+/// single-person band the engineer qualifies for at that moment
+/// ([PublicDemoPriceTierEligibility.bestSinglePersonTier]) and its ¥/month
+/// is drawn deterministically from `(runSeed, month, contract identity)`.
+/// Lead/team bands are defined and judged
+/// ([PublicDemoPriceTierEligibility.judge]) but no order path offers them
+/// yet — that is stage 2 (team-project events).
+class PublicDemoAssignmentPricing {
+  const PublicDemoAssignmentPricing._();
+
+  /// Rate used for an assignment that genuinely has no price — only ever a
+  /// legacy (pre-stage-1) in-flight assignment that no transition has
+  /// re-committed yet, or headcount the revenue counter carries with no
+  /// matching assignment row. The entry band's midpoint: the cheapest
+  /// honest price, never an inflated one.
+  static int get unpricedAssignmentRate =>
+      PublicDemoPriceTierRate.midpoint(PublicDemoPriceTier.entry);
+
+  /// Lv of [engineerId] right now, from its runtime capability. An engineer
+  /// with no runtime yet (never expected for an assigned engineer once the
+  /// close that joins them commits) is treated as Lv1.
+  static int levelFor(PublicDemoState state, String engineerId) {
+    final runtime = state.runtimeForOrNull(engineerId);
+    if (runtime == null) return 1;
+    return PublicDemoEngineerLevel.fromCapability(runtime.actualCapability);
+  }
+
+  /// Client id the assignment's real project belongs to, or `null` for a
+  /// generic (project-agnostic) assignment.
+  static String? clientIdFor(PublicDemoState state, PublicDemoAssignment a) {
+    final projectId = a.projectId;
+    if (projectId == null) return null;
+    return PublicDemoSeededProjectGenerator.regenerate(
+      runSeed: state.runSeed,
+      projectId: projectId,
+    )?.client.id;
+  }
+
+  /// The tier/context [assignment] would be priced at under [state] and
+  /// [workflow] (used both for pricing and for the player-facing
+  /// explanation of why a band is or is not open).
+  static PublicDemoPriceTierContext contextFor({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+    required PublicDemoAssignment assignment,
+  }) {
+    final clientId = clientIdFor(state, assignment);
+    final hasCoworker =
+        clientId != null &&
+        workflow.assignments.any(
+          (other) =>
+              other.engineerId != assignment.engineerId &&
+              clientIdFor(state, other) == clientId,
+        );
+    return PublicDemoPriceTierContext(
+      month: state.month,
+      engineerLevel: levelFor(state, assignment.engineerId),
+      companyEngineerCount: state.engineerCount,
+      hasCoworkerAtSameClient: hasCoworker,
+    );
+  }
+
+  /// Prices every still-unpriced assignment of [workflow] under [state].
+  /// Returns [workflow] itself (identical) when nothing needed pricing, so
+  /// it is safe to call on every committed transition.
+  static PublicDemoWorkflowState priceUnpriced({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+  }) {
+    if (workflow.assignments.every((a) => a.isPriced)) return workflow;
+    final pricing = <String, (PublicDemoPriceTier, int)>{};
+    for (final assignment in workflow.assignments) {
+      if (assignment.isPriced) continue;
+      final tier = PublicDemoPriceTierEligibility.bestSinglePersonTier(
+        contextFor(state: state, workflow: workflow, assignment: assignment),
+      );
+      final rate = PublicDemoPriceTierRate.draw(
+        tier: tier,
+        runSeed: state.runSeed,
+        month: state.month,
+        contractIdentity:
+            '${assignment.engineerId}:'
+            '${assignment.projectId ?? assignment.projectName}',
+      );
+      pricing[assignment.engineerId] = (tier, rate);
+    }
+    return workflow.withAssignmentPricing(pricing);
+  }
+
+  /// ¥/month of each engineer the revenue counter
+  /// ([PublicDemoState.engineersAssigned]) bills for this month, reconciled
+  /// to that counter: the rates of [workflow]'s assigned engineers for
+  /// [PublicDemoState.month] first, then the other priced assignment rows,
+  /// cut to the counter, then padded with [unpricedAssignmentRate] when the
+  /// counter exceeds the roster. The
+  /// counter stays the single authority on *how many* engineers bill; the
+  /// roster only says *at what price*.
+  static List<int> assignedRates({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+  }) {
+    final count = state.engineersAssigned < 0 ? 0 : state.engineersAssigned;
+    final ids = workflow.assignedEngineerIds(month: state.month);
+    // When the counter bills more engineers than the month's filtered
+    // roster names (a legacy close path that set the counter directly),
+    // the remaining assignment rows' own contract rates come next, before
+    // the unpriced fallback: a priced contract is never billed at the
+    // fallback just because its next-order answer is still open.
+    final rates = <int>[
+      for (final assignment in workflow.assignments)
+        if (ids.contains(assignment.engineerId))
+          assignment.monthlyRate ?? unpricedAssignmentRate,
+      for (final assignment in workflow.assignments)
+        if (!ids.contains(assignment.engineerId) &&
+            assignment.monthlyRate != null)
+          assignment.monthlyRate!,
+    ];
+    if (rates.length > count) return rates.sublist(0, count);
+    return [
+      ...rates,
+      for (var i = rates.length; i < count; i++) unpricedAssignmentRate,
+    ];
+  }
+}

@@ -4,6 +4,7 @@ import '../../domain/models/sales_profile.dart' show Industry;
 import '../models/client_interview.dart';
 import '../models/recruitment_interview.dart';
 import 'public_demo_assignment.dart';
+import 'public_demo_assignment_pricing.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_fiscal_close_id.dart';
 import 'public_demo_founder_follow_up.dart';
@@ -569,13 +570,90 @@ class PublicDemoAggregate {
         left.length,
       ).every((index) => left[index] == right[index]);
 
+  /// 再設計 第1段階: every committed transition prices any contract it
+  /// created ([PublicDemoAssignmentPricing.priceUnpriced]) under the
+  /// transition's own resulting state — so a contract's price is fixed
+  /// the moment the assignment exists, and never re-drawn later.
   PublicDemoAggregate _copyWith({
     PublicDemoState? state,
     PublicDemoWorkflowState? workflow,
-  }) => PublicDemoAggregate._(
-    state: state ?? this.state,
-    workflow: workflow ?? this.workflow,
-  );
+  }) {
+    final nextState = state ?? this.state;
+    final nextWorkflow = workflow ?? this.workflow;
+    return PublicDemoAggregate._(
+      state: nextState,
+      workflow: PublicDemoAssignmentPricing.priceUnpriced(
+        state: nextState,
+        workflow: nextWorkflow,
+      ),
+    );
+  }
+
+  /// This aggregate with every still-unpriced contract priced (only a
+  /// legacy save's in-flight assignment can be unpriced here), or `this`
+  /// itself when nothing needed pricing.
+  PublicDemoAggregate _priced() {
+    final priced = PublicDemoAssignmentPricing.priceUnpriced(
+      state: state,
+      workflow: workflow,
+    );
+    return identical(priced, workflow)
+        ? this
+        : PublicDemoAggregate._(state: state, workflow: priced);
+  }
+
+  /// The state a close bills from, with [workflow] priced under it and the
+  /// contract rates that state's [PublicDemoState.engineersAssigned] bills
+  /// ([PublicDemoAssignmentPricing.assignedRates]). Used by the closes that
+  /// fold this month's joins into the billed headcount before revenue, so a
+  /// newly joined engineer's pre-entry order bills its own contract price.
+  ({
+    PublicDemoState state,
+    PublicDemoWorkflowState workflow,
+    List<int> rates,
+  })
+  _billing(
+    PublicDemoState billedState,
+    PublicDemoWorkflowState workflow,
+    List<PublicDemoApplicant> newlyJoined,
+  ) {
+    // Priced with the newly joined engineers' runtimes already present, so
+    // a pre-entry order is priced at the joiner's real Lv, not as Lv1.
+    final priced = PublicDemoAssignmentPricing.priceUnpriced(
+      state: _withNewEngineerRuntimes(billedState, newlyJoined),
+      workflow: workflow,
+    );
+    return (
+      state: billedState,
+      workflow: priced,
+      rates: PublicDemoAssignmentPricing.assignedRates(
+        state: billedState,
+        workflow: priced,
+      ),
+    );
+  }
+
+  /// Contract rates the month being closed bills
+  /// ([PublicDemoAssignmentPricing.assignedRates]) — what a read-only
+  /// preview (the summer-bonus dialog, the dashboard) passes so it bills
+  /// exactly what the real close will.
+  List<int> get billingRates =>
+      PublicDemoAssignmentPricing.assignedRates(
+        state: state,
+        workflow: workflow,
+      );
+
+  // ---------------------------------------------------------------------
+  // 再設計 第1段階: founding loan (Owner決定 2026-12-15 #2)
+  // ---------------------------------------------------------------------
+
+  /// Takes the one-time May founding loan ([PublicDemoFoundingLoan]). A
+  /// no-op returning `this` outside May, once already taken, or once the
+  /// month can no longer be acted on.
+  PublicDemoAggregate takeFoundingLoan() {
+    if (!state.canTakeFoundingLoan) return this;
+    return _copyWith(state: state.takeFoundingLoan());
+  }
 
   // ---------------------------------------------------------------------
   // P1-1: interview authority
@@ -1656,11 +1734,16 @@ class PublicDemoAggregate {
   /// [closeMay] no longer discards this one's work.
   PublicDemoAggregate closeApril({required int monthlyExpenses}) {
     if (state.month != 4 || state.isCloseBlocked) return this;
+    final priced = _priced();
+    if (!identical(priced, this)) {
+      return priced.closeApril(monthlyExpenses: monthlyExpenses);
+    }
     final grown = _closeGrowth(const {});
     return _copyWith(
       state: PublicDemoMonthlyClose.closeApril(
         state: grown.state,
         monthlyExpenses: monthlyExpenses,
+        assignedRates: billingRates,
         orderedEngineers: workflow.orderedEngineerCount,
       ).state,
       workflow: grown.workflow.assignOrderedForMay(),
@@ -1679,6 +1762,10 @@ class PublicDemoAggregate {
     required int monthlyExpenses,
   }) {
     if (state.month != 5 || state.isCloseBlocked) return this;
+    final priced = _priced();
+    if (!identical(priced, this)) {
+      return priced.closeMay(week: week, monthlyExpenses: monthlyExpenses);
+    }
     bool accepted(PublicDemoApplicant applicant) => const {
       PublicDemoApplicantStage.offerAccepted,
       PublicDemoApplicantStage.preEntrySkillSheet,
@@ -1729,6 +1816,7 @@ class PublicDemoAggregate {
       state: grown.state,
       workflow: grown.workflow,
       monthlyExpenses: monthlyExpenses,
+      assignedRates: billingRates,
       acceptedHires: hires,
       hiredWithOrders: ordered,
     ).state;
@@ -1756,6 +1844,13 @@ class PublicDemoAggregate {
     required int monthlyExpenses,
   }) {
     if (state.month != 6 || state.isCloseBlocked) return this;
+    final priced = _priced();
+    if (!identical(priced, this)) {
+      return priced.closeJune(
+        assignedInJuly: assignedInJuly,
+        monthlyExpenses: monthlyExpenses,
+      );
+    }
     final joined = _joinAcceptedApplicants();
     final grown = _closeGrowth(
       joined.workflow.assignments
@@ -1763,12 +1858,18 @@ class PublicDemoAggregate {
           .toSet(),
       workflow: joined.workflow,
     );
-    final closedState = PublicDemoMonthlyClose.closeJune(
-      state: grown.state.recordNewJoins(
+    final billed = _billing(
+      grown.state.recordNewJoins(
         joined.newlyJoined,
         joinedWithOrders: joined.newlyJoinedWithOrders,
       ),
+      grown.workflow,
+      joined.newlyJoined,
+    );
+    final closedState = PublicDemoMonthlyClose.closeJune(
+      state: billed.state,
       monthlyExpenses: monthlyExpenses,
+      assignedRates: billed.rates,
       // [advanceToJuly] (via this facade) overwrites engineersAssigned
       // outright from this param — it never sees state.recordNewJoins's
       // own additive engineersAssigned above — so a newly joined
@@ -1780,7 +1881,7 @@ class PublicDemoAggregate {
     ).state;
     return _copyWith(
       state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
-      workflow: grown.workflow,
+      workflow: billed.workflow,
     );
   }
 
@@ -1797,9 +1898,14 @@ class PublicDemoAggregate {
   /// [PublicDemoMonthlyClose.closeJuly].
   PublicDemoAggregate closeJuly({required int monthlyExpenses}) {
     if (state.month != 7 || state.isCloseBlocked) return this;
+    final priced = _priced();
+    if (!identical(priced, this)) {
+      return priced.closeJuly(monthlyExpenses: monthlyExpenses);
+    }
     final preview = PublicDemoMonthlyClose.previewJuly(
       state: state,
       monthlyExpenses: monthlyExpenses,
+      assignedRates: billingRates,
       applicants: workflow.joinedApplicants,
       plan: state.summerBonusSelection,
     );
@@ -1818,17 +1924,23 @@ class PublicDemoAggregate {
           .toSet(),
       workflow: joined.workflow,
     );
-    final closedState = PublicDemoMonthlyClose.closeJuly(
-      state: grown.state.recordNewJoins(
+    final billed = _billing(
+      grown.state.recordNewJoins(
         joined.newlyJoined,
         joinedWithOrders: joined.newlyJoinedWithOrders,
       ),
+      grown.workflow,
+      joined.newlyJoined,
+    );
+    final closedState = PublicDemoMonthlyClose.closeJuly(
+      state: billed.state,
       monthlyExpenses: monthlyExpenses,
+      assignedRates: billed.rates,
       applicants: workflow.joinedApplicants,
     ).state;
     return _copyWith(
       state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
-      workflow: grown.workflow,
+      workflow: billed.workflow,
     );
   }
 
@@ -1843,21 +1955,31 @@ class PublicDemoAggregate {
     if (state.month < 8 || state.month > 15 || state.isCloseBlocked) {
       return this;
     }
+    final priced = _priced();
+    if (!identical(priced, this)) {
+      return priced.closeOrdinaryMonth(monthlyExpenses: monthlyExpenses);
+    }
     final joined = _joinAcceptedApplicants();
     final grown = _closeGrowth(
       joined.workflow.assignedEngineerIds(month: state.month),
       workflow: joined.workflow,
     );
-    final closedState = PublicDemoMonthlyClose.closeOrdinaryMonth(
-      state: grown.state.recordNewJoins(
+    final billed = _billing(
+      grown.state.recordNewJoins(
         joined.newlyJoined,
         joinedWithOrders: joined.newlyJoinedWithOrders,
       ),
+      grown.workflow,
+      joined.newlyJoined,
+    );
+    final closedState = PublicDemoMonthlyClose.closeOrdinaryMonth(
+      state: billed.state,
       monthlyExpenses: monthlyExpenses,
+      assignedRates: billed.rates,
     ).state;
     return _copyWith(
       state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
-      workflow: grown.workflow,
+      workflow: billed.workflow,
     );
   }
 

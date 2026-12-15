@@ -27,8 +27,22 @@ class PublicDemoSalary {
   static int get initialTotalMonthlySalary =>
       initialEngineerMonthlySalaryTotal + adminMonthlySalary;
 
+  /// 再設計 第1段階 (Owner決定 2026-12-15): 人件費は給与×1.15 — the
+  /// company's share of social insurance on top of every monthly salary.
+  /// Applies to every employee on payroll (engineers and general affairs);
+  /// the summer bonus stays an unloaded amount.
+  static const int employerCostPercent = 115;
+
+  /// Monthly company cost of paying [monthlySalary] (給与×1.15, floored to
+  /// the yen).
+  static int laborCostFor(int monthlySalary) =>
+      monthlySalary * employerCostPercent ~/ 100;
+
+  /// Founding engineers + general affairs at 給与×1.15, plus
+  /// [otherMonthlyFixedCost]. Hired engineers are added by
+  /// [PublicDemoSalaryFinance], at the same 給与×1.15.
   static int get baselineMonthlyExpenses =>
-      initialTotalMonthlySalary + otherMonthlyFixedCost;
+      laborCostFor(initialTotalMonthlySalary) + otherMonthlyFixedCost;
 
   /// Current salary for an initial or joined hired engineer, or null when the
   /// ID does not identify an employee currently on payroll.

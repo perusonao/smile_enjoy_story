@@ -119,7 +119,8 @@ void main() {
           orderedEngineers: 0,
         );
         final flow = result.state.latestMonthlyCashFlow!;
-        expect(flow.revenue, 1200000);
+        // 2 x unpriced midpoint (500,000, redesign stage 1).
+        expect(flow.revenue, 1000000);
         expect(flow.cashReceived, 0);
         expect(flow.revenue, isNot(flow.cashReceived));
       },
@@ -159,8 +160,8 @@ void main() {
         assignedInJuly: 3,
       );
       final flow = result.state.latestMonthlyCashFlow!;
-      expect(flow.revenue, 1800000);
-      expect(flow.receivables, 1800000);
+      expect(flow.revenue, 1500000);
+      expect(flow.receivables, 1500000);
       expect(result.state.pendingRevenue, flow.receivables);
     });
   });
@@ -214,10 +215,12 @@ void main() {
       final flow = result.state.latestMonthlyCashFlow!;
       expect(flow.openingCash, 3000000);
       expect(flow.cashReceived, 0);
-      expect(flow.salaryPaid, 750000);
+      // Redesign stage 1: the salary line is labor cost (salary x 1.15),
+      // so the 750,000 payroll costs 862,500 and the baseline is 912,500.
+      expect(flow.salaryPaid, 862500);
       expect(flow.fixedCostsPaid, 50000);
-      expect(flow.closingCash, 2200000);
-      expect(result.state.cash, 2200000);
+      expect(flow.closingCash, 2087500);
+      expect(result.state.cash, 2087500);
     });
   });
 
@@ -390,9 +393,9 @@ void main() {
         monthlyExpenses: 800000,
       );
       final flow = result.state.latestMonthlyCashFlow!;
-      expect(flow.revenue, 1200000);
-      expect(flow.receivables, 1200000);
-      expect(result.state.pendingRevenue, 1200000);
+      expect(flow.revenue, 1000000);
+      expect(flow.receivables, 1000000);
+      expect(result.state.pendingRevenue, 1000000);
     });
   });
 

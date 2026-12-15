@@ -357,7 +357,8 @@ void main() {
         monthlyExpenses: 800000,
       );
       expect(result.state.fiscalYearCompleted, isTrue);
-      expect(result.state.pendingRevenue, 1200000);
+      // 単価未設定の稼働は入門帯中央値50万円で計上する（再設計第1段階）。
+      expect(result.state.pendingRevenue, 1000000);
       expect(result.state.cash, 900000 - 800000);
     });
   });
@@ -480,9 +481,9 @@ void main() {
       // ¥100,000 would tip the same trajectory one step further. runSeed
       // 4's `free`-medium candidate (month 4) is genuinely experienced and
       // clears the offer-acceptance threshold this test needs.
-      var game = PublicDemoAggregate.initial(runSeed: 4)
-          .recruit(PublicDemoRecruitmentMedium.free)
-          .aggregate!;
+      var game = PublicDemoAggregate.initial(
+        runSeed: 4,
+      ).recruit(PublicDemoRecruitmentMedium.free).aggregate!;
       final applicant = game.workflow.applicants.first;
       final completed = game.completeInterview(applicant.id);
       expect(completed.isCompleted, isTrue);

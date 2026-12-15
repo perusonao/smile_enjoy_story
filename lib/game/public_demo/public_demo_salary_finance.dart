@@ -17,7 +17,8 @@ class PublicDemoSalaryFinance {
         month: month,
       );
       if (salary == null) continue;
-      adjustment += salary;
+      // 再設計 第1段階: 人件費は給与×1.15.
+      adjustment += PublicDemoSalary.laborCostFor(salary);
     }
     return adjustment;
   }

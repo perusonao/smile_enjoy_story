@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment_pricing.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_cash_forecast.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_fiscal_close_id.dart';
@@ -83,9 +84,10 @@ void main() {
           workflow: _emptyWorkflow(),
         );
         expect(result.months.first.cashReceived, 500000);
-        expect(result.months.first.revenueRecognized, 1200000);
+        // No contract rates in an empty workflow: 2 x unpriced midpoint.
+        expect(result.months.first.revenueRecognized, 1000000);
         // Next month collects what THIS month recognized, not before.
-        expect(result.months[1].cashReceived, 1200000);
+        expect(result.months[1].cashReceived, 1000000);
       },
     );
 
@@ -278,10 +280,13 @@ void main() {
           month: 9,
         );
         expect(result.months.first.monthlyExpenses, expected);
-        // Both salaries are actually in the total — not just one of them.
+        // Both salaries are actually in the total — not just one of them —
+        // as labor cost (salary x 1.15, redesign stage 1).
         expect(
           expected,
-          baseline + 300000 + 280000,
+          baseline +
+              PublicDemoSalary.laborCostFor(300000) +
+              PublicDemoSalary.laborCostFor(280000),
         );
       },
     );
@@ -319,8 +324,12 @@ void main() {
           month: 8,
         );
         // The pending applicant's requested salary (350,000) never enters
-        // the total: only the joined applicant's 300,000 does.
-        expect(expectedWithoutPending, baseline + 300000);
+        // the total: only the joined applicant's 300,000 does (as labor
+        // cost, redesign stage 1).
+        expect(
+          expectedWithoutPending,
+          baseline + PublicDemoSalary.laborCostFor(300000),
+        );
         expect(result.months.first.monthlyExpenses, expectedWithoutPending);
       },
     );
@@ -384,9 +393,17 @@ void main() {
           // May recognizes revenue for the now-confirmed 1 assigned
           // engineer — the bug this fix closes: previously this stayed 0
           // because engineersAssigned was frozen at April's pre-close value.
-          expect(result.months[1].revenueRecognized, 600000);
+          // Redesign stage 1: the revenue is the contract rate the May
+          // close prices for that assignment, not a flat 600,000.
+          final mayRevenue = _priceMayRoster(
+            ordered.state,
+            ordered.workflow,
+            1,
+          );
+          expect(mayRevenue, greaterThan(0));
+          expect(result.months[1].revenueRecognized, mayRevenue);
           // June collects exactly what May recognized (30-day site lag).
-          expect(result.months[2].cashReceived, 600000);
+          expect(result.months[2].cashReceived, mayRevenue);
         },
       );
 
@@ -481,7 +498,11 @@ void main() {
             workflow: workflow,
             monthsAhead: 2,
           );
-          expect(result.months[1].revenueRecognized, 1200000); // 2 * 600,000
+          // Both ordered engineers are priced and billed (2 contract rates).
+          expect(
+            result.months[1].revenueRecognized,
+            _priceMayRoster(state, workflow, 2),
+          );
         },
       );
     },
@@ -627,4 +648,26 @@ void main() {
       expect(result.basis, PublicDemoCashForecastBasis.confirmedOnly);
     });
   });
+}
+
+/// The May roster revenue as the April close prices it: each ordered
+/// engineer's assignment gets a contract rate (redesign stage 1).
+int _priceMayRoster(
+  PublicDemoState aprilState,
+  PublicDemoWorkflowState workflow,
+  int assignedCount,
+) {
+  final mayState = aprilState.copyWith(
+    month: 5,
+    engineersAssigned: assignedCount,
+  );
+  final rates = PublicDemoAssignmentPricing.assignedRates(
+    state: mayState,
+    workflow: PublicDemoAssignmentPricing.priceUnpriced(
+      state: mayState,
+      workflow: workflow.assignOrderedForMay(),
+    ),
+  );
+  expect(rates, hasLength(assignedCount));
+  return rates.fold(0, (sum, rate) => sum + rate);
 }

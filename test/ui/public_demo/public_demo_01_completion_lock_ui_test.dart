@@ -19,23 +19,25 @@ import 'public_demo_tab_test_helpers.dart';
 //
 // FINANCE-FAILURE-1A+1B: this playthrough carries only Sato's single
 // assignment forward past June (see the June `受注する` step below), so
-// Revenue (600,000/month, Issue #223 FIRST-FUN-YEAR Seeded Balance Fix
-// tuning) never fully covers the founding team's fixed 800,000/month
-// payroll+overhead — a real structural deficit, though at the tuned rate a
+// Revenue (再設計 第1段階: Sato's priced contract rate) never fully covers
+// the founding team's fixed payroll (salary×1.15) + overhead — a real
+// structural deficit (about ¥212,500/month here), though at that rate a
 // single continuous assignment alone no longer closes it by March on its
 // own (see `public_demo_01_assignment_carryforward_test.dart`'s own class
 // doc for that now-successful trajectory). To still reach a genuine
 // terminal state by March, this fixture also spends real discretionary cash
-// nobody ever recoups: every one of April-August's legal engineer-medium
-// recruitment-media purchases (`recruitOnce`, ¥100,000 x 4 — April itself
-// never renders the recruitment-media card, see `recruitOnce`'s own doc)
+// nobody ever recoups: May's legal engineer-medium recruitment-media
+// purchase (`recruitOnce`, ¥100,000 — April itself never renders the
+// recruitment-media card, see `recruitOnce`'s own doc; 再設計 第1段階 drops
+// the former June-August purchases, because with labor at salary×1.15 they
+// left February's close negative and turned this into bankruptcy instead)
 // plus three real (`selectInternalTraining`, ¥30,000 each) training
 // purchases on Suzuki (eng-02) in April/May/June, stopped well short of her
 // 60-point field-sales threshold (52 -> 58) so her waiting/untrained-this-
 // month training card and mutation CTA stay genuinely reachable through
 // this file's own (F) pre-completion sanity check and are never confused
 // with the terminal-state guard this file actually tests. That combined
-// ¥490,000 of otherwise-real, otherwise-legal spend is what tips March's
+// ¥190,000 of otherwise-real, otherwise-legal spend is what tips March's
 // own close negative for the first time — entering March still `normal`
 // (February's own close stays non-negative) — producing
 // PublicDemoFinancialStatus.marchCashShortageFailure, not bankruptcy (which
@@ -185,13 +187,13 @@ void main() {
       await dismissMonthGuardIfPresent(tester);
 
       // June: accept July's continuation for Sato — the assignment
-      // (project continuation) pipeline is on 営業. Also spends June's
-      // recruitment-media purchase and Suzuki's third and final training
-      // purchase (52 + 3 x (+2/month) = 58, still below the 60 threshold).
+      // (project continuation) pipeline is on 営業. Also spends Suzuki's
+      // third and final training purchase (52 + 3 x (+2/month) = 58, still
+      // below the 60 threshold). 再設計 第1段階: no June recruitment-media
+      // purchase (see this file's class doc).
       await switchPublicDemoTab(tester, PublicDemoTab.sales);
       await tapAndSettle(tester, '7月分の発注を確認');
       await tapAndSettle(tester, '受注する');
-      await recruitOnce(tester);
       await trainSuzukiOnce(tester);
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await tapAndSettle(tester, '6月を終了して7月へ');
@@ -212,10 +214,9 @@ void main() {
         findsOneWidget,
       );
 
-      // Spends July's recruitment-media purchase (Issue #223 tuning). No
-      // more Suzuki training from here on — three purchases is the fixture's
-      // own deliberate stopping point (see this file's class doc).
-      await recruitOnce(tester);
+      // 再設計 第1段階: no July recruitment-media purchase (see this file's
+      // class doc). No more Suzuki training from here on — three purchases
+      // is the fixture's own deliberate stopping point.
 
       // Close July (default "no bonus"), then every ordinary month through
       // March. The month-close CTA is HOME's own monthly primary action.
@@ -226,12 +227,10 @@ void main() {
       await tapAndSettle(tester, '7月を終了して8月へ');
       await dismissMonthGuardIfPresent(tester);
 
-      // Spends August's recruitment-media purchase — the last month
-      // recruitment media stays legal
-      // ([PublicDemoState.canUseRecruitmentMediaInMonth]) — completing the
-      // four-purchase, ¥400,000 total wasted recruitment spend this file's
-      // class doc describes.
-      await recruitOnce(tester);
+      // 再設計 第1段階: no August recruitment-media purchase — May's single
+      // ¥100,000 wasted recruitment spend this file's class doc describes is
+      // all this trajectory needs (more would turn it into bankruptcy
+      // instead of a March failure).
       await switchPublicDemoTab(tester, PublicDemoTab.home);
 
       // FINANCE-FAILURE-1A+1B: closing August through March reaches a

@@ -266,7 +266,7 @@ void main() {
           );
 
           // 2: what month is it.
-          expectInFirstView(find.text('1年目 10月'), '月 (month)');
+          expectInFirstView(find.text('1年目 9月'), '月 (month)');
 
           // 3: the priority lead's own CTA — the shortage-response action,
           // not a fabricated second one.
@@ -426,8 +426,8 @@ Future<void> _driveToActualCashShortage(WidgetTester tester) async {
   // zero-revenue trajectory instead (nobody is ever assigned — Revenue
   // never books anything), the exact same trajectory
   // `public_demo_seeded_balance_regression_test.dart`'s own "static
-  // guardrail" test locks: baseline cash survives through August, and
-  // closing September produces cashShortage entering October.
+  // guardrail" test locks: baseline cash survives through July, and
+  // closing August produces cashShortage entering September.
   //
   // Sato is still advanced to `selling` (real, free `startSkillSheetReview`/
   // `beginSelling` steps, never an order) rather than left at the bare
@@ -462,9 +462,9 @@ Future<void> _driveToActualCashShortage(WidgetTester tester) async {
   await tapAndSettle('7月を終了して8月へ');
   await dismissAnyMonthCloseDialogs();
 
-  // August (cash reaches exactly 0, still normal); September closes into
-  // cashShortage entering October.
-  for (final label in ['8月を終了して翌月へ', '9月を終了して翌月へ']) {
+  // August closes into cashShortage entering September (再設計 第1段階:
+  // labor at salary×1.15 brings this one close earlier than before).
+  for (final label in ['8月を終了して翌月へ']) {
     await tapAndSettle(label);
     await dismissAnyMonthCloseDialogs();
   }

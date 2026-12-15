@@ -203,13 +203,21 @@ class HomeDashboardDisplayData {
   /// Builds the display projection from the current authoritative Public
   /// Demo finance state. Pure and read-only: [state] is only ever read,
   /// never mutated or copied-with.
-  factory HomeDashboardDisplayData.fromPublicDemoState(PublicDemoState state) {
+  ///
+  /// 再設計 第1段階: [assignedRates] are the contract rates of the engineers
+  /// billing this month ([PublicDemoAssignmentPricing.assignedRates]); when
+  /// omitted the revenue line falls back to the unpriced per-engineer rate.
+  factory HomeDashboardDisplayData.fromPublicDemoState(
+    PublicDemoState state, {
+    List<int>? assignedRates,
+  }) {
     return HomeDashboardDisplayData(
       year: 1,
       monthLabel: publicDemoMonthLabel(state.month),
       cash: state.cash,
-      revenue: PublicDemoRevenue.monthlyRevenueForAssignedCount(
-        state.engineersAssigned,
+      revenue: PublicDemoRevenue.monthlyRevenue(
+        assignedCount: state.engineersAssigned,
+        rates: assignedRates,
       ),
       pendingRevenue: state.pendingRevenue,
       employeeCount: state.engineerCount,

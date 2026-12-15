@@ -90,7 +90,8 @@ void main() {
     expect(find.text('1か月'), findsOneWidget);
     expect(find.text('支給総額 ¥275,000'), findsOneWidget);
     expect(find.text('支給総額 ¥550,000'), findsOneWidget);
-    expect(find.text('支給後の予想現預金 ¥1,650,000'), findsOneWidget);
+    // 3,000,000 - 912,500 (labor cost x 1.15, redesign stage 1) - 550,000.
+    expect(find.text('支給後の予想現預金 ¥1,537,500'), findsOneWidget);
   });
 
   testWidgets('disables unaffordable plans with a concise reason', (

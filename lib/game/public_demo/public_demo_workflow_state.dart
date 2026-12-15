@@ -11,6 +11,7 @@ import 'public_demo_interview.dart';
 import 'public_demo_join.dart';
 import 'public_demo_matching_proposal.dart';
 import 'public_demo_offer_candidate.dart';
+import 'public_demo_price_tier.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_project_interview.dart';
 import 'public_demo_raise_transaction.dart';
@@ -1428,6 +1429,32 @@ class PublicDemoWorkflowState {
     ]);
   }
 
+  /// 再設計 第1段階: records the price of every still-unpriced assignment
+  /// named in [pricing] (engineerId → tier and ¥/month). Already-priced
+  /// assignments are never re-priced (a contract's price is fixed for its
+  /// life), and ids with no assignment are ignored, so this can only set
+  /// the two pricing fields of rows that already exist — it cannot add,
+  /// remove or otherwise change an assignment. The sole production caller
+  /// is [PublicDemoAssignmentPricing.priceUnpriced].
+  PublicDemoWorkflowState withAssignmentPricing(
+    Map<String, (PublicDemoPriceTier, int)> pricing,
+  ) {
+    if (pricing.isEmpty) return this;
+    var changed = false;
+    final next = [
+      for (final assignment in assignments)
+        if (!assignment.isPriced && pricing[assignment.engineerId] != null)
+          () {
+            changed = true;
+            final (tier, rate) = pricing[assignment.engineerId]!;
+            return assignment.withPricing(tier, rate);
+          }()
+        else
+          assignment,
+    ];
+    return changed ? _withAssignments(next) : this;
+  }
+
   /// Replaces the assignment roster wholesale. Private to this file
   /// (WORKFLOW-STATE-1AB FIX1 P1-3): arbitrary roster replacement is not a
   /// production-sanctioned capability — only [assignOrderedForMay] below,
@@ -1644,7 +1671,10 @@ class PublicDemoWorkflowState {
               .copyWith(
                 nextOrderStatus: PublicDemoNextOrderStatus.accepted,
                 replacementStage: PublicDemoReplacementStage.ordered,
-              );
+              )
+              // 再設計 第1段階: a late-year re-order is a new contract, so a
+              // reused row's old price is cleared and re-priced.
+              .withoutPricing();
     return _withAssignments([
       for (final assignment in assignments)
         if (assignment.engineerId == engineerId) recovered else assignment,

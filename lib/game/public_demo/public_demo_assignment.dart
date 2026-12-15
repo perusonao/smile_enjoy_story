@@ -1,3 +1,5 @@
+import 'public_demo_price_tier.dart';
+
 enum PublicDemoNextOrderStatus { undecided, offered, accepted, notOffered }
 
 enum PublicDemoReplacementStage {
@@ -24,6 +26,8 @@ class PublicDemoAssignment {
     this.fieldEvaluation = 50,
     this.projectId,
     this.monthsCredited = 0,
+    this.priceTier,
+    this.monthlyRate,
   });
   final String engineerId, engineerName, projectName;
   final int deliveryPressure, budgetHealth, humanity;
@@ -64,6 +68,52 @@ class PublicDemoAssignment {
   /// retroactively inferred — see [fromJson]'s own doc).
   final int monthsCredited;
 
+  /// 再設計 第1段階: the price band this contract was priced in, fixed
+  /// when the order became an assignment (see
+  /// [PublicDemoAssignmentPricing.priceUnpriced]). `null` only for an
+  /// assignment created before stage 1 (legacy save) or one created in the
+  /// same transition that has not been priced yet.
+  final PublicDemoPriceTier? priceTier;
+
+  /// 再設計 第1段階: ¥/month this assignment bills — the revenue this
+  /// engineer generates while assigned. Fixed for the contract's life
+  /// (contract renewal / re-pricing is stage 2). `null` exactly when
+  /// [priceTier] is.
+  final int? monthlyRate;
+
+  bool get isPriced => priceTier != null && monthlyRate != null;
+
+  /// Returns this assignment billed at [rate] in [tier]. Identity and
+  /// order-state fields are carried forward unchanged.
+  PublicDemoAssignment withPricing(PublicDemoPriceTier tier, int rate) =>
+      _rebuild(priceTier: tier, monthlyRate: rate);
+
+  /// Returns this assignment with its price cleared, so the next pricing
+  /// pass prices it as a new contract (a late-year re-order that reuses an
+  /// existing row).
+  PublicDemoAssignment withoutPricing() =>
+      isPriced ? _rebuild(clearPricing: true) : this;
+
+  PublicDemoAssignment _rebuild({
+    PublicDemoPriceTier? priceTier,
+    int? monthlyRate,
+    bool clearPricing = false,
+  }) => PublicDemoAssignment(
+    engineerId: engineerId,
+    engineerName: engineerName,
+    projectName: projectName,
+    deliveryPressure: deliveryPressure,
+    budgetHealth: budgetHealth,
+    humanity: humanity,
+    nextOrderStatus: nextOrderStatus,
+    replacementStage: replacementStage,
+    fieldEvaluation: fieldEvaluation,
+    projectId: projectId,
+    monthsCredited: monthsCredited,
+    priceTier: clearPricing ? null : (priceTier ?? this.priceTier),
+    monthlyRate: clearPricing ? null : (monthlyRate ?? this.monthlyRate),
+  );
+
   bool willOfferNextMonthFor(int actualCapability) =>
       (actualCapability * 35 +
               humanity * 20 +
@@ -99,6 +149,10 @@ class PublicDemoAssignment {
     // [PublicDemoWorkflowState.creditAssignmentMonths] is the sole
     // production caller that ever passes a non-null value here.
     monthsCredited: monthsCredited ?? this.monthsCredited,
+    // 再設計 第1段階: a contract's price is fixed for its life — carried
+    // forward unchanged, like the identity fields above.
+    priceTier: priceTier,
+    monthlyRate: monthlyRate,
   );
 
   Map<String, dynamic> toJson() => {
@@ -117,6 +171,9 @@ class PublicDemoAssignment {
     'projectId': projectId,
     // Additive (CORE-GAMEPLAY Phase 7B): see [monthsCredited]'s own doc.
     'monthsCredited': monthsCredited,
+    // Additive (再設計 第1段階): `null` for an unpriced/legacy assignment.
+    'priceTier': priceTier?.name,
+    'monthlyRate': monthlyRate,
   };
 
   factory PublicDemoAssignment.fromJson(Map<String, dynamic> json) {
@@ -165,6 +222,26 @@ class PublicDemoAssignment {
             monthsCreditedRaw > _maxMonthsCredited)) {
       throw const FormatException('Invalid assignment monthsCredited');
     }
+    // Additive (再設計 第1段階): absent on any save written before stage 1
+    // — unpriced there. Present-but-malformed is rejected, matching this
+    // file's own convention; a tier without a rate (or the reverse) is
+    // malformed too.
+    final priceTierRaw = json['priceTier'];
+    final priceTier = PublicDemoPriceTier.fromName(priceTierRaw);
+    if (priceTierRaw != null && priceTier == null) {
+      throw const FormatException('Invalid assignment priceTier');
+    }
+    final monthlyRateRaw = json['monthlyRate'];
+    if (monthlyRateRaw != null &&
+        (monthlyRateRaw is! int ||
+            priceTier == null ||
+            monthlyRateRaw < priceTier.minRate ||
+            monthlyRateRaw > priceTier.maxRate)) {
+      throw const FormatException('Invalid assignment monthlyRate');
+    }
+    if ((priceTier == null) != (monthlyRateRaw == null)) {
+      throw const FormatException('Invalid assignment pricing');
+    }
     return PublicDemoAssignment(
       engineerId: required<String>('engineerId'),
       engineerName: required<String>('engineerName'),
@@ -183,6 +260,8 @@ class PublicDemoAssignment {
       // doc) rather than fabricating a retroactive figure. Validated
       // in-range above.
       monthsCredited: monthsCreditedRaw as int? ?? 0,
+      priceTier: priceTier,
+      monthlyRate: monthlyRateRaw as int?,
     );
   }
 

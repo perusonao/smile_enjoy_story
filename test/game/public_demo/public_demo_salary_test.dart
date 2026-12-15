@@ -33,13 +33,14 @@ void main() {
       expect(PublicDemoSalary.initialTotalMonthlySalary, 750000);
       expect(PublicDemoSalary.initialEngineerMonthlySalaryTotal, 550000);
       expect(PublicDemoSalary.otherMonthlyFixedCost, 50000);
-      expect(PublicDemoSalary.baselineMonthlyExpenses, 800000);
+      // 再設計第1段階: 人件費は給与×1.15。750,000×1.15＋その他50,000。
+      expect(PublicDemoSalary.baselineMonthlyExpenses, 912500);
       expect(
         PublicDemoSalaryFinance.monthlyExpenses(
           baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
           hires: [],
         ),
-        800000,
+        912500,
       );
     },
   );

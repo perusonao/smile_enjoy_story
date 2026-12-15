@@ -73,6 +73,10 @@ class PublicDemoMonthlyCashFlowCard extends StatelessWidget {
                     _Row('研修費', '-${formatYen(flow.trainingCost)}'),
                   if (flow.recruitmentCost > 0)
                     _Row('採用費', '-${formatYen(flow.recruitmentCost)}'),
+                  if (flow.loanReceived > 0)
+                    _Row('創業融資（入金）', '+${formatYen(flow.loanReceived)}'),
+                  if (flow.loanRepaid > 0)
+                    _Row('融資返済', '-${formatYen(flow.loanRepaid)}'),
                 ],
               ),
             ),

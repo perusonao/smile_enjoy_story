@@ -21,6 +21,9 @@ final _sampleData = HomeDashboardDisplayData.fromPublicDemoState(
   PublicDemoState.aprilStart()
       .advanceToMay(monthlyExpenses: 800000, orderedEngineers: 1)
       .copyWith(cash: 2500000, pendingRevenue: 500000),
+  // Economy redesign stage 1: 売上 is the sum of the assigned engineers'
+  // contract rates. One standard-band contract at 680,000.
+  assignedRates: const [680000],
 );
 
 /// Isolates the 現金 tile's formatting from the other 万-formatted tiles
@@ -99,9 +102,8 @@ void main() {
       expect(find.text('¥250万'), findsOneWidget); // 現金
       expect(find.text('2名'), findsOneWidget); // 社員数
       expect(find.text('1名'), findsOneWidget); // 参画中
-      // 売上: 1 assigned engineer x PublicDemoRevenue.ratePerAssignedEngineer
-      // (Issue #223 FIRST-FUN-YEAR Seeded Balance Fix tuning: ¥50万 -> ¥60万).
-      expect(find.text('¥60万'), findsOneWidget);
+      // 売上: the 1 assigned engineer's contract rate (redesign stage 1).
+      expect(find.text('¥68万'), findsOneWidget);
       // 入金予定: ¥50万, set directly on the fixture (independent of the
       // revenue rate).
       expect(find.text('¥50万'), findsOneWidget);

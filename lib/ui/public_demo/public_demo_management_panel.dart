@@ -58,7 +58,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '手番 ${state.salesRemaining} / ${state.salesCapacity}'
+          '今月の行動 ${state.salesRemaining} / ${state.salesCapacity}'
           '　${PublicDemoRecruitmentSeason.isOpen(month) ? PublicDemoRecruitmentSeason.labelFor(month) : '求人は2月まで'}',
           style: const TextStyle(fontSize: 12),
         ),
@@ -94,7 +94,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
       ]);
     }
     final satisfaction = aggregate.satisfactionByEngineerId;
-    return _block('契約の更新（今月末で期限。+5万円交渉は手番1）', [
+    return _block('契約の更新（今月末で期限。+5万円交渉は行動1）', [
       for (final assignment in ending)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -149,7 +149,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
     final satisfaction = aggregate.satisfactionByEngineerId;
     final warnings = aggregate.management.warningMonths;
     final state = aggregate.state;
-    return _block('社員の満足度（1on1は手番1、1人につき月1回）', [
+    return _block('社員の満足度（1on1は行動1、1人につき月1回）', [
       for (final engineer in aggregate.workflow.engineers)
         Row(
           children: [
@@ -229,7 +229,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
     final hiredMonth = aggregate.management.salesRepHiredMonth;
     final text = hiredMonth == null
         ? '1名まで。月給${formatYen(PublicDemoSalesRep.monthlySalary)}、'
-              '入社した翌月から手番+${PublicDemoSalesRep.addedSalesCapacity}、'
+              '入社した翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}、'
               '新規契約の単価と更新交渉が有利になる'
               '（${publicDemoMonthLabel(PublicDemoSalesRep.firstHireMonth)}〜'
               '${publicDemoMonthLabel(PublicDemoSalesRep.lastHireMonth)}に採用可）'

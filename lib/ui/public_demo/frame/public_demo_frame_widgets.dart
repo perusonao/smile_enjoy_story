@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../asset_paths.dart';
+import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 
 /// 再設計 第3段階「見た目と物語」: the resident frame (360×800 基準).
@@ -23,7 +24,7 @@ class PublicDemoFrameMetrics {
 class PublicDemoFrameColors {
   const PublicDemoFrameColors._();
 
-  static const Color working = Color(0xFF1E88E5);
+  static const Color working = PublicDemoFacePalette.working;
   static const Color waiting = Color(0xFF9E9E9E);
   static const Color danger = Color(0xFFD32F2F);
   static const Color positive = Color(0xFF2E7D32);
@@ -35,6 +36,7 @@ class PublicDemoFrameColors {
     PublicDemoFaceState.working => working,
     PublicDemoFaceState.waiting => waiting,
     PublicDemoFaceState.danger => danger,
+    PublicDemoFaceState.pending => PublicDemoFacePalette.pending,
   };
 }
 
@@ -76,7 +78,7 @@ class PublicDemoFaceFrame extends StatelessWidget {
   );
 }
 
-/// 上部バー: 月・現金と来月末見込み・手番 and the ⚙ entry (the former
+/// 上部バー: 月・現金と来月末見込み・今月の行動 and the ⚙ entry (the former
 /// メニュー tab).
 class PublicDemoTopBar extends StatelessWidget {
   const PublicDemoTopBar({
@@ -149,9 +151,16 @@ class PublicDemoTopBar extends StatelessWidget {
                 ),
               ),
             ),
-            _TurnDots(
-              remaining: display.turnsRemaining,
-              capacity: display.turnCapacity,
+            // 文字を大きくする設定でも右端からはみ出さないよう縮める。
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 116),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _TurnDots(
+                  remaining: display.turnsRemaining,
+                  capacity: display.turnCapacity,
+                ),
+              ),
             ),
             IconButton(
               key: const Key('public-demo-settings'),
@@ -177,15 +186,30 @@ class _TurnDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '手番 残り$remaining回（月$capacity回）',
+    label: '今月の行動 残り$remaining回（月$capacity回）',
     child: Column(
       key: const Key('public-demo-top-bar-turns'),
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(
-          '手番 $remaining/$capacity',
-          style: const TextStyle(fontSize: 12, color: Colors.white),
+        Text.rich(
+          TextSpan(
+            children: [
+              const TextSpan(text: '今月の行動 ', style: TextStyle(fontSize: 11)),
+              TextSpan(
+                text: '$remaining',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              TextSpan(
+                text: '/$capacity',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
+          ),
+          style: const TextStyle(color: Colors.white, height: 1.1),
         ),
         const SizedBox(height: 2),
         Row(
@@ -259,20 +283,16 @@ class PublicDemoEarningBand extends StatelessWidget {
                       for (final face in display.visibleFaces)
                         Padding(
                           padding: const EdgeInsets.only(left: 2),
-                          child: Semantics(
-                            label:
-                                '${face.name} ${switch (face.state) {
-                                  PublicDemoFaceState.working => '稼働',
-                                  PublicDemoFaceState.waiting => '待機',
-                                  PublicDemoFaceState.danger => '危険',
-                                }}',
-                            child: PublicDemoFaceFrame(
-                              key: Key(
-                                'public-demo-face-${face.engineerId}-${face.state.name}',
-                              ),
-                              initial: face.initial,
-                              color: PublicDemoFrameColors.forFace(face.state),
+                          child: PublicDemoFace(
+                            key: Key(
+                              'public-demo-face-${face.engineerId}-${face.state.name}',
                             ),
+                            personId: face.engineerId,
+                            mouth: face.mood.mouth,
+                            ring: face.ring,
+                            size: 28,
+                            semanticLabel:
+                                '${face.name} ${publicDemoFaceStateLabel(face.state)}',
                           ),
                         ),
                       if (display.hiddenFaceCount > 0)
@@ -298,6 +318,13 @@ class PublicDemoEarningBand extends StatelessWidget {
     ),
   );
 }
+
+String publicDemoFaceStateLabel(PublicDemoFaceState state) => switch (state) {
+  PublicDemoFaceState.working => '稼働',
+  PublicDemoFaceState.waiting => '待機',
+  PublicDemoFaceState.danger => '危険',
+  PublicDemoFaceState.pending => '受注・稼働待ち',
+};
 
 /// ひより1行: the 慎重派 voice above the tabs. One line; tapping opens the
 /// full message (予告・翻訳) as an overlay so the frame never changes height.
@@ -362,10 +389,11 @@ class PublicDemoHiyoriFace extends StatelessWidget {
         caution ? AssetPaths.navigatorCaution : AssetPaths.navigatorHomeCompact,
         fit: BoxFit.cover,
         alignment: Alignment.topCenter,
-        errorBuilder: (_, _, _) => const PublicDemoFaceFrame(
-          initial: 'ひ',
-          color: Color(0xFFF59E0B),
-          size: 40,
+        errorBuilder: (_, _, _) => PublicDemoFace(
+          personId: 'hiyori',
+          hairColor: const Color(0xFF5D4037),
+          ring: PublicDemoFaceRing.staff,
+          size: size,
         ),
       ),
     ),

@@ -49,6 +49,7 @@ import 'frame/public_demo_decisions.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_frame_widgets.dart';
 import 'frame/public_demo_home_view.dart';
+import 'frame/public_demo_sales_decisions.dart';
 import 'frame/public_demo_accounting_view.dart';
 import 'frame/public_demo_people_cards.dart';
 import 'public_demo_event_dialog.dart';
@@ -202,6 +203,12 @@ int publicDemoMissionFrontIndex(List<PublicDemoMissionStatusEntry> missions) {
 }
 
 class PublicDemo01PlaceholderScreen extends StatefulWidget {
+  /// 第3.5段階: 社員・営業・会計タブの「詳しい操作」への入口は画面から
+  /// なくした。第2段階までの操作を確かめる既存テストだけがこれを true に
+  /// して入口を出す（製品では常に false）。
+  @visibleForTesting
+  static bool legacyTabDetailsForTesting = false;
+
   const PublicDemo01PlaceholderScreen({
     super.key,
     this.buildInfo,
@@ -260,9 +267,14 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   /// 第3段階: ひよりの1行を開いているか（予告と翻訳の数行）.
   bool _hiyoriExpanded = false;
 
-  /// 人・営業・会計タブで、第2段階までの詳しい操作を出しているか
-  /// （3タブ共通。「カード表示に戻る」で標準に戻る）。
+  /// 社員・営業・会計タブで、第2段階までの詳しい操作を出しているか。
+  /// 第3.5段階で画面からの入口はなくした（旧画面への遷移を全廃）。
+  /// 第2段階までのテストだけが [PublicDemo01PlaceholderScreen
+  /// .legacyTabDetailsForTesting] で開く。
   bool _tabDetails = false;
+
+  /// 第3.5段階: ホームの「次にやること」から来た案件（営業タブで橙の縁）.
+  String? _highlightProjectId;
 
   /// 第3段階: 判断シートで「見送る／様子を見る」を選んだ判断（"月:id"）.
   final Set<String> _dismissedDecisionKeys = {};
@@ -723,6 +735,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       _menuTabIndex => _buildMenuTab(c),
       _ => _buildNewHomeTab(c),
     };
+    final pendingBadge = _pendingDecisions.where((d) => d.listed).length;
     return Theme(
       data: Theme.of(c).copyWith(
         filledButtonTheme: FilledButtonThemeData(
@@ -731,7 +744,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       ),
       child: Scaffold(
         // 再設計 第3段階: AppBar（メニュー・ミッション・お知らせ）は廃止。
-        // 上部バー（月・現金と来月末見込み・手番・⚙）が常駐フレームの一番上。
+        // 上部バー（月・現金と来月末見込み・今月の行動・⚙）が常駐フレームの一番上。
         bottomNavigationBar: NavigationBar(
           key: const Key('public-demo-bottom-nav'),
           height: PublicDemoFrameMetrics.bottomTabHeight,
@@ -742,26 +755,35 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
               ? _homeTabIndex
               : _selectedTabIndex,
           onDestinationSelected: _handleBottomNavSelection,
-          destinations: const [
+          destinations: [
             NavigationDestination(
-              key: Key('public-demo-nav-home'),
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
+              key: const Key('public-demo-nav-home'),
+              icon: Badge(
+                key: const Key('public-demo-nav-home-badge'),
+                isLabelVisible: pendingBadge > 0,
+                label: Text('$pendingBadge'),
+                child: const Icon(Icons.home_outlined),
+              ),
+              selectedIcon: Badge(
+                isLabelVisible: pendingBadge > 0,
+                label: Text('$pendingBadge'),
+                child: const Icon(Icons.home),
+              ),
               label: 'ホーム',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               key: Key('public-demo-nav-employees'),
               icon: Icon(Icons.groups_outlined),
               selectedIcon: Icon(Icons.groups),
-              label: '人',
+              label: '社員',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               key: Key('public-demo-nav-sales'),
               icon: Icon(Icons.storefront_outlined),
               selectedIcon: Icon(Icons.storefront),
               label: '営業',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               key: Key('public-demo-nav-accounting'),
               icon: Icon(Icons.account_balance_outlined),
               selectedIcon: Icon(Icons.account_balance),

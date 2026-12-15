@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
 /// PUBLIC-DEMO-HOME-UI-3B: shared test helper for switching the Public
 /// Demo screen's real bottom-navigation tab. HOME stopped being the one
@@ -32,6 +33,9 @@ Future<void> switchPublicDemoTab(WidgetTester tester, PublicDemoTab tab) async {
   // would otherwise block this tap under its modal barrier — always safe,
   // a no-op when nothing is showing.
   await dismissMonthlyReportIfPresent(tester);
+  // 第3.5段階: 「詳しい操作」への入口は製品の画面からなくした。第2段階まで
+  // の操作を確かめるテストだけが、テスト用の切り替えで入口を出す。
+  PublicDemo01PlaceholderScreen.legacyTabDetailsForTesting = true;
   await tester.tap(find.byKey(tab.navKey));
   await tester.pumpAndSettle();
   // 再設計 第3段階: 人・営業・会計タブは標準で新しいカードだけを出す。

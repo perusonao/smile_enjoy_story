@@ -11,6 +11,7 @@ import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_team_project.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_frame_display.dart';
+import 'public_demo_sales_decisions.dart';
 
 /// 再設計 第3段階「見た目と物語」: 判断待ち.
 ///
@@ -18,7 +19,30 @@ import 'public_demo_frame_display.dart';
 /// リード／チーム案件の提案) and the 山場 of the month, as items the home
 /// lists (最大3件、重要度順) and the 判断シート they open. Pure: built from
 /// the aggregate, applied through the aggregate's own commands.
-enum PublicDemoDecisionKind { story, departureWarning, renewal, teamProposal }
+enum PublicDemoDecisionKind {
+  story,
+  departureWarning,
+  renewal,
+  teamProposal,
+  // 第3.5段階（モックv2の遷移）.
+  placeIdle,
+  attendInterview,
+  startWork,
+  preEntrySales,
+  continuation,
+  replacement,
+  candidateInterview,
+  hireDecision,
+  recruit,
+  summerBonus,
+  salesRep,
+  raise,
+  founderFollowUp,
+
+  /// 案件カード・社員カードから開くシート（ホームには並ばない）.
+  proposeProject,
+  employee,
+}
 
 /// What the screen does after a decision (when the choice lives elsewhere).
 enum PublicDemoDecisionFollowUp { none, openPeople, openSales }
@@ -34,6 +58,10 @@ class PublicDemoPendingDecision {
     this.engineerId,
     this.teamKind,
     this.storyKind,
+    this.personId,
+    this.projectId,
+    this.applicantId,
+    this.buttonLabel = '判断する',
   });
 
   final String id;
@@ -45,7 +73,7 @@ class PublicDemoPendingDecision {
   /// One line under it.
   final String detail;
 
-  /// Cost chip on the row: "手番1" / "なし".
+  /// Cost chip on the row: "行動1" / "なし".
   final String costLabel;
 
   /// Lower comes first.
@@ -53,16 +81,48 @@ class PublicDemoPendingDecision {
   final String? engineerId;
   final PublicDemoTeamProjectKind? teamKind;
   final PublicDemoStoryEventKind? storyKind;
+
+  /// 顔を出す人（社員・候補者）.
+  final String? personId;
+
+  /// 関わる案件（「次にやること」の色ブロック、営業タブのハイライト）.
+  final String? projectId;
+  final String? applicantId;
+
+  /// 「次にやること」の大きなボタン.
+  final String buttonLabel;
+
+  /// Rows the home and guard list (sheets opened from cards are not).
+  bool get listed =>
+      kind != PublicDemoDecisionKind.proposeProject &&
+      kind != PublicDemoDecisionKind.employee;
+}
+
+/// 判断のあとに出す結果（面談の結果など）.
+class PublicDemoDecisionOutcome {
+  const PublicDemoDecisionOutcome({
+    required this.success,
+    required this.title,
+    required this.line,
+    this.personId,
+  });
+
+  final bool success;
+  final String title;
+  final String line;
+  final String? personId;
 }
 
 class PublicDemoDecisionResult {
   const PublicDemoDecisionResult(
     this.aggregate, [
     this.followUp = PublicDemoDecisionFollowUp.none,
+    this.outcome,
   ]);
 
   final PublicDemoAggregate aggregate;
   final PublicDemoDecisionFollowUp followUp;
+  final PublicDemoDecisionOutcome? outcome;
 }
 
 class PublicDemoDecisions {
@@ -137,7 +197,7 @@ class PublicDemoDecisions {
           detail: warnedAt == null
               ? '満足度${satisfaction[id]}。このままだと退職の予兆が出る'
               : '退職の予兆。${publicDemoMonthLabel(warnedAt + PublicDemoSatisfaction.graceMonths)}末までに持ち直さないと退職',
-          costLabel: '手番1',
+          costLabel: '行動1',
           importance: 20,
           engineerId: id,
         ),
@@ -156,7 +216,7 @@ class PublicDemoDecisions {
           title: '${assignment.engineerName}の契約更新',
           detail:
               '${assignment.projectName}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}。今月末で期限',
-          costLabel: '交渉は手番1',
+          costLabel: '交渉は行動1',
           importance: 30,
           engineerId: assignment.engineerId,
         ),
@@ -185,12 +245,14 @@ class PublicDemoDecisions {
           title: '${kind.label}に提案できる',
           detail:
               '${members.map((id) => _nameOf(aggregate, id)).join('・')}で組める',
-          costLabel: '手番1',
+          costLabel: '行動1',
           importance: 40,
           teamKind: kind,
         ),
       );
     }
+
+    items.addAll(PublicDemoSalesDecisions.pending(aggregate));
 
     final open = [
       for (final item in items)
@@ -231,10 +293,10 @@ class PublicDemoDecisions {
 
   static String _storyCost(PublicDemoStoryEventKind kind) => switch (kind) {
     PublicDemoStoryEventKind.foundingLoan => '借入300万円',
-    PublicDemoStoryEventKind.firstHire => '面接は手番1',
-    PublicDemoStoryEventKind.teamProject => '手番1',
+    PublicDemoStoryEventKind.firstHire => '面接は行動1',
+    PublicDemoStoryEventKind.teamProject => '行動1',
     PublicDemoStoryEventKind.poaching ||
-    PublicDemoStoryEventKind.founderBranch => '手番1か約束',
+    PublicDemoStoryEventKind.founderBranch => '行動1か約束',
     PublicDemoStoryEventKind.yearEnd => 'なし',
   };
 
@@ -262,6 +324,23 @@ class PublicDemoDecisions {
   static PublicDemoDecisionSpec specFor(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
+  ) =>
+      PublicDemoSalesDecisions.specFor(aggregate, decision) ??
+      _managementSpec(aggregate, decision);
+
+  /// Whether [decision] opens a 判断シート (others act directly: 案件へ移動、
+  /// 昇給・創業メンバーの会話は専用の小窓).
+  static bool hasSheet(PublicDemoPendingDecision decision) =>
+      switch (decision.kind) {
+        PublicDemoDecisionKind.placeIdle ||
+        PublicDemoDecisionKind.raise ||
+        PublicDemoDecisionKind.founderFollowUp => false,
+        _ => true,
+      };
+
+  static PublicDemoDecisionSpec _managementSpec(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
   ) => switch (decision.kind) {
     PublicDemoDecisionKind.story => _storySpec(aggregate, decision),
     PublicDemoDecisionKind.departureWarning => _warningSpec(
@@ -274,10 +353,11 @@ class PublicDemoDecisions {
       decision,
       decision.teamKind!,
     ),
+    _ => throw StateError('no sheet for ${decision.kind}'),
   };
 
   static String? _noTurn(PublicDemoAggregate aggregate) =>
-      aggregate.state.salesRemaining > 0 ? null : '今月の手番が残っていません';
+      aggregate.state.salesRemaining > 0 ? null : '今月の行動が残っていません';
 
   static PublicDemoDecisionSpec _warningSpec(
     PublicDemoAggregate aggregate,
@@ -311,13 +391,13 @@ class PublicDemoDecisions {
       situation:
           '満足度$sat（${PublicDemoMoodLevel.of(satisfaction: sat, warned: aggregate.management.isWarned(id)).label}）。${decision.detail}',
       hiyoriOpinion: '$nameさん、最近お昼を一人で食べています。辞めてしまう前に話を聞きましょう。',
-      salesOpinion: '1on1に手番を使うと営業が1件減ります。案件に入れて稼働させる方が早いです。',
+      salesOpinion: '1on1に行動を使うと営業が1件減ります。案件に入れて稼働させる方が早いです。',
       salesVoiceName: salesVoiceNameFor(aggregate),
       options: [
         PublicDemoDecisionOption(
           id: 'talk',
           label: '1on1で話す',
-          cost: '手番1',
+          cost: '行動1',
           outcome: '月末に満足度+$gain（予想$after）',
           chance: chance,
           chanceReason: '満足度$sat＋1on1で$after。退職ラインは$line（待機中は毎月さらに下がる）',
@@ -328,8 +408,8 @@ class PublicDemoDecisions {
           id: 'wait',
           label: '今月は様子を見る',
           cost: 'なし',
-          outcome: '手番を営業に回せる',
-          ifDeclined: '手番1を使って1on1をすることになる',
+          outcome: '行動を営業に回せる',
+          ifDeclined: '行動1を使って1on1をすることになる',
         ),
       ],
     );
@@ -383,7 +463,7 @@ class PublicDemoDecisions {
         PublicDemoDecisionOption(
           id: PublicDemoRenewalChoice.negotiateRaise.name,
           label: '+5万円で交渉',
-          cost: '手番1',
+          cost: '行動1',
           outcome:
               '通れば単価${publicDemoManYen(rate + PublicDemoContract.negotiatedRaise)}。失敗すると客先関係−${PublicDemoContract.failedNegotiationRelationPenalty}',
           chance: PublicDemoChance.ofPercent(negotiate),
@@ -434,7 +514,7 @@ class PublicDemoDecisions {
         PublicDemoDecisionOption(
           id: 'propose',
           label: '提案する',
-          cost: '手番1',
+          cost: '行動1',
           outcome: '受注すれば来月から6か月の契約',
           chance: PublicDemoChance.ofPercent(chance),
           chanceReason: '${kind.label}の基本の見込み${repActive ? '＋営業担当' : ''}',
@@ -445,8 +525,8 @@ class PublicDemoDecisions {
           id: _skip,
           label: '今月は見送る',
           cost: 'なし',
-          outcome: '手番を他の営業に回せる',
-          ifDeclined: '手番1を使って提案する',
+          outcome: '行動を他の営業に回せる',
+          ifDeclined: '行動1を使って提案する',
         ),
       ],
     );
@@ -476,7 +556,7 @@ class PublicDemoDecisions {
     }) => PublicDemoDecisionOption(
       id: option.id,
       label: option.label,
-      cost: option.usesTurn ? '手番1' : 'なし',
+      cost: option.usesTurn ? '行動1' : 'なし',
       outcome: outcome,
       chance: chance,
       chanceReason: chanceReason,
@@ -521,8 +601,8 @@ class PublicDemoDecisions {
           options: const [
             PublicDemoDecisionOption(
               id: 'people',
-              label: '候補者を見る（人タブ）',
-              cost: '面接1人につき手番1',
+              label: '候補者を見る（社員タブ）',
+              cost: '面接1人につき行動1',
               outcome: '候補者カードから採用面接か見送りを選ぶ',
               ifDeclined: '今月は採用が進まない',
             ),
@@ -530,8 +610,8 @@ class PublicDemoDecisions {
               id: _skip,
               label: '今月は採用しない',
               cost: 'なし',
-              outcome: '人件費は増えない。手番を営業に回せる',
-              ifDeclined: '面接に手番を使う',
+              outcome: '人件費は増えない。行動を営業に回せる',
+              ifDeclined: '面接に行動を使う',
             ),
           ],
         );
@@ -548,7 +628,7 @@ class PublicDemoDecisions {
           title: '$targetNameを引き留めるか',
           situation: '他社が$targetNameに今より高い給与を提示した。満足度$sat',
           hiyoriOpinion: '$targetNameさん、迷っているようです。話を聞くなら今です。',
-          salesOpinion: '引き留めに手番を使うより、その分で新しい案件を取りましょう。',
+          salesOpinion: '引き留めに行動を使うより、その分で新しい案件を取りましょう。',
           salesVoiceName: voice,
           options: [
             storyOption(
@@ -569,7 +649,7 @@ class PublicDemoDecisions {
             storyOption(
               options[2],
               outcome: '満足度はそのまま',
-              ifDeclined: '手番か来期の昇給を使って引き留める',
+              ifDeclined: '行動か来期の昇給を使って引き留める',
             ),
           ],
         );
@@ -628,6 +708,15 @@ class PublicDemoDecisions {
     String optionId,
   ) {
     switch (decision.kind) {
+      case PublicDemoDecisionKind.story:
+      case PublicDemoDecisionKind.departureWarning:
+      case PublicDemoDecisionKind.renewal:
+      case PublicDemoDecisionKind.teamProposal:
+        break;
+      default:
+        return PublicDemoSalesDecisions.apply(aggregate, decision, optionId);
+    }
+    switch (decision.kind) {
       case PublicDemoDecisionKind.departureWarning:
         if (optionId == 'talk') {
           return PublicDemoDecisionResult(
@@ -684,6 +773,8 @@ class PublicDemoDecisions {
               aggregate.chooseStoryOption(kind, optionId),
             );
         }
+      default:
+        return PublicDemoDecisionResult(aggregate);
     }
   }
 
@@ -705,7 +796,7 @@ class PublicDemoDecisions {
   /// Whether choosing [optionId] closes [decision] for this month even when
   /// the aggregate did not change (the "見送る／様子を見る" options).
   static bool dismisses(PublicDemoPendingDecision decision, String optionId) =>
-      optionId == _skip || optionId == 'wait';
+      optionId == _skip || optionId == 'wait' || optionId == 'decline';
 
   /// Contracts list helper for tests.
   static List<PublicDemoAssignment> endingContracts(

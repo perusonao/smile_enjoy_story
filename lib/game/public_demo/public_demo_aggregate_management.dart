@@ -618,7 +618,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         PublicDemoManagementEvent(
           month: month,
           kind: PublicDemoManagementEventKind.salesRepJoined,
-          text: '営業担当が入社した（手番+${PublicDemoSalesRep.addedSalesCapacity}）',
+          text: '営業担当が入社した（今月の行動+${PublicDemoSalesRep.addedSalesCapacity}）',
         ),
       );
     }

@@ -2,24 +2,30 @@ import 'package:flutter/material.dart';
 
 import '../../../game/models/fit_result.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
-import '../../../game/public_demo/public_demo_candidate_archetype.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
 import '../../../game/public_demo/public_demo_matching_fit.dart';
 import '../../../game/public_demo/public_demo_project_generator.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
 import '../../widgets/labels.dart';
+import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_home_view.dart' show PublicDemoClientColors;
 
-/// 再設計 第3段階: 社員カード・候補者カード・案件カード・営業の3段.
+/// 第3.5段階（見た目はモックv3）: 社員カード・候補者カード・案件カード・
+/// 営業のパイプライン。顔と色が主役で、文字は1行まで。
 class PublicDemoCardMetrics {
   const PublicDemoCardMetrics._();
 
-  static const double employeeMaxHeight = 84;
-  static const double candidateMaxHeight = 110;
-  static const double projectMaxHeight = 104;
-  static const double pipelineRowMaxHeight = 48;
+  static const double employeeMaxHeight = 64;
+  static const double employeeTileMaxHeight = 58;
+  static const double candidateMaxHeight = 70;
+  static const double projectMaxHeight = 90;
+  static const double pipelineMaxHeight = 70;
+
+  /// 社員タブに並べる候補者カードの上限（残りは「ほかN名」）.
+  static const int candidateLimit = 2;
 }
 
 String _man(int yen) => '${(yen / 10000).round()}万';
@@ -38,6 +44,7 @@ class PublicDemoEmployeeCardData {
     required this.satisfaction,
     required this.mood,
     required this.place,
+    required this.ring,
   });
 
   final String engineerId;
@@ -50,15 +57,19 @@ class PublicDemoEmployeeCardData {
   final int satisfaction;
   final PublicDemoMoodLevel mood;
 
-  /// 「Axis Soft・Java業務改修」/「待機中」.
+  /// 「Java業務改修」/「待機中」/「受注・稼働待ち」.
   final String place;
+  final PublicDemoFaceRing ring;
 
   int get grossProfit => (rate ?? 0) - laborCost;
 
   static List<PublicDemoEmployeeCardData> ofAll(PublicDemoAggregate aggregate) {
     final workflow = aggregate.workflow;
     final satisfaction = aggregate.satisfactionByEngineerId;
-    final warnings = aggregate.management.warningMonths;
+    final faces = {
+      for (final f in PublicDemoFrameDisplay.facesOf(aggregate))
+        f.engineerId: f,
+    };
     return [
       for (final engineer in workflow.engineers)
         if (satisfaction.containsKey(engineer.id))
@@ -70,7 +81,16 @@ class PublicDemoEmployeeCardData {
               aggregate,
               engineer.id,
             );
+            final face = faces[engineer.id];
             final sat = satisfaction[engineer.id]!;
+            final mood =
+                face?.mood ??
+                PublicDemoMoodLevel.of(
+                  satisfaction: sat,
+                  warned: aggregate.management.warningMonths.containsKey(
+                    engineer.id,
+                  ),
+                );
             return PublicDemoEmployeeCardData(
               engineerId: engineer.id,
               name: engineer.name,
@@ -81,12 +101,12 @@ class PublicDemoEmployeeCardData {
                 engineer.id,
               ),
               satisfaction: sat,
-              mood: PublicDemoMoodLevel.of(
-                satisfaction: sat,
-                warned: warnings.containsKey(engineer.id),
-              ),
+              mood: mood,
+              ring: face?.ring ?? PublicDemoFaceRing.waiting,
               place: working && assignment != null
                   ? assignment.projectName
+                  : face?.state == PublicDemoFaceState.pending
+                  ? '受注・稼働待ち'
                   : '待機中',
             );
           }(),
@@ -95,30 +115,157 @@ class PublicDemoEmployeeCardData {
 }
 
 Color _moodColor(PublicDemoMoodLevel mood) => switch (mood) {
-  PublicDemoMoodLevel.stable => PublicDemoFrameColors.positive,
+  PublicDemoMoodLevel.stable => PublicDemoFacePalette.working,
   PublicDemoMoodLevel.watch => const Color(0xFFEF6C00),
-  PublicDemoMoodLevel.danger => PublicDemoFrameColors.danger,
+  PublicDemoMoodLevel.danger => PublicDemoFacePalette.danger,
 };
 
+/// 社員1人のカード。[compact] は2列・3列で並べる小さいタイル.
 class PublicDemoEmployeeCard extends StatelessWidget {
-  const PublicDemoEmployeeCard({super.key, required this.data, this.onTap});
+  const PublicDemoEmployeeCard({
+    super.key,
+    required this.data,
+    this.onTap,
+    this.compact = false,
+  });
 
   final PublicDemoEmployeeCardData data;
   final VoidCallback? onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final faceColor = !data.working
-        ? PublicDemoFrameColors.waiting
-        : data.mood == PublicDemoMoodLevel.danger
-        ? PublicDemoFrameColors.danger
-        : PublicDemoFrameColors.working;
+    final earning = data.working && data.rate != null;
+    final money = earning ? data.grossProfit : -data.laborCost;
+    final moneyColor = money >= 0
+        ? PublicDemoFacePalette.working
+        : PublicDemoFacePalette.danger;
+    final moneyText = Text(
+      publicDemoManYen(money, signed: true),
+      key: earning
+          ? Key('public-demo-employee-gross-${data.engineerId}')
+          : Key('public-demo-employee-waiting-${data.engineerId}'),
+      maxLines: 1,
+      style: TextStyle(
+        fontSize: compact ? 16 : 20,
+        fontWeight: FontWeight.w800,
+        color: moneyColor,
+      ),
+    );
+    final moodLabel = Text(
+      data.mood.label,
+      key: Key(
+        'public-demo-employee-mood-${data.engineerId}-${data.mood.name}',
+      ),
+      style: TextStyle(fontSize: 10, color: _moodColor(data.mood)),
+    );
+    final face = PublicDemoFace(
+      personId: data.engineerId,
+      mouth: data.mood.mouth,
+      ring: data.ring,
+      size: compact ? 36 : 44,
+      showMoodBand: true,
+      semanticLabel: '${data.name}（${data.mood.label}）',
+    );
+    final body = compact
+        ? Row(
+            children: [
+              face,
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      data.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: moneyText,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          )
+        : Row(
+            children: [
+              face,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            data.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(child: moodLabel),
+                      ],
+                    ),
+                    Text(
+                      data.place,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 96),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      moneyText,
+                      Text(
+                        earning ? '粗利/月' : '待機/月',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+    final danger = data.mood == PublicDemoMoodLevel.danger;
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: publicDemoScaledMaxHeight(
           context,
-          PublicDemoCardMetrics.employeeMaxHeight,
+          compact
+              ? PublicDemoCardMetrics.employeeTileMaxHeight
+              : PublicDemoCardMetrics.employeeMaxHeight,
         ),
       ),
       child: Material(
@@ -129,170 +276,30 @@ class PublicDemoEmployeeCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 6 : 10,
+              vertical: 6,
+            ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: Row(
-              children: [
-                PublicDemoFaceFrame(
-                  initial: data.name.substring(0, 1),
-                  color: faceColor,
-                  size: 40,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              data.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              data.place,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: PublicDemoFrameMetrics.bodyFont,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                          _MoodChip(
-                            key: Key(
-                              'public-demo-employee-mood-${data.engineerId}-${data.mood.name}',
-                            ),
-                            mood: data.mood,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      if (data.working && data.rate != null)
-                        _GrossBar(data: data)
-                      else
-                        Text(
-                          '待機 ${publicDemoManYen(-data.laborCost)}/月（売上なし）',
-                          key: Key(
-                            'public-demo-employee-waiting-${data.engineerId}',
-                          ),
-                          maxLines: 1,
-                          style: const TextStyle(
-                            fontSize: PublicDemoFrameMetrics.numberFont,
-                            fontWeight: FontWeight.w700,
-                            color: PublicDemoFrameColors.danger,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MoodChip extends StatelessWidget {
-  const _MoodChip({super.key, required this.mood});
-
-  final PublicDemoMoodLevel mood;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _moodColor(mood);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        mood.label,
-        style: TextStyle(
-          fontSize: PublicDemoFrameMetrics.bodyFont,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
-      ),
-    );
-  }
-}
-
-/// 粗利横棒: 単価−人件費＝粗利.
-class _GrossBar extends StatelessWidget {
-  const _GrossBar({required this.data});
-
-  final PublicDemoEmployeeCardData data;
-
-  @override
-  Widget build(BuildContext context) {
-    final rate = data.rate!;
-    final gross = data.grossProfit;
-    final laborShare = rate <= 0
-        ? 1.0
-        : (data.laborCost / rate).clamp(0.0, 1.0);
-    final grossColor = gross >= 0
-        ? PublicDemoFrameColors.positive
-        : PublicDemoFrameColors.danger;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: SizedBox(
-            height: 6,
-            child: Row(
-              children: [
-                Expanded(
-                  flex: (laborShare * 1000).round().clamp(1, 1000),
-                  child: const ColoredBox(color: Color(0xFFB0BEC5)),
-                ),
-                Expanded(
-                  flex: ((1 - laborShare) * 1000).round().clamp(1, 1000),
-                  child: ColoredBox(color: grossColor),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text.rich(
-          key: Key('public-demo-employee-gross-${data.engineerId}'),
-          TextSpan(
-            style: const TextStyle(fontSize: PublicDemoFrameMetrics.bodyFont),
-            children: [
-              TextSpan(text: '単価${_man(rate)}−人件費${_man(data.laborCost)}＝粗利'),
-              TextSpan(
-                text: publicDemoManYen(gross, signed: true),
-                style: TextStyle(
-                  fontSize: PublicDemoFrameMetrics.numberFont,
-                  fontWeight: FontWeight.w700,
-                  color: grossColor,
-                ),
+              border: Border.all(
+                color: danger
+                    ? PublicDemoFacePalette.danger
+                    : scheme.outlineVariant,
+                width: danger ? 2 : 1,
               ),
-            ],
+            ),
+            child: compact
+                ? Stack(
+                    children: [
+                      body,
+                      Positioned(right: 0, top: 0, child: moodLabel),
+                    ],
+                  )
+                : body,
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
-      ],
+      ),
     );
   }
 }
@@ -307,7 +314,6 @@ class PublicDemoCandidateCardData {
     required this.name,
     required this.salary,
     required this.rateBand,
-    required this.memo,
     required this.stage,
   });
 
@@ -315,13 +321,15 @@ class PublicDemoCandidateCardData {
   final String name;
   final int salary;
   final String rateBand;
-  final String memo;
   final PublicDemoApplicantStage stage;
 
   static const stages = {
     PublicDemoApplicantStage.applied,
     PublicDemoApplicantStage.resumeReviewed,
+    PublicDemoApplicantStage.interviewed,
   };
+
+  bool get interviewed => stage == PublicDemoApplicantStage.interviewed;
 
   /// 経験から見た単価帯（見込み）。年齢・性別・学歴は使わない.
   static String rateBandFor(int experienceMonths) {
@@ -334,27 +342,19 @@ class PublicDemoCandidateCardData {
 
   static List<PublicDemoCandidateCardData> ofAll(
     PublicDemoAggregate aggregate,
-  ) => [
-    for (final applicant in aggregate.workflow.applicants)
-      if (stages.contains(applicant.stage))
-        PublicDemoCandidateCardData(
-          applicantId: applicant.id,
-          name: applicant.name,
-          salary: applicant.requestedMonthlySalary,
-          rateBand: rateBandFor(applicant.experienceMonths),
-          memo: _memoFor(applicant),
-          stage: applicant.stage,
-        ),
-  ];
-
-  static String _memoFor(PublicDemoApplicant applicant) {
-    final archetype = PublicDemoCandidateArchetype.forApplicantId(applicant.id);
-    if (archetype != null) {
-      return archetype.skillSheet.length > 1
-          ? archetype.skillSheet[1]
-          : archetype.resumeSummary;
-    }
-    return applicant.resumeSummary;
+  ) {
+    final hired = {for (final e in aggregate.workflow.engineers) e.id};
+    return [
+      for (final applicant in aggregate.workflow.applicants)
+        if (stages.contains(applicant.stage) && !hired.contains(applicant.id))
+          PublicDemoCandidateCardData(
+            applicantId: applicant.id,
+            name: applicant.name,
+            salary: applicant.requestedMonthlySalary,
+            rateBand: rateBandFor(applicant.experienceMonths),
+            stage: applicant.stage,
+          ),
+    ];
   }
 }
 
@@ -362,20 +362,17 @@ class PublicDemoCandidateCard extends StatelessWidget {
   const PublicDemoCandidateCard({
     super.key,
     required this.data,
-    required this.onInterview,
-    required this.onDecline,
+    required this.onDecide,
   });
 
   final PublicDemoCandidateCardData data;
 
-  /// null when no 手番 is left (面接は手番1).
-  final VoidCallback? onInterview;
-  final VoidCallback onDecline;
+  /// 判断シート（面接する／採用する）を開く。null は行動切れ.
+  final VoidCallback? onDecide;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final reviewed = data.stage == PublicDemoApplicantStage.resumeReviewed;
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: publicDemoScaledMaxHeight(
@@ -385,26 +382,27 @@ class PublicDemoCandidateCard extends StatelessWidget {
       ),
       child: Container(
         key: Key('public-demo-candidate-card-${data.applicantId}'),
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+        padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
         decoration: BoxDecoration(
           color: scheme.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: scheme.outlineVariant),
+          border: Border.all(color: PublicDemoFacePalette.pending, width: 1.5),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+        child: Row(
           children: [
-            Row(
-              children: [
-                PublicDemoFaceFrame(
-                  initial: data.name.substring(0, 1),
-                  color: PublicDemoFrameColors.waiting,
-                  size: 32,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
+            PublicDemoFace(
+              personId: data.applicantId,
+              ring: PublicDemoFaceRing.pending,
+              size: 40,
+              semanticLabel: '候補者 ${data.name}',
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
                     data.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -413,65 +411,46 @@ class PublicDemoCandidateCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '希望',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        TextSpan(
+                          text: _man(data.salary),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 40,
+              child: FilledButton(
+                key: Key('public-demo-candidate-interview-${data.applicantId}'),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
-                Text(
-                  '希望${_man(data.salary)}円',
+                onPressed: onDecide,
+                child: Text(
+                  data.interviewed ? '採用を決める' : '面接する',
                   style: const TextStyle(
-                    fontSize: PublicDemoFrameMetrics.numberFont,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  '単価帯 ${data.rateBand}',
-                  style: TextStyle(
-                    fontSize: PublicDemoFrameMetrics.bodyFont,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              '${reviewed ? 'メモ' : 'シート'}：${data.memo}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: PublicDemoFrameMetrics.bodyFont),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 34,
-                    child: FilledButton(
-                      key: Key(
-                        'public-demo-candidate-interview-${data.applicantId}',
-                      ),
-                      style: FilledButton.styleFrom(padding: EdgeInsets.zero),
-                      onPressed: onInterview,
-                      child: Text(
-                        reviewed ? '採用面接（手番1）' : 'シートを見て採用面接へ',
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  height: 34,
-                  child: OutlinedButton(
-                    key: Key(
-                      'public-demo-candidate-decline-${data.applicantId}',
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                    ),
-                    onPressed: onDecline,
-                    child: const Text('見送る', style: TextStyle(fontSize: 13)),
-                  ),
-                ),
-              ],
+              ),
             ),
           ],
         ),
@@ -487,33 +466,35 @@ class PublicDemoCandidateCard extends StatelessWidget {
 class PublicDemoProjectCardData {
   const PublicDemoProjectCardData({
     required this.projectId,
+    required this.clientId,
     required this.title,
-    required this.clientLine,
+    required this.contact,
     required this.rateBand,
-    required this.headcount,
-    required this.skills,
     required this.fitSymbol,
-    required this.staffLine,
+    required this.staffIds,
     required this.staffable,
+    required this.gap,
   });
 
   final String projectId;
+  final String clientId;
   final String title;
 
-  /// 「Axis Soft（2次・藤原 沙織）」.
-  final String clientLine;
+  /// 客先担当（「藤原 沙織」）.
+  final String contact;
   final String rateBand;
-  final int headcount;
-
-  /// 必須スキル（最大3）.
-  final List<String> skills;
 
   /// ◎ / ○ / △（出せる人の中で一番合う人）.
   final String fitSymbol;
 
-  /// 「出せる人：佐藤 健◎・鈴木 葵○」/「不足：Java経験」.
-  final String staffLine;
+  /// 出せる人の id（顔で出す）.
+  final List<String> staffIds;
   final bool staffable;
+
+  /// 不足条件（出せない案件だけ）.
+  final String? gap;
+
+  Color get clientColor => PublicDemoClientColors.of(clientId);
 
   static String rateBandFor(int rate) {
     final low = (rate ~/ 50000) * 5;
@@ -530,9 +511,9 @@ class PublicDemoProjectCardData {
   static String _gapLabel(FitDetailItem item, PublicDemoProjectCandidate c) =>
       switch (item.dimension) {
         FitDimension.language =>
-          '${languageLabels[item.language] ?? item.language?.name ?? '言語'}の経験',
+          '${languageLabels[item.language] ?? item.language?.name ?? '言語'}経験',
         FitDimension.experience =>
-          '経験${(c.requiredExperienceMonths / 12).ceil()}年以上',
+          '経験${(c.requiredExperienceMonths / 12).ceil()}年',
         _ => '${_domainLabels[item.techDomain?.name] ?? '技術'}の力',
       };
 
@@ -548,7 +529,7 @@ class PublicDemoProjectCardData {
             for (final engineer in engineers)
               if (state.runtimeForOrNull(engineer.id) case final runtime?)
                 (
-                  engineer.name,
+                  engineer.id,
                   PublicDemoEngineerProjectFit.compute(
                     runtime: runtime,
                     project: candidate.project,
@@ -570,27 +551,22 @@ class PublicDemoProjectCardData {
           final persona = PublicDemoClientPersona.forClientId(
             candidate.client.id,
           );
-          final skills = <String>[
-            for (final language in candidate.requiredLanguages)
-              languageLabels[language] ?? language.name,
-            '経験${(candidate.requiredExperienceMonths / 12).ceil()}年',
-          ].take(3).toList();
           return PublicDemoProjectCardData(
             projectId: candidate.id,
+            clientId: candidate.client.id,
             title: candidate.title,
-            clientLine: persona == null
-                ? candidate.clientName
-                : '${candidate.clientName}（${persona.tierLabel}・${persona.contactName}）',
+            contact: persona?.contactName ?? candidate.clientName,
             rateBand: rateBandFor(candidate.monthlyRate),
-            headcount: 1,
-            skills: skills,
             fitSymbol: best == null ? '－' : _fitSymbol(best.$2.prospect),
             staffable: able.isNotEmpty,
-            staffLine: able.isNotEmpty
-                ? '出せる人：${able.take(2).map((f) => '${f.$1}${_fitSymbol(f.$2.prospect)}').join('・')}'
+            staffIds: [for (final fit in able.take(3)) fit.$1],
+            gap: able.isNotEmpty
+                ? null
                 : engineers.isEmpty
-                ? '出せる人：待機中の社員がいない'
-                : '不足：${gaps.isEmpty ? '経験と言語が合う人' : gaps.take(2).join('・')}',
+                ? '待機中の人なし'
+                : gaps.isEmpty
+                ? '経験と言語'
+                : gaps.first,
           );
         }(),
     ];
@@ -598,14 +574,46 @@ class PublicDemoProjectCardData {
 }
 
 class PublicDemoProjectCard extends StatelessWidget {
-  const PublicDemoProjectCard({super.key, required this.data, this.onTap});
+  const PublicDemoProjectCard({
+    super.key,
+    required this.data,
+    this.onTap,
+    this.highlighted = false,
+  });
 
   final PublicDemoProjectCardData data;
   final VoidCallback? onTap;
 
+  /// ホームの「次にやること」から来た案件（橙の縁）.
+  final bool highlighted;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    const orange = Color(0xFFEF6C00);
+    final fitColor = switch (data.fitSymbol) {
+      '◎' => PublicDemoFacePalette.working,
+      '○' => orange,
+      _ => PublicDemoFacePalette.danger,
+    };
+    Widget chip(String text, {Color? color, Key? key}) => Container(
+      key: key,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: color ?? scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: color == null ? FontWeight.w400 : FontWeight.w700,
+          color: color == null ? null : Colors.white,
+        ),
+      ),
+    );
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: publicDemoScaledMaxHeight(
@@ -614,108 +622,107 @@ class PublicDemoProjectCard extends StatelessWidget {
         ),
       ),
       child: Material(
-        color: scheme.surface,
+        color: highlighted ? const Color(0xFFFFF3E0) : scheme.surface,
         borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: Key('public-demo-project-card-${data.projectId}'),
-          borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: scheme.outlineVariant),
+              border: Border.all(
+                color: highlighted ? orange : scheme.outlineVariant,
+                width: highlighted ? 3 : 1,
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        data.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                Container(
+                  key: Key('public-demo-project-color-${data.projectId}'),
+                  width: 8,
+                  color: data.clientColor,
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 5, 4, 5),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          data.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                    ),
-                    Text(
-                      data.rateBand,
-                      style: const TextStyle(
-                        fontSize: PublicDemoFrameMetrics.numberFont,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  '${data.clientLine}・${data.headcount}名',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: PublicDemoFrameMetrics.bodyFont,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    Expanded(
-                      // 必須スキルは1行。収まらない分は切って高さを守る。
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        physics: const NeverScrollableScrollPhysics(),
-                        child: Row(
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            data.rateBand,
+                            key: Key(
+                              'public-demo-project-rate-${data.projectId}',
+                            ),
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: data.clientColor,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                        Row(
                           children: [
-                            for (final skill in data.skills) ...[
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: scheme.secondaryContainer,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  skill,
-                                  style: const TextStyle(
-                                    fontSize: PublicDemoFrameMetrics.bodyFont,
+                            if (data.staffable)
+                              for (final id in data.staffIds)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 3),
+                                  child: PublicDemoFace(
+                                    key: Key(
+                                      'public-demo-project-staff-${data.projectId}-$id',
+                                    ),
+                                    personId: id,
+                                    ring: PublicDemoFaceRing.waiting,
+                                    size: 22,
                                   ),
+                                )
+                            else
+                              chip(
+                                '不足あり',
+                                color: PublicDemoFacePalette.danger,
+                                key: Key(
+                                  'public-demo-project-short-${data.projectId}',
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                            ],
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: chip(
+                                data.staffable ? data.contact : data.gap!,
+                              ),
+                            ),
                           ],
                         ),
-                      ),
+                      ],
                     ),
-                    const SizedBox(width: 4),
-
-                    Text(
-                      '相性 ${data.fitSymbol}',
-                      key: Key('public-demo-project-fit-${data.projectId}'),
-                      style: const TextStyle(
-                        fontSize: PublicDemoFrameMetrics.numberFont,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  data.staffLine,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: PublicDemoFrameMetrics.bodyFont,
-                    color: data.staffable
-                        ? PublicDemoFrameColors.positive
-                        : PublicDemoFrameColors.danger,
+                SizedBox(
+                  width: 48,
+                  child: Center(
+                    child: Text(
+                      data.fitSymbol,
+                      key: Key('public-demo-project-fit-${data.projectId}'),
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        color: fitColor,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -728,7 +735,7 @@ class PublicDemoProjectCard extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// 営業の3段（内部9段階はそのまま）
+// 営業のパイプライン（提案中 › 面談 › 結果待ち）
 // ---------------------------------------------------------------------------
 
 enum PublicDemoSalesPhase {
@@ -742,44 +749,39 @@ enum PublicDemoSalesPhase {
   /// Internal stage → displayed phase (null: not in the pipeline).
   static PublicDemoSalesPhase? ofEngineer(PublicDemoSalesStage stage) =>
       switch (stage) {
-        PublicDemoSalesStage.skillSheet ||
-        PublicDemoSalesStage.selling ||
-        PublicDemoSalesStage.partnerInterviewFailed ||
-        PublicDemoSalesStage.clientInterviewFailed => proposing,
-        PublicDemoSalesStage.introduced ||
+        PublicDemoSalesStage.introduced => proposing,
         PublicDemoSalesStage.partnerInterviewPassed => interviewing,
-        PublicDemoSalesStage.clientInterviewPassed => awaiting,
-        PublicDemoSalesStage.waiting || PublicDemoSalesStage.ordered => null,
+        PublicDemoSalesStage.clientInterviewPassed ||
+        PublicDemoSalesStage.ordered => awaiting,
+        _ => null,
       };
 
   static PublicDemoSalesPhase? ofApplicant(PublicDemoApplicantStage stage) =>
       switch (stage) {
-        PublicDemoApplicantStage.preEntrySkillSheet ||
-        PublicDemoApplicantStage.preEntrySelling ||
-        PublicDemoApplicantStage.preEntryPartnerFailed ||
-        PublicDemoApplicantStage.preEntryClientFailed => proposing,
-        PublicDemoApplicantStage.preEntryIntroduced ||
+        PublicDemoApplicantStage.preEntryIntroduced => proposing,
         PublicDemoApplicantStage.preEntryPartnerPassed => interviewing,
-        PublicDemoApplicantStage.preEntryClientPassed => awaiting,
+        PublicDemoApplicantStage.preEntryClientPassed ||
+        PublicDemoApplicantStage.juneOrdered => awaiting,
         _ => null,
       };
 
-  /// Names in each phase this month.
-  static Map<PublicDemoSalesPhase, List<String>> of(
+  /// People (id, name) in each phase this month.
+  static Map<PublicDemoSalesPhase, List<(String, String)>> of(
     PublicDemoAggregate aggregate,
   ) {
-    final result = {for (final phase in values) phase: <String>[]};
+    final result = {for (final phase in values) phase: <(String, String)>[]};
     for (final engineer in aggregate.workflow.engineers) {
       if (PublicDemoFrameDisplay.isWorking(aggregate, engineer.id)) continue;
+      if (PublicDemoFrameDisplay.isReleased(aggregate, engineer.id)) continue;
       final phase = ofEngineer(engineer.stage);
-      if (phase != null) result[phase]!.add(engineer.name);
+      if (phase != null) result[phase]!.add((engineer.id, engineer.name));
     }
     final hiredIds = {for (final e in aggregate.workflow.engineers) e.id};
     for (final applicant in aggregate.workflow.applicants) {
       // 採用済みの人は社員側で数える（応募者側の段階は古いまま残る）。
       if (hiredIds.contains(applicant.id)) continue;
       final phase = ofApplicant(applicant.stage);
-      if (phase != null) result[phase]!.add(applicant.name);
+      if (phase != null) result[phase]!.add((applicant.id, applicant.name));
     }
     return result;
   }
@@ -788,80 +790,144 @@ enum PublicDemoSalesPhase {
 class PublicDemoSalesPipeline extends StatelessWidget {
   const PublicDemoSalesPipeline({super.key, required this.phases});
 
-  final Map<PublicDemoSalesPhase, List<String>> phases;
+  final Map<PublicDemoSalesPhase, List<(String, String)>> phases;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // 3段（提案中／面談／結果待ち）を横に並べる。縦に3行並べると、案件
-    // カード4枚と合わせて中央580pxに収まらないため。
-    return Row(
-      key: const Key('public-demo-sales-pipeline'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final phase in PublicDemoSalesPhase.values) ...[
-          if (phase != PublicDemoSalesPhase.values.first)
-            const SizedBox(width: 6),
+    return SizedBox(
+      height: publicDemoScaledMaxHeight(
+        context,
+        PublicDemoCardMetrics.pipelineMaxHeight,
+      ),
+      child: Row(
+        key: const Key('public-demo-sales-pipeline'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final phase in PublicDemoSalesPhase.values) ...[
+            if (phase != PublicDemoSalesPhase.values.first)
+              Icon(Icons.chevron_right, size: 22, color: scheme.outline),
+            Expanded(child: _box(context, phase)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _box(BuildContext context, PublicDemoSalesPhase phase) {
+    final scheme = Theme.of(context).colorScheme;
+    final people = phases[phase]!;
+    final shown = people.length > 3 ? people.take(2) : people;
+    return Container(
+      key: Key('public-demo-sales-phase-${phase.name}'),
+      padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
+      decoration: BoxDecoration(
+        color: people.isEmpty
+            ? scheme.surfaceContainerLow
+            : const Color(0xFFFFF3E0),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            phase.label,
+            maxLines: 1,
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 2),
           Expanded(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: publicDemoScaledMaxHeight(
-                  context,
-                  PublicDemoCardMetrics.pipelineRowMaxHeight,
-                ),
-              ),
-              child: Container(
-                key: Key('public-demo-sales-phase-${phase.name}'),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            phase.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
+            child: people.isEmpty
+                ? Center(
+                    child: Text('－', style: TextStyle(color: scheme.outline)),
+                  )
+                : Row(
+                    children: [
+                      for (final person in shown)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 2),
+                          child: PublicDemoFace(
+                            key: Key(
+                              'public-demo-sales-phase-${phase.name}-${person.$1}',
                             ),
+                            personId: person.$1,
+                            ring: PublicDemoFaceRing.pending,
+                            size: 28,
+                            semanticLabel: '${person.$2}（${phase.label}）',
                           ),
                         ),
-                        const SizedBox(width: 6),
+                      if (people.length > 3)
                         Text(
-                          '${phases[phase]!.length}',
+                          '+${people.length - 2}',
                           style: const TextStyle(
-                            fontSize: PublicDemoFrameMetrics.numberFont,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ],
-                    ),
-                    Text(
-                      phases[phase]!.isEmpty ? '－' : phases[phase]!.join('・'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 次アクションのオレンジの帯1本.
+class PublicDemoNextActionBand extends StatelessWidget {
+  const PublicDemoNextActionBand({
+    super.key,
+    required this.title,
+    required this.onTap,
+    this.personId,
+  });
+
+  final String title;
+  final String? personId;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: const Color(0xFFEF6C00),
+    borderRadius: BorderRadius.circular(10),
+    child: InkWell(
+      key: const Key('public-demo-sales-next-action'),
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: SizedBox(
+        height: 40,
+        child: Row(
+          children: [
+            const SizedBox(width: 8),
+            if (personId case final id?)
+              PublicDemoFace(
+                personId: id,
+                ring: PublicDemoFaceRing.pending,
+                size: 28,
+              )
+            else
+              const Icon(Icons.bolt, color: Colors.white),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                key: const Key('public-demo-sales-next-action-title'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
-          ),
-        ],
-      ],
-    );
-  }
+            const Icon(Icons.chevron_right, color: Colors.white),
+            const SizedBox(width: 4),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 const Map<String, String> _domainLabels = {

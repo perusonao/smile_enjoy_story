@@ -53,8 +53,11 @@ class PublicDemoStrategyBot {
 
   static PublicDemoStrategyPlaythroughResult run(
     int seed,
-    PublicDemoStrategyPolicy policy,
-  ) {
+    PublicDemoStrategyPolicy policy, {
+    // Lets a test look at the aggregate as each month opens (before any
+    // decision that month). Observation only.
+    void Function(PublicDemoAggregate aggregate)? onMonthStart,
+  }) {
     var aggregate = PublicDemoAggregate.initial(runSeed: seed);
     _tally = PublicDemoInterviewTally();
     final cashByMonth = <int, int>{};
@@ -91,6 +94,8 @@ class PublicDemoStrategyBot {
       if (month == 5 && policy.takeFoundingLoan) {
         aggregate = aggregate.takeFoundingLoan();
       }
+
+      onMonthStart?.call(aggregate);
 
       // 再設計 第2段階: management decisions come first in the month — they
       // spend 手番 before the sales pipeline does.
@@ -476,10 +481,18 @@ class PublicDemoStrategyBot {
       final satisfaction = current.satisfactionByEngineerId;
       final ids = [...satisfaction.keys]
         ..sort((a, b) => satisfaction[a]!.compareTo(satisfaction[b]!));
+      // 1on1 spends a 手番 that 面談同席 also needs. While anyone is
+      // waiting for a project, placing them comes first: only a departure
+      // warning is worth the 手番 then. A preventive 1on1 for low
+      // satisfaction waits for a month with nobody on the bench.
+      final benchEmpty = current.state.engineersWaiting <= 0;
       for (final id in ids) {
         final sat = satisfaction[id]!;
         final warned = current.management.isWarned(id);
-        if (!warned && sat >= policy.oneOnOneBelowSatisfaction) continue;
+        if (!warned &&
+            (!benchEmpty || sat >= policy.oneOnOneBelowSatisfaction)) {
+          continue;
+        }
         current = current.holdOneOnOne(id);
       }
     }
@@ -494,6 +507,13 @@ class PublicDemoStrategyBot {
         PublicDemoRenewalStyle.aggressive => relation >= 55 && sat >= 50,
         PublicDemoRenewalStyle.always => true,
       };
+      // A raise negotiation spends a 手番 too; with someone on the bench
+      // a sensible player keeps it for placing them (判断ミス多め doesn't).
+      final benchWaiting = current.state.engineersWaiting > 0;
+      if (benchWaiting &&
+          policy.renewalStyle != PublicDemoRenewalStyle.always) {
+        continue;
+      }
       if (negotiate) {
         current = current.setRenewalChoice(
           assignment.engineerId,

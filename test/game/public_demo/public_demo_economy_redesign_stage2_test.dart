@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_candidate_archetype.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_contract.dart';
@@ -64,6 +65,62 @@ void main() {
       expect(withRep, greaterThan(withoutRep));
     });
 
+    test('Owner決定（手番の正本）: 同条件・終了 spend no 手番, the +5万円 '
+        'negotiation spends one, and switching away gives it back', () {
+      PublicDemoAggregate? found;
+      for (var seed = 0; seed < 20 && found == null; seed++) {
+        PublicDemoStrategyBot.run(
+          seed,
+          PublicDemoStrategyPolicy.standard,
+          onMonthStart: (a) {
+            if (found == null &&
+                a.contractsEndingThisMonth.isNotEmpty &&
+                a.state.salesRemaining == a.state.salesCapacity) {
+              found = a;
+            }
+          },
+        );
+      }
+      final open = found!;
+      final id = open.contractsEndingThisMonth.first.engineerId;
+      final full = open.state.salesRemaining;
+
+      final ended = open.setRenewalChoice(id, PublicDemoRenewalChoice.end);
+      expect(ended.state.salesRemaining, full);
+      final same = ended.setRenewalChoice(
+        id,
+        PublicDemoRenewalChoice.renewSame,
+      );
+      expect(same.state.salesRemaining, full);
+      final negotiating = same.setRenewalChoice(
+        id,
+        PublicDemoRenewalChoice.negotiateRaise,
+      );
+      expect(negotiating.state.salesRemaining, full - 1);
+      final back = negotiating.setRenewalChoice(
+        id,
+        PublicDemoRenewalChoice.renewSame,
+      );
+      expect(back.state.salesRemaining, full);
+
+      // With no 手番 left the negotiation cannot be chosen.
+      final json = open.toJson();
+      final spent = PublicDemoAggregate.fromJson({
+        ...json,
+        'state': {
+          ...(json['state'] as Map<String, dynamic>),
+          'salesUsed': open.state.salesCapacity,
+        },
+      });
+      expect(
+        identical(
+          spent.setRenewalChoice(id, PublicDemoRenewalChoice.negotiateRaise),
+          spent,
+        ),
+        isTrue,
+      );
+    });
+
     test('in real playthroughs contracts end and are renewed during the '
         'year, instead of every order running to the year end', () {
       var renewals = 0;
@@ -99,15 +156,28 @@ void main() {
       );
     });
 
-    test('a 1on1 is the president\'s own time: it uses no sales 手番 and '
-        'only one can be held a month', () {
+    test('a 1on1 spends one 手番, once per person a month, and needs a '
+        '手番 left (Owner決定: 手番の正本)', () {
       final may = PublicDemoAggregate.initial().closeApril(
         monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
       );
+      expect(may.state.salesRemaining, 3);
       final first = may.holdOneOnOne('eng-01');
-      expect(first.state.salesRemaining, may.state.salesRemaining);
+      expect(first.state.salesRemaining, 2);
       expect(first.management.hadOneOnOne('eng-01', 5), isTrue);
-      expect(identical(first.holdOneOnOne('eng-02'), first), isTrue);
+      // Not twice with the same person in a month.
+      expect(identical(first.holdOneOnOne('eng-01'), first), isTrue);
+      // Another person is fine while 手番 remain.
+      final second = first.holdOneOnOne('eng-02');
+      expect(second.state.salesRemaining, 1);
+      // With no 手番 left, no 1on1.
+      final json = may.toJson();
+      final spent = PublicDemoAggregate.fromJson({
+        ...json,
+        'state': {...(json['state'] as Map<String, dynamic>), 'salesUsed': 3},
+      });
+      expect(spent.state.salesRemaining, 0);
+      expect(identical(spent.holdOneOnOne('eng-01'), spent), isTrue);
     });
 
     test('a long wait hurts satisfaction more for someone with low '
@@ -316,6 +386,45 @@ void main() {
       final restored = PublicDemoAggregate.fromJson(json);
       expect(restored.toJson().toString(), json.toString());
       expect(restored.management.salesRepHiredMonth, 6);
+    });
+
+    test('Owner決定（手番の正本）: a save on the old fixed 4 sales slots '
+        'loads onto 3 手番, keeps slots used this month up to the new cap, '
+        'and the strict save codec still accepts it', () {
+      const codec = PublicDemoSaveCodec();
+      final may = PublicDemoAggregate.initial().closeApril(
+        monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+      );
+      Map<String, dynamic> legacy(int used) {
+        final envelope = codec.toJson(may);
+        final aggregate = (envelope['aggregate'] as Map)
+            .cast<String, dynamic>();
+        final state = (aggregate['state'] as Map).cast<String, dynamic>();
+        return {
+          ...envelope,
+          'aggregate': {
+            ...aggregate,
+            'state': {...state, 'salesCapacity': 4, 'salesUsed': used},
+          },
+        };
+      }
+
+      final unused = codec.fromJson(legacy(0));
+      expect(unused, isNotNull);
+      expect(unused!.state.salesCapacity, 3);
+      expect(unused.state.salesRemaining, 3);
+
+      final partly = codec.fromJson(legacy(2))!;
+      expect(partly.state.salesUsed, 2);
+      expect(partly.state.salesRemaining, 1);
+
+      final allUsed = codec.fromJson(legacy(4))!;
+      expect(allUsed.state.salesUsed, 3);
+      expect(allUsed.state.salesRemaining, 0);
+
+      // A save already on the new rule is untouched.
+      final current = codec.fromJson(codec.toJson(may))!;
+      expect(current.toJson().toString(), may.toJson().toString());
     });
   });
 }

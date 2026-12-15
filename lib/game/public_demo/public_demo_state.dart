@@ -1125,7 +1125,34 @@ class PublicDemoState {
     // so a save without it round-trips byte-for-byte.
     if (!management.isInitial) 'management': management.toJson(),
   };
-  factory PublicDemoState.fromJson(
+  factory PublicDemoState.fromJson(Map<String, dynamic> json) =>
+      _withConvertedLegacySalesCapacity(PublicDemoState._decodeJson(json));
+
+  /// The fixed monthly sales slots every save carried before the Owner's
+  /// 手番 decision (stage 1 and earlier: `salesCapacity` 4/月).
+  static const int legacySalesCapacity = 4;
+
+  /// Owner決定（手番の正本）: 手番 are 3 a month (+2 with a sales rep, no
+  /// carry-over). A save still on the old fixed 4 is converted on load: the
+  /// capacity becomes the current rule's value, and slots already used this
+  /// month are kept but capped at it (a month that had used all 4 opens
+  /// with none left, never with a negative balance).
+  static PublicDemoState _withConvertedLegacySalesCapacity(
+    PublicDemoState decoded,
+  ) {
+    if (decoded.salesCapacity != legacySalesCapacity) return decoded;
+    final capacity = PublicDemoSalesRep.salesCapacityFor(
+      decoded,
+      month: decoded.month,
+    );
+    if (capacity == legacySalesCapacity) return decoded;
+    return decoded.copyWith(
+      salesCapacity: capacity,
+      salesUsed: decoded.salesUsed > capacity ? capacity : decoded.salesUsed,
+    );
+  }
+
+  factory PublicDemoState._decodeJson(
     Map<String, dynamic> json,
   ) => PublicDemoState(
     month: json['month'] as int,

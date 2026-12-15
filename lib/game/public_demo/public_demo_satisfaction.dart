@@ -197,13 +197,11 @@ class PublicDemoSatisfaction {
             satisfaction.length;
 
   /// Whether a 1on1 with [engineerId] can be held this month: on the
-  /// roster, not already held this month, the year still open, and a
-  /// 手番 left.
-  /// 1on1s are the president's own time, not a sales 手番: at most this
-  /// many a month, so with several people unhappy the player picks who to
-  /// talk to.
-  static const int oneOnOnesPerMonth = 1;
-
+  /// roster, not already held with them this month, the year still open,
+  /// and a 手番 left. Owner決定（手番の正本）: a 1on1 is one of the five
+  /// actions that spend a 手番 (営業提案／面談同席／採用面接／1on1／単価交渉),
+  /// so with several people unhappy it competes with sales for the month's
+  /// 3 (5 with a sales rep).
   static int oneOnOnesHeldIn(PublicDemoState state, int month) => state
       .management
       .oneOnOneMonths
@@ -218,7 +216,7 @@ class PublicDemoSatisfaction {
   }) =>
       !state.isCloseBlocked &&
       state.month >= 5 &&
-      oneOnOnesHeldIn(state, state.month) < oneOnOnesPerMonth &&
+      state.salesRemaining > 0 &&
       workflow.engineers.any((engineer) => engineer.id == engineerId) &&
       !state.management.hadOneOnOne(engineerId, state.month);
 

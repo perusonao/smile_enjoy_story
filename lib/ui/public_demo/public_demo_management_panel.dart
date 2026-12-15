@@ -94,7 +94,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
       ]);
     }
     final satisfaction = aggregate.satisfactionByEngineerId;
-    return _block('契約の更新（今月末で期限）', [
+    return _block('契約の更新（今月末で期限。+5万円交渉は手番1）', [
       for (final assignment in ending)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -120,7 +120,17 @@ class PublicDemoManagementPanel extends StatelessWidget {
                       selected:
                           aggregate.renewalChoiceFor(assignment.engineerId) ==
                           choice,
-                      onSelected: (_) => _apply(
+                      // The negotiation spends a 手番; without one left it
+                      // cannot be picked (switching away gives it back).
+                      onSelected:
+                          choice == PublicDemoRenewalChoice.negotiateRaise &&
+                              aggregate.renewalChoiceFor(
+                                    assignment.engineerId,
+                                  ) !=
+                                  choice &&
+                              aggregate.state.salesRemaining <= 0
+                          ? null
+                          : (_) => _apply(
                         aggregate.setRenewalChoice(
                           assignment.engineerId,
                           choice,
@@ -139,7 +149,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
     final satisfaction = aggregate.satisfactionByEngineerId;
     final warnings = aggregate.management.warningMonths;
     final state = aggregate.state;
-    return _block('社員の満足度（1on1は月1回、手番を使わない）', [
+    return _block('社員の満足度（1on1は手番1、1人につき月1回）', [
       for (final engineer in aggregate.workflow.engineers)
         Row(
           children: [

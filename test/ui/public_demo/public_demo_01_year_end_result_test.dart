@@ -95,7 +95,10 @@ Future<void> tapYearEndKey(WidgetTester tester, Key key) async {
 /// participating(1)/waiting(1) year-end state with one founder assignment-
 /// grown and the other unchanged.
 Future<PublicDemoAggregate> _successOneFounderParticipating() async {
-  var aggregate = publicDemoAggregateAtMonth(8);
+  var aggregate = publicDemoAggregateAtMonth(
+    8,
+    runSeed: publicDemoRenewalsHoldRunSeed,
+  );
   aggregate = publicDemoAdvanceEngineerToOrdered(aggregate, 'eng-01');
   aggregate = aggregate.recoverAssignment('eng-01');
   expect(
@@ -106,8 +109,8 @@ Future<PublicDemoAggregate> _successOneFounderParticipating() async {
   while (!aggregate.state.fiscalYearCompleted &&
       !aggregate.state.isFinanciallyTerminal) {
     // 経済構造の再設計 第2段階: the waiting founder's satisfaction falls each
-    // month; the month's free 1on1 keeps her, so the card still shows a
-    // participation/waiting split.
+    // month; a 1on1 each month (it spends one of the month's 手番) keeps
+    // her, so the card still shows a participation/waiting split.
     if (PublicDemoSatisfaction.canHoldOneOnOne(
       state: aggregate.state,
       workflow: aggregate.workflow,

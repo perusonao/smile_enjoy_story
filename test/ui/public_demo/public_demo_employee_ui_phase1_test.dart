@@ -75,7 +75,10 @@ Future<void> pumpDemoWith(
 /// 52, below the 60 field-sales threshold), giving a real, differentiated
 /// waiting/assigned fixture at [month] (8-14, or reachable pre-close at 15).
 PublicDemoAggregate oneAssignedOneWaitingAtMonth(int month) {
-  var aggregate = publicDemoAggregateAtMonth(month);
+  var aggregate = publicDemoAggregateAtMonth(
+    month,
+    runSeed: publicDemoRenewalsHoldRunSeed,
+  );
   aggregate = publicDemoAdvanceEngineerToOrdered(aggregate, 'eng-01');
   aggregate = aggregate.recoverAssignment('eng-01');
   return aggregate;

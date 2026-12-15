@@ -49,18 +49,32 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// Records this month's renewal decision for a contract that ends this
   /// month. A no-op for any other engineer, for a member already moving to
   /// an accepted lead/team project, or once the month is closed.
+  ///
+  /// Owner決定（手番の正本）: 同条件で更新 and 終了 spend no 手番; the +5万円
+  /// negotiation (単価交渉) spends one when chosen, and gives it back if the
+  /// player switches away from it before the close. Without a 手番 left the
+  /// negotiation cannot be chosen.
   PublicDemoAggregate setRenewalChoice(
     String engineerId,
     PublicDemoRenewalChoice choice,
   ) {
+    final current = renewalChoiceFor(engineerId);
     if (!contractsEndingThisMonth.any((a) => a.engineerId == engineerId) ||
         _isPendingTeamMember(engineerId) ||
-        renewalChoiceFor(engineerId) == choice &&
+        current == choice &&
             management.renewalChoices.containsKey(engineerId)) {
       return this;
     }
+    const negotiate = PublicDemoRenewalChoice.negotiateRaise;
+    var slotted = state;
+    if (choice == negotiate && current != negotiate) {
+      if (state.salesRemaining <= 0) return this;
+      slotted = state.useSalesSlot();
+    } else if (current == negotiate && choice != negotiate) {
+      slotted = state.copyWith(salesUsed: state.salesUsed - 1);
+    }
     return _copyWith(
-      state: state.withManagement(
+      state: slotted.withManagement(
         management.copyWith(
           renewalChoices: {...management.renewalChoices, engineerId: choice},
         ),
@@ -68,9 +82,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     );
   }
 
-  /// Holds a 1on1 with [engineerId]: one 手番, satisfaction +8 at this
-  /// month's close (+4 when they also had one last month). The way to hold
-  /// back an engineer under a departure warning.
+  /// Holds a 1on1 with [engineerId]: one 手番, satisfaction
+  /// [PublicDemoSatisfaction.oneOnOneDelta] at this month's close
+  /// ([PublicDemoSatisfaction.repeatedOneOnOneDelta] when they also had one
+  /// last month). The way to hold back an engineer under a departure
+  /// warning.
   PublicDemoAggregate holdOneOnOne(String engineerId) {
     if (!PublicDemoSatisfaction.canHoldOneOnOne(
       state: state,
@@ -80,7 +96,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       return this;
     }
     final name = _engineerName(engineerId);
-    final slotted = state;
+    final slotted = state.useSalesSlot();
     return _copyWith(
       state: slotted.withManagement(
         management

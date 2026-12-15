@@ -77,6 +77,7 @@ class PublicDemoAccountingDisplay {
       value: PublicDemoEnterpriseValue.evaluate(
         state: state,
         workflow: aggregate.workflow,
+        departureCount: aggregate.management.departures.length,
       ),
     );
   }
@@ -317,6 +318,12 @@ class PublicDemoAccountingSummary extends StatelessWidget {
               value.earningPower,
             ),
             row('待機コスト（6か月分）', -value.waitingCost),
+            if (value.departureCount > 0)
+              row(
+                '退職の損失 ${value.departureCount}名×採用費${publicDemoManYen(PublicDemoEnterpriseValue.replacementCostPerDeparture)}',
+                -value.departureLoss,
+                key: const Key('public-demo-accounting-departure-loss'),
+              ),
             const Divider(height: 8),
             row(
               '企業価値（${value.title.label}）',

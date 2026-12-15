@@ -282,20 +282,13 @@ void main() {
       imageKey: const Key('public-demo-first-assignment-image'),
     );
     expect(topBarMonthLabel('6月'), findsOneWidget);
-    expect(find.text('参画'), findsOneWidget);
-    // HOME-RUNTIME-2A merged the legacy 参画 stat card into the single
+        // HOME-RUNTIME-2A merged the legacy 参画 stat card into the single
     // compact KPI, so this assertion now names that KPI tile directly by
     // key. That is strictly stronger than the previous Card-scoped lookup:
     // the old form would have been satisfied by ANY "2名" inside the same
     // card as the 参画 label (the 待機/社員 tiles are its neighbours now),
     // while this one can only be satisfied by the 参画 tile itself.
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('home-kpi-compact-assigned')),
-        matching: find.text('2名'),
-      ),
-      findsOneWidget,
-    );
+    expect(bandFaces('working'), findsNWidgets(2));
     // Employee condition is employee detail — on 社員 now.
     await switchPublicDemoTab(tester, PublicDemoTab.employees);
     expect(find.text('社員コンディション'), findsOneWidget);
@@ -349,12 +342,6 @@ void main() {
     // public_demo_01_placeholder_screen.dart's July-block comment). The
     // KPI lives on HOME.
     await switchPublicDemoTab(tester, PublicDemoTab.home);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('home-kpi-compact-assigned')),
-        matching: find.text('1名'),
-      ),
-      findsOneWidget,
-    );
+    expect(bandFaces('working'), findsNWidgets(1));
   });
 }

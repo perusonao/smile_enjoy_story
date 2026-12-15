@@ -31,8 +31,14 @@ Future<void> main(List<String> args) async {
   // 再設計 第2段階: with `rep` as the third argument, also run every
   // strategy with the sales rep hired (営業あり) in each candidate month.
   final withRep = args.length > 2 && args[2] == 'rep';
+  // 再設計 第3段階: with `no1on1`, also run every strategy without 1on1s
+  // (退職の損失計上で「1on1をしない方が得」が消えたかを見る).
+  final withoutOneOnOne = args.length > 2 && args[2] == 'no1on1';
   final policies = [
     ...PublicDemoStrategyPolicy.redesign,
+    if (withoutOneOnOne)
+      for (final base in PublicDemoStrategyPolicy.redesign)
+        if (base.useOneOnOne) base.withOneOnOne(false),
     if (withRep)
       for (final base in PublicDemoStrategyPolicy.redesign.take(4))
         for (final month in PublicDemoStrategyPolicy.salesRepHireMonths)

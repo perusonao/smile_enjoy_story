@@ -24,7 +24,12 @@ class PublicDemoCashShortageCard extends StatelessWidget {
     super.key,
     required this.state,
     required this.nextClose,
+    this.onConfirm,
   });
+
+  /// 第3段階: 旧HOMEの推奨行動に代わる「資金不足を確認」の入口.
+  /// null のときはボタンを出さない.
+  final VoidCallback? onConfirm;
 
   final PublicDemoState state;
 
@@ -78,6 +83,20 @@ class PublicDemoCashShortageCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (onConfirm != null)
+                  TextButton(
+                    key: const Key('public-demo-cash-shortage-confirm'),
+                    onPressed: onConfirm,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(0, 32),
+                    ),
+                    child: const Text(
+                      '資金不足を確認',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
               ],
             ),
             const SizedBox(height: 3),

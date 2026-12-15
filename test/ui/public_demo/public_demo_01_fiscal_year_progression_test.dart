@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
-import 'package:smile_enjoy_story/ui/public_demo/public_demo_home_dashboard_section.dart';
 
 import 'public_demo_project_interview_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
@@ -222,7 +221,7 @@ void main() {
           expect(
             tester.getTopLeft(shortage).dy,
             lessThan(
-              tester.getTopLeft(find.byType(PublicDemoHomeDashboardSection)).dy,
+              tester.getTopLeft(find.byKey(const Key('public-demo-highlight-card'))).dy,
             ),
           );
           await switchPublicDemoTab(tester, PublicDemoTab.accounting);

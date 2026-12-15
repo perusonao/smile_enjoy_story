@@ -84,6 +84,7 @@ extension _SFrame on _S {
             child: PublicDemoCashShortageCard(
               state: s,
               nextClose: _nextCloseForecastEntry,
+              onConfirm: () => unawaited(_showCashShortageExplanation()),
             ),
           ),
         if (s.isFinanciallyTerminal)

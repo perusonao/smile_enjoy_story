@@ -37,6 +37,7 @@ extension _SAccountingTab on _S {
   /// payroll/fixedCosts figure changes.
   Widget _buildAccountingTab(BuildContext c) => ListView(
     key: const PageStorageKey('public-demo-accounting-tab'),
+    addSemanticIndexes: false,
     padding: const EdgeInsets.all(16),
     children: [
       Column(
@@ -214,6 +215,7 @@ extension _SAccountingTab on _S {
     final value = PublicDemoEnterpriseValue.evaluate(
       state: s,
       workflow: workflow,
+      departureCount: _game.management.departures.length,
     );
     final isFinal = s.fiscalYearCompleted;
     return Padding(
@@ -273,6 +275,7 @@ extension _SAccountingTab on _S {
                   '純資金 ${formatYen(value.netCash)}'
                   ' ＋ 稼ぐ力 ${formatYen(value.earningPower)}'
                   ' − 待機 ${formatYen(value.waitingCost)}'
+                  '${value.departureCount > 0 ? ' − 退職 ${formatYen(value.departureLoss)}' : ''}'
                   '（定着係数 ${value.retentionCoefficient}）',
                 ),
               ],
@@ -522,6 +525,7 @@ extension _SAccountingTab on _S {
               enterpriseValue: PublicDemoEnterpriseValue.evaluate(
                 state: s,
                 workflow: workflow,
+                departureCount: _game.management.departures.length,
               ),
               isReplaying: _isRestarting,
               onReplay: _confirmRestartFromApril,

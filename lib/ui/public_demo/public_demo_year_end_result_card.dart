@@ -91,7 +91,8 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
               Text(
                 '内訳: 純資金 ${formatYen(enterpriseValue!.netCash)}'
                 ' ＋ 稼ぐ力 ${formatYen(enterpriseValue!.earningPower)}'
-                ' − 待機 ${formatYen(enterpriseValue!.waitingCost)}',
+                ' − 待機 ${formatYen(enterpriseValue!.waitingCost)}'
+                '${enterpriseValue!.departureCount > 0 ? ' − 退職 ${formatYen(enterpriseValue!.departureLoss)}' : ''}',
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 12),

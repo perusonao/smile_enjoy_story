@@ -1,5 +1,7 @@
 import 'public_demo_assignment_pricing.dart';
+import 'public_demo_recruitment_medium.dart';
 import 'public_demo_salary.dart';
+import 'public_demo_sales_rep.dart';
 import 'public_demo_satisfaction.dart';
 import 'public_demo_state.dart';
 import 'public_demo_workflow_state.dart';
@@ -18,6 +20,9 @@ import 'public_demo_workflow_state.dart';
 /// * 営業担当の人件費は管理部門と同じ固定費で、参画粗利からは引かない
 ///   （現預金の減りとして効く。第2段階）.
 /// * 定着係数 = 社員の平均満足度（[PublicDemoSatisfaction]）で 70以上 1.0 / 50〜69 0.85 / 50未満 0.7.
+/// * 退職の損失（第3段階 2026-12-15 Owner決定）= 退職者数 × 採用費相当
+///   ([replacementCostPerDeparture])。1人を埋め直すのに要る求人費と採用面接の
+///   手番を円に換算したもの。現金は減らさず、評価にだけ効かせる。
 ///
 /// Read at any month as a running projection (会計の「評価見込み」); the
 /// figure at the March close is the year-end evaluation.
@@ -26,6 +31,23 @@ class PublicDemoEnterpriseValue {
 
   /// Months of earning power the value counts.
   static const int earningPowerMonths = 6;
+
+  /// 求人費（エンジニア向け求人媒体の掲載料、10万円）.
+  static int get departureRecruitmentCost =>
+      PublicDemoRecruitmentMedium.engineer.cost;
+
+  /// 手番1回の円換算: 営業担当は人件費 [PublicDemoSalesRep.monthlyLaborCost]
+  /// （給与22万円×1.15＝25.3万円/月）で手番を月 +2 回増やすので、1回＝12.65万円.
+  static int get turnValue =>
+      PublicDemoSalesRep.monthlyLaborCost ~/
+      PublicDemoSalesRep.addedSalesCapacity;
+
+  /// 埋め直しに要る採用面接の手番（1人につき1回）.
+  static const int departureInterviewTurns = 1;
+
+  /// 退職1名あたりの採用費相当（＝求人10万円＋面接1手番12.65万円＝22.65万円）.
+  static int get replacementCostPerDeparture =>
+      departureRecruitmentCost + turnValue * departureInterviewTurns;
 
   static double retentionCoefficientFor(double averageSatisfaction) {
     if (averageSatisfaction >= 70) return 1.0;
@@ -36,6 +58,7 @@ class PublicDemoEnterpriseValue {
   static PublicDemoEnterpriseValueBreakdown evaluate({
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
+    int departureCount = 0,
   }) {
     final applicants = workflow.joinedApplicants.toList(growable: false);
     int laborCostOf(String engineerId) => PublicDemoSalary.laborCostFor(
@@ -79,9 +102,10 @@ class PublicDemoEnterpriseValue {
 
     final netCash =
         state.cash + state.pendingRevenue - state.foundingLoanBalance;
-    final earningPower =
-        (grossProfit * earningPowerMonths * coefficient).round();
+    final earningPower = (grossProfit * earningPowerMonths * coefficient)
+        .round();
     final waitingCost = waitingMonthlyCost * earningPowerMonths;
+    final departureLoss = departureCount * replacementCostPerDeparture;
     return PublicDemoEnterpriseValueBreakdown(
       cash: state.cash,
       pendingRevenue: state.pendingRevenue,
@@ -90,7 +114,8 @@ class PublicDemoEnterpriseValue {
       monthlyWaitingCost: waitingMonthlyCost,
       averageSatisfaction: averageSatisfaction,
       retentionCoefficient: coefficient,
-      value: netCash + earningPower - waitingCost,
+      departureCount: departureCount,
+      value: netCash + earningPower - waitingCost - departureLoss,
     );
   }
 }
@@ -104,6 +129,7 @@ class PublicDemoEnterpriseValueBreakdown {
     required this.monthlyWaitingCost,
     required this.averageSatisfaction,
     required this.retentionCoefficient,
+    this.departureCount = 0,
     required this.value,
   });
 
@@ -118,6 +144,9 @@ class PublicDemoEnterpriseValueBreakdown {
   final int monthlyWaitingCost;
   final double averageSatisfaction;
   final double retentionCoefficient;
+
+  /// 年度中の退職者数（第3段階）.
+  final int departureCount;
 
   /// 企業価値（円）.
   final int value;
@@ -134,6 +163,10 @@ class PublicDemoEnterpriseValueBreakdown {
   /// 待機コスト（6か月分）.
   int get waitingCost =>
       monthlyWaitingCost * PublicDemoEnterpriseValue.earningPowerMonths;
+
+  /// 退職の損失（退職者数 × 採用費相当）.
+  int get departureLoss =>
+      departureCount * PublicDemoEnterpriseValue.replacementCostPerDeparture;
 
   PublicDemoCompanyTitle get title => PublicDemoCompanyTitle.forValue(value);
 }

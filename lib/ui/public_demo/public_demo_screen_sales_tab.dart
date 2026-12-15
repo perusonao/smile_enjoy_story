@@ -53,6 +53,7 @@ extension _SSalesTab on _S {
         projectCards.isNotEmpty;
     return ListView(
       key: const PageStorageKey('public-demo-sales-tab'),
+      addSemanticIndexes: false,
       padding: const EdgeInsets.all(16),
       children: [
         Column(

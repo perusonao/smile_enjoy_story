@@ -390,6 +390,9 @@ class PublicDemoHomeView extends StatelessWidget {
       builder: (context, constraints) => ListView(
         // PageStorage: keeps HOME's scroll offset apart from the other tabs'.
         key: const PageStorageKey('public-demo-home-tab'),
+        // 1件だけの一覧なので位置番号の読み上げ情報は付けない（付けると
+        // ダイアログ表示中の更新で Flutter の読み上げ位置計算が落ちる）。
+        addSemanticIndexes: false,
         controller: scrollController,
         padding: EdgeInsets.zero,
         children: [

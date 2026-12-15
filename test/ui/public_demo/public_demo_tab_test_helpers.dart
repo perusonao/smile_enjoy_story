@@ -141,3 +141,12 @@ Finder topBarMonthLabel(String month) => find.descendant(
   of: find.byKey(const Key('public-demo-top-bar')),
   matching: find.text(month),
 );
+
+/// 第3段階: 旧KPIの参画/待機タイルの代わりに、稼ぐ力帯の顔列を数える.
+/// [state] は working / waiting / danger.
+Finder bandFaces(String state) => find.byWidgetPredicate((widget) {
+  final key = widget.key;
+  return key is ValueKey<String> &&
+      key.value.startsWith('public-demo-face-') &&
+      key.value.endsWith('-$state');
+});

@@ -22,6 +22,8 @@ extension _SEmployeesTab on _S {
   /// HOME's own KPI already reads.
   Widget _buildEmployeesTab(BuildContext c) => ListView(
     key: const PageStorageKey('public-demo-employees-tab'),
+    // 1件だけの一覧なので位置番号の読み上げ情報は付けない（Flutter の不具合回避）。
+    addSemanticIndexes: false,
     padding: const EdgeInsets.all(16),
     children: [
       Column(

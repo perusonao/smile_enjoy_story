@@ -34,6 +34,7 @@ extension _SMenuTab on _S {
     final buildInfo = widget.buildInfo ?? BuildInfo.fromEnvironment();
     return ListView(
       key: const PageStorageKey('public-demo-menu-tab'),
+      addSemanticIndexes: false,
       padding: const EdgeInsets.all(16),
       children: [
         _sectionHeader('メニュー', icon: Icons.menu_outlined),

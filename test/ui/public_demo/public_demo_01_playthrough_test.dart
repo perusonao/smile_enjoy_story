@@ -98,13 +98,10 @@ void main() {
     // the exact gap this Issue closes — so that outranks 求人媒体's P3
     // candidate here (still real and reachable, just no longer top-ranked
     // when a genuine per-engineer action also exists).
+    // 第3段階: 旧HOMEの推奨行動は廃止。ホームは山場カード＋判断待ちに
+    // なったので、山場カードが出ていることだけを確かめる。
     expect(
-      find.byWidgetPredicate(
-        (w) =>
-            w.key == const Key('home-recommended-action-headline') &&
-            w is Text &&
-            (w.data?.endsWith('のスキルシートを確認') ?? false),
-      ),
+      find.byKey(const Key('public-demo-highlight-card')),
       findsOneWidget,
     );
     // 求人媒体 stays a real, reachable action on 営業 even though it no
@@ -133,20 +130,8 @@ void main() {
     // fact on every build (see public_demo_01_placeholder_screen.dart's
     // July-block comment). Assert the fact through its one remaining home,
     // the KPI tile, rather than a line that no longer exists.
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('home-kpi-compact-assigned')),
-        matching: find.text('0名'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('home-kpi-compact-waiting')),
-        matching: find.text('2名'),
-      ),
-      findsOneWidget,
-    );
+    expect(bandFaces('working'), findsNWidgets(0));
+    expect(bandFaces('waiting'), findsNWidgets(2));
 
     // PR #210 merge-blocker follow-up: 求人媒体 is no longer fixed to May —
     // `canUseRecruitmentMediaInMonth`/`isRecruitmentMediaWindowMonth` both

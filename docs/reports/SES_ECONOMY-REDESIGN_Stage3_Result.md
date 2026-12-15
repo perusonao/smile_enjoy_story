@@ -90,6 +90,7 @@
 - `flutter test`: 2,614件すべて合格。`dart analyze`: 指摘なし。
 - 退職の損失のテストを追加（求人10万＋面接12.65万、2名で−45.3万、現金と純資金は不変）。
 - 旧ホームを前提にしていたテストは新画面（山場カード・顔列・人タブ）で同じことを確かめる形に書き換えた。廃止した画面そのものを確かめるテストは削除: home3_integration、home_cash_forecast_advice、issue_124_screen_verification、mission_appbar_entry、home_final_density、home_one_screen_final_fit、home_office_stage、home_navigator。一部のケースだけ削ったもの: home_consolidation、home_recommended_action、home_runtime_read、home_ui_3c_density、month_start_status_recommended_action、bottom_nav_tabs（PR #172 群）、offer_result_feedback（HOME経由2件）、skill_sheet_flow（ミッション画面）、recruitment_interview_compat（HOME誘導経路）。
+- ブラウザの smoke-e2e（`public-demo-fresh-start.spec.ts`）は新画面に合わせた。題名「S.E.S. Public Demo 0.1」は上部バーの読み上げラベルとして残し、最初の行動は 人タブ →「詳しい操作」→「スキルシート確認」でたどる。
 - 既知の問題: Flutter 3.44 の読み上げ（semantics）処理で、ダイアログ表示中に背後の一覧が組み直されると null チェック例外が出る不具合がある（`_RenderObjectSemantics._updateGeometry` の早期 return）。一覧に `addSemanticIndexes: false` を付けて回避し、なお再現する recovery_ui の2件だけ `semanticsEnabled: false` で実行している（理由はテストにコメント）。
 
 ## 7. 15分プレイの所見
@@ -99,6 +100,7 @@
 - 月送りだけの月: 月初のホームに判断が1件も無い月が全体の約45%。4・7・8・11月は全シードで0件、2月もほぼ0件（標準98%）。営業・人タブの操作は残るが、ホームはボタンだけになる。
 - 判断の迷い: 1月の引き留めは「1on1（中）／昇給を約束（高）／本人に任せる（高）」の3択で、ひよりと営業の意見が割れて迷える。一方、運に左右されない択が「成功率 高」と出るため、「任せる」が良い手に見えやすい。
 - 稼ぐ力帯の読みやすさ: 数字と顔列（色＝稼働、灰＝待機、赤＝危険）は一目で読める。ただし10月の例で「稼ぐ力 ＋81万円/月」なのに企業価値は −216万円（待機コスト）で、帯だけ見ると安心してしまう。
+- 最初の一手が見つけにくい: 4月のホームは「今は決めることはありません」と出るが、最初に必要なスキルシート確認は 人タブ →「詳しい操作」の奥にある（ブラウザのテストもこの3手でたどるよう直した）。
 - ホームの警告文は山場も数えるため、「判断待ち 2件」の下に「まだ決めていないことが3件」と出る月がある。
 
 ## 8. 未移行のダイアログ（判断シートへ移していないもの）
@@ -111,3 +113,4 @@
 - 候補者の残り6名は文面だけで、出現の抽選には入れていない（入れると求人の乱数が変わり第1・2段階のシード数値が動くため）。入れるかは Owner の判断待ち。
 - 1on1しない方が平均企業価値で約26万円高い状態の解消（数値を変えるかは Owner の判断待ち）。
 - 人の手での15分プレイ。
+- 手動実行の Heavy E2E（年間ルート・Recovery・複数画面幅など）は旧タブ名（社員・メニュー）や旧ホームの文言を前提にしており、新画面に合わせていない。PR で自動実行される smoke-e2e だけ直した。

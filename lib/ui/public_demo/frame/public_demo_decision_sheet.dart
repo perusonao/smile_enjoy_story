@@ -86,7 +86,16 @@ class PublicDemoDecisionSpec {
     required this.salesOpinion,
     required this.options,
     this.salesVoiceName,
+    this.ifNothing,
+    this.ifNothingBad = true,
   }) : assert(options.length >= 1 && options.length <= maxOptions);
+
+  /// 再設計 第4段階: どれも選ばなかった場合（ランダムイベント）。null なら
+  /// 出さない.
+  final String? ifNothing;
+
+  /// 何もしない場合が痛手か（赤）、何も起きないだけか（灰）.
+  final bool ifNothingBad;
 
   static const int maxOptions = 3;
 
@@ -170,6 +179,30 @@ class PublicDemoDecisionSheet extends StatelessWidget {
             key: const Key('public-demo-decision-situation'),
             style: const TextStyle(fontSize: 12, color: Colors.black54),
           ),
+          if (spec.ifNothing case final ifNothing?)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Container(
+                key: const Key('public-demo-decision-if-nothing'),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: spec.ifNothingBad
+                      ? const Color(0xFFFFEBEE)
+                      : const Color(0xFFF2F2F2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '選ばない場合：$ifNothing',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: spec.ifNothingBad
+                        ? PublicDemoFacePalette.danger
+                        : Colors.black54,
+                  ),
+                ),
+              ),
+            ),
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

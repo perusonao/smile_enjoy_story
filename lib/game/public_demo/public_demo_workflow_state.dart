@@ -1491,8 +1491,12 @@ class PublicDemoWorkflowState {
     Map<String, int> relationDeltas = const {},
     Map<String, int> renewals = const {},
     Set<String> endedIds = const {},
+    Map<String, int> rateDeltas = const {},
   }) {
-    if (relationDeltas.isEmpty && renewals.isEmpty && endedIds.isEmpty) {
+    if (relationDeltas.isEmpty &&
+        renewals.isEmpty &&
+        endedIds.isEmpty &&
+        rateDeltas.isEmpty) {
       return this;
     }
     return _copyWith(
@@ -1506,6 +1510,12 @@ class PublicDemoWorkflowState {
                 next = next.withContractChange(
                   clientRelation: next.clientRelation! + delta,
                 );
+              }
+              // 再設計 第4段階: a unit price change mid-contract (予算削減・
+              // 資格取得のランダムイベント), term unchanged.
+              final rateDelta = rateDeltas[assignment.engineerId];
+              if (rateDelta != null && rateDelta != 0) {
+                next = next.withContractChange(raise: rateDelta);
               }
               final raise = renewals[assignment.engineerId];
               if (raise != null && next.hasContractTerm) {

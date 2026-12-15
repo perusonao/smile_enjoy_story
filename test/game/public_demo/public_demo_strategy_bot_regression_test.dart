@@ -71,23 +71,25 @@ void main() {
   });
 
   group('required-seed exact outcomes per policy (characterization lock)', () {
+    // 第4段階: re-locked after the random events, reputation and the six
+    // remaining named candidates joined the economy.
     const expected = {
       PublicDemoStrategyKind.conservative: {
-        0: (reachedMarch: true, terminal: null, finalCash: 3760000),
-        1: (reachedMarch: true, terminal: null, finalCash: 3410000),
-        42: (reachedMarch: true, terminal: null, finalCash: 3050000),
-        13: (reachedMarch: true, terminal: null, finalCash: 3510000),
-        666: (reachedMarch: true, terminal: null, finalCash: 3640000),
-        315: (reachedMarch: true, terminal: null, finalCash: 3070000),
-        2147483000: (reachedMarch: true, terminal: null, finalCash: 2980000),
+        0: (reachedMarch: true, terminal: null, finalCash: 3870000),
+        1: (reachedMarch: true, terminal: null, finalCash: 3630000),
+        42: (reachedMarch: true, terminal: null, finalCash: 3100000),
+        13: (reachedMarch: true, terminal: null, finalCash: 3810000),
+        666: (reachedMarch: true, terminal: null, finalCash: 3780000),
+        315: (reachedMarch: true, terminal: null, finalCash: 3120000),
+        2147483000: (reachedMarch: true, terminal: null, finalCash: 3160000),
       },
       PublicDemoStrategyKind.standard: {
-        0: (reachedMarch: true, terminal: null, finalCash: 5414000),
-        1: (reachedMarch: true, terminal: null, finalCash: 4927500),
-        42: (reachedMarch: true, terminal: null, finalCash: 2650000),
-        13: (reachedMarch: true, terminal: null, finalCash: 5385000),
-        666: (reachedMarch: true, terminal: null, finalCash: 5544500),
-        315: (reachedMarch: true, terminal: null, finalCash: 3220000),
+        0: (reachedMarch: true, terminal: null, finalCash: 5184000),
+        1: (reachedMarch: true, terminal: null, finalCash: 4857500),
+        42: (reachedMarch: true, terminal: null, finalCash: 4094000),
+        13: (reachedMarch: true, terminal: null, finalCash: 5685000),
+        666: (reachedMarch: true, terminal: null, finalCash: 3480000),
+        315: (reachedMarch: true, terminal: null, finalCash: 3170000),
         2147483000: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
@@ -95,13 +97,21 @@ void main() {
         ),
       },
       PublicDemoStrategyKind.growthWithLoan: {
-        0: (reachedMarch: true, terminal: null, finalCash: 6034000),
-        1: (reachedMarch: true, terminal: null, finalCash: 4845000),
-        42: (reachedMarch: true, terminal: null, finalCash: 1913500),
-        13: (reachedMarch: true, terminal: null, finalCash: 10578000),
-        666: (reachedMarch: true, terminal: null, finalCash: 1649500),
-        315: (reachedMarch: true, terminal: null, finalCash: 10710500),
-        2147483000: (reachedMarch: true, terminal: null, finalCash: 7898500),
+        0: (reachedMarch: true, terminal: null, finalCash: 7866000),
+        1: (reachedMarch: true, terminal: null, finalCash: 3374000),
+        42: (reachedMarch: true, terminal: null, finalCash: 1716000),
+        13: (reachedMarch: true, terminal: null, finalCash: 8120000),
+        666: (
+          reachedMarch: false,
+          terminal: PublicDemoFinancialStatus.bankruptcy,
+          finalCash: -263000,
+        ),
+        315: (reachedMarch: true, terminal: null, finalCash: 11526500),
+        2147483000: (
+          reachedMarch: false,
+          terminal: PublicDemoFinancialStatus.bankruptcy,
+          finalCash: -1487000,
+        ),
       },
       PublicDemoStrategyKind.poorDecisions: {
         0: (
@@ -112,7 +122,7 @@ void main() {
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1809000,
+          finalCash: -1839000,
         ),
         42: (
           reachedMarch: false,
@@ -144,7 +154,7 @@ void main() {
         0: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -456500,
+          finalCash: -1066500,
         ),
         1: (
           reachedMarch: false,
@@ -154,22 +164,22 @@ void main() {
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -766500,
+          finalCash: -866500,
         ),
         13: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -623500,
+          finalCash: -1116000,
         ),
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1072500,
+          finalCash: -1152500,
         ),
         315: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1057500,
+          finalCash: -455000,
         ),
         2147483000: (
           reachedMarch: false,
@@ -181,7 +191,7 @@ void main() {
         0: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -89500,
+          finalCash: -6500,
         ),
         1: (
           reachedMarch: false,
@@ -191,19 +201,15 @@ void main() {
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -295000,
+          finalCash: -567000,
         ),
-        13: (reachedMarch: true, terminal: null, finalCash: 2395000),
+        13: (reachedMarch: true, terminal: null, finalCash: 2335000),
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -131000,
+          finalCash: -11000,
         ),
-        315: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.marchCashShortageFailure,
-          finalCash: -20000,
-        ),
+        315: (reachedMarch: true, terminal: null, finalCash: 3250000),
         2147483000: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,

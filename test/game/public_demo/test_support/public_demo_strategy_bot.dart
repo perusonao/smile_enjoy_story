@@ -3,6 +3,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_contract.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_team_project.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_engineer_runtime.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_fiscal_close_id.dart';
@@ -370,7 +371,12 @@ class PublicDemoStrategyBot {
               }
             }
           case PublicDemoApplicantStage.offerAccepted:
-            current = current.beginPreEntrySkillSheet(applicant.id);
+            // 第4段階: 未経験の若手（小西）は入社前の営業に出られない —
+            // the command is a no-op for them, but still returns a new
+            // aggregate, which would loop here forever.
+            if (applicant.canEnterPreJoinSales) {
+              current = current.beginPreEntrySkillSheet(applicant.id);
+            }
           case PublicDemoApplicantStage.preEntrySkillSheet:
             current = current.beginPreEntrySelling(applicant.id);
           case PublicDemoApplicantStage.preEntrySelling:
@@ -463,6 +469,12 @@ class PublicDemoStrategyBot {
       current = current.hireSalesRep();
     }
 
+    // 再設計 第4段階: this month's random event.
+    if (current.randomEventIsOpen && !policy.ignoreRandomEvents) {
+      final choice = _randomEventChoice(current, policy);
+      if (choice != null) current = current.chooseRandomEventOption(choice);
+    }
+
     if (policy.pursueTeamProjects) {
       // The bigger team project first: a Lv4 leader is the scarce piece.
       for (final kind in PublicDemoTeamProjectKind.values.reversed) {
@@ -522,6 +534,71 @@ class PublicDemoStrategyBot {
       }
     }
     return current;
+  }
+
+  /// 再設計 第4段階: how a sensible player answers the month's random
+  /// event (`null` = leave it). A policy without 1on1s spends nothing on
+  /// people (引き抜き・体調・資格 are left alone) — that is what the 1on1
+  /// comparison measures.
+  static String? _randomEventChoice(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    final event = aggregate.currentRandomEvent;
+    if (event == null) return null;
+    final state = aggregate.state;
+    final options = {
+      for (final option in aggregate.randomEventOptions)
+        if (option.disabledReason == null) option.id: option,
+    };
+    final turns = state.salesRemaining > 0;
+    bool affordable(String id) =>
+        options.containsKey(id) &&
+        state.cash - (options[id]!.cost) >=
+            policy.cashBufferForDiscretionarySpend;
+    final relation =
+        aggregate.workflow.assignments
+            .where((a) => a.engineerId == event.clientEngineerId)
+            .firstOrNull
+            ?.clientRelation ??
+        50;
+    final sat = aggregate.satisfactionByEngineerId[event.targetId] ?? 50;
+    final peopleCare = policy.useOneOnOne;
+    switch (event.kind) {
+      case PublicDemoRandomEventKind.poachRumor:
+        if (!peopleCare) return null;
+        if (turns) return 'talk';
+        return affordable('allowance') ? 'allowance' : null;
+      case PublicDemoRandomEventKind.referral:
+        final hiring =
+            policy.recruitMonths.isNotEmpty &&
+            (policy.maxTotalHires == null ||
+                _committedHires(aggregate) < policy.maxTotalHires!);
+        return hiring && affordable('meet') ? 'meet' : null;
+      case PublicDemoRandomEventKind.illness:
+        if (!peopleCare) return null;
+        if (turns && relation >= 60) return 'lighten';
+        return affordable('rest') ? 'rest' : null;
+      case PublicDemoRandomEventKind.certification:
+        if (!peopleCare) return null;
+        if (turns && state.engineersWaiting <= 0) return 'study';
+        return affordable('exam') ? 'exam' : null;
+      case PublicDemoRandomEventKind.budgetCut:
+        if (turns && relation >= 45) return 'negotiate';
+        return 'meetHalfway';
+      case PublicDemoRandomEventKind.staffRequest:
+        return turns ? 'send' : 'decline';
+      case PublicDemoRandomEventKind.fireSupport:
+        if (turns && options.containsKey('sendWaiting')) return 'sendWaiting';
+        return sat >= 55 ? 'stretch' : null;
+      case PublicDemoRandomEventKind.earlyEnd:
+        if (turns && relation >= 50) return 'visit';
+        return 'discount';
+      case PublicDemoRandomEventKind.taxAdvice:
+        return affordable('advisor') ? 'advisor' : null;
+      case PublicDemoRandomEventKind.extraLoan:
+        return state.cash < 500000 ? 'borrow' : null;
+    }
   }
 
   static PublicDemoAggregate _maybeRecruit(
@@ -661,7 +738,11 @@ class PublicDemoStrategyPolicy {
     this.salesRepHireMonth,
     this.label,
     this.maxIdleForOffer,
+    this.ignoreRandomEvents = false,
   });
+
+  /// 再設計 第4段階: leave every random event alone (判断ミス多め).
+  final bool ignoreRandomEvents;
 
   /// 再設計 第2段階: make no new offer while this many people already sit
   /// without work (`null` = no limit).
@@ -709,6 +790,7 @@ class PublicDemoStrategyPolicy {
     pursueTeamProjects: pursueTeamProjects,
     salesRepHireMonth: salesRepHireMonth,
     maxIdleForOffer: maxIdleForOffer,
+    ignoreRandomEvents: ignoreRandomEvents,
     label: '$name${use ? '' : '(1on1なし)'}',
   );
 
@@ -732,6 +814,7 @@ class PublicDemoStrategyPolicy {
         pursueTeamProjects: pursueTeamProjects,
         salesRepHireMonth: month,
         maxIdleForOffer: maxIdleForOffer,
+        ignoreRandomEvents: ignoreRandomEvents,
         label: label ?? (month == null ? kind.name : '${kind.name}+営業$month月'),
       );
 
@@ -835,6 +918,7 @@ class PublicDemoStrategyPolicy {
     renewalStyle: PublicDemoRenewalStyle.always,
     useOneOnOne: false,
     pursueTeamProjects: false,
+    ignoreRandomEvents: true,
   );
 
   /// 標準: 中堅を1名だけ厳選して採用する（提案の「中堅1名、7月入社」）.

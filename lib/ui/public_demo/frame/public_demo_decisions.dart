@@ -11,6 +11,7 @@ import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_team_project.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_frame_display.dart';
+import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
 
 /// 再設計 第3段階「見た目と物語」: 判断待ち.
@@ -21,6 +22,9 @@ import 'public_demo_sales_decisions.dart';
 /// the aggregate, applied through the aggregate's own commands.
 enum PublicDemoDecisionKind {
   story,
+
+  /// 再設計 第4段階: 月に1件までのランダムイベント.
+  randomEvent,
   departureWarning,
   renewal,
   teamProposal,
@@ -56,6 +60,7 @@ enum PublicDemoDecisionKind {
 extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
   String get shortLabel => switch (this) {
     PublicDemoDecisionKind.story => '出来事',
+    PublicDemoDecisionKind.randomEvent => '急な出来事',
     PublicDemoDecisionKind.departureWarning => '退職の相談',
     PublicDemoDecisionKind.renewal => '契約更新',
     PublicDemoDecisionKind.teamProposal => 'チーム案件',
@@ -213,6 +218,11 @@ class PublicDemoDecisions {
       );
     }
 
+    // 再設計 第4段階: ランダムイベント.
+    if (PublicDemoRandomEventDecisions.pending(aggregate) case final event?) {
+      items.add(event);
+    }
+
     // 退職予兆 (and anyone below the warning line): 1on1.
     final satisfaction = aggregate.satisfactionByEngineerId;
     final atRisk = [
@@ -361,9 +371,10 @@ class PublicDemoDecisions {
   static PublicDemoDecisionSpec specFor(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
-  ) =>
-      PublicDemoSalesDecisions.specFor(aggregate, decision) ??
-      _managementSpec(aggregate, decision);
+  ) => decision.kind == PublicDemoDecisionKind.randomEvent
+      ? PublicDemoRandomEventDecisions.specFor(aggregate, decision)
+      : PublicDemoSalesDecisions.specFor(aggregate, decision) ??
+            _managementSpec(aggregate, decision);
 
   /// Whether [decision] opens a 判断シート (others act directly: 案件へ移動、
   /// 昇給・創業メンバーの会話は専用の小窓).
@@ -752,6 +763,9 @@ class PublicDemoDecisions {
     PublicDemoPendingDecision decision,
     String optionId,
   ) {
+    if (decision.kind == PublicDemoDecisionKind.randomEvent) {
+      return PublicDemoRandomEventDecisions.apply(aggregate, optionId);
+    }
     switch (decision.kind) {
       case PublicDemoDecisionKind.story:
       case PublicDemoDecisionKind.departureWarning:

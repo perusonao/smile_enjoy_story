@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_satisfaction.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_year_end_display_data.dart';
@@ -124,6 +125,12 @@ Future<PublicDemoAggregate> _successOneFounderParticipating() async {
 }
 
 void main() {
+  // 第4段階のランダムイベント（案件の早期終了など）は月送りの連続性を
+  // 変えるので、この既存の固定盤面では外す。イベントそのものの画面は
+  // stage4_flow_test.dart で確かめる.
+  setUp(() => PublicDemoStage4Rules.randomEventsEnabled = false);
+  tearDown(() => PublicDemoStage4Rules.randomEventsEnabled = true);
+
   group('year-end result: completion gate', () {
     testWidgets(
       'fiscal year not yet completed (March, pre-close): the year-end card '

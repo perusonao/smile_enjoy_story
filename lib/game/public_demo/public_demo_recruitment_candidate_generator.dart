@@ -169,6 +169,7 @@ class PublicDemoSeededRecruitmentGenerator {
   static Applicant? verifiedSourceApplicantFor({
     required int runSeed,
     required PublicDemoApplicant applicant,
+    int salaryPremium = 0,
   }) {
     final projected = regenerateProjectedApplicant(
       runSeed: runSeed,
@@ -181,7 +182,10 @@ class PublicDemoSeededRecruitmentGenerator {
         projected.salesSkillFit != applicant.salesSkillFit ||
         projected.interviewScore != applicant.interviewScore ||
         projected.acceptanceScore != applicant.acceptanceScore ||
-        projected.requestedMonthlySalary != applicant.requestedMonthlySalary) {
+        // 再設計 第4段階: the company's reputation may have raised the
+        // requested salary by [salaryPremium] when they applied.
+        projected.requestedMonthlySalary + salaryPremium !=
+            applicant.requestedMonthlySalary) {
       return null;
     }
     return regenerateDomainApplicant(

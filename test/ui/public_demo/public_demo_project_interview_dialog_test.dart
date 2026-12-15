@@ -109,8 +109,8 @@ void main() {
         onCommit: (next) => committed = next,
       );
 
-      expect(find.text('案件面談'), findsOneWidget);
-      expect(find.text('面接官'), findsOneWidget);
+      expect(find.text('客先面談'), findsOneWidget);
+      expect(find.text('客先の現場リーダー'), findsOneWidget);
       expect(committed, isNotNull); // startProjectInterview committed on init.
 
       await _tapFirstFollowUp(tester);
@@ -204,7 +204,7 @@ void main() {
           size: const Size(390, 844),
           onCommit: (next) => aggregate = next,
         );
-        expect(find.text('案件面談'), findsOneWidget);
+        expect(find.text('客先面談'), findsOneWidget);
         final sessionAfterReopen = aggregate.projectInterviewSessionFor(
           'eng-01',
         );

@@ -179,6 +179,7 @@ class PublicDemoApplicant {
     int? employeeMorale,
     int? employeeCompanyTrust,
     List<EmployeeRelationshipEvent>? relationshipHistory,
+    int? requestedMonthlySalary,
     PublicDemoRaiseDecision? raiseDecision,
     int? raisedMonthlySalary,
     int? raiseEffectiveMonth,
@@ -194,7 +195,8 @@ class PublicDemoApplicant {
     acceptanceScore: acceptanceScore,
     salesSkillFit: salesSkillFit,
     experienceMonths: experienceMonths,
-    requestedMonthlySalary: requestedMonthlySalary,
+    requestedMonthlySalary:
+        requestedMonthlySalary ?? this.requestedMonthlySalary,
     acceptedMonthlySalary: acceptedMonthlySalary ?? this.acceptedMonthlySalary,
     salaryMotivationDelta: salaryMotivationDelta ?? this.salaryMotivationDelta,
     salaryTrustDelta: salaryTrustDelta ?? this.salaryTrustDelta,

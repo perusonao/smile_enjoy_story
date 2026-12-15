@@ -234,10 +234,18 @@ class _TurnDots extends StatelessWidget {
 
 /// 稼ぐ力帯: 今月の稼ぐ力 and the face row (稼働=色／待機=灰／危険=赤, 最大8人+n).
 class PublicDemoEarningBand extends StatelessWidget {
-  const PublicDemoEarningBand({super.key, required this.display, this.onTap});
+  const PublicDemoEarningBand({
+    super.key,
+    required this.display,
+    this.onTap,
+    this.reputation,
+  });
 
   final PublicDemoFrameDisplay display;
   final VoidCallback? onTap;
+
+  /// 再設計 第4段階: 会社の評判（null なら出さない）.
+  final PublicDemoReputationBadgeData? reputation;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -273,6 +281,16 @@ class PublicDemoEarningBand extends StatelessWidget {
                   ],
                 ),
               ),
+              if (reputation case final reputation?) ...[
+                const SizedBox(width: 8),
+                // 文字が大きい設定でも帯の高さ・幅からはみ出さないよう縮める.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: PublicDemoReputationBadge(data: reputation),
+                  ),
+                ),
+              ],
               const SizedBox(width: 8),
               Expanded(
                 child: FittedBox(
@@ -516,4 +534,58 @@ class _RenderNoIntrinsicHeight extends RenderProxyBox {
 
   @override
   Size computeDryLayout(BoxConstraints constraints) => constraints.smallest;
+}
+
+/// 再設計 第4段階: 会社の評判の小さな表示（稼ぐ力の帯の中）.
+class PublicDemoReputationBadgeData {
+  const PublicDemoReputationBadgeData({
+    required this.value,
+    required this.label,
+  });
+
+  final int value;
+
+  /// 良い／ふつう／下がり気味／悪い.
+  final String label;
+
+  Color get color => value >= 65
+      ? PublicDemoFrameColors.positive
+      : value >= 45
+      ? const Color(0xFF546E7A)
+      : value >= 30
+      ? const Color(0xFFEF6C00)
+      : PublicDemoFrameColors.danger;
+}
+
+class PublicDemoReputationBadge extends StatelessWidget {
+  const PublicDemoReputationBadge({super.key, required this.data});
+
+  final PublicDemoReputationBadgeData data;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('public-demo-reputation'),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.7),
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: data.color, width: 1.5),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text('評判', style: TextStyle(fontSize: 10, height: 1.1)),
+        Text(
+          '${data.label}${data.value}',
+          key: const Key('public-demo-reputation-value'),
+          style: TextStyle(
+            fontSize: 13,
+            height: 1.15,
+            fontWeight: FontWeight.w800,
+            color: data.color,
+          ),
+        ),
+      ],
+    ),
+  );
 }

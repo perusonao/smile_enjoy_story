@@ -1002,9 +1002,9 @@ class PublicDemoSalesDecisions {
           label: '月給${publicDemoManYen(salary)}で採用',
           cost:
               '人件費 月${publicDemoManYen(PublicDemoSalary.laborCostFor(salary))}',
-          outcome: '月末に入社。営業に出せる',
-          chance: accepted ? PublicDemoChance.high : PublicDemoChance.low,
-          chanceReason: accepted ? '希望どおりの給与なので入社する' : 'この条件では入社しない',
+          // PR #275再検証: 成功率の円は成否のある判断だけに出す。採用は
+          // 希望どおりの給与なら必ず入社するので、円を出さない.
+          outcome: accepted ? '希望どおりの給与なので、月末に必ず入社。営業に出せる' : '月末に入社。営業に出せる',
           ifDeclined: '人件費は増えない',
           disabledReason: accepted ? null : 'この条件では入社しない',
         ),

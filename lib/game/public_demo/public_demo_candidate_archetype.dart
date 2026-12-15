@@ -244,7 +244,8 @@ class PublicDemoCandidateArchetype {
     retention: 4,
   );
 
-  static const all = [
+  /// 前半6名（第2段階から求人の抽選に入っている）.
+  static const first = [
     boaster,
     craftsman,
     certHunter,
@@ -253,6 +254,9 @@ class PublicDemoCandidateArchetype {
     veteranLead,
   ];
 
+  /// 求人の抽選に出る12名（第4段階で残り6名 [later] も入れた）.
+  static const all = [...first, ...later];
+
   // -------------------------------------------------------------------
   // 再設計 第3段階「見た目と物語」: 残り6名の文面.
   //
@@ -260,10 +264,9 @@ class PublicDemoCandidateArchetype {
   // と、顔ぶれを12名にそろえる3名。名前・経歴・スキルシート・面接メモ・
   // 口調（面接メモの言い回し）までをここに置く。
   //
-  // 出現の抽選（[all] / [appearingIn]）にはまだ入れていない。入れると
-  // 求人の乱数の引き方が変わり、第1・2段階のシード数値（合格4件）が
-  // 動くため。年齢・性別・学歴で能力を補正しない方針は前半6名と同じで、
-  // 能力値は経歴と本人の癖だけから決めている。
+  // 第4段階で出現の抽選（[all] / [appearingIn]）に入れた。年齢・性別・
+  // 学歴で能力を補正しない方針は前半6名と同じで、能力値は経歴と本人の癖
+  // だけから決めている。
   // -------------------------------------------------------------------
 
   static const jobHopper = PublicDemoCandidateArchetype(
@@ -435,7 +438,7 @@ class PublicDemoCandidateArchetype {
     retention: 4,
   );
 
-  /// 第3段階で文面だけ足した6名（出現の抽選には未投入）.
+  /// 第3段階で文面を足し、第4段階で求人の抽選に入れた6名.
   static const later = [
     jobHopper,
     rookie,

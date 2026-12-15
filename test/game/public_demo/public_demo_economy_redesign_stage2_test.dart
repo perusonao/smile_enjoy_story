@@ -363,11 +363,12 @@ void main() {
       );
     });
 
-    test('six named archetypes, each with a concrete skill sheet and '
-        'interview notes', () {
-      expect(PublicDemoCandidateArchetype.all, hasLength(6));
+    test('twelve named archetypes (第4段階: the remaining six joined the '
+        'draw), each with a concrete skill sheet and interview notes', () {
+      expect(PublicDemoCandidateArchetype.first, hasLength(6));
+      expect(PublicDemoCandidateArchetype.all, hasLength(12));
       final keys = PublicDemoCandidateArchetype.all.map((a) => a.key).toSet();
-      expect(keys, hasLength(6));
+      expect(keys, hasLength(12));
       for (final archetype in PublicDemoCandidateArchetype.all) {
         expect(archetype.skillSheet, isNotEmpty, reason: archetype.key);
         expect(archetype.interviewNotes, isNotEmpty, reason: archetype.key);

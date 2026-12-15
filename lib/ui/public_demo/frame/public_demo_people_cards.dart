@@ -338,32 +338,36 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
         }
         Widget figure(String label, String value, Color color, Key key) =>
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      value,
-                      key: key,
+              child: Padding(
+                // 隣の数字とくっつかないように右に少し空ける.
+                padding: const EdgeInsets.only(right: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
                       style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: color,
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                  ),
-                ],
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        value,
+                        key: key,
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
         // 1人ずつの人件費の棒（緑＝稼働中、灰＝待機中）. 入る行数だけ出す.
@@ -588,26 +592,31 @@ class PublicDemoCandidateCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: '希望',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: scheme.onSurfaceVariant,
+                  // 「希望37万円」の円まで必ず見せる（はみ出すときは縮める）.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '希望',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                        TextSpan(
-                          text: _man(data.salary),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
+                          TextSpan(
+                            text: '${_man(data.salary)}円',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      maxLines: 1,
                     ),
-                    maxLines: 1,
                   ),
                 ],
               ),
@@ -858,29 +867,33 @@ class PublicDemoProjectCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           // Owner実プレイ指摘: 同じ案件名が並んでも客先で見分ける.
-                          Text.rich(
-                            TextSpan(
-                              text: data.title,
-                              children: [
-                                if (data.clientName.isNotEmpty)
-                                  TextSpan(
-                                    text: '  客先 ${data.clientName}',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w400,
-                                      color: scheme.onSurfaceVariant,
+                          // 客先名を省略しない（長いときは縮めて1行に収める）.
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text.rich(
+                              TextSpan(
+                                text: data.title,
+                                children: [
+                                  if (data.clientName.isNotEmpty)
+                                    TextSpan(
+                                      text: '  客先 ${data.clientName}',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w400,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
                                     ),
-                                  ),
-                              ],
-                            ),
-                            key: Key(
-                              'public-demo-project-title-${data.projectId}',
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                                ],
+                              ),
+                              key: Key(
+                                'public-demo-project-title-${data.projectId}',
+                              ),
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                           FittedBox(
@@ -1276,11 +1289,41 @@ class PublicDemoSalesPipeline extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(
-              '${row.name}　${project.isEmpty ? row.phase.note : project}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: scheme.onSurface),
+            // 客先名は省略しない. 入りきらないときは案件名を外し、それでも
+            // 長ければ縮めて1行に収める.
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final style = TextStyle(fontSize: 12, color: scheme.onSurface);
+                final short = [
+                  row.name,
+                  if (row.clientName case final client?)
+                    '客先 $client'
+                  else if (project.isEmpty)
+                    row.phase.note
+                  else
+                    project,
+                ].join('　');
+                final full =
+                    '${row.name}　${project.isEmpty ? row.phase.note : project}';
+                final painter = TextPainter(
+                  text: TextSpan(text: full, style: style),
+                  maxLines: 1,
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                )..layout();
+                final fits = painter.width <= constraints.maxWidth;
+                painter.dispose();
+                return FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    fits ? full : short,
+                    key: Key('public-demo-sales-row-text-${row.personId}'),
+                    maxLines: 1,
+                    style: style,
+                  ),
+                );
+              },
             ),
           ),
           if (more > 0)

@@ -1,8 +1,8 @@
 part of 'public_demo_01_placeholder_screen.dart';
 
-/// 再設計 第3段階「見た目と物語」: 常駐フレーム（上部バー・稼ぐ力帯・
-/// ひより1行・下部4タブ）と、新しいホーム（山場カード＋判断待ち最大3件＋
-/// 月を進める）、判断シートの入口。
+/// 常駐フレーム（上部バー・稼ぐ力帯・ひより1行・下部4タブ）と、ホーム
+/// （第3.5段階: 次にやること1件＋山場＋今月の見込み＋月を進める）、判断
+/// シートの入口。
 extension _SFrame on _S {
   PublicDemoFrameDisplay get _frameDisplay => PublicDemoFrameDisplay.of(_game);
 
@@ -30,7 +30,31 @@ extension _SFrame on _S {
   }
 
   /// Opens the 判断シート of [decision] and applies the choice.
+  ///
+  /// 第3.5段階: 判断シートのない判断（待機中の人を案件に入れる・昇給・
+  /// 創業メンバーのフォロー）は、営業タブの該当案件へ誘導するか、その判断の
+  /// ダイアログを開く。旧画面（案件マッチング・オファー比較）へは遷移しない。
   Future<void> _openDecision(PublicDemoPendingDecision decision) async {
+    if (!PublicDemoDecisions.hasSheet(decision)) {
+      switch (decision.kind) {
+        case PublicDemoDecisionKind.placeIdle:
+          _setState(() => _highlightProjectId = decision.projectId);
+          _switchTab(_S._salesTabIndex);
+        case PublicDemoDecisionKind.raise:
+          final index = workflow.applicants.indexWhere(
+            (a) => a.id == decision.applicantId,
+          );
+          if (index >= 0) await raise(index);
+        case PublicDemoDecisionKind.founderFollowUp:
+          final engineer = workflow.engineers
+              .where((e) => e.id == decision.engineerId)
+              .firstOrNull;
+          if (engineer != null) await founderFollowUp(engineer);
+        default:
+          break;
+      }
+      return;
+    }
     final spec = PublicDemoDecisions.specFor(_game, decision);
     final choice = await showPublicDemoDecisionSheet(context, spec);
     if (!mounted || choice == null) return;
@@ -39,6 +63,10 @@ extension _SFrame on _S {
     if (PublicDemoDecisions.dismisses(decision, choice) &&
         identical(result.aggregate, before)) {
       _setState(() => _dismissedDecisionKeys.add('${s.month}:${decision.id}'));
+    }
+    if (decision.kind == PublicDemoDecisionKind.proposeProject &&
+        !identical(result.aggregate, before)) {
+      _setState(() => _highlightProjectId = null);
     }
     _commitAggregate(result.aggregate);
     switch (result.followUp) {
@@ -49,29 +77,57 @@ extension _SFrame on _S {
       case PublicDemoDecisionFollowUp.none:
         break;
     }
-    if (!identical(result.aggregate, before) && mounted) {
-      final option = spec.options.where((o) => o.id == choice).firstOrNull;
-      if (option != null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('「${option.label}」に決めました。')));
-      }
+    if (identical(result.aggregate, before) || !mounted) return;
+    if (result.outcome case final outcome?) {
+      await showPublicDemoOutcomeSheet(
+        context,
+        success: outcome.success,
+        title: outcome.title,
+        line: outcome.line,
+        personId: outcome.personId,
+      );
+      return;
     }
+    final option = spec.options.where((o) => o.id == choice).firstOrNull;
+    if (option != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('「${option.label}」に決めました。')));
+    }
+  }
+
+  Future<void> _openOtherDecisions(
+    List<PublicDemoPendingDecision> decisions,
+  ) async {
+    final picked = await showPublicDemoPendingListSheet(context, decisions);
+    if (!mounted || picked == null) return;
+    await _openDecision(picked);
   }
 
   Widget _buildNewHomeTab(BuildContext c) {
     final pending = _pendingDecisions;
     final highlight = PublicDemoHighlight.of(_game, pending);
-    final rows = [
+    final listed = [
       for (final decision in pending)
+        if (decision.listed) decision,
+    ];
+    final next = listed.firstOrNull;
+    final others = [
+      for (final decision in listed.skip(1))
         if (decision.id != highlight.decision?.id) decision,
-    ].take(PublicDemoDecisions.homeLimit).toList();
+    ];
     final monthly = _monthlyPrimaryAction;
     return PublicDemoHomeView(
+      next: next == null ? null : PublicDemoNextActionData.of(_game, next),
       highlight: highlight,
-      decisions: rows,
-      pendingCount: pending.length,
-      onOpenDecision: (decision) => unawaited(_openDecision(decision)),
+      outlook: PublicDemoOutlook.of(_game),
+      otherCount: others.length,
+      onNext: () => unawaited(_openDecision(next!)),
+      onOpenHighlight: highlight.decision == null
+          ? null
+          : () => unawaited(_openDecision(highlight.decision!)),
+      onOpenOthers: () => unawaited(_openOtherDecisions(others)),
+      pendingCount: listed.length,
       monthLabel: monthly?.label,
       scrollController: _scrollController,
       onAdvanceMonth: monthly == null || !monthly.enabled
@@ -122,6 +178,7 @@ extension _SFrame on _S {
         ),
         Expanded(
           child: Stack(
+            key: const Key('public-demo-frame-center'),
             children: [
               Positioned.fill(child: tabBody),
               if (_hiyoriExpanded)
@@ -148,69 +205,47 @@ extension _SFrame on _S {
   }
 }
 
-/// 再設計 第3段階: 人・営業・会計タブの上段（新しいカード）。下段には第2段階
-/// までの詳しい操作（スキルシート・研修・案件マッチング・決算など）が続く。
+/// 第3.5段階: 社員・営業・会計タブ（新しいカードだけ。360×800 でスクロール
+/// なし）。第2段階までの詳しい操作への入口は画面からなくした。
 extension _SFrameTabs on _S {
-  Widget _stage3SectionTitle(
-    String title, {
-    String? trailing,
-    Key? key,
-  }) => Padding(
-    key: key,
-    padding: const EdgeInsets.only(top: 2, bottom: 4),
-    child: Row(
-      children: [
-        Flexible(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          ),
-        ),
-        if (trailing != null) ...[
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              trailing,
+  Widget _stage3SectionTitle(String title, {String? trailing, Key? key}) =>
+      Padding(
+        key: key,
+        padding: const EdgeInsets.only(top: 2, bottom: 4),
+        child: Row(
+          children: [
+            Text(
+              title,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: PublicDemoFrameMetrics.bodyFont),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
             ),
-          ),
-        ],
-      ],
-    ),
-  );
-
-  void _candidateInterview(PublicDemoCandidateCardData data) {
-    final index = workflow.applicants.indexWhere(
-      (a) => a.id == data.applicantId,
-    );
-    if (index < 0) return;
-    final applicant = workflow.applicants[index];
-    if (applicant.stage == PublicDemoApplicantStage.applied) {
-      unawaited(_reviewResumeAndOpenSkillSheet(applicant));
-      return;
-    }
-    recruit(index);
-  }
-
-  void _candidateDecline(PublicDemoCandidateCardData data) {
-    final applicant = workflow.applicants
-        .where((a) => a.id == data.applicantId)
-        .firstOrNull;
-    if (applicant == null) return;
-    if (applicant.stage == PublicDemoApplicantStage.applied) {
-      _commitAggregate(
-        _game.reviewResume(applicant.id).rejectApplicant(applicant.id),
+            if (trailing != null) ...[
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  trailing,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ],
+        ),
       );
-      return;
-    }
-    _rejectApplicant(applicant.id);
-  }
 
-  /// 人タブの上段: 社員カード（粗利横棒・待機は赤字・満足度3段）と候補者カード.
+  /// The 判断 of one candidate card (面接する／採用を決める), if any.
+  PublicDemoPendingDecision? _candidateDecisionFor(String applicantId) =>
+      _pendingDecisions
+          .where(
+            (d) =>
+                d.applicantId == applicantId &&
+                (d.kind == PublicDemoDecisionKind.candidateInterview ||
+                    d.kind == PublicDemoDecisionKind.hireDecision),
+          )
+          .firstOrNull;
+
+  /// 社員タブ: 社員カード（顔・粗利の大きな数字）と候補者カード（最大2件）.
   Widget _peopleTopSection() {
     final employees = PublicDemoEmployeeCardData.ofAll(_game);
     final candidates = PublicDemoCandidateCardData.ofAll(_game);
@@ -218,60 +253,156 @@ extension _SFrameTabs on _S {
       for (final d in _pendingDecisions)
         if (d.kind == PublicDemoDecisionKind.departureWarning) d.engineerId: d,
     };
+    void tapEmployee(String id) {
+      final decision =
+          warned[id] ?? PublicDemoSalesDecisions.employeeDecision(_game, id);
+      unawaited(_openDecision(decision));
+    }
+
+    final columns = employees.length <= 4
+        ? 1
+        : employees.length <= 8
+        ? 2
+        : 3;
+    final shownEmployees = employees.take(columns * 4).toList();
+    final shownCandidates = candidates
+        .take(PublicDemoCardMetrics.candidateLimit)
+        .toList();
+    final hiddenCandidates = candidates
+        .skip(PublicDemoCardMetrics.candidateLimit)
+        .toList();
     return Column(
       key: const Key('public-demo-people-top'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _stage3SectionTitle('社員', trailing: '${employees.length}名'),
-        for (final data in employees) ...[
-          PublicDemoEmployeeCard(
-            data: data,
-            onTap: warned[data.engineerId] == null
-                ? null
-                : () => unawaited(_openDecision(warned[data.engineerId]!)),
-          ),
-          const SizedBox(height: 6),
-        ],
-        if (candidates.isNotEmpty) ...[
-          _stage3SectionTitle('候補者', trailing: '${candidates.length}名・面接は手番1'),
-          for (final data in candidates) ...[
-            PublicDemoCandidateCard(
+        if (columns == 1)
+          for (final data in shownEmployees) ...[
+            PublicDemoEmployeeCard(
               data: data,
-              onInterview:
-                  data.stage == PublicDemoApplicantStage.resumeReviewed &&
-                      s.salesRemaining <= 0
-                  ? null
-                  : () => _candidateInterview(data),
-              onDecline: () => _candidateDecline(data),
+              onTap: () => tapEmployee(data.engineerId),
+            ),
+            const SizedBox(height: 6),
+          ]
+        else
+          for (var row = 0; row * columns < shownEmployees.length; row++) ...[
+            Row(
+              children: [
+                for (var col = 0; col < columns; col++) ...[
+                  if (col > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: row * columns + col < shownEmployees.length
+                        ? PublicDemoEmployeeCard(
+                            data: shownEmployees[row * columns + col],
+                            compact: true,
+                            onTap: () => tapEmployee(
+                              shownEmployees[row * columns + col].engineerId,
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
             ),
             const SizedBox(height: 6),
           ],
+        if (employees.length > shownEmployees.length)
+          Text(
+            'ほか${employees.length - shownEmployees.length}名',
+            style: const TextStyle(fontSize: 12),
+          ),
+        if (candidates.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          _stage3SectionTitle('候補者', trailing: '${candidates.length}名'),
+          for (final data in shownCandidates) ...[
+            PublicDemoCandidateCard(
+              data: data,
+              onDecide: switch (_candidateDecisionFor(data.applicantId)) {
+                final decision? => () => unawaited(_openDecision(decision)),
+                null => null,
+              },
+            ),
+            const SizedBox(height: 6),
+          ],
+          if (hiddenCandidates.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('public-demo-candidates-more'),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: const Size(0, 32),
+                ),
+                onPressed: () => unawaited(
+                  _openOtherDecisions([
+                    for (final data in hiddenCandidates)
+                      ?_candidateDecisionFor(data.applicantId),
+                  ]),
+                ),
+                child: Text(
+                  'ほか${hiddenCandidates.length}名',
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+            ),
         ],
       ],
     );
   }
 
-  /// 営業タブの上段: 進行中の3段（提案中/面談/結果待ち）と今月の案件カード4枚.
+  /// 営業タブ: パイプライン（提案中›面談›結果待ち）＋次アクションの帯＋
+  /// 今月の案件カード（タップで判断シート）.
   Widget _salesTopSection() {
     final phases = PublicDemoSalesPhase.of(_game);
     final projects = PublicDemoProjectCardData.ofMonth(_game);
+    const salesKinds = {
+      PublicDemoDecisionKind.startWork,
+      PublicDemoDecisionKind.attendInterview,
+      PublicDemoDecisionKind.preEntrySales,
+      PublicDemoDecisionKind.continuation,
+      PublicDemoDecisionKind.replacement,
+    };
+    final next = _pendingDecisions
+        .where((d) => salesKinds.contains(d.kind))
+        .firstOrNull;
+    final highlightId = projects.any((p) => p.projectId == _highlightProjectId)
+        ? _highlightProjectId
+        : null;
     return Column(
       key: const Key('public-demo-sales-top'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stage3SectionTitle('進行中の営業'),
+        _stage3SectionTitle('進行中'),
         PublicDemoSalesPipeline(phases: phases),
-        const SizedBox(height: 4),
-        _stage3SectionTitle('今月の案件', trailing: '${projects.length}件・タップで提案へ'),
+        if (next != null) ...[
+          const SizedBox(height: 6),
+          PublicDemoNextActionBand(
+            title: next.kind == PublicDemoDecisionKind.attendInterview
+                ? next.title
+                : '次：${next.title}',
+            personId: next.personId,
+            onTap: () => unawaited(_openDecision(next)),
+          ),
+        ],
+        const SizedBox(height: 6),
+        _stage3SectionTitle('今月の案件', trailing: '${projects.length}件'),
         for (final data in projects) ...[
-          PublicDemoProjectCard(data: data, onTap: _openProjectMatching),
+          PublicDemoProjectCard(
+            data: data,
+            highlighted: data.projectId == highlightId,
+            onTap: () => unawaited(
+              _openDecision(
+                PublicDemoSalesDecisions.projectDecision(_game, data.projectId),
+              ),
+            ),
+          ),
           const SizedBox(height: 6),
         ],
       ],
     );
   }
 
-  /// 会計タブの上段: 現金推移・収支3行・企業価値内訳（常時表示）.
+  /// 会計タブ: 現金推移・収支・企業価値の内訳（グラフと大きな数字）.
   Widget _accountingTopSection() => Column(
     key: const Key('public-demo-accounting-top'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -282,22 +413,24 @@ extension _SFrameTabs on _S {
     ],
   );
 
-  /// 人・営業・会計タブは、標準では第3段階のカードだけを出し（スクロールを
-  /// 減らす）、第2段階までの詳しい操作・内訳は「詳しく見る」で切り替える。
-  Widget _tabDetailsOpener(String label) => Align(
-    alignment: Alignment.centerRight,
-    child: TextButton.icon(
-      key: const Key('public-demo-tab-details-open'),
-      onPressed: () => _setState(() => _tabDetails = true),
-      style: TextButton.styleFrom(
-        visualDensity: VisualDensity.compact,
-        minimumSize: const Size(0, 36),
-      ),
-      iconAlignment: IconAlignment.end,
-      icon: const Icon(Icons.chevron_right, size: 18),
-      label: Text(label, style: const TextStyle(fontSize: 13)),
-    ),
-  );
+  /// 第2段階までのテストだけが使う「詳しい操作」への入口（製品では出さない）.
+  Widget _tabDetailsOpener(String label) =>
+      !PublicDemo01PlaceholderScreen.legacyTabDetailsForTesting
+      ? const SizedBox.shrink()
+      : Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            key: const Key('public-demo-tab-details-open'),
+            onPressed: () => _setState(() => _tabDetails = true),
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              minimumSize: const Size(0, 36),
+            ),
+            iconAlignment: IconAlignment.end,
+            icon: const Icon(Icons.chevron_right, size: 18),
+            label: Text(label, style: const TextStyle(fontSize: 13)),
+          ),
+        );
 
   Widget _tabDetailsCloser() => Align(
     alignment: Alignment.centerLeft,

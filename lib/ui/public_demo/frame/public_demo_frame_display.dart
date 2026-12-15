@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_salary.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
+import 'public_demo_face.dart';
 
 /// 再設計 第3段階「見た目と物語」: what the resident frame shows.
 ///
@@ -17,7 +18,14 @@ import '../../../game/public_demo/public_demo_satisfaction.dart';
 
 /// A face in the 稼ぐ力帯: 稼働 (colour), 待機 (grey) or 危険 (red: a
 /// departure warning, or satisfaction under the warning line).
-enum PublicDemoFaceState { working, waiting, danger }
+enum PublicDemoFaceState {
+  working,
+  waiting,
+  danger,
+
+  /// 受注済み・来月（または今月中）から稼働.
+  pending,
+}
 
 /// 満足度の3段表示（安定／様子見／危険）.
 enum PublicDemoMoodLevel {
@@ -27,6 +35,13 @@ enum PublicDemoMoodLevel {
 
   const PublicDemoMoodLevel(this.label);
   final String label;
+
+  /// 口の形（笑顔／真一文字／への字）.
+  PublicDemoMouth get mouth => switch (this) {
+    PublicDemoMoodLevel.stable => PublicDemoMouth.smile,
+    PublicDemoMoodLevel.watch => PublicDemoMouth.flat,
+    PublicDemoMoodLevel.danger => PublicDemoMouth.frown,
+  };
 
   static PublicDemoMoodLevel of({
     required int satisfaction,
@@ -45,11 +60,15 @@ class PublicDemoFaceDisplay {
     required this.engineerId,
     required this.name,
     required this.state,
+    this.mood = PublicDemoMoodLevel.stable,
   });
 
   final String engineerId;
   final String name;
   final PublicDemoFaceState state;
+  final PublicDemoMoodLevel mood;
+
+  PublicDemoFaceRing get ring => publicDemoRingOf(state);
 
   /// The one or two characters the face frame shows (the family name's
   /// first character; 絵は顔枠のみ).
@@ -150,6 +169,37 @@ class PublicDemoFrameDisplay {
 
   /// Every engineer on the roster, in roster order, danger first so a face
   /// that needs the player is never hidden behind "+n".
+  /// 契約が7月以降に続かず、もう稼働していない（営業に出し直せる）.
+  static bool isReleased(PublicDemoAggregate aggregate, String engineerId) {
+    if (isWorking(aggregate, engineerId)) return false;
+    final assignment = aggregate.workflow.assignments
+        .where((a) => a.engineerId == engineerId)
+        .firstOrNull;
+    return assignment != null &&
+        assignment.nextOrderStatus == PublicDemoNextOrderStatus.notOffered &&
+        assignment.replacementStage != PublicDemoReplacementStage.ordered;
+  }
+
+  /// 受注が決まり、稼働を待っている（来月から／今月中に稼働）.
+  static bool isPending(PublicDemoAggregate aggregate, String engineerId) {
+    if (isWorking(aggregate, engineerId)) return false;
+    if (isReleased(aggregate, engineerId)) return false;
+    final engineer = aggregate.workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull;
+    if (engineer == null) return false;
+    if (engineer.stage == PublicDemoSalesStage.ordered ||
+        engineer.stage == PublicDemoSalesStage.clientInterviewPassed) {
+      return true;
+    }
+    // 6月: 7月からの切替が決まった.
+    return aggregate.workflow.assignments.any(
+      (a) =>
+          a.engineerId == engineerId &&
+          a.replacementStage == PublicDemoReplacementStage.ordered,
+    );
+  }
+
   static List<PublicDemoFaceDisplay> facesOf(PublicDemoAggregate aggregate) {
     final workflow = aggregate.workflow;
     final satisfaction = aggregate.satisfactionByEngineerId;
@@ -157,25 +207,30 @@ class PublicDemoFrameDisplay {
     final faces = <PublicDemoFaceDisplay>[
       for (final engineer in workflow.engineers)
         if (satisfaction.containsKey(engineer.id))
-          PublicDemoFaceDisplay(
-            engineerId: engineer.id,
-            name: engineer.name,
-            state:
-                PublicDemoMoodLevel.of(
-                      satisfaction: satisfaction[engineer.id]!,
-                      warned: warnings.containsKey(engineer.id),
-                    ) ==
-                    PublicDemoMoodLevel.danger
-                ? PublicDemoFaceState.danger
-                : isWorking(aggregate, engineer.id)
-                ? PublicDemoFaceState.working
-                : PublicDemoFaceState.waiting,
-          ),
+          () {
+            final mood = PublicDemoMoodLevel.of(
+              satisfaction: satisfaction[engineer.id]!,
+              warned: warnings.containsKey(engineer.id),
+            );
+            return PublicDemoFaceDisplay(
+              engineerId: engineer.id,
+              name: engineer.name,
+              mood: mood,
+              state: mood == PublicDemoMoodLevel.danger
+                  ? PublicDemoFaceState.danger
+                  : isWorking(aggregate, engineer.id)
+                  ? PublicDemoFaceState.working
+                  : isPending(aggregate, engineer.id)
+                  ? PublicDemoFaceState.pending
+                  : PublicDemoFaceState.waiting,
+            );
+          }(),
     ];
     int rank(PublicDemoFaceState state) => switch (state) {
       PublicDemoFaceState.danger => 0,
       PublicDemoFaceState.waiting => 1,
-      PublicDemoFaceState.working => 2,
+      PublicDemoFaceState.pending => 2,
+      PublicDemoFaceState.working => 3,
     };
     final indexed = faces.asMap().entries.toList()
       ..sort((a, b) {
@@ -198,6 +253,14 @@ class PublicDemoFrameDisplay {
 }
 
 /// 万円 text for the frame: "543万円", "−37万円", "＋45万円".
+PublicDemoFaceRing publicDemoRingOf(PublicDemoFaceState state) =>
+    switch (state) {
+      PublicDemoFaceState.working => PublicDemoFaceRing.working,
+      PublicDemoFaceState.waiting => PublicDemoFaceRing.waiting,
+      PublicDemoFaceState.danger => PublicDemoFaceRing.danger,
+      PublicDemoFaceState.pending => PublicDemoFaceRing.pending,
+    };
+
 String publicDemoManYen(int yen, {bool signed = false}) {
   final man = (yen.abs() / 10000).round();
   final sign = yen < 0 ? '−' : (signed ? '＋' : '');

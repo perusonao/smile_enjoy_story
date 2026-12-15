@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
 
 /// 再設計 第3段階「見た目と物語」: 判断シート.
@@ -37,12 +38,16 @@ class PublicDemoDecisionOption {
     this.chance,
     this.chanceReason,
     this.disabledReason,
+    this.personId,
   });
+
+  /// 選択肢が人なら、その人の顔を出す.
+  final String? personId;
 
   final String id;
   final String label;
 
-  /// What it costs: "手番1", "10万円", "なし", ...
+  /// What it costs: "行動1", "10万円", "なし", ...
   final String cost;
 
   /// やめた場合: what happens if the player does not choose this.
@@ -53,7 +58,7 @@ class PublicDemoDecisionOption {
   final PublicDemoChance? chance;
   final String? chanceReason;
 
-  /// Non-null when the option cannot be chosen now (e.g. no 手番 left).
+  /// Non-null when the option cannot be chosen now (e.g. no 行動 left).
   final String? disabledReason;
 
   bool get enabled => disabledReason == null;
@@ -110,6 +115,14 @@ Future<String?> showPublicDemoDecisionSheet(
   );
 }
 
+Color publicDemoChanceColor(PublicDemoChance chance) => switch (chance) {
+  PublicDemoChance.high => PublicDemoFacePalette.working,
+  PublicDemoChance.medium => const Color(0xFFEF6C00),
+  PublicDemoChance.low => PublicDemoFacePalette.danger,
+};
+
+/// 第3.5段階（モックv3）: 大きな選択肢ボタン、成功率は色付きの大きな円、理由1行。
+/// ひよりと営業の意見は顔＋吹き出しの一言.
 class PublicDemoDecisionSheet extends StatelessWidget {
   const PublicDemoDecisionSheet({
     super.key,
@@ -132,40 +145,51 @@ class PublicDemoDecisionSheet extends StatelessWidget {
         children: [
           Text(
             spec.title,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 4),
           Text(
             spec.situation,
-            maxLines: 2,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 12, color: Colors.black54),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _Opinion(
+                  key: const Key('public-demo-decision-opinion-hiyori'),
+                  speaker: 'ひより',
+                  text: spec.hiyoriOpinion,
+                  color: PublicDemoFrameColors.hiyori,
+                  face: const PublicDemoHiyoriFace(size: 30),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _Opinion(
+                  key: const Key('public-demo-decision-opinion-sales'),
+                  speaker: spec.salesVoiceName,
+                  text: spec.salesOpinion,
+                  color: PublicDemoFrameColors.sales,
+                  face: const PublicDemoFace(
+                    personId: 'sales-voice',
+                    hairColor: Color(0xFFE65100),
+                    ring: PublicDemoFaceRing.staff,
+                    size: 30,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
-          _Opinion(
-            key: const Key('public-demo-decision-opinion-hiyori'),
-            speaker: 'ひより（慎重）',
-            text: spec.hiyoriOpinion,
-            color: PublicDemoFrameColors.hiyori,
-            face: const PublicDemoHiyoriFace(size: 32),
-          ),
-          const SizedBox(height: 6),
-          _Opinion(
-            key: const Key('public-demo-decision-opinion-sales'),
-            speaker: '${spec.salesVoiceName}（攻め）',
-            text: spec.salesOpinion,
-            color: PublicDemoFrameColors.sales,
-            face: const PublicDemoFaceFrame(
-              initial: '営',
-              color: Color(0xFFE65100),
-              size: 32,
-            ),
-          ),
-          const SizedBox(height: 12),
           for (final option in spec.options)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: _OptionCard(
+              child: _OptionButton(
                 option: option,
                 onTap: option.enabled ? () => onChoose(option.id) : null,
               ),
@@ -191,44 +215,47 @@ class _Opinion extends StatelessWidget {
   final Widget face;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(8),
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        face,
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                speaker,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                text,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13),
-              ),
-            ],
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Column(
+        children: [
+          face,
+          Text(
+            speaker,
+            maxLines: 1,
+            style: const TextStyle(fontSize: 10, color: Colors.black54),
+          ),
+        ],
+      ),
+      const SizedBox(width: 4),
+      Expanded(
+        child: Container(
+          margin: const EdgeInsets.only(top: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: const BorderRadius.only(
+              topRight: Radius.circular(12),
+              bottomLeft: Radius.circular(12),
+              bottomRight: Radius.circular(12),
+              topLeft: Radius.circular(3),
+            ),
+          ),
+          child: Text(
+            text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, height: 1.3),
           ),
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 
-class _OptionCard extends StatelessWidget {
-  const _OptionCard({required this.option, required this.onTap});
+class _OptionButton extends StatelessWidget {
+  const _OptionButton({required this.option, required this.onTap});
 
   final PublicDemoDecisionOption option;
   final VoidCallback? onTap;
@@ -240,81 +267,106 @@ class _OptionCard extends StatelessWidget {
     // 結果が運に左右されない択（借りる・見送る等）は「高（確実）」と出す。
     final chance = option.chance ?? PublicDemoChance.high;
     final reason =
+        option.disabledReason ??
         option.chanceReason ??
-        (option.chance == null ? '運に左右されない。選べば必ずそうなる' : '');
-    return Material(
-      color: enabled ? Colors.white : const Color(0xFFF2F2F2),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: enabled ? scheme.primary : Colors.black12),
-      ),
-      child: InkWell(
-        key: Key('public-demo-decision-option-${option.id}'),
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      option.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: enabled ? scheme.primary : Colors.black38,
+        (option.chance == null ? '運に左右されない' : '');
+    final color = publicDemoChanceColor(chance);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Material(
+        color: enabled ? Colors.white : const Color(0xFFF2F2F2),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: enabled ? scheme.primary : Colors.black12,
+            width: enabled ? 2 : 1,
+          ),
+        ),
+        child: InkWell(
+          key: Key('public-demo-decision-option-${option.id}'),
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            child: Row(
+              children: [
+                if (option.personId case final personId?) ...[
+                  PublicDemoFace(personId: personId, size: 40),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        option.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: enabled ? scheme.primary : Colors.black38,
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          _Chip(text: option.cost),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              reason,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: option.disabledReason != null
+                                    ? PublicDemoFrameColors.danger
+                                    : Colors.black87,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        'やめると：${option.ifDeclined}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.black54,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                  _Chip(
+                ),
+                const SizedBox(width: 8),
+                Semantics(
+                  label: '成功率 ${chance.label}',
+                  child: Container(
                     key: Key(
                       'public-demo-decision-chance-${option.id}-${chance.name}',
                     ),
-                    text: '成功率 ${chance.label}',
-                    color: switch (chance) {
-                      PublicDemoChance.high => PublicDemoFrameColors.positive,
-                      PublicDemoChance.medium => const Color(0xFFEF6C00),
-                      PublicDemoChance.low => PublicDemoFrameColors.danger,
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 3),
-              // コストと結果は1行に並べる（3択でもシートが78%に収まるように）.
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Chip(text: 'コスト ${option.cost}'),
-                  if (option.outcome case final outcome?) ...[
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 1),
-                        child: Text(
-                          outcome,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.black87,
-                          ),
-                        ),
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: enabled ? color : color.withValues(alpha: 0.35),
+                    ),
+                    child: Text(
+                      chance.label,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
                     ),
-                  ],
-                ],
-              ),
-              _Line(text: '理由：$reason'),
-              _Line(text: 'やめた場合：${option.ifDeclined}'),
-              if (option.disabledReason case final reason?)
-                _Line(text: reason, color: PublicDemoFrameColors.danger),
-            ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -322,44 +374,86 @@ class _OptionCard extends StatelessWidget {
   }
 }
 
-class _Line extends StatelessWidget {
-  const _Line({required this.text, this.color});
-
-  final String text;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 2),
-    child: Text(
-      text,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: 12, color: color ?? Colors.black87),
-    ),
-  );
-}
-
 class _Chip extends StatelessWidget {
-  const _Chip({super.key, required this.text, this.color});
+  const _Chip({required this.text});
 
   final String text;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
     decoration: BoxDecoration(
-      color: (color ?? Colors.black54).withValues(alpha: 0.12),
+      color: Colors.black.withValues(alpha: 0.07),
       borderRadius: BorderRadius.circular(6),
     ),
     child: Text(
       text,
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.bold,
-        color: color ?? Colors.black87,
-      ),
+      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
     ),
   );
 }
+
+/// 判断の結果（面談の結果など）を大きく出すシート.
+Future<void> showPublicDemoOutcomeSheet(
+  BuildContext context, {
+  required bool success,
+  required String title,
+  required String line,
+  String? personId,
+}) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  builder: (sheetContext) => SafeArea(
+    top: false,
+    child: Padding(
+      key: const Key('public-demo-outcome-sheet'),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (personId != null)
+            PublicDemoFace(
+              personId: personId,
+              size: 72,
+              mouth: success ? PublicDemoMouth.smile : PublicDemoMouth.flat,
+              ring: success
+                  ? PublicDemoFaceRing.working
+                  : PublicDemoFaceRing.waiting,
+            ),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            key: const Key('public-demo-outcome-title'),
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: success
+                  ? PublicDemoFacePalette.working
+                  : PublicDemoFacePalette.danger,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            line,
+            key: const Key('public-demo-outcome-line'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: const Key('public-demo-outcome-close'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: () => Navigator.of(sheetContext).pop(),
+              child: const Text('OK', style: TextStyle(fontSize: 16)),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);

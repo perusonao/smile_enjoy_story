@@ -54,7 +54,7 @@ extension _SSalesTab on _S {
     return ListView(
       key: const PageStorageKey('public-demo-sales-tab'),
       addSemanticIndexes: false,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,

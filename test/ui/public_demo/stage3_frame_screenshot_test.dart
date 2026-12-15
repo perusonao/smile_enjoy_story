@@ -87,9 +87,85 @@ Future<void> _pump(WidgetTester tester, PublicDemoAggregate game) async {
   await tester.pumpAndSettle();
 }
 
+/// 撮影ごとの実測値（合否表の元データ）. docs/reports/screenshots/stage3/metrics.txt.
+final _metrics = StringBuffer();
+
+double? _maxHeightOf(WidgetTester tester, bool Function(String key) match) {
+  double? max;
+  for (final element
+      in find
+          .byWidgetPredicate(
+            (w) =>
+                w.key is ValueKey<String> &&
+                match((w.key! as ValueKey<String>).value),
+          )
+          .evaluate()) {
+    final box = element.renderObject;
+    if (box is! RenderBox || !box.hasSize) continue;
+    final h = box.size.height;
+    if (max == null || h > max) max = h;
+  }
+  return max;
+}
+
+int _countOf(WidgetTester tester, bool Function(String key) match) => find
+    .byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          match((w.key! as ValueKey<String>).value),
+    )
+    .evaluate()
+    .length;
+
+void _measure(WidgetTester tester, String name) {
+  String f(double? v) => v == null ? '-' : v.toStringAsFixed(0);
+  final parts = <String>[
+    'top=${f(_maxHeightOf(tester, (k) => k == 'public-demo-top-bar'))}',
+    'band=${f(_maxHeightOf(tester, (k) => k == 'public-demo-earning-band'))}',
+    'hiyori=${f(_maxHeightOf(tester, (k) => k == 'public-demo-hiyori-line'))}',
+    'nav=${f(_maxHeightOf(tester, (k) => k == 'public-demo-bottom-nav'))}',
+    'highlight=${f(_maxHeightOf(tester, (k) => k == 'public-demo-highlight-card'))}',
+    'decisionRows=${_countOf(tester, (k) => k.startsWith('public-demo-decision-row-'))}/max${f(_maxHeightOf(tester, (k) => k.startsWith('public-demo-decision-row-')))}',
+    'employee=${_countOf(tester, (k) => k.startsWith('public-demo-employee-card-'))}/max${f(_maxHeightOf(tester, (k) => k.startsWith('public-demo-employee-card-')))}',
+    'candidate=${_countOf(tester, (k) => k.startsWith('public-demo-candidate-card-'))}/max${f(_maxHeightOf(tester, (k) => k.startsWith('public-demo-candidate-card-')))}',
+    'project=${_countOf(tester, (k) => k.startsWith('public-demo-project-card-'))}/max${f(_maxHeightOf(tester, (k) => k.startsWith('public-demo-project-card-')))}',
+    'chart=${f(_maxHeightOf(tester, (k) => k == 'public-demo-cash-chart'))}',
+  ];
+  final sheet = find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith(
+          'public-demo-decision-sheet-',
+        ),
+  );
+  if (sheet.evaluate().isNotEmpty) {
+    final h = tester.getSize(sheet.first).height;
+    final options = _countOf(
+      tester,
+      (k) =>
+          k.startsWith('public-demo-decision-option-') && !k.contains('-cost'),
+    );
+    parts.add(
+      'sheet=${h.toStringAsFixed(0)}(${(h / _size.height * 100).toStringAsFixed(0)}%) options=$options',
+    );
+  }
+  // 上段（カード）の下端が中央領域に収まるか: タブ本文の一覧の最大スクロール量.
+  final lists = find.byType(Scrollable).evaluate().toList();
+  final scrollExtents = <String>[];
+  for (final element in lists) {
+    final state = (element as StatefulElement).state as ScrollableState;
+    final pos = state.position;
+    if (pos.axis != Axis.vertical || !pos.hasContentDimensions) continue;
+    scrollExtents.add(pos.maxScrollExtent.toStringAsFixed(0));
+  }
+  parts.add('scroll=${scrollExtents.join(',')}');
+  _metrics.writeln('$name: ${parts.join(' ')}');
+}
+
 Future<void> _shot(WidgetTester tester, String name) async {
   await tester.pump();
   await tester.pumpAndSettle();
+  _measure(tester, name);
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(_boundaryKey),
   );
@@ -106,8 +182,9 @@ Future<void> _shot(WidgetTester tester, String name) async {
 
 int get _expense => PublicDemoSalary.baselineMonthlyExpenses;
 
-PublicDemoAggregate _may() =>
-    PublicDemoAggregate.initial(runSeed: 7).closeApril(monthlyExpenses: _expense);
+PublicDemoAggregate _may() => PublicDemoAggregate.initial(
+  runSeed: 7,
+).closeApril(monthlyExpenses: _expense);
 
 /// growthWithLoan のボットで進めた [month] の月初（判断の前）.
 PublicDemoAggregate _botMonth(int seed, int month) {
@@ -174,6 +251,9 @@ void main() {
       await _tab(tester, PublicDemoTab.accounting);
       await _shot(tester, '1${month == 10 ? 4 : 9}_accounting_$tag');
     }
+    File(
+      'docs/reports/screenshots/stage3/metrics.txt',
+    ).writeAsStringSync(_metrics.toString());
   });
 }
 

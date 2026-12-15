@@ -793,61 +793,72 @@ class PublicDemoSalesPipeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Column(
+    // 3段（提案中／面談／結果待ち）を横に並べる。縦に3行並べると、案件
+    // カード4枚と合わせて中央580pxに収まらないため。
+    return Row(
       key: const Key('public-demo-sales-pipeline'),
-      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final phase in PublicDemoSalesPhase.values)
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: publicDemoScaledMaxHeight(
-                context,
-                PublicDemoCardMetrics.pipelineRowMaxHeight,
+        for (final phase in PublicDemoSalesPhase.values) ...[
+          if (phase != PublicDemoSalesPhase.values.first)
+            const SizedBox(width: 6),
+          Expanded(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: publicDemoScaledMaxHeight(
+                  context,
+                  PublicDemoCardMetrics.pipelineRowMaxHeight,
+                ),
               ),
-            ),
-            child: Container(
-              key: Key('public-demo-sales-phase-${phase.name}'),
-              margin: const EdgeInsets.only(bottom: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 64,
-                    child: Text(
-                      phase.label,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
+              child: Container(
+                key: Key('public-demo-sales-phase-${phase.name}'),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            phase.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${phases[phase]!.length}',
+                          style: const TextStyle(
+                            fontSize: PublicDemoFrameMetrics.numberFont,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  Text(
-                    '${phases[phase]!.length}',
-                    style: const TextStyle(
-                      fontSize: PublicDemoFrameMetrics.numberFont,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
+                    Text(
                       phases[phase]!.isEmpty ? '－' : phases[phase]!.join('・'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: PublicDemoFrameMetrics.bodyFont,
+                        fontSize: 12,
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
+        ],
       ],
     );
   }

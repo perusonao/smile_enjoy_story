@@ -38,7 +38,7 @@ extension _SAccountingTab on _S {
   Widget _buildAccountingTab(BuildContext c) => ListView(
     key: const PageStorageKey('public-demo-accounting-tab'),
     addSemanticIndexes: false,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
     children: [
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,

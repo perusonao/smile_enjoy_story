@@ -24,7 +24,7 @@ extension _SEmployeesTab on _S {
     key: const PageStorageKey('public-demo-employees-tab'),
     // 1件だけの一覧なので位置番号の読み上げ情報は付けない（Flutter の不具合回避）。
     addSemanticIndexes: false,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
     children: [
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,

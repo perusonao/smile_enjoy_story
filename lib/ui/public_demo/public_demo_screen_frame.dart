@@ -151,7 +151,7 @@ extension _SFrameTabs on _S {
     Key? key,
   }) => Padding(
     key: key,
-    padding: const EdgeInsets.only(top: 4, bottom: 6),
+    padding: const EdgeInsets.only(top: 2, bottom: 4),
     child: Row(
       children: [
         Flexible(
@@ -283,6 +283,10 @@ extension _SFrameTabs on _S {
     child: TextButton.icon(
       key: const Key('public-demo-tab-details-open'),
       onPressed: () => _setState(() => _tabDetails = true),
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        minimumSize: const Size(0, 36),
+      ),
       iconAlignment: IconAlignment.end,
       icon: const Icon(Icons.chevron_right, size: 18),
       label: Text(label, style: const TextStyle(fontSize: 13)),

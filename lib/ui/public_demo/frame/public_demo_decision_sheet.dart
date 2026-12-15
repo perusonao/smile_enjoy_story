@@ -253,7 +253,7 @@ class _OptionCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -286,8 +286,30 @@ class _OptionCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 3),
-              _Chip(text: 'コスト ${option.cost}'),
-              if (option.outcome case final outcome?) _Line(text: outcome),
+              // コストと結果は1行に並べる（3択でもシートが78%に収まるように）.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _Chip(text: 'コスト ${option.cost}'),
+                  if (option.outcome case final outcome?) ...[
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 1),
+                        child: Text(
+                          outcome,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
               _Line(text: '理由：$reason'),
               _Line(text: 'やめた場合：${option.ifDeclined}'),
               if (option.disabledReason case final reason?)

@@ -1,0 +1,18 @@
+01_home_april: top=54 band=56 hiyori=48 nav=62 highlight=107 decisionRows=0/max- employee=0/max- candidate=0/max- project=0/max- chart=- scroll=0
+02_home_may_peak: top=54 band=56 hiyori=48 nav=62 highlight=163 decisionRows=0/max- employee=0/max- candidate=0/max- project=0/max- chart=- scroll=0
+03_decision_sheet_loan: top=54 band=56 hiyori=48 nav=62 highlight=163 decisionRows=0/max- employee=0/max- candidate=0/max- project=0/max- chart=- sheet=470(59%) options=2 scroll=0,0
+04_hiyori_expanded: top=54 band=56 hiyori=48 nav=62 highlight=163 decisionRows=0/max- employee=0/max- candidate=0/max- project=0/max- chart=- scroll=0
+05_people: top=54 band=56 hiyori=48 nav=62 highlight=- decisionRows=0/max- employee=2/max84 candidate=0/max- project=0/max- chart=- scroll=0
+06_sales: top=54 band=56 hiyori=48 nav=62 highlight=- decisionRows=0/max- employee=0/max- candidate=0/max- project=4/max98 chart=- scroll=0
+07_accounting: top=54 band=56 hiyori=48 nav=62 highlight=- decisionRows=0/max- employee=0/max- candidate=0/max- project=0/max- chart=150 scroll=0
+08_settings: top=54 band=56 hiyori=48 nav=62 highlight=- decisionRows=0/max- employee=0/max- candidate=0/max- project=0/max- chart=- scroll=0
+10_home_oct: top=54 band=56 hiyori=48 nav=62 highlight=145 decisionRows=2/max64 employee=0/max- candidate=0/max- project=0/max- chart=- scroll=0
+11_sheet_oct: top=54 band=56 hiyori=48 nav=62 highlight=145 decisionRows=2/max64 employee=0/max- candidate=0/max- project=0/max- chart=- sheet=475(59%) options=2 scroll=0,0
+12_people_oct: top=54 band=56 hiyori=48 nav=62 highlight=- decisionRows=0/max- employee=6/max84 candidate=3/max105 project=0/max- chart=- scroll=401
+13_sales_oct: top=54 band=56 hiyori=48 nav=62 highlight=- decisionRows=0/max- employee=0/max- candidate=0/max- project=4/max98 chart=- scroll=0
+14_accounting_oct: top=54 band=56 hiyori=48 nav=62 highlight=- decisionRows=0/max- employee=0/max- candidate=0/max- project=0/max- chart=150 scroll=0
+15_home_jan: top=54 band=56 hiyori=48 nav=62 highlight=145 decisionRows=1/max64 employee=0/max- candidate=0/max- project=0/max- chart=- scroll=0
+16_sheet_jan: top=54 band=56 hiyori=48 nav=62 highlight=145 decisionRows=1/max64 employee=0/max- candidate=0/max- project=0/max- chart=- sheet=575(72%) options=3 scroll=0,0
+17_people_jan: top=54 band=56 hiyori=48 nav=62 highlight=- decisionRows=0/max- employee=7/max84 candidate=2/max105 project=0/max- chart=- scroll=380
+18_sales_jan: top=54 band=56 hiyori=48 nav=62 highlight=- decisionRows=0/max- employee=0/max- candidate=0/max- project=4/max98 chart=- scroll=0
+19_accounting_jan: top=54 band=56 hiyori=48 nav=62 highlight=- decisionRows=0/max- employee=0/max- candidate=0/max- project=0/max- chart=150 scroll=0

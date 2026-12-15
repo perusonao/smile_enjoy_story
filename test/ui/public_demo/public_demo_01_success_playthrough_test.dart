@@ -78,7 +78,7 @@ Future<void> dismissInterviewResult(
 }
 
 /// Issue #219: `客先面談` now opens the real interactive Phase 6 mini-game
-/// ([PublicDemoProjectInterviewDialog], titled `案件面談`) whenever this
+/// ([PublicDemoProjectInterviewDialog], titled `客先面談`) whenever this
 /// engineer's `案件紹介` step already produced a real matching proposal —
 /// which, after this fix, it always does — instead of the old generic
 /// pass/fail dialog `dismissInterviewResult` above still covers for the
@@ -88,7 +88,13 @@ Future<void> dismissInterviewResult(
 /// risk/mismatch penalty — until the result phase appears, then dismisses it
 /// with `続ける`.
 Future<void> driveProjectInterviewMiniGameToContinue(WidgetTester tester) async {
-  expect(find.text('案件面談'), findsOneWidget);
+  expect(
+    find.descendant(
+      of: find.byKey(const Key('public-demo-project-interview-dialog')),
+      matching: find.text('客先面談'),
+    ),
+    findsOneWidget,
+  );
   final letEmployeeHandle = find.byKey(
     const Key('public-demo-project-interview-follow-letEmployeeHandle'),
   );

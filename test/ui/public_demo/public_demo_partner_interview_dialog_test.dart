@@ -102,9 +102,9 @@ void main() {
       );
 
       expect(find.text('上位会社面談'), findsWidgets);
-      expect(find.text('面接官'), findsOneWidget);
+      expect(find.text('上位会社の担当者'), findsOneWidget);
       // Never labeled as the (unrelated) client-facing 案件面談 mini-game.
-      expect(find.text('案件面談'), findsNothing);
+      expect(find.text('客先面談'), findsNothing);
       expect(committed, isNotNull); // startPartnerInterview committed on init.
 
       await _tapFirstFollowUp(tester);

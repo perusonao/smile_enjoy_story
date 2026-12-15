@@ -1,0 +1,374 @@
+// 再設計 第4段階: ランダムイベントの山場カード・判断シート、評判の表示、
+// PR #275再検証の残り修正（ホーム下部の空白・文字見切れ・ほかの判断待ち
+// シート）と 360×800 の実測.
+//
+// 1. ランダムイベントの月: ホームの「次にやること」と山場カードに出来事
+//    （顔・色・大きな数字）。判断シートは最大3択、成否のある選択肢だけに
+//    成功率 高/中/低と理由、上に「選ばない場合」。選ぶと結果を出す.
+// 2. 実測: 4タブ（ホーム・社員・営業・会計）が 360×800 でスクロールなし、
+//    上部54/稼ぐ力56/中央580/ひより48/タブ62。
+//
+// 撮影は SES_STAGE4_SCREENSHOTS=1 のときだけ（docs/reports/screenshots/
+// stage4/ に PNG と metrics.txt を書く）。日本語の字形は端末の IPA ゴシック.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
+import 'package:smile_enjoy_story/ui/theme.dart';
+
+import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
+import 'public_demo_tab_test_helpers.dart';
+
+class _FixedSaveService extends PublicDemoSaveService {
+  _FixedSaveService(this._aggregate);
+  final PublicDemoAggregate _aggregate;
+
+  @override
+  Future<PublicDemoAggregate?> load() async => _aggregate;
+
+  @override
+  Future<void> save(PublicDemoAggregate aggregate) async {}
+
+  @override
+  Future<bool> clear() async => true;
+}
+
+final _boundaryKey = GlobalKey();
+const _size = Size(360, 800);
+const _fontPaths = [
+  '/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf',
+  '/usr/share/fonts/truetype/fonts-japanese-gothic.ttf',
+];
+const _outDir = 'docs/reports/screenshots/stage4';
+
+bool get _shots => Platform.environment['SES_STAGE4_SCREENSHOTS'] == '1';
+
+Future<bool> _loadFont() async {
+  final path = _fontPaths.where((p) => File(p).existsSync()).firstOrNull;
+  if (path == null) return false;
+  final bytes = File(path).readAsBytesSync();
+  for (final family in [SesTheme.fontFamily, 'Roboto']) {
+    final loader = FontLoader(family)
+      ..addFont(Future.value(ByteData.view(bytes.buffer)));
+    await loader.load();
+  }
+  final root = Platform.environment['FLUTTER_ROOT'] ?? '/home/user/sdk/flutter';
+  final icons = File(
+    '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  );
+  if (icons.existsSync()) {
+    final loader = FontLoader('MaterialIcons')
+      ..addFont(Future.value(ByteData.view(icons.readAsBytesSync().buffer)));
+    await loader.load();
+  }
+  return true;
+}
+
+Future<void> _pump(WidgetTester tester, PublicDemoAggregate game) async {
+  tester.view.physicalSize = _size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  PublicDemo01PlaceholderScreen.legacyTabDetailsForTesting = false;
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: SesTheme.build(),
+      builder: (context, child) =>
+          RepaintBoundary(key: _boundaryKey, child: child),
+      home: PublicDemo01PlaceholderScreen(
+        key: UniqueKey(),
+        saveService: _FixedSaveService(game),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tab(WidgetTester tester, PublicDemoTab tab) async {
+  await tester.tap(find.byKey(tab.navKey));
+  await tester.pumpAndSettle();
+}
+
+double? _height(WidgetTester tester, String key) {
+  final finder = find.byKey(Key(key));
+  if (finder.evaluate().isEmpty) return null;
+  return tester.getSize(finder.first).height;
+}
+
+/// One row of the 合否表.
+class _Measure {
+  _Measure(this.name, this.values, this.scroll);
+  final String name;
+  final Map<String, double?> values;
+  final List<double> scroll;
+
+  bool get noScroll => scroll.every((s) => s == 0);
+  bool get frameOk =>
+      values['top'] == 54 &&
+      values['band'] == 56 &&
+      values['center'] == 580 &&
+      values['hiyori'] == 48 &&
+      values['nav'] == 62;
+
+  @override
+  String toString() {
+    String f(double? v) => v == null ? '-' : v.toStringAsFixed(0);
+    return '$name: ${values.entries.map((e) => '${e.key}=${f(e.value)}').join(' ')}'
+        ' scroll=${scroll.map((s) => s.toStringAsFixed(0)).join(',')}'
+        ' frame=${frameOk ? 'OK' : 'NG'} noScroll=${noScroll ? 'OK' : 'NG'}';
+  }
+}
+
+final _rows = <_Measure>[];
+
+_Measure _measure(WidgetTester tester, String name) {
+  final sheet = find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> &&
+        ((w.key! as ValueKey<String>).value.startsWith(
+              'public-demo-decision-sheet-',
+            ) ||
+            (w.key! as ValueKey<String>).value == 'public-demo-pending-sheet'),
+  );
+  final scroll = <double>[];
+  for (final element in find.byType(Scrollable).evaluate()) {
+    final state = (element as StatefulElement).state as ScrollableState;
+    final pos = state.position;
+    if (pos.axis != Axis.vertical || !pos.hasContentDimensions) continue;
+    scroll.add(pos.maxScrollExtent);
+  }
+  final row = _Measure(name, {
+    'top': _height(tester, 'public-demo-top-bar'),
+    'band': _height(tester, 'public-demo-earning-band'),
+    'center': _height(tester, 'public-demo-frame-center'),
+    'hiyori': _height(tester, 'public-demo-hiyori-line'),
+    'nav': _height(tester, 'public-demo-bottom-nav'),
+    'next': _height(tester, 'public-demo-next-action'),
+    'pipeline': _height(tester, 'public-demo-sales-pipeline'),
+    'sheet': sheet.evaluate().isEmpty
+        ? null
+        : tester.getSize(sheet.first).height,
+  }, scroll);
+  _rows.add(row);
+  return row;
+}
+
+Future<void> _shot(WidgetTester tester, String name) async {
+  await tester.pump();
+  await tester.pumpAndSettle();
+  _measure(tester, name);
+  if (!_shots) return;
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(_boundaryKey),
+  );
+  final bytes = await tester.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final image = await boundary.toImage(pixelRatio: 2.0);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    return data!.buffer.asUint8List();
+  });
+  final dir = Directory(_outDir)..createSync(recursive: true);
+  File('${dir.path}/$name.png').writeAsBytesSync(bytes!);
+}
+
+String? _textOf(WidgetTester tester, String key) =>
+    (tester.widget(find.byKey(Key(key))) as Text).data;
+
+PublicDemoAggregate _botMonth(int seed, int month) {
+  PublicDemoAggregate? captured;
+  PublicDemoStrategyBot.run(
+    seed,
+    PublicDemoStrategyPolicy.growthWithLoan,
+    onMonthStart: (aggregate) {
+      if (aggregate.state.month == month) captured ??= aggregate;
+    },
+  );
+  return captured!;
+}
+
+/// The first bot month (seed order) whose random event is [kind].
+PublicDemoAggregate _eventBoard(PublicDemoRandomEventKind kind) {
+  for (var seed = 0; seed < 200; seed++) {
+    PublicDemoAggregate? captured;
+    PublicDemoStrategyBot.run(
+      seed,
+      PublicDemoStrategyPolicy.growthWithLoan,
+      onMonthStart: (aggregate) {
+        if (aggregate.currentRandomEvent?.kind == kind) captured ??= aggregate;
+      },
+    );
+    if (captured != null) return captured!;
+  }
+  throw StateError('no ${kind.name}');
+}
+
+void main() {
+  testWidgets('第4段階: ランダムイベントの山場カードと判断シート（悪い出来事）', (tester) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    final game = _eventBoard(PublicDemoRandomEventKind.budgetCut);
+    await _pump(tester, game);
+    final event = game.currentRandomEvent!;
+
+    // ホーム: 次にやることか山場カードに出来事（稲妻・赤）.
+    final onNext = find.descendant(
+      of: find.byKey(const Key('public-demo-next-action')),
+      matching: find.text(event.kind.title),
+    );
+    final onHighlight = find.byKey(
+      const Key('public-demo-highlight-event-icon'),
+    );
+    expect(
+      onNext.evaluate().isNotEmpty || onHighlight.evaluate().isNotEmpty,
+      isTrue,
+    );
+    expect(find.byKey(const Key('public-demo-reputation')), findsOneWidget);
+    await _shot(tester, '01_home_event_bad');
+
+    // 判断シート.
+    if (onNext.evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
+    } else {
+      await tester.tap(find.byKey(const Key('public-demo-highlight-card')));
+    }
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(Key('public-demo-decision-sheet-event-${event.kind.name}')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('public-demo-decision-if-nothing')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('選ばない場合：月末に単価−3万円'), findsOneWidget);
+    // 交渉（成否あり）は成功率の円、1万円だけ下げる（確実）は円なし.
+    expect(
+      find.byKey(const Key('public-demo-decision-chance-label-negotiate')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('public-demo-decision-chance-label-meetHalfway')),
+      findsNothing,
+    );
+    expect(find.text('何もしない'), findsOneWidget);
+    await _shot(tester, '02_sheet_event_bad');
+
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-meetHalfway')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('単価−1万円'), findsWidgets);
+    await _shot(tester, '03_event_outcome');
+    await tester.tapAt(const Offset(180, 60));
+    await tester.pumpAndSettle();
+    await _shot(tester, '04_home_after_event');
+  });
+
+  testWidgets('第4段階: 良い出来事（緑）と「何もしない」で閉じる', (tester) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    final game = _eventBoard(PublicDemoRandomEventKind.taxAdvice);
+    await _pump(tester, game);
+    await _shot(tester, '05_home_event_good');
+    final next = find.descendant(
+      of: find.byKey(const Key('public-demo-next-action')),
+      matching: find.text('税理士の提案'),
+    );
+    if (next.evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
+    } else {
+      await tester.tap(find.byKey(const Key('public-demo-highlight-card')));
+    }
+    await tester.pumpAndSettle();
+    expect(find.textContaining('選ばない場合：この話は流れる'), findsOneWidget);
+    await _shot(tester, '06_sheet_event_good');
+    await tester.tap(find.byKey(const Key('public-demo-decision-option-skip')));
+    await tester.pumpAndSettle();
+    // 見送ったので、今月の判断待ちから消える.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('public-demo-next-action')),
+        matching: find.text('税理士の提案'),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('残り修正: 「ほかの判断待ち」シートが最後まで開く', (tester) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    await _pump(tester, _botMonth(3, 11));
+    final count = int.parse(_textOf(tester, 'public-demo-decisions-count')!);
+    expect(count, greaterThan(10));
+    await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
+    await tester.pumpAndSettle();
+    final sheet = find.byKey(const Key('public-demo-pending-list'));
+    final opened = tester.getSize(sheet).height;
+    expect(tester.getBottomLeft(sheet).dy, _size.height);
+    expect(find.text('ほかの判断待ち $count件'), findsOneWidget);
+    await _shot(tester, '07_pending_list_open');
+    // 上に引くと画面の9割まで広がる（7割で止まらない）.
+    await tester.drag(
+      find.byKey(const Key('public-demo-pending-list-title')),
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    final expanded = tester.getSize(sheet).height;
+    expect(expanded, greaterThan(opened));
+    expect(expanded, greaterThan(_size.height * 0.8));
+    // 最後の行まで出せる.
+    final rows = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith(
+            'public-demo-decision-row-',
+          ),
+    );
+    await tester.drag(sheet, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    final last = rows.evaluate().last;
+    final lastBox = last.renderObject! as RenderBox;
+    final bottom = lastBox.localToGlobal(Offset(0, lastBox.size.height)).dy;
+    expect(bottom, lessThanOrEqualTo(_size.height));
+    await _shot(tester, '08_pending_list_expanded');
+    // ignore: avoid_print
+    print('pending list: $count件 opened=$opened expanded=$expanded');
+  });
+
+  testWidgets('第4段階: 360×800 で4タブともスクロールなし（イベントの月）', (tester) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    final boards = <(String, PublicDemoAggregate)>[
+      ('aug', _botMonth(3, 8)),
+      ('nov', _botMonth(3, 11)),
+      ('feb', _botMonth(3, 14)),
+      ('illness', _eventBoard(PublicDemoRandomEventKind.illness)),
+      ('staff', _eventBoard(PublicDemoRandomEventKind.staffRequest)),
+    ];
+    for (final (tag, game) in boards) {
+      await _pump(tester, game);
+      await _shot(tester, '2_${tag}_home');
+      await _tab(tester, PublicDemoTab.employees);
+      await _shot(tester, '2_${tag}_people');
+      await _tab(tester, PublicDemoTab.sales);
+      await _shot(tester, '2_${tag}_sales');
+      await _tab(tester, PublicDemoTab.accounting);
+      await _shot(tester, '2_${tag}_accounting');
+    }
+    if (_shots) {
+      Directory(_outDir).createSync(recursive: true);
+      File(
+        '$_outDir/metrics.txt',
+      ).writeAsStringSync('${_rows.map((r) => r.toString()).join('\n')}\n');
+    }
+    for (final row in _rows) {
+      expect(row.frameOk, isTrue, reason: '$row');
+      if (row.values['sheet'] == null) {
+        expect(row.noScroll, isTrue, reason: '$row');
+      }
+    }
+  });
+}

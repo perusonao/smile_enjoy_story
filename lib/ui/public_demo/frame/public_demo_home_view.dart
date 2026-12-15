@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
+import '../../../game/public_demo/public_demo_random_event.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
 import '../../../game/public_demo/public_demo_matching_fit.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_face.dart';
+import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
@@ -33,7 +35,15 @@ class PublicDemoHighlight {
     required this.body,
     this.decision,
     this.resolvedLine,
+    this.event,
+    this.bad = false,
   });
+
+  /// 再設計 第4段階: ランダムイベントの月はその出来事を出す.
+  final PublicDemoRandomEventKind? event;
+
+  /// 悪い出来事（赤）か良い出来事（緑）か.
+  final bool bad;
 
   /// "5月の山場" / "次の山場は10月".
   final String eyebrow;
@@ -88,6 +98,26 @@ class PublicDemoHighlight {
                   (choice == PublicDemoStoryEvent.skipOptionId
                       ? '今回は見送りました'
                       : '決めました'),
+      );
+    }
+    final event = aggregate.currentRandomEvent;
+    if (event != null) {
+      final decision = pending
+          .where((d) => d.kind == PublicDemoDecisionKind.randomEvent)
+          .firstOrNull;
+      return PublicDemoHighlight(
+        eyebrow: PublicDemoRandomEventDecisions.eyebrowOf(aggregate),
+        title: event.kind.title,
+        body:
+            decision?.detail ??
+            PublicDemoRandomEventDecisions.situationOf(aggregate, event),
+        decision: decision,
+        resolvedLine: decision != null
+            ? null
+            : PublicDemoRandomEventDecisions.resolvedLineOf(aggregate) ??
+                  '今回は何もしなかった',
+        event: event.kind,
+        bad: event.kind.isBad,
       );
     }
     final next = nextKind(aggregate);
@@ -191,6 +221,18 @@ class PublicDemoHiyoriLines {
     if (story != null && pending.any((d) => d.storyKind == story)) {
       lines.add('今月は「${story.title}」の月です。');
     }
+    // 再設計 第4段階: ランダムイベントと評判.
+    final event = aggregate.currentRandomEvent;
+    if (event != null &&
+        pending.any((d) => d.kind == PublicDemoDecisionKind.randomEvent)) {
+      lines.add(
+        '今月は「${event.kind.title}」が起きています。何もしないと月末に${PublicDemoRandomEvent.ifDeclinedFor(event.kind)}。',
+      );
+    }
+    if (PublicDemoRandomEventDecisions.reputationLabel(aggregate)
+        case final reputation?) {
+      lines.add('$reputation。退職や不満が続くと下がり、応募が減って希望給与が上がります。');
+    }
     // 予告.
     final next = PublicDemoHighlight.nextKind(aggregate);
     if (next != null && next.month == state.month + 1) {
@@ -269,7 +311,11 @@ class PublicDemoNextActionData {
     this.contactName,
     this.clientColor,
     this.fitSymbol,
+    this.eventBad,
   });
+
+  /// 再設計 第4段階: ランダムイベントなら、悪い出来事か（true＝赤・false＝緑）.
+  final bool? eventBad;
 
   final PublicDemoPendingDecision decision;
   final IconData icon;
@@ -291,6 +337,7 @@ class PublicDemoNextActionData {
 
   static IconData iconFor(PublicDemoDecisionKind kind) => switch (kind) {
     PublicDemoDecisionKind.story => Icons.flag,
+    PublicDemoDecisionKind.randomEvent => Icons.bolt,
     PublicDemoDecisionKind.departureWarning => Icons.sentiment_dissatisfied,
     PublicDemoDecisionKind.renewal => Icons.autorenew,
     PublicDemoDecisionKind.teamProposal => Icons.groups,
@@ -317,6 +364,9 @@ class PublicDemoNextActionData {
         : PublicDemoClientPersona.forClientId(project.client.id);
     return PublicDemoNextActionData(
       decision: decision,
+      eventBad: decision.kind == PublicDemoDecisionKind.randomEvent
+          ? aggregate.currentRandomEvent?.kind.isBad
+          : null,
       icon: iconFor(decision.kind),
       personId: personId,
       mouth: face?.mood.mouth ?? PublicDemoMouth.smile,
@@ -448,37 +498,63 @@ class PublicDemoNextActionCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  [
-                    if (data.clientName != null) '客先 ${data.clientName}',
-                    if (data.contactName != null) '担当 ${data.contactName}',
-                  ].join('・'),
-                  key: const Key('public-demo-next-action-client'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: Colors.white),
+                // 客先名を省略しない（長いときは縮める）.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    [
+                      if (data.clientName != null) '客先 ${data.clientName}',
+                      if (data.contactName != null) '担当 ${data.contactName}',
+                    ].join('・'),
+                    key: const Key('public-demo-next-action-client'),
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 11, color: Colors.white),
+                  ),
                 ),
               ],
             ),
           )
         : Container(
+            key: data.eventBad == null
+                ? null
+                : const Key('public-demo-next-action-event'),
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF3E0),
+              color: switch (data.eventBad) {
+                true => const Color(0xFFFFEBEE),
+                false => const Color(0xFFE8F5E9),
+                null => const Color(0xFFFFF3E0),
+              },
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
-                Icon(data.icon, color: PublicDemoNextActionCard.orange),
+                Icon(
+                  data.icon,
+                  color: switch (data.eventBad) {
+                    true => PublicDemoFacePalette.danger,
+                    false => PublicDemoFacePalette.working,
+                    null => PublicDemoNextActionCard.orange,
+                  },
+                ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
-                    decision.costLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      decision.costLabel,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: data.eventBad == null ? 20 : 24,
+                        fontWeight: FontWeight.w800,
+                        color: switch (data.eventBad) {
+                          true => PublicDemoFacePalette.danger,
+                          false => PublicDemoFacePalette.working,
+                          null => null,
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -661,6 +737,20 @@ class PublicDemoHighlightRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final peak = highlight.decision != null;
+    final isEvent = highlight.event != null;
+    // 再設計 第4段階: 悪い出来事は赤、良い出来事は緑。山場は橙.
+    final accent = !isEvent
+        ? const Color(0xFFE8A33D)
+        : highlight.bad
+        ? PublicDemoFacePalette.danger
+        : PublicDemoFacePalette.working;
+    final background = !peak
+        ? scheme.surfaceContainerLow
+        : !isEvent
+        ? const Color(0xFFFFF4E0)
+        : highlight.bad
+        ? const Color(0xFFFFEBEE)
+        : const Color(0xFFE8F5E9);
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: publicDemoScaledMaxHeight(
@@ -669,7 +759,7 @@ class PublicDemoHighlightRow extends StatelessWidget {
         ),
       ),
       child: Material(
-        color: peak ? const Color(0xFFFFF4E0) : scheme.surfaceContainerLow,
+        color: background,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           key: const Key('public-demo-highlight-card'),
@@ -680,9 +770,16 @@ class PublicDemoHighlightRow extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  peak ? Icons.flag : Icons.flag_outlined,
+                  isEvent
+                      ? Icons.bolt
+                      : peak
+                      ? Icons.flag
+                      : Icons.flag_outlined,
+                  key: isEvent
+                      ? const Key('public-demo-highlight-event-icon')
+                      : null,
                   size: 24,
-                  color: peak ? const Color(0xFFE8A33D) : scheme.outline,
+                  color: peak || isEvent ? accent : scheme.outline,
                 ),
                 const SizedBox(width: 8),
                 Text(
@@ -1239,39 +1336,62 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
                   builder: (context, box) {
                     final lines = (box.maxHeight / rowHeight).floor();
                     if (lines <= 0) return const SizedBox.shrink();
-                    if (lines >= waiting.length) {
+                    // PR #275再検証: 待機の行の下に空白を残さない。余った高さに
+                    // 稼働・参画決定の人の顔を1行で並べ、それも入らなければ
+                    // 行を上下の中央に寄せる.
+                    Widget fill(int usedLines, List<Widget> rows) {
+                      final left = box.maxHeight - usedLines * rowHeight;
+                      final others = [
+                        ...roster.facesIn(PublicDemoFaceState.working),
+                        ...roster.facesIn(PublicDemoFaceState.pending),
+                      ];
+                      final strip = left >= 18 && others.isNotEmpty;
                       return Column(
+                        mainAxisAlignment: strip
+                            ? MainAxisAlignment.start
+                            : MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (final face in waiting)
-                            person(face, compact: false),
+                          ...rows,
+                          if (strip)
+                            Expanded(
+                              child: _workingStrip(
+                                context,
+                                others,
+                                faceSize: (left - 4).clamp(16.0, 26.0),
+                              ),
+                            ),
                         ],
                       );
                     }
+
+                    if (lines >= waiting.length) {
+                      return fill(waiting.length, [
+                        for (final face in waiting)
+                          person(face, compact: false),
+                      ]);
+                    }
                     final shown = waiting.take(lines * 2).toList();
                     final rest = waiting.length - shown.length;
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var i = 0; i < shown.length; i += 2)
-                          Row(
-                            children: [
-                              Expanded(child: person(shown[i], compact: true)),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: i + 1 < shown.length
-                                    ? person(shown[i + 1], compact: true)
-                                    : rest > 0
-                                    ? Text(
-                                        'ほか待機$rest人',
-                                        style: const TextStyle(fontSize: 11),
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                            ],
-                          ),
-                      ],
-                    );
+                    return fill((shown.length / 2).ceil(), [
+                      for (var i = 0; i < shown.length; i += 2)
+                        Row(
+                          children: [
+                            Expanded(child: person(shown[i], compact: true)),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: i + 1 < shown.length
+                                  ? person(shown[i + 1], compact: true)
+                                  : rest > 0
+                                  ? Text(
+                                      'ほか待機$rest人',
+                                      style: const TextStyle(fontSize: 11),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ),
+                    ]);
                   },
                 ),
               ),
@@ -1281,6 +1401,60 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 待機の行の下の余りに出す「稼働 ☺☺☺・参画決定 ☺」の1行.
+Widget _workingStrip(
+  BuildContext context,
+  List<PublicDemoFaceDisplay> faces, {
+  required double faceSize,
+}) {
+  final scheme = Theme.of(context).colorScheme;
+  return Align(
+    alignment: Alignment.centerLeft,
+    child: FittedBox(
+      key: const Key('public-demo-home-roster-working-strip'),
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            faces.any((f) => f.workState == PublicDemoFaceState.pending)
+                ? '稼働・参画決定'
+                : '稼働中',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          for (final face in faces.take(8))
+            Padding(
+              padding: const EdgeInsets.only(left: 3),
+              child: PublicDemoFace(
+                personId: face.engineerId,
+                mouth: face.mood.mouth,
+                ring: face.ring,
+                size: faceSize,
+                semanticLabel: face.name,
+              ),
+            ),
+          if (faces.length > 8)
+            Padding(
+              padding: const EdgeInsets.only(left: 3),
+              child: Text(
+                '+${faces.length - 8}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// ホームタブの中身（360×800 でスクロールなし）.
@@ -1532,80 +1706,115 @@ class PublicDemoHomeView extends StatelessWidget {
 }
 
 /// ほかの判断待ちの一覧（ホームから開くシート）.
+///
+/// 残り修正: 以前は画面の7割で止まり、下の行が少しだけ覗いたまま上に
+/// 引き出せなかった. 件数に合わせた高さで開き、上に引けば画面の9割まで
+/// 広がる（それでも入らない分は中でスクロール）.
 Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
   BuildContext context,
   List<PublicDemoPendingDecision> decisions,
-) => showModalBottomSheet<PublicDemoPendingDecision>(
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  constraints: BoxConstraints(
-    maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-  ),
-  builder: (sheetContext) => SafeArea(
-    top: false,
-    child: ListView(
-      key: const Key('public-demo-pending-list'),
-      shrinkWrap: true,
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-      children: [
-        for (final decision in decisions)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Material(
-              color: Theme.of(sheetContext).colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                key: Key('public-demo-decision-row-${decision.id}'),
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => Navigator.of(sheetContext).pop(decision),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Row(
-                    children: [
-                      if (decision.personId case final id?)
-                        PublicDemoFace(personId: id, size: 36)
-                      else
-                        Icon(
-                          PublicDemoNextActionData.iconFor(decision.kind),
-                          size: 30,
-                          color: PublicDemoNextActionCard.orange,
-                        ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              decision.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              decision.detail,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        decision.costLabel,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      const Icon(Icons.chevron_right, size: 20),
-                    ],
-                  ),
+) {
+  final height = MediaQuery.sizeOf(context).height;
+  const rowHeight = 58.0;
+  const chrome = 24.0 + 30.0 + 14.0; // つまみ・見出し・下の余白.
+  const maxSize = PublicDemoPendingListSheet.maxSize;
+  final fit = height > 0
+      ? ((chrome + decisions.length * rowHeight) / height).clamp(0.25, maxSize)
+      : 0.7;
+  final initial = fit < 0.7 ? fit : 0.7;
+  return showModalBottomSheet<PublicDemoPendingDecision>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheetContext) => DraggableScrollableSheet(
+      key: const Key('public-demo-pending-sheet'),
+      expand: false,
+      initialChildSize: initial,
+      minChildSize: initial < 0.3 ? initial : 0.3,
+      maxChildSize: fit > initial ? fit : initial,
+      snap: true,
+      builder: (sheetContext, controller) => SafeArea(
+        top: false,
+        child: ListView(
+          key: const Key('public-demo-pending-list'),
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'ほかの判断待ち ${decisions.length}件',
+                key: const Key('public-demo-pending-list-title'),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
-          ),
-      ],
+            for (final decision in decisions)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Material(
+                  color: Theme.of(sheetContext).colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    key: Key('public-demo-decision-row-${decision.id}'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => Navigator.of(sheetContext).pop(decision),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Row(
+                        children: [
+                          if (decision.personId case final id?)
+                            PublicDemoFace(personId: id, size: 36)
+                          else
+                            Icon(
+                              PublicDemoNextActionData.iconFor(decision.kind),
+                              size: 30,
+                              color: PublicDemoNextActionCard.orange,
+                            ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  decision.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  decision.detail,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            decision.costLabel,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          const Icon(Icons.chevron_right, size: 20),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     ),
-  ),
-);
+  );
+}
+
+/// [showPublicDemoPendingListSheet] の大きさの上限.
+abstract final class PublicDemoPendingListSheet {
+  static const double maxSize = 0.9;
+}

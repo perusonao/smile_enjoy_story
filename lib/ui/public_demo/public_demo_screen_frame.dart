@@ -277,6 +277,14 @@ extension _SFrame on _S {
         PublicDemoEarningBand(
           display: display,
           onTap: () => _switchTab(_S._employeesTabIndex),
+          reputation: PublicDemoReputation.enabled
+              ? PublicDemoReputationBadgeData(
+                  value: _game.management.reputation,
+                  label: PublicDemoReputation.labelFor(
+                    _game.management.reputation,
+                  ),
+                )
+              : null,
         ),
         Expanded(
           child: Stack(

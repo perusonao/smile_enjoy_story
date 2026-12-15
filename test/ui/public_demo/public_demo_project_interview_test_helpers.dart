@@ -37,7 +37,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// `public_demo_01_success_playthrough_test.dart` already verifies passes
 /// this exact April/founding-engineer flow, to keep this deterministic.
 Future<void> dismissClientInterview(WidgetTester tester) async {
-  if (find.text('案件面談').evaluate().isNotEmpty) {
+  if (find
+      .byKey(const Key('public-demo-project-interview-dialog'))
+      .evaluate()
+      .isNotEmpty) {
     final letEmployeeHandle = find.byKey(
       const Key('public-demo-project-interview-follow-letEmployeeHandle'),
     );

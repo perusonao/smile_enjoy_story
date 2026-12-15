@@ -33,6 +33,7 @@ import '../../game/public_demo/public_demo_state.dart';
 import '../../game/public_demo/public_demo_employee_condition.dart';
 import '../../game/public_demo/public_demo_financial_status.dart';
 import '../../game/public_demo/public_demo_raise.dart';
+import '../../game/public_demo/public_demo_reputation.dart';
 import '../../game/public_demo/public_demo_summer_bonus_plan.dart';
 import '../../game/public_demo/public_demo_workflow_state.dart';
 import '../../game/persistence/public_demo_opening_marker.dart';

@@ -75,7 +75,14 @@ class _PublicDemoProjectInterviewDialogState
       ? 'public-demo-partner-interview'
       : 'public-demo-project-interview';
 
-  String get _interviewLabel => _isPartner ? '上位会社面談' : '案件面談';
+  /// PR #275再検証: 客先面談を上位会社面談と取り違えないよう、題名・面接官・
+  /// 補足の問いかけを分ける（ウィジェットのキーは変えない）.
+  String get _interviewLabel => _isPartner ? '上位会社面談' : '客先面談';
+
+  String get _interviewerLabel => _isPartner ? '上位会社の担当者' : '客先の現場リーダー';
+
+  String get _followUpPrompt =>
+      _isPartner ? '上位会社に向けて、営業として何を補足しますか？' : '客先の現場に向けて、営業として何を補足しますか？';
 
   @override
   void initState() {
@@ -196,6 +203,8 @@ class _PublicDemoProjectInterviewDialogState
                       engineer: engineer,
                       candidate: candidate,
                       interviewLabel: _interviewLabel,
+                      interviewerLabel: _interviewerLabel,
+                      followUpPrompt: _followUpPrompt,
                       session: session,
                       // Codex P2 fix (PR #214): binds this exact rendered
                       // question's index into the closure at build time —
@@ -355,6 +364,8 @@ class _QuestionPhase extends StatelessWidget {
     required this.engineer,
     required this.candidate,
     required this.interviewLabel,
+    required this.interviewerLabel,
+    required this.followUpPrompt,
     required this.session,
     required this.onChoose,
   });
@@ -363,6 +374,8 @@ class _QuestionPhase extends StatelessWidget {
   final PublicDemoEngineerSales engineer;
   final PublicDemoProjectCandidate candidate;
   final String interviewLabel;
+  final String interviewerLabel;
+  final String followUpPrompt;
   final ClientInterviewSession session;
   final ValueChanged<ClientInterviewFollowUp> onChoose;
 
@@ -388,7 +401,8 @@ class _QuestionPhase extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            '質問 ${session.currentQuestionIndex + 1} / ${session.questions.length}',
+            '$interviewLabelの質問 ${session.currentQuestionIndex + 1} / ${session.questions.length}',
+            key: Key('$keyPrefix-question-counter'),
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
           ),
           const SizedBox(height: 8),
@@ -399,9 +413,10 @@ class _QuestionPhase extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    '面接官',
-                    style: TextStyle(
+                  Text(
+                    interviewerLabel,
+                    key: Key('$keyPrefix-interviewer'),
+                    style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 12.5,
                     ),
@@ -441,9 +456,10 @@ class _QuestionPhase extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          const Text(
-            '営業として何を補足しますか？',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          Text(
+            followUpPrompt,
+            key: Key('$keyPrefix-follow-up-prompt'),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           ),
           for (final choice in ClientInterviewEngine.choices(question))
             Padding(

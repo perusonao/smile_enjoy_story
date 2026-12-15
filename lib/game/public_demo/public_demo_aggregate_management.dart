@@ -80,7 +80,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       return this;
     }
     final name = _engineerName(engineerId);
-    final slotted = state.useSalesSlot();
+    final slotted = state;
     return _copyWith(
       state: slotted.withManagement(
         management
@@ -199,8 +199,14 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ? PublicDemoSalesRep.monthlyLaborCost
         : 0;
     for (final departure in management.departures) {
+      final labor = PublicDemoSalary.laborCostFor(departure.monthlySalary);
       if (departure.wasFounder && departure.month < month) {
-        adjustment -= PublicDemoSalary.laborCostFor(departure.monthlySalary);
+        adjustment -= labor;
+      }
+      // 退職に伴う費用: the month after leaving still costs one month of
+      // labor (有給消化と引き継ぎ), so losing someone is never free.
+      if (departure.month == month - 1) {
+        adjustment += labor;
       }
     }
     return adjustment;
@@ -453,6 +459,12 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             .length,
       );
       deltas.remove(id);
+      // A colleague leaving shakes everyone who stays.
+      for (final engineer in nextWorkflow.engineers) {
+        deltas[engineer.id] =
+            (deltas[engineer.id] ?? 0) +
+            PublicDemoSatisfaction.colleagueDepartureDelta;
+      }
       rosterChanged = true;
     }
 

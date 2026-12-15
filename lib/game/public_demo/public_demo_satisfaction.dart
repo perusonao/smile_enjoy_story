@@ -26,7 +26,7 @@ class PublicDemoSatisfaction {
 
   /// Two months after the warning, the engineer leaves unless satisfaction
   /// is back to at least this.
-  static const int departureThreshold = 40;
+  static const int departureThreshold = 35;
 
   /// Months between the warning and the decision (Owner決定: 予兆から2か月).
   static const int graceMonths = 2;
@@ -41,20 +41,23 @@ class PublicDemoSatisfaction {
   // Monthly deltas (資料「満足度の変動」).
   static const int assignedFitDelta = 0;
   static const int underusedDelta = -2;
-  static const int waitingDelta = -4;
+  static const int waitingDelta = -6;
 
   /// Idle months hurt less for someone who tends to stay (hidden
   /// retention 1–5; every generated hire is 3, archetypes differ).
   static int waitingDeltaFor(int retention) => switch (retention) {
-    >= 5 => -2,
-    4 => -3,
+    >= 5 => -4,
+    4 => -5,
     3 => waitingDelta,
-    _ => -5,
+    _ => -8,
   };
   static const int trainingDelta = -1;
   static const int belowMarketSalaryDelta = -2;
-  static const int oneOnOneDelta = 8;
-  static const int repeatedOneOnOneDelta = 4;
+  static const int oneOnOneDelta = 12;
+  static const int repeatedOneOnOneDelta = 8;
+
+  /// Everyone who stays loses this much when a colleague leaves.
+  static const int colleagueDepartureDelta = -6;
   static const int summerBonusDelta = 6;
 
   /// 単価志向の人材: assigned at less than twice their salary.
@@ -196,6 +199,18 @@ class PublicDemoSatisfaction {
   /// Whether a 1on1 with [engineerId] can be held this month: on the
   /// roster, not already held this month, the year still open, and a
   /// 手番 left.
+  /// 1on1s are the president's own time, not a sales 手番: at most this
+  /// many a month, so with several people unhappy the player picks who to
+  /// talk to.
+  static const int oneOnOnesPerMonth = 1;
+
+  static int oneOnOnesHeldIn(PublicDemoState state, int month) => state
+      .management
+      .oneOnOneMonths
+      .values
+      .where((months) => months.contains(month))
+      .length;
+
   static bool canHoldOneOnOne({
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
@@ -203,7 +218,7 @@ class PublicDemoSatisfaction {
   }) =>
       !state.isCloseBlocked &&
       state.month >= 5 &&
-      state.salesRemaining > 0 &&
+      oneOnOnesHeldIn(state, state.month) < oneOnOnesPerMonth &&
       workflow.engineers.any((engineer) => engineer.id == engineerId) &&
       !state.management.hadOneOnOne(engineerId, state.month);
 

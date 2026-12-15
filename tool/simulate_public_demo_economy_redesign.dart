@@ -18,6 +18,7 @@
 import 'dart:isolate';
 
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 
 import '../test/game/public_demo/test_support/public_demo_strategy_bot.dart';
 
@@ -54,6 +55,8 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
   var netCashSum = 0, earningSum = 0, waitingSum = 0;
   var hires = 0;
   final terminalMonths = <int, int>{};
+  var warnings = 0, departures = 0, founderDepartures = 0, oneOnOnes = 0;
+  var renewals = 0, teamWins = 0, leadWins = 0;
   final titles = {
     for (final t in sThresholds) t: <String, int>{},
   };
@@ -64,6 +67,27 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
     clientAttempts += r.interviewTally.clientAttempts;
     clientPasses += r.interviewTally.clientPasses;
     hires += r.totalHires;
+    final management = r.finalAggregate.state.management;
+    for (final e in management.events) {
+      switch (e.kind) {
+        case PublicDemoManagementEventKind.departureWarning:
+          warnings++;
+        case PublicDemoManagementEventKind.oneOnOne:
+          oneOnOnes++;
+        case PublicDemoManagementEventKind.renewal:
+          renewals++;
+        default:
+          break;
+      }
+    }
+    departures += management.departures.length;
+    founderDepartures += management.departures.where((d) => d.wasFounder).length;
+    if (management.wonTeamProjects.contains(PublicDemoTeamProjectKind.team)) {
+      teamWins++;
+    }
+    if (management.wonTeamProjects.contains(PublicDemoTeamProjectKind.lead)) {
+      leadWins++;
+    }
     if (!r.reachedMarch && r.terminalMonth != null) {
       terminalMonths[r.terminalMonth!] =
           (terminalMonths[r.terminalMonth!] ?? 0) + 1;
@@ -108,6 +132,13 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
       '($partnerPasses/$partnerAttempts) | 客先 ${pct(clientPasses, clientAttempts)} '
       '($clientPasses/$clientAttempts)',
     );
+  String per(int n) => (n / count).toStringAsFixed(2);
+  b.writeln(
+    '経営判断（1回あたり）: 退職予兆 ${per(warnings)} / 退職 ${per(departures)}'
+    '（うち創業メンバー ${per(founderDepartures)}） / 1on1 ${per(oneOnOnes)}'
+    ' / 契約更新判定 ${per(renewals)} / リード受注 ${pct(leadWins, count)}'
+    ' / チーム受注 ${pct(teamWins, count)}',
+  );
   final months = terminalMonths.keys.toList()..sort();
   b.writeln(
     '未完走の終了月: ${months.isEmpty ? "なし" : months.map((m) => "${m > 12 ? m - 12 : m}月 ${terminalMonths[m]}").join(" / ")}',

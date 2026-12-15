@@ -72,7 +72,13 @@ Future<void> dismissMonthGuardIfPresent(WidgetTester tester) async {
     const Key('public-demo-month-guard-warning-dialog'),
   );
   if (dialog.evaluate().isEmpty) return;
-  await tester.tap(find.byKey(const Key('public-demo-month-guard-proceed')));
+  await tester.ensureVisible(
+    find.byKey(const Key('public-demo-decision-option-month-guard-proceed')),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.byKey(const Key('public-demo-decision-option-month-guard-proceed')),
+  );
   // The month-close attempt this dialog paused now resumes past its own
   // `_precacheEventImage`/`showDialog` event sequence (if any) — the same
   // real-time image-decode wait window every other event-dialog caller in
@@ -109,9 +115,7 @@ Future<void> dismissMonthGuardIfPresent(WidgetTester tester) async {
 Future<void> dismissMonthlyReportIfPresent(WidgetTester tester) async {
   final dialog = find.byKey(const Key('public-demo-monthly-report-dialog'));
   if (dialog.evaluate().isEmpty) return;
-  await tester.tap(
-    find.byKey(const Key('public-demo-monthly-report-dismiss')),
-  );
+  await tester.tap(find.byKey(const Key('public-demo-monthly-report-dismiss')));
   await tester.pumpAndSettle();
 }
 

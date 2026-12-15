@@ -1,8 +1,9 @@
 // 第3.5段階（UIモックv2の遷移・モックv3の見た目）: 通しの流れと 360×800 の実測.
 //
 // 1. 流れ: ホームの「次にやること」→ 営業タブの該当案件（橙の縁）→ 判断シート
-//    （誰を出すか）→ 進行中の「提案中」→「次：面談同席を決める」→ 面談同席の
-//    判断シート → 結果。稼ぐ力の帯・社員カード・ホーム・ひより1行が連動する。
+//    （誰を出すか）→ 進行中の「提案中」→「次：上位会社面談に同席する」→ 判断
+//    シート → 面談ミニゲーム → 客先面談（判断シート → ミニゲーム）→ 受注！→
+//    進行中は「参画決定」。稼ぐ力の帯・社員カード・ホーム・ひより1行が連動する。
 // 2. 実測: 4タブ（ホーム・社員・営業・会計）が 360×800 でスクロールなし、
 //    上部54/稼ぐ力56/中央580/ひより48/タブ62。
 //
@@ -16,25 +17,36 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:smile_enjoy_story/game/engine/client_interview_engine.dart';
+import 'package:smile_enjoy_story/game/models/models.dart'
+    show ClientInterviewFollowUp;
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart'
+    show PublicDemoSalesStage, publicDemoInitialEngineers;
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_opening_context_screen.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 import 'public_demo_tab_test_helpers.dart';
+
+/// 画面が最後に保存した盤面（面談で合格する答え方を先に調べるのに使う）.
+PublicDemoAggregate? _lastSaved;
 
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
   final PublicDemoAggregate _aggregate;
 
   @override
-  Future<PublicDemoAggregate?> load() async => _aggregate;
+  Future<PublicDemoAggregate?> load() async => _lastSaved = _aggregate;
 
   @override
-  Future<void> save(PublicDemoAggregate aggregate) async {}
+  Future<void> save(PublicDemoAggregate aggregate) async =>
+      _lastSaved = aggregate;
 
   @override
   Future<bool> clear() async => true;
@@ -189,6 +201,91 @@ String _hiyori(WidgetTester tester) {
   ].join();
 }
 
+/// 面談の場面の画像は実時間でしか読み込まれないので、その間を待つ.
+Future<void> _settleAfterPossiblePrecache(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 150)),
+    );
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
+/// [game] から面談を始めたとき、合格になる補足の選び方（質問ごと）.
+/// 結果は盤面と選び方で決まる（乱数はシード固定）ので、先に純粋関数で探す.
+List<ClientInterviewFollowUp> _passingFollowUps(
+  PublicDemoAggregate game,
+  String engineerId, {
+  required bool partner,
+}) {
+  final started = partner
+      ? game.startPartnerInterview(engineerId)
+      : game.startProjectInterview(engineerId);
+  final questions = started.projectInterviewSessionFor(engineerId)!.questions;
+  final passStage = partner
+      ? PublicDemoSalesStage.partnerInterviewPassed
+      : PublicDemoSalesStage.clientInterviewPassed;
+  List<ClientInterviewFollowUp>? search(
+    PublicDemoAggregate current,
+    List<ClientInterviewFollowUp> picks,
+  ) {
+    if (picks.length == questions.length) {
+      final done = partner
+          ? current.concludePartnerInterview(engineerId)
+          : current.concludeProjectInterview(engineerId);
+      final stage = done.workflow.engineers
+          .firstWhere((e) => e.id == engineerId)
+          .stage;
+      return stage == passStage ? picks : null;
+    }
+    for (final choice in ClientInterviewEngine.choices(
+      questions[picks.length],
+    )) {
+      final found = search(
+        current.chooseProjectInterviewFollowUp(
+          engineerId,
+          picks.length,
+          choice,
+        ),
+        [...picks, choice],
+      );
+      if (found != null) return found;
+    }
+    return null;
+  }
+
+  final picks = search(started, const []);
+  expect(picks, isNotNull, reason: '合格できる答え方がない');
+  return picks!;
+}
+
+/// 面談ミニゲームを [picks] の順に答えて閉じる（どちらの面談でも同じ）.
+/// 結果（合格／不合格）を返す.
+Future<String> _playInterview(
+  WidgetTester tester,
+  List<ClientInterviewFollowUp> picks,
+) async {
+  for (final pick in picks) {
+    final choice = find.byWidgetPredicate(
+      (widget) =>
+          widget is OutlinedButton &&
+          widget.key is ValueKey<String> &&
+          RegExp(
+            '^public-demo-(partner|project)-interview-follow-${pick.name}\$',
+          ).hasMatch((widget.key! as ValueKey<String>).value),
+    );
+    await tester.ensureVisible(choice.first);
+    await tester.pumpAndSettle();
+    await tester.tap(choice.first);
+    await tester.pumpAndSettle();
+  }
+  final result = find.text('合格').evaluate().isNotEmpty ? '合格' : '不合格';
+  await tester.tap(find.text('続ける'));
+  await tester.pumpAndSettle();
+  return result;
+}
+
 PublicDemoAggregate _botMonth(int seed, int month) {
   PublicDemoAggregate? captured;
   PublicDemoStrategyBot.run(
@@ -202,6 +299,48 @@ PublicDemoAggregate _botMonth(int seed, int month) {
 }
 
 void main() {
+  testWidgets('第3.5段階: 1枚の開始画面（360×800、スクロールなし）', (tester) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    tester.view.physicalSize = _size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SesTheme.build(),
+        builder: (context, child) =>
+            RepaintBoundary(key: _boundaryKey, child: child),
+        home: PublicDemoOpeningContextScreen(
+          startingCash: PublicDemoState.aprilStart().cash,
+          monthlyFixedCost: PublicDemoSalary.baselineMonthlyExpenses,
+          founders: [
+            for (final e in publicDemoInitialEngineers)
+              PublicDemoOpeningFounder(
+                id: e.id,
+                name: e.name,
+                summary: e.summary,
+              ),
+          ],
+          onStart: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(Scrollable), findsNothing);
+    if (_shots) {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(_boundaryKey),
+      );
+      final bytes = await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 2.0);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        return data!.buffer.asUint8List();
+      });
+      final dir = Directory(_outDir)..createSync(recursive: true);
+      File('${dir.path}/00_start.png').writeAsBytesSync(bytes!);
+    }
+  });
+
   testWidgets('第3.5段階: 次にやること → 案件 → 提案 → 面談同席 → 結果', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     await _pump(tester, PublicDemoAggregate.initial(runSeed: 7));
@@ -243,10 +382,16 @@ void main() {
       find.byKey(const Key('public-demo-decision-opinion-hiyori')),
       findsOneWidget,
     );
+    // 営業担当がいない間は営業の見方を出さず、ひよりの意見だけ.
     expect(
       find.byKey(const Key('public-demo-decision-opinion-sales')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const Key('public-demo-decision-chance-label-propose:eng-01')),
       findsOneWidget,
     );
+    expect(find.text('この案件は今月見送る'), findsOneWidget);
     expect(find.textContaining('行動1'), findsWidgets);
     await _shot(tester, '03_sheet_propose');
     await tester.tap(
@@ -254,7 +399,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 進行中: 提案中に佐藤 健の顔、次アクションの帯「次：面談同席を決める」.
+    // 進行中: 人ごとの行で「提案中」、一番上の次アクション「次：上位会社面談に同席する」.
     expect(
       find.byKey(const Key('public-demo-sales-phase-proposing-eng-01')),
       findsOneWidget,
@@ -262,7 +407,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('public-demo-sales-next-action')),
-        matching: find.text('次：面談同席を決める'),
+        matching: find.text('次：上位会社面談に同席する'),
       ),
       findsOneWidget,
     );
@@ -270,21 +415,50 @@ void main() {
 
     // ホームの次にやることも連動する.
     await _tab(tester, PublicDemoTab.home);
-    expect(_textOf(tester, 'public-demo-next-action-title'), '次：面談同席を決める');
+    expect(_textOf(tester, 'public-demo-next-action-title'), '次：上位会社面談に同席する');
     await _shot(tester, '05_home_attend');
 
-    // 面談同席の判断シート → 結果.
+    // 上位会社面談の判断シート → 同席すると面談ミニゲームへ（シートだけで
+    // 受注は決まらない）.
     await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const Key('public-demo-decision-sheet-attend-eng-01')),
       findsOneWidget,
     );
+    expect(find.text('今月は同席しない'), findsOneWidget);
     await _shot(tester, '06_sheet_attend');
+    final partnerPicks = _passingFollowUps(
+      _lastSaved!,
+      'eng-01',
+      partner: true,
+    );
     await tester.tap(
       find.byKey(const Key('public-demo-decision-option-attend')),
     );
+    await _settleAfterPossiblePrecache(tester);
+    expect(find.text('上位会社面談'), findsWidgets);
+    expect(await _playInterview(tester, partnerPicks), '合格');
+    expect(find.byKey(const Key('public-demo-outcome-sheet')), findsNothing);
+    expect(
+      find.byKey(const Key('public-demo-sales-phase-clientInterview-eng-01')),
+      findsNothing, // ホームにいるので営業タブの行は出ていない.
+    );
+
+    // 客先面談（行動なし）→ ミニゲーム → 受注！.
+    expect(_textOf(tester, 'public-demo-next-action-title'), '次：客先面談に同席する');
+    final clientPicks = _passingFollowUps(
+      _lastSaved!,
+      'eng-01',
+      partner: false,
+    );
+    await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
     await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-attend')),
+    );
+    await _settleAfterPossiblePrecache(tester);
+    expect(await _playInterview(tester, clientPicks), '合格');
     expect(find.byKey(const Key('public-demo-outcome-sheet')), findsOneWidget);
     expect(_textOf(tester, 'public-demo-outcome-title'), '受注！');
     await _shot(tester, '07_outcome');
@@ -307,12 +481,12 @@ void main() {
     await _shot(tester, '08_home_after');
     await _tab(tester, PublicDemoTab.sales);
     expect(
-      find.byKey(const Key('public-demo-sales-phase-awaiting-eng-01')),
+      find.byKey(const Key('public-demo-sales-phase-joined-eng-01')),
       findsOneWidget,
     );
     await _shot(tester, '09_sales_after');
     await _tab(tester, PublicDemoTab.employees);
-    expect(find.text('受注・稼働待ち'), findsOneWidget);
+    expect(find.text('参画決定・来月から稼働'), findsOneWidget);
     await _shot(tester, '10_people_after');
     await _tab(tester, PublicDemoTab.accounting);
     await _shot(tester, '11_accounting_after');

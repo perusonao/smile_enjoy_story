@@ -1140,7 +1140,20 @@ class PublicDemoState {
   static PublicDemoState _withConvertedLegacySalesCapacity(
     PublicDemoState decoded,
   ) {
-    if (decoded.salesCapacity != legacySalesCapacity) return decoded;
+    if (decoded.salesCapacity != legacySalesCapacity) {
+      // プレイ検証の指摘1: a save made after hiring the rep in April kept
+      // 3 actions a month (April's close never added the rep's 2). Restore
+      // the rule's value; used slots stay as they are.
+      final expected = PublicDemoSalesRep.salesCapacityFor(
+        decoded,
+        month: decoded.month,
+      );
+      if (decoded.management.salesRepActiveIn(decoded.month) &&
+          decoded.salesCapacity < expected) {
+        return decoded.copyWith(salesCapacity: expected);
+      }
+      return decoded;
+    }
     final capacity = PublicDemoSalesRep.salesCapacityFor(
       decoded,
       month: decoded.month,

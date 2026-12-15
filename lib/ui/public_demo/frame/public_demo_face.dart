@@ -54,8 +54,17 @@ class PublicDemoFacePalette {
     Color(0xFF212121), // 黒
   ];
 
+  /// モックv3の創業メンバーと営業担当の髪の色（佐藤＝紺、鈴木＝茶）.
+  static const Map<String, Color> fixedHair = {
+    'eng-01': Color(0xFF1A237E), // 佐藤 健: 紺
+    'eng-02': Color(0xFF795548), // 鈴木 葵: 茶
+    'sales-rep': Color(0xFFE65100), // 営業担当: 橙（営業の吹き出しと同じ）
+    'hiyori': Color(0xFFEC407A), // 佐倉ひより: ピンク（モックv3）
+  };
+
   /// A stable hair colour for [personId] (same person, same colour).
   static Color hairFor(String personId) {
+    if (fixedHair[personId] case final color?) return color;
     var hash = 0;
     for (final unit in personId.codeUnits) {
       hash = (hash * 31 + unit) & 0x7fffffff;
@@ -98,22 +107,24 @@ class PublicDemoFace extends StatelessWidget {
       ),
     );
     // 狭い枠（文字を大きくする設定のカードなど）では顔ごと縮める。
+    // プレイ検証の指摘6: 満足度の色帯は顔に合わせて太く（細すぎて読めない）.
+    final band = math.max(5.0, size * 0.13);
     final body = showMoodBand
         ? FittedBox(
             fit: BoxFit.scaleDown,
             child: SizedBox(
               width: size,
-              height: size + 6,
+              height: size + 2 + band,
               child: Column(
                 children: [
                   face,
                   const SizedBox(height: 2),
                   Container(
-                    width: size * 0.7,
-                    height: 4,
+                    width: size * 0.8,
+                    height: band,
                     decoration: BoxDecoration(
                       color: PublicDemoFacePalette.mouthBand(mouth),
-                      borderRadius: BorderRadius.circular(2),
+                      borderRadius: BorderRadius.circular(band / 2),
                     ),
                   ),
                 ],

@@ -271,6 +271,49 @@ void main() {
       );
     });
 
+    test('プレイ検証の指摘1: a rep hired in April really gives May 5 手番 '
+        '(April close used to skip the join step and leave 3/3)', () {
+      final may = closeToMay(PublicDemoAggregate.initial().hireSalesRep());
+      const expected =
+          PublicDemoSalesRep.baseSalesCapacity +
+          PublicDemoSalesRep.addedSalesCapacity;
+      expect(may.state.salesCapacity, expected);
+      expect(may.state.salesRemaining, expected);
+      expect(
+        may.management.events.where(
+          (e) => e.kind == PublicDemoManagementEventKind.salesRepJoined,
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('プレイ検証の指摘1: a save made while the bug held (rep active, '
+        'capacity still 3) loads with the rep +2 restored', () {
+      const codec = PublicDemoSaveCodec();
+      final may = closeToMay(PublicDemoAggregate.initial().hireSalesRep());
+      final envelope = codec.toJson(may);
+      final aggregate = (envelope['aggregate'] as Map).cast<String, dynamic>();
+      final state = (aggregate['state'] as Map).cast<String, dynamic>();
+      final broken = {
+        ...envelope,
+        'aggregate': {
+          ...aggregate,
+          'state': {
+            ...state,
+            'salesCapacity': PublicDemoSalesRep.baseSalesCapacity,
+            'salesUsed': 1,
+          },
+        },
+      };
+      final loaded = codec.fromJson(broken)!;
+      expect(
+        loaded.state.salesCapacity,
+        PublicDemoSalesRep.baseSalesCapacity +
+            PublicDemoSalesRep.addedSalesCapacity,
+      );
+      expect(loaded.state.salesUsed, 1);
+    });
+
     test('only one rep can be hired', () {
       final once = PublicDemoAggregate.initial().hireSalesRep();
       expect(identical(once.hireSalesRep(), once), isTrue);
@@ -290,9 +333,7 @@ void main() {
         'worth more on average than without one', () {
       var without = 0;
       var withRep = 0;
-      final repPolicy = PublicDemoStrategyPolicy.growthWithLoan.withSalesRep(
-        8,
-      );
+      final repPolicy = PublicDemoStrategyPolicy.growthWithLoan.withSalesRep(8);
       for (var seed = 0; seed < 40; seed++) {
         without +=
             PublicDemoStrategyBot.run(
@@ -300,9 +341,8 @@ void main() {
               PublicDemoStrategyPolicy.growthWithLoan,
             ).yearEndValue?.value ??
             0;
-        withRep += PublicDemoStrategyBot.run(seed, repPolicy).yearEndValue
-                ?.value ??
-            0;
+        withRep +=
+            PublicDemoStrategyBot.run(seed, repPolicy).yearEndValue?.value ?? 0;
       }
       expect(withRep, greaterThan(without));
     });

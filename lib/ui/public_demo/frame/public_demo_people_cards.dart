@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../game/models/fit_result.dart';
@@ -19,8 +21,8 @@ import 'public_demo_sales_decisions.dart' show PublicDemoSalesDecisions;
 class PublicDemoCardMetrics {
   const PublicDemoCardMetrics._();
 
-  static const double employeeMaxHeight = 64;
-  static const double employeeTileMaxHeight = 58;
+  static const double employeeMaxHeight = 72;
+  static const double employeeTileMaxHeight = 62;
   static const double candidateMaxHeight = 70;
   static const double projectMaxHeight = 90;
   static const double pipelineMaxHeight = 70;
@@ -58,7 +60,7 @@ class PublicDemoEmployeeCardData {
   final int satisfaction;
   final PublicDemoMoodLevel mood;
 
-  /// 「Java業務改修」/「待機中」/「受注・稼働待ち」.
+  /// 「Java業務改修」/「待機中」/「参画決定・来月から稼働」.
   final String place;
   final PublicDemoFaceRing ring;
 
@@ -107,7 +109,7 @@ class PublicDemoEmployeeCardData {
               place: working && assignment != null
                   ? assignment.projectName
                   : face?.state == PublicDemoFaceState.pending
-                  ? '受注・稼働待ち'
+                  ? '参画決定・来月から稼働'
                   : '待機中',
             );
           }(),
@@ -165,7 +167,7 @@ class PublicDemoEmployeeCard extends StatelessWidget {
       personId: data.engineerId,
       mouth: data.mood.mouth,
       ring: data.ring,
-      size: compact ? 36 : 44,
+      size: compact ? 40 : 50,
       showMoodBand: true,
       semanticLabel: '${data.name}（${data.mood.label}）',
     );
@@ -303,6 +305,180 @@ class PublicDemoEmployeeCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// プレイ検証の指摘6: 社員タブの下の空き（空白帯）に出す「今月の人件費」.
+/// 大きな数字は人件費の合計、内訳は稼働中の粗利と待機中の人件費.
+class PublicDemoPeopleCostPanel extends StatelessWidget {
+  const PublicDemoPeopleCostPanel({super.key, required this.employees});
+
+  final List<PublicDemoEmployeeCardData> employees;
+
+  static const double minHeight = 70;
+
+  @override
+  Widget build(BuildContext context) => PublicDemoNoIntrinsicHeight(
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(10) / 10;
+        // 見出しと3つの数字（文字の大きさ設定に合わせて見積もる）.
+        final headerHeight = 104.0 * textScale;
+        if (constraints.maxHeight < headerHeight || employees.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        final scheme = Theme.of(context).colorScheme;
+        var labor = 0, waitingLabor = 0, gross = 0;
+        for (final e in employees) {
+          labor += e.laborCost;
+          if (e.working && e.rate != null) {
+            gross += e.grossProfit;
+          } else {
+            waitingLabor += e.laborCost;
+          }
+        }
+        Widget figure(String label, String value, Color color, Key key) =>
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      key: key,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+        // 1人ずつの人件費の棒（緑＝稼働中、灰＝待機中）. 入る行数だけ出す.
+        final rowHeight = math.max(26.0, 18.0 * textScale);
+        final rows = ((constraints.maxHeight - headerHeight) / rowHeight)
+            .floor()
+            .clamp(0, employees.length);
+        final sorted = [...employees]
+          ..sort((a, b) => b.laborCost.compareTo(a.laborCost));
+        final maxCost = sorted.isEmpty
+            ? 1
+            : math.max(1, sorted.first.laborCost);
+        Widget personBar(PublicDemoEmployeeCardData e) => SizedBox(
+          height: rowHeight,
+          child: Row(
+            key: Key('public-demo-people-cost-row-${e.engineerId}'),
+            children: [
+              PublicDemoFace(
+                personId: e.engineerId,
+                mouth: e.mood.mouth,
+                ring: e.ring,
+                size: 22,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, bar) => Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      width: bar.maxWidth * e.laborCost / maxCost,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: e.working
+                            ? PublicDemoFacePalette.working
+                            : PublicDemoFacePalette.waiting,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              SizedBox(
+                width: 52,
+                child: Text(
+                  publicDemoManYen(e.laborCost),
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        );
+        return Align(
+          alignment: Alignment.topCenter,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 6),
+            child: Container(
+              key: const Key('public-demo-people-cost'),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '今月の人件費（月）',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      figure(
+                        '合計',
+                        publicDemoManYen(labor),
+                        scheme.onSurface,
+                        const Key('public-demo-people-cost-total'),
+                      ),
+                      figure(
+                        '稼働の粗利',
+                        publicDemoManYen(gross, signed: true),
+                        gross >= 0
+                            ? PublicDemoFacePalette.working
+                            : PublicDemoFacePalette.danger,
+                        const Key('public-demo-people-cost-gross'),
+                      ),
+                      figure(
+                        '待機の人件費',
+                        publicDemoManYen(-waitingLabor),
+                        waitingLabor > 0
+                            ? PublicDemoFacePalette.danger
+                            : scheme.outline,
+                        const Key('public-demo-people-cost-waiting'),
+                      ),
+                    ],
+                  ),
+                  if (rows > 0) ...[
+                    const SizedBox(height: 4),
+                    for (final e in sorted.take(rows)) personBar(e),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -469,17 +645,25 @@ class PublicDemoProjectCardData {
     required this.projectId,
     required this.clientId,
     required this.title,
+    this.clientName = '',
     required this.contact,
     required this.rateBand,
     required this.fitSymbol,
     required this.staffIds,
     required this.staffable,
     required this.gap,
+    this.staffMouths = const {},
   });
+
+  /// 出せる人の満足度（顔の口と色帯）.
+  final Map<String, PublicDemoMouth> staffMouths;
 
   final String projectId;
   final String clientId;
   final String title;
+
+  /// 客先の会社名（同じ案件名が並ぶときの見分け）.
+  final String clientName;
 
   /// 客先担当（「藤原 沙織」）.
   final String contact;
@@ -530,6 +714,10 @@ class PublicDemoProjectCardData {
       for (final e in aggregate.availableEngineersForMatching)
         if (idle.contains(e.id)) e,
     ];
+    final mouths = {
+      for (final f in PublicDemoFrameDisplay.facesOf(aggregate))
+        f.engineerId: f.mood.mouth,
+    };
     return [
       for (final candidate in aggregate.projectCandidatesForMonth(state.month))
         () {
@@ -563,11 +751,16 @@ class PublicDemoProjectCardData {
             projectId: candidate.id,
             clientId: candidate.client.id,
             title: candidate.title,
+            clientName: candidate.clientName,
             contact: persona?.contactName ?? candidate.clientName,
             rateBand: rateBandFor(candidate.monthlyRate),
             fitSymbol: best == null ? '－' : _fitSymbol(best.$2.prospect),
             staffable: able.isNotEmpty,
             staffIds: [for (final fit in able.take(3)) fit.$1],
+            staffMouths: {
+              for (final fit in able.take(3))
+                if (mouths[fit.$1] case final mouth?) fit.$1: mouth,
+            },
             gap: able.isNotEmpty
                 ? null
                 : engineers.isEmpty
@@ -664,8 +857,25 @@ class PublicDemoProjectCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            data.title,
+                          // Owner実プレイ指摘: 同じ案件名が並んでも客先で見分ける.
+                          Text.rich(
+                            TextSpan(
+                              text: data.title,
+                              children: [
+                                if (data.clientName.isNotEmpty)
+                                  TextSpan(
+                                    text: '  客先 ${data.clientName}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w400,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            key: Key(
+                              'public-demo-project-title-${data.projectId}',
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -701,23 +911,36 @@ class PublicDemoProjectCard extends StatelessWidget {
                                       ),
                                       personId: id,
                                       ring: PublicDemoFaceRing.waiting,
-                                      size: 22,
+                                      mouth:
+                                          data.staffMouths[id] ??
+                                          PublicDemoMouth.smile,
+                                      // プレイ検証の指摘6: 顔を大きく、満足度の帯を付ける.
+                                      size: 26,
+                                      showMoodBand: true,
                                     ),
                                   )
                               else
-                                chip(
-                                  '不足あり',
-                                  color: PublicDemoFacePalette.danger,
-                                  key: Key(
-                                    'public-demo-project-short-${data.projectId}',
+                                // 不足ありと条件を1つの赤いバッジにまとめる.
+                                Flexible(
+                                  child: chip(
+                                    '不足：${data.gap ?? '条件'}',
+                                    color: PublicDemoFacePalette.danger,
+                                    key: Key(
+                                      'public-demo-project-short-${data.projectId}',
+                                    ),
                                   ),
                                 ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: chip(
-                                  data.staffable ? data.contact : data.gap!,
+                              if (data.staffable) ...[
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: chip(
+                                    '担当：${data.contact}',
+                                    key: Key(
+                                      'public-demo-project-contact-${data.projectId}',
+                                    ),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
                         ],
@@ -726,16 +949,28 @@ class PublicDemoProjectCard extends StatelessWidget {
                   ),
                   SizedBox(
                     width: 48,
-                    child: Center(
-                      child: Text(
-                        data.fitSymbol,
-                        key: Key('public-demo-project-fit-${data.projectId}'),
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          color: fitColor,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '相性',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
+                        Text(
+                          data.fitSymbol,
+                          key: Key('public-demo-project-fit-${data.projectId}'),
+                          style: TextStyle(
+                            fontSize: 28,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                            color: fitColor,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -749,194 +984,407 @@ class PublicDemoProjectCard extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// 営業のパイプライン（提案中 › 面談 › 結果待ち）
+// 進行中の営業（人ごとの行: 提案中 › 客先面談 › 参画決定）
 // ---------------------------------------------------------------------------
 
+/// Owner実プレイ指摘: 上位会社面談と客先面談を分けて出し、受注が決まった人は
+/// 「結果待ち」ではなく「参画決定」に進める.
 enum PublicDemoSalesPhase {
-  proposing('提案中'),
-  interviewing('面談'),
-  awaiting('結果待ち');
+  proposing('提案中', '次：上位会社面談'),
+  clientInterview('客先面談', '上位会社面談は合格'),
+  joined('参画決定', '来月から稼働'),
 
-  const PublicDemoSalesPhase(this.label);
+  /// プレイ検証の指摘10: 案件で働いている人も営業タブで参画中と分かるように
+  /// 並べる（進行中が空の箱だけにならない）.
+  working('参画中', '案件で稼働中');
+
+  bool get isSelling => this != working;
+
+  const PublicDemoSalesPhase(this.label, this.note);
   final String label;
+  final String note;
 
   /// Internal stage → displayed phase (null: not in the pipeline).
   static PublicDemoSalesPhase? ofEngineer(PublicDemoSalesStage stage) =>
       switch (stage) {
         PublicDemoSalesStage.introduced => proposing,
-        PublicDemoSalesStage.partnerInterviewPassed => interviewing,
+        PublicDemoSalesStage.partnerInterviewPassed => clientInterview,
         PublicDemoSalesStage.clientInterviewPassed ||
-        PublicDemoSalesStage.ordered => awaiting,
+        PublicDemoSalesStage.ordered => joined,
         _ => null,
       };
 
   static PublicDemoSalesPhase? ofApplicant(PublicDemoApplicantStage stage) =>
       switch (stage) {
         PublicDemoApplicantStage.preEntryIntroduced => proposing,
-        PublicDemoApplicantStage.preEntryPartnerPassed => interviewing,
+        PublicDemoApplicantStage.preEntryPartnerPassed => clientInterview,
         PublicDemoApplicantStage.preEntryClientPassed ||
-        PublicDemoApplicantStage.juneOrdered => awaiting,
+        PublicDemoApplicantStage.juneOrdered => joined,
         _ => null,
       };
 
-  /// People (id, name) in each phase this month.
-  static Map<PublicDemoSalesPhase, List<(String, String)>> of(
-    PublicDemoAggregate aggregate,
-  ) {
-    final result = {for (final phase in values) phase: <(String, String)>[]};
+  /// 進行中の人ごとの行（同じ人・複数人の並行を1行ずつ）.
+  static List<PublicDemoSalesRow> of(PublicDemoAggregate aggregate) {
+    final rows = <PublicDemoSalesRow>[];
+    final workingRows = <PublicDemoSalesRow>[];
     for (final engineer in aggregate.workflow.engineers) {
-      if (PublicDemoFrameDisplay.isWorking(aggregate, engineer.id)) continue;
+      if (PublicDemoFrameDisplay.isWorking(aggregate, engineer.id)) {
+        final assignment = aggregate.workflow.assignments
+            .where((a) => a.engineerId == engineer.id)
+            .firstOrNull;
+        workingRows.add(
+          PublicDemoSalesRow(
+            personId: engineer.id,
+            name: engineer.name,
+            phase: working,
+            projectTitle: assignment?.projectName,
+          ),
+        );
+        continue;
+      }
       if (PublicDemoFrameDisplay.isReleased(aggregate, engineer.id)) continue;
       final phase = ofEngineer(engineer.stage);
-      if (phase != null) result[phase]!.add((engineer.id, engineer.name));
+      if (phase == null) continue;
+      final proposal = aggregate.matchingProposalFor(engineer.id);
+      final project = proposal == null
+          ? null
+          : PublicDemoSalesDecisions.projectById(aggregate, proposal.projectId);
+      final assignment = aggregate.workflow.assignments
+          .where((a) => a.engineerId == engineer.id)
+          .firstOrNull;
+      rows.add(
+        PublicDemoSalesRow(
+          personId: engineer.id,
+          name: engineer.name,
+          phase: phase,
+          projectTitle: project?.title ?? assignment?.projectName,
+          clientName: project?.clientName,
+        ),
+      );
     }
     final hiredIds = {for (final e in aggregate.workflow.engineers) e.id};
     for (final applicant in aggregate.workflow.applicants) {
       // 採用済みの人は社員側で数える（応募者側の段階は古いまま残る）。
       if (hiredIds.contains(applicant.id)) continue;
       final phase = ofApplicant(applicant.stage);
-      if (phase != null) result[phase]!.add((applicant.id, applicant.name));
+      if (phase == null) continue;
+      rows.add(
+        PublicDemoSalesRow(
+          personId: applicant.id,
+          name: applicant.name,
+          phase: phase,
+          projectTitle: '入社前の営業',
+        ),
+      );
     }
-    return result;
+    // 営業中の人を先に、参画中の人をあとに並べる.
+    return [...rows, ...workingRows];
   }
 }
 
-class PublicDemoSalesPipeline extends StatelessWidget {
-  const PublicDemoSalesPipeline({super.key, required this.phases});
+class PublicDemoSalesRow {
+  const PublicDemoSalesRow({
+    required this.personId,
+    required this.name,
+    required this.phase,
+    this.projectTitle,
+    this.clientName,
+  });
 
-  final Map<PublicDemoSalesPhase, List<(String, String)>> phases;
+  final String personId;
+  final String name;
+  final PublicDemoSalesPhase phase;
+  final String? projectTitle;
+  final String? clientName;
+}
+
+class PublicDemoSalesPipeline extends StatelessWidget {
+  const PublicDemoSalesPipeline({super.key, required this.rows});
+
+  final List<PublicDemoSalesRow> rows;
+
+  static const double rowHeight = 30;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: publicDemoScaledMaxHeight(
-        context,
-        PublicDemoCardMetrics.pipelineMaxHeight,
+    final maxHeight = publicDemoScaledMaxHeight(
+      context,
+      PublicDemoCardMetrics.pipelineMaxHeight,
+    );
+    final textScale = MediaQuery.textScalerOf(context).scale(10) / 10;
+    final perRow = rowHeight * textScale;
+    final capacity = math.max(1, ((maxHeight - 8) / perRow).floor());
+    // 参画中の人は1行にまとめる（営業中の行を押し出さない）.
+    final selling = [
+      for (final r in rows)
+        if (r.phase.isSelling) r,
+    ];
+    final working = [
+      for (final r in rows)
+        if (!r.phase.isSelling) r,
+    ];
+    final sellingCapacity = math.max(
+      1,
+      capacity - (working.isEmpty || selling.isEmpty ? 0 : 1),
+    );
+    final shown = selling.take(sellingCapacity).toList();
+    // 入りきらない営業は、最後の行の右に「ほかN件」と添える.
+    final hidden = selling.length - shown.length;
+    return Container(
+      key: const Key('public-demo-sales-pipeline'),
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: rows.isEmpty
+            ? scheme.surfaceContainerLow
+            : const Color(0xFFFFF3E0),
+        borderRadius: BorderRadius.circular(10),
       ),
+      child: rows.isEmpty
+          ? SizedBox(
+              height: perRow,
+              child: Center(
+                child: Text(
+                  '進行中の営業はありません。待機中の人を案件に提案すると並びます',
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11, color: scheme.outline),
+                ),
+              ),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (index, row) in shown.indexed)
+                  _row(
+                    context,
+                    row,
+                    perRow,
+                    more: index == shown.length - 1 ? hidden : 0,
+                  ),
+                if (working.isNotEmpty) _workingRow(context, working, perRow),
+              ],
+            ),
+    );
+  }
+
+  /// 参画中の人を1行にまとめる: 「参画中」チップ＋顔＋名前（多いときは人数）.
+  Widget _workingRow(
+    BuildContext context,
+    List<PublicDemoSalesRow> working,
+    double height,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final faces = working.take(4).toList();
+    final names = working.length == 1
+        ? '${working.single.name}　${working.single.projectTitle ?? PublicDemoSalesPhase.working.note}'
+        : '${working.map((r) => r.name.split(RegExp(r'\s')).first).join('・')}　${working.length}人';
+    return SizedBox(
+      key: const Key('public-demo-sales-phase-working'),
+      height: height,
       child: Row(
-        key: const Key('public-demo-sales-pipeline'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final phase in PublicDemoSalesPhase.values) ...[
-            if (phase != PublicDemoSalesPhase.values.first)
-              Icon(Icons.chevron_right, size: 22, color: scheme.outline),
-            Expanded(child: _box(context, phase)),
-          ],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(
+              color: PublicDemoFacePalette.working,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Text(
+              '参画中',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          for (final row in faces)
+            Padding(
+              padding: const EdgeInsets.only(right: 2),
+              child: PublicDemoFace(
+                key: Key('public-demo-sales-phase-working-${row.personId}'),
+                personId: row.personId,
+                ring: PublicDemoFaceRing.working,
+                size: 22,
+                semanticLabel: '${row.name}（参画中）',
+              ),
+            ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              names,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: scheme.onSurface),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _box(BuildContext context, PublicDemoSalesPhase phase) {
+  Widget _row(
+    BuildContext context,
+    PublicDemoSalesRow row,
+    double height, {
+    int more = 0,
+  }) {
     final scheme = Theme.of(context).colorScheme;
-    final people = phases[phase]!;
-    final shown = people.length > 3 ? people.take(2) : people;
-    return Container(
-      key: Key('public-demo-sales-phase-${phase.name}'),
-      padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
-      decoration: BoxDecoration(
-        color: people.isEmpty
-            ? scheme.surfaceContainerLow
-            : const Color(0xFFFFF3E0),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final color = switch (row.phase) {
+      PublicDemoSalesPhase.proposing => const Color(0xFFEF6C00),
+      PublicDemoSalesPhase.clientInterview => const Color(0xFF1565C0),
+      PublicDemoSalesPhase.joined => const Color(0xFF00897B),
+      PublicDemoSalesPhase.working => PublicDemoFacePalette.working,
+    };
+    final project = [
+      if (row.projectTitle case final title?) title,
+      if (row.clientName case final client?) '客先 $client',
+    ].join('・');
+    return SizedBox(
+      key: Key('public-demo-sales-phase-${row.phase.name}-${row.personId}'),
+      height: height,
+      child: Row(
         children: [
-          Text(
-            phase.label,
-            maxLines: 1,
-            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          PublicDemoFace(
+            personId: row.personId,
+            ring: switch (row.phase) {
+              PublicDemoSalesPhase.joined => PublicDemoFaceRing.pending,
+              PublicDemoSalesPhase.working => PublicDemoFaceRing.working,
+              _ => PublicDemoFaceRing.waiting,
+            },
+            size: 24,
+            semanticLabel: '${row.name}（${row.phase.label}）',
           ),
-          const SizedBox(height: 2),
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              row.phase.label,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
           Expanded(
-            child: people.isEmpty
-                ? Center(
-                    child: Text('－', style: TextStyle(color: scheme.outline)),
-                  )
-                : Row(
-                    children: [
-                      for (final person in shown)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 2),
-                          child: PublicDemoFace(
-                            key: Key(
-                              'public-demo-sales-phase-${phase.name}-${person.$1}',
-                            ),
-                            personId: person.$1,
-                            ring: PublicDemoFaceRing.pending,
-                            size: 28,
-                            semanticLabel: '${person.$2}（${phase.label}）',
-                          ),
-                        ),
-                      if (people.length > 3)
-                        Text(
-                          '+${people.length - 2}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                    ],
-                  ),
+            child: Text(
+              '${row.name}　${project.isEmpty ? row.phase.note : project}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: scheme.onSurface),
+            ),
           ),
+          if (more > 0)
+            Text(
+              'ほか$more件',
+              key: const Key('public-demo-sales-pipeline-more'),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
         ],
       ),
     );
   }
 }
 
-/// 次アクションのオレンジの帯1本.
+/// Owner実プレイ指摘: 営業タブの次アクション. ホームの「次にやること」と同じ
+/// 形（橙の縁・見出し・顔・ボタン）で、タブの一番上に固定する.
 class PublicDemoNextActionBand extends StatelessWidget {
   const PublicDemoNextActionBand({
     super.key,
     required this.title,
     required this.onTap,
     this.personId,
+    this.buttonLabel = '決める',
   });
 
   final String title;
   final String? personId;
+  final String buttonLabel;
   final VoidCallback onTap;
+
+  static const Color orange = Color(0xFFEF6C00);
 
   @override
   Widget build(BuildContext context) => Material(
-    color: const Color(0xFFEF6C00),
-    borderRadius: BorderRadius.circular(10),
+    color: Theme.of(context).colorScheme.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: orange, width: 2),
+    ),
+    clipBehavior: Clip.antiAlias,
     child: InkWell(
       key: const Key('public-demo-sales-next-action'),
-      borderRadius: BorderRadius.circular(10),
       onTap: onTap,
-      child: SizedBox(
-        height: 40,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
         child: Row(
           children: [
-            const SizedBox(width: 8),
             if (personId case final id?)
               PublicDemoFace(
                 personId: id,
                 ring: PublicDemoFaceRing.pending,
-                size: 28,
+                size: 36,
               )
             else
-              const Icon(Icons.bolt, color: Colors.white),
+              const Icon(Icons.bolt, color: orange, size: 32),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                title,
-                key: const Key('public-demo-sales-next-action-title'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    '次にやること',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: orange,
+                    ),
+                  ),
+                  Text(
+                    title,
+                    key: const Key('public-demo-sales-next-action-title'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.2,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: orange,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  buttonLabel,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right, color: Colors.white),
-            const SizedBox(width: 4),
           ],
         ),
       ),

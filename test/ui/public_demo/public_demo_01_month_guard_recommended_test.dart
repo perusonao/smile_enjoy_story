@@ -131,8 +131,8 @@ String _firstEngineerId(WidgetTester tester) =>
 
 const _closeCtaKey = Key('public-demo-monthly-primary-cta');
 const _dialogKey = Key('public-demo-month-guard-warning-dialog');
-const _reviewKey = Key('public-demo-month-guard-review');
-const _proceedKey = Key('public-demo-month-guard-proceed');
+const _reviewKey = Key('public-demo-decision-option-month-guard-review');
+const _proceedKey = Key('public-demo-decision-option-month-guard-proceed');
 
 /// Scrolls the primary list until [finder] exists in the tree, or gives up.
 /// Mirrors the scroll-until-found idiom every other Public Demo widget

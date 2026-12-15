@@ -35,30 +35,43 @@ extension _SAccountingTab on _S {
   /// a settled actual instead of always claiming a same-month forecast —
   /// see [PublicDemoFinanceSummaryModel.isSettled]'s own doc. No
   /// payroll/fixedCosts figure changes.
-  Widget _buildAccountingTab(BuildContext c) => ListView(
-    key: const PageStorageKey('public-demo-accounting-tab'),
-    addSemanticIndexes: false,
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-    children: [
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (!_tabDetails) ...[
-            _accountingTopSection(),
-            _tabDetailsOpener('詳しい内訳（月次の結果・決算・賞与）'),
-          ] else ...[
-            _tabDetailsCloser(),
-            _accountingFundStatusSection(),
-            _accountingMonthlyBalanceSection(),
-            _accountingForecastSection(),
-            _accountingLoanAndValueSection(),
-            _accountingDecisionSection(),
-            _accountingMonthlyResultSection(c),
+  Widget _buildAccountingTab(BuildContext c) => !_tabDetails
+      // プレイ検証の指摘6: the chart takes the spare height (no blank band).
+      ? PublicDemoFillViewport(
+          storageKey: const PageStorageKey('public-demo-accounting-tab'),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          fill: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _accountingTopSection()),
+              _tabDetailsOpener('詳しい内訳（月次の結果・決算・賞与）'),
+            ],
+          ),
+        )
+      : ListView(
+          key: const PageStorageKey('public-demo-accounting-tab'),
+          addSemanticIndexes: false,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!_tabDetails) ...[
+                  _accountingTopSection(),
+                  _tabDetailsOpener('詳しい内訳（月次の結果・決算・賞与）'),
+                ] else ...[
+                  _tabDetailsCloser(),
+                  _accountingFundStatusSection(),
+                  _accountingMonthlyBalanceSection(),
+                  _accountingForecastSection(),
+                  _accountingLoanAndValueSection(),
+                  _accountingDecisionSection(),
+                  _accountingMonthlyResultSection(c),
+                ],
+              ],
+            ),
           ],
-        ],
-      ),
-    ],
-  );
+        );
 
   /// Section 1 — 現在の資金状態: the tab's Visual Hero. A lightweight,
   /// always-rendered, read-only snapshot of

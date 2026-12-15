@@ -85,27 +85,45 @@ class PublicDemoAccountingDisplay {
 }
 
 class PublicDemoCashChart extends StatelessWidget {
-  const PublicDemoCashChart({super.key, required this.points});
+  const PublicDemoCashChart({
+    super.key,
+    required this.points,
+    this.fill = false,
+  });
 
   final List<PublicDemoCashPoint> points;
+
+  /// プレイ検証の指摘6: grow taller than [PublicDemoAccountingMetrics
+  /// .chartMaxHeight] to take the tab's spare height (needs a bounded
+  /// parent, e.g. an [Expanded]).
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      key: const Key('public-demo-cash-chart'),
-      height: PublicDemoAccountingMetrics.chartMaxHeight,
-      child: CustomPaint(
-        painter: _CashChartPainter(
-          points: points,
-          line: scheme.primary,
-          grid: scheme.outlineVariant,
-          text: scheme.onSurfaceVariant,
-          labelStyle: DefaultTextStyle.of(context).style,
-        ),
-        child: const SizedBox.expand(),
+    final paint = CustomPaint(
+      painter: _CashChartPainter(
+        points: points,
+        line: scheme.primary,
+        grid: scheme.outlineVariant,
+        text: scheme.onSurfaceVariant,
+        labelStyle: DefaultTextStyle.of(context).style,
       ),
+      child: const SizedBox.expand(),
     );
+    return fill
+        ? ConstrainedBox(
+            key: const Key('public-demo-cash-chart'),
+            constraints: const BoxConstraints(
+              minHeight: PublicDemoAccountingMetrics.chartMaxHeight,
+            ),
+            child: paint,
+          )
+        : SizedBox(
+            key: const Key('public-demo-cash-chart'),
+            height: PublicDemoAccountingMetrics.chartMaxHeight,
+            child: paint,
+          );
   }
 }
 
@@ -223,9 +241,16 @@ class _CashChartPainter extends CustomPainter {
 /// 現金の推移、今月末の収支（大きな数字3つ＋棒1本）、企業価値（大きな数字
 /// ＋内訳の積み上げ棒）.
 class PublicDemoAccountingSummary extends StatelessWidget {
-  const PublicDemoAccountingSummary({super.key, required this.display});
+  const PublicDemoAccountingSummary({
+    super.key,
+    required this.display,
+    this.fill = false,
+  });
 
   final PublicDemoAccountingDisplay display;
+
+  /// The cash chart takes the spare height (no blank band under the cards).
+  final bool fill;
 
   static const Color _netCashColor = Color(0xFF1E88E5);
   static const Color _earningColor = PublicDemoFacePalette.working;
@@ -257,7 +282,11 @@ class PublicDemoAccountingSummary extends StatelessWidget {
             ),
           ),
         );
-    Widget box({required Key key, required List<Widget> children}) => Container(
+    Widget box({
+      required Key key,
+      required List<Widget> children,
+      bool grow = false,
+    }) => Container(
       key: key,
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
@@ -268,7 +297,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: grow ? MainAxisSize.max : MainAxisSize.min,
         children: children,
       ),
     );
@@ -339,25 +368,32 @@ class PublicDemoAccountingSummary extends StatelessWidget {
     final positiveTotal = positives.fold<int>(0, (a, p) => a + p.$1);
     final negativeTotal = negatives.fold<int>(0, (a, p) => a + p.$1);
     final scale = math.max(positiveTotal, negativeTotal);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
+    final chartBox = box(
+      key: const Key('public-demo-accounting-chart-box'),
+      grow: fill,
       children: [
-        box(
-          key: const Key('public-demo-accounting-chart-box'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(child: label('現金の推移')),
-                const SizedBox(width: 8),
-                Flexible(child: label('点線＝見込み・赤線＝倒産')),
-              ],
-            ),
-            PublicDemoCashChart(points: display.points),
+            Flexible(child: label('現金の推移')),
+            const SizedBox(width: 8),
+            Flexible(child: label('点線＝見込み・赤線＝倒産')),
           ],
         ),
+        if (fill)
+          Expanded(
+            child: PublicDemoCashChart(points: display.points, fill: true),
+          )
+        else
+          PublicDemoCashChart(points: display.points),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        if (fill) Expanded(child: chartBox) else chartBox,
         const SizedBox(height: 8),
         box(
           key: const Key('public-demo-accounting-balance-3'),

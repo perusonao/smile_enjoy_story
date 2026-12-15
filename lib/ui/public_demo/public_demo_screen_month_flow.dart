@@ -593,12 +593,17 @@ extension _SMonthFlow on _S {
     _resetMonthScroll();
   }
 
+  /// プレイ検証の指摘5: 昇給相談は判断シートで決める（旧ダイアログから移行）.
   Future<void> raise(int i) async {
     final a = workflow.applicants[i];
-    final decision = await showDialog<PublicDemoRaiseDecision>(
-      context: context,
-      builder: (context) => PublicDemoRaiseDialog(applicant: a),
+    final choice = await showPublicDemoDecisionSheet(
+      context,
+      PublicDemoRaiseSheet.spec(
+        a,
+        salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(_game),
+      ),
     );
+    final decision = PublicDemoRaiseSheet.decisionFor(choice);
     if (!mounted || decision == null) return;
     _commitAggregate(
       _game.applyRaiseDecision(
@@ -612,24 +617,24 @@ extension _SMonthFlow on _S {
 
   /// Issue #167 FIRST-FUN-YEAR-LATE-GAME-1 Phase 1: the single entry point
   /// for the founder follow-up decision, bound identically from the
-  /// employees-tab card and the HOME recommended-action CTA (see
-  /// [_addFounderFollowUpCandidate]). Mirrors [raise]'s shape: a dialog
-  /// collects the decision, [PublicDemoAggregate
-  /// .applyFounderFollowUpDecision] commits it, then a result dialog
-  /// explains exactly what changed — never shown when the commit was
-  /// silently rejected (`identical(next, _game)`), so the player is never
-  /// told an effect happened when it did not.
+  /// employees-tab card and the HOME recommended-action CTA. プレイ検証の
+  /// 指摘5: the choice and its result are judgement sheets now. The result is
+  /// never shown when the commit was silently rejected
+  /// (`identical(next, _game)`), so the player is never told an effect
+  /// happened when it did not.
   Future<void> founderFollowUp(PublicDemoEngineerSales e) async {
     final canAffordInvestSupport =
         s.cash >= PublicDemoFounderFollowUp.investSupportCost &&
         !s.isFinanciallyRestricted;
-    final decision = await showDialog<PublicDemoFounderFollowUpDecision>(
-      context: context,
-      builder: (context) => PublicDemoFounderFollowUpDialog(
-        engineer: e,
+    final choice = await showPublicDemoDecisionSheet(
+      context,
+      PublicDemoFollowUpSheet.spec(
+        e,
         canAffordInvestSupport: canAffordInvestSupport,
+        salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(_game),
       ),
     );
+    final decision = PublicDemoFollowUpSheet.decisionFor(choice);
     if (!mounted || decision == null) return;
     final next = _game.applyFounderFollowUpDecision(
       engineerId: e.id,
@@ -638,23 +643,14 @@ extension _SMonthFlow on _S {
     final applied = !identical(next, _game);
     _commitAggregate(next);
     if (!applied || !mounted) return;
-    await _precacheEventImage(AssetPaths.eventCompanyManagement);
-    if (!mounted) return;
-    final mentalDelta = PublicDemoFounderFollowUp.mentalDeltaFor(decision);
-    final trustDelta = PublicDemoFounderFollowUp.trustDeltaFor(decision);
-    final cost = PublicDemoFounderFollowUp.costFor(decision);
-    String signed(int delta) => delta >= 0 ? '+$delta' : '$delta';
-    await showDialog<void>(
-      context: context,
-      builder: (context) => PublicDemoEventDialog(
-        title: '${e.name}へのフォローを実施しました',
-        imageAsset: AssetPaths.eventCompanyManagement,
-        imageKey: Key('public-demo-founder-follow-up-result-image-${e.id}'),
-        message: PublicDemoFounderFollowUp.reasonFor(decision),
-        nextAction:
-            'メンタル${signed(mentalDelta)} / 信頼${signed(trustDelta)}'
-            '${cost > 0 ? ' / 費用 ¥$cost' : ''}',
-      ),
+    await showPublicDemoOutcomeSheet(
+      context,
+      success: decision != PublicDemoFounderFollowUpDecision.holdBack,
+      title: decision == PublicDemoFounderFollowUpDecision.holdBack
+          ? '今回は任せました'
+          : '${e.name}をフォローしました',
+      line: PublicDemoFollowUpSheet.effectLine(decision),
+      personId: e.id,
     );
   }
 
@@ -790,13 +786,9 @@ extension _SMonthFlow on _S {
         .where((item) => item.level == PublicDemoMonthGuardLevel.recommended)
         .toList();
     if (recommended.isEmpty) return true;
-    final proceed = await showDialog<bool>(
-      context: context,
-      builder: (context) =>
-          PublicDemoMonthGuardWarningDialog(items: recommended),
-    );
+    final proceed = await showPublicDemoMonthGuardSheet(context, recommended);
     if (!mounted) return false;
-    return proceed ?? false;
+    return proceed;
   }
 
   Future<void> july() async {

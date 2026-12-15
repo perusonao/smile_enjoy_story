@@ -13,16 +13,23 @@ import 'public_demo_state.dart';
 class PublicDemoSalesRep {
   const PublicDemoSalesRep._();
 
+  /// Owner実プレイ指摘: 採用を決める前に顔と名前を出す（営業担当は1名だけ）.
+  static const String candidateName = '早川 誠';
+
+  /// 顔の色を決める人のID（判断シート・営業の吹き出しで同じ顔になる）.
+  static const String personId = 'sales-rep';
+
   /// 手番 every month without a sales rep.
   static const int baseSalesCapacity = 3;
 
   /// 手番 a sales rep adds from the month after hiring.
   static const int addedSalesCapacity = 2;
 
-  /// Monthly salary (資料の28〜32万円帯の下端).
+  /// Monthly salary (資料の28〜32万円帯の下端). 固定（歩合なし）.
   static const int monthlySalary = 220000;
 
-  static int get monthlyLaborCost => PublicDemoSalary.laborCostFor(monthlySalary);
+  static int get monthlyLaborCost =>
+      PublicDemoSalary.laborCostFor(monthlySalary);
 
   /// First and last internal month a rep can be hired in.
   static const int firstHireMonth = 4;

@@ -59,7 +59,6 @@ import 'public_demo_candidate_skill_sheet_sheet.dart';
 import 'public_demo_cash_shortage_card.dart';
 import 'public_demo_employee_status_resolver.dart';
 import 'public_demo_employee_visual.dart';
-import 'public_demo_founder_follow_up_dialog.dart';
 import 'public_demo_growth_result_card.dart';
 import 'public_demo_home_presentation_components.dart';
 import 'public_demo_interview_result_dialog.dart';
@@ -69,6 +68,7 @@ import 'public_demo_menu_visual.dart';
 import 'public_demo_month_guard_warning_dialog.dart';
 import 'public_demo_monthly_cash_flow_card.dart';
 import 'public_demo_monthly_report_dialog.dart';
+import 'frame/public_demo_people_decision_specs.dart';
 import 'public_demo_monthly_report_display_data.dart';
 import 'public_demo_offer_comparison_screen.dart';
 import 'public_demo_project_context.dart';
@@ -81,7 +81,6 @@ import 'public_demo_skill_sheet_edit_sheet.dart';
 import 'public_demo_skill_sheet_sheet.dart';
 import 'public_demo_offer_result_dialog.dart';
 import 'public_demo_salary_offer_dialog.dart';
-import 'public_demo_raise_dialog.dart';
 import 'public_demo_summer_bonus_dialog.dart';
 import 'public_demo_year_end_display_data.dart';
 import 'public_demo_year_end_result_card.dart';
@@ -487,11 +486,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       isFinanciallyTerminal: s.isFinanciallyTerminal,
       nextActionHeadline: nextActionHeadline,
     );
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => PublicDemoMonthlyReportDialog(data: data),
-    );
+    await showPublicDemoMonthlyReportSheet(context, data);
   }
 
   /// Read-only view of [_game]'s finance side. Never assigned directly —
@@ -721,6 +716,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         founders: [
           for (final engineer in publicDemoInitialEngineers)
             PublicDemoOpeningFounder(
+              id: engineer.id,
               name: engineer.name,
               summary: engineer.summary,
             ),

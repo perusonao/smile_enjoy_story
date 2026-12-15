@@ -45,8 +45,15 @@ test.describe('Public Demo fresh start', () => {
     await page.getByRole('button', { name: '案件に提案する', exact: true }).click();
     await waitForRenderedFrames(page);
     const recommendedProject = page.getByRole('button', { name: /^おすすめの案件/ });
+    // 提案後の次の行動。営業タブの橙のバーは全体が1つの押せる要素なので、
+    // 見出しの文字はボタン名・ラベル・本文のどれにでも入りうる（どれでも拾う）.
+    const nextAttendText = /次：上位会社面談に同席する/;
+    const nextAttend = page
+      .getByRole('button', { name: nextAttendText })
+      .or(page.getByLabel(nextAttendText))
+      .or(page.getByText(nextAttendText));
     await expect(recommendedProject, 'next action leads to the recommended project').toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('次：面談同席を決める', { exact: true })).toHaveCount(0);
+    await expect(nextAttend).toHaveCount(0);
 
     // 判断シートを開いて閉じるだけでは何も進まない.
     await recommendedProject.click();
@@ -62,13 +69,13 @@ test.describe('Public Demo fresh start', () => {
     }
     await expect(proposeSato).toHaveCount(0);
     await expect(recommendedProject).toBeVisible();
-    await expect(page.getByText('次：面談同席を決める', { exact: true })).toHaveCount(0);
+    await expect(nextAttend).toHaveCount(0);
 
-    // 選んだときだけ提案が進み、次の行動「面談同席を決める」が出る.
+    // 選んだときだけ提案が進み、次の行動「上位会社面談に同席する」が出る.
     await recommendedProject.click();
     await expect(proposeSato).toBeVisible({ timeout: 15_000 });
     await proposeSato.click();
-    await expect(page.getByText('次：面談同席を決める', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(nextAttend.first()).toBeVisible({ timeout: 15_000 });
 
     const afterProposal = await page.locator('body').ariaSnapshot();
     expect(afterProposal, 'playthrough must remain non-terminal after the first proposal').not.toContain(

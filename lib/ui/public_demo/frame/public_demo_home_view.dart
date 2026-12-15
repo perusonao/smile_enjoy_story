@@ -5,6 +5,7 @@ import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
+import '../../../game/public_demo/public_demo_matching_fit.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_face.dart';
 import 'public_demo_sales_decisions.dart';
@@ -69,10 +70,7 @@ class PublicDemoHighlight {
       workflow: aggregate.workflow,
     );
     final display = PublicDemoFrameDisplay.of(aggregate);
-    final working = display.faces
-        .where((f) => f.state == PublicDemoFaceState.working)
-        .length;
-    final waiting = display.faces.length - working;
+    final counts = PublicDemoRosterCounts.of(aggregate);
     if (story != null) {
       final decision = pending.where((d) => d.storyKind == story).firstOrNull;
       final choice = aggregate.management.storyChoiceFor(story.key);
@@ -98,11 +96,59 @@ class PublicDemoHighlight {
         : '次の山場は${publicDemoMonthLabel(next.month)}の「${_nextTitle(next)}」。';
     return PublicDemoHighlight(
       eyebrow: '${publicDemoMonthLabel(month)}の動き',
-      title: waiting == 0 ? '全員が稼働しています' : '待機中が$waiting人います',
-      body: waiting == 0
+      title: counts.headline,
+      body: counts.waiting == 0
           ? '稼ぐ力は月${publicDemoManYen(display.earningPower)}。$nextLine'
           : '待機中は給与だけが出ていきます。営業で案件に入れましょう。$nextLine',
     );
+  }
+}
+
+/// プレイ検証の指摘3: 人数の数え方を1か所にまとめる。稼働＝今月売上が立つ人、
+/// 受注済み＝受注が決まり稼働を待つ人（待機に数えない）、待機＝それ以外の
+/// 技術者。営業担当は案件に出ないので、どれにも数えない.
+class PublicDemoRosterCounts {
+  const PublicDemoRosterCounts({
+    required this.working,
+    required this.pending,
+    required this.waiting,
+    required this.salesRep,
+  });
+
+  final int working;
+  final int pending;
+  final int waiting;
+  final bool salesRep;
+
+  static PublicDemoRosterCounts of(PublicDemoAggregate aggregate) {
+    var working = 0, pending = 0, waiting = 0;
+    for (final engineer in aggregate.workflow.engineers) {
+      if (!aggregate.satisfactionByEngineerId.containsKey(engineer.id)) {
+        continue;
+      }
+      if (PublicDemoFrameDisplay.isWorking(aggregate, engineer.id)) {
+        working++;
+      } else if (PublicDemoFrameDisplay.isPending(aggregate, engineer.id)) {
+        pending++;
+      } else {
+        waiting++;
+      }
+    }
+    return PublicDemoRosterCounts(
+      working: working,
+      pending: pending,
+      waiting: waiting,
+      salesRep: aggregate.management.salesRepActiveIn(aggregate.state.month),
+    );
+  }
+
+  /// 「待機1人・受注済み1人」/「全員が稼働しています」.
+  String get headline {
+    if (waiting == 0 && pending == 0) return '全員が稼働しています';
+    return [
+      if (waiting > 0) '待機$waiting人',
+      if (pending > 0) '参画決定$pending人',
+    ].join('・');
   }
 }
 
@@ -161,7 +207,7 @@ class PublicDemoHiyoriLines {
     }
     // 翻訳: 待機と危険.
     final waiting = display.faces
-        .where((f) => f.state != PublicDemoFaceState.working)
+        .where((f) => f.state == PublicDemoFaceState.waiting)
         .toList();
     final danger = display.faces
         .where((f) => f.state == PublicDemoFaceState.danger)
@@ -172,6 +218,13 @@ class PublicDemoHiyoriLines {
       );
     } else if (waiting.isNotEmpty) {
       lines.add('灰色の顔は待機中です。給与は出るのに売上がありません。');
+    }
+    final counts = PublicDemoRosterCounts.of(aggregate);
+    if (counts.pending > 0) {
+      lines.add('参画が決まった${counts.pending}人は来月から稼働します。待機には数えません。');
+    }
+    if (counts.salesRep) {
+      lines.add('営業担当は案件に出ないので、稼働・待機の人数に入りません。');
     }
     lines.add('稼ぐ力は「単価−人件費」の合計です。企業価値はこれの6か月分が中心です。');
     return lines;
@@ -213,7 +266,9 @@ class PublicDemoNextActionData {
     this.projectTitle,
     this.rateBand,
     this.clientName,
+    this.contactName,
     this.clientColor,
+    this.fitSymbol,
   });
 
   final PublicDemoPendingDecision decision;
@@ -223,8 +278,16 @@ class PublicDemoNextActionData {
   final PublicDemoFaceRing ring;
   final String? projectTitle;
   final String? rateBand;
+
+  /// 客先の会社名（「客先」ラベルを添えて出す）.
   final String? clientName;
+
+  /// 客先の担当者（「担当」ラベルを添えて出す）.
+  final String? contactName;
   final Color? clientColor;
+
+  /// オススメ案件の相性（◎○△）. 人と案件がそろうときだけ.
+  final String? fitSymbol;
 
   static IconData iconFor(PublicDemoDecisionKind kind) => switch (kind) {
     PublicDemoDecisionKind.story => Icons.flag,
@@ -235,6 +298,7 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.summerBonus => Icons.card_giftcard,
     PublicDemoDecisionKind.salesRep => Icons.badge,
     PublicDemoDecisionKind.continuation => Icons.event_repeat,
+    PublicDemoDecisionKind.trainIdle => Icons.school,
     _ => Icons.work,
   };
 
@@ -261,14 +325,27 @@ class PublicDemoNextActionData {
       rateBand: project == null
           ? null
           : PublicDemoProjectBands.rateBandFor(project.monthlyRate),
-      clientName: project == null
-          ? null
-          : persona == null
-          ? project.clientName
-          : '${project.clientName}・${persona.contactName}',
+      clientName: project?.clientName,
+      contactName: persona?.contactName,
       clientColor: project == null
           ? null
           : PublicDemoClientColors.of(project.client.id),
+      fitSymbol: switch ((project, personId)) {
+        (final project?, final id?) => switch (aggregate.state.runtimeForOrNull(
+          id,
+        )) {
+          final runtime? => switch (PublicDemoEngineerProjectFit.compute(
+            runtime: runtime,
+            project: project.project,
+          ).prospect) {
+            PublicDemoMatchingProspect.high => '◎',
+            PublicDemoMatchingProspect.medium => '○',
+            PublicDemoMatchingProspect.low => '△',
+          },
+          null => null,
+        },
+        _ => null,
+      },
     );
   }
 }
@@ -323,7 +400,8 @@ class PublicDemoNextActionCard extends StatelessWidget {
             personId: data.personId!,
             mouth: data.mouth,
             ring: data.ring,
-            size: 64,
+            // 顔＋満足度の帯で、以前の顔（64）と同じ高さに収める.
+            size: 60,
             showMoodBand: true,
           )
         : Container(
@@ -371,10 +449,14 @@ class PublicDemoNextActionCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  data.clientName ?? '',
+                  [
+                    if (data.clientName != null) '客先 ${data.clientName}',
+                    if (data.contactName != null) '担当 ${data.contactName}',
+                  ].join('・'),
+                  key: const Key('public-demo-next-action-client'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: Colors.white70),
+                  style: const TextStyle(fontSize: 11, color: Colors.white),
                 ),
               ],
             ),
@@ -410,78 +492,152 @@ class PublicDemoNextActionCard extends StatelessWidget {
           PublicDemoHomeMetrics.nextActionMaxHeight,
         ),
       ),
-      child: Container(
+      // プレイ検証の指摘4: the whole card answers a tap, not only the button.
+      child: Material(
         key: const Key('public-demo-next-action'),
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-        decoration: BoxDecoration(
-          color: scheme.surface,
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: PublicDemoNextActionCard.orange, width: 2),
+          side: const BorderSide(
+            color: PublicDemoNextActionCard.orange,
+            width: 2,
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              '次にやること',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: PublicDemoNextActionCard.orange,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Row(
+        clipBehavior: Clip.antiAlias,
+        // A plain GestureDetector kept out of semantics: an InkWell here
+        // merged every text of the card into one semantics node, so the
+        // browser E2E could no longer find the title by its exact text. The
+        // button inside still offers the same action to assistive tech.
+        child: GestureDetector(
+          key: const Key('public-demo-next-action-card-tap'),
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                lead,
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6),
-                  child: Icon(
-                    Icons.arrow_forward,
-                    color: PublicDemoNextActionCard.orange,
-                    size: 26,
+                Row(
+                  children: [
+                    const Text(
+                      '次にやること',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: PublicDemoNextActionCard.orange,
+                      ),
+                    ),
+                    // Owner実プレイ指摘: オススメの案件であることと理由（相性）.
+                    if (data.projectTitle != null &&
+                        data.fitSymbol != null) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                key: const Key(
+                                  'public-demo-next-action-recommended',
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: PublicDemoNextActionCard.orange,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Text(
+                                  'オススメ',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '相性${data.fitSymbol}・待機を減らせる',
+                                key: const Key('public-demo-next-action-fit'),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: PublicDemoNextActionCard.orange,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    lead,
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6),
+                      child: Icon(
+                        Icons.arrow_forward,
+                        color: PublicDemoNextActionCard.orange,
+                        size: 26,
+                      ),
+                    ),
+                    Expanded(child: block),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  decision.title,
+                  key: const Key('public-demo-next-action-title'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                Expanded(child: block),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              decision.title,
-              key: const Key('public-demo-next-action-title'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
-            Text(
-              decision.detail,
-              key: const Key('public-demo-next-action-reason'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 50,
-              child: FilledButton(
-                key: const Key('public-demo-next-action-button'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: PublicDemoNextActionCard.orange,
+                Text(
+                  decision.detail,
+                  key: const Key('public-demo-next-action-reason'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-                onPressed: onPressed,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    decision.buttonLabel,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 50,
+                  child: FilledButton(
+                    key: const Key('public-demo-next-action-button'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: PublicDemoNextActionCard.orange,
+                    ),
+                    onPressed: onPressed,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        decision.buttonLabel,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -678,26 +834,482 @@ class PublicDemoOutlookCard extends StatelessWidget {
   }
 }
 
+/// プレイ検証の指摘4: ホーム中央の「みんなの様子」. 稼働・受注済み・待機を
+/// 大きい人数と顔で並べる。営業担当は案件に出ないので数えない.
+class PublicDemoHomeRoster {
+  const PublicDemoHomeRoster({
+    required this.counts,
+    required this.faces,
+    this.notes = const {},
+  });
+
+  final PublicDemoRosterCounts counts;
+  final List<PublicDemoFaceDisplay> faces;
+
+  /// Owner実プレイ指摘: 待機の人ごとの次にやること／出せない理由.
+  final Map<String, ({String text, bool ok})> notes;
+
+  static PublicDemoHomeRoster of(PublicDemoAggregate aggregate) {
+    final faces = PublicDemoFrameDisplay.facesOf(aggregate);
+    return PublicDemoHomeRoster(
+      counts: PublicDemoRosterCounts.of(aggregate),
+      faces: faces,
+      notes: {
+        for (final face in faces)
+          if (PublicDemoSalesDecisions.waitingNote(aggregate, face.engineerId)
+              case final note?)
+            face.engineerId: note,
+      },
+    );
+  }
+
+  /// 次にやること／出せない理由を出す待機の人.
+  List<PublicDemoFaceDisplay> get waitingWithNotes => [
+    for (final face in facesIn(PublicDemoFaceState.waiting))
+      if (notes.containsKey(face.engineerId)) face,
+  ];
+
+  List<PublicDemoFaceDisplay> facesIn(PublicDemoFaceState group) => [
+    for (final face in faces)
+      if (_groupOf(face) == group) face,
+  ];
+
+  /// 危険の顔は、仕事の状態の列（稼働／受注済み／待機）に入れる.
+  PublicDemoFaceState _groupOf(PublicDemoFaceDisplay face) =>
+      face.state != PublicDemoFaceState.danger ? face.state : face.workState;
+}
+
+/// Fills whatever height the home column leaves (never forces a scroll):
+/// its intrinsic height is 0, so the column sizes without it, and it shows
+/// a compact or a full layout by the space it gets.
+class PublicDemoHomeRosterPanel extends StatelessWidget {
+  const PublicDemoHomeRosterPanel({
+    super.key,
+    required this.roster,
+    this.onTap,
+    this.onOpenPerson,
+  });
+
+  final PublicDemoHomeRoster roster;
+  final VoidCallback? onTap;
+
+  /// 待機の人の行を押したとき（その人の判断を開く）.
+  final ValueChanged<String>? onOpenPerson;
+
+  /// Below this the panel draws nothing (the home stays scroll-free).
+  static const double minHeight = 60;
+
+  @override
+  Widget build(BuildContext context) => PublicDemoNoIntrinsicHeight(
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        // 文字を大きくする設定では、入る高さも大きく見積もる.
+        final textScale = MediaQuery.textScalerOf(context).scale(10) / 10;
+        if (constraints.maxHeight < minHeight * textScale ||
+            roster.faces.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        final scheme = Theme.of(context).colorScheme;
+        final counts = roster.counts;
+        final faceSize = constraints.maxHeight >= 150
+            ? 34.0
+            : constraints.maxHeight >= 110
+            ? 28.0
+            : 22.0;
+        final compact = constraints.maxHeight < 110 * textScale;
+        final waiting = roster.waitingWithNotes;
+        if (waiting.isNotEmpty) {
+          return _waitingRows(context, constraints, textScale, waiting);
+        }
+        Widget column(
+          String label,
+          int count,
+          PublicDemoFaceState group,
+          Color color,
+        ) {
+          final faces = roster.facesIn(group);
+          if (compact) {
+            // 低いときは「稼働 2 ☺☺」を1行で.
+            return Expanded(
+              child: FittedBox(
+                key: Key('public-demo-home-roster-${group.name}'),
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '$count',
+                      key: Key('public-demo-home-roster-${group.name}-count'),
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: count == 0 ? scheme.outline : color,
+                      ),
+                    ),
+                    for (final face in faces.take(3))
+                      Padding(
+                        padding: const EdgeInsets.only(left: 2),
+                        child: PublicDemoFace(
+                          personId: face.engineerId,
+                          mouth: face.mood.mouth,
+                          ring: face.ring,
+                          size: faceSize,
+                          semanticLabel: face.name,
+                        ),
+                      ),
+                    if (faces.length > 3)
+                      Text(
+                        '+${faces.length - 3}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          }
+          return Expanded(
+            child: Column(
+              key: Key('public-demo-home-roster-${group.name}'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          '$count',
+                          key: Key(
+                            'public-demo-home-roster-${group.name}-count',
+                          ),
+                          style: TextStyle(
+                            fontSize: 26,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                            color: count == 0 ? scheme.outline : color,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (faces.isNotEmpty)
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 2,
+                          runSpacing: 2,
+                          children: [
+                            for (final face in faces.take(6))
+                              PublicDemoFace(
+                                personId: face.engineerId,
+                                mouth: face.mood.mouth,
+                                ring: face.ring,
+                                size: faceSize,
+                                semanticLabel: face.name,
+                              ),
+                            if (faces.length > 6)
+                              Text(
+                                '+${faces.length - 6}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 8),
+          child: Material(
+            color: scheme.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const Key('public-demo-home-roster'),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      counts.salesRep ? 'みんなの様子（営業担当は別）' : 'みんなの様子',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: compact
+                            ? CrossAxisAlignment.center
+                            : CrossAxisAlignment.start,
+                        children: [
+                          column(
+                            '稼働',
+                            counts.working,
+                            PublicDemoFaceState.working,
+                            PublicDemoFacePalette.working,
+                          ),
+                          column(
+                            '参画決定',
+                            counts.pending,
+                            PublicDemoFaceState.pending,
+                            PublicDemoFacePalette.pending,
+                          ),
+                          column(
+                            '待機',
+                            counts.waiting,
+                            PublicDemoFaceState.waiting,
+                            PublicDemoFacePalette.danger,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+
+  /// 待機の人がいるとき: 見出しに人数をまとめ、待機の人ごとに顔・名前・
+  /// 次にやること（緑）か出せない理由（赤）を1行で並べる.
+  Widget _waitingRows(
+    BuildContext context,
+    BoxConstraints constraints,
+    double textScale,
+    List<PublicDemoFaceDisplay> waiting,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final counts = roster.counts;
+    final rowHeight = 26.0 * textScale;
+    // 外側4+4・内側5+5・見出し・すき間2 を引いて、1行も入らなければ出さない.
+    final headerHeight = 8.0 + 10.0 + 17.0 * textScale + 2.0;
+    if (constraints.maxHeight - headerHeight < rowHeight) {
+      return const SizedBox.shrink();
+    }
+    // 1人1行に入りきらないときは、1行に2人ずつ短い表示で並べる.
+    String short(String text, bool ok) {
+      // 「不足：力52（60で出せる）→研修」は「不足：力52/60」にまとめる.
+      final head = text
+          .replaceFirstMapped(RegExp(r'（(\d+)で出せる）.*'), (m) => '/${m[1]}')
+          .split(RegExp('[（。→]'))
+          .first;
+      return ok ? head.split('：').first : head;
+    }
+
+    Widget person(PublicDemoFaceDisplay face, {required bool compact}) {
+      final note = roster.notes[face.engineerId]!;
+      final color = note.ok
+          ? PublicDemoFacePalette.working
+          : PublicDemoFacePalette.danger;
+      return InkWell(
+        key: Key('public-demo-home-waiting-${face.engineerId}'),
+        onTap: onOpenPerson == null
+            ? null
+            : () => onOpenPerson!(face.engineerId),
+        child: SizedBox(
+          height: rowHeight,
+          child: Row(
+            children: [
+              PublicDemoFace(
+                personId: face.engineerId,
+                mouth: face.mood.mouth,
+                ring: face.ring,
+                size: compact ? 22 : 24,
+                semanticLabel: face.name,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                compact ? face.name.split(' ').first : face.name,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      compact ? short(note.text, note.ok) : note.text,
+                      key: Key(
+                        'public-demo-home-waiting-note-${face.engineerId}',
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (!compact)
+                Icon(Icons.chevron_right, size: 18, color: scheme.outline),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      child: Material(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          key: const Key('public-demo-home-roster'),
+          padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              InkWell(
+                onTap: onTap,
+                child: Text(
+                  'みんなの様子　稼働${counts.working}・参画決定${counts.pending}・'
+                  '待機${counts.waiting}${counts.salesRep ? '（営業担当は別）' : ''}',
+                  key: const Key('public-demo-home-roster-summary'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              // 入る行数は実際に残った高さで決める（はみ出さない）.
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final lines = (box.maxHeight / rowHeight).floor();
+                    if (lines <= 0) return const SizedBox.shrink();
+                    if (lines >= waiting.length) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final face in waiting)
+                            person(face, compact: false),
+                        ],
+                      );
+                    }
+                    final shown = waiting.take(lines * 2).toList();
+                    final rest = waiting.length - shown.length;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < shown.length; i += 2)
+                          Row(
+                            children: [
+                              Expanded(child: person(shown[i], compact: true)),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: i + 1 < shown.length
+                                    ? person(shown[i + 1], compact: true)
+                                    : rest > 0
+                                    ? Text(
+                                        'ほか待機$rest人',
+                                        style: const TextStyle(fontSize: 11),
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// ホームタブの中身（360×800 でスクロールなし）.
 class PublicDemoHomeView extends StatelessWidget {
   const PublicDemoHomeView({
     super.key,
     required this.next,
     required this.highlight,
+    this.showHighlight = true,
     required this.outlook,
     required this.otherCount,
     required this.onNext,
     required this.onOpenHighlight,
     required this.onOpenOthers,
     required this.monthLabel,
-    required this.pendingCount,
+    required this.pendingLabels,
     this.scrollController,
     required this.onAdvanceMonth,
     this.alerts = const [],
+    this.roster,
+    this.onOpenPeople,
+    this.onOpenPerson,
   });
 
   final PublicDemoNextActionData? next;
   final PublicDemoHighlight highlight;
+
+  /// false のとき山場のカードを出さない（山場が次にやることと同じ判断）.
+  final bool showHighlight;
   final PublicDemoOutlook outlook;
 
   /// 「次にやること」以外の判断待ち（山場は除く）.
@@ -708,10 +1320,18 @@ class PublicDemoHomeView extends StatelessWidget {
   final String? monthLabel;
 
   /// Every pending decision (for the warning above the month button).
-  final int pendingCount;
+  /// 未決定の判断の短い名前（同じ種類は1つにまとめる）.
+  final List<String> pendingLabels;
   final VoidCallback? onAdvanceMonth;
   final ScrollController? scrollController;
   final List<Widget> alerts;
+
+  /// プレイ検証の指摘4: 中央の空きに出す「みんなの様子」（null なら出さない）.
+  final PublicDemoHomeRoster? roster;
+  final VoidCallback? onOpenPeople;
+
+  /// 待機の人の行を押したとき.
+  final ValueChanged<String>? onOpenPerson;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -835,27 +1455,44 @@ class PublicDemoHomeView extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 8),
-          PublicDemoHighlightRow(
-            highlight: highlight,
-            onDecide: onOpenHighlight,
-          ),
+          // Owner実プレイ指摘: 山場が「次にやること」になっている月は、
+          // 山場のカードを重ねて出さない.
+          if (showHighlight) ...[
+            const SizedBox(height: 8),
+            PublicDemoHighlightRow(
+              highlight: highlight,
+              onDecide: onOpenHighlight,
+            ),
+          ],
           const SizedBox(height: 8),
           PublicDemoOutlookCard(outlook: outlook, large: next == null),
-          const Spacer(),
+          if (roster case final roster?)
+            Expanded(
+              child: PublicDemoHomeRosterPanel(
+                roster: roster,
+                onTap: onOpenPeople,
+                onOpenPerson: onOpenPerson,
+              ),
+            )
+          else
+            const Spacer(),
           if (monthLabel != null) ...[
-            if (pendingCount > 0)
+            if (pendingLabels.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  '未決定$pendingCount件は今月見送りになります',
-                  key: const Key('public-demo-undecided-warning'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: PublicDemoFrameMetrics.bodyFont,
-                    color: PublicDemoFrameColors.danger,
+                // 1行に収める（ホーム中央の「みんなの様子」の高さを削らない）.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    // Owner実プレイ指摘: 何が未決定かを書く.
+                    '未決定（${pendingLabels.length <= 3 ? pendingLabels.join('・') : '${pendingLabels.take(3).join('・')}ほか${pendingLabels.length - 3}種'}）は今月見送り',
+                    key: const Key('public-demo-undecided-warning'),
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: PublicDemoFrameMetrics.bodyFont,
+                      color: PublicDemoFrameColors.danger,
+                    ),
                   ),
                 ),
               ),

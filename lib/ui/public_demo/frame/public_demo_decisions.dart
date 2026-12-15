@@ -26,6 +26,10 @@ enum PublicDemoDecisionKind {
   teamProposal,
   // 第3.5段階（モックv2の遷移）.
   placeIdle,
+
+  /// プレイ検証の指摘3: 待機中だがまだ案件に出せない人（力が足りない）を
+  /// 研修で伸ばす.
+  trainIdle,
   attendInterview,
   startWork,
   preEntrySales,
@@ -39,9 +43,40 @@ enum PublicDemoDecisionKind {
   raise,
   founderFollowUp,
 
+  /// プレイ検証の指摘9: 月末の確認で「未対応」と言われる推奨の行動。
+  /// ほかの判断に含まれていないものを、ホームの判断待ちに最初から並べる.
+  monthTask,
+
   /// 案件カード・社員カードから開くシート（ホームには並ばない）.
   proposeProject,
   employee,
+}
+
+/// Owner実プレイ指摘: 「未決定N件」が何なのかを短い名前で示す.
+extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
+  String get shortLabel => switch (this) {
+    PublicDemoDecisionKind.story => '出来事',
+    PublicDemoDecisionKind.departureWarning => '退職の相談',
+    PublicDemoDecisionKind.renewal => '契約更新',
+    PublicDemoDecisionKind.teamProposal => 'チーム案件',
+    PublicDemoDecisionKind.placeIdle ||
+    PublicDemoDecisionKind.proposeProject => '案件への提案',
+    PublicDemoDecisionKind.trainIdle => '研修',
+    PublicDemoDecisionKind.attendInterview => '面談の同席',
+    PublicDemoDecisionKind.startWork => '参画',
+    PublicDemoDecisionKind.preEntrySales => '入社前の営業',
+    PublicDemoDecisionKind.continuation => '継続の確認',
+    PublicDemoDecisionKind.replacement => '交代',
+    PublicDemoDecisionKind.candidateInterview => '採用面接',
+    PublicDemoDecisionKind.hireDecision => '採用の決定',
+    PublicDemoDecisionKind.recruit => '求人',
+    PublicDemoDecisionKind.summerBonus => '夏の賞与',
+    PublicDemoDecisionKind.salesRep => '営業担当の採用',
+    PublicDemoDecisionKind.raise => '昇給の相談',
+    PublicDemoDecisionKind.founderFollowUp => 'フォロー面談',
+    PublicDemoDecisionKind.monthTask => '未対応のタスク',
+    PublicDemoDecisionKind.employee => '社員の判断',
+  };
 }
 
 /// What the screen does after a decision (when the choice lives elsewhere).
@@ -140,10 +175,12 @@ class PublicDemoDecisions {
           ?.name ??
       engineerId;
 
-  static String salesVoiceNameFor(PublicDemoAggregate aggregate) =>
+  /// 判断シートの営業の吹き出しの名前。営業担当を採用している間だけ出す
+  /// （未採用の間はひよりの意見だけ。Owner実プレイ指摘）.
+  static String? salesVoiceNameFor(PublicDemoAggregate aggregate) =>
       aggregate.management.salesRepActiveIn(aggregate.state.month)
       ? '営業・早川'
-      : '営業の見方';
+      : null;
 
   /// Every unresolved decision this month, most important first.
   /// [dismissed] holds ids the player passed on this month.
@@ -334,7 +371,8 @@ class PublicDemoDecisions {
       switch (decision.kind) {
         PublicDemoDecisionKind.placeIdle ||
         PublicDemoDecisionKind.raise ||
-        PublicDemoDecisionKind.founderFollowUp => false,
+        PublicDemoDecisionKind.founderFollowUp ||
+        PublicDemoDecisionKind.monthTask => false,
         _ => true,
       };
 
@@ -400,13 +438,14 @@ class PublicDemoDecisions {
           cost: '行動1',
           outcome: '月末に満足度+$gain（予想$after）',
           chance: chance,
-          chanceReason: '満足度$sat＋1on1で$after。退職ラインは$line（待機中は毎月さらに下がる）',
+          chanceNote: '予想$after',
+          chanceReason: '1on1で満足度$after。退職ラインは$line',
           ifDeclined: '満足度は下がり続け、予兆から2か月で退職することがある',
           disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
         ),
         const PublicDemoDecisionOption(
           id: 'wait',
-          label: '今月は様子を見る',
+          label: '今月は話さずに様子を見る',
           cost: 'なし',
           outcome: '行動を営業に回せる',
           ifDeclined: '行動1を使って1on1をすることになる',
@@ -457,6 +496,7 @@ class PublicDemoDecisions {
           cost: 'なし',
           outcome: '単価${publicDemoManYen(rate)}のまま続ける',
           chance: PublicDemoChance.ofPercent(same),
+          chanceNote: '$same%',
           chanceReason: reason,
           ifDeclined: '交渉するか、契約を終える',
         ),
@@ -467,6 +507,7 @@ class PublicDemoDecisions {
           outcome:
               '通れば単価${publicDemoManYen(rate + PublicDemoContract.negotiatedRaise)}。失敗すると客先関係−${PublicDemoContract.failedNegotiationRelationPenalty}',
           chance: PublicDemoChance.ofPercent(negotiate),
+          chanceNote: '$negotiate%',
           chanceReason: reason,
           ifDeclined: '単価は上がらないが、関係は守れる',
           disabledReason: _noTurn(aggregate),
@@ -517,13 +558,14 @@ class PublicDemoDecisions {
           cost: '行動1',
           outcome: '受注すれば来月から6か月の契約',
           chance: PublicDemoChance.ofPercent(chance),
+          chanceNote: '$chance%',
           chanceReason: '${kind.label}の基本の見込み${repActive ? '＋営業担当' : ''}',
           ifDeclined: '今の案件のまま。来月また提案できる（1月まで）',
           disabledReason: disabled,
         ),
         const PublicDemoDecisionOption(
           id: _skip,
-          label: '今月は見送る',
+          label: '今月はこの提案を見送る',
           cost: 'なし',
           outcome: '行動を他の営業に回せる',
           ifDeclined: '行動1を使って提案する',
@@ -552,6 +594,7 @@ class PublicDemoDecisions {
       required String outcome,
       required String ifDeclined,
       PublicDemoChance? chance,
+      String? chanceNote,
       String? chanceReason,
     }) => PublicDemoDecisionOption(
       id: option.id,
@@ -559,6 +602,7 @@ class PublicDemoDecisions {
       cost: option.usesTurn ? '行動1' : 'なし',
       outcome: outcome,
       chance: chance,
+      chanceNote: chanceNote,
       chanceReason: chanceReason,
       ifDeclined: ifDeclined,
       disabledReason: option.usesTurn ? _noTurn(aggregate) : null,
@@ -583,7 +627,7 @@ class PublicDemoDecisions {
             ),
             PublicDemoDecisionOption(
               id: _skip,
-              label: '借りない',
+              label: '融資は借りない',
               cost: 'なし',
               outcome: '返済なし。採用は手元資金の範囲で',
               ifDeclined: '借入残が企業価値から引かれる',
@@ -608,7 +652,7 @@ class PublicDemoDecisions {
             ),
             PublicDemoDecisionOption(
               id: _skip,
-              label: '今月は採用しない',
+              label: '今月は誰も採用しない',
               cost: 'なし',
               outcome: '人件費は増えない。行動を営業に回せる',
               ifDeclined: '面接に行動を使う',
@@ -637,6 +681,7 @@ class PublicDemoDecisions {
               chance: PublicDemoChance.ofPercent(
                 (sat + options[0].satisfactionDelta) >= 50 ? 80 : 45,
               ),
+              chanceNote: '満足${sat + options[0].satisfactionDelta}',
               chanceReason:
                   '満足度$sat＋${options[0].satisfactionDelta}。50以上なら気持ちが残る',
               ifDeclined: '話を聞かないまま2月を迎える',

@@ -156,11 +156,12 @@ Future<void> playApril(WidgetTester tester) async {
   await dismiss(tester);
 }
 
-/// Drives the same CASH SHORTAGE-closing-September trajectory
+/// Drives the same CASH SHORTAGE trajectory
 /// public_demo_01_home_consolidation_test.dart's group 19 pins, but stops
-/// one close earlier — right after September closes (state.month == 10,
-/// financialStatus still `normal`) instead of after October closes (where
-/// that suite's own trajectory reaches financialStatus == cashShortage).
+/// one close earlier — right after August closes (state.month == 9,
+/// financialStatus still `normal`) instead of after September closes (where
+/// that suite's own trajectory reaches financialStatus == cashShortage;
+/// 再設計 第1段階: labor at salary×1.15 moved both one month earlier).
 /// This is Issue #148 Phase 1B.3's preventive window: the real close that
 /// will go cash-negative has not happened yet, but the confirmed-
 /// information forecast already sees it coming.
@@ -180,8 +181,6 @@ Future<void> playToPreShortageWindow(WidgetTester tester) async {
   await tapAndSettle(tester, '7月を終了して8月へ');
   await settle(tester);
   await tapAndSettle(tester, '8月を終了して翌月へ');
-  await settle(tester);
-  await tapAndSettle(tester, '9月を終了して翌月へ');
   await settle(tester);
 }
 
@@ -331,14 +330,14 @@ void main() {
 
       // The real trajectory this mirrors (group 19 in
       // public_demo_01_home_consolidation_test.dart) reaches
-      // financialStatus == cashShortage only after October's close — one
+      // financialStatus == cashShortage only after September's close — one
       // step past where this test stops. Confirms the scenario is
       // genuinely the preventive window, not an already-realized shortage.
       expect(
         currentState(tester).financialStatus,
         PublicDemoFinancialStatus.normal,
       );
-      expect(currentState(tester).month, 10);
+      expect(currentState(tester).month, 9);
 
       // No duplicate strong lead: the real shortage/bankruptcy cards are
       // for an already-realized financialStatus, which this state is not.
@@ -348,7 +347,7 @@ void main() {
       );
 
       // The forecast's own reason (which month) is stated verbatim.
-      expect(find.textContaining('10月に資金がマイナスになる見込みです'), findsOneWidget);
+      expect(find.textContaining('9月に資金がマイナスになる見込みです'), findsOneWidget);
 
       // A caution expression — the same artwork the existing
       // cashShortageResponse/caution path already uses.
@@ -400,7 +399,7 @@ void main() {
       (tester) async {
         await pumpDemo(tester);
         await playToPreShortageWindow(tester);
-        await tapAndSettle(tester, '10月を終了して翌月へ');
+        await tapAndSettle(tester, '9月を終了して翌月へ');
         await settle(tester);
 
         expect(

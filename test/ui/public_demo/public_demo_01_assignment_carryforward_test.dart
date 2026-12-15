@@ -22,8 +22,8 @@ import 'public_demo_tab_test_helpers.dart';
 // below.
 //
 // FINANCE-FAILURE-1A+1B / Issue #223 (FIRST-FUN-YEAR Seeded Balance Fix):
-// with only Sato billable (600,000/month Revenue, this issue's own tuning)
-// against the founding team's fixed 800,000/month payroll+overhead, this
+// with only Sato billable (再設計 第1段階: Sato's priced contract rate,
+// 700,000/month here) against the founding team's fixed payroll+overhead, this
 // playthrough still runs at a real, negative structural margin per month —
 // but the tuned rate now leaves enough buffer that this single-assignment
 // trajectory completes the fiscal year successfully (`normal`,
@@ -164,9 +164,10 @@ void main() {
         reason: 'F (August): Revenue count == Growth assignment-source count',
       );
 
-      // D: Revenue settled once for July's assignment (600,000/assigned
-      // engineer), carried as this month's pending balance.
-      expect(state.pendingRevenue, 600000, reason: 'D (August)');
+      // D: Revenue settled once for July's assignment at Sato's own priced
+      // contract rate (再設計 第1段階: 700,000, the standard tier fixed when
+      // the contract was priced), carried as this month's pending balance.
+      expect(state.pendingRevenue, 700000, reason: 'D (August)');
 
       await tapAndSettle(tester, '8月を終了して翌月へ');
 
@@ -192,7 +193,8 @@ void main() {
         state.engineersAssigned,
         reason: 'F (September)',
       );
-      expect(state.pendingRevenue, 600000, reason: 'D (September)');
+      // The contract rate is fixed once priced, so September bills the same.
+      expect(state.pendingRevenue, 700000, reason: 'D (September)');
 
       // Close the remaining ordinary months up through March's own
       // fiscal-year-completing close — see this file's class doc. The

@@ -290,20 +290,21 @@ void main() {
       tester,
     ) async {
       // A genuine zero-revenue trajectory that reaches bankruptcy on the
-      // October close — the same fixture shape
-      // `public_demo_01_bankruptcy_ux_test.dart` already establishes.
+      // September close — the same fixture shape
+      // `public_demo_01_bankruptcy_ux_test.dart` already establishes
+      // (再設計 第1段階: labor at salary×1.15 brings the shortage one month
+      // earlier than the former October timeline).
       var aggregate = PublicDemoAggregate.initial()
           .closeApril(monthlyExpenses: _expense)
           .closeMay(week: 9, monthlyExpenses: _expense)
           .closeJune(assignedInJuly: 0, monthlyExpenses: _expense)
           .confirmSummerBonusDecision(PublicDemoSummerBonusPlan.none)
           .closeJuly(monthlyExpenses: _expense)
-          .closeOrdinaryMonth(monthlyExpenses: _expense) // August
-          .closeOrdinaryMonth(monthlyExpenses: _expense); // September
+          .closeOrdinaryMonth(monthlyExpenses: _expense); // August
       expect(
         aggregate.state.financialStatus,
         PublicDemoFinancialStatus.cashShortage,
-        reason: 'fixture must reach cashShortage entering October',
+        reason: 'fixture must reach cashShortage entering September',
       );
       await _pump(tester, aggregate);
       await _tapCtaAndSettle(tester);
@@ -313,7 +314,7 @@ void main() {
       expect(
         _currentState(tester).isFinanciallyTerminal,
         isTrue,
-        reason: 'the October close must have actually committed bankruptcy',
+        reason: 'the September close must have actually committed bankruptcy',
       );
       // The terminal card must not render while the report is still open —
       // it is not skipped, only shown after dismissal (via the section's

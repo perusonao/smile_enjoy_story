@@ -1,7 +1,9 @@
 // PLAYTEST-BLOCKER-1A regression coverage:
 //
-// A. September's close may successfully transition into October cash
-//    shortage; October's close then commits bankruptcy.
+// A. August's close may successfully transition into September cash
+//    shortage; September's close then commits bankruptcy (再設計 第1段階:
+//    labor at salary×1.15 brings this one month earlier than the former
+//    September/October timeline).
 // B. After bankruptcy:
 //    - terminal state is visibly communicated (bankruptcy card)
 //    - unusable month-close CTA is absent
@@ -24,9 +26,9 @@
 // unmodified zero-revenue trajectory instead (nobody is ever hired or
 // assigned — Revenue never books anything) — the exact same trajectory
 // `public_demo_seeded_balance_regression_test.dart`'s own "static
-// guardrail" test locks: baseline cash survives through August, closing
-// September produces cashShortage (entering October), and closing October
-// produces bankruptcy (entering November, isCloseBlocked). This is still a
+// guardrail" test locks: baseline cash survives through July, closing
+// August produces cashShortage (entering September), and closing September
+// produces bankruptcy (entering October, isCloseBlocked). This is still a
 // real, unmodified production trajectory (never a fabricated state) and
 // still exercises everything PLAYTEST-BLOCKER-1A actually cares about — an
 // actual cashShortage state, then a real close that commits bankruptcy —
@@ -140,7 +142,7 @@ Future<void> _scrollToTop(WidgetTester tester) async {
 /// — see this file's own class doc for the exact trajectory and why this
 /// replaced the pre-Issue-#223 "single continuous Sato assignment" fixture.
 ///
-/// Returns after October's close has committed and the tester is settled on
+/// Returns after September's close has committed and the tester is settled on
 /// the post-bankruptcy screen.
 Future<void> _driveToBankruptcy(WidgetTester tester) async {
   for (final label in [
@@ -159,17 +161,15 @@ Future<void> _driveToBankruptcy(WidgetTester tester) async {
   await _tapAndSettle(tester, '7月を終了して8月へ');
   await _dismissAnyMonthCloseDialogs(tester);
 
-  // August (cash reaches exactly 0, still normal), September (cashShortage),
-  // October (bankruptcy).
+  // August (cashShortage), September (bankruptcy).
   for (final label in [
     '8月を終了して翌月へ',
     '9月を終了して翌月へ',
-    '10月を終了して翌月へ',
   ]) {
     await _tapAndSettle(tester, label);
     await _dismissAnyMonthCloseDialogs(tester);
   }
-  // After '10月を終了して翌月へ': state.month == 11, financialStatus == bankruptcy.
+  // After '9月を終了して翌月へ': state.month == 10, financialStatus == bankruptcy.
 }
 
 // ---------------------------------------------------------------------------
@@ -178,8 +178,8 @@ Future<void> _driveToBankruptcy(WidgetTester tester) async {
 
 void main() {
   group('PLAYTEST-BLOCKER-1A', () {
-    testWidgets('A. September close (→October) transitions into '
-        'cashShortage; the October close commits bankruptcy', (tester) async {
+    testWidgets('A. August close (→September) transitions into '
+        'cashShortage; the September close commits bankruptcy', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(home: PublicDemo01PlaceholderScreen(debugSeed: 9)),
       );
@@ -197,33 +197,31 @@ void main() {
       await tester.pumpAndSettle();
       await _tapAndSettle(tester, '7月を終了して8月へ');
       await _dismissAnyMonthCloseDialogs(tester);
+
+      // August close → September: cashShortage.
       await _tapAndSettle(tester, '8月を終了して翌月へ');
       await _dismissAnyMonthCloseDialogs(tester);
-
-      // September close → October: cashShortage.
-      await _tapAndSettle(tester, '9月を終了して翌月へ');
-      await _dismissAnyMonthCloseDialogs(tester);
       var state = _currentState(tester);
-      expect(state.month, 10);
+      expect(state.month, 9);
       expect(
         state.financialStatus,
         PublicDemoFinancialStatus.cashShortage,
         reason:
-            'September close with deficit produces cashShortage entering October',
+            'August close with deficit produces cashShortage entering September',
       );
       expect(state.isCloseBlocked, isFalse);
       expect(state.cash, isNegative);
 
-      // October close: bankruptcy.
-      await _tapAndSettle(tester, '10月を終了して翌月へ');
+      // September close: bankruptcy.
+      await _tapAndSettle(tester, '9月を終了して翌月へ');
       await _dismissAnyMonthCloseDialogs(tester);
       state = _currentState(tester);
-      expect(state.month, 11);
+      expect(state.month, 10);
       expect(
         state.financialStatus,
         PublicDemoFinancialStatus.bankruptcy,
         reason:
-            'October close while in cashShortage with negative result → bankruptcy',
+            'September close while in cashShortage with negative result → bankruptcy',
       );
       expect(state.isCloseBlocked, isTrue);
       expect(state.isFinanciallyTerminal, isTrue);
@@ -252,7 +250,7 @@ void main() {
 
       // B2: the legacy no-op close button is absent.
       expect(
-        find.text('10月を終了して翌月へ'),
+        find.text('9月を終了して翌月へ'),
         findsNothing,
         reason:
             'month-close CTA must not be shown when it cannot execute '
@@ -289,8 +287,6 @@ void main() {
       await _tapAndSettle(tester, '7月を終了して8月へ');
       await _dismissAnyMonthCloseDialogs(tester);
       await _tapAndSettle(tester, '8月を終了して翌月へ');
-      await _dismissAnyMonthCloseDialogs(tester);
-      await _tapAndSettle(tester, '9月を終了して翌月へ');
       await _dismissAnyMonthCloseDialogs(tester);
 
       final state = _currentState(tester);

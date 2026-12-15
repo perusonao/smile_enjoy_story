@@ -47,11 +47,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/app/app_entry.dart';
 import 'package:smile_enjoy_story/app/app_experience.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment_pricing.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_internal_training_transaction.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_monthly_close.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_revenue.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_workflow_state.dart';
 import 'package:smile_enjoy_story/presentation/home/home.dart';
 import 'package:smile_enjoy_story/presentation/home/widgets/key_events_section.dart';
 import 'package:smile_enjoy_story/presentation/home/widgets/kpi_section.dart';
@@ -218,6 +220,22 @@ const _targets = <({Size size, double contentBudget})>[
 /// added to the slot. It remains well under the 615pt browser-chrome
 /// content budget, so the screen's own content still keeps real room.
 const double _homeBlockCeiling = 560;
+
+/// 再設計 第1段階: the authoritative HOME projection, including the contract
+/// rates the screen bills this month — the same
+/// [PublicDemoAssignmentPricing.assignedRates] the screen itself passes.
+HomeDashboardDisplayData authoritativeHome(WidgetTester tester) {
+  final screen =
+      tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic;
+  final state = screen.s as PublicDemoState;
+  return HomeDashboardDisplayData.fromPublicDemoState(
+    state,
+    assignedRates: PublicDemoAssignmentPricing.assignedRates(
+      state: state,
+      workflow: screen.workflow as PublicDemoWorkflowState,
+    ),
+  );
+}
 
 void main() {
   group('1-2: the Public Demo entry point is preserved', () {
@@ -512,7 +530,7 @@ void main() {
         findsOneWidget,
       );
 
-      expect(home, HomeDashboardDisplayData.fromPublicDemoState(state));
+      expect(home, authoritativeHome(tester));
     });
 
     testWidgets('the merged values keep following the authority across a '
@@ -524,10 +542,7 @@ void main() {
 
       final state = currentState(tester);
       expect(state.month, 5);
-      expect(
-        homeData(tester),
-        HomeDashboardDisplayData.fromPublicDemoState(state),
-      );
+      expect(homeData(tester), authoritativeHome(tester));
       expect(
         kpiTileValue('waiting', '${state.engineersWaiting}名'),
         findsOneWidget,
@@ -944,7 +959,8 @@ void main() {
       await pumpDemo(tester);
 
       // The structurally-insolvent trajectory the existing suites pin:
-      // CASH SHORTAGE closing September.
+      // CASH SHORTAGE closing September (再設計 第1段階: labor at
+      // salary×1.15 brings the shortage one close earlier than before).
       await playApril(tester);
       await tapAndSettle(tester, '4月を終了して5月へ');
       await dismiss(tester);
@@ -960,8 +976,6 @@ void main() {
       await tapAndSettle(tester, '8月を終了して翌月へ');
       await settle(tester);
       await tapAndSettle(tester, '9月を終了して翌月へ');
-      await settle(tester);
-      await tapAndSettle(tester, '10月を終了して翌月へ');
       await settle(tester);
 
       expect(
@@ -983,7 +997,7 @@ void main() {
       );
 
       // 21: bankruptcy is still reached, and is still terminal.
-      await tapAndSettle(tester, '11月を終了して翌月へ');
+      await tapAndSettle(tester, '10月を終了して翌月へ');
       await settle(tester);
       expect(
         currentState(tester).financialStatus,
@@ -993,7 +1007,7 @@ void main() {
       // not a silent no-op. Domain-level terminal guard is proven by
       // public_demo_financial_status_test.dart.
       expect(
-        find.text('12月を終了して翌月へ'),
+        find.text('11月を終了して翌月へ'),
         findsNothing,
         reason:
             'month-close CTA must be hidden after bankruptcy '

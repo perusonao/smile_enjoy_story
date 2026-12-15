@@ -235,7 +235,9 @@ Future<void> playIntoJuneWithEng01SoldAndConfirmed(WidgetTester tester) async {
 }
 
 /// Drives the structurally-insolvent trajectory the existing suites pin —
-/// CASH SHORTAGE closing October — using nothing but the real screen and
+/// CASH SHORTAGE closing September (再設計 第1段階: labor at salary×1.15
+/// brings it one month earlier than the former October close) — using
+/// nothing but the real screen and
 /// the real domain commands behind it. `PublicDemoAggregate` deliberately
 /// exposes no reconstruction shortcut ("test fixtures needing a specific
 /// intermediate aggregate state build it by chaining these same real
@@ -257,8 +259,6 @@ Future<void> playIntoCashShortage(WidgetTester tester) async {
   await tapAndSettle(tester, '8月を終了して翌月へ');
   await settle(tester);
   await tapAndSettle(tester, '9月を終了して翌月へ');
-  await settle(tester);
-  await tapAndSettle(tester, '10月を終了して翌月へ');
   await settle(tester);
 }
 
@@ -812,12 +812,12 @@ void main() {
     // assignment flow), so `assignedEngineerIds(month >= 7)` genuinely
     // never counts them assigned from July on — the same fact that makes
     // them genuinely `PublicDemoRecoveryEligibility.isEligible` throughout
-    // this trajectory's August-October closes (verified independently at
+    // this trajectory's August-September closes (verified independently at
     // the domain level in
     // `test/game/public_demo/public_demo_month_guard_test.dart`). Deciding
     // that order here instead (as `public_demo_01_bankruptcy_ux_test.dart`'s
     // own cash-shortage trajectory does) would let eng-01 keep billing
-    // revenue and never reach cash shortage by October at all — this
+    // revenue and never reach cash shortage by September at all — this
     // trajectory's cash-shortage timing is calibrated on the gap, not
     // incidental to it. So this is exactly the truthful state Issue #119
     // exists to surface: a real, reachable, mutating Recovery step is
@@ -861,7 +861,7 @@ void main() {
         // §13's Failure-Recovery rule: not a dead end. The KPI and the
         // month-close CTA are both still there.
         expect(find.byKey(const Key('home-kpi-compact')), findsOneWidget);
-        expect(actionButton('11月を終了して翌月へ'), findsWidgets);
+        expect(actionButton('10月を終了して翌月へ'), findsWidgets);
       },
     );
 
@@ -902,7 +902,7 @@ void main() {
         'action, and no consolation month goal either', (tester) async {
       await pumpDemo(tester);
       await playIntoCashShortage(tester);
-      await tapAndSettle(tester, '11月を終了して翌月へ');
+      await tapAndSettle(tester, '10月を終了して翌月へ');
       await settle(tester);
 
       expect(
@@ -927,7 +927,7 @@ void main() {
         'slot names an outcome, never its reason', (tester) async {
       await pumpDemo(tester);
       await playIntoCashShortage(tester);
-      await tapAndSettle(tester, '11月を終了して翌月へ');
+      await tapAndSettle(tester, '10月を終了して翌月へ');
       await settle(tester);
       expect(
         currentState(tester).financialStatus,
@@ -1231,7 +1231,7 @@ void main() {
         'to do', (tester) async {
       await pumpDemo(tester);
       await playIntoCashShortage(tester);
-      await tapAndSettle(tester, '11月を終了して翌月へ');
+      await tapAndSettle(tester, '10月を終了して翌月へ');
       await settle(tester);
       expect(
         currentState(tester).financialStatus,

@@ -9,8 +9,11 @@
 // rates the real game produced — so the result can be checked against the
 // Owner's pass conditions.
 //
+// 再設計 第2段階 also prints where non-completers ended (終了月), and with
+// `rep` runs the 営業あり variants.
+//
 // Run with:
-//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset]
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep]
 // ignore_for_file: avoid_print
 import 'dart:isolate';
 
@@ -24,8 +27,18 @@ Future<void> main(List<String> args) async {
   final seedCount = args.isNotEmpty ? int.parse(args[0]) : 1000;
   final seedOffset = args.length > 1 ? int.parse(args[1]) : 0;
   print('seeds $seedOffset..${seedOffset + seedCount - 1} (n=$seedCount)');
+  // 再設計 第2段階: with `rep` as the third argument, also run every
+  // strategy with the sales rep hired (営業あり) in each candidate month.
+  final withRep = args.length > 2 && args[2] == 'rep';
+  final policies = [
+    ...PublicDemoStrategyPolicy.redesign,
+    if (withRep)
+      for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+        for (final month in PublicDemoStrategyPolicy.salesRepHireMonths)
+          base.withSalesRep(month),
+  ];
   final summaries = await Future.wait([
-    for (final policy in PublicDemoStrategyPolicy.redesign)
+    for (final policy in policies)
       Isolate.run(() => _summarize(policy, seedCount, seedOffset)),
   ]);
   for (final line in summaries) {
@@ -40,6 +53,7 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
   var clientAttempts = 0, clientPasses = 0;
   var netCashSum = 0, earningSum = 0, waitingSum = 0;
   var hires = 0;
+  final terminalMonths = <int, int>{};
   final titles = {
     for (final t in sThresholds) t: <String, int>{},
   };
@@ -50,6 +64,10 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
     clientAttempts += r.interviewTally.clientAttempts;
     clientPasses += r.interviewTally.clientPasses;
     hires += r.totalHires;
+    if (!r.reachedMarch && r.terminalMonth != null) {
+      terminalMonths[r.terminalMonth!] =
+          (terminalMonths[r.terminalMonth!] ?? 0) + 1;
+    }
     final ev = r.yearEndValue;
     for (final t in sThresholds) {
       final label = ev == null
@@ -73,7 +91,7 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
   ].join(' / ');
   final b = StringBuffer()
     ..writeln('')
-    ..writeln('=== ${policy.kind.name} ===')
+    ..writeln('=== ${policy.name} ===')
     ..writeln('完走率 ${pct(completed, count)} ($completed/$count)')
     ..writeln(
       '平均企業価値（未完走=0） ${man(valueSum / count)} '
@@ -90,6 +108,10 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
       '($partnerPasses/$partnerAttempts) | 客先 ${pct(clientPasses, clientAttempts)} '
       '($clientPasses/$clientAttempts)',
     );
+  final months = terminalMonths.keys.toList()..sort();
+  b.writeln(
+    '未完走の終了月: ${months.isEmpty ? "なし" : months.map((m) => "${m > 12 ? m - 12 : m}月 ${terminalMonths[m]}").join(" / ")}',
+  );
   for (final t in sThresholds) {
     b.writeln('称号（S≥${man(t)}）: ${dist(titles[t]!)}');
   }

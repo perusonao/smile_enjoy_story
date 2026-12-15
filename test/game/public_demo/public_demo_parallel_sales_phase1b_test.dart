@@ -300,13 +300,14 @@ void main() {
         projectId: project.id,
       );
       aggregate = advanceToIntroduced(aggregate, 'eng-01');
-      // Drains the whole month's 4-slot budget via repeated genuine
+      // Drains the whole month's slot budget (3 since 再設計 第2段階) via
+      // repeated genuine
       // partner-interview attempts on eng-02 — eng-02's founding
       // interview profile legitimately, deterministically fails the real
       // evaluator's threshold (established precedent elsewhere in this
       // suite), so `beginSelling`'s own failure-retry path lets each
       // attempt consume a fresh real slot.
-      for (var i = 0; i < 4; i++) {
+      while (aggregate.state.salesRemaining > 0) {
         aggregate = aggregate
             .startSkillSheetReview('eng-02')
             .beginSelling('eng-02')

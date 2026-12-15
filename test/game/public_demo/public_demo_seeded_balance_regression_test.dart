@@ -432,15 +432,21 @@ void main() {
     // conservative / poor decisions, 1,000 seeds) lives in
     // public_demo_strategy_bot_regression_test.dart and
     // docs/reports/SES_ECONOMY-REDESIGN_Stage1_Result.md.
+    //
+    // Re-measured for 再設計 第2段階「判断の密度」: contracts now end and are
+    // renewed (3/6-month terms), satisfaction moves and can end in a
+    // departure, and the base 手番 is 3. This bot hires whoever applies in
+    // May, so it now reaches March on 1 of the 7 seeds. See
+    // docs/reports/SES_ECONOMY-REDESIGN_Stage2_Result.md.
     const bankrupt = PublicDemoFinancialStatus.bankruptcy;
     const expected = {
       0: (reachedMarch: false, terminal: bankrupt, joinedInMay: 1, finalCash: -89500),
-      1: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -569500),
+      1: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -1249000),
       42: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -566500),
-      13: (reachedMarch: true, terminal: null, joinedInMay: 1, finalCash: 5145000),
+      13: (reachedMarch: true, terminal: null, joinedInMay: 2, finalCash: 2395000),
       666: (reachedMarch: false, terminal: bankrupt, joinedInMay: 1, finalCash: -131000),
-      315: (reachedMarch: true, terminal: null, joinedInMay: 2, finalCash: 1415000),
-      2147483000: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -1216000),
+      315: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -455000),
+      2147483000: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -949000),
     };
 
     for (final entry in expected.entries) {

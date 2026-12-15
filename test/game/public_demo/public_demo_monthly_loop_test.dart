@@ -34,7 +34,8 @@ void main() {
     expect(state.engineerCount, 3);
     expect(state.engineersAssigned, 1);
     expect(state.engineersWaiting, 2);
-    expect(state.salesRemaining, 4);
+    // 再設計 第2段階: 3 手番 a month without a sales rep.
+    expect(state.salesRemaining, 3);
   });
 
   test('salary offer affects cash only after the hire joins in July', () {

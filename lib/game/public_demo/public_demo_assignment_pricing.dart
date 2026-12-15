@@ -1,6 +1,8 @@
 import 'public_demo_assignment.dart';
+import 'public_demo_contract.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_project_generator.dart';
+import 'public_demo_sales_rep.dart';
 import 'public_demo_state.dart';
 import 'public_demo_workflow_state.dart';
 
@@ -76,6 +78,46 @@ class PublicDemoAssignmentPricing {
   static PublicDemoWorkflowState priceUnpriced({
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
+  }) => _withTerms(
+    state: state,
+    workflow: _priceOnly(state: state, workflow: workflow),
+  );
+
+  /// 再設計 第2段階（契約期限）: gives every priced contract without a term
+  /// its first term — 3 months, or 6 for a stable case — starting in July
+  /// for an April–June order (the June continuation check stays its trial
+  /// period) and in its own month otherwise. Returns [workflow] itself
+  /// (identical) when nothing needed a term.
+  static PublicDemoWorkflowState _withTerms({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+  }) {
+    if (workflow.assignments.every((a) => !a.isPriced || a.hasContractTerm)) {
+      return workflow;
+    }
+    final terms = <String, (int, int, int)>{};
+    for (final assignment in workflow.assignments) {
+      if (!assignment.isPriced || assignment.hasContractTerm) continue;
+      final start = PublicDemoContract.termStartFor(state.month);
+      final term = PublicDemoContract.termFor(
+        runSeed: state.runSeed,
+        startMonth: start,
+        contractIdentity:
+            '${assignment.engineerId}:'
+            '${assignment.projectId ?? assignment.projectName}',
+      );
+      terms[assignment.engineerId] = (
+        start + term - 1,
+        term,
+        PublicDemoContract.initialRelationFor(assignment, term),
+      );
+    }
+    return workflow.withContractTerms(terms);
+  }
+
+  static PublicDemoWorkflowState _priceOnly({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
   }) {
     if (workflow.assignments.every((a) => a.isPriced)) return workflow;
     final pricing = <String, (PublicDemoPriceTier, int)>{};
@@ -84,14 +126,28 @@ class PublicDemoAssignmentPricing {
       final tier = PublicDemoPriceTierEligibility.bestSinglePersonTier(
         contextFor(state: state, workflow: workflow, assignment: assignment),
       );
-      final rate = PublicDemoPriceTierRate.draw(
+      final identity =
+          '${assignment.engineerId}:'
+          '${assignment.projectId ?? assignment.projectName}';
+      var rate = PublicDemoPriceTierRate.draw(
         tier: tier,
         runSeed: state.runSeed,
         month: state.month,
-        contractIdentity:
-            '${assignment.engineerId}:'
-            '${assignment.projectId ?? assignment.projectName}',
+        contractIdentity: identity,
       );
+      // 再設計 第2段階: a sales rep negotiates every new contract — the
+      // better of two draws inside the band, plus the rep's premium
+      // ([PublicDemoSalesRep.newContractPremium]).
+      if (state.management.salesRepActiveIn(state.month)) {
+        final second = PublicDemoPriceTierRate.draw(
+          tier: tier,
+          runSeed: state.runSeed,
+          month: state.month,
+          contractIdentity: '$identity:salesRep',
+        );
+        if (second > rate) rate = second;
+        rate += PublicDemoSalesRep.newContractPremium;
+      }
       pricing[assignment.engineerId] = (tier, rate);
     }
     return workflow.withAssignmentPricing(pricing);

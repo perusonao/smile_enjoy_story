@@ -1455,6 +1455,158 @@ class PublicDemoWorkflowState {
     return changed ? _withAssignments(next) : this;
   }
 
+  /// 再設計 第2段階: gives each named, still-termless assignment its first
+  /// contract term (engineerId → (end month, term months, client
+  /// relation)). The sole production caller is
+  /// [PublicDemoAssignmentPricing.priceUnpriced].
+  PublicDemoWorkflowState withContractTerms(
+    Map<String, (int, int, int)> terms,
+  ) {
+    if (terms.isEmpty) return this;
+    var changed = false;
+    final next = [
+      for (final assignment in assignments)
+        if (!assignment.hasContractTerm && terms[assignment.engineerId] != null)
+          () {
+            changed = true;
+            final (end, term, relation) = terms[assignment.engineerId]!;
+            return assignment.withContractTerm(
+              endMonth: end,
+              termMonths: term,
+              clientRelation: relation,
+            );
+          }()
+        else
+          assignment,
+    ];
+    return changed ? _withAssignments(next) : this;
+  }
+
+  /// 再設計 第2段階: applies this month's contract changes at a close —
+  /// relation drift ([relationDeltas]), renewals ([renewals]: engineerId →
+  /// rate raise, extending the contract by its own term) and contracts
+  /// that end ([endedIds]: the row is removed and the engineer goes back to
+  /// waiting). Only [PublicDemoAggregate]'s close calls this.
+  PublicDemoWorkflowState applyContractChanges({
+    Map<String, int> relationDeltas = const {},
+    Map<String, int> renewals = const {},
+    Set<String> endedIds = const {},
+  }) {
+    if (relationDeltas.isEmpty && renewals.isEmpty && endedIds.isEmpty) {
+      return this;
+    }
+    return _copyWith(
+      assignments: [
+        for (final assignment in assignments)
+          if (!endedIds.contains(assignment.engineerId))
+            () {
+              var next = assignment;
+              final delta = relationDeltas[assignment.engineerId];
+              if (delta != null && next.clientRelation != null) {
+                next = next.withContractChange(
+                  clientRelation: next.clientRelation! + delta,
+                );
+              }
+              final raise = renewals[assignment.engineerId];
+              if (raise != null && next.hasContractTerm) {
+                next = next.withContractChange(
+                  endMonth: next.contractEndMonth! + next.contractTermMonths!,
+                  raise: raise,
+                  renewed: true,
+                );
+              }
+              return next;
+            }(),
+      ],
+      engineers: [
+        for (final engineer in engineers)
+          if (endedIds.contains(engineer.id))
+            engineer.releaseFromAssignment()
+          else
+            engineer,
+      ],
+    );
+  }
+
+  /// 再設計 第2段階: starts a lead/team contract for [memberIds] — each
+  /// member's other assignment (if any) is replaced, the member counts as
+  /// ordered, and every row carries its own band price and 6-month term.
+  PublicDemoWorkflowState startTeamContract({
+    required List<String> memberIds,
+    required String projectName,
+    required PublicDemoPriceTier tier,
+    required Map<String, int> rates,
+    required int endMonth,
+    required int termMonths,
+    required int clientRelation,
+  }) {
+    final members = memberIds.toSet();
+    final newRows = [
+      for (final engineer in engineers)
+        if (members.contains(engineer.id))
+          PublicDemoAssignment(
+            engineerId: engineer.id,
+            engineerName: engineer.name,
+            projectName: projectName,
+            deliveryPressure: 55,
+            budgetHealth: 80,
+            humanity: engineer.interviewProfile.humanity,
+            nextOrderStatus: PublicDemoNextOrderStatus.accepted,
+            replacementStage: PublicDemoReplacementStage.ordered,
+            priceTier: tier,
+            monthlyRate: rates[engineer.id],
+            contractEndMonth: endMonth,
+            contractTermMonths: termMonths,
+            clientRelation: clientRelation,
+          ),
+    ];
+    return _copyWith(
+      assignments: [
+        for (final assignment in assignments)
+          if (!members.contains(assignment.engineerId)) assignment,
+        ...newRows,
+      ],
+      engineers: [
+        for (final engineer in engineers)
+          if (members.contains(engineer.id))
+            engineer.copyWith(stage: PublicDemoSalesStage.ordered)
+          else
+            engineer,
+      ],
+    );
+  }
+
+  /// 再設計 第2段階: removes a departed engineer from every list that names
+  /// them (engineer, assignment, applicant, offer candidates, matching
+  /// proposals, interview sessions).
+  PublicDemoWorkflowState removeDepartedEngineer(String engineerId) =>
+      _copyWith(
+        engineers: [
+          for (final engineer in engineers)
+            if (engineer.id != engineerId) engineer,
+        ],
+        assignments: [
+          for (final assignment in assignments)
+            if (assignment.engineerId != engineerId) assignment,
+        ],
+        applicants: [
+          for (final applicant in applicants)
+            if (applicant.id != engineerId) applicant,
+        ],
+        offerCandidates: [
+          for (final candidate in offerCandidates)
+            if (candidate.engineerId != engineerId) candidate,
+        ],
+        matchingProposals: [
+          for (final proposal in matchingProposals)
+            if (proposal.engineerId != engineerId) proposal,
+        ],
+        projectInterviewSessions: [
+          for (final session in projectInterviewSessions)
+            if (session.employeeId != engineerId) session,
+        ],
+      );
+
   /// Replaces the assignment roster wholesale. Private to this file
   /// (WORKFLOW-STATE-1AB FIX1 P1-3): arbitrary roster replacement is not a
   /// production-sanctioned capability — only [assignOrderedForMay] below,

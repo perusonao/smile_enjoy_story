@@ -1,0 +1,414 @@
+import 'public_demo_contract.dart';
+
+/// 再設計 第2段階「判断の密度」: lead or team project (Owner決定の9月リード
+/// 案件・10月チーム案件).
+enum PublicDemoTeamProjectKind {
+  lead('リード案件', 'lead'),
+  team('チーム案件', 'team');
+
+  const PublicDemoTeamProjectKind(this.label, this.key);
+
+  final String label;
+  final String key;
+
+  static PublicDemoTeamProjectKind? fromName(Object? name) => values
+      .where((value) => value.name == name)
+      .firstOrNull;
+}
+
+/// One thing that happened at a month's close or by a management command —
+/// what the player reads as 「今月の出来事」.
+enum PublicDemoManagementEventKind {
+  renewal,
+  departureWarning,
+  warningCleared,
+  departure,
+  oneOnOne,
+  salesRepHired,
+  salesRepJoined,
+  teamProjectWon,
+  teamProjectRejected,
+  teamProjectStarted;
+
+  static PublicDemoManagementEventKind? fromName(Object? name) => values
+      .where((value) => value.name == name)
+      .firstOrNull;
+}
+
+class PublicDemoManagementEvent {
+  const PublicDemoManagementEvent({
+    required this.month,
+    required this.kind,
+    required this.text,
+    this.engineerId,
+  });
+
+  /// Internal month the event belongs to (the month that was closed, or
+  /// the month a command was taken in).
+  final int month;
+  final PublicDemoManagementEventKind kind;
+  final String? engineerId;
+
+  /// Player-facing one-line description (Japanese).
+  final String text;
+
+  Map<String, dynamic> toJson() => {
+    'month': month,
+    'kind': kind.name,
+    if (engineerId != null) 'engineerId': engineerId,
+    'text': text,
+  };
+
+  factory PublicDemoManagementEvent.fromJson(Map<String, dynamic> json) {
+    final kind = PublicDemoManagementEventKind.fromName(json['kind']);
+    final month = json['month'];
+    final text = json['text'];
+    final engineerId = json['engineerId'];
+    if (kind == null ||
+        month is! int ||
+        text is! String ||
+        (engineerId != null && engineerId is! String)) {
+      throw const FormatException('Invalid management event');
+    }
+    return PublicDemoManagementEvent(
+      month: month,
+      kind: kind,
+      text: text,
+      engineerId: engineerId as String?,
+    );
+  }
+}
+
+/// An engineer who left the company (満足度→退職予兆→退職).
+class PublicDemoDeparture {
+  const PublicDemoDeparture({
+    required this.engineerId,
+    required this.name,
+    required this.month,
+    required this.monthlySalary,
+    required this.wasFounder,
+  });
+
+  final String engineerId;
+  final String name;
+
+  /// The month whose close the engineer left at.
+  final int month;
+  final int monthlySalary;
+
+  /// A founding member (佐藤・鈴木): their salary sits in the baseline
+  /// expenses, so it is taken back out of the monthly expenses from the
+  /// next month on.
+  final bool wasFounder;
+
+  Map<String, dynamic> toJson() => {
+    'engineerId': engineerId,
+    'name': name,
+    'month': month,
+    'monthlySalary': monthlySalary,
+    'wasFounder': wasFounder,
+  };
+
+  factory PublicDemoDeparture.fromJson(Map<String, dynamic> json) {
+    final id = json['engineerId'];
+    final name = json['name'];
+    final month = json['month'];
+    final salary = json['monthlySalary'];
+    final founder = json['wasFounder'];
+    if (id is! String ||
+        name is! String ||
+        month is! int ||
+        salary is! int ||
+        salary < 0 ||
+        founder is! bool) {
+      throw const FormatException('Invalid departure');
+    }
+    return PublicDemoDeparture(
+      engineerId: id,
+      name: name,
+      month: month,
+      monthlySalary: salary,
+      wasFounder: founder,
+    );
+  }
+}
+
+/// A lead/team project the client accepted, waiting to start next month.
+class PublicDemoPendingTeamContract {
+  const PublicDemoPendingTeamContract({
+    required this.kind,
+    required this.memberIds,
+    required this.wonMonth,
+    required this.projectName,
+  });
+
+  final PublicDemoTeamProjectKind kind;
+  final List<String> memberIds;
+  final int wonMonth;
+  final String projectName;
+
+  Map<String, dynamic> toJson() => {
+    'kind': kind.name,
+    'memberIds': memberIds,
+    'wonMonth': wonMonth,
+    'projectName': projectName,
+  };
+
+  factory PublicDemoPendingTeamContract.fromJson(Map<String, dynamic> json) {
+    final kind = PublicDemoTeamProjectKind.fromName(json['kind']);
+    final members = json['memberIds'];
+    final month = json['wonMonth'];
+    final name = json['projectName'];
+    if (kind == null ||
+        members is! List ||
+        members.any((id) => id is! String) ||
+        month is! int ||
+        name is! String) {
+      throw const FormatException('Invalid pending team contract');
+    }
+    return PublicDemoPendingTeamContract(
+      kind: kind,
+      memberIds: List.unmodifiable(members.cast<String>()),
+      wonMonth: month,
+      projectName: name,
+    );
+  }
+}
+
+/// 再設計 第2段階: the management facts stage 2 adds — satisfaction
+/// changes, departure warnings, 1on1s, renewal choices, departures, the
+/// sales rep, lead/team projects and which archetype candidates already
+/// appeared. Lives on [PublicDemoState] (additive JSON: a stage-1 save
+/// loads as [PublicDemoManagementState.initial]).
+class PublicDemoManagementState {
+  const PublicDemoManagementState({
+    this.satisfactionDeltas = const {},
+    this.warningMonths = const {},
+    this.oneOnOneMonths = const {},
+    this.renewalChoices = const {},
+    this.departures = const [],
+    this.salesRepHiredMonth,
+    this.teamProposalMonths = const {},
+    this.wonTeamProjects = const [],
+    this.pendingTeamContract,
+    this.metArchetypes = const [],
+    this.events = const [],
+  });
+
+  static const initial = PublicDemoManagementState();
+
+  /// Accumulated satisfaction change per engineer on top of their base
+  /// (founder morale / hire's joining morale): see [PublicDemoSatisfaction].
+  final Map<String, int> satisfactionDeltas;
+
+  /// Engineers under a departure warning (退職予兆) → the month whose close
+  /// raised it. The decision falls two months later.
+  final Map<String, int> warningMonths;
+
+  /// Months each engineer had a 1on1 in.
+  final Map<String, List<int>> oneOnOneMonths;
+
+  /// This month's renewal choice per engineer whose contract ends this
+  /// month. Cleared at every close.
+  final Map<String, PublicDemoRenewalChoice> renewalChoices;
+
+  final List<PublicDemoDeparture> departures;
+
+  /// Month the sales rep was hired in (joins the next month), or `null`.
+  final int? salesRepHiredMonth;
+
+  /// Kind key → months a proposal of that kind was made in.
+  final Map<String, List<int>> teamProposalMonths;
+
+  /// Kinds already won this fiscal year (each kind is won at most once).
+  final List<PublicDemoTeamProjectKind> wonTeamProjects;
+
+  final PublicDemoPendingTeamContract? pendingTeamContract;
+
+  /// Archetype keys that already appeared as applicants
+  /// ([PublicDemoCandidateArchetype]).
+  final List<String> metArchetypes;
+
+  final List<PublicDemoManagementEvent> events;
+
+  int satisfactionDeltaFor(String engineerId) =>
+      satisfactionDeltas[engineerId] ?? 0;
+
+  bool hadOneOnOne(String engineerId, int month) =>
+      oneOnOneMonths[engineerId]?.contains(month) ?? false;
+
+  bool isWarned(String engineerId) => warningMonths.containsKey(engineerId);
+
+  bool salesRepActiveIn(int month) =>
+      salesRepHiredMonth != null && month > salesRepHiredMonth!;
+
+  bool proposedIn(PublicDemoTeamProjectKind kind, int month) =>
+      teamProposalMonths[kind.key]?.contains(month) ?? false;
+
+  bool hasWon(PublicDemoTeamProjectKind kind) => wonTeamProjects.contains(kind);
+
+  Iterable<PublicDemoManagementEvent> eventsFor(int month) =>
+      events.where((event) => event.month == month);
+
+  PublicDemoManagementState copyWith({
+    Map<String, int>? satisfactionDeltas,
+    Map<String, int>? warningMonths,
+    Map<String, List<int>>? oneOnOneMonths,
+    Map<String, PublicDemoRenewalChoice>? renewalChoices,
+    List<PublicDemoDeparture>? departures,
+    int? salesRepHiredMonth,
+    Map<String, List<int>>? teamProposalMonths,
+    List<PublicDemoTeamProjectKind>? wonTeamProjects,
+    PublicDemoPendingTeamContract? pendingTeamContract,
+    bool clearPendingTeamContract = false,
+    List<String>? metArchetypes,
+    List<PublicDemoManagementEvent>? events,
+  }) => PublicDemoManagementState(
+    satisfactionDeltas: Map.unmodifiable(
+      satisfactionDeltas ?? this.satisfactionDeltas,
+    ),
+    warningMonths: Map.unmodifiable(warningMonths ?? this.warningMonths),
+    oneOnOneMonths: Map.unmodifiable(oneOnOneMonths ?? this.oneOnOneMonths),
+    renewalChoices: Map.unmodifiable(renewalChoices ?? this.renewalChoices),
+    departures: List.unmodifiable(departures ?? this.departures),
+    salesRepHiredMonth: salesRepHiredMonth ?? this.salesRepHiredMonth,
+    teamProposalMonths: Map.unmodifiable(
+      teamProposalMonths ?? this.teamProposalMonths,
+    ),
+    wonTeamProjects: List.unmodifiable(
+      wonTeamProjects ?? this.wonTeamProjects,
+    ),
+    pendingTeamContract: clearPendingTeamContract
+        ? null
+        : (pendingTeamContract ?? this.pendingTeamContract),
+    metArchetypes: List.unmodifiable(metArchetypes ?? this.metArchetypes),
+    events: List.unmodifiable(events ?? this.events),
+  );
+
+  PublicDemoManagementState withEvent(PublicDemoManagementEvent event) =>
+      copyWith(events: [...events, event]);
+
+  bool get isInitial =>
+      satisfactionDeltas.isEmpty &&
+      warningMonths.isEmpty &&
+      oneOnOneMonths.isEmpty &&
+      renewalChoices.isEmpty &&
+      departures.isEmpty &&
+      salesRepHiredMonth == null &&
+      teamProposalMonths.isEmpty &&
+      wonTeamProjects.isEmpty &&
+      pendingTeamContract == null &&
+      metArchetypes.isEmpty &&
+      events.isEmpty;
+
+  Map<String, dynamic> toJson() => {
+    'satisfactionDeltas': satisfactionDeltas,
+    'warningMonths': warningMonths,
+    'oneOnOneMonths': oneOnOneMonths,
+    'renewalChoices': {
+      for (final entry in renewalChoices.entries) entry.key: entry.value.name,
+    },
+    'departures': [for (final d in departures) d.toJson()],
+    if (salesRepHiredMonth != null) 'salesRepHiredMonth': salesRepHiredMonth,
+    'teamProposalMonths': teamProposalMonths,
+    'wonTeamProjects': [for (final k in wonTeamProjects) k.name],
+    if (pendingTeamContract != null)
+      'pendingTeamContract': pendingTeamContract!.toJson(),
+    'metArchetypes': metArchetypes,
+    'events': [for (final e in events) e.toJson()],
+  };
+
+  factory PublicDemoManagementState.fromJson(Map<String, dynamic> json) {
+    Map<String, int> intMap(Object? raw) {
+      if (raw == null) return const {};
+      if (raw is! Map) throw const FormatException('Invalid management map');
+      final result = <String, int>{};
+      for (final entry in raw.entries) {
+        if (entry.key is! String || entry.value is! int) {
+          throw const FormatException('Invalid management map entry');
+        }
+        result[entry.key as String] = entry.value as int;
+      }
+      return result;
+    }
+
+    Map<String, List<int>> intListMap(Object? raw) {
+      if (raw == null) return const {};
+      if (raw is! Map) throw const FormatException('Invalid management map');
+      final result = <String, List<int>>{};
+      for (final entry in raw.entries) {
+        final value = entry.value;
+        if (entry.key is! String ||
+            value is! List ||
+            value.any((v) => v is! int)) {
+          throw const FormatException('Invalid management list entry');
+        }
+        result[entry.key as String] = List<int>.unmodifiable(value.cast<int>());
+      }
+      return result;
+    }
+
+    List<Map<String, dynamic>> maps(Object? raw) {
+      if (raw == null) return const [];
+      if (raw is! List || raw.any((v) => v is! Map)) {
+        throw const FormatException('Invalid management list');
+      }
+      return [for (final v in raw) (v as Map).cast<String, dynamic>()];
+    }
+
+    final choicesRaw = json['renewalChoices'] ?? const {};
+    if (choicesRaw is! Map) {
+      throw const FormatException('Invalid renewal choices');
+    }
+    final choices = <String, PublicDemoRenewalChoice>{};
+    for (final entry in choicesRaw.entries) {
+      final choice = PublicDemoRenewalChoice.fromName(entry.value);
+      if (entry.key is! String || choice == null) {
+        throw const FormatException('Invalid renewal choice');
+      }
+      choices[entry.key as String] = choice;
+    }
+    final repMonth = json['salesRepHiredMonth'];
+    if (repMonth != null && repMonth is! int) {
+      throw const FormatException('Invalid sales rep month');
+    }
+    final wonRaw = json['wonTeamProjects'] ?? const [];
+    if (wonRaw is! List) throw const FormatException('Invalid won projects');
+    final won = [
+      for (final name in wonRaw)
+        PublicDemoTeamProjectKind.fromName(name) ??
+            (throw const FormatException('Invalid won project')),
+    ];
+    final archetypes = json['metArchetypes'] ?? const [];
+    if (archetypes is! List || archetypes.any((v) => v is! String)) {
+      throw const FormatException('Invalid archetypes');
+    }
+    final pendingRaw = json['pendingTeamContract'];
+    if (pendingRaw != null && pendingRaw is! Map) {
+      throw const FormatException('Invalid pending team contract');
+    }
+    return PublicDemoManagementState(
+      satisfactionDeltas: Map.unmodifiable(intMap(json['satisfactionDeltas'])),
+      warningMonths: Map.unmodifiable(intMap(json['warningMonths'])),
+      oneOnOneMonths: Map.unmodifiable(intListMap(json['oneOnOneMonths'])),
+      renewalChoices: Map.unmodifiable(choices),
+      departures: List.unmodifiable(
+        maps(json['departures']).map(PublicDemoDeparture.fromJson),
+      ),
+      salesRepHiredMonth: repMonth as int?,
+      teamProposalMonths: Map.unmodifiable(
+        intListMap(json['teamProposalMonths']),
+      ),
+      wonTeamProjects: List.unmodifiable(won),
+      pendingTeamContract: pendingRaw == null
+          ? null
+          : PublicDemoPendingTeamContract.fromJson(
+              (pendingRaw as Map).cast<String, dynamic>(),
+            ),
+      metArchetypes: List.unmodifiable(archetypes.cast<String>()),
+      events: List.unmodifiable(
+        maps(json['events']).map(PublicDemoManagementEvent.fromJson),
+      ),
+    );
+  }
+}

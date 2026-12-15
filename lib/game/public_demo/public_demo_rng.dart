@@ -23,6 +23,13 @@ enum PublicDemoRngNamespace {
   /// 再設計 第1段階: a contract's unit price inside its price band
   /// ([PublicDemoPriceTierRate.draw]).
   contractPricing,
+
+  /// 再設計 第2段階: contract terms and renewal outcomes
+  /// ([PublicDemoContract]).
+  contract,
+
+  /// 再設計 第2段階: lead/team project proposals ([PublicDemoTeamProject]).
+  teamProject,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

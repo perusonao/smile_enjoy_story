@@ -194,9 +194,15 @@ void main() {
         expect(assignments, isNotEmpty);
         for (final PublicDemoAssignment a in assignments) {
           expect(a.isPriced, isTrue, reason: 'seed $seed ${a.engineerId}');
+          // 再設計 第2段階: renewals negotiated at +5万 may lift a contract
+          // above its band, up to [PublicDemoAssignment.maxNegotiatedRaiseTotal].
           expect(
             a.monthlyRate,
-            inInclusiveRange(a.priceTier!.minRate, a.priceTier!.maxRate),
+            inInclusiveRange(
+              a.priceTier!.minRate,
+              a.priceTier!.maxRate +
+                  PublicDemoAssignment.maxNegotiatedRaiseTotal,
+            ),
           );
         }
       }

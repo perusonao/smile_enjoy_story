@@ -191,7 +191,7 @@ void main() {
       await tapAndSettle(tester, '4月を終了して5月へ');
       await dismissMonthGuardIfPresent(tester);
       await dismissDialog(tester, '確認');
-      expect(find.text('1年目 5月'), findsOneWidget);
+      expect(topBarMonthLabel('5月'), findsOneWidget);
       expect(currentState(tester).runtimeFor(_suzukiId).actualCapability, 54);
 
       // ---- May: recruit via 求人媒体, then hire and sell 斎藤拓也 (seed 9's
@@ -236,7 +236,7 @@ void main() {
       await tapAndSettle(tester, '5月を終了して6月へ');
       await dismissMonthGuardIfPresent(tester);
       await dismissDialog(tester, '確認'); // 入社・初参画！
-      expect(find.text('1年目 6月'), findsOneWidget);
+      expect(topBarMonthLabel('6月'), findsOneWidget);
       expect(currentState(tester).runtimeFor(_suzukiId).actualCapability, 56);
 
       // ---- June: accept both Sato's and Takahashi's July continuations
@@ -248,7 +248,7 @@ void main() {
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await tapAndSettle(tester, '6月を終了して7月へ');
       await dismissMonthGuardIfPresent(tester);
-      expect(find.text('1年目 7月'), findsOneWidget);
+      expect(topBarMonthLabel('7月'), findsOneWidget);
       expect(currentState(tester).runtimeFor(_suzukiId).actualCapability, 58);
 
       // ---- July: deliberately leave her untrained from here — at Issue
@@ -263,7 +263,7 @@ void main() {
       await tester.pumpAndSettle();
       await tapAndSettle(tester, '7月を終了して8月へ');
       await dismissMonthGuardIfPresent(tester);
-      expect(find.text('1年目 8月'), findsOneWidget);
+      expect(topBarMonthLabel('8月'), findsOneWidget);
       expect(currentState(tester).runtimeFor(_suzukiId).actualCapability, 58);
 
       // ---- August-January: six more ordinary-month closes, still
@@ -271,17 +271,17 @@ void main() {
       // exact boundary scenario Codex named, now reached via three real
       // trainings (April/May/June) instead of the pre-Issue-#223 seven.
       await _closeMonth(tester, '8月を終了して翌月へ');
-      expect(find.text('1年目 9月'), findsOneWidget);
+      expect(topBarMonthLabel('9月'), findsOneWidget);
       await _closeMonth(tester, '9月を終了して翌月へ');
-      expect(find.text('1年目 10月'), findsOneWidget);
+      expect(topBarMonthLabel('10月'), findsOneWidget);
       await _closeMonth(tester, '10月を終了して翌月へ');
-      expect(find.text('1年目 11月'), findsOneWidget);
+      expect(topBarMonthLabel('11月'), findsOneWidget);
       await _closeMonth(tester, '11月を終了して翌月へ');
-      expect(find.text('1年目 12月'), findsOneWidget);
+      expect(topBarMonthLabel('12月'), findsOneWidget);
       await _closeMonth(tester, '12月を終了して翌月へ');
-      expect(find.text('1年目 1月'), findsOneWidget);
+      expect(topBarMonthLabel('1月'), findsOneWidget);
       await _closeMonth(tester, '1月を終了して翌月へ');
-      expect(find.text('1年目 2月'), findsOneWidget);
+      expect(topBarMonthLabel('2月'), findsOneWidget);
       final suzukiInFebruary = currentState(tester).runtimeFor(_suzukiId);
       expect(suzukiInFebruary.actualCapability, 58);
       expect(suzukiInFebruary.isReadyForFieldSales, isFalse);
@@ -337,7 +337,7 @@ void main() {
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await tapAndSettle(tester, '2月を終了して翌月へ');
       await dismissMonthGuardIfPresent(tester);
-      expect(find.text('1年目 3月'), findsOneWidget);
+      expect(topBarMonthLabel('3月'), findsOneWidget);
 
       // ---- March: growth applied exactly as every other month — 4
       // trainings total (April, May, June, February) x +2/month (Issue

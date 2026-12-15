@@ -27,11 +27,17 @@ extension _SEmployeesTab on _S {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _employeeRosterSection(),
-          _pendingJoinRosterSection(),
-          _employeeNextActionsSection(),
-          _employeeActiveProjectsSection(),
-          _employeeGrowthSection(),
+          if (!_tabDetails) ...[
+            _peopleTopSection(),
+            _tabDetailsOpener('詳しい操作（スキルシート・研修・営業）'),
+          ] else ...[
+            _tabDetailsCloser(),
+            _employeeRosterSection(),
+            _pendingJoinRosterSection(),
+            _employeeNextActionsSection(),
+            _employeeActiveProjectsSection(),
+            _employeeGrowthSection(),
+          ],
         ],
       ),
     ],

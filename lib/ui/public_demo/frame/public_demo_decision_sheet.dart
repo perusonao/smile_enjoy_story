@@ -287,8 +287,7 @@ class _OptionCard extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               _Chip(text: 'コスト ${option.cost}'),
-              if (option.outcome case final outcome?)
-                _Line(text: outcome),
+              if (option.outcome case final outcome?) _Line(text: outcome),
               _Line(text: '理由：$reason'),
               _Line(text: 'やめた場合：${option.ifDeclined}'),
               if (option.disabledReason case final reason?)

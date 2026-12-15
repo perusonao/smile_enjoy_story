@@ -77,12 +77,14 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('S.E.S. Public Demo 0.1'), findsOneWidget);
-      // PUBLIC-DEMO-HOME-UI-3A: BuildInfoLabel is relocated out of the
-      // AppBar title (which used to carry a two-line Column), so it never
-      // visually competes with the compact gameplay header.
+      // 再設計 第3段階: AppBar（題名）は廃止し、上部バー（月・現金・手番・⚙）が
+      // ヘッダーになった。高さは54以内、ビルド情報はそこに出さない。
+      expect(find.byType(AppBar), findsNothing);
       expect(find.text('Deploy: PR #95 · c4beb9e'), findsNothing);
-      expect(tester.getSize(find.byType(AppBar)).height, kToolbarHeight);
+      expect(
+        tester.getSize(find.byKey(const Key('public-demo-top-bar'))).height,
+        lessThanOrEqualTo(54),
+      );
 
       // QA-MICRO-FIX (post-#173/#174): BuildInfoLabel lives in the メニュー
       // tab (PUBLIC-DEMO-HOME-UI-3B), always visible near the top — no

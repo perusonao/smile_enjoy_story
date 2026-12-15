@@ -1,4 +1,6 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_assignment.dart';
+import '../../../game/public_demo/public_demo_sales.dart';
 import '../../../game/public_demo/public_demo_cash_forecast.dart';
 import '../../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
@@ -26,7 +28,10 @@ enum PublicDemoMoodLevel {
   const PublicDemoMoodLevel(this.label);
   final String label;
 
-  static PublicDemoMoodLevel of({required int satisfaction, required bool warned}) {
+  static PublicDemoMoodLevel of({
+    required int satisfaction,
+    required bool warned,
+  }) {
     if (warned || satisfaction < PublicDemoSatisfaction.warningThreshold) {
       return danger;
     }
@@ -119,13 +124,35 @@ class PublicDemoFrameDisplay {
     );
   }
 
+  /// 稼働中（社員タブの「参画中」と同じ判定）: 今月の参画名簿に入っていて、受注済み、
+  /// または入社前の受注を持ったまま待機段階で入った人（次の契約を断られて
+  /// 抜けた人は含めない）。
+  static bool isWorking(PublicDemoAggregate aggregate, String engineerId) {
+    final workflow = aggregate.workflow;
+    if (!workflow
+        .assignedEngineerIds(month: aggregate.state.month)
+        .contains(engineerId)) {
+      return false;
+    }
+    final engineer = workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull;
+    if (engineer == null) return false;
+    if (engineer.stage == PublicDemoSalesStage.ordered) return true;
+    if (engineer.stage != PublicDemoSalesStage.waiting) return false;
+    final assignment = workflow.assignments
+        .where((a) => a.engineerId == engineerId)
+        .firstOrNull;
+    return assignment != null &&
+        assignment.nextOrderStatus != PublicDemoNextOrderStatus.notOffered;
+  }
+
   /// Every engineer on the roster, in roster order, danger first so a face
   /// that needs the player is never hidden behind "+n".
   static List<PublicDemoFaceDisplay> facesOf(PublicDemoAggregate aggregate) {
     final workflow = aggregate.workflow;
     final satisfaction = aggregate.satisfactionByEngineerId;
     final warnings = aggregate.management.warningMonths;
-    final billing = workflow.assignedEngineerIds(month: aggregate.state.month);
     final faces = <PublicDemoFaceDisplay>[
       for (final engineer in workflow.engineers)
         if (satisfaction.containsKey(engineer.id))
@@ -139,7 +166,7 @@ class PublicDemoFrameDisplay {
                     ) ==
                     PublicDemoMoodLevel.danger
                 ? PublicDemoFaceState.danger
-                : billing.contains(engineer.id)
+                : isWorking(aggregate, engineer.id)
                 ? PublicDemoFaceState.working
                 : PublicDemoFaceState.waiting,
           ),

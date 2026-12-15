@@ -775,6 +775,7 @@ extension _SCommands on _S {
       _selectedTabIndex = _S._homeTabIndex;
       _showOpening = showOpening;
       _hiyoriExpanded = false;
+      _tabDetails = false;
       _dismissedDecisionKeys.clear();
     });
     _resetMonthScroll();

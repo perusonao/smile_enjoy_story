@@ -34,6 +34,20 @@ Future<void> switchPublicDemoTab(WidgetTester tester, PublicDemoTab tab) async {
   await dismissMonthlyReportIfPresent(tester);
   await tester.tap(find.byKey(tab.navKey));
   await tester.pumpAndSettle();
+  // 再設計 第3段階: 人・営業・会計タブは標準で新しいカードだけを出す。
+  // 既存テストが触る第2段階までの詳しい操作・内訳は「詳しく見る」の先。
+  await openPublicDemoTabDetails(tester);
+}
+
+/// 人・営業・会計タブの「詳しい操作／内訳」表示へ切り替える（すでに詳しい
+/// 表示なら何もしない）。
+Future<void> openPublicDemoTabDetails(WidgetTester tester) async {
+  final opener = find.byKey(const Key('public-demo-tab-details-open'));
+  if (opener.evaluate().isEmpty) return;
+  await tester.ensureVisible(opener);
+  await tester.pumpAndSettle();
+  await tester.tap(opener);
+  await tester.pumpAndSettle();
 }
 
 /// Issue #168 FIRST-FUN-YEAR-ONBOARDING-1: April/May/June's month-close CTA
@@ -120,3 +134,10 @@ Future<void> holdOneOnOneToRetain(
   }
   await switchPublicDemoTab(tester, PublicDemoTab.home);
 }
+
+/// 第3段階: 月の表示は上部バーの「4月」（旧 MonthHeaderBar の「1年目 4月」）。
+/// [month] は「4月」のような上部バーの表記。
+Finder topBarMonthLabel(String month) => find.descendant(
+  of: find.byKey(const Key('public-demo-top-bar')),
+  matching: find.text(month),
+);

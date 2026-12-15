@@ -45,7 +45,10 @@ import 'public_demo_employee_visual.dart';
 /// found exactly this kind of disagreement between two independently
 /// maintained functions).
 class PublicDemoEmployeeStatusDisplay {
-  const PublicDemoEmployeeStatusDisplay({required this.label, required this.tone});
+  const PublicDemoEmployeeStatusDisplay({
+    required this.label,
+    required this.tone,
+  });
 
   final String label;
   final PublicDemoEmployeeStatusTone tone;

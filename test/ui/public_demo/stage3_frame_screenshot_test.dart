@@ -17,6 +17,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
+import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 import 'public_demo_tab_test_helpers.dart';
 
 class _FixedSaveService extends PublicDemoSaveService {
@@ -108,6 +109,19 @@ int get _expense => PublicDemoSalary.baselineMonthlyExpenses;
 PublicDemoAggregate _may() =>
     PublicDemoAggregate.initial(runSeed: 7).closeApril(monthlyExpenses: _expense);
 
+/// growthWithLoan のボットで進めた [month] の月初（判断の前）.
+PublicDemoAggregate _botMonth(int seed, int month) {
+  PublicDemoAggregate? captured;
+  PublicDemoStrategyBot.run(
+    seed,
+    PublicDemoStrategyPolicy.growthWithLoan,
+    onMonthStart: (aggregate) {
+      if (aggregate.state.month == month) captured ??= aggregate;
+    },
+  );
+  return captured!;
+}
+
 void main() {
   testWidgets('stage 3: 360x800 の4タブと判断シートを撮影', (tester) async {
     if (!_enabled) return;
@@ -132,13 +146,39 @@ void main() {
     await tester.tap(find.byKey(const Key('public-demo-hiyori-line')));
     await tester.pumpAndSettle();
 
-    await switchPublicDemoTab(tester, PublicDemoTab.employees);
+    await _tab(tester, PublicDemoTab.employees);
     await _shot(tester, '05_people');
-    await switchPublicDemoTab(tester, PublicDemoTab.sales);
+    await _tab(tester, PublicDemoTab.sales);
     await _shot(tester, '06_sales');
-    await switchPublicDemoTab(tester, PublicDemoTab.accounting);
+    await _tab(tester, PublicDemoTab.accounting);
     await _shot(tester, '07_accounting');
-    await switchPublicDemoTab(tester, PublicDemoTab.menu);
+    await _tab(tester, PublicDemoTab.menu);
     await _shot(tester, '08_settings');
+
+    // 稼働中の社員がいる月（ボットで10月・1月まで進めた状態）.
+    for (final (month, tag) in const [(10, 'oct'), (13, 'jan')]) {
+      await _pump(tester, _botMonth(3, month));
+      await _shot(tester, '1${month == 10 ? 0 : 5}_home_$tag');
+      final decide = find.byKey(const Key('public-demo-highlight-decide'));
+      if (decide.evaluate().isNotEmpty) {
+        await tester.tap(decide);
+        await tester.pumpAndSettle();
+        await _shot(tester, '1${month == 10 ? 1 : 6}_sheet_$tag');
+        await tester.tapAt(const Offset(180, 40));
+        await tester.pumpAndSettle();
+      }
+      await _tab(tester, PublicDemoTab.employees);
+      await _shot(tester, '1${month == 10 ? 2 : 7}_people_$tag');
+      await _tab(tester, PublicDemoTab.sales);
+      await _shot(tester, '1${month == 10 ? 3 : 8}_sales_$tag');
+      await _tab(tester, PublicDemoTab.accounting);
+      await _shot(tester, '1${month == 10 ? 4 : 9}_accounting_$tag');
+    }
   });
+}
+
+/// 下部タブ（または⚙）を押すだけ。詳しい操作には切り替えず、標準のカード表示を撮る。
+Future<void> _tab(WidgetTester tester, PublicDemoTab tab) async {
+  await tester.tap(find.byKey(tab.navKey));
+  await tester.pumpAndSettle();
 }

@@ -114,34 +114,39 @@ class PublicDemoTopBar extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '現金 ${publicDemoManYen(display.cash)}',
-                    key: const Key('public-demo-top-bar-cash'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: display.cash < 0
-                          ? const Color(0xFFFFCDD2)
-                          : Colors.white,
+              // 文字を大きくする設定でも高さ54に収まるよう縮める。
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '現金 ${publicDemoManYen(display.cash)}',
+                      key: const Key('public-demo-top-bar-cash'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: display.cash < 0
+                            ? const Color(0xFFFFCDD2)
+                            : Colors.white,
+                      ),
                     ),
-                  ),
-                  Text(
-                    delta == null
-                        ? '来月末の見込みなし'
-                        : '来月末 ${publicDemoManYen(display.nextMonthEndCash!)}'
-                              '（${delta >= 0 ? '▲' : '▼'}${publicDemoManYen(delta.abs())}）',
-                    key: const Key('public-demo-top-bar-forecast'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: Colors.white),
-                  ),
-                ],
+                    Text(
+                      delta == null
+                          ? '来月末の見込みなし'
+                          : '来月末 ${publicDemoManYen(display.nextMonthEndCash!)}'
+                                '（${delta >= 0 ? '▲' : '▼'}${publicDemoManYen(delta.abs())}）',
+                      key: const Key('public-demo-top-bar-forecast'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: Colors.white),
+                    ),
+                  ],
+                ),
               ),
             ),
             _TurnDots(
@@ -221,23 +226,27 @@ class PublicDemoEarningBand extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('今月の稼ぐ力', style: TextStyle(fontSize: 12)),
-                  Text(
-                    '${publicDemoManYen(display.earningPower, signed: true)}/月',
-                    key: const Key('public-demo-earning-power'),
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: display.earningPower < 0
-                          ? PublicDemoFrameColors.danger
-                          : PublicDemoFrameColors.positive,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('今月の稼ぐ力', style: TextStyle(fontSize: 12)),
+                    Text(
+                      '${publicDemoManYen(display.earningPower, signed: true)}/月',
+                      key: const Key('public-demo-earning-power'),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: display.earningPower < 0
+                            ? PublicDemoFrameColors.danger
+                            : PublicDemoFrameColors.positive,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -251,11 +260,12 @@ class PublicDemoEarningBand extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(left: 2),
                           child: Semantics(
-                            label: '${face.name} ${switch (face.state) {
-                              PublicDemoFaceState.working => '稼働',
-                              PublicDemoFaceState.waiting => '待機',
-                              PublicDemoFaceState.danger => '危険',
-                            }}',
+                            label:
+                                '${face.name} ${switch (face.state) {
+                                  PublicDemoFaceState.working => '稼働',
+                                  PublicDemoFaceState.waiting => '待機',
+                                  PublicDemoFaceState.danger => '危険',
+                                }}',
                             child: PublicDemoFaceFrame(
                               key: Key(
                                 'public-demo-face-${face.engineerId}-${face.state.name}',
@@ -328,10 +338,7 @@ class PublicDemoHiyoriLine extends StatelessWidget {
                   style: const TextStyle(fontSize: 13),
                 ),
               ),
-              Icon(
-                expanded ? Icons.expand_more : Icons.expand_less,
-                size: 20,
-              ),
+              Icon(expanded ? Icons.expand_more : Icons.expand_less, size: 20),
             ],
           ),
         ),
@@ -405,4 +412,11 @@ class PublicDemoHiyoriExpanded extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// 第3段階の高さ上限（360×800・標準の文字サイズで測った値）を、端末の文字サイズ設定に
+/// 合わせて伸ばす。標準では上限そのまま、文字を大きくすると同じ割合で伸びる。
+double publicDemoScaledMaxHeight(BuildContext context, double maxHeight) {
+  final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+  return scale <= 1 ? maxHeight : maxHeight * scale;
 }

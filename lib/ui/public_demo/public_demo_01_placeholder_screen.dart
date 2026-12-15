@@ -49,6 +49,8 @@ import 'frame/public_demo_decisions.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_frame_widgets.dart';
 import 'frame/public_demo_home_view.dart';
+import 'frame/public_demo_accounting_view.dart';
+import 'frame/public_demo_people_cards.dart';
 import 'public_demo_event_dialog.dart';
 import 'public_demo_opening_context_screen.dart';
 import 'public_demo_accounting_visual.dart';
@@ -257,6 +259,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
 
   /// 第3段階: ひよりの1行を開いているか（予告と翻訳の数行）.
   bool _hiyoriExpanded = false;
+
+  /// 人・営業・会計タブで、第2段階までの詳しい操作を出しているか
+  /// （3タブ共通。「カード表示に戻る」で標準に戻る）。
+  bool _tabDetails = false;
 
   /// 第3段階: 判断シートで「見送る／様子を見る」を選んだ判断（"月:id"）.
   final Set<String> _dismissedDecisionKeys = {};

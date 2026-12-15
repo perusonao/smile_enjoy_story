@@ -55,29 +55,36 @@ class PublicDemoMonthlyCashFlowCard extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
-            Theme(
-              data: Theme.of(
-                context,
-              ).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                key: const Key('public-demo-monthly-cash-flow-details'),
-                tilePadding: EdgeInsets.zero,
-                title: const Text('支出の内訳を見る', style: TextStyle(fontSize: 13)),
-                childrenPadding: const EdgeInsets.only(bottom: 4),
-                children: [
-                  _Row('給与', '-${formatYen(flow.salaryPaid)}'),
-                  _Row('固定費', '-${formatYen(flow.fixedCostsPaid)}'),
-                  if (flow.bonusPaid > 0)
-                    _Row('賞与', '-${formatYen(flow.bonusPaid)}'),
-                  if (flow.trainingCost > 0)
-                    _Row('研修費', '-${formatYen(flow.trainingCost)}'),
-                  if (flow.recruitmentCost > 0)
-                    _Row('採用費', '-${formatYen(flow.recruitmentCost)}'),
-                  if (flow.loanReceived > 0)
-                    _Row('創業融資（入金）', '+${formatYen(flow.loanReceived)}'),
-                  if (flow.loanRepaid > 0)
-                    _Row('融資返済', '-${formatYen(flow.loanRepaid)}'),
-                ],
+            // Own PageStorage slot: the tab's scroll offset (a double) and this
+            // tile's expanded flag (a bool) must not share one identifier.
+            KeyedSubtree(
+              key: const PageStorageKey(
+                'public-demo-monthly-cash-flow-expansion',
+              ),
+              child: Theme(
+                data: Theme.of(
+                  context,
+                ).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  key: const Key('public-demo-monthly-cash-flow-details'),
+                  tilePadding: EdgeInsets.zero,
+                  title: const Text('支出の内訳を見る', style: TextStyle(fontSize: 13)),
+                  childrenPadding: const EdgeInsets.only(bottom: 4),
+                  children: [
+                    _Row('給与', '-${formatYen(flow.salaryPaid)}'),
+                    _Row('固定費', '-${formatYen(flow.fixedCostsPaid)}'),
+                    if (flow.bonusPaid > 0)
+                      _Row('賞与', '-${formatYen(flow.bonusPaid)}'),
+                    if (flow.trainingCost > 0)
+                      _Row('研修費', '-${formatYen(flow.trainingCost)}'),
+                    if (flow.recruitmentCost > 0)
+                      _Row('採用費', '-${formatYen(flow.recruitmentCost)}'),
+                    if (flow.loanReceived > 0)
+                      _Row('創業融資（入金）', '+${formatYen(flow.loanReceived)}'),
+                    if (flow.loanRepaid > 0)
+                      _Row('融資返済', '-${formatYen(flow.loanRepaid)}'),
+                  ],
+                ),
               ),
             ),
           ],

@@ -98,6 +98,8 @@ void main() {
       await pumpEmployeesTabAt(tester, aggregate);
 
       expect(find.text('候補案件を比較'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('public-demo-offer-comparison-open-eng-01')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('public-demo-offer-comparison-open-eng-01')));
       await tester.pumpAndSettle();
 
@@ -164,6 +166,8 @@ void main() {
       final other = candidates.last;
 
       await pumpEmployeesTabAt(tester, aggregate);
+      await tester.ensureVisible(find.byKey(const Key('public-demo-offer-comparison-open-eng-01')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('public-demo-offer-comparison-open-eng-01')));
       await tester.pumpAndSettle();
 
@@ -241,6 +245,8 @@ void main() {
       final targetProjectId = projects[1].id;
 
       await pumpEmployeesTabAt(tester, aggregate);
+      await tester.ensureVisible(find.byKey(const Key('public-demo-offer-comparison-open-eng-01')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('public-demo-offer-comparison-open-eng-01')));
       await tester.pumpAndSettle();
 
@@ -323,6 +329,8 @@ void main() {
           .proposeOfferCandidate(engineerId: 'eng-01', projectId: projects[1].id);
 
       await pumpEmployeesTabAt(tester, aggregate);
+      await tester.ensureVisible(find.byKey(const Key('public-demo-offer-comparison-open-eng-01')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('public-demo-offer-comparison-open-eng-01')));
       await tester.pumpAndSettle();
 
@@ -348,6 +356,8 @@ void main() {
       (tester) async {
         final aggregate = twoPassedCandidatesFixture();
         await pumpEmployeesTabAt(tester, aggregate, size: size);
+        await tester.ensureVisible(find.byKey(const Key('public-demo-offer-comparison-open-eng-01')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('public-demo-offer-comparison-open-eng-01')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

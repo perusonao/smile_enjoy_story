@@ -204,7 +204,7 @@ void main() {
     );
     await tester.tap(find.widgetWithText(FilledButton, '確認'));
     await tester.pumpAndSettle();
-    expect(find.text('1年目 5月'), findsOneWidget);
+    expect(topBarMonthLabel('5月'), findsOneWidget);
 
     // May: recruiting is now a real player action (CORE-GAMEPLAY Phase 4.5)
     // — use 求人媒体 (engineer medium) before any candidate exists at all.
@@ -281,7 +281,7 @@ void main() {
       '入社・初参画！',
       imageKey: const Key('public-demo-first-assignment-image'),
     );
-    expect(find.text('1年目 6月'), findsOneWidget);
+    expect(topBarMonthLabel('6月'), findsOneWidget);
     expect(find.text('参画'), findsOneWidget);
     // HOME-RUNTIME-2A merged the legacy 参画 stat card into the single
     // compact KPI, so this assertion now names that KPI tile directly by
@@ -332,7 +332,7 @@ void main() {
     await tapAndSettle(tester, '6月を終了して7月へ');
     await dismissMonthGuardIfPresent(tester);
 
-    expect(find.text('1年目 7月'), findsOneWidget);
+    expect(topBarMonthLabel('7月'), findsOneWidget);
     // The completed June growth is on 社員; Sato's assigned result
     // includes practical work.
     await switchPublicDemoTab(tester, PublicDemoTab.employees);

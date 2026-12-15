@@ -58,51 +58,57 @@ extension _SSalesTab on _S {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _salesOverviewSection(),
-            if (!hasAnyContent) _salesTabEmptyState(),
-            if (actionCards.isNotEmpty)
-              _salesSection(
-                key: 'public-demo-sales-next-actions-section',
-                title: '今やるべき営業アクション',
-                icon: Icons.campaign_outlined,
-                cards: actionCards,
-              ),
-            if (applicantCards.isNotEmpty)
-              _salesSection(
-                key: 'public-demo-sales-applicant-progress-section',
-                title: '採用・候補者進捗',
-                icon: Icons.groups_outlined,
-                cards: applicantCards,
-              ),
-            if (projectCards.isNotEmpty)
-              _salesSection(
-                key: 'public-demo-sales-project-status-section',
-                title: '案件・参画/継続状況',
-                icon: Icons.handshake_outlined,
-                cards: projectCards,
-              ),
-            _salesSection(
-              key: 'public-demo-sales-matching-section',
-              title: '案件マッチング',
-              icon: Icons.travel_explore_outlined,
-              cards: [_matchingEntryCard()],
-            ),
-            // 再設計 第2段階: the month's management decisions (renewals,
-            // satisfaction / 1on1, lead and team projects, sales rep). Placed
-            // after 案件マッチング so the existing sections keep their place.
-            _salesSection(
-              key: 'public-demo-sales-management-section',
-              title: '経営判断',
-              icon: Icons.fact_check_outlined,
-              cards: [
-                PublicDemoSalesCard(
-                  child: PublicDemoManagementPanel(
-                    aggregate: _game,
-                    onCommit: _commitAggregate,
-                  ),
+            if (!_tabDetails) ...[
+              _salesTopSection(),
+              _tabDetailsOpener('詳しい操作（求人・提案・面談・契約）'),
+            ] else ...[
+              _tabDetailsCloser(),
+              _salesOverviewSection(),
+              if (!hasAnyContent) _salesTabEmptyState(),
+              if (actionCards.isNotEmpty)
+                _salesSection(
+                  key: 'public-demo-sales-next-actions-section',
+                  title: '今やるべき営業アクション',
+                  icon: Icons.campaign_outlined,
+                  cards: actionCards,
                 ),
-              ],
-            ),
+              if (applicantCards.isNotEmpty)
+                _salesSection(
+                  key: 'public-demo-sales-applicant-progress-section',
+                  title: '採用・候補者進捗',
+                  icon: Icons.groups_outlined,
+                  cards: applicantCards,
+                ),
+              if (projectCards.isNotEmpty)
+                _salesSection(
+                  key: 'public-demo-sales-project-status-section',
+                  title: '案件・参画/継続状況',
+                  icon: Icons.handshake_outlined,
+                  cards: projectCards,
+                ),
+              _salesSection(
+                key: 'public-demo-sales-matching-section',
+                title: '案件マッチング',
+                icon: Icons.travel_explore_outlined,
+                cards: [_matchingEntryCard()],
+              ),
+              // 再設計 第2段階: the month's management decisions (renewals,
+              // satisfaction / 1on1, lead and team projects, sales rep). Placed
+              // after 案件マッチング so the existing sections keep their place.
+              _salesSection(
+                key: 'public-demo-sales-management-section',
+                title: '経営判断',
+                icon: Icons.fact_check_outlined,
+                cards: [
+                  PublicDemoSalesCard(
+                    child: PublicDemoManagementPanel(
+                      aggregate: _game,
+                      onCommit: _commitAggregate,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ],

@@ -10,6 +10,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_mission_screen.dart'
     show publicDemoAprilHeadlineGoal;
 import 'package:smile_enjoy_story/ui/theme.dart' show formatYen;
+import 'public_demo_tab_test_helpers.dart';
 
 /// FIRST-FUN-YEAR P1 (Issue #229) / SES First Fun Quarter Mission System
 /// Phase 2 (Progressive Onboarding): focused widget tests for the Public
@@ -343,7 +344,7 @@ void main() {
 
         expect(find.byKey(_openingScreenKey), findsNothing);
         expect(find.byKey(_bottomNavKey), findsOneWidget);
-        expect(find.text('1年目 4月'), findsOneWidget);
+        expect(topBarMonthLabel('4月'), findsOneWidget);
         expect(marker.markSeenCalls, 1);
         expect(marker.seen, isTrue);
         // Landed on HOME, not forced onto 社員 (SkillSheet is reached only
@@ -381,7 +382,7 @@ void main() {
   group('restart', () {
     Future<void> dismissOpeningAndReachMenuTab(WidgetTester tester) async {
       await _completeOpening(tester);
-      await tester.tap(find.byKey(const Key('public-demo-nav-menu')));
+      await tester.tap(find.byKey(const Key('public-demo-settings')));
       await tester.pumpAndSettle();
     }
 
@@ -422,7 +423,7 @@ void main() {
       'unchanged from before this screen existed',
       (tester) async {
         await _mount(tester, debugSeed: 42);
-        await tester.tap(find.byKey(const Key('public-demo-nav-menu')));
+        await tester.tap(find.byKey(const Key('public-demo-settings')));
         await tester.pumpAndSettle();
         final toggle = find.byKey(const Key('public-demo-dev-menu-toggle'));
         await tester.ensureVisible(toggle);

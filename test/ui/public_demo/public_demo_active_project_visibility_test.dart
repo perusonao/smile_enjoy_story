@@ -20,7 +20,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_founder_follow_up.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_workflow_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
-import 'package:smile_enjoy_story/ui/public_demo/public_demo_home_dashboard_section.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_home_view.dart';
 
 import '../../game/public_demo/test_support/public_demo_recovery_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
@@ -276,7 +276,7 @@ void main() {
         expect(find.byKey(activeProjectStatusKey('eng-01')), findsOneWidget);
 
         await switchPublicDemoTab(tester, PublicDemoTab.home);
-        expect(find.byType(PublicDemoHomeDashboardSection), findsOneWidget);
+        expect(find.byType(PublicDemoHomeView), findsOneWidget);
         expect(find.byKey(activeProjectStatusKey('eng-01')), findsNothing);
       },
     );

@@ -56,7 +56,10 @@ class PublicDemoPendingDecision {
 }
 
 class PublicDemoDecisionResult {
-  const PublicDemoDecisionResult(this.aggregate, [this.followUp = PublicDemoDecisionFollowUp.none]);
+  const PublicDemoDecisionResult(
+    this.aggregate, [
+    this.followUp = PublicDemoDecisionFollowUp.none,
+  ]);
 
   final PublicDemoAggregate aggregate;
   final PublicDemoDecisionFollowUp followUp;
@@ -215,12 +218,13 @@ class PublicDemoDecisions {
               state.month,
             ),
       PublicDemoStoryEventKind.poaching ||
-      PublicDemoStoryEventKind.founderBranch => PublicDemoStoryEvent.targetFor(
-            kind: kind,
-            state: state,
-            workflow: aggregate.workflow,
-          ) ==
-          null,
+      PublicDemoStoryEventKind.founderBranch =>
+        PublicDemoStoryEvent.targetFor(
+              kind: kind,
+              state: state,
+              workflow: aggregate.workflow,
+            ) ==
+            null,
       PublicDemoStoryEventKind.yearEnd => false,
     };
   }
@@ -244,8 +248,7 @@ class PublicDemoDecisions {
       workflow: aggregate.workflow,
     );
     return switch (kind) {
-      PublicDemoStoryEventKind.foundingLoan =>
-        '公庫が300万円を利息なしで貸してくれる。借りるのは今月だけ',
+      PublicDemoStoryEventKind.foundingLoan => '公庫が300万円を利息なしで貸してくれる。借りるのは今月だけ',
       PublicDemoStoryEventKind.firstHire => '応募者と面接して「この人に賭ける」か決める',
       PublicDemoStoryEventKind.teamProject => '1人85万円以上・3名＋Lv4のリーダーが条件',
       PublicDemoStoryEventKind.poaching =>
@@ -261,7 +264,10 @@ class PublicDemoDecisions {
     PublicDemoPendingDecision decision,
   ) => switch (decision.kind) {
     PublicDemoDecisionKind.story => _storySpec(aggregate, decision),
-    PublicDemoDecisionKind.departureWarning => _warningSpec(aggregate, decision),
+    PublicDemoDecisionKind.departureWarning => _warningSpec(
+      aggregate,
+      decision,
+    ),
     PublicDemoDecisionKind.renewal => _renewalSpec(aggregate, decision),
     PublicDemoDecisionKind.teamProposal => _teamSpec(
       aggregate,
@@ -302,7 +308,8 @@ class PublicDemoDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '$nameと話すか',
-      situation: '満足度$sat（${PublicDemoMoodLevel.of(satisfaction: sat, warned: aggregate.management.isWarned(id)).label}）。${decision.detail}',
+      situation:
+          '満足度$sat（${PublicDemoMoodLevel.of(satisfaction: sat, warned: aggregate.management.isWarned(id)).label}）。${decision.detail}',
       hiyoriOpinion: '$nameさん、最近お昼を一人で食べています。辞めてしまう前に話を聞きましょう。',
       salesOpinion: '1on1に手番を使うと営業が1件減ります。案件に入れて稼働させる方が早いです。',
       salesVoiceName: salesVoiceNameFor(aggregate),
@@ -341,12 +348,13 @@ class PublicDemoDecisions {
     final repActive = aggregate.management.salesRepActiveIn(
       aggregate.state.month,
     );
-    final same = (PublicDemoContract.renewSameChance(
-              clientRelation: relation,
-              satisfaction: sat,
-            ) +
-            (repActive ? PublicDemoContract.salesRepRenewalBonus : 0))
-        .clamp(15, 97);
+    final same =
+        (PublicDemoContract.renewSameChance(
+                  clientRelation: relation,
+                  satisfaction: sat,
+                ) +
+                (repActive ? PublicDemoContract.salesRepRenewalBonus : 0))
+            .clamp(15, 97);
     final negotiate = PublicDemoContract.negotiateChance(
       clientRelation: relation,
       satisfaction: sat,
@@ -357,7 +365,8 @@ class PublicDemoDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${assignment.engineerName}の契約をどうするか',
-      situation: '${assignment.projectName}（単価${publicDemoManYen(rate)}）が今月末で期限。決めなければ同条件で更新を申し込む',
+      situation:
+          '${assignment.projectName}（単価${publicDemoManYen(rate)}）が今月末で期限。決めなければ同条件で更新を申し込む',
       hiyoriOpinion: '同条件なら通りやすいです。交渉で関係を崩すと、更新そのものが危うくなります。',
       salesOpinion: '+5万円は半年で30万円の差です。関係が良いうちに単価を上げましょう。',
       salesVoiceName: salesVoiceNameFor(aggregate),
@@ -375,7 +384,8 @@ class PublicDemoDecisions {
           id: PublicDemoRenewalChoice.negotiateRaise.name,
           label: '+5万円で交渉',
           cost: '手番1',
-          outcome: '通れば単価${publicDemoManYen(rate + PublicDemoContract.negotiatedRaise)}。失敗すると客先関係−${PublicDemoContract.failedNegotiationRelationPenalty}',
+          outcome:
+              '通れば単価${publicDemoManYen(rate + PublicDemoContract.negotiatedRaise)}。失敗すると客先関係−${PublicDemoContract.failedNegotiationRelationPenalty}',
           chance: PublicDemoChance.ofPercent(negotiate),
           chanceReason: reason,
           ifDeclined: '単価は上がらないが、関係は守れる',
@@ -415,7 +425,8 @@ class PublicDemoDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${kind.label}に提案するか',
-      situation: '1人${publicDemoManYen(tier.minRate)}〜・${tier.headcount}名で半年。${members == null ? '体制がそろっていない' : '${members.map((id) => _nameOf(aggregate, id)).join('・')}で組める'}',
+      situation:
+          '1人${publicDemoManYen(tier.minRate)}〜・${tier.headcount}名で半年。${members == null ? '体制がそろっていない' : '${members.map((id) => _nameOf(aggregate, id)).join('・')}で組める'}',
       hiyoriOpinion: '${tier.headcount}名を半年まとめて出すので、外れると待機が一気に増えます。',
       salesOpinion: 'ここを取れば稼ぐ力が一段上がります。来期の顔ぶれが変わる案件です。',
       salesVoiceName: salesVoiceNameFor(aggregate),
@@ -477,7 +488,8 @@ class PublicDemoDecisions {
         return PublicDemoDecisionSpec(
           id: decision.id,
           title: '創業融資を借りるか',
-          situation: '${publicDemoManYen(PublicDemoFoundingLoan.principal)}を利息なしで。11月から毎月${publicDemoManYen(PublicDemoFoundingLoan.monthlyRepayment)}返す',
+          situation:
+              '${publicDemoManYen(PublicDemoFoundingLoan.principal)}を利息なしで。11月から毎月${publicDemoManYen(PublicDemoFoundingLoan.monthlyRepayment)}返す',
           hiyoriOpinion: '採用しないなら借りなくても回ります。返済は年度末に250万円残ります。',
           salesOpinion: '借りて今のうちに人を採りましょう。上の単価帯は人数がないと受けられません。',
           salesVoiceName: voice,
@@ -524,7 +536,11 @@ class PublicDemoDecisions {
           ],
         );
       case PublicDemoStoryEventKind.teamProject:
-        return _teamSpec(aggregate, decision, PublicDemoStoryEvent.octoberTeamKind);
+        return _teamSpec(
+          aggregate,
+          decision,
+          PublicDemoStoryEvent.octoberTeamKind,
+        );
       case PublicDemoStoryEventKind.poaching:
         final options = PublicDemoStoryEvent.poachingOptions;
         return PublicDemoDecisionSpec(
@@ -541,7 +557,8 @@ class PublicDemoDecisions {
               chance: PublicDemoChance.ofPercent(
                 (sat + options[0].satisfactionDelta) >= 50 ? 80 : 45,
               ),
-              chanceReason: '満足度$sat＋${options[0].satisfactionDelta}。50以上なら気持ちが残る',
+              chanceReason:
+                  '満足度$sat＋${options[0].satisfactionDelta}。50以上なら気持ちが残る',
               ifDeclined: '話を聞かないまま2月を迎える',
             ),
             storyOption(
@@ -654,7 +671,11 @@ class PublicDemoDecisions {
               );
             }
             return PublicDemoDecisionResult(
-              _propose(aggregate, PublicDemoStoryEvent.octoberTeamKind, optionId),
+              _propose(
+                aggregate,
+                PublicDemoStoryEvent.octoberTeamKind,
+                optionId,
+              ),
             );
           case PublicDemoStoryEventKind.poaching:
           case PublicDemoStoryEventKind.founderBranch:

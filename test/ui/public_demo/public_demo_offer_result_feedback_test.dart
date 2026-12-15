@@ -37,9 +37,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_offer.dart';
-import 'package:smile_enjoy_story/presentation/home/models/home_recommended_action.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
-import 'package:smile_enjoy_story/ui/public_demo/public_demo_home_dashboard_section.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 import 'public_demo_tab_test_helpers.dart';
@@ -202,93 +200,11 @@ Future<void> _pumpScreen(
   await tester.pumpAndSettle();
 }
 
-Finder get _ctaFinder => find.byKey(const Key('home-recommended-action-cta'));
 Finder get _resultCloseFinder =>
     find.byKey(const Key('public-demo-offer-result-close'));
 
-HomeRecommendedAction? _recommended(WidgetTester tester) {
-  final slot = tester
-      .widget<PublicDemoHomeDashboardSection>(
-        find.byType(PublicDemoHomeDashboardSection),
-      )
-      .recommendedAction;
-  return slot is HomeRecommendedActionAvailable ? slot.candidate.action : null;
-}
-
 void main() {
-  testWidgets(
-    'HOME経由 acceptance: the result dialog names the candidate, states '
-    '内定承諾, the offered salary and a short reason, and only afterward does '
-    'HOME stop recommending this candidate\'s offer action',
-    (tester) async {
-      await _pumpScreen(tester, _mayWithOneInterviewedHiredApplicant());
 
-      expect(_recommended(tester)?.kind, HomeRecommendedActionKind.applicantSalaryOffer);
-      await tester.tap(_ctaFinder);
-      await tester.pumpAndSettle();
-      expect(find.text('給与を提示'), findsOneWidget);
-
-      // requested 220,000 + 40,000 = above-request offer -> accepted.
-      await tester.tap(find.byKey(const Key('public-demo-salary-offer-260000')));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const Key('public-demo-offer-result-dialog-佐藤 亮')),
-        findsOneWidget,
-      );
-      expect(find.text('内定承諾'), findsOneWidget);
-      expect(find.text('佐藤 亮'), findsWidgets);
-      expect(find.text('提示給与 ${formatYen(260000)}'), findsOneWidget);
-      expect(find.text('希望給与を上回る条件で入社'), findsOneWidget);
-      // Still modal -- the barrier blocks any tap from reaching whatever
-      // HOME renders underneath, so the guided flow cannot have moved on.
-      expect(find.byType(Dialog), findsOneWidget);
-
-      await tester.tap(_resultCloseFinder);
-      await tester.pumpAndSettle();
-
-      expect(find.text('内定承諾'), findsNothing);
-      expect(
-        _recommended(tester)?.kind,
-        isNot(HomeRecommendedActionKind.applicantSalaryOffer),
-        reason: 'the decided candidate must never be recommended again',
-      );
-    },
-  );
-
-  testWidgets(
-    'HOME経由 decline: the result dialog states 内定辞退 with the same shape '
-    'as an acceptance, and this same (last remaining) candidate is never '
-    'recommended again afterward',
-    (tester) async {
-      await _pumpScreen(tester, _mayWithOneInterviewedHiredApplicant());
-
-      await tester.tap(_ctaFinder);
-      await tester.pumpAndSettle();
-
-      // requested 220,000 - 40,000 = below-request offer -> declined
-      // (acceptanceScore 62 - 16 = 46, confirmed by construction).
-      await tester.tap(find.byKey(const Key('public-demo-salary-offer-180000')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('内定辞退'), findsOneWidget);
-      expect(find.text('佐藤 亮'), findsWidgets);
-      expect(find.text('提示給与 ${formatYen(180000)}'), findsOneWidget);
-      expect(find.text('希望給与を下回る条件で入社'), findsOneWidget);
-
-      await tester.tap(_resultCloseFinder);
-      await tester.pumpAndSettle();
-
-      expect(find.text('内定辞退'), findsNothing);
-      // This was the only candidate in the game -- 最後の候補 case: HOME
-      // must fall back cleanly (no crash, no stale/dangling recommendation)
-      // rather than recommend a now-decided candidate again.
-      expect(
-        _recommended(tester)?.kind,
-        isNot(HomeRecommendedActionKind.applicantSalaryOffer),
-      );
-    },
-  );
 
   testWidgets(
     'Sales直接経由: tapping 合格・給与提示 straight from 営業 (never through '
@@ -326,18 +242,19 @@ void main() {
     (tester) async {
       await _pumpScreen(tester, _mayWithOneInterviewedHiredApplicant());
 
-      await tester.tap(_ctaFinder);
+      // 第3段階: ホームのおすすめ行動は廃止。営業タブの 合格・給与提示 から決める。
+      await switchPublicDemoTab(tester, PublicDemoTab.sales);
+      final offerButton = find.widgetWithText(FilledButton, '合格・給与提示');
+      await tester.ensureVisible(offerButton);
+      await tester.pumpAndSettle();
+      await tester.tap(offerButton);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('public-demo-salary-offer-260000')));
       await tester.pumpAndSettle();
       await tester.tap(_resultCloseFinder);
       await tester.pumpAndSettle();
 
-      // Neither HOME's CTA nor 営業's own button can reach `offer(i)` again.
-      expect(
-        _recommended(tester)?.kind,
-        isNot(HomeRecommendedActionKind.applicantSalaryOffer),
-      );
+      // 営業's own button can no longer reach `offer(i)` again.
       await switchPublicDemoTab(tester, PublicDemoTab.sales);
       expect(find.widgetWithText(FilledButton, '合格・給与提示'), findsNothing);
       expect(find.byKey(const Key('public-demo-offer-result-close')), findsNothing);

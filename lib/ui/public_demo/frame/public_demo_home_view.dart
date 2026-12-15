@@ -67,9 +67,7 @@ class PublicDemoHighlight {
         .length;
     final waiting = display.faces.length - working;
     if (story != null) {
-      final decision = pending
-          .where((d) => d.storyKind == story)
-          .firstOrNull;
+      final decision = pending.where((d) => d.storyKind == story).firstOrNull;
       final choice = aggregate.management.storyChoiceFor(story.key);
       final option = choice == null
           ? null
@@ -93,9 +91,7 @@ class PublicDemoHighlight {
         : '次の山場は${publicDemoMonthLabel(next.month)}の「${_nextTitle(next)}」。';
     return PublicDemoHighlight(
       eyebrow: '${publicDemoMonthLabel(month)}の動き',
-      title: waiting == 0
-          ? '全員が稼働しています'
-          : '待機中が$waiting人います',
+      title: waiting == 0 ? '全員が稼働しています' : '待機中が$waiting人います',
       body: waiting == 0
           ? '稼ぐ力は月${publicDemoManYen(display.earningPower)}。$nextLine'
           : '待機中は給与だけが出ていきます。営業で案件に入れましょう。$nextLine',
@@ -131,7 +127,9 @@ class PublicDemoHiyoriLines {
     // 予告.
     final next = PublicDemoHighlight.nextKind(aggregate);
     if (next != null && next.month == state.month + 1) {
-      lines.add('来月は「${PublicDemoHighlight._nextTitle(next)}」があります。手番を残しておくと安心です。');
+      lines.add(
+        '来月は「${PublicDemoHighlight._nextTitle(next)}」があります。手番を残しておくと安心です。',
+      );
     }
     // 翻訳: 現金.
     final forecast = display.nextMonthEndCash ?? display.cash;
@@ -148,7 +146,9 @@ class PublicDemoHiyoriLines {
         .where((f) => f.state == PublicDemoFaceState.danger)
         .toList();
     if (danger.isNotEmpty) {
-      lines.add('${danger.map((f) => f.name).join('・')}さんの顔が赤いのは、満足度が${PublicDemoSatisfaction.warningThreshold}を切りそうだからです。');
+      lines.add(
+        '${danger.map((f) => f.name).join('・')}さんの顔が赤いのは、満足度が${PublicDemoSatisfaction.warningThreshold}を切りそうだからです。',
+      );
     } else if (waiting.isNotEmpty) {
       lines.add('灰色の顔は待機中です。給与は出るのに売上がありません。');
     }
@@ -172,8 +172,11 @@ class PublicDemoHighlightCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final peak = highlight.decision != null;
     return ConstrainedBox(
-      constraints: const BoxConstraints(
-        maxHeight: PublicDemoHomeMetrics.highlightMaxHeight,
+      constraints: BoxConstraints(
+        maxHeight: publicDemoScaledMaxHeight(
+          context,
+          PublicDemoHomeMetrics.highlightMaxHeight,
+        ),
       ),
       child: Container(
         key: const Key('public-demo-highlight-card'),
@@ -211,10 +214,7 @@ class PublicDemoHighlightCard extends StatelessWidget {
               highlight.resolvedLine ?? highlight.body,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.35,
-              ),
+              style: const TextStyle(fontSize: 13, height: 1.35),
             ),
             if (peak) ...[
               const SizedBox(height: 8),
@@ -263,8 +263,11 @@ class PublicDemoDecisionRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final warn = decision.kind == PublicDemoDecisionKind.departureWarning;
     return ConstrainedBox(
-      constraints: const BoxConstraints(
-        maxHeight: PublicDemoHomeMetrics.decisionRowMaxHeight,
+      constraints: BoxConstraints(
+        maxHeight: publicDemoScaledMaxHeight(
+          context,
+          PublicDemoHomeMetrics.decisionRowMaxHeight,
+        ),
       ),
       child: Material(
         color: scheme.surface,
@@ -353,6 +356,7 @@ class PublicDemoHomeView extends StatelessWidget {
     required this.pendingCount,
     required this.onOpenDecision,
     required this.monthLabel,
+    this.scrollController,
     required this.onAdvanceMonth,
     this.alerts = const [],
   });
@@ -369,6 +373,9 @@ class PublicDemoHomeView extends StatelessWidget {
   final String? monthLabel;
   final VoidCallback? onAdvanceMonth;
 
+  /// Lets the screen scroll HOME back to the top (re-tapping ホーム).
+  final ScrollController? scrollController;
+
   /// Cash shortage / bankruptcy cards, shown only when they apply.
   final List<Widget> alerts;
 
@@ -378,12 +385,19 @@ class PublicDemoHomeView extends StatelessWidget {
     // Fits 360×800 with no scroll; on a shorter surface (tests run at
     // 800×600) it scrolls instead of overflowing.
     return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        key: const Key('public-demo-home-view'),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: IntrinsicHeight(child: _content(context, scheme)),
-        ),
+      // ListView (1 child) so other tabs and HOME scroll the same way.
+      key: const Key('public-demo-home-view'),
+      builder: (context, constraints) => ListView(
+        // PageStorage: keeps HOME's scroll offset apart from the other tabs'.
+        key: const PageStorageKey('public-demo-home-tab'),
+        controller: scrollController,
+        padding: EdgeInsets.zero,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: IntrinsicHeight(child: _content(context, scheme)),
+          ),
+        ],
       ),
     );
   }
@@ -471,11 +485,25 @@ class PublicDemoHomeView extends StatelessWidget {
               child: FilledButton(
                 key: const Key('public-demo-monthly-primary-cta'),
                 onPressed: onAdvanceMonth,
-                child: Text(
-                  monthLabel!,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        '月を進める',
+                        style: TextStyle(
+                          fontSize: PublicDemoFrameMetrics.bodyFont,
+                        ),
+                      ),
+                      Text(
+                        monthLabel!,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

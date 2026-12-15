@@ -131,11 +131,11 @@ class PublicDemoManagementPanel extends StatelessWidget {
                               aggregate.state.salesRemaining <= 0
                           ? null
                           : (_) => _apply(
-                        aggregate.setRenewalChoice(
-                          assignment.engineerId,
-                          choice,
-                        ),
-                      ),
+                              aggregate.setRenewalChoice(
+                                assignment.engineerId,
+                                choice,
+                              ),
+                            ),
                     ),
                 ],
               ),

@@ -491,8 +491,9 @@ void main() {
           find.byKey(const Key('public-demo-employee-roster-section')),
           findsNothing,
         );
+        // 第3段階: 重要タスクは廃止。ホームは山場カード＋判断待ち＋月を進める。
         expect(
-          find.byKey(const Key('public-demo-important-tasks')),
+          find.byKey(const Key('public-demo-highlight-card')),
           findsOneWidget,
         );
 

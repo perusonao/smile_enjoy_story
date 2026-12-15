@@ -133,12 +133,19 @@ Future<void> _pumpScreen(
   await tester.pumpAndSettle();
 }
 
+/// 第3段階: ホームの社員の状態は稼ぐ力帯の顔（稼働=色／待機=灰／危険=赤）で
+/// 表す（旧 Office Stage の「参画中」表記の後継）。稼働なら「参画中」を返す。
 String? _homeOfficeStageStatusFor(WidgetTester tester, String engineerId) {
-  final finder = find.byKey(
-    ValueKey('home-office-stage-status-$engineerId'),
-  );
-  if (finder.evaluate().isEmpty) return null;
-  return tester.widget<Text>(finder).data;
+  for (final state in const ['working', 'waiting', 'danger']) {
+    if (find.byKey(Key('public-demo-face-$engineerId-$state')).evaluate().isNotEmpty) {
+      return switch (state) {
+        'working' => '参画中',
+        'waiting' => '待機',
+        _ => '危険',
+      };
+    }
+  }
+  return null;
 }
 
 void main() {

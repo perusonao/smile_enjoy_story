@@ -42,12 +42,18 @@ extension _SAccountingTab on _S {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _accountingFundStatusSection(),
-          _accountingMonthlyBalanceSection(),
-          _accountingForecastSection(),
-          _accountingLoanAndValueSection(),
-          _accountingDecisionSection(),
-          _accountingMonthlyResultSection(c),
+          if (!_tabDetails) ...[
+            _accountingTopSection(),
+            _tabDetailsOpener('詳しい内訳（月次の結果・決算・賞与）'),
+          ] else ...[
+            _tabDetailsCloser(),
+            _accountingFundStatusSection(),
+            _accountingMonthlyBalanceSection(),
+            _accountingForecastSection(),
+            _accountingLoanAndValueSection(),
+            _accountingDecisionSection(),
+            _accountingMonthlyResultSection(c),
+          ],
         ],
       ),
     ],

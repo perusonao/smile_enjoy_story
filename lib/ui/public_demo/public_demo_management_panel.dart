@@ -1,0 +1,286 @@
+import 'package:flutter/material.dart';
+
+import '../../game/public_demo/public_demo_aggregate.dart';
+import '../../game/public_demo/public_demo_candidate_archetype.dart';
+import '../../game/public_demo/public_demo_contract.dart';
+import '../../game/public_demo/public_demo_management_state.dart';
+import '../../game/public_demo/public_demo_month_label.dart';
+import '../../game/public_demo/public_demo_recruitment_season.dart';
+import '../../game/public_demo/public_demo_sales_rep.dart';
+import '../../game/public_demo/public_demo_satisfaction.dart';
+import '../../game/public_demo/public_demo_team_project.dart';
+import '../theme.dart';
+
+/// 再設計 第2段階「判断の密度」: a compact panel for the month's management
+/// decisions — renewals of contracts that end this month, satisfaction and
+/// departure warnings (1on1), the lead/team projects, the sales rep and the
+/// named candidates. It only calls the aggregate's own commands; the
+/// resident frame UI and the dramatic presentation are stage 3.
+class PublicDemoManagementPanel extends StatelessWidget {
+  const PublicDemoManagementPanel({
+    super.key,
+    required this.aggregate,
+    required this.onCommit,
+  });
+
+  final PublicDemoAggregate aggregate;
+
+  /// Receives the aggregate a command returned (only when it changed).
+  final ValueChanged<PublicDemoAggregate> onCommit;
+
+  void _apply(PublicDemoAggregate next) {
+    if (!identical(next, aggregate)) onCommit(next);
+  }
+
+  String _nameOf(String engineerId) =>
+      aggregate.workflow.engineers
+          .where((engineer) => engineer.id == engineerId)
+          .firstOrNull
+          ?.name ??
+      engineerId;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = aggregate.state;
+    final management = aggregate.management;
+    final month = state.month;
+    final events = [
+      for (final event in management.events)
+        if (event.month >= month - 1) event,
+    ];
+    final archetypes = [
+      for (final applicant in aggregate.workflow.applicants)
+        if (!applicant.hasJoined)
+          ?PublicDemoCandidateArchetype.forApplicantId(applicant.id),
+    ];
+    return Column(
+      key: const Key('public-demo-management-panel'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '手番 ${state.salesRemaining} / ${state.salesCapacity}'
+          '　${PublicDemoRecruitmentSeason.isOpen(month) ? PublicDemoRecruitmentSeason.labelFor(month) : '求人は2月まで'}',
+          style: const TextStyle(fontSize: 12),
+        ),
+        const SizedBox(height: 8),
+        _renewals(),
+        _satisfaction(),
+        _teamProjects(),
+        _salesRep(),
+        if (archetypes.isNotEmpty) _archetypes(archetypes),
+        if (events.isNotEmpty) _events(events),
+      ],
+    );
+  }
+
+  Widget _block(String title, List<Widget> children, {Key? key}) => Padding(
+    key: key,
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4),
+        ...children,
+      ],
+    ),
+  );
+
+  Widget _renewals() {
+    final ending = aggregate.contractsEndingThisMonth;
+    if (ending.isEmpty) {
+      return _block('契約の更新', const [
+        Text('今月で終わる契約はありません。', style: TextStyle(fontSize: 12)),
+      ]);
+    }
+    final satisfaction = aggregate.satisfactionByEngineerId;
+    return _block('契約の更新（今月末で期限）', [
+      for (final assignment in ending)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${assignment.engineerName}｜${assignment.projectName}'
+                '｜単価${formatYen(assignment.monthlyRate ?? 0)}'
+                '｜客先関係${assignment.clientRelation ?? 50}'
+                '｜満足度${satisfaction[assignment.engineerId] ?? 50}',
+                style: const TextStyle(fontSize: 12),
+              ),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final choice in PublicDemoRenewalChoice.values)
+                    ChoiceChip(
+                      key: Key(
+                        'public-demo-renewal-${assignment.engineerId}-${choice.name}',
+                      ),
+                      label: Text(choice.label),
+                      selected:
+                          aggregate.renewalChoiceFor(assignment.engineerId) ==
+                          choice,
+                      onSelected: (_) => _apply(
+                        aggregate.setRenewalChoice(
+                          assignment.engineerId,
+                          choice,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+    ]);
+  }
+
+  Widget _satisfaction() {
+    final satisfaction = aggregate.satisfactionByEngineerId;
+    final warnings = aggregate.management.warningMonths;
+    final state = aggregate.state;
+    return _block('社員の満足度（1on1は月1回、手番を使わない）', [
+      for (final engineer in aggregate.workflow.engineers)
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${engineer.name}　${satisfaction[engineer.id] ?? 50}'
+                '（${PublicDemoSatisfaction.labelFor(satisfaction[engineer.id] ?? 50)}）'
+                '${warnings.containsKey(engineer.id) ? '　退職の予兆：${publicDemoMonthLabel(warnings[engineer.id]! + PublicDemoSatisfaction.graceMonths)}末までに35以上へ' : ''}',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+            TextButton(
+              key: Key('public-demo-one-on-one-${engineer.id}'),
+              onPressed:
+                  PublicDemoSatisfaction.canHoldOneOnOne(
+                    state: state,
+                    workflow: aggregate.workflow,
+                    engineerId: engineer.id,
+                  )
+                  ? () => _apply(aggregate.holdOneOnOne(engineer.id))
+                  : null,
+              child: const Text('1on1'),
+            ),
+          ],
+        ),
+    ]);
+  }
+
+  Widget _teamProjects() {
+    final state = aggregate.state;
+    return _block('リード案件・チーム案件', [
+      for (final kind in PublicDemoTeamProjectKind.values)
+        () {
+          final members = PublicDemoTeamProject.suggestedMembers(
+            state: state,
+            workflow: aggregate.workflow,
+            kind: kind,
+          );
+          final blockers = aggregate.teamProjectBlockers(
+            kind,
+            members ?? const [],
+          );
+          final tier = PublicDemoTeamProject.tierFor(kind);
+          final won = aggregate.management.hasWon(kind);
+          final status = won
+              ? '受注済み'
+              : members == null
+              ? '${tier.headcount}名（Lv${tier.requiredLevel}のリーダーを含む）がそろっていない'
+              : blockers.isEmpty
+              ? '${members.map(_nameOf).join('・')}で提案できる'
+                    '（受注見込み${PublicDemoTeamProject.chanceFor(state: state, kind: kind)}%）'
+              : blockers.join('、');
+          return Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${kind.label}（${publicDemoMonthLabel(tier.availableFromMonth)}から・'
+                  '${formatYen(tier.minRate)}〜/人）：$status',
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+              TextButton(
+                key: Key('public-demo-propose-${kind.name}'),
+                onPressed: members != null && blockers.isEmpty
+                    ? () => _apply(aggregate.proposeTeamProject(kind, members))
+                    : null,
+                child: const Text('提案'),
+              ),
+            ],
+          );
+        }(),
+    ]);
+  }
+
+  Widget _salesRep() {
+    final state = aggregate.state;
+    final hiredMonth = aggregate.management.salesRepHiredMonth;
+    final text = hiredMonth == null
+        ? '1名まで。月給${formatYen(PublicDemoSalesRep.monthlySalary)}、'
+              '入社した翌月から手番+${PublicDemoSalesRep.addedSalesCapacity}、'
+              '新規契約の単価と更新交渉が有利になる'
+              '（${publicDemoMonthLabel(PublicDemoSalesRep.firstHireMonth)}〜'
+              '${publicDemoMonthLabel(PublicDemoSalesRep.lastHireMonth)}に採用可）'
+        : '${publicDemoMonthLabel(hiredMonth)}に採用済み';
+    return _block('営業担当', [
+      Row(
+        children: [
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12))),
+          TextButton(
+            key: const Key('public-demo-hire-sales-rep'),
+            onPressed: PublicDemoSalesRep.canHire(state)
+                ? () => _apply(aggregate.hireSalesRep())
+                : null,
+            child: const Text('採用'),
+          ),
+        ],
+      ),
+    ]);
+  }
+
+  Widget _archetypes(
+    List<PublicDemoCandidateArchetype> archetypes,
+  ) => _block('応募者のスキルシートと面談メモ', [
+    for (final archetype in archetypes)
+      // The sales card paints its own surface colour, so the tile needs
+      // a Material of its own for its ink to show. The PageStorageKey keeps
+      // the tile's open/closed memory apart from the sales tab's own scroll
+      // offset, which would otherwise share its storage slot.
+      Material(
+        key: PageStorageKey('public-demo-archetype-tile-${archetype.key}'),
+        type: MaterialType.transparency,
+        child: ExpansionTile(
+          key: Key('public-demo-archetype-${archetype.key}'),
+          tilePadding: EdgeInsets.zero,
+          title: Text(
+            '${archetype.name}（${archetype.age}歳・${archetype.label}）',
+            style: const TextStyle(fontSize: 13),
+          ),
+          subtitle: Text(
+            '${archetype.resumeSummary}　希望月給${formatYen(archetype.requestedMonthlySalary)}',
+            style: const TextStyle(fontSize: 12),
+          ),
+          children: [
+            for (final line in archetype.skillSheet) _bullet(line),
+            const SizedBox(height: 4),
+            for (final line in archetype.interviewNotes) _bullet('面談：$line'),
+          ],
+        ),
+      ),
+  ]);
+
+  Widget _bullet(String text) => Align(
+    alignment: Alignment.centerLeft,
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Text('・$text', style: const TextStyle(fontSize: 12)),
+    ),
+  );
+
+  Widget _events(List<PublicDemoManagementEvent> events) => _block('最近の出来事', [
+    for (final event in events.reversed.take(8))
+      _bullet('${publicDemoMonthLabel(event.month)}：${event.text}'),
+  ]);
+}

@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_satisfaction.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_year_end_display_data.dart';
@@ -104,6 +105,16 @@ Future<PublicDemoAggregate> _successOneFounderParticipating() async {
   );
   while (!aggregate.state.fiscalYearCompleted &&
       !aggregate.state.isFinanciallyTerminal) {
+    // 経済構造の再設計 第2段階: the waiting founder's satisfaction falls each
+    // month; the month's free 1on1 keeps her, so the card still shows a
+    // participation/waiting split.
+    if (PublicDemoSatisfaction.canHoldOneOnOne(
+      state: aggregate.state,
+      workflow: aggregate.workflow,
+      engineerId: 'eng-02',
+    )) {
+      aggregate = aggregate.holdOneOnOne('eng-02');
+    }
     aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000);
   }
   return aggregate;
@@ -174,7 +185,11 @@ void main() {
           reason: '最終社員数 must reflect engineerCount+adminCount',
         );
         expect(state.engineersAssigned, 0);
-        expect(state.engineersWaiting, 2);
+        // 経済構造の再設計 第2段階: with nobody ever talked to, one of the two
+        // waiting founders leaves during the year (at most one a year), and
+        // the year-end card must reflect that remaining headcount.
+        expect(aggregate.management.departures, hasLength(1));
+        expect(state.engineersWaiting, 1);
         expect(expected.annualHireCount, 0);
         expect(find.textContaining('0名'), findsWidgets);
 

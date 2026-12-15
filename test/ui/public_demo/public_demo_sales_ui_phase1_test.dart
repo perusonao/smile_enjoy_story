@@ -441,29 +441,30 @@ void main() {
     );
   });
 
-  group('Sep-Feb no-action / employee-routing state', () {
-    for (final month in [11, 14]) {
+  // 経済構造の再設計 第2段階 (採用通年化): recruiting media now run from
+  // April to February, so September-February is no longer a no-action
+  // stretch — the recruitment-media card stays under 今やるべき営業アクション
+  // and the empty state is left to March (covered below).
+  group('Sep-Feb year-round recruiting state', () {
+    for (final month in [9, 11, 14]) {
       testWidgets(
-        'month $month with nothing outstanding: the truthful empty state '
-        'renders under the always-visible overview, and its CTA still '
-        'switches to 社員',
+        'month $month with nothing outstanding: 今やるべき営業アクション shows '
+        'the recruitment-media card under the always-visible overview — no '
+        'empty state',
         (tester) async {
           final game = emptyPipelineAtMonth(month);
           await pumpSalesTab(tester, game);
           expect(currentState(tester).month, month);
 
           expect(find.byKey(_overviewKey), findsOneWidget);
-          expect(find.byKey(_emptyStateKey), findsOneWidget);
-          expect(find.byKey(_nextActionsKey), findsNothing);
+          expect(find.byKey(_nextActionsKey), findsOneWidget);
+          expect(
+            find.byKey(const Key('public-demo-recruitment-media-card')),
+            findsOneWidget,
+          );
+          expect(find.byKey(_emptyStateKey), findsNothing);
           expect(find.byKey(_applicantProgressKey), findsNothing);
           expect(find.byKey(_projectStatusKey), findsNothing);
-
-          await tester.tap(find.byKey(_emptyStateCtaKey));
-          await tester.pumpAndSettle();
-          final nav = tester.widget<NavigationBar>(
-            find.byKey(const Key('public-demo-bottom-nav')),
-          );
-          expect(nav.selectedIndex, 1, reason: '社員 is tab index 1');
         },
       );
     }
@@ -480,6 +481,18 @@ void main() {
 
         expect(find.byKey(_overviewKey), findsOneWidget);
         expect(find.byKey(_emptyStateKey), findsOneWidget);
+        expect(
+          find.byKey(const Key('public-demo-recruitment-media-card')),
+          findsNothing,
+          reason: 'a March hire could not join inside the year',
+        );
+
+        await tester.tap(find.byKey(_emptyStateCtaKey));
+        await tester.pumpAndSettle();
+        final nav = tester.widget<NavigationBar>(
+          find.byKey(const Key('public-demo-bottom-nav')),
+        );
+        expect(nav.selectedIndex, 1, reason: '社員 is tab index 1');
       },
     );
   });
@@ -542,13 +555,13 @@ void main() {
         );
 
         testWidgets(
-          'September (overview + empty state) at '
+          'March (overview + empty state) at '
           '${size.width.toInt()}x${size.height.toInt()} / textScale '
           '$textScale',
           (tester) async {
             await pumpSalesTab(
               tester,
-              emptyPipelineAtMonth(9),
+              emptyPipelineAtMonth(15),
               size: size,
               textScale: textScale,
             );

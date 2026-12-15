@@ -250,6 +250,9 @@ void main() {
         '3月を終了して第1期を完了',
       ];
       for (final label in closes) {
+        // 経済構造の再設計 第2段階: Suzuki waits all autumn, so the free
+        // 1on1 keeps her in the company for E's check of her card.
+        await holdOneOnOneToRetain(tester, 'eng-02');
         await tapAndSettle(tester, label);
         await dismissMonthGuardIfPresent(tester);
       }

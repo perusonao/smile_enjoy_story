@@ -481,9 +481,10 @@ void main() {
       expect(kpiTileValue('waiting', '2名'), findsOneWidget);
 
       // 9. 営業残 — the existing salesRemaining getter, verbatim.
+      // 経済構造の再設計 第2段階: the base is 3 a month (a sales rep adds 2).
       expect(home.salesRemaining, state.salesRemaining);
-      expect(home.salesRemaining, 4);
-      expect(kpiTileValue('sales-remaining', '4回'), findsOneWidget);
+      expect(home.salesRemaining, 3);
+      expect(kpiTileValue('sales-remaining', '3回'), findsOneWidget);
 
       // 10. 社員 — Issue #122: the whole company's headcount (engineers +
       // the one 総務/general-affairs employee), not engineerCount alone and

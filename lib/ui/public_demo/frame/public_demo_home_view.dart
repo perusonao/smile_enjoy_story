@@ -504,8 +504,14 @@ class PublicDemoNextActionCard extends StatelessWidget {
           ),
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
+        // A plain GestureDetector kept out of semantics: an InkWell here
+        // merged every text of the card into one semantics node, so the
+        // browser E2E could no longer find the title by its exact text. The
+        // button inside still offers the same action to assistive tech.
+        child: GestureDetector(
           key: const Key('public-demo-next-action-card-tap'),
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
           onTap: onPressed,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),

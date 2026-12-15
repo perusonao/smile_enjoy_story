@@ -63,6 +63,21 @@ void main() {
       expect(find.byKey(const Key('public-demo-sales-top')), findsOneWidget);
     });
 
+    testWidgets('カード本体のタップを足しても、見出しとボタンは別々に読み上げられる', (tester) async {
+      // ブラウザのE2E（smoke-e2e）は見出しの文字とボタン名で探す。カード全体が
+      // 1つのボタンにまとまると、どちらも見つからなくなる.
+      final handle = tester.ensureSemantics();
+      await _pump(tester);
+      final title = find.text('待機中の佐藤 健を案件に入れる');
+      expect(title, findsOneWidget);
+      expect(tester.getSemantics(title).label, '待機中の佐藤 健を案件に入れる');
+      expect(
+        find.bySemanticsLabel(RegExp(r'^案件に提案する$')),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
     testWidgets('中央の空きに「みんなの様子」（稼働・受注済み・待機）を出す', (tester) async {
       await _pump(tester);
       expect(find.byKey(const Key('public-demo-home-roster')), findsOneWidget);

@@ -23,9 +23,19 @@ Share this stable URL with external testers:
 
 It's a static redirect (`web/public-demo/index.html`) into the existing
 `#/public-demo-01` route — it doesn't add a route or change what the app
-does. This is separate from the development root
-(`https://perusonao.github.io/smile_enjoy_story/`), which keeps launching
-the normal development experience.
+does.
+
+Public Demo is the main game (Owner decision, 2026-12-15), so the site root
+(`https://perusonao.github.io/smile_enjoy_story/`) opens it too: a bare root
+visit with no query and no route is sent to `#/public-demo-01` by a small
+script in `web/index.html`. The older week-based development experience is
+still reachable for QA at `https://perusonao.github.io/smile_enjoy_story/?dev=1`
+(any query string skips the redirect, which also keeps every `/?e2e=1...`
+Playwright entry unchanged).
+
+Every merge to `main` deploys to GitHub Pages through the `deploy` job of
+`.github/workflows/e2e.yml` ("Playwright E2E (S.E.S.)"). The old
+`deploy.yml` was folded into that workflow on 2026-08-15.
 
 ## Playwright E2E (QA / UX audit)
 

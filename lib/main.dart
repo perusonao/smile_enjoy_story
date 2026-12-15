@@ -101,7 +101,10 @@ class SesApp extends StatelessWidget {
           title: 'S.E.S. - Smile. Enjoy. Story.',
           debugShowCheckedModeBanner: false,
           theme: SesTheme.build(),
-          home: _GameRoot(experience: experience, openingMarker: openingMarker),
+          home: _GameRoot(
+            experience: experience,
+            openingMarker: openingMarker,
+          ),
         ),
       ),
     );

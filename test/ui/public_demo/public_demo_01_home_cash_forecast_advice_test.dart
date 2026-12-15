@@ -58,7 +58,9 @@ PublicDemoAggregate _withLegacyFoundingApplicants(
 ) {
   final json = aggregate.toJson();
   final workflow = Map<String, dynamic>.from(json['workflow'] as Map);
-  final existingApplicants = List<dynamic>.from(workflow['applicants'] as List);
+  final existingApplicants = List<dynamic>.from(
+    workflow['applicants'] as List,
+  );
   workflow['applicants'] = [
     for (final applicant in publicDemoMayApplicants) applicant.toJson(),
     ...existingApplicants,

@@ -69,7 +69,10 @@ class PublicDemoProjectMatchingScreen extends StatelessWidget {
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('今月、閲覧できる案件がありません。', textAlign: TextAlign.center),
+                child: Text(
+                  '今月、閲覧できる案件がありません。',
+                  textAlign: TextAlign.center,
+                ),
               ),
             )
           : ListView.builder(
@@ -126,10 +129,7 @@ class _ProjectCard extends StatelessWidget {
             children: [
               Text(
                 candidate.title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
               ),
               const SizedBox(height: 4),
               Text(
@@ -145,14 +145,11 @@ class _ProjectCard extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   _InfoChip(
-                    label:
-                        projectRankLabels[candidate.rank] ??
-                        candidate.rank.name,
+                    label: projectRankLabels[candidate.rank] ?? candidate.rank.name,
                   ),
                   _InfoChip(label: '難易度 ${candidate.difficulty}'),
                   _InfoChip(
-                    label:
-                        '必要経験 ${formatExperience(candidate.requiredExperienceMonths)}',
+                    label: '必要経験 ${formatExperience(candidate.requiredExperienceMonths)}',
                   ),
                   _InfoChip(label: '支払サイト ${project.paymentTermDays}日'),
                   _InfoChip(
@@ -164,9 +161,7 @@ class _ProjectCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                requiredSkills.isEmpty
-                    ? '必須スキル: 指定なし'
-                    : '必須スキル: $requiredSkills',
+                requiredSkills.isEmpty ? '必須スキル: 指定なし' : '必須スキル: $requiredSkills',
                 style: const TextStyle(fontSize: 12.5, color: Colors.black54),
               ),
             ],
@@ -184,8 +179,7 @@ class _ProjectCard extends StatelessWidget {
       if (project.requiredNetwork > 0) 'Network Lv.${project.requiredNetwork}',
       if (project.requiredInfrastructure > 0)
         'Infra Lv.${project.requiredInfrastructure}',
-      if (project.requiredFrontend > 0)
-        'Frontend Lv.${project.requiredFrontend}',
+      if (project.requiredFrontend > 0) 'Frontend Lv.${project.requiredFrontend}',
       if (project.requiredBackend > 0) 'Backend Lv.${project.requiredBackend}',
       if (project.requiredLeader > 0) 'Leader Lv.${project.requiredLeader}',
       if (project.requiredManager > 0) 'Manager Lv.${project.requiredManager}',
@@ -298,9 +292,7 @@ class _PublicDemoMatchingEngineerScreenState
                         Padding(
                           padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                           child: _MatchDecisionPanel(
-                            key: Key(
-                              'public-demo-match-decision-${engineer.id}',
-                            ),
+                            key: Key('public-demo-match-decision-${engineer.id}'),
                             engineer: engineer,
                             candidate: widget.candidate,
                             fit: widget.fitFor(runtime, widget.candidate),
@@ -310,10 +302,7 @@ class _PublicDemoMatchingEngineerScreenState
                             onPass: () =>
                                 setState(() => _expandedEngineerId = null),
                             onPropose: () {
-                              widget.onPropose(
-                                engineer.id,
-                                widget.candidate.id,
-                              );
+                              widget.onPropose(engineer.id, widget.candidate.id);
                               setState(() {});
                             },
                           ),
@@ -391,11 +380,7 @@ class _MatchDecisionPanel extends StatelessWidget {
             const SizedBox(height: 10),
             const Text(
               '良い点',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-                color: Colors.teal,
-              ),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.teal),
             ),
             for (final item in positives) _ReasonLine(item: item),
           ],
@@ -501,11 +486,7 @@ class _ProspectChip extends StatelessWidget {
       ),
       child: Text(
         prospect.label,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.bold,
-          fontSize: 12,
-        ),
+        style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12),
       ),
     );
   }

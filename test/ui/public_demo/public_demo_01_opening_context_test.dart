@@ -104,8 +104,7 @@ Future<void> _completeOpening(WidgetTester tester) async {
     expect(
       find.text('$page / $_pageCount'),
       findsOneWidget,
-      reason:
-          'page indicator should read "$page / $_pageCount" before '
+      reason: 'page indicator should read "$page / $_pageCount" before '
           'advancing past it',
     );
     await _tapOpeningButton(tester, _nextButtonKey);
@@ -274,19 +273,23 @@ void main() {
       },
     );
 
-    testWidgets('Codex Broad Review (PR #266) P2 fix: page 4/5 names '
-        'monthlyFixedCost as a 固定費 (payroll + otherMonthlyFixedCost only) '
-        'and never implies it already includes variable costs like 求人媒体 '
-        'spend — it states such spend comes on top of the fixed cost instead', (
-      tester,
-    ) async {
-      await _mount(tester, openingMarker: _RecordingOpeningMarker(seen: false));
-      await _advance(tester, 3);
+    testWidgets(
+      'Codex Broad Review (PR #266) P2 fix: page 4/5 names '
+      'monthlyFixedCost as a 固定費 (payroll + otherMonthlyFixedCost only) '
+      'and never implies it already includes variable costs like 求人媒体 '
+      'spend — it states such spend comes on top of the fixed cost instead',
+      (tester) async {
+        await _mount(
+          tester,
+          openingMarker: _RecordingOpeningMarker(seen: false),
+        );
+        await _advance(tester, 3);
 
-      expect(find.textContaining('固定費として'), findsOneWidget);
-      expect(find.textContaining('求人媒体'), findsOneWidget);
-      expect(find.textContaining('給与や営業費用'), findsNothing);
-    });
+        expect(find.textContaining('固定費として'), findsOneWidget);
+        expect(find.textContaining('求人媒体'), findsOneWidget);
+        expect(find.textContaining('給与や営業費用'), findsNothing);
+      },
+    );
 
     testWidgets(
       'page 5/5 mentions MISSION as the ongoing guide and shows the single '
@@ -382,34 +385,37 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('"4月からやり直す" shows the Opening Context again for a persistent '
-        'marker', (tester) async {
-      final marker = _RecordingOpeningMarker(seen: false);
-      await _mount(tester, openingMarker: marker, debugSeed: 42);
-      await dismissOpeningAndReachMenuTab(tester);
+    testWidgets(
+      '"4月からやり直す" shows the Opening Context again for a persistent '
+      'marker',
+      (tester) async {
+        final marker = _RecordingOpeningMarker(seen: false);
+        await _mount(tester, openingMarker: marker, debugSeed: 42);
+        await dismissOpeningAndReachMenuTab(tester);
 
-      final toggle = find.byKey(const Key('public-demo-dev-menu-toggle'));
-      await tester.ensureVisible(toggle);
-      await tester.pumpAndSettle();
-      var button = find.byKey(const Key('public-demo-restart-april-button'));
-      if (button.evaluate().isEmpty) {
-        await tester.tap(toggle);
+        final toggle = find.byKey(const Key('public-demo-dev-menu-toggle'));
+        await tester.ensureVisible(toggle);
         await tester.pumpAndSettle();
-      }
-      button = find.byKey(const Key('public-demo-restart-april-button'));
-      await tester.ensureVisible(button);
-      await tester.pumpAndSettle();
-      await tester.tap(button);
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const Key('public-demo-restart-april-confirm')),
-      );
-      await tester.pump();
+        var button = find.byKey(const Key('public-demo-restart-april-button'));
+        if (button.evaluate().isEmpty) {
+          await tester.tap(toggle);
+          await tester.pumpAndSettle();
+        }
+        button = find.byKey(const Key('public-demo-restart-april-button'));
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const Key('public-demo-restart-april-confirm')),
+        );
+        await tester.pump();
 
-      expect(marker.clearCalls, 1);
-      expect(find.byKey(_openingScreenKey), findsOneWidget);
-      expect(find.text('1 / $_pageCount'), findsOneWidget);
-    });
+        expect(marker.clearCalls, 1);
+        expect(find.byKey(_openingScreenKey), findsOneWidget);
+        expect(find.text('1 / $_pageCount'), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'the default (inert) marker keeps restart landing directly on HOME, '

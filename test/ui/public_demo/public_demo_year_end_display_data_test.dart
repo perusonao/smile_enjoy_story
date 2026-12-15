@@ -56,7 +56,11 @@ void main() {
         joinedApplicantIds: const ['app-01'],
         engineerRuntimes: [
           runtimeWithCapability('eng-01', ProgrammingLanguage.java, 90),
-          runtimeWithCapability('eng-02', ProgrammingLanguage.javascript, 52),
+          runtimeWithCapability(
+            'eng-02',
+            ProgrammingLanguage.javascript,
+            52,
+          ),
         ],
         fiscalYearCompleted: true,
       );
@@ -73,8 +77,7 @@ void main() {
       expect(
         data.finalEmployeeCount,
         4,
-        reason:
-            'engineerCount(3) + adminCount(1), matching the existing '
+        reason: 'engineerCount(3) + adminCount(1), matching the existing '
             'HOME total-headcount composition (Issue #122)',
       );
       expect(data.annualHireCount, 1);
@@ -175,20 +178,14 @@ void main() {
       expect(summary, contains('2名が案件に参画'));
       expect(summary, contains('1名が待機中'));
       expect(summary, contains('佐藤 健'));
-      expect(
-        summary,
-        isNot(contains('鈴木 葵')),
-        reason:
-            'only the founder '
-            'who actually grew is named as having grown',
-      );
+      expect(summary, isNot(contains('鈴木 葵')), reason: 'only the founder '
+          'who actually grew is named as having grown');
 
       for (final forbidden in ['売上', '営業回数', '危機', '回復回数']) {
         expect(
           summary,
           isNot(contains(forbidden)),
-          reason:
-              'the summary must never claim a value Public Demo does '
+          reason: 'the summary must never claim a value Public Demo does '
               'not retain as a year-spanning total',
         );
       }

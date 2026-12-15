@@ -131,15 +131,18 @@ void main() {
       },
     );
 
-    testWidgets('an ordinary pre-year-end month (e.g. October) also shows no '
-        'year-end card', (tester) async {
-      await pumpDemoWith(tester, publicDemoAggregateAtMonth(10));
+    testWidgets(
+      'an ordinary pre-year-end month (e.g. October) also shows no '
+      'year-end card',
+      (tester) async {
+        await pumpDemoWith(tester, publicDemoAggregateAtMonth(10));
 
-      expect(
-        find.byKey(const Key('public-demo-fiscal-year-complete')),
-        findsNothing,
-      );
-    });
+        expect(
+          find.byKey(const Key('public-demo-fiscal-year-complete')),
+          findsNothing,
+        );
+      },
+    );
   });
 
   group('year-end result: shown once completed, values match authoritative '
@@ -164,7 +167,9 @@ void main() {
         );
 
         expect(
-          find.textContaining('${expected.finalEmployeeCount}名'),
+          find.textContaining(
+            '${expected.finalEmployeeCount}名',
+          ),
           findsWidgets,
           reason: '最終社員数 must reflect engineerCount+adminCount',
         );
@@ -185,89 +190,96 @@ void main() {
       },
     );
 
-    testWidgets('a success fixture with one founder participating shows a '
-        'differentiated participation/waiting split and real founder '
-        'growth, matching state exactly', (tester) async {
-      final aggregate = await _successOneFounderParticipating();
-      final state = aggregate.state;
-      expect(state.fiscalYearCompleted, isTrue);
-      expect(state.engineersAssigned, 1);
-      expect(state.engineersWaiting, 1);
+    testWidgets(
+      'a success fixture with one founder participating shows a '
+      'differentiated participation/waiting split and real founder '
+      'growth, matching state exactly',
+      (tester) async {
+        final aggregate = await _successOneFounderParticipating();
+        final state = aggregate.state;
+        expect(state.fiscalYearCompleted, isTrue);
+        expect(state.engineersAssigned, 1);
+        expect(state.engineersWaiting, 1);
 
-      final expected = PublicDemoYearEndDisplayData.fromPublicDemoState(state);
-      for (final founder in expected.founderGrowth) {
-        expect(
-          founder.capabilityDelta,
-          greaterThanOrEqualTo(0),
-          reason:
-              'growth is never negative under current rules (${founder.name})',
+        final expected = PublicDemoYearEndDisplayData.fromPublicDemoState(
+          state,
         );
-      }
-      expect(
-        expected.founderGrowth.any((f) => f.capabilityDelta > 0),
-        isTrue,
-        reason:
-            'at least one founder must show real growth after months '
-            'of genuine project assignment',
-      );
-
-      await pumpDemoWith(tester, aggregate);
-
-      expect(
-        find.byKey(const Key('public-demo-fiscal-year-complete')),
-        findsOneWidget,
-      );
-      // 最終参画人数=1, 最終待機人数=1 both render somewhere on the card.
-      expect(find.textContaining('1名'), findsWidgets);
-      for (final founder in expected.founderGrowth) {
+        for (final founder in expected.founderGrowth) {
+          expect(
+            founder.capabilityDelta,
+            greaterThanOrEqualTo(0),
+            reason:
+                'growth is never negative under current rules (${founder.name})',
+          );
+        }
         expect(
-          find.byKey(
-            Key('public-demo-year-end-founder-growth-${founder.engineerId}'),
-          ),
+          expected.founderGrowth.any((f) => f.capabilityDelta > 0),
+          isTrue,
+          reason: 'at least one founder must show real growth after months '
+              'of genuine project assignment',
+        );
+
+        await pumpDemoWith(tester, aggregate);
+
+        expect(
+          find.byKey(const Key('public-demo-fiscal-year-complete')),
           findsOneWidget,
         );
-        expect(find.text(founder.name), findsOneWidget);
-      }
-    });
+        // 最終参画人数=1, 最終待機人数=1 both render somewhere on the card.
+        expect(find.textContaining('1名'), findsWidgets);
+        for (final founder in expected.founderGrowth) {
+          expect(
+            find.byKey(
+              Key(
+                'public-demo-year-end-founder-growth-${founder.engineerId}',
+              ),
+            ),
+            findsOneWidget,
+          );
+          expect(find.text(founder.name), findsOneWidget);
+        }
+      },
+    );
   });
 
   group('year-end replay CTA reuses the canonical restart flow', () {
-    testWidgets('tapping "4月からもう一度" shows the existing restart confirmation '
-        'dialog, and confirming resets to the canonical April state', (
-      tester,
-    ) async {
-      var aggregate = publicDemoAggregateAtMonth(15);
-      aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000);
-      expect(aggregate.state.fiscalYearCompleted, isTrue);
+    testWidgets(
+      'tapping "4月からもう一度" shows the existing restart confirmation '
+      'dialog, and confirming resets to the canonical April state',
+      (tester) async {
+        var aggregate = publicDemoAggregateAtMonth(15);
+        aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000);
+        expect(aggregate.state.fiscalYearCompleted, isTrue);
 
-      await pumpDemoWith(tester, aggregate);
+        await pumpDemoWith(tester, aggregate);
 
-      await tapYearEndKey(
-        tester,
-        const Key('public-demo-year-end-replay-button'),
-      );
+        await tapYearEndKey(
+          tester,
+          const Key('public-demo-year-end-replay-button'),
+        );
 
-      // The SAME dialog the dev-menu "4月からやり直す" control shows —
-      // no separate reset authority was created for this CTA.
-      expect(
-        find.byKey(const Key('public-demo-restart-april-dialog')),
-        findsOneWidget,
-      );
+        // The SAME dialog the dev-menu "4月からやり直す" control shows —
+        // no separate reset authority was created for this CTA.
+        expect(
+          find.byKey(const Key('public-demo-restart-april-dialog')),
+          findsOneWidget,
+        );
 
-      await tester.tap(
-        find.byKey(const Key('public-demo-restart-april-confirm')),
-      );
-      await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const Key('public-demo-restart-april-confirm')),
+        );
+        await tester.pumpAndSettle();
 
-      final state = currentState(tester);
-      expect(state.month, 4);
-      expect(state.fiscalYearCompleted, isFalse);
-      expect(state.cash, PublicDemoState.aprilStart().cash);
+        final state = currentState(tester);
+        expect(state.month, 4);
+        expect(state.fiscalYearCompleted, isFalse);
+        expect(state.cash, PublicDemoState.aprilStart().cash);
 
-      // A fresh playthrough lands back on HOME, the same behavior the
-      // existing restart controls already guarantee.
-      expect(find.byKey(const Key('public-demo-nav-home')), findsOneWidget);
-    });
+        // A fresh playthrough lands back on HOME, the same behavior the
+        // existing restart controls already guarantee.
+        expect(find.byKey(const Key('public-demo-nav-home')), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'canceling the confirmation dialog leaves the completed year-end '
@@ -300,33 +312,36 @@ void main() {
 
   group('year-end result: mobile widths', () {
     for (final size in [const Size(360, 800), const Size(390, 844)]) {
-      testWidgets('the year-end card lays out without overflow at '
-          '${size.width.toInt()}x${size.height.toInt()}, and the replay CTA '
-          'remains reachable and tappable', (tester) async {
-        var aggregate = publicDemoAggregateAtMonth(15);
-        aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000);
-        expect(aggregate.state.fiscalYearCompleted, isTrue);
+      testWidgets(
+        'the year-end card lays out without overflow at '
+        '${size.width.toInt()}x${size.height.toInt()}, and the replay CTA '
+        'remains reachable and tappable',
+        (tester) async {
+          var aggregate = publicDemoAggregateAtMonth(15);
+          aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000);
+          expect(aggregate.state.fiscalYearCompleted, isTrue);
 
-        await pumpDemoWithAt(tester, aggregate, size);
-        expect(tester.takeException(), isNull);
+          await pumpDemoWithAt(tester, aggregate, size);
+          expect(tester.takeException(), isNull);
 
-        expect(
-          find.byKey(const Key('public-demo-fiscal-year-complete')),
-          findsOneWidget,
-        );
+          expect(
+            find.byKey(const Key('public-demo-fiscal-year-complete')),
+            findsOneWidget,
+          );
 
-        // The CTA must be genuinely reachable (scrollable into view) and
-        // tappable — not clipped or obstructed — at this width.
-        await tapYearEndKey(
-          tester,
-          const Key('public-demo-year-end-replay-button'),
-        );
-        expect(tester.takeException(), isNull);
-        expect(
-          find.byKey(const Key('public-demo-restart-april-dialog')),
-          findsOneWidget,
-        );
-      });
+          // The CTA must be genuinely reachable (scrollable into view) and
+          // tappable — not clipped or obstructed — at this width.
+          await tapYearEndKey(
+            tester,
+            const Key('public-demo-year-end-replay-button'),
+          );
+          expect(tester.takeException(), isNull);
+          expect(
+            find.byKey(const Key('public-demo-restart-april-dialog')),
+            findsOneWidget,
+          );
+        },
+      );
     }
   });
 }

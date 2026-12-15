@@ -70,8 +70,7 @@ Future<void> _pump(
               child: ElevatedButton(
                 onPressed: () => showDialog<void>(
                   context: context,
-                  builder: (context) =>
-                      PublicDemoMonthlyReportDialog(data: data),
+                  builder: (context) => PublicDemoMonthlyReportDialog(data: data),
                 ),
                 child: const Text('open'),
               ),
@@ -106,7 +105,10 @@ void main() {
   group('3. 次に考えること (SES ISSUE-250)', () {
     testWidgets('a non-null nextActionHeadline renders the section with '
         'that exact text', (tester) async {
-      await _pump(tester, _fixture(nextActionHeadline: '佐藤 健のスキルシートを確認'));
+      await _pump(
+        tester,
+        _fixture(nextActionHeadline: '佐藤 健のスキルシートを確認'),
+      );
       expect(find.text('次に考えること'), findsOneWidget);
       expect(find.byKey(_nextActionKey), findsOneWidget);
       expect(
@@ -144,58 +146,74 @@ void main() {
     });
   });
 
-  group('5. 現金増減 vs 純利益相当 divergence caption (SES First Fun Quarter AI '
-      'Replay Audit #2 P2-3, Codex Broad Review PR #269 P2)', () {
-    testWidgets(
-      'a normal month with both revenue and cashReceived positive (and '
-      'unequal) states both halves',
-      (tester) async {
-        await _pump(tester, _fixture(revenue: 800000, cashReceived: 500000));
-        expect(find.textContaining('売上¥800,000は来月入金予定'), findsOneWidget);
-        expect(find.textContaining('入金¥500,000は先月分の売上'), findsOneWidget);
-        expect(find.textContaining('現金増減とは一致しません。'), findsOneWidget);
-      },
-    );
+  group(
+    '5. 現金増減 vs 純利益相当 divergence caption (SES First Fun Quarter AI '
+    'Replay Audit #2 P2-3, Codex Broad Review PR #269 P2)',
+    () {
+      testWidgets(
+        'a normal month with both revenue and cashReceived positive (and '
+        'unequal) states both halves',
+        (tester) async {
+          await _pump(
+            tester,
+            _fixture(revenue: 800000, cashReceived: 500000),
+          );
+          expect(find.textContaining('売上¥800,000は来月入金予定'), findsOneWidget);
+          expect(find.textContaining('入金¥500,000は先月分の売上'), findsOneWidget);
+          expect(find.textContaining('現金増減とは一致しません。'), findsOneWidget);
+        },
+      );
 
-    testWidgets('a normal month with revenue > 0 and cashReceived == 0 (first '
+      testWidgets(
+        'a normal month with revenue > 0 and cashReceived == 0 (first '
         'billing close) states only the revenue half — never claims a ¥0 '
-        'receipt is last month\'s sales', (tester) async {
-      await _pump(tester, _fixture(revenue: 800000, cashReceived: 0));
-      expect(find.textContaining('売上¥800,000は来月入金予定'), findsOneWidget);
-      expect(find.textContaining('先月分の売上'), findsNothing);
-    });
+        'receipt is last month\'s sales',
+        (tester) async {
+          await _pump(tester, _fixture(revenue: 800000, cashReceived: 0));
+          expect(find.textContaining('売上¥800,000は来月入金予定'), findsOneWidget);
+          expect(find.textContaining('先月分の売上'), findsNothing);
+        },
+      );
 
-    testWidgets('a normal month with revenue == 0 and cashReceived > 0 (an '
+      testWidgets(
+        'a normal month with revenue == 0 and cashReceived > 0 (an '
         'assignment just ended, prior receivables still collected) states '
         'only the cashReceived half — never claims a ¥0 sale is due next '
-        'month', (tester) async {
-      await _pump(tester, _fixture(revenue: 0, cashReceived: 500000));
-      expect(find.textContaining('入金¥500,000は先月分の売上'), findsOneWidget);
-      expect(find.textContaining('来月入金予定'), findsNothing);
-    });
-
-    testWidgets('March (closedMonth 15, fiscal year end) never promises a "来月" '
-        'collection that cannot happen — states the weaker, still-true '
-        '"not yet collected as of year end" instead', (tester) async {
-      await _pump(
-        tester,
-        _fixture(closedMonth: 15, revenue: 800000, cashReceived: 0),
+        'month',
+        (tester) async {
+          await _pump(tester, _fixture(revenue: 0, cashReceived: 500000));
+          expect(find.textContaining('入金¥500,000は先月分の売上'), findsOneWidget);
+          expect(find.textContaining('来月入金予定'), findsNothing);
+        },
       );
-      expect(find.textContaining('来月入金予定'), findsNothing);
-      expect(find.textContaining('年度末時点で未収'), findsOneWidget);
-    });
 
-    testWidgets('revenue == cashReceived (including both zero) shows no '
-        'divergence caption at all — 現金増減 and 純利益相当 already agree', (
-      tester,
-    ) async {
-      await _pump(tester, _fixture(revenue: 800000, cashReceived: 800000));
-      expect(find.textContaining('現金増減とは一致しません'), findsNothing);
+      testWidgets(
+        'March (closedMonth 15, fiscal year end) never promises a "来月" '
+        'collection that cannot happen — states the weaker, still-true '
+        '"not yet collected as of year end" instead',
+        (tester) async {
+          await _pump(
+            tester,
+            _fixture(closedMonth: 15, revenue: 800000, cashReceived: 0),
+          );
+          expect(find.textContaining('来月入金予定'), findsNothing);
+          expect(find.textContaining('年度末時点で未収'), findsOneWidget);
+        },
+      );
 
-      await _pump(tester, _fixture(revenue: 0, cashReceived: 0));
-      expect(find.textContaining('現金増減とは一致しません'), findsNothing);
-    });
-  });
+      testWidgets(
+        'revenue == cashReceived (including both zero) shows no '
+        'divergence caption at all — 現金増減 and 純利益相当 already agree',
+        (tester) async {
+          await _pump(tester, _fixture(revenue: 800000, cashReceived: 800000));
+          expect(find.textContaining('現金増減とは一致しません'), findsNothing);
+
+          await _pump(tester, _fixture(revenue: 0, cashReceived: 0));
+          expect(find.textContaining('現金増減とは一致しません'), findsNothing);
+        },
+      );
+    },
+  );
 
   group('4. One-Screen (SES ISSUE-250): 360x800 / 390x844, '
       'TextScaler 1.0 / 1.3', () {
@@ -250,22 +268,25 @@ void main() {
     // caption-free case above.
     for (final size in [const Size(360, 800), const Size(390, 844)]) {
       for (final scale in [1.0, 1.3]) {
-        testWidgets('divergence caption shown, ${size.width.toInt()}x'
-            '${size.height.toInt()} at ${scale}x text scale lays out without '
-            'overflow', (tester) async {
-          await _pump(
-            tester,
-            _fixture(
-              revenue: 800000,
-              cashReceived: 0,
-              nextActionHeadline: '佐藤 健のスキルシートを確認',
-            ),
-            size: size,
-            textScale: scale,
-          );
-          expect(tester.takeException(), isNull);
-          expect(find.byKey(_reportKey), findsOneWidget);
-        });
+        testWidgets(
+          'divergence caption shown, ${size.width.toInt()}x'
+          '${size.height.toInt()} at ${scale}x text scale lays out without '
+          'overflow',
+          (tester) async {
+            await _pump(
+              tester,
+              _fixture(
+                revenue: 800000,
+                cashReceived: 0,
+                nextActionHeadline: '佐藤 健のスキルシートを確認',
+              ),
+              size: size,
+              textScale: scale,
+            );
+            expect(tester.takeException(), isNull);
+            expect(find.byKey(_reportKey), findsOneWidget);
+          },
+        );
       }
     }
 

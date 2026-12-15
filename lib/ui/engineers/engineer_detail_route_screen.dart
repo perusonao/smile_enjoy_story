@@ -32,8 +32,7 @@ class EngineerDetailRouteScreen extends StatelessWidget {
     final pendingOffers = state.offers
         .where(
           (offer) =>
-              offer.employeeId == engineerId &&
-              offer.status == OfferStatus.pending,
+              offer.employeeId == engineerId && offer.status == OfferStatus.pending,
         )
         .toList();
 
@@ -42,8 +41,8 @@ class EngineerDetailRouteScreen extends StatelessWidget {
       bottomNavigationBar: interviewOffers.isNotEmpty
           ? _InterviewCriticalBar(offer: interviewOffers.first)
           : pendingOffers.isNotEmpty
-          ? _FinalOfferCriticalBar(offer: pendingOffers.first)
-          : null,
+              ? _FinalOfferCriticalBar(offer: pendingOffers.first)
+              : null,
     );
   }
 }
@@ -81,8 +80,14 @@ class _InterviewCriticalBar extends StatelessWidget {
     return _CriticalActionSurface(
       eyebrow: '重要な対応',
       title: '面談依頼: ${project.title}',
-      primary: FilledButton(onPressed: accept, child: const Text('面談へ進む')),
-      secondary: OutlinedButton(onPressed: decline, child: const Text('断る')),
+      primary: FilledButton(
+        onPressed: accept,
+        child: const Text('面談へ進む'),
+      ),
+      secondary: OutlinedButton(
+        onPressed: decline,
+        child: const Text('断る'),
+      ),
     );
   }
 }
@@ -132,7 +137,8 @@ class _FinalOfferCriticalBar extends StatelessWidget {
       final confirmed = await confirmIrreversibleAction(
         context,
         title: '参画オファーを辞退しますか？',
-        message: '「${application.project.title}」への参画オファーを辞退します。この判断は取り消せません。',
+        message:
+            '「${application.project.title}」への参画オファーを辞退します。この判断は取り消せません。',
         confirmLabel: '辞退する',
       );
       if (!confirmed || !context.mounted) return;
@@ -145,8 +151,14 @@ class _FinalOfferCriticalBar extends StatelessWidget {
     return _CriticalActionSurface(
       eyebrow: '重要な対応',
       title: '参画オファー: ${application.project.title}',
-      primary: FilledButton(onPressed: accept, child: const Text('受諾')),
-      secondary: OutlinedButton(onPressed: decline, child: const Text('辞退')),
+      primary: FilledButton(
+        onPressed: accept,
+        child: const Text('受諾'),
+      ),
+      secondary: OutlinedButton(
+        onPressed: decline,
+        child: const Text('辞退'),
+      ),
     );
   }
 }
@@ -189,10 +201,7 @@ class _CriticalActionSurface extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               Row(

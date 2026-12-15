@@ -207,8 +207,7 @@ class PublicDemoProjectInterview {
       ),
       deepDiveOccurred: session.deepDiveOccurred || outcome.deepDive,
       mismatchFailure:
-          session.mismatchFailure ||
-          (outcome.deepDive && question.mismatch >= 2),
+          session.mismatchFailure || (outcome.deepDive && question.mismatch >= 2),
     );
     if (session.currentQuestionIndex < session.questions.length - 1) {
       final nextIndex = session.currentQuestionIndex + 1;

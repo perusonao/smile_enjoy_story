@@ -75,17 +75,17 @@ class PublicDemoInterviewResultDialog extends StatelessWidget {
                 Text(
                   passed ? '通過' : '不合格',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: passed ? scheme.primary : scheme.error,
-                  ),
+                        fontWeight: FontWeight.bold,
+                        color: passed ? scheme.primary : scheme.error,
+                      ),
                 ),
                 if (score != null) ...[
                   const Spacer(),
                   Text(
                     '$score点',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
                 ],
               ],
@@ -109,10 +109,7 @@ class PublicDemoInterviewResultDialog extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    '次の行動',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
+                  const Text('次の行動', style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   Text(nextAction),
                 ],

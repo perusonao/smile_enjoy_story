@@ -225,7 +225,9 @@ class PublicDemoWorkflowState {
     final projectInterviewSessionsRaw = json['projectInterviewSessions'];
     if (projectInterviewSessionsRaw != null &&
         projectInterviewSessionsRaw is! List) {
-      throw const FormatException('Invalid workflow projectInterviewSessions');
+      throw const FormatException(
+        'Invalid workflow projectInterviewSessions',
+      );
     }
 
     // Additive field (Issue #245 Finding #4, Phase 1a/1b): a save written
@@ -466,14 +468,8 @@ class PublicDemoWorkflowState {
                 _offerCandidateStageRank(current.stage)) {
           result[index] = current.upgradeFromLegacy(
             stage: legacyStage,
-            partnerScore: _legacyOfferCandidatePartnerScore(
-              engineer,
-              legacyStage,
-            ),
-            clientScore: _legacyOfferCandidateClientScore(
-              engineer,
-              legacyStage,
-            ),
+            partnerScore: _legacyOfferCandidatePartnerScore(engineer, legacyStage),
+            clientScore: _legacyOfferCandidateClientScore(engineer, legacyStage),
             hasGenuineInterviewRecord: _legacyOfferCandidateHasRecord(
               engineer,
               legacyStage,
@@ -488,8 +484,7 @@ class PublicDemoWorkflowState {
             candidate.projectId == projectId,
       );
       if (resolvedIndex >= 0 &&
-          result[resolvedIndex].stage ==
-              PublicDemoOfferCandidateStage.ordered) {
+          result[resolvedIndex].stage == PublicDemoOfferCandidateStage.ordered) {
         for (var i = 0; i < result.length; i++) {
           final sibling = result[i];
           if (sibling.engineerId == engineer.id &&
@@ -669,7 +664,9 @@ class PublicDemoWorkflowState {
     projectInterviewSessions: List.unmodifiable(
       projectInterviewSessions ?? this.projectInterviewSessions,
     ),
-    offerCandidates: List.unmodifiable(offerCandidates ?? this.offerCandidates),
+    offerCandidates: List.unmodifiable(
+      offerCandidates ?? this.offerCandidates,
+    ),
   );
 
   // ---------------------------------------------------------------------
@@ -839,13 +836,14 @@ class PublicDemoWorkflowState {
   /// (a no-op once already `true`) and never reachable from outside this
   /// file's sanctioned callers — see [qaEvaluationApplies]'s own doc for why
   /// this must never be set any other way, and never reset back to `false`.
-  PublicDemoWorkflowState markInterviewEvaluationApplied(String applicantId) =>
-      _withApplicant(
-        applicantId,
-        (applicant) => applicant.qaEvaluationApplies
-            ? applicant
-            : applicant.copyWith(qaEvaluationApplies: true),
-      );
+  PublicDemoWorkflowState markInterviewEvaluationApplied(
+    String applicantId,
+  ) => _withApplicant(
+    applicantId,
+    (applicant) => applicant.qaEvaluationApplies
+        ? applicant
+        : applicant.copyWith(qaEvaluationApplies: true),
+  );
 
   // ---------------------------------------------------------------------
   // Interactive recruitment-interview sessions (CORE-GAMEPLAY Phase 3)
@@ -1423,7 +1421,9 @@ class PublicDemoWorkflowState {
     return _withAssignments([
       for (final assignment in assignments)
         if (engineerIds.contains(assignment.engineerId))
-          assignment.copyWith(monthsCredited: assignment.monthsCredited + 1)
+          assignment.copyWith(
+            monthsCredited: assignment.monthsCredited + 1,
+          )
         else
           assignment,
     ]);
@@ -1742,10 +1742,7 @@ class PublicDemoWorkflowState {
   /// would otherwise permanently lock them out of [startSkillSheetReview],
   /// a genuine dead end), nor one where a *removed* row still exists
   /// alongside a `waiting` engineer.
-  PublicDemoWorkflowState endAssignment(
-    String engineerId, {
-    required int month,
-  }) {
+  PublicDemoWorkflowState endAssignment(String engineerId, {required int month}) {
     final assignment = assignments
         .where((candidate) => candidate.engineerId == engineerId)
         .firstOrNull;
@@ -2259,7 +2256,8 @@ class PublicDemoWorkflowState {
     final engineer = engineers
         .where((candidate) => candidate.id == engineerId)
         .firstOrNull;
-    if (engineer == null || engineer.stage != PublicDemoSalesStage.introduced) {
+    if (engineer == null ||
+        engineer.stage != PublicDemoSalesStage.introduced) {
       return this;
     }
     // Issue #257 composite-identity widening: looked up by the exact

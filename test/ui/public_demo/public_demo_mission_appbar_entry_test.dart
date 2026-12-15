@@ -16,7 +16,9 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_recovery_test_helpers.dart'
-    show publicDemoAdvanceEngineerToOrdered, publicDemoAggregateAtMonth;
+    show
+        publicDemoAdvanceEngineerToOrdered,
+        publicDemoAggregateAtMonth;
 import 'public_demo_tab_test_helpers.dart';
 
 class _FixedSaveService extends PublicDemoSaveService {
@@ -33,16 +35,11 @@ class _FixedSaveService extends PublicDemoSaveService {
   Future<bool> clear() async => true;
 }
 
-Future<void> _pumpDemo(
-  WidgetTester tester,
-  PublicDemoAggregate aggregate,
-) async {
+Future<void> _pumpDemo(WidgetTester tester, PublicDemoAggregate aggregate) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: SesTheme.build(),
-      home: PublicDemo01PlaceholderScreen(
-        saveService: _FixedSaveService(aggregate),
-      ),
+      home: PublicDemo01PlaceholderScreen(saveService: _FixedSaveService(aggregate)),
     ),
   );
   await tester.pumpAndSettle();
@@ -82,8 +79,7 @@ void main() {
         expect(
           find.byKey(missionButtonKey),
           findsOneWidget,
-          reason:
-              'the AppBar (Scaffold-level chrome) is shared across every '
+          reason: 'the AppBar (Scaffold-level chrome) is shared across every '
               'tab body, so this button must not disappear on a non-HOME tab',
         );
       });
@@ -111,27 +107,30 @@ void main() {
       },
     );
 
-    testWidgets('reopening the Mission screen does not accumulate duplicate '
-        'MISSION COMPLETE banners (re-resolved fresh each open, never '
-        'cached)', (tester) async {
-      var aggregate = publicDemoAdvanceEngineerToOrdered(
-        PublicDemoAggregate.initial(),
-        'eng-01',
-      );
-      aggregate = aggregate.closeApril(monthlyExpenses: 800000);
-      await _pumpDemo(tester, aggregate);
-
-      for (var i = 0; i < 2; i++) {
-        await tester.tap(find.byKey(missionButtonKey));
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(const Key('public-demo-mission-complete-banner')),
-          findsOneWidget,
+    testWidgets(
+      'reopening the Mission screen does not accumulate duplicate '
+      'MISSION COMPLETE banners (re-resolved fresh each open, never '
+      'cached)',
+      (tester) async {
+        var aggregate = publicDemoAdvanceEngineerToOrdered(
+          PublicDemoAggregate.initial(),
+          'eng-01',
         );
-        await tester.pageBack();
-        await tester.pumpAndSettle();
-      }
-    });
+        aggregate = aggregate.closeApril(monthlyExpenses: 800000);
+        await _pumpDemo(tester, aggregate);
+
+        for (var i = 0; i < 2; i++) {
+          await tester.tap(find.byKey(missionButtonKey));
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const Key('public-demo-mission-complete-banner')),
+            findsOneWidget,
+          );
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+        }
+      },
+    );
   });
 
   group('Mission-visibility badge (Phase 2 Progressive Onboarding)', () {
@@ -213,9 +212,7 @@ void main() {
         var aggregate = PublicDemoAggregate.initial().closeApril(
           monthlyExpenses: 800000,
         );
-        aggregate = aggregate
-            .recruit(PublicDemoRecruitmentMedium.engineer)
-            .aggregate!;
+        aggregate = aggregate.recruit(PublicDemoRecruitmentMedium.engineer).aggregate!;
         final applicantId = aggregate.workflow.applicants.first.id;
         aggregate = aggregate.reviewResume(applicantId);
         // A ListView only mounts children within its viewport/cacheExtent
@@ -261,22 +258,25 @@ void main() {
   });
 
   group('Phase 2: mid-game restored saves never re-show Opening', () {
-    testWidgets('a restored May save (already past April, no Mission progress) '
-        'skips Opening entirely and the Mission entry still reflects the '
-        'real, current chain state', (tester) async {
-      final aggregate = publicDemoAggregateAtMonth(5);
-      await _pumpDemo(tester, aggregate);
+    testWidgets(
+      'a restored May save (already past April, no Mission progress) '
+      'skips Opening entirely and the Mission entry still reflects the '
+      'real, current chain state',
+      (tester) async {
+        final aggregate = publicDemoAggregateAtMonth(5);
+        await _pumpDemo(tester, aggregate);
 
-      expect(
-        find.byKey(const Key('public-demo-opening-context-screen')),
-        findsNothing,
-      );
-      expect(find.byKey(const Key('public-demo-bottom-nav')), findsOneWidget);
+        expect(
+          find.byKey(const Key('public-demo-opening-context-screen')),
+          findsNothing,
+        );
+        expect(find.byKey(const Key('public-demo-bottom-nav')), findsOneWidget);
 
-      await tester.tap(find.byKey(missionButtonKey));
-      await tester.pumpAndSettle();
-      expect(find.text('進捗 0 / 8'), findsOneWidget);
-    });
+        await tester.tap(find.byKey(missionButtonKey));
+        await tester.pumpAndSettle();
+        expect(find.text('進捗 0 / 8'), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'a restored save already at the April headline mission\'s completion '
@@ -334,13 +334,8 @@ void main() {
       'window who is still mid-pipeline (never pruned after May)',
       (tester) async {
         var aggregate = publicDemoAggregateAtMonth(6, monthlyExpenses: 10000);
-        aggregate = aggregate
-            .recruit(PublicDemoRecruitmentMedium.engineer)
-            .aggregate!;
-        aggregate = aggregate.closeJune(
-          assignedInJuly: 0,
-          monthlyExpenses: 10000,
-        );
+        aggregate = aggregate.recruit(PublicDemoRecruitmentMedium.engineer).aggregate!;
+        aggregate = aggregate.closeJune(assignedInJuly: 0, monthlyExpenses: 10000);
         aggregate = aggregate.closeJuly(monthlyExpenses: 10000);
         aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000);
         expect(aggregate.state.month, 9);

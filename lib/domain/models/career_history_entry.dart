@@ -60,8 +60,7 @@ class CareerHistoryEntry {
         languages: (json['languages'] as List? ?? const [])
             .map((e) => ProgrammingLanguage.fromJson(e as String))
             .toList(),
-        technologies: (json['technologies'] as List? ?? const [])
-            .cast<String>(),
+        technologies: (json['technologies'] as List? ?? const []).cast<String>(),
         processes: (json['processes'] as List? ?? const []).cast<String>(),
         role: json['role'] as String? ?? '',
         teamSize: json['teamSize'] as int? ?? 0,

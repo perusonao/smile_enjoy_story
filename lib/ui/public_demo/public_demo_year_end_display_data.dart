@@ -159,7 +159,9 @@ String publicDemoYearEndHiyoriSummary(PublicDemoYearEndDisplayData data) {
       '${formatYen(-delta)}減って一年を終えました。',
     );
   } else {
-    sentences.add('資金は${formatYen(data.startingCash)}のまま、増減なく一年を終えました。');
+    sentences.add(
+      '資金は${formatYen(data.startingCash)}のまま、増減なく一年を終えました。',
+    );
   }
 
   sentences.add(

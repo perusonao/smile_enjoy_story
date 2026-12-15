@@ -90,6 +90,8 @@ Future<void> dismissMonthGuardIfPresent(WidgetTester tester) async {
 Future<void> dismissMonthlyReportIfPresent(WidgetTester tester) async {
   final dialog = find.byKey(const Key('public-demo-monthly-report-dialog'));
   if (dialog.evaluate().isEmpty) return;
-  await tester.tap(find.byKey(const Key('public-demo-monthly-report-dismiss')));
+  await tester.tap(
+    find.byKey(const Key('public-demo-monthly-report-dismiss')),
+  );
   await tester.pumpAndSettle();
 }

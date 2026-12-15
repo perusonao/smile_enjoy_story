@@ -135,33 +135,38 @@ Future<void> _answerQuestions(
 }
 
 void main() {
-  testWidgets('no "評価" label before the interactive interview is decided '
-      '(面談前に結果を先取りして見せない)', (tester) async {
-    final fixture = _seed555Applicant();
-    await _pumpToSalesTab(tester, fixture.aggregate);
+  testWidgets(
+    'no "評価" label before the interactive interview is decided '
+    '(面談前に結果を先取りして見せない)',
+    (tester) async {
+      final fixture = _seed555Applicant();
+      await _pumpToSalesTab(tester, fixture.aggregate);
 
-    // The card is already at stage `interviewed` (採用面談 was completed by
-    // the fixture) with no session started yet -- exactly the moment the
-    // pre-fix bug showed a pass/fail "評価" before any Q&A happened.
-    expect(find.textContaining('評価:'), findsNothing);
-    expect(find.text('面談を行う'), findsOneWidget);
+      // The card is already at stage `interviewed` (採用面談 was completed by
+      // the fixture) with no session started yet -- exactly the moment the
+      // pre-fix bug showed a pass/fail "評価" before any Q&A happened.
+      expect(find.textContaining('評価:'), findsNothing);
+      expect(find.text('面談を行う'), findsOneWidget);
 
-    // Still nothing revealed once the dialog is open but not yet
-    // completed (mid-question-selection).
-    await _openInterviewDialog(tester, fixture.applicantId);
-    final firstCard = find.byKey(const ValueKey('question-card-technical'));
-    await tester.scrollUntilVisible(
-      firstCard,
-      200,
-      scrollable: interviewDialogScrollable,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(firstCard);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('public-demo-interview-close')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('評価:'), findsNothing);
-  });
+      // Still nothing revealed once the dialog is open but not yet
+      // completed (mid-question-selection).
+      await _openInterviewDialog(tester, fixture.applicantId);
+      final firstCard = find.byKey(
+        const ValueKey('question-card-technical'),
+      );
+      await tester.scrollUntilVisible(
+        firstCard,
+        200,
+        scrollable: interviewDialogScrollable,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(firstCard);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('public-demo-interview-close')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('評価:'), findsNothing);
+    },
+  );
 
   testWidgets(
     'asking a good-fit question set passes, the exact same candidate asked '

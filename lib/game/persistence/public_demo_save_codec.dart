@@ -353,8 +353,7 @@ class PublicDemoSaveCodec {
         : 0;
     if (trainingSpent < 0 ||
         recruitmentSpent < 0 ||
-        cash !=
-            monthOpeningCash - trainingSpent - recruitmentSpent + inMonthLoan) {
+        cash != monthOpeningCash - trainingSpent - recruitmentSpent + inMonthLoan) {
       return false;
     }
 
@@ -391,9 +390,7 @@ class PublicDemoSaveCodec {
                   bonusPaid -
                   trainingCost -
                   recruitmentCost +
-                  (flow['loanReceived'] is int
-                      ? flow['loanReceived'] as int
-                      : 0) -
+                  (flow['loanReceived'] is int ? flow['loanReceived'] as int : 0) -
                   (flow['loanRepaid'] is int ? flow['loanRepaid'] as int : 0) !=
               closingCash ||
           closingCash != monthOpeningCash ||
@@ -429,8 +426,7 @@ class PublicDemoSaveCodec {
       if (assignmentProjectId != null && assignmentProjectId is! String) {
         return false;
       }
-      assignmentProjectIdByEngineer[engineerId] =
-          assignmentProjectId as String?;
+      assignmentProjectIdByEngineer[engineerId] = assignmentProjectId as String?;
     }
     final engineerIds = <String>{};
 
@@ -600,8 +596,7 @@ class PublicDemoSaveCodec {
       // simply never captured its project link yet), and remains fully
       // loadable.
       final assignmentProjectId = assignmentProjectIdByEngineer[id];
-      if (assignmentProjectId != null &&
-          assignmentProjectId != recordProjectId) {
+      if (assignmentProjectId != null && assignmentProjectId != recordProjectId) {
         return false;
       }
     }
@@ -900,10 +895,7 @@ class PublicDemoSaveCodec {
       ...envelope,
       'aggregate': {
         ...aggregate,
-        'workflow': {
-          ...workflow,
-          'matchingProposals': resolvedMatchingProposals,
-        },
+        'workflow': {...workflow, 'matchingProposals': resolvedMatchingProposals},
       },
     };
   }
@@ -925,10 +917,7 @@ class PublicDemoSaveCodec {
       ...envelope,
       'aggregate': {
         ...aggregate,
-        'workflow': {
-          ...workflow,
-          'interviewSessions': resolvedInterviewSessions,
-        },
+        'workflow': {...workflow, 'interviewSessions': resolvedInterviewSessions},
       },
     };
   }
@@ -1033,8 +1022,7 @@ class PublicDemoSaveCodec {
         changed = true;
         entry = {
           ...entry,
-          'totalItExperienceMonths':
-              resolvedRuntimes[i].totalItExperienceMonths,
+          'totalItExperienceMonths': resolvedRuntimes[i].totalItExperienceMonths,
         };
       }
       if (!entry.containsKey('careerHistory')) {
@@ -1243,8 +1231,7 @@ class PublicDemoSaveCodec {
     };
   }
 
-  static String _canonicalJson(Object? value) =>
-      jsonEncode(_canonicalize(value));
+  static String _canonicalJson(Object? value) => jsonEncode(_canonicalize(value));
 
   static Object? _canonicalize(Object? value) {
     if (value is Map) {

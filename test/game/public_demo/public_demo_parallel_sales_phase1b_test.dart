@@ -361,9 +361,9 @@ void main() {
         'declines every other live sibling, atomically', () {
       final passed = clientPassed();
       var aggregate = passed.aggregate;
-      final otherProject = aggregate
-          .projectCandidatesForMonth(4)
-          .firstWhere((candidate) => candidate.id != passed.projectId);
+      final otherProject = aggregate.projectCandidatesForMonth(4).firstWhere(
+        (candidate) => candidate.id != passed.projectId,
+      );
       aggregate = aggregate.proposeOfferCandidate(
         engineerId: 'eng-01',
         projectId: otherProject.id,
@@ -408,10 +408,7 @@ void main() {
       final passed = clientPassed();
       final ordered = passed.aggregate.recordOrder('eng-01');
       final orderedAgain = ordered.recordOrder('eng-01');
-      expect(
-        orderedAgain.workflow.offerCandidates,
-        ordered.workflow.offerCandidates,
-      );
+      expect(orderedAgain.workflow.offerCandidates, ordered.workflow.offerCandidates);
       expect(
         engineer(orderedAgain, 'eng-01').stage,
         PublicDemoSalesStage.ordered,
@@ -442,281 +439,288 @@ void main() {
     });
   });
 
-  group('Reconciliation: offerCandidates key PRESENT but stale (the Codex '
-      'PR #254 finding this phase fixes)', () {
-    test('a candidate stuck at proposed, while the generic path already '
-        'advanced the SAME engineer past it, is upgraded on next load — '
-        'key presence is never treated as proof of migration', () {
-      var workflow = PublicDemoWorkflowState.initial();
-      workflow = workflow.withMatchingProposal(
-        engineerId: 'eng-01',
-        projectId: 'project-4-1',
-        month: 4,
-      );
-      expect(
-        workflow.offerCandidateFor('eng-01', 'project-4-1')!.stage,
-        PublicDemoOfferCandidateStage.proposed,
-      );
-      // Generic, non-candidate-aware path advances the engineer without
-      // ever touching the candidate.
-      workflow = workflow
-          .startSkillSheetReview('eng-01')
-          .beginSelling('eng-01')
-          .introduceProject('eng-01')
-          .recordEngineerInterviewResult(
-            engineerId: 'eng-01',
-            type: PublicDemoInterviewType.partner,
-            actualCapability: 100,
-          );
-      expect(
-        engineer2(workflow, 'eng-01').stage,
-        PublicDemoSalesStage.partnerInterviewPassed,
-      );
-      // The raw save's offerCandidates key IS present (non-empty) —
-      // this is the exact Codex-flagged shape.
-      final json = workflow.toJson();
-      expect(json['offerCandidates'], isNotEmpty);
-      expect((json['offerCandidates'] as List).first['stage'], 'proposed');
+  group(
+    'Reconciliation: offerCandidates key PRESENT but stale (the Codex '
+    'PR #254 finding this phase fixes)',
+    () {
+      test('a candidate stuck at proposed, while the generic path already '
+          'advanced the SAME engineer past it, is upgraded on next load — '
+          'key presence is never treated as proof of migration', () {
+        var workflow = PublicDemoWorkflowState.initial();
+        workflow = workflow.withMatchingProposal(
+          engineerId: 'eng-01',
+          projectId: 'project-4-1',
+          month: 4,
+        );
+        expect(
+          workflow.offerCandidateFor('eng-01', 'project-4-1')!.stage,
+          PublicDemoOfferCandidateStage.proposed,
+        );
+        // Generic, non-candidate-aware path advances the engineer without
+        // ever touching the candidate.
+        workflow = workflow
+            .startSkillSheetReview('eng-01')
+            .beginSelling('eng-01')
+            .introduceProject('eng-01')
+            .recordEngineerInterviewResult(
+              engineerId: 'eng-01',
+              type: PublicDemoInterviewType.partner,
+              actualCapability: 100,
+            );
+        expect(
+          engineer2(workflow, 'eng-01').stage,
+          PublicDemoSalesStage.partnerInterviewPassed,
+        );
+        // The raw save's offerCandidates key IS present (non-empty) —
+        // this is the exact Codex-flagged shape.
+        final json = workflow.toJson();
+        expect(json['offerCandidates'], isNotEmpty);
+        expect(
+          (json['offerCandidates'] as List).first['stage'],
+          'proposed',
+        );
 
-      final restored = PublicDemoWorkflowState.fromJson(json);
-      expect(
-        restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
-        PublicDemoOfferCandidateStage.partnerInterviewPassed,
-      );
-    });
+        final restored = PublicDemoWorkflowState.fromJson(json);
+        expect(
+          restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
+          PublicDemoOfferCandidateStage.partnerInterviewPassed,
+        );
+      });
 
-    test('reconciliation never rewinds a candidate that is already AHEAD '
-        'of legacy authority for the same project', () {
-      var workflow = PublicDemoWorkflowState.initial();
-      workflow = workflow.withMatchingProposal(
-        engineerId: 'eng-01',
-        projectId: 'project-4-1',
-        month: 4,
-      );
-      // Engineer stays at the coarse `introduced` stage (legacy rank:
-      // proposed) while the candidate independently advances ahead via
-      // the standalone building block.
-      workflow = workflow
-          .startSkillSheetReview('eng-01')
-          .beginSelling('eng-01')
-          .introduceProject('eng-01');
-      workflow = workflow.evaluatePartnerInterviewForCandidate(
-        engineerId: 'eng-01',
-        projectId: 'project-4-1',
-        profile: engineer2(workflow, 'eng-01').interviewProfile,
-        actualCapability: 100,
-      );
-      expect(
-        workflow.offerCandidateFor('eng-01', 'project-4-1')!.stage,
-        PublicDemoOfferCandidateStage.partnerInterviewPassed,
-      );
-      expect(
-        engineer2(workflow, 'eng-01').stage,
-        PublicDemoSalesStage.introduced,
-      );
+      test('reconciliation never rewinds a candidate that is already AHEAD '
+          'of legacy authority for the same project', () {
+        var workflow = PublicDemoWorkflowState.initial();
+        workflow = workflow.withMatchingProposal(
+          engineerId: 'eng-01',
+          projectId: 'project-4-1',
+          month: 4,
+        );
+        // Engineer stays at the coarse `introduced` stage (legacy rank:
+        // proposed) while the candidate independently advances ahead via
+        // the standalone building block.
+        workflow = workflow
+            .startSkillSheetReview('eng-01')
+            .beginSelling('eng-01')
+            .introduceProject('eng-01');
+        workflow = workflow.evaluatePartnerInterviewForCandidate(
+          engineerId: 'eng-01',
+          projectId: 'project-4-1',
+          profile: engineer2(workflow, 'eng-01').interviewProfile,
+          actualCapability: 100,
+        );
+        expect(
+          workflow.offerCandidateFor('eng-01', 'project-4-1')!.stage,
+          PublicDemoOfferCandidateStage.partnerInterviewPassed,
+        );
+        expect(
+          engineer2(workflow, 'eng-01').stage,
+          PublicDemoSalesStage.introduced,
+        );
 
-      final restored = PublicDemoWorkflowState.fromJson(workflow.toJson());
-      expect(
-        restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
-        PublicDemoOfferCandidateStage.partnerInterviewPassed,
-      );
-    });
+        final restored = PublicDemoWorkflowState.fromJson(workflow.toJson());
+        expect(
+          restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
+          PublicDemoOfferCandidateStage.partnerInterviewPassed,
+        );
+      });
 
-    test('reconciliation never resurrects a DECLINED candidate, even '
-        'when legacy authority later advances further', () {
-      var workflow = PublicDemoWorkflowState.initial();
-      workflow = workflow.withMatchingProposal(
-        engineerId: 'eng-01',
-        projectId: 'project-4-1',
-        month: 4,
-      );
-      workflow = workflow.declineOfferCandidate(
-        engineerId: 'eng-01',
-        projectId: 'project-4-1',
-      );
-      expect(
-        workflow.offerCandidateFor('eng-01', 'project-4-1')!.stage,
-        PublicDemoOfferCandidateStage.declined,
-      );
-      workflow = workflow
-          .startSkillSheetReview('eng-01')
-          .beginSelling('eng-01')
-          .introduceProject('eng-01')
-          .recordEngineerInterviewResult(
-            engineerId: 'eng-01',
-            type: PublicDemoInterviewType.partner,
-            actualCapability: 100,
-          )
-          .recordEngineerInterviewResult(
-            engineerId: 'eng-01',
-            type: PublicDemoInterviewType.client,
-            actualCapability: 100,
-          );
+      test('reconciliation never resurrects a DECLINED candidate, even '
+          'when legacy authority later advances further', () {
+        var workflow = PublicDemoWorkflowState.initial();
+        workflow = workflow.withMatchingProposal(
+          engineerId: 'eng-01',
+          projectId: 'project-4-1',
+          month: 4,
+        );
+        workflow = workflow.declineOfferCandidate(
+          engineerId: 'eng-01',
+          projectId: 'project-4-1',
+        );
+        expect(
+          workflow.offerCandidateFor('eng-01', 'project-4-1')!.stage,
+          PublicDemoOfferCandidateStage.declined,
+        );
+        workflow = workflow
+            .startSkillSheetReview('eng-01')
+            .beginSelling('eng-01')
+            .introduceProject('eng-01')
+            .recordEngineerInterviewResult(
+              engineerId: 'eng-01',
+              type: PublicDemoInterviewType.partner,
+              actualCapability: 100,
+            )
+            .recordEngineerInterviewResult(
+              engineerId: 'eng-01',
+              type: PublicDemoInterviewType.client,
+              actualCapability: 100,
+            );
 
-      final restored = PublicDemoWorkflowState.fromJson(workflow.toJson());
-      expect(
-        restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
-        PublicDemoOfferCandidateStage.declined,
-      );
-    });
+        final restored = PublicDemoWorkflowState.fromJson(workflow.toJson());
+        expect(
+          restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
+          PublicDemoOfferCandidateStage.declined,
+        );
+      });
 
-    test('an `introduced` engineer with a real proposal but no candidate '
-        'yet synthesizes a `proposed` candidate — a genuinely new '
-        'migration case beyond Phase 1a\'s original scope (which only '
-        'handled partnerInterviewPassed/clientInterviewPassed/ordered)', () {
-      var workflow = PublicDemoWorkflowState.initial();
-      workflow = workflow
-          .withMatchingProposal(
-            engineerId: 'eng-01',
-            projectId: 'project-4-1',
-            month: 4,
-          )
-          .startSkillSheetReview('eng-01')
-          .beginSelling('eng-01')
-          .introduceProject('eng-01');
-      final legacyJson = workflow.toJson()..remove('offerCandidates');
-      final restored = PublicDemoWorkflowState.fromJson(legacyJson);
-      expect(
-        restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
-        PublicDemoOfferCandidateStage.proposed,
-      );
-    });
+      test('an `introduced` engineer with a real proposal but no candidate '
+          'yet synthesizes a `proposed` candidate — a genuinely new '
+          'migration case beyond Phase 1a\'s original scope (which only '
+          'handled partnerInterviewPassed/clientInterviewPassed/ordered)',
+          () {
+        var workflow = PublicDemoWorkflowState.initial();
+        workflow = workflow
+            .withMatchingProposal(
+              engineerId: 'eng-01',
+              projectId: 'project-4-1',
+              month: 4,
+            )
+            .startSkillSheetReview('eng-01')
+            .beginSelling('eng-01')
+            .introduceProject('eng-01');
+        final legacyJson = workflow.toJson()..remove('offerCandidates');
+        final restored = PublicDemoWorkflowState.fromJson(legacyJson);
+        expect(
+          restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
+          PublicDemoOfferCandidateStage.proposed,
+        );
+      });
 
-    test('partnerInterviewFailed and clientInterviewFailed legacy stages '
-        'both migrate to their matching candidate stage — also beyond '
-        'Phase 1a\'s original relevantStages scope', () {
-      var workflow = PublicDemoWorkflowState.initial();
-      workflow = workflow
-          .withMatchingProposal(
-            engineerId: 'eng-01',
-            projectId: 'project-4-1',
-            month: 4,
-          )
-          .startSkillSheetReview('eng-01')
-          .beginSelling('eng-01')
-          .introduceProject('eng-01')
-          .recordEngineerInterviewResult(
-            engineerId: 'eng-01',
-            type: PublicDemoInterviewType.partner,
-            actualCapability: 0,
-          );
-      expect(
-        engineer2(workflow, 'eng-01').stage,
-        PublicDemoSalesStage.partnerInterviewFailed,
-      );
-      final legacyJson = workflow.toJson()..remove('offerCandidates');
-      var restored = PublicDemoWorkflowState.fromJson(legacyJson);
-      expect(
-        restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
-        PublicDemoOfferCandidateStage.partnerInterviewFailed,
-      );
+      test('partnerInterviewFailed and clientInterviewFailed legacy stages '
+          'both migrate to their matching candidate stage — also beyond '
+          'Phase 1a\'s original relevantStages scope', () {
+        var workflow = PublicDemoWorkflowState.initial();
+        workflow = workflow
+            .withMatchingProposal(
+              engineerId: 'eng-01',
+              projectId: 'project-4-1',
+              month: 4,
+            )
+            .startSkillSheetReview('eng-01')
+            .beginSelling('eng-01')
+            .introduceProject('eng-01')
+            .recordEngineerInterviewResult(
+              engineerId: 'eng-01',
+              type: PublicDemoInterviewType.partner,
+              actualCapability: 0,
+            );
+        expect(
+          engineer2(workflow, 'eng-01').stage,
+          PublicDemoSalesStage.partnerInterviewFailed,
+        );
+        final legacyJson = workflow.toJson()..remove('offerCandidates');
+        var restored = PublicDemoWorkflowState.fromJson(legacyJson);
+        expect(
+          restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
+          PublicDemoOfferCandidateStage.partnerInterviewFailed,
+        );
 
-      workflow = workflow
-          .beginSelling('eng-01')
-          .introduceProject('eng-01')
-          .recordEngineerInterviewResult(
-            engineerId: 'eng-01',
-            type: PublicDemoInterviewType.partner,
-            actualCapability: 100,
-          )
-          .recordEngineerInterviewResult(
-            engineerId: 'eng-01',
-            type: PublicDemoInterviewType.client,
-            actualCapability: 0,
-          );
-      expect(
-        engineer2(workflow, 'eng-01').stage,
-        PublicDemoSalesStage.clientInterviewFailed,
-      );
-      final legacyJson2 = workflow.toJson()..remove('offerCandidates');
-      restored = PublicDemoWorkflowState.fromJson(legacyJson2);
-      expect(
-        restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
-        PublicDemoOfferCandidateStage.clientInterviewFailed,
-      );
-    });
+        workflow = workflow
+            .beginSelling('eng-01')
+            .introduceProject('eng-01')
+            .recordEngineerInterviewResult(
+              engineerId: 'eng-01',
+              type: PublicDemoInterviewType.partner,
+              actualCapability: 100,
+            )
+            .recordEngineerInterviewResult(
+              engineerId: 'eng-01',
+              type: PublicDemoInterviewType.client,
+              actualCapability: 0,
+            );
+        expect(
+          engineer2(workflow, 'eng-01').stage,
+          PublicDemoSalesStage.clientInterviewFailed,
+        );
+        final legacyJson2 = workflow.toJson()..remove('offerCandidates');
+        restored = PublicDemoWorkflowState.fromJson(legacyJson2);
+        expect(
+          restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
+          PublicDemoOfferCandidateStage.clientInterviewFailed,
+        );
+      });
 
-    test('an ordered engineer with a lagging live sibling candidate for '
-        'a DIFFERENT project: reconciliation upgrades the ordered '
-        'project\'s candidate AND declines the sibling atomically', () {
-      var workflow = PublicDemoWorkflowState.initial();
-      workflow = workflow.withMatchingProposal(
-        engineerId: 'eng-01',
-        projectId: 'project-4-1',
-        month: 4,
-      );
-      workflow = workflow.proposeOfferCandidate(
-        engineerId: 'eng-01',
-        projectId: 'project-4-2',
-        month: 4,
-      );
-      workflow = workflow
-          .startSkillSheetReview('eng-01')
-          .beginSelling('eng-01')
-          .introduceProject('eng-01')
-          .recordEngineerInterviewResult(
-            engineerId: 'eng-01',
-            type: PublicDemoInterviewType.partner,
-            actualCapability: 100,
-          )
-          .recordEngineerInterviewResult(
-            engineerId: 'eng-01',
-            type: PublicDemoInterviewType.client,
-            actualCapability: 100,
-          )
-          .recordOrder('eng-01');
-      expect(engineer2(workflow, 'eng-01').stage, PublicDemoSalesStage.ordered);
-      // The candidate for project-4-1 never got synced by the generic
-      // path — still `proposed` right up to save time.
-      expect(
-        workflow.offerCandidateFor('eng-01', 'project-4-1')!.stage,
-        PublicDemoOfferCandidateStage.proposed,
-      );
-      expect(
-        workflow.offerCandidateFor('eng-01', 'project-4-2')!.stage,
-        PublicDemoOfferCandidateStage.proposed,
-      );
+      test('an ordered engineer with a lagging live sibling candidate for '
+          'a DIFFERENT project: reconciliation upgrades the ordered '
+          'project\'s candidate AND declines the sibling atomically', () {
+        var workflow = PublicDemoWorkflowState.initial();
+        workflow = workflow.withMatchingProposal(
+          engineerId: 'eng-01',
+          projectId: 'project-4-1',
+          month: 4,
+        );
+        workflow = workflow.proposeOfferCandidate(
+          engineerId: 'eng-01',
+          projectId: 'project-4-2',
+          month: 4,
+        );
+        workflow = workflow
+            .startSkillSheetReview('eng-01')
+            .beginSelling('eng-01')
+            .introduceProject('eng-01')
+            .recordEngineerInterviewResult(
+              engineerId: 'eng-01',
+              type: PublicDemoInterviewType.partner,
+              actualCapability: 100,
+            )
+            .recordEngineerInterviewResult(
+              engineerId: 'eng-01',
+              type: PublicDemoInterviewType.client,
+              actualCapability: 100,
+            )
+            .recordOrder('eng-01');
+        expect(engineer2(workflow, 'eng-01').stage, PublicDemoSalesStage.ordered);
+        // The candidate for project-4-1 never got synced by the generic
+        // path — still `proposed` right up to save time.
+        expect(
+          workflow.offerCandidateFor('eng-01', 'project-4-1')!.stage,
+          PublicDemoOfferCandidateStage.proposed,
+        );
+        expect(
+          workflow.offerCandidateFor('eng-01', 'project-4-2')!.stage,
+          PublicDemoOfferCandidateStage.proposed,
+        );
 
-      final restored = PublicDemoWorkflowState.fromJson(workflow.toJson());
-      expect(
-        restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
-        PublicDemoOfferCandidateStage.ordered,
-      );
-      expect(
-        restored.offerCandidateFor('eng-01', 'project-4-2')!.stage,
-        PublicDemoOfferCandidateStage.declined,
-      );
-    });
+        final restored = PublicDemoWorkflowState.fromJson(workflow.toJson());
+        expect(
+          restored.offerCandidateFor('eng-01', 'project-4-1')!.stage,
+          PublicDemoOfferCandidateStage.ordered,
+        );
+        expect(
+          restored.offerCandidateFor('eng-01', 'project-4-2')!.stage,
+          PublicDemoOfferCandidateStage.declined,
+        );
+      });
 
-    test('idempotency: save -> load -> reconcile -> save -> reload is '
-        'stable — the first reconciled result never changes again', () {
-      var workflow = PublicDemoWorkflowState.initial();
-      workflow = workflow.withMatchingProposal(
-        engineerId: 'eng-01',
-        projectId: 'project-4-1',
-        month: 4,
-      );
-      workflow = workflow
-          .startSkillSheetReview('eng-01')
-          .beginSelling('eng-01')
-          .introduceProject('eng-01')
-          .recordEngineerInterviewResult(
-            engineerId: 'eng-01',
-            type: PublicDemoInterviewType.partner,
-            actualCapability: 100,
-          )
-          .recordEngineerInterviewResult(
-            engineerId: 'eng-01',
-            type: PublicDemoInterviewType.client,
-            actualCapability: 100,
-          )
-          .recordOrder('eng-01');
+      test('idempotency: save -> load -> reconcile -> save -> reload is '
+          'stable — the first reconciled result never changes again', () {
+        var workflow = PublicDemoWorkflowState.initial();
+        workflow = workflow.withMatchingProposal(
+          engineerId: 'eng-01',
+          projectId: 'project-4-1',
+          month: 4,
+        );
+        workflow = workflow
+            .startSkillSheetReview('eng-01')
+            .beginSelling('eng-01')
+            .introduceProject('eng-01')
+            .recordEngineerInterviewResult(
+              engineerId: 'eng-01',
+              type: PublicDemoInterviewType.partner,
+              actualCapability: 100,
+            )
+            .recordEngineerInterviewResult(
+              engineerId: 'eng-01',
+              type: PublicDemoInterviewType.client,
+              actualCapability: 100,
+            )
+            .recordOrder('eng-01');
 
-      final firstLoad = PublicDemoWorkflowState.fromJson(workflow.toJson());
-      final secondLoad = PublicDemoWorkflowState.fromJson(firstLoad.toJson());
-      expect(secondLoad.toJson(), firstLoad.toJson());
-    });
-  });
+        final firstLoad = PublicDemoWorkflowState.fromJson(workflow.toJson());
+        final secondLoad = PublicDemoWorkflowState.fromJson(firstLoad.toJson());
+        expect(secondLoad.toJson(), firstLoad.toJson());
+      });
+    },
+  );
 
   group('Integrity: fake/mismatched proof, duplicate, multiple ordered', () {
     test('Codex Broad Review (PR #260) Finding #2 fix: a raw save asserting '
@@ -728,7 +732,8 @@ void main() {
         'historically `ordered` forever). The engineer\'s own `stage` gate '
         'on assignOrderedForMay/recoverLateYearAssignment — never this raw-'
         'envelope check — is what actually keeps a genuinely-forged claim '
-        'of this shape inert; this test now verifies THAT keeps holding.', () {
+        'of this shape inert; this test now verifies THAT keeps holding.',
+        () {
       final passed = clientPassed();
       final json = codec.toJson(passed.aggregate);
       final workflow =
@@ -737,8 +742,7 @@ void main() {
         workflow['offerCandidates'] as List,
       );
       final index = candidates.indexWhere(
-        (c) =>
-            c['engineerId'] == 'eng-01' && c['projectId'] == passed.projectId,
+        (c) => c['engineerId'] == 'eng-01' && c['projectId'] == passed.projectId,
       );
       candidates[index] = {...candidates[index], 'stage': 'ordered'};
       workflow['offerCandidates'] = candidates;
@@ -799,7 +803,8 @@ void main() {
       );
     });
 
-    test('duplicate (engineerId, projectId) identity is rejected on load', () {
+    test('duplicate (engineerId, projectId) identity is rejected on load',
+        () {
       final duplicateJson = {
         ...PublicDemoWorkflowState.initial().toJson(),
         'offerCandidates': [
@@ -868,7 +873,9 @@ void main() {
         'eng-01',
         projectA.id,
       )!;
-      final firstChoice = PublicDemoProjectInterview.choicesFor(sessionA).first;
+      final firstChoice = PublicDemoProjectInterview.choicesFor(
+        sessionA,
+      ).first;
       aggregate = aggregate.chooseProjectInterviewFollowUp(
         'eng-01',
         sessionA.currentQuestionIndex,
@@ -938,7 +945,8 @@ void main() {
     });
 
     test('same (employeeId, projectId) stale/completed session replacement '
-        'is deterministic and never touches a sibling project\'s session', () {
+        'is deterministic and never touches a sibling project\'s session',
+        () {
       // Searches seeds until eng-02's genuine interactive partner interview
       // fails for project A (same seed-search style used elsewhere in this
       // file for the stochastic interactive engine) — the retry branch
@@ -1024,7 +1032,5 @@ void main() {
 /// `engineer()` helper other Public Demo test files already use, but at the
 /// [PublicDemoWorkflowState] level (several tests above build a workflow
 /// directly rather than a whole aggregate).
-PublicDemoEngineerSales engineer2(
-  PublicDemoWorkflowState workflow,
-  String id,
-) => workflow.engineers.firstWhere((e) => e.id == id);
+PublicDemoEngineerSales engineer2(PublicDemoWorkflowState workflow, String id) =>
+    workflow.engineers.firstWhere((e) => e.id == id);

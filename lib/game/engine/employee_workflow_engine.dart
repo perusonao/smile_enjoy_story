@@ -44,8 +44,7 @@ class EmployeeWorkflowEngine {
     // explicitly) and the legacy single-interview flow (interview passed,
     // `assignWeek` already set).
     final scheduled = state.proposals.any(
-      (p) =>
-          p.engineerId == engineerId && p.status == ApplicationStatus.accepted,
+      (p) => p.engineerId == engineerId && p.status == ApplicationStatus.accepted,
     );
     if (scheduled) return EmployeeWorkflowState.assignmentScheduled;
 
@@ -54,12 +53,9 @@ class EmployeeWorkflowEngine {
           p.engineerId == engineerId &&
           p.status == ApplicationStatus.active &&
           p.currentStep == SelectionStep.clientInterview &&
-          !state.clientInterviews.any(
-            (s) => s.applicationId == p.id && s.completed,
-          ),
+          !state.clientInterviews.any((s) => s.applicationId == p.id && s.completed),
     );
-    if (clientInterviewPending)
-      return EmployeeWorkflowState.clientInterviewActionRequired;
+    if (clientInterviewPending) return EmployeeWorkflowState.clientInterviewActionRequired;
 
     final inSelection = state.proposals.any(
       (p) => p.engineerId == engineerId && p.status == ApplicationStatus.active,
@@ -67,12 +63,9 @@ class EmployeeWorkflowEngine {
     if (inSelection) return EmployeeWorkflowState.waitingSelectionResult;
 
     final hasInterviewRequest = state.interviewOffers.any(
-      (o) =>
-          o.employeeId == engineerId &&
-          o.status == InterviewOfferStatus.pending,
+      (o) => o.employeeId == engineerId && o.status == InterviewOfferStatus.pending,
     );
-    if (hasInterviewRequest)
-      return EmployeeWorkflowState.interviewRequestPending;
+    if (hasInterviewRequest) return EmployeeWorkflowState.interviewRequestPending;
 
     if (engineer.salesStatus != SalesStatus.notSelling) {
       return EmployeeWorkflowState.selling;

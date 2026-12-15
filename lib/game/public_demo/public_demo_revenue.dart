@@ -34,7 +34,10 @@ class PublicDemoRevenue {
 
   /// [rates] when given, reconciled to [assignedCount] (cut, or padded
   /// with [unpricedRatePerEngineer]); otherwise the unpriced fallback.
-  static int monthlyRevenue({required int assignedCount, List<int>? rates}) {
+  static int monthlyRevenue({
+    required int assignedCount,
+    List<int>? rates,
+  }) {
     if (rates == null) return monthlyRevenueForAssignedCount(assignedCount);
     final count = assignedCount < 0 ? 0 : assignedCount;
     final used = rates.length > count ? rates.sublist(0, count) : rates;

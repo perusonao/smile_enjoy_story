@@ -303,7 +303,8 @@ void main() {
       expect(
         find.text('3月を終了して第1期を完了'),
         findsNothing,
-        reason: 'legacy no-op close button must not be visible once terminal',
+        reason:
+            'legacy no-op close button must not be visible once terminal',
       );
 
       // Restart action is present (tested in depth in

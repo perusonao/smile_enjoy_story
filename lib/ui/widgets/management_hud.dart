@@ -77,9 +77,7 @@ class _ManagementHudState extends State<ManagementHud> {
   Widget build(BuildContext context) {
     final state = widget.state;
     final projected = FinanceEngine.projectedMonthEndCash(state);
-    final level = FinanceEngine.classifyRunway(
-      FinanceEngine.cashRunwayMonths(state),
-    );
+    final level = FinanceEngine.classifyRunway(FinanceEngine.cashRunwayMonths(state));
     final forecast = _ForecastStyle.forLevel(level);
     final headcount = state.engineers.length;
     final weekText = widget.weekLabel ?? 'WEEK ${state.displayWeek}';
@@ -87,8 +85,7 @@ class _ManagementHudState extends State<ManagementHud> {
     return Semantics(
       container: true,
       button: true,
-      label:
-          '経営状況 $weekText 現預金 ${formatCompactYen(state.company.cash)} '
+      label: '経営状況 $weekText 現預金 ${formatCompactYen(state.company.cash)} '
           '社員 $headcount人 月末予想 ${formatCompactYen(projected)} ${forecast.label}',
       // The label above already gives a screen reader the whole row in one
       // clean sentence — without this, InkWell's default merge-descendants
@@ -107,21 +104,14 @@ class _ManagementHudState extends State<ManagementHud> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-              ),
+              border: Border(bottom: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
             ),
             child: Row(
               children: [
                 _HudItem(
                   child: Text(
                     weekText,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12.5,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
                   ),
                 ),
                 _divider(),
@@ -129,18 +119,11 @@ class _ManagementHudState extends State<ManagementHud> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.payments_outlined,
-                        size: 14,
-                        color: SesTheme.primaryBlue,
-                      ),
+                      const Icon(Icons.payments_outlined, size: 14, color: SesTheme.primaryBlue),
                       const SizedBox(width: 3),
                       Text(
                         formatCompactYen(state.company.cash),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12.5,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
                       ),
                     ],
                   ),
@@ -150,20 +133,11 @@ class _ManagementHudState extends State<ManagementHud> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.groups_outlined,
-                        size: 14,
-                        color: Colors.black54,
-                      ),
+                      const Icon(Icons.groups_outlined, size: 14, color: Colors.black54),
                       const SizedBox(width: 3),
                       Text(
-                        _previousHeadcount == null
-                            ? '$headcount人'
-                            : '$_previousHeadcount→$headcount人',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12.5,
-                        ),
+                        _previousHeadcount == null ? '$headcount人' : '$_previousHeadcount→$headcount人',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
                       ),
                     ],
                   ),
@@ -183,22 +157,12 @@ class _ManagementHudState extends State<ManagementHud> {
                                 ? '月末予想 ${formatCompactYen(projected)}'
                                 : '月末予想 ${formatCompactYen(_previousProjected!)}→${formatCompactYen(projected)}',
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12.5,
-                              color: forecast.color,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: forecast.color),
                           ),
                         ),
                         if (forecast.suffix != null) ...[
                           const SizedBox(width: 2),
-                          Text(
-                            forecast.suffix!,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: forecast.color,
-                            ),
-                          ),
+                          Text(forecast.suffix!, style: TextStyle(fontSize: 12, color: forecast.color)),
                         ],
                       ],
                     ),
@@ -225,19 +189,13 @@ class _HudItem extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      FittedBox(fit: BoxFit.scaleDown, child: child);
+  Widget build(BuildContext context) => FittedBox(fit: BoxFit.scaleDown, child: child);
 }
 
 /// Icon + short text + color for a runway level — color is never the only
 /// signal (Playable 0.4C.3 §2, §15).
 class _ForecastStyle {
-  const _ForecastStyle({
-    required this.icon,
-    required this.color,
-    required this.label,
-    this.suffix,
-  });
+  const _ForecastStyle({required this.icon, required this.color, required this.label, this.suffix});
 
   final IconData icon;
   final Color color;

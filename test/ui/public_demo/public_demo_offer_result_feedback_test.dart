@@ -96,8 +96,7 @@ PublicDemoAggregate _mayWithOneInterviewedHiredApplicant() {
   expect(
     interviewScore,
     greaterThanOrEqualTo(60),
-    reason:
-        'fixture sanity: runSeed $seed must genuinely clear the real '
+    reason: 'fixture sanity: runSeed $seed must genuinely clear the real '
         'offer threshold, not be asserted to',
   );
   aggregate = aggregate.completeInterview(id).aggregate;
@@ -180,11 +179,7 @@ PublicDemoAggregate _mayWithOneInterviewedHiredApplicant() {
 
   final decided = aggregate.workflow.applicants.firstWhere((a) => a.id == id);
   expect(decided.stage.name, 'interviewed', reason: 'fixture sanity');
-  expect(
-    decided.interviewScore,
-    greaterThanOrEqualTo(60),
-    reason: 'fixture sanity',
-  );
+  expect(decided.interviewScore, greaterThanOrEqualTo(60), reason: 'fixture sanity');
   return aggregate;
 }
 
@@ -228,18 +223,13 @@ void main() {
     (tester) async {
       await _pumpScreen(tester, _mayWithOneInterviewedHiredApplicant());
 
-      expect(
-        _recommended(tester)?.kind,
-        HomeRecommendedActionKind.applicantSalaryOffer,
-      );
+      expect(_recommended(tester)?.kind, HomeRecommendedActionKind.applicantSalaryOffer);
       await tester.tap(_ctaFinder);
       await tester.pumpAndSettle();
       expect(find.text('給与を提示'), findsOneWidget);
 
       // requested 220,000 + 40,000 = above-request offer -> accepted.
-      await tester.tap(
-        find.byKey(const Key('public-demo-salary-offer-260000')),
-      );
+      await tester.tap(find.byKey(const Key('public-demo-salary-offer-260000')));
       await tester.pumpAndSettle();
 
       expect(
@@ -278,9 +268,7 @@ void main() {
 
       // requested 220,000 - 40,000 = below-request offer -> declined
       // (acceptanceScore 62 - 16 = 46, confirmed by construction).
-      await tester.tap(
-        find.byKey(const Key('public-demo-salary-offer-180000')),
-      );
+      await tester.tap(find.byKey(const Key('public-demo-salary-offer-180000')));
       await tester.pumpAndSettle();
 
       expect(find.text('内定辞退'), findsOneWidget);
@@ -302,94 +290,100 @@ void main() {
     },
   );
 
-  testWidgets('Sales直接経由: tapping 合格・給与提示 straight from 営業 (never through '
-      'HOME) shows the exact same result dialog, and the card\'s own status '
-      'badge already agrees once it is dismissed', (tester) async {
-    await _pumpScreen(tester, _mayWithOneInterviewedHiredApplicant());
+  testWidgets(
+    'Sales直接経由: tapping 合格・給与提示 straight from 営業 (never through '
+    'HOME) shows the exact same result dialog, and the card\'s own status '
+    'badge already agrees once it is dismissed',
+    (tester) async {
+      await _pumpScreen(tester, _mayWithOneInterviewedHiredApplicant());
 
-    await switchPublicDemoTab(tester, PublicDemoTab.sales);
-    await tester.tap(find.widgetWithText(FilledButton, '合格・給与提示'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('public-demo-salary-offer-260000')));
-    await tester.pumpAndSettle();
+      await switchPublicDemoTab(tester, PublicDemoTab.sales);
+      await tester.tap(find.widgetWithText(FilledButton, '合格・給与提示'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('public-demo-salary-offer-260000')));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const Key('public-demo-offer-result-dialog-佐藤 亮')),
-      findsOneWidget,
-    );
-    await tester.tap(_resultCloseFinder);
-    await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('public-demo-offer-result-dialog-佐藤 亮')),
+        findsOneWidget,
+      );
+      await tester.tap(_resultCloseFinder);
+      await tester.pumpAndSettle();
 
-    // applicantStatus(a)'s own badge -- already the single source of
-    // truth this dialog never duplicates or re-derives.
-    expect(find.text('内定承諾'), findsOneWidget);
-    // 合格・給与提示 is a stage=interviewed-only button; once decided it
-    // can never be tapped again through this same card.
-    expect(find.widgetWithText(FilledButton, '合格・給与提示'), findsNothing);
-  });
+      // applicantStatus(a)'s own badge -- already the single source of
+      // truth this dialog never duplicates or re-derives.
+      expect(find.text('内定承諾'), findsOneWidget);
+      // 合格・給与提示 is a stage=interviewed-only button; once decided it
+      // can never be tapped again through this same card.
+      expect(find.widgetWithText(FilledButton, '合格・給与提示'), findsNothing);
+    },
+  );
 
-  testWidgets('二重判定防止: after a decision and its result dialog are dismissed, '
-      'nothing on screen can reach `offer(i)` for this candidate again -- '
-      'the underlying decision is a one-shot the UI cannot replay', (
-    tester,
-  ) async {
-    await _pumpScreen(tester, _mayWithOneInterviewedHiredApplicant());
+  testWidgets(
+    '二重判定防止: after a decision and its result dialog are dismissed, '
+    'nothing on screen can reach `offer(i)` for this candidate again -- '
+    'the underlying decision is a one-shot the UI cannot replay',
+    (tester) async {
+      await _pumpScreen(tester, _mayWithOneInterviewedHiredApplicant());
 
-    await tester.tap(_ctaFinder);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('public-demo-salary-offer-260000')));
-    await tester.pumpAndSettle();
-    await tester.tap(_resultCloseFinder);
-    await tester.pumpAndSettle();
+      await tester.tap(_ctaFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('public-demo-salary-offer-260000')));
+      await tester.pumpAndSettle();
+      await tester.tap(_resultCloseFinder);
+      await tester.pumpAndSettle();
 
-    // Neither HOME's CTA nor 営業's own button can reach `offer(i)` again.
-    expect(
-      _recommended(tester)?.kind,
-      isNot(HomeRecommendedActionKind.applicantSalaryOffer),
-    );
-    await switchPublicDemoTab(tester, PublicDemoTab.sales);
-    expect(find.widgetWithText(FilledButton, '合格・給与提示'), findsNothing);
-    expect(
-      find.byKey(const Key('public-demo-offer-result-close')),
-      findsNothing,
-    );
-  });
+      // Neither HOME's CTA nor 営業's own button can reach `offer(i)` again.
+      expect(
+        _recommended(tester)?.kind,
+        isNot(HomeRecommendedActionKind.applicantSalaryOffer),
+      );
+      await switchPublicDemoTab(tester, PublicDemoTab.sales);
+      expect(find.widgetWithText(FilledButton, '合格・給与提示'), findsNothing);
+      expect(find.byKey(const Key('public-demo-offer-result-close')), findsNothing);
+    },
+  );
 
-  test('save/reload: a declined offer\'s recorded stage/salary/reason survive '
-      'a toJson/fromJson round trip byte-identical -- the exact fields this '
-      'dialog reads back are never recomputed on reload', () {
-    var aggregate = _mayWithOneInterviewedHiredApplicant();
-    final id = aggregate.workflow.applicants.first.id;
-    final requested = aggregate.workflow.applicants
-        .firstWhere((a) => a.id == id)
-        .requestedMonthlySalary;
-    final applicantBefore = aggregate.workflow.applicants.first;
-    final offer = PublicDemoSalaryOfferEvaluator.evaluate(
-      applicant: applicantBefore,
-      offeredMonthlySalary: requested - 40000,
-    );
-    expect(offer.accepted, isFalse, reason: 'fixture sanity: must decline');
-    aggregate = aggregate.acceptOffer(
-      applicantId: id,
-      offer: offer,
-      fiscalCloseId: PublicDemoFiscalCloseId.forMonth(5),
-    );
+  test(
+    'save/reload: a declined offer\'s recorded stage/salary/reason survive '
+    'a toJson/fromJson round trip byte-identical -- the exact fields this '
+    'dialog reads back are never recomputed on reload',
+    () {
+      var aggregate = _mayWithOneInterviewedHiredApplicant();
+      final id = aggregate.workflow.applicants.first.id;
+      final requested = aggregate.workflow.applicants
+          .firstWhere((a) => a.id == id)
+          .requestedMonthlySalary;
+      final applicantBefore = aggregate.workflow.applicants.first;
+      final offer = PublicDemoSalaryOfferEvaluator.evaluate(
+        applicant: applicantBefore,
+        offeredMonthlySalary: requested - 40000,
+      );
+      expect(offer.accepted, isFalse, reason: 'fixture sanity: must decline');
+      aggregate = aggregate.acceptOffer(
+        applicantId: id,
+        offer: offer,
+        fiscalCloseId: PublicDemoFiscalCloseId.forMonth(5),
+      );
 
-    final decided = aggregate.workflow.applicants.firstWhere((a) => a.id == id);
-    expect(decided.stage.name, 'offerDeclined');
+      final decided = aggregate.workflow.applicants.firstWhere(
+        (a) => a.id == id,
+      );
+      expect(decided.stage.name, 'offerDeclined');
 
-    final reloaded = PublicDemoAggregate.fromJson(aggregate.toJson());
-    final reloadedApplicant = reloaded.workflow.applicants.firstWhere(
-      (a) => a.id == id,
-    );
-    expect(reloadedApplicant.stage, decided.stage);
-    expect(
-      reloadedApplicant.acceptedMonthlySalary,
-      decided.acceptedMonthlySalary,
-    );
-    expect(
-      reloadedApplicant.salaryRelationshipReason,
-      decided.salaryRelationshipReason,
-    );
-  });
+      final reloaded = PublicDemoAggregate.fromJson(aggregate.toJson());
+      final reloadedApplicant = reloaded.workflow.applicants.firstWhere(
+        (a) => a.id == id,
+      );
+      expect(reloadedApplicant.stage, decided.stage);
+      expect(
+        reloadedApplicant.acceptedMonthlySalary,
+        decided.acceptedMonthlySalary,
+      );
+      expect(
+        reloadedApplicant.salaryRelationshipReason,
+        decided.salaryRelationshipReason,
+      );
+    },
+  );
 }

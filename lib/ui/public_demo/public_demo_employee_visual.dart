@@ -129,10 +129,7 @@ class PublicDemoEmployeeAvatar extends StatelessWidget {
         ),
       );
     }
-    return CircleAvatar(
-      radius: radius,
-      backgroundImage: AssetImage(assetPath!),
-    );
+    return CircleAvatar(radius: radius, backgroundImage: AssetImage(assetPath!));
   }
 }
 

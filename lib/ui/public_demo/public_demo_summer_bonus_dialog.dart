@@ -68,10 +68,7 @@ class PublicDemoSummerBonusDialog extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        label,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                      Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
                       Text('支給総額 ${formatYen(preview.bonusAmount)}'),
                       Text('支給後の予想現預金 ${formatYen(preview.projectedCash)}'),
                       if (preview.eligibility ==

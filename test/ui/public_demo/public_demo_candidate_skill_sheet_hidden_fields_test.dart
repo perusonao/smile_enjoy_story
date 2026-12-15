@@ -58,54 +58,55 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the candidate SkillSheet sheet never renders interviewScore, '
-      'acceptanceScore, or salesSkillFit — only the applicant-facing fields', (
-    tester,
-  ) async {
-    await pumpSheet(tester);
+  testWidgets(
+    'the candidate SkillSheet sheet never renders interviewScore, '
+    'acceptanceScore, or salesSkillFit — only the applicant-facing fields',
+    (tester) async {
+      await pumpSheet(tester);
 
-    // Sanity: the sheet actually rendered real applicant content, so a
-    // false pass (e.g. an empty/broken sheet) cannot masquerade as this
-    // test succeeding.
-    expect(find.text('非表示検証 太郎\nスキルシート'), findsOneWidget);
-    expect(find.text(applicant.resumeSummary), findsOneWidget);
-    expect(find.textContaining('3 年'), findsOneWidget, reason: '経験 row');
-    expect(find.textContaining('30万円'), findsOneWidget, reason: '希望給与 row');
+      // Sanity: the sheet actually rendered real applicant content, so a
+      // false pass (e.g. an empty/broken sheet) cannot masquerade as this
+      // test succeeding.
+      expect(find.text('非表示検証 太郎\nスキルシート'), findsOneWidget);
+      expect(find.text(applicant.resumeSummary), findsOneWidget);
+      expect(find.textContaining('3 年'), findsOneWidget, reason: '経験 row');
+      expect(find.textContaining('30万円'), findsOneWidget, reason: '希望給与 row');
 
-    // The actual regression guard: none of the three interview-only
-    // scores appears anywhere in the rendered widget tree, whether alone
-    // or embedded in a longer string.
-    for (final hidden in [
-      hiddenInterviewScore,
-      hiddenAcceptanceScore,
-      hiddenSalesSkillFit,
-    ]) {
-      expect(
-        find.text('$hidden'),
-        findsNothing,
-        reason: 'exact match for hidden score $hidden',
-      );
-      expect(
-        find.textContaining('$hidden'),
-        findsNothing,
-        reason: 'substring match for hidden score $hidden',
-      );
-    }
+      // The actual regression guard: none of the three interview-only
+      // scores appears anywhere in the rendered widget tree, whether alone
+      // or embedded in a longer string.
+      for (final hidden in [
+        hiddenInterviewScore,
+        hiddenAcceptanceScore,
+        hiddenSalesSkillFit,
+      ]) {
+        expect(
+          find.text('$hidden'),
+          findsNothing,
+          reason: 'exact match for hidden score $hidden',
+        );
+        expect(
+          find.textContaining('$hidden'),
+          findsNothing,
+          reason: 'substring match for hidden score $hidden',
+        );
+      }
 
-    // Belt-and-suspenders: walk every Text widget actually painted and
-    // confirm none of its text contains any hidden score, so a future
-    // change that wraps a score inside a RichText/Row of separate spans
-    // still cannot slip past the checks above unnoticed.
-    final allText = tester
-        .widgetList<Text>(find.byType(Text))
-        .map((t) => t.data ?? '')
-        .join('\n');
-    for (final hidden in [
-      hiddenInterviewScore,
-      hiddenAcceptanceScore,
-      hiddenSalesSkillFit,
-    ]) {
-      expect(allText, isNot(contains('$hidden')));
-    }
-  });
+      // Belt-and-suspenders: walk every Text widget actually painted and
+      // confirm none of its text contains any hidden score, so a future
+      // change that wraps a score inside a RichText/Row of separate spans
+      // still cannot slip past the checks above unnoticed.
+      final allText = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((t) => t.data ?? '')
+          .join('\n');
+      for (final hidden in [
+        hiddenInterviewScore,
+        hiddenAcceptanceScore,
+        hiddenSalesSkillFit,
+      ]) {
+        expect(allText, isNot(contains('$hidden')));
+      }
+    },
+  );
 }

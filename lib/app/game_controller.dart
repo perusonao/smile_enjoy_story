@@ -48,9 +48,7 @@ class GameController extends ChangeNotifier {
       // GameState already shows happened. PrologueEngine.reconcileState
       // (Playable 0.5A.1 §7) additionally repairs a broken/older-schema
       // PrologueState so a corrupted save can never strand the player.
-      _state = BeginnerModeEngine.reconcile(
-        ProgressionEngine.reconcile(PrologueEngine.reconcileState(loaded)),
-      );
+      _state = BeginnerModeEngine.reconcile(ProgressionEngine.reconcile(PrologueEngine.reconcileState(loaded)));
     } else {
       _showStartChoice = true;
     }
@@ -76,9 +74,7 @@ class GameController extends ChangeNotifier {
   /// zero engineers instead of two already-employed founders (§4).
   void chooseBeginnerStart() {
     _showStartChoice = false;
-    _state = BeginnerModeEngine.reconcile(
-      ProgressionEngine.reconcile(PrologueEngine.newGame(seed: debugSeed)),
-    );
+    _state = BeginnerModeEngine.reconcile(ProgressionEngine.reconcile(PrologueEngine.newGame(seed: debugSeed)));
     notifyListeners();
     unawaited(_saveService.save(_state));
   }
@@ -90,11 +86,7 @@ class GameController extends ChangeNotifier {
     // PrologueEngine.reconcileState runs first (Playable 0.5A.1 §7): a
     // repaired PrologueState is what ProgressionEngine.reconcile should
     // then read milestones from, not the other way around.
-    _state = BeginnerModeEngine.reconcile(
-      ProgressionEngine.reconcile(
-        PrologueEngine.reconcileState(mutate(_state)),
-      ),
-    );
+    _state = BeginnerModeEngine.reconcile(ProgressionEngine.reconcile(PrologueEngine.reconcileState(mutate(_state))));
     notifyListeners();
     unawaited(_saveService.save(_state));
   }
@@ -104,28 +96,14 @@ class GameController extends ChangeNotifier {
   void interviewApplicant(String applicantId) =>
       _apply((s) => GameEngine.interviewApplicant(s, applicantId));
 
-  void askRecruitmentQuestion(
-    String applicantId,
-    InterviewQuestionCategory category,
-  ) => _apply(
-    (s) => GameEngine.askRecruitmentQuestion(s, applicantId, category),
-  );
+  void askRecruitmentQuestion(String applicantId, InterviewQuestionCategory category) =>
+      _apply((s) => GameEngine.askRecruitmentQuestion(s, applicantId, category));
 
   void answerRecruitmentReverseQuestion(String applicantId, int choiceIndex) =>
-      _apply(
-        (s) => GameEngine.answerRecruitmentReverseQuestion(
-          s,
-          applicantId,
-          choiceIndex,
-        ),
-      );
+      _apply((s) => GameEngine.answerRecruitmentReverseQuestion(s, applicantId, choiceIndex));
 
-  void completeRecruitmentInterview(
-    String applicantId,
-    InterviewOutcome outcome,
-  ) => _apply(
-    (s) => GameEngine.completeRecruitmentInterview(s, applicantId, outcome),
-  );
+  void completeRecruitmentInterview(String applicantId, InterviewOutcome outcome) =>
+      _apply((s) => GameEngine.completeRecruitmentInterview(s, applicantId, outcome));
 
   void rejectApplicant(String applicantId) =>
       _apply((s) => GameEngine.rejectApplicant(s, applicantId));
@@ -147,49 +125,21 @@ class GameController extends ChangeNotifier {
   void declineOffer(String offerId) =>
       _apply((s) => GameEngine.declineOffer(s, offerId));
 
-  void editSkillSheet(SkillSheet sheet) =>
-      _apply((s) => GameEngine.editSkillSheet(s, sheet));
-  void startSales(String employeeId) =>
-      _apply((s) => GameEngine.startSales(s, employeeId));
-  void acceptInterviewOffer(String offerId) =>
-      _apply((s) => GameEngine.acceptInterviewOffer(s, offerId));
-  void declineInterviewOffer(String offerId) =>
-      _apply((s) => GameEngine.declineInterviewOffer(s, offerId));
-  void startClientInterview(
-    String applicationId, {
-    SelectionStep step = SelectionStep.clientInterview,
-  }) => _apply(
-    (s) => GameEngine.startClientInterview(
-      s,
-      applicationId,
-      step: step,
-      questionCount: step == SelectionStep.upperCompanyInterview ? 1 : 3,
-    ),
-  );
-  void chooseClientInterviewFollowUp(
-    String sessionId,
-    ClientInterviewFollowUp choice,
-  ) => _apply(
-    (s) => GameEngine.chooseClientInterviewFollowUp(s, sessionId, choice),
-  );
-  void autoResolveClientInterview(
-    String applicationId, {
-    SelectionStep step = SelectionStep.clientInterview,
-  }) => _apply(
-    (s) => GameEngine.autoResolveClientInterview(s, applicationId, step: step),
-  );
-  void decideContract(String employeeId, {required bool extend}) =>
-      _apply((s) => GameEngine.decideContract(s, employeeId, extend));
+  void editSkillSheet(SkillSheet sheet) => _apply((s)=>GameEngine.editSkillSheet(s,sheet));
+  void startSales(String employeeId) => _apply((s)=>GameEngine.startSales(s,employeeId));
+  void acceptInterviewOffer(String offerId) => _apply((s)=>GameEngine.acceptInterviewOffer(s,offerId));
+  void declineInterviewOffer(String offerId) => _apply((s)=>GameEngine.declineInterviewOffer(s,offerId));
+  void startClientInterview(String applicationId, {SelectionStep step = SelectionStep.clientInterview}) => _apply((s)=>GameEngine.startClientInterview(s,applicationId,step:step,questionCount: step==SelectionStep.upperCompanyInterview?1:3));
+  void chooseClientInterviewFollowUp(String sessionId,ClientInterviewFollowUp choice) => _apply((s)=>GameEngine.chooseClientInterviewFollowUp(s,sessionId,choice));
+  void autoResolveClientInterview(String applicationId, {SelectionStep step = SelectionStep.clientInterview}) => _apply((s)=>GameEngine.autoResolveClientInterview(s,applicationId,step:step));
+  void decideContract(String employeeId,{required bool extend}) => _apply((s)=>GameEngine.decideContract(s,employeeId,extend));
 
   // --- Welfare ---------------------------------------------------------
 
-  void upgradePc(String employeeId, PcTier tier) =>
-      _apply((s) => GameEngine.upgradePc(s, employeeId, tier));
-  void conductHealthCheck(HealthCheckTier tier) =>
-      _apply((s) => GameEngine.conductHealthCheck(s, tier));
-  void payBonus(BonusPlan plan) => _apply((s) => GameEngine.payBonus(s, plan));
-  void conductCompanyTrip(CompanyTripType type) =>
-      _apply((s) => GameEngine.conductCompanyTrip(s, type));
+  void upgradePc(String employeeId, PcTier tier) => _apply((s)=>GameEngine.upgradePc(s,employeeId,tier));
+  void conductHealthCheck(HealthCheckTier tier) => _apply((s)=>GameEngine.conductHealthCheck(s,tier));
+  void payBonus(BonusPlan plan) => _apply((s)=>GameEngine.payBonus(s,plan));
+  void conductCompanyTrip(CompanyTripType type) => _apply((s)=>GameEngine.conductCompanyTrip(s,type));
 
   // --- Guided founding (Playable 0.4C.1) --------------------------------
 
@@ -204,43 +154,27 @@ class GameController extends ChangeNotifier {
   void markBeginnerMilestoneShown(BeginnerMilestone milestone) =>
       _apply((s) => BeginnerModeEngine.markShown(s, milestone));
 
-  void skipFoundingTutorial() => _apply(GameEngine.skipFoundingTutorial);
+  void skipFoundingTutorial() =>
+      _apply(GameEngine.skipFoundingTutorial);
 
   void completeFoundingTutorial() =>
       _apply(GameEngine.completeFoundingTutorial);
 
   // --- Founding Prologue (Playable 0.5A) --------------------------------
 
-  void setPresidentName(String name) =>
-      _apply((s) => PrologueEngine.setPresidentName(s, name));
-  void setCompanyName(String name) =>
-      _apply((s) => PrologueEngine.setCompanyName(s, name));
-  void confirmPrologueCompanySetup({
-    required String presidentName,
-    required String companyName,
-  }) => _apply(
-    (s) => PrologueEngine.confirmCompanySetup(
-      s,
-      presidentName: presidentName,
-      companyName: companyName,
-    ),
-  );
+  void setPresidentName(String name) => _apply((s) => PrologueEngine.setPresidentName(s, name));
+  void setCompanyName(String name) => _apply((s) => PrologueEngine.setCompanyName(s, name));
+  void confirmPrologueCompanySetup({required String presidentName, required String companyName}) =>
+      _apply((s) => PrologueEngine.confirmCompanySetup(s, presidentName: presidentName, companyName: companyName));
   void markPrologueIntroSeen() => _apply(PrologueEngine.markIntroSeen);
-  void postPrologueFreeRecruitment() =>
-      _apply(PrologueEngine.postFreeRecruitment);
-  void postPrologueRecruitment(RecruitmentMediaType type) =>
-      _apply((s) => PrologueEngine.postRecruitment(s, type));
-  void selectPrologueCandidate(String applicantId) =>
-      _apply((s) => PrologueEngine.selectCandidateForInterview(s, applicantId));
-  void decidePrologueCandidate(String applicantId, {required bool hire}) =>
-      _apply((s) => PrologueEngine.decideCandidate(s, applicantId, hire: hire));
+  void postPrologueFreeRecruitment() => _apply(PrologueEngine.postFreeRecruitment);
+  void postPrologueRecruitment(RecruitmentMediaType type) => _apply((s) => PrologueEngine.postRecruitment(s, type));
+  void selectPrologueCandidate(String applicantId) => _apply((s) => PrologueEngine.selectCandidateForInterview(s, applicantId));
+  void decidePrologueCandidate(String applicantId, {required bool hire}) => _apply((s) => PrologueEngine.decideCandidate(s, applicantId, hire: hire));
   void confirmPrologueSkillSheet() => _apply(PrologueEngine.confirmSkillSheet);
-  void startProloguePreJoiningSales() =>
-      _apply(PrologueEngine.startPreJoiningSales);
-  void acceptPrologueInterviewRequest() =>
-      _apply(PrologueEngine.acceptPrologueInterviewRequest);
-  void finalizePrologueContractIfReady() =>
-      _apply(PrologueEngine.finalizeContractIfReady);
+  void startProloguePreJoiningSales() => _apply(PrologueEngine.startPreJoiningSales);
+  void acceptPrologueInterviewRequest() => _apply(PrologueEngine.acceptPrologueInterviewRequest);
+  void finalizePrologueContractIfReady() => _apply(PrologueEngine.finalizeContractIfReady);
   void advancePrologueWeek() => _apply(PrologueEngine.advanceWeek);
   void completePrologue() => _apply(PrologueEngine.completePrologue);
 
@@ -250,11 +184,7 @@ class GameController extends ChangeNotifier {
   /// same ordering as [restart].
   Future<void> restartBeginnerMode({int? seed}) async {
     await _saveService.clear();
-    _state = BeginnerModeEngine.reconcile(
-      ProgressionEngine.reconcile(
-        PrologueEngine.restart(seed: seed ?? debugSeed),
-      ),
-    );
+    _state = BeginnerModeEngine.reconcile(ProgressionEngine.reconcile(PrologueEngine.restart(seed: seed ?? debugSeed)));
     notifyListeners();
     unawaited(_saveService.save(_state));
   }

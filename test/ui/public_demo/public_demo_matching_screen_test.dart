@@ -46,100 +46,101 @@ Future<void> pumpSalesTabAt(
 }
 
 void main() {
-  testWidgets('営業タブに常時表示の「案件マッチング」セクションから「案件を見る」で '
-      'PublicDemoProjectMatchingScreen を開ける', (tester) async {
-    await pumpSalesTabAt(tester, PublicDemoAggregate.initial());
+  testWidgets(
+    '営業タブに常時表示の「案件マッチング」セクションから「案件を見る」で '
+    'PublicDemoProjectMatchingScreen を開ける',
+    (tester) async {
+      await pumpSalesTabAt(tester, PublicDemoAggregate.initial());
 
-    expect(find.text('案件マッチング'), findsOneWidget);
-    await tester.tap(
-      find.byKey(const Key('public-demo-open-project-matching')),
-    );
-    await tester.pumpAndSettle();
+      expect(find.text('案件マッチング'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('public-demo-open-project-matching')));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const Key('public-demo-project-matching-screen')),
-      findsOneWidget,
-    );
-    // April's Balance-Guard-eligible slot 0 is always present.
-    expect(find.textContaining('月額'), findsWidgets);
-  });
+      expect(
+        find.byKey(const Key('public-demo-project-matching-screen')),
+        findsOneWidget,
+      );
+      // April's Balance-Guard-eligible slot 0 is always present.
+      expect(find.textContaining('月額'), findsWidgets);
+    },
+  );
 
-  testWidgets('案件を選ぶと社員一覧が開き、両方の創業社員が検討可能に表示される', (tester) async {
-    await pumpSalesTabAt(tester, PublicDemoAggregate.initial());
-    await tester.tap(
-      find.byKey(const Key('public-demo-open-project-matching')),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    '案件を選ぶと社員一覧が開き、両方の創業社員が検討可能に表示される',
+    (tester) async {
+      await pumpSalesTabAt(tester, PublicDemoAggregate.initial());
+      await tester.tap(find.byKey(const Key('public-demo-open-project-matching')));
+      await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.byKey(const Key('public-demo-project-matching-card-project-4-1')),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('public-demo-project-matching-card-project-4-1')),
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const Key('public-demo-matching-engineer-screen')),
-      findsOneWidget,
-    );
-    expect(find.text('佐藤 健'), findsOneWidget);
-    expect(find.text('鈴木 葵'), findsOneWidget);
-  });
+      expect(
+        find.byKey(const Key('public-demo-matching-engineer-screen')),
+        findsOneWidget,
+      );
+      expect(find.text('佐藤 健'), findsOneWidget);
+      expect(find.text('鈴木 葵'), findsOneWidget);
+    },
+  );
 
-  testWidgets('社員を選ぶと強み/不足と面談通過見込みが展開し、スキルシートを確認でき、'
-      '提案すると提案済みになる', (tester) async {
-    await pumpSalesTabAt(tester, PublicDemoAggregate.initial());
-    await tester.tap(
-      find.byKey(const Key('public-demo-open-project-matching')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const Key('public-demo-project-matching-card-project-4-1')),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    '社員を選ぶと強み/不足と面談通過見込みが展開し、スキルシートを確認でき、'
+    '提案すると提案済みになる',
+    (tester) async {
+      await pumpSalesTabAt(tester, PublicDemoAggregate.initial());
+      await tester.tap(find.byKey(const Key('public-demo-open-project-matching')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('public-demo-project-matching-card-project-4-1')),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('佐藤 健'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('佐藤 健'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('面談通過見込み'), findsOneWidget);
-    expect(
-      find.byKey(const Key('public-demo-match-decision-eng-01')),
-      findsOneWidget,
-    );
+      expect(find.text('面談通過見込み'), findsOneWidget);
+      expect(
+        find.byKey(const Key('public-demo-match-decision-eng-01')),
+        findsOneWidget,
+      );
 
-    // Never a raw score/percentage anywhere in the decision panel.
-    expect(find.textContaining('%'), findsNothing);
+      // Never a raw score/percentage anywhere in the decision panel.
+      expect(find.textContaining('%'), findsNothing);
 
-    // スキルシートを見る reuses the existing, already-tested SkillSheet
-    // sheet — this only checks it actually opens.
-    await tester.tap(
-      find.byKey(const Key('public-demo-matching-view-skillsheet-eng-01')),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('public-demo-skill-sheet-eng-01')),
-      findsOneWidget,
-    );
-    await tester.tap(
-      find.byKey(const Key('public-demo-skill-sheet-cancel-eng-01')),
-    );
-    await tester.pumpAndSettle();
+      // スキルシートを見る reuses the existing, already-tested SkillSheet
+      // sheet — this only checks it actually opens.
+      await tester.tap(
+        find.byKey(const Key('public-demo-matching-view-skillsheet-eng-01')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('public-demo-skill-sheet-eng-01')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const Key('public-demo-skill-sheet-cancel-eng-01')),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.byKey(const Key('public-demo-matching-propose-eng-01')),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('public-demo-matching-propose-eng-01')),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('提案済み'), findsOneWidget);
-    final proposeButton = tester.widget<FilledButton>(
-      find.byKey(const Key('public-demo-matching-propose-eng-01')),
-    );
-    expect(proposeButton.onPressed, isNull);
-  });
+      expect(find.text('提案済み'), findsOneWidget);
+      final proposeButton = tester.widget<FilledButton>(
+        find.byKey(const Key('public-demo-matching-propose-eng-01')),
+      );
+      expect(proposeButton.onPressed, isNull);
+    },
+  );
 
   testWidgets('見送るは状態を変更せず、パネルを閉じるだけ', (tester) async {
     await pumpSalesTabAt(tester, PublicDemoAggregate.initial());
-    await tester.tap(
-      find.byKey(const Key('public-demo-open-project-matching')),
-    );
+    await tester.tap(find.byKey(const Key('public-demo-open-project-matching')));
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const Key('public-demo-project-matching-card-project-4-1')),

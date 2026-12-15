@@ -164,9 +164,7 @@ class PublicDemoEngineerRuntime {
         // Issue #248: once the language is the hire's real, generator-
         // sourced main language (not a hard-coded placeholder), confirming
         // it is truthful, not fabricated — see this factory's own doc.
-        confirmedLanguages: sourceApplicant == null
-            ? const {}
-            : {primaryLanguage},
+        confirmedLanguages: sourceApplicant == null ? const {} : {primaryLanguage},
         // Codex P1 fix (PR #212): the applicant's real, authoritative
         // résumé total — carried forward here even though it is not
         // attributed to any single confirmed language (see
@@ -263,12 +261,13 @@ class PublicDemoEngineerRuntime {
     final primaryLanguage = ProgrammingLanguage.fromJson(
       json['primaryLanguage'] as String,
     );
-    final languageSkills = (json['languageSkills'] as Map<String, dynamic>).map(
-      (language, skill) => MapEntry(
-        ProgrammingLanguage.fromJson(language),
-        LanguageSkill.fromJson(skill as Map<String, dynamic>),
-      ),
-    );
+    final languageSkills = (json['languageSkills'] as Map<String, dynamic>)
+        .map(
+          (language, skill) => MapEntry(
+            ProgrammingLanguage.fromJson(language),
+            LanguageSkill.fromJson(skill as Map<String, dynamic>),
+          ),
+        );
     // SKILLSHEET-UX-2A P2 fix: absent on any save written before this
     // field existed. Defaulting to {primaryLanguage} reproduces exactly
     // what those saves already displayed (this key is new, not a

@@ -54,11 +54,7 @@ const _widths = [360.0, 390.0];
       dishonesty: 3,
     ),
   );
-  final engineer = buildEngineer(
-    id: 'cmp-engineer',
-    profile: profile,
-    salary: 480000,
-  );
+  final engineer = buildEngineer(id: 'cmp-engineer', profile: profile, salary: 480000);
   final projectA = buildProject(
     id: 'cmp-project-a',
     clientId: 'client-axis-soft',
@@ -105,11 +101,7 @@ Future<void> _pumpScreen(
   addTearDown(tester.view.resetPhysicalSize);
   await tester.pumpWidget(
     MaterialApp(
-      home: ProjectComparisonScreen(
-        engineer: engineer,
-        projects: projects,
-        totalCandidates: totalCandidates,
-      ),
+      home: ProjectComparisonScreen(engineer: engineer, projects: projects, totalCandidates: totalCandidates),
     ),
   );
   await tester.pumpAndSettle();
@@ -124,126 +116,95 @@ void main() {
     );
 
     for (final width in _widths) {
-      testWidgets(
-        'renders 単価/粗利/Fit/Fit内訳/商流/面談回数/支払サイト/契約期間 with no overflow at ${width}px',
-        (tester) async {
-          await _pumpScreen(tester, fixture.engineer, [
-            fixture.projectA,
-            fixture.projectB,
-          ], width);
+      testWidgets('renders 単価/粗利/Fit/Fit内訳/商流/面談回数/支払サイト/契約期間 with no overflow at ${width}px', (tester) async {
+        await _pumpScreen(tester, fixture.engineer, [fixture.projectA, fixture.projectB], width);
 
-          // 社員名 + タイトル
-          expect(find.text('案件を比較'), findsOneWidget);
-          expect(find.text(fixture.engineer.profile.name), findsOneWidget);
-          expect(find.text('選択中案件 2/2件'), findsOneWidget);
+        // 社員名 + タイトル
+        expect(find.text('案件を比較'), findsOneWidget);
+        expect(find.text(fixture.engineer.profile.name), findsOneWidget);
+        expect(find.text('選択中案件 2/2件'), findsOneWidget);
 
-          // 案件ごとの概要カード
-          expect(find.text('比較用案件A'), findsOneWidget);
-          expect(find.text('比較用案件B'), findsOneWidget);
+        // 案件ごとの概要カード
+        expect(find.text('比較用案件A'), findsOneWidget);
+        expect(find.text('比較用案件B'), findsOneWidget);
 
-          // 単価 — formatYen is unique per project since monthlyRate differs.
-          expect(find.text('単価'), findsOneWidget);
-          expect(find.text(formatYen(rows[0].monthlyRate)), findsOneWidget);
-          expect(find.text(formatYen(rows[1].monthlyRate)), findsOneWidget);
+        // 単価 — formatYen is unique per project since monthlyRate differs.
+        expect(find.text('単価'), findsOneWidget);
+        expect(find.text(formatYen(rows[0].monthlyRate)), findsOneWidget);
+        expect(find.text(formatYen(rows[1].monthlyRate)), findsOneWidget);
 
-          // 粗利 (+ helper caption) — signed, matching MatchingEngine.monthlyProfit exactly.
-          expect(find.text('粗利'), findsOneWidget);
-          expect(find.text('会社に残る利益'), findsOneWidget);
-          for (final row in rows) {
-            final expectedProfit =
-                '${row.monthlyProfit >= 0 ? '+' : ''}${formatYen(row.monthlyProfit)}';
-            expect(find.text(expectedProfit), findsOneWidget);
+        // 粗利 (+ helper caption) — signed, matching MatchingEngine.monthlyProfit exactly.
+        expect(find.text('粗利'), findsOneWidget);
+        expect(find.text('会社に残る利益'), findsOneWidget);
+        for (final row in rows) {
+          final expectedProfit = '${row.monthlyProfit >= 0 ? '+' : ''}${formatYen(row.monthlyProfit)}';
+          expect(find.text(expectedProfit), findsOneWidget);
+        }
+
+        // Fit / Fit内訳 — every sub-score bucketed via the same
+        // PlayerVisibleFit.fromRaw/fromScore MatchingEngine already uses,
+        // never a re-derived rating.
+        expect(find.text('Fit内訳'), findsOneWidget);
+        expect(find.text('総合Fit'), findsOneWidget);
+        expect(find.text('高いほど面談・参画との相性が良い'), findsOneWidget);
+        expect(find.text('技術'), findsOneWidget);
+        expect(find.text('経験'), findsOneWidget);
+        expect(find.text('人物・相性'), findsOneWidget);
+        expect(find.text('条件'), findsOneWidget);
+        for (final row in rows) {
+          final total = PlayerVisibleFit.fromScore(row.totalFit);
+          expect(find.text('${total.symbol} ${total.label}'), findsWidgets);
+          final tech = PlayerVisibleFit.fromRaw(row.techFit, 55);
+          final exp = PlayerVisibleFit.fromRaw(row.experienceFit, 15);
+          final personality = PlayerVisibleFit.fromRaw(row.personalityFit, 20);
+          final condition = PlayerVisibleFit.fromRaw(row.conditionFit, 10);
+          for (final rating in [tech, exp, personality, condition]) {
+            expect(find.text('${rating.symbol} ${rating.label}'), findsWidgets);
           }
+          // HiddenParameters guard (PR #18 review fix): 人物・相性 folds in
+          // the hidden projectInterviewSkill — the raw x/20 fraction must
+          // never be back-solvable from this screen either.
+          expect(find.text('${row.personalityFit}/20'), findsNothing);
+          expect(find.text('${row.personalityFit} / 20'), findsNothing);
+        }
 
-          // Fit / Fit内訳 — every sub-score bucketed via the same
-          // PlayerVisibleFit.fromRaw/fromScore MatchingEngine already uses,
-          // never a re-derived rating.
-          expect(find.text('Fit内訳'), findsOneWidget);
-          expect(find.text('総合Fit'), findsOneWidget);
-          expect(find.text('高いほど面談・参画との相性が良い'), findsOneWidget);
-          expect(find.text('技術'), findsOneWidget);
-          expect(find.text('経験'), findsOneWidget);
-          expect(find.text('人物・相性'), findsOneWidget);
-          expect(find.text('条件'), findsOneWidget);
-          for (final row in rows) {
-            final total = PlayerVisibleFit.fromScore(row.totalFit);
-            expect(find.text('${total.symbol} ${total.label}'), findsWidgets);
-            final tech = PlayerVisibleFit.fromRaw(row.techFit, 55);
-            final exp = PlayerVisibleFit.fromRaw(row.experienceFit, 15);
-            final personality = PlayerVisibleFit.fromRaw(
-              row.personalityFit,
-              20,
-            );
-            final condition = PlayerVisibleFit.fromRaw(row.conditionFit, 10);
-            for (final rating in [tech, exp, personality, condition]) {
-              expect(
-                find.text('${rating.symbol} ${rating.label}'),
-                findsWidgets,
-              );
-            }
-            // HiddenParameters guard (PR #18 review fix): 人物・相性 folds in
-            // the hidden projectInterviewSkill — the raw x/20 fraction must
-            // never be back-solvable from this screen either.
-            expect(find.text('${row.personalityFit}/20'), findsNothing);
-            expect(find.text('${row.personalityFit} / 20'), findsNothing);
-          }
+        // 商流 (+ helper caption)
+        expect(find.text('商流'), findsOneWidget);
+        expect(find.text('浅いほど条件が良い傾向'), findsOneWidget);
+        expect(find.text(commercialFlowLabels[rows[0].commercialFlow]!), findsOneWidget);
+        expect(find.text(commercialFlowLabels[rows[1].commercialFlow]!), findsOneWidget);
 
-          // 商流 (+ helper caption)
-          expect(find.text('商流'), findsOneWidget);
-          expect(find.text('浅いほど条件が良い傾向'), findsOneWidget);
-          expect(
-            find.text(commercialFlowLabels[rows[0].commercialFlow]!),
-            findsOneWidget,
-          );
-          expect(
-            find.text(commercialFlowLabels[rows[1].commercialFlow]!),
-            findsOneWidget,
-          );
+        // 面談回数
+        expect(find.text('面談回数'), findsOneWidget);
+        expect(find.text('1回'), findsOneWidget);
+        expect(find.text('3回'), findsOneWidget);
 
-          // 面談回数
-          expect(find.text('面談回数'), findsOneWidget);
-          expect(find.text('1回'), findsOneWidget);
-          expect(find.text('3回'), findsOneWidget);
+        // 支払サイト (+ helper caption) — via paymentTermDaysById(clientId),
+        // same as every other existing screen (project_detail_screen.dart,
+        // project_list_screen.dart, engineer_detail_screen.dart), since the
+        // underlying Project.paymentTermDays field is never populated by
+        // ProjectGenerator.
+        expect(find.text('支払サイト'), findsOneWidget);
+        expect(find.text('短いほど早く入金される'), findsOneWidget);
+        expect(find.text('${paymentTermDaysById('client-axis-soft')}日'), findsOneWidget);
+        expect(find.text('${paymentTermDaysById('client-future-web')}日'), findsOneWidget);
+        expect(paymentTermDaysById('client-axis-soft'), 30);
+        expect(paymentTermDaysById('client-future-web'), 60);
 
-          // 支払サイト (+ helper caption) — via paymentTermDaysById(clientId),
-          // same as every other existing screen (project_detail_screen.dart,
-          // project_list_screen.dart, engineer_detail_screen.dart), since the
-          // underlying Project.paymentTermDays field is never populated by
-          // ProjectGenerator.
-          expect(find.text('支払サイト'), findsOneWidget);
-          expect(find.text('短いほど早く入金される'), findsOneWidget);
-          expect(
-            find.text('${paymentTermDaysById('client-axis-soft')}日'),
-            findsOneWidget,
-          );
-          expect(
-            find.text('${paymentTermDaysById('client-future-web')}日'),
-            findsOneWidget,
-          );
-          expect(paymentTermDaysById('client-axis-soft'), 30);
-          expect(paymentTermDaysById('client-future-web'), 60);
+        // 契約期間 — project.durationWeeks (the field GameEngine actually
+        // assigns as the engagement's remainingWeeks), not
+        // row.contractTermMonths (ProjectComparisonEngine's passthrough of
+        // Project.contractTermMonths, which ProjectGenerator never
+        // populates and which only feeds contract-renewal math elsewhere).
+        expect(find.text('契約期間'), findsOneWidget);
+        expect(find.text('${rows[0].project.durationWeeks}週間'), findsOneWidget);
+        expect(find.text('${rows[1].project.durationWeeks}週間'), findsOneWidget);
+        expect(find.text('24週間'), findsOneWidget);
+        expect(find.text('12週間'), findsOneWidget);
 
-          // 契約期間 — project.durationWeeks (the field GameEngine actually
-          // assigns as the engagement's remainingWeeks), not
-          // row.contractTermMonths (ProjectComparisonEngine's passthrough of
-          // Project.contractTermMonths, which ProjectGenerator never
-          // populates and which only feeds contract-renewal math elsewhere).
-          expect(find.text('契約期間'), findsOneWidget);
-          expect(
-            find.text('${rows[0].project.durationWeeks}週間'),
-            findsOneWidget,
-          );
-          expect(
-            find.text('${rows[1].project.durationWeeks}週間'),
-            findsOneWidget,
-          );
-          expect(find.text('24週間'), findsOneWidget);
-          expect(find.text('12週間'), findsOneWidget);
-
-          // No RenderFlex overflow at this width.
-          expect(tester.takeException(), isNull);
-        },
-      );
+        // No RenderFlex overflow at this width.
+        expect(tester.takeException(), isNull);
+      });
     }
   });
 
@@ -263,15 +224,10 @@ void main() {
       interviewCount: 2,
     );
     final projects = [fixture.projectA, fixture.projectB, projectC];
-    final rows = ProjectComparisonEngine.compare(
-      engineer: fixture.engineer,
-      projects: projects,
-    );
+    final rows = ProjectComparisonEngine.compare(engineer: fixture.engineer, projects: projects);
 
     for (final width in _widths) {
-      testWidgets('renders three columns with no overflow at ${width}px', (
-        tester,
-      ) async {
+      testWidgets('renders three columns with no overflow at ${width}px', (tester) async {
         await _pumpScreen(tester, fixture.engineer, projects, width);
 
         expect(find.text('選択中案件 3/3件'), findsOneWidget);
@@ -284,10 +240,7 @@ void main() {
         }
         expect(find.text('36週間'), findsOneWidget);
         expect(find.text('2回'), findsOneWidget);
-        expect(
-          find.text(commercialFlowLabels[CommercialFlow.secondTier]!),
-          findsOneWidget,
-        );
+        expect(find.text(commercialFlowLabels[CommercialFlow.secondTier]!), findsOneWidget);
 
         expect(tester.takeException(), isNull);
       });
@@ -295,182 +248,122 @@ void main() {
   });
 
   group('ProjectComparisonScreen — 選択中案件 n/合計件', () {
-    testWidgets(
-      'totalCandidates renders as the denominator when more offers were available than were selected',
-      (tester) async {
-        final fixture = _twoProjectFixture();
-        await _pumpScreen(
-          tester,
-          fixture.engineer,
-          [fixture.projectA, fixture.projectB],
-          390,
-          totalCandidates: 3,
-        );
+    testWidgets('totalCandidates renders as the denominator when more offers were available than were selected', (tester) async {
+      final fixture = _twoProjectFixture();
+      await _pumpScreen(
+        tester,
+        fixture.engineer,
+        [fixture.projectA, fixture.projectB],
+        390,
+        totalCandidates: 3,
+      );
 
-        expect(find.text('選択中案件 2/3件'), findsOneWidget);
-        expect(find.text('選択中案件 2/2件'), findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(find.text('選択中案件 2/3件'), findsOneWidget);
+      expect(find.text('選択中案件 2/2件'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
 
-    testWidgets(
-      'falls back to the selected count as the denominator when totalCandidates is omitted',
-      (tester) async {
-        final fixture = _twoProjectFixture();
-        await _pumpScreen(tester, fixture.engineer, [
-          fixture.projectA,
-          fixture.projectB,
-        ], 390);
+    testWidgets('falls back to the selected count as the denominator when totalCandidates is omitted', (tester) async {
+      final fixture = _twoProjectFixture();
+      await _pumpScreen(tester, fixture.engineer, [fixture.projectA, fixture.projectB], 390);
 
-        expect(find.text('選択中案件 2/2件'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(find.text('選択中案件 2/2件'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
-  group(
-    'showProjectComparisonScreen — BeginnerMilestone.projectComparisonUsed',
-    () {
-      testWidgets(
-        'is marked shown the first time the screen opens, and never rewritten on a later open',
-        (tester) async {
-          // GameEngine.newGame's two founding engineers/projects come from
-          // fixed seeds regardless of the `seed` argument — deterministic
-          // without threading a market seed through this test.
-          final baseState = GameEngine.newGame().copyWith(
-            gameMode: GameMode.beginner,
-          );
-          SharedPreferences.setMockInitialValues({
-            'ses_playable_save_v1': jsonEncode(baseState.toJson()),
-          });
-          final controller = GameController();
+  group('showProjectComparisonScreen — BeginnerMilestone.projectComparisonUsed', () {
+    testWidgets('is marked shown the first time the screen opens, and never rewritten on a later open', (tester) async {
+      // GameEngine.newGame's two founding engineers/projects come from
+      // fixed seeds regardless of the `seed` argument — deterministic
+      // without threading a market seed through this test.
+      final baseState = GameEngine.newGame().copyWith(gameMode: GameMode.beginner);
+      SharedPreferences.setMockInitialValues({'ses_playable_save_v1': jsonEncode(baseState.toJson())});
+      final controller = GameController();
 
-          final engineer = baseState.engineers.first;
-          final projects = baseState.openProjects
-              .take(2)
-              .map((e) => e.project)
-              .toList();
-          expect(projects.length, 2);
+      final engineer = baseState.engineers.first;
+      final projects = baseState.openProjects.take(2).map((e) => e.project).toList();
+      expect(projects.length, 2);
 
-          await tester.pumpWidget(
-            GameScope(
-              controller: controller,
-              child: MaterialApp(
-                home: Builder(
-                  builder: (context) => Scaffold(
-                    body: Center(
-                      child: ElevatedButton(
-                        onPressed: () => showProjectComparisonScreen(
-                          context,
-                          engineer: engineer,
-                          projects: projects,
-                        ),
-                        child: const Text('open'),
-                      ),
-                    ),
+      await tester.pumpWidget(
+        GameScope(
+          controller: controller,
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () => showProjectComparisonScreen(context, engineer: engineer, projects: projects),
+                    child: const Text('open'),
                   ),
                 ),
               ),
             ),
-          );
-          await tester.pumpAndSettle();
-
-          expect(
-            controller.state.beginnerModeState.has(
-              BeginnerMilestone.projectComparisonUsed,
-            ),
-            isFalse,
-          );
-
-          var notifyCount = 0;
-          controller.addListener(() => notifyCount++);
-
-          await tester.tap(find.text('open'));
-          await tester.pumpAndSettle();
-
-          expect(
-            controller.state.beginnerModeState.has(
-              BeginnerMilestone.projectComparisonUsed,
-            ),
-            isTrue,
-          );
-          expect(notifyCount, 1);
-          expect(find.text('案件を比較'), findsOneWidget);
-
-          // Navigate back to the trigger screen, then reopen — GameState must
-          // not be rewritten a second time just because the player compared
-          // again.
-          await tester.pageBack();
-          await tester.pumpAndSettle();
-
-          await tester.tap(find.text('open'));
-          await tester.pumpAndSettle();
-
-          expect(
-            controller.state.beginnerModeState.has(
-              BeginnerMilestone.projectComparisonUsed,
-            ),
-            isTrue,
-          );
-          expect(notifyCount, 1);
-        },
+          ),
+        ),
       );
+      await tester.pumpAndSettle();
 
-      testWidgets(
-        'never marks the milestone outside a Beginner Mode journey (Free Mode)',
-        (tester) async {
-          final baseState = GameEngine.newGame().copyWith(
-            gameMode: GameMode.free,
-          );
-          SharedPreferences.setMockInitialValues({
-            'ses_playable_save_v1': jsonEncode(baseState.toJson()),
-          });
-          final controller = GameController();
+      expect(controller.state.beginnerModeState.has(BeginnerMilestone.projectComparisonUsed), isFalse);
 
-          final engineer = baseState.engineers.first;
-          final projects = baseState.openProjects
-              .take(2)
-              .map((e) => e.project)
-              .toList();
+      var notifyCount = 0;
+      controller.addListener(() => notifyCount++);
 
-          await tester.pumpWidget(
-            GameScope(
-              controller: controller,
-              child: MaterialApp(
-                home: Builder(
-                  builder: (context) => Scaffold(
-                    body: Center(
-                      child: ElevatedButton(
-                        onPressed: () => showProjectComparisonScreen(
-                          context,
-                          engineer: engineer,
-                          projects: projects,
-                        ),
-                        child: const Text('open'),
-                      ),
-                    ),
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(controller.state.beginnerModeState.has(BeginnerMilestone.projectComparisonUsed), isTrue);
+      expect(notifyCount, 1);
+      expect(find.text('案件を比較'), findsOneWidget);
+
+      // Navigate back to the trigger screen, then reopen — GameState must
+      // not be rewritten a second time just because the player compared
+      // again.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(controller.state.beginnerModeState.has(BeginnerMilestone.projectComparisonUsed), isTrue);
+      expect(notifyCount, 1);
+    });
+
+    testWidgets('never marks the milestone outside a Beginner Mode journey (Free Mode)', (tester) async {
+      final baseState = GameEngine.newGame().copyWith(gameMode: GameMode.free);
+      SharedPreferences.setMockInitialValues({'ses_playable_save_v1': jsonEncode(baseState.toJson())});
+      final controller = GameController();
+
+      final engineer = baseState.engineers.first;
+      final projects = baseState.openProjects.take(2).map((e) => e.project).toList();
+
+      await tester.pumpWidget(
+        GameScope(
+          controller: controller,
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () => showProjectComparisonScreen(context, engineer: engineer, projects: projects),
+                    child: const Text('open'),
                   ),
                 ),
               ),
             ),
-          );
-          await tester.pumpAndSettle();
-
-          await tester.tap(find.text('open'));
-          await tester.pumpAndSettle();
-
-          // The comparison screen itself must still work in Free Mode (§3.3
-          // implementation principle #6: comparison is usable, only the
-          // milestone is Beginner-Mode-only).
-          expect(find.text('案件を比較'), findsOneWidget);
-          expect(
-            controller.state.beginnerModeState.has(
-              BeginnerMilestone.projectComparisonUsed,
-            ),
-            isFalse,
-          );
-        },
+          ),
+        ),
       );
-    },
-  );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      // The comparison screen itself must still work in Free Mode (§3.3
+      // implementation principle #6: comparison is usable, only the
+      // milestone is Beginner-Mode-only).
+      expect(find.text('案件を比較'), findsOneWidget);
+      expect(controller.state.beginnerModeState.has(BeginnerMilestone.projectComparisonUsed), isFalse);
+    });
+  });
 }

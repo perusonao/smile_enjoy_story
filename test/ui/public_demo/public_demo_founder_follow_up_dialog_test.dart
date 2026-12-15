@@ -55,30 +55,35 @@ void main() {
     expect(result, PublicDemoFounderFollowUpDecision.checkIn);
   });
 
-  testWidgets('disables the paid choice when investSupport is unaffordable', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: PublicDemoFounderFollowUpDialog(
-            engineer: engineer,
-            canAffordInvestSupport: false,
+  testWidgets(
+    'disables the paid choice when investSupport is unaffordable',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: PublicDemoFounderFollowUpDialog(
+              engineer: engineer,
+              canAffordInvestSupport: false,
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    final investButton = tester.widget<FilledButton>(
-      find.byKey(const Key('public-demo-founder-follow-up-investSupport')),
-    );
-    expect(investButton.onPressed, isNull);
+      final investButton = tester.widget<FilledButton>(
+        find.byKey(
+          const Key(
+            'public-demo-founder-follow-up-investSupport',
+          ),
+        ),
+      );
+      expect(investButton.onPressed, isNull);
 
-    final checkInButton = tester.widget<FilledButton>(
-      find.byKey(const Key('public-demo-founder-follow-up-checkIn')),
-    );
-    expect(checkInButton.onPressed, isNotNull);
+      final checkInButton = tester.widget<FilledButton>(
+        find.byKey(const Key('public-demo-founder-follow-up-checkIn')),
+      );
+      expect(checkInButton.onPressed, isNotNull);
 
-    expect(find.textContaining('資金不足のため選択できません'), findsOneWidget);
-  });
+      expect(find.textContaining('資金不足のため選択できません'), findsOneWidget);
+    },
+  );
 }

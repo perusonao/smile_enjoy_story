@@ -162,10 +162,7 @@ class PublicDemoAccountingStatTile extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: scheme.onSurfaceVariant,
-                  ),
+                  style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
                 ),
               ),
             ],

@@ -38,10 +38,7 @@ GameState _stateWithPendingOffer() {
     responseDeadlineWeek: state.week,
   );
   return afterMint.copyWith(
-    engineers: [
-      employee.copyWith(salesStatus: SalesStatus.interviewing),
-      ...state.engineers.skip(1),
-    ],
+    engineers: [employee.copyWith(salesStatus: SalesStatus.interviewing), ...state.engineers.skip(1)],
     proposals: [proposal],
     offers: [offer],
   );
@@ -54,16 +51,12 @@ Future<GameController> _pump(WidgetTester tester, GameState state) async {
   tester.view.physicalSize = const Size(800, 2600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
-  SharedPreferences.setMockInitialValues({
-    'ses_playable_save_v1': jsonEncode(state.toJson()),
-  });
+  SharedPreferences.setMockInitialValues({'ses_playable_save_v1': jsonEncode(state.toJson())});
   final controller = GameController();
   await tester.pumpWidget(
     GameScope(
       controller: controller,
-      child: MaterialApp(
-        home: EngineerDetailScreen(engineerId: state.engineers.first.id),
-      ),
+      child: MaterialApp(home: EngineerDetailScreen(engineerId: state.engineers.first.id)),
     ),
   );
   await tester.pumpAndSettle();
@@ -71,51 +64,45 @@ Future<GameController> _pump(WidgetTester tester, GameState state) async {
 }
 
 void main() {
-  testWidgets(
-    'accepting a final Offer shows an explicit result with start week, then "参画予定" everywhere',
-    (tester) async {
-      final state = _stateWithPendingOffer();
-      await _pump(tester, state);
+  testWidgets('accepting a final Offer shows an explicit result with start week, then "参画予定" everywhere', (tester) async {
+    final state = _stateWithPendingOffer();
+    await _pump(tester, state);
 
-      await tester.tap(find.text('受諾'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('受諾'));
+    await tester.pumpAndSettle();
 
-      // §5, §54: an explicit, unmissable result — not just a state change
-      // the player has to go infer from elsewhere.
-      expect(find.text('参画オファーを受諾しました'), findsOneWidget);
-      expect(find.textContaining('参画開始: Week 6'), findsOneWidget);
-      expect(find.textContaining('参画開始待ち'), findsOneWidget);
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
+    // §5, §54: an explicit, unmissable result — not just a state change
+    // the player has to go infer from elsewhere.
+    expect(find.text('参画オファーを受諾しました'), findsOneWidget);
+    expect(find.textContaining('参画開始: Week 6'), findsOneWidget);
+    expect(find.textContaining('参画開始待ち'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
 
-      // §6: the employee card must say "参画予定", never "面談待ち" or a bare
-      // "待機中" — this is what EmployeeWorkflowState.assignmentScheduled
-      // exists to fix.
-      expect(find.text('面談待ち'), findsNothing);
-      expect(find.text('参画予定'), findsWidgets);
-      expect(find.textContaining('Week 6 から参画開始'), findsOneWidget);
-    },
-  );
+    // §6: the employee card must say "参画予定", never "面談待ち" or a bare
+    // "待機中" — this is what EmployeeWorkflowState.assignmentScheduled
+    // exists to fix.
+    expect(find.text('面談待ち'), findsNothing);
+    expect(find.text('参画予定'), findsWidgets);
+    expect(find.textContaining('Week 6 から参画開始'), findsOneWidget);
+  });
 
-  testWidgets(
-    'declining a final Offer asks for confirmation, then gives immediate feedback via a SnackBar',
-    (tester) async {
-      // Playable 0.4C.4 §16: declining a participation offer is irreversible,
-      // so it now goes through a one-tap confirmation first.
-      final state = _stateWithPendingOffer();
-      await _pump(tester, state);
+  testWidgets('declining a final Offer asks for confirmation, then gives immediate feedback via a SnackBar', (tester) async {
+    // Playable 0.4C.4 §16: declining a participation offer is irreversible,
+    // so it now goes through a one-tap confirmation first.
+    final state = _stateWithPendingOffer();
+    await _pump(tester, state);
 
-      await tester.tap(find.text('辞退'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('辞退'));
+    await tester.pumpAndSettle();
 
-      expect(find.text('参画オファーを辞退しますか？'), findsOneWidget);
-      expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('参画オファーを辞退しますか？'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
 
-      await tester.tap(find.text('辞退する'));
-      await tester.pump();
+    await tester.tap(find.text('辞退する'));
+    await tester.pump();
 
-      expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.textContaining('辞退しました'), findsWidgets);
-    },
-  );
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.textContaining('辞退しました'), findsWidgets);
+  });
 }

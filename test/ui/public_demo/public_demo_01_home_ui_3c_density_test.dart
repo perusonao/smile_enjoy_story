@@ -128,127 +128,136 @@ const _emptyStateCtaKey = Key('public-demo-sales-empty-state-cta');
 
 void main() {
   group('Issue #173: 今月の重要タスク is closer to the unscrolled initial view', () {
-    testWidgets('今月の重要タスク starts inside the raw ListView viewport at 360x800 '
-        '(it used to start entirely below the fold)', (tester) async {
-      await _pump(
-        tester,
-        PublicDemoAggregate.initial(),
-        size: const Size(360, 800),
-      );
+    testWidgets(
+      '今月の重要タスク starts inside the raw ListView viewport at 360x800 '
+      '(it used to start entirely below the fold)',
+      (tester) async {
+        await _pump(
+          tester,
+          PublicDemoAggregate.initial(),
+          size: const Size(360, 800),
+        );
 
-      expect(
-        tester
-            .state<ScrollableState>(find.byType(Scrollable).first)
-            .position
-            .pixels,
-        0,
-        reason: 'the assertion below must describe the unscrolled screen',
-      );
+        expect(
+          tester
+              .state<ScrollableState>(find.byType(Scrollable).first)
+              .position
+              .pixels,
+          0,
+          reason: 'the assertion below must describe the unscrolled screen',
+        );
 
-      final viewport = tester.getRect(find.byType(ListView).first);
-      final tasks = tester.getRect(
-        find.byKey(const Key('public-demo-important-tasks')),
-      );
-      expect(
-        tasks.top,
-        lessThan(viewport.bottom),
-        reason:
-            '今月の重要タスク must begin inside the initial viewport, not '
-            'entirely below it',
-      );
-    });
+        final viewport = tester.getRect(find.byType(ListView).first);
+        final tasks = tester.getRect(
+          find.byKey(const Key('public-demo-important-tasks')),
+        );
+        expect(
+          tasks.top,
+          lessThan(viewport.bottom),
+          reason:
+              '今月の重要タスク must begin inside the initial viewport, not '
+              'entirely below it',
+        );
+      },
+    );
   });
 
   group('Issue #173: 営業 shows a truthful empty state instead of a blank '
       'body', () {
-    testWidgets('fresh April (before the recruiting funnel exists): the '
-        'before-funnel empty state renders, names no fabricated action, and '
-        'its CTA switches to 社員', (tester) async {
-      await _pump(tester, PublicDemoAggregate.initial());
-      expect(_currentState(tester).month, 4);
+    testWidgets(
+      'fresh April (before the recruiting funnel exists): the '
+      'before-funnel empty state renders, names no fabricated action, and '
+      'its CTA switches to 社員',
+      (tester) async {
+        await _pump(tester, PublicDemoAggregate.initial());
+        expect(_currentState(tester).month, 4);
 
-      await switchPublicDemoTab(tester, PublicDemoTab.sales);
+        await switchPublicDemoTab(tester, PublicDemoTab.sales);
 
-      expect(find.byKey(_emptyStateKey), findsOneWidget);
-      expect(
-        find.textContaining('スキルシート確認'),
-        findsWidgets,
-        reason:
-            'the truthful April reason (SkillSheet confirmation first) '
-            'must be stated',
-      );
-      expect(find.byKey(_emptyStateCtaKey), findsOneWidget);
-      expect(
-        tester.getRect(find.byKey(_emptyStateCtaKey)).height,
-        greaterThanOrEqualTo(48),
-      );
+        expect(find.byKey(_emptyStateKey), findsOneWidget);
+        expect(
+          find.textContaining('スキルシート確認'),
+          findsWidgets,
+          reason: 'the truthful April reason (SkillSheet confirmation first) '
+              'must be stated',
+        );
+        expect(find.byKey(_emptyStateCtaKey), findsOneWidget);
+        expect(
+          tester.getRect(find.byKey(_emptyStateCtaKey)).height,
+          greaterThanOrEqualTo(48),
+        );
 
-      await tester.tap(find.byKey(_emptyStateCtaKey));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(_emptyStateCtaKey));
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('public-demo-bottom-nav')), findsOneWidget);
-      final nav = tester.widget<NavigationBar>(
-        find.byKey(const Key('public-demo-bottom-nav')),
-      );
-      expect(nav.selectedIndex, 1, reason: '社員 is tab index 1');
-      expect(actionButton('スキルシート確認'), findsOneWidget);
-    });
+        expect(
+          find.byKey(const Key('public-demo-bottom-nav')),
+          findsOneWidget,
+        );
+        final nav = tester.widget<NavigationBar>(
+          find.byKey(const Key('public-demo-bottom-nav')),
+        );
+        expect(nav.selectedIndex, 1, reason: '社員 is tab index 1');
+        expect(actionButton('スキルシート確認'), findsOneWidget);
+      },
+    );
 
-    testWidgets('April, after スキルシート確認 is complete for every engineer: the '
-        'neutral "no current action" copy renders — the stale "starts after '
-        'スキルシート確認" claim must not, even though the month is still 4', (
-      tester,
-    ) async {
-      var game = PublicDemoAggregate.initial();
-      for (final engineer in game.workflow.engineers) {
-        game = game.startSkillSheetReview(engineer.id);
-      }
-      await _pump(tester, game);
-      expect(_currentState(tester).month, 4);
-      expect(
-        game.workflow.engineers.any(
-          (e) => e.stage == PublicDemoSalesStage.waiting,
-        ),
-        isFalse,
-        reason:
-            'sanity: every engineer must have genuinely cleared '
-            'スキルシート確認 before this assertion means anything',
-      );
+    testWidgets(
+      'April, after スキルシート確認 is complete for every engineer: the '
+      'neutral "no current action" copy renders — the stale "starts after '
+      'スキルシート確認" claim must not, even though the month is still 4',
+      (tester) async {
+        var game = PublicDemoAggregate.initial();
+        for (final engineer in game.workflow.engineers) {
+          game = game.startSkillSheetReview(engineer.id);
+        }
+        await _pump(tester, game);
+        expect(_currentState(tester).month, 4);
+        expect(
+          game.workflow.engineers.any(
+            (e) => e.stage == PublicDemoSalesStage.waiting,
+          ),
+          isFalse,
+          reason: 'sanity: every engineer must have genuinely cleared '
+              'スキルシート確認 before this assertion means anything',
+        );
 
-      await switchPublicDemoTab(tester, PublicDemoTab.sales);
+        await switchPublicDemoTab(tester, PublicDemoTab.sales);
 
-      expect(find.byKey(_emptyStateKey), findsOneWidget);
-      expect(
-        find.textContaining('スキルシート確認が完了してから'),
-        findsNothing,
-        reason:
-            'スキルシート確認 is already done for every engineer — the '
-            'card must not keep claiming it is the outstanding blocker',
-      );
-      expect(
-        find.textContaining('社員'),
-        findsWidgets,
-        reason:
-            'the neutral copy must still point at where real '
-            'per-employee status actually lives',
-      );
-      expect(find.byKey(_emptyStateCtaKey), findsOneWidget);
-    });
+        expect(find.byKey(_emptyStateKey), findsOneWidget);
+        expect(
+          find.textContaining('スキルシート確認が完了してから'),
+          findsNothing,
+          reason: 'スキルシート確認 is already done for every engineer — the '
+              'card must not keep claiming it is the outstanding blocker',
+        );
+        expect(
+          find.textContaining('社員'),
+          findsWidgets,
+          reason: 'the neutral copy must still point at where real '
+              'per-employee status actually lives',
+        );
+        expect(find.byKey(_emptyStateCtaKey), findsOneWidget);
+      },
+    );
 
-    testWidgets('August, recruiting never used: 求人媒体 still renders (PR #210 '
-        'merge-blocker fix widened its window to May-August) — no empty '
-        'state here anymore', (tester) async {
-      await _pump(tester, _reachAugustClean());
-      expect(_currentState(tester).month, 8);
+    testWidgets(
+      'August, recruiting never used: 求人媒体 still renders (PR #210 '
+      'merge-blocker fix widened its window to May-August) — no empty '
+      'state here anymore',
+      (tester) async {
+        await _pump(tester, _reachAugustClean());
+        expect(_currentState(tester).month, 8);
 
-      await switchPublicDemoTab(tester, PublicDemoTab.sales);
+        await switchPublicDemoTab(tester, PublicDemoTab.sales);
 
-      expect(
-        find.byKey(const Key('public-demo-recruitment-media-card')),
-        findsOneWidget,
-      );
-      expect(find.byKey(_emptyStateKey), findsNothing);
-    });
+        expect(
+          find.byKey(const Key('public-demo-recruitment-media-card')),
+          findsOneWidget,
+        );
+        expect(find.byKey(_emptyStateKey), findsNothing);
+      },
+    );
 
     testWidgets(
       'September, with nothing outstanding: the after-funnel empty state '
@@ -266,16 +275,13 @@ void main() {
         expect(
           find.textContaining('社員'),
           findsWidgets,
-          reason:
-              'the after-funnel copy must point at where real '
+          reason: 'the after-funnel copy must point at where real '
               'per-employee status actually lives',
         );
         // No fabricated recruiting/assignment card either — September is
         // past the recruiting window entirely.
-        expect(
-          find.byKey(const Key('public-demo-recruitment-media-card')),
-          findsNothing,
-        );
+        expect(find.byKey(const Key('public-demo-recruitment-media-card')),
+            findsNothing);
 
         await tester.tap(find.byKey(_emptyStateCtaKey));
         await tester.pumpAndSettle();
@@ -363,8 +369,7 @@ void main() {
           expect(
             find.text('営業・採用のアクションは現在ありません'),
             findsOneWidget,
-            reason:
-                'the heading text itself is still the same copy — '
+            reason: 'the heading text itself is still the same copy — '
                 'wrapping must not truncate or replace it',
           );
 

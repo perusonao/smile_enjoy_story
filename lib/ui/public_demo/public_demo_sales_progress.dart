@@ -21,10 +21,7 @@ class PublicDemoSalesProgress extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            '営業進捗',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-          ),
+          const Text('営業進捗', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           // Wrap (not a horizontally-scrolling Row) so all six steps stay
           // visible without side-scrolling on a ~390px iPhone viewport: six
@@ -44,14 +41,9 @@ class PublicDemoSalesProgress extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 5,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                       decoration: BoxDecoration(
-                        color: i <= currentStep
-                            ? scheme.primaryContainer
-                            : scheme.surfaceContainerHighest,
+                        color: i <= currentStep ? scheme.primaryContainer : scheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
@@ -77,9 +69,7 @@ class PublicDemoSalesProgress extends StatelessWidget {
                             labels[i],
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: i == currentStep
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
+                              fontWeight: i == currentStep ? FontWeight.bold : FontWeight.normal,
                             ),
                           ),
                         ],

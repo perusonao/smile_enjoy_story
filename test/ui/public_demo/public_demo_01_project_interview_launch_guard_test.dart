@@ -58,13 +58,8 @@ PublicDemoAggregate _readyAggregate({int runSeed = 5}) {
     engineerId: 'eng-01',
     type: PublicDemoInterviewType.partner,
   );
-  final project = aggregate
-      .projectCandidatesForMonth(aggregate.state.month)
-      .first;
-  aggregate = aggregate.proposeMatch(
-    engineerId: 'eng-01',
-    projectId: project.id,
-  );
+  final project = aggregate.projectCandidatesForMonth(aggregate.state.month).first;
+  aggregate = aggregate.proposeMatch(engineerId: 'eng-01', projectId: project.id);
   return aggregate;
 }
 
@@ -119,37 +114,38 @@ void main() {
     },
   );
 
-  testWidgets('Codex P2-2 fix (PR #214): after the dialog closes, a fresh 客先面談 '
-      'activation opens normally (the guard does not outlive its own dialog)', (
-    tester,
-  ) async {
-    final service = _FakeSaveService(_readyAggregate());
-    await tester.pumpWidget(
-      MaterialApp(home: PublicDemo01PlaceholderScreen(saveService: service)),
-    );
-    await tester.pump();
-    await switchPublicDemoTab(tester, PublicDemoTab.employees);
+  testWidgets(
+    'Codex P2-2 fix (PR #214): after the dialog closes, a fresh 客先面談 '
+    'activation opens normally (the guard does not outlive its own dialog)',
+    (tester) async {
+      final service = _FakeSaveService(_readyAggregate());
+      await tester.pumpWidget(
+        MaterialApp(home: PublicDemo01PlaceholderScreen(saveService: service)),
+      );
+      await tester.pump();
+      await switchPublicDemoTab(tester, PublicDemoTab.employees);
 
-    final button = find.widgetWithText(FilledButton, '客先面談');
-    await tester.ensureVisible(button);
-    await tester.pumpAndSettle();
-    await tester.tap(button);
-    await _settleAfterPossiblePrecache(tester);
-    expect(find.byType(PublicDemoProjectInterviewDialog), findsOneWidget);
+      final button = find.widgetWithText(FilledButton, '客先面談');
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await _settleAfterPossiblePrecache(tester);
+      expect(find.byType(PublicDemoProjectInterviewDialog), findsOneWidget);
 
-    // Close the dialog without completing the interview (the player
-    // backing out) via the barrier's own Navigator.pop equivalent: tap the
-    // dialog's own close affordance if present, otherwise pop directly —
-    // this test only needs the route gone, not any particular outcome.
-    final state = tester.state<NavigatorState>(find.byType(Navigator).first);
-    state.pop();
-    await tester.pumpAndSettle();
-    expect(find.byType(PublicDemoProjectInterviewDialog), findsNothing);
+      // Close the dialog without completing the interview (the player
+      // backing out) via the barrier's own Navigator.pop equivalent: tap the
+      // dialog's own close affordance if present, otherwise pop directly —
+      // this test only needs the route gone, not any particular outcome.
+      final state = tester.state<NavigatorState>(find.byType(Navigator).first);
+      state.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(PublicDemoProjectInterviewDialog), findsNothing);
 
-    // A brand-new activation now must open a fresh dialog rather than
-    // being silently swallowed by a guard that never got released.
-    await tester.tap(button);
-    await _settleAfterPossiblePrecache(tester);
-    expect(find.byType(PublicDemoProjectInterviewDialog), findsOneWidget);
-  });
+      // A brand-new activation now must open a fresh dialog rather than
+      // being silently swallowed by a guard that never got released.
+      await tester.tap(button);
+      await _settleAfterPossiblePrecache(tester);
+      expect(find.byType(PublicDemoProjectInterviewDialog), findsOneWidget);
+    },
+  );
 }

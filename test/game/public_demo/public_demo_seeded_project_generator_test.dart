@@ -219,10 +219,7 @@ void main() {
           count: 6,
         );
         for (final candidate in candidates) {
-          expect(
-            candidate.project.paymentTermDays,
-            candidate.client.paymentTermDays,
-          );
+          expect(candidate.project.paymentTermDays, candidate.client.paymentTermDays);
           if (candidate.client.paymentTermDays == 60) sawSixtyDayClient = true;
         }
       }
@@ -249,15 +246,9 @@ void main() {
   });
 
   group('April viable-project guard (Balance Guard)', () {
-    bool isRealisticallyTargetable(
-      Project project,
-      PublicDemoEngineerRuntime engineer,
-    ) {
+    bool isRealisticallyTargetable(Project project, PublicDemoEngineerRuntime engineer) {
       final experience =
-          engineer
-              .languageSkills[engineer.primaryLanguage]
-              ?.actualExperienceMonths ??
-          0;
+          engineer.languageSkills[engineer.primaryLanguage]?.actualExperienceMonths ?? 0;
       if (project.requiredExperienceMonths > experience) return false;
       if (project.requiredLanguages.isNotEmpty &&
           !project.requiredLanguages.contains(engineer.primaryLanguage)) {
@@ -285,15 +276,13 @@ void main() {
         );
         final hasViableProject = candidates.any(
           (candidate) => publicDemoInitialEngineerRuntimes.any(
-            (engineer) =>
-                isRealisticallyTargetable(candidate.project, engineer),
+            (engineer) => isRealisticallyTargetable(candidate.project, engineer),
           ),
         );
         expect(
           hasViableProject,
           isTrue,
-          reason:
-              'runSeed=$seed produced no realistically-targetable April project',
+          reason: 'runSeed=$seed produced no realistically-targetable April project',
         );
       }
     });

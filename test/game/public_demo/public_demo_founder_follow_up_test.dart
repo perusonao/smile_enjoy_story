@@ -209,10 +209,7 @@ void main() {
       final reasons = PublicDemoFounderFollowUpDecision.values
           .map(PublicDemoFounderFollowUp.reasonFor)
           .toSet();
-      expect(
-        reasons,
-        hasLength(PublicDemoFounderFollowUpDecision.values.length),
-      );
+      expect(reasons, hasLength(PublicDemoFounderFollowUpDecision.values.length));
     });
   });
 
@@ -238,20 +235,19 @@ void main() {
 
     test('clamps mental/trust to [0, 100]', () {
       final workflow = assignedWorkflow();
-      final lowered =
-          PublicDemoWorkflowState(
-            applicants: workflow.applicants,
-            engineers: [
-              for (final engineer in workflow.engineers)
-                if (engineer.id == 'eng-01')
-                  engineer.copyWith(mental: 1, trust: 1)
-                else
-                  engineer,
-            ],
-          ).assignOrderedForMay().withAssignmentUpdate(
-            'eng-01',
-            nextOrderStatus: PublicDemoNextOrderStatus.accepted,
-          );
+      final lowered = PublicDemoWorkflowState(
+        applicants: workflow.applicants,
+        engineers: [
+          for (final engineer in workflow.engineers)
+            if (engineer.id == 'eng-01')
+              engineer.copyWith(mental: 1, trust: 1)
+            else
+              engineer,
+        ],
+      ).assignOrderedForMay().withAssignmentUpdate(
+        'eng-01',
+        nextOrderStatus: PublicDemoNextOrderStatus.accepted,
+      );
       final next = lowered.applyFounderFollowUpDecision(
         'eng-01',
         month: 9,
@@ -274,13 +270,12 @@ void main() {
         decision: PublicDemoFounderFollowUpDecision.investSupport,
       );
       final onceEngineer = once.engineers.firstWhere((e) => e.id == 'eng-01');
-      final twiceEngineer = twice.engineers.firstWhere((e) => e.id == 'eng-01');
+      final twiceEngineer = twice.engineers.firstWhere(
+        (e) => e.id == 'eng-01',
+      );
       expect(twiceEngineer.mental, onceEngineer.mental);
       expect(twiceEngineer.trust, onceEngineer.trust);
-      expect(
-        twiceEngineer.founderFollowUpMonth,
-        onceEngineer.founderFollowUpMonth,
-      );
+      expect(twiceEngineer.founderFollowUpMonth, onceEngineer.founderFollowUpMonth);
     });
 
     test('is a no-op for an engineer that is not currently assigned', () {
@@ -358,7 +353,9 @@ void main() {
     test('commits the free checkIn decision and never touches cash', () {
       final aggregate = assignedAggregateAtMonth(9);
       expect(
-        aggregate.workflow.assignedEngineerIds(month: aggregate.state.month),
+        aggregate.workflow.assignedEngineerIds(
+          month: aggregate.state.month,
+        ),
         contains('eng-01'),
       );
       final cashBefore = aggregate.state.cash;
@@ -368,50 +365,51 @@ void main() {
       );
       expect(next.state.cash, cashBefore);
       expect(
-        next.workflow.engineers
-            .firstWhere((e) => e.id == 'eng-01')
-            .founderFollowUpMonth,
+        next.workflow.engineers.firstWhere((e) => e.id == 'eng-01').founderFollowUpMonth,
         aggregate.state.month,
       );
     });
 
-    test('rejects investSupport when cash is insufficient, but the free '
-        'checkIn choice remains available (Failure Recovery: no dead end)', () {
-      var aggregate = assignedAggregateAtMonth(8);
-      // One large one-time expense shock crashes cash without needing many
-      // months of decline — the same production `closeOrdinaryMonth`
-      // command, just with a deliberately large `monthlyExpenses` for this
-      // single close.
-      aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000000);
-      expect(aggregate.state.month, 9);
-      expect(
-        aggregate.state.cash,
-        lessThan(PublicDemoFounderFollowUp.investSupportCost),
-      );
+    test(
+      'rejects investSupport when cash is insufficient, but the free '
+      'checkIn choice remains available (Failure Recovery: no dead end)',
+      () {
+        var aggregate = assignedAggregateAtMonth(8);
+        // One large one-time expense shock crashes cash without needing many
+        // months of decline — the same production `closeOrdinaryMonth`
+        // command, just with a deliberately large `monthlyExpenses` for this
+        // single close.
+        aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000000);
+        expect(aggregate.state.month, 9);
+        expect(
+          aggregate.state.cash,
+          lessThan(PublicDemoFounderFollowUp.investSupportCost),
+        );
 
-      final rejected = aggregate.applyFounderFollowUpDecision(
-        engineerId: 'eng-01',
-        decision: PublicDemoFounderFollowUpDecision.investSupport,
-      );
-      expect(rejected.state.cash, aggregate.state.cash);
-      expect(
-        rejected.workflow.engineers
-            .firstWhere((e) => e.id == 'eng-01')
-            .founderFollowUpMonth,
-        isNull,
-      );
+        final rejected = aggregate.applyFounderFollowUpDecision(
+          engineerId: 'eng-01',
+          decision: PublicDemoFounderFollowUpDecision.investSupport,
+        );
+        expect(rejected.state.cash, aggregate.state.cash);
+        expect(
+          rejected.workflow.engineers
+              .firstWhere((e) => e.id == 'eng-01')
+              .founderFollowUpMonth,
+          isNull,
+        );
 
-      final checkedIn = aggregate.applyFounderFollowUpDecision(
-        engineerId: 'eng-01',
-        decision: PublicDemoFounderFollowUpDecision.checkIn,
-      );
-      expect(
-        checkedIn.workflow.engineers
-            .firstWhere((e) => e.id == 'eng-01')
-            .founderFollowUpMonth,
-        9,
-      );
-    });
+        final checkedIn = aggregate.applyFounderFollowUpDecision(
+          engineerId: 'eng-01',
+          decision: PublicDemoFounderFollowUpDecision.checkIn,
+        );
+        expect(
+          checkedIn.workflow.engineers
+              .firstWhere((e) => e.id == 'eng-01')
+              .founderFollowUpMonth,
+          9,
+        );
+      },
+    );
 
     test('is a no-op when the engineer already decided this fiscal year', () {
       final aggregate = assignedAggregateAtMonth(9);
@@ -438,11 +436,10 @@ void main() {
 
     test('save/reload preserves the guard through PublicDemoSaveCodec', () {
       const codec = PublicDemoSaveCodec();
-      final aggregate = assignedAggregateAtMonth(9)
-          .applyFounderFollowUpDecision(
-            engineerId: 'eng-01',
-            decision: PublicDemoFounderFollowUpDecision.investSupport,
-          );
+      final aggregate = assignedAggregateAtMonth(9).applyFounderFollowUpDecision(
+        engineerId: 'eng-01',
+        decision: PublicDemoFounderFollowUpDecision.investSupport,
+      );
       final restored = codec.decode(codec.encode(aggregate));
       expect(restored, isNotNull);
       expect(codec.toJson(restored!), codec.toJson(aggregate));
@@ -450,10 +447,9 @@ void main() {
         (e) => e.id == 'eng-01',
       );
       expect(restoredEngineer.founderFollowUpMonth, 9);
-      expect(
-        restoredEngineer.mental,
-        aggregate.workflow.engineers.firstWhere((e) => e.id == 'eng-01').mental,
-      );
+      expect(restoredEngineer.mental, aggregate.workflow.engineers
+          .firstWhere((e) => e.id == 'eng-01')
+          .mental);
     });
   });
 }

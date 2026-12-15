@@ -35,6 +35,28 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-15）— Public Demo本編宣言と経済構造の再設計
+
+Owner決定（2026-12-15、すべて確定）。この節が以降の再設計作業の正本であり、ピザ屋さん（別ライン）と並行して進める。
+
+1. **年度末評価は企業価値に変える。** 企業価値＝純資金＋参画粗利×6×定着係数−待機コスト。称号はS 1500万円以上／A 1200万円以上／B 900万円以上／C 600万円以上／D それ未満。定着係数は平均満足度70以上＝1.0、50〜69＝0.85、50未満＝0.7。
+2. **5月に創業融資300万円を1回だけ選べる。** 11月から月10万円返済、利息なし。
+3. **1ターン＝1か月を維持する。週単位への改修案は取り下げる。Public Demoを本編と宣言する。** 以後、Public Demo（4月→翌3月の1年度）を「デモ」ではなく本編として扱い、週単位ターンへの作り替えは行わない。
+4. **創業メンバーも退職しうる。**（第2段階で実装）
+5. **絵は約25枚新規。**（第3段階で実装）
+
+### 段階
+
+| 段階 | 範囲 | 状態 |
+|---|---|---|
+| 第1段階「経済構造の判定」 | 案件単価帯（入門45〜55万／標準60〜75万 Lv2以上／上位75〜90万 Lv3以上かつ同客先稼働者ありorエンジニア5名以上／リード80〜90万×2名 Lv4＋1名・9月〜／チーム85〜95万×3名 Lv4含む3名・10月公募）、人件費＝給与×1.15、創業融資と返済、企業価値・称号・定着係数と会計の評価見込み、戦略別シード検証。リード・チームは定義と判定まで | Draft PR #270（本エントリ） |
+| 第2段階 | 契約更新・退職（創業メンバー含む）・チーム案件イベントとリード／チーム案件の受注導線、UIの作り直し | 未着手 |
+| 第3段階 | 絵 約25枚 | 未着手 |
+
+第1段階の合格条件（Owner指定）: 平均企業価値が 成長＋融資＞標準＞慎重、成長＋融資の完走率60〜85%、慎重策がSを取れない、判断ミス多めの戦略が最下位。満たさない場合に限り、単価帯・給与・称号閾値を上記レンジ内で調整してよい。構造（上記5件）は変えない。結果は `docs/reports/SES_ECONOMY-REDESIGN_Stage1_Result.md`。
+
+---
+
 ## Current execution order
 
 **HOME Freeze → #167 Late Game Phase 1 → Year-End Phase 1 → Active Project Visibility Phase 1 → Employee UI Phase 1 → Sales UI Phase 1 → Accounting UI Phase 1 → NON-HOME Visual Fresh Audit → Employee Visual Complete → Sales Visual Complete → Accounting Visual Complete → Menu Visual Complete → 5-tab Visual Review → April→March human replay → 後半強化 → 成長実感 → 月次結果 → 戦略性 → バランス → Public Demo仕上げ**
@@ -215,9 +237,17 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/` — 実施結果と証拠。計画変更が必要なら結果報告だけで終わらせず、この文書も更新する。
 - `docs/reports/SES_CORE-GAMEPLAY_Phase*_Result.md` — First Fun Year本体（HOME/Visual/April→March replay）とは別建てで並行進行するCORE-GAMEPLAY（Seeded RNG→Random Recruitment→Recruitment Interview→Random Projects…）施策系列の実施結果と証拠。この系列は各Phase自身のresult reportチェーンのみで追跡され、本文書の「Current execution order」「Prioritized backlog」には含めない（2026-09-08 Update history参照）。
 - `docs/reports/SES_FIRST-FUN-QUARTER_*_Result.md` — 4月〜7月のPublic Demo core loop（HOME/採用/面談/営業）に対するAI Replay Audit系列（AI Replay Audit #1〜#3、PR #260〜#264）の実施結果と証拠。CORE-GAMEPLAYと同様、この系列も各Auditのresult reportチェーンで追跡し、本文書の「Current execution order」「Prioritized backlog」には含めない。2026-09-13 Update historyのエントリまで、この系列の完了はいずれも本文書へ同期されていなかった（Codex Broad Review, PR #264指摘）——同エントリ以降は各Audit完了時にここへも記録する。
+- `docs/reports/SES_ECONOMY-REDESIGN_Stage1_Result.md` — Owner決定（2026-12-15）による経済構造の再設計・第1段階の実施結果とシード検証の証拠。段階の正本は本文書の「Owner決定（2026-12-15）」節。
 - `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Fresh-Audit.md` / `docs/design/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Implementation-Plan.md` / `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-PHASE1_Result.md` — Public Demo Mission System（初心者オンボーディング）系列の監査・設計・各Phaseの実施結果。上記AI Replay Audit系列と同様、本文書の「Current execution order」「Prioritized backlog」には含めず、各Phase完了時にUpdate historyへ記録する。
 
 ## Update history
+
+### 2026-12-15（Owner決定 — Public Demo本編宣言・週単位改修の取り下げ・経済構造の再設計 第1段階 / governing plan sync）
+
+- Owner決定5件（企業価値評価、創業融資、1ターン＝1か月維持とPublic Demo本編宣言、創業メンバー退職、絵約25枚）を本文書の「Owner決定（2026-12-15）」節に記録した。**週単位ターンへの改修案は取り下げ、1ターン＝1か月を維持する。Public Demoを本編とする。**
+- 第1段階「経済構造の判定」をDraft PR #270で実装（未マージ）。売上は一律60万円から案件単価の合計へ、人件費は給与×1.15へ、年度末は企業価値と称号へ。5月の創業融資300万円（11月から月10万円返済）を追加。リード・チーム案件は定義と入場判定まで（受注導線は第2段階）。
+- シード検証（各戦略1000シード）は合格条件4件をすべて満たした。数値・採用したS閾値（1500万円）と根拠は `docs/reports/SES_ECONOMY-REDESIGN_Stage1_Result.md`。
+- 既存の固定シード記録（Issue #217/#223の戦略ボット・残高回帰）は新しい経済で取り直した。Issue #223の設計目標（Balancedが7シード中6完走）は再設計の合格条件に置き換えた。
 
 ### 2026-09-14（Mission System Phase 4 — Recruitment Missions + Document Screening 実装完了 / governing plan sync）
 

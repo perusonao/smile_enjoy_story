@@ -87,9 +87,7 @@ Future<void> dismissInterviewResult(
 /// [ClientInterviewEngine.evaluate]'s one choice with no category-specific
 /// risk/mismatch penalty — until the result phase appears, then dismisses it
 /// with `続ける`.
-Future<void> driveProjectInterviewMiniGameToContinue(
-  WidgetTester tester,
-) async {
+Future<void> driveProjectInterviewMiniGameToContinue(WidgetTester tester) async {
   expect(find.text('案件面談'), findsOneWidget);
   final letEmployeeHandle = find.byKey(
     const Key('public-demo-project-interview-follow-letEmployeeHandle'),
@@ -114,9 +112,7 @@ Future<void> driveProjectInterviewMiniGameToContinue(
 /// which, after Issue #219's own fix, it always does for the guided
 /// engineer flow this test drives. Mirrors
 /// [driveProjectInterviewMiniGameToContinue] exactly, one key-prefix over.
-Future<void> drivePartnerInterviewMiniGameToContinue(
-  WidgetTester tester,
-) async {
+Future<void> drivePartnerInterviewMiniGameToContinue(WidgetTester tester) async {
   expect(find.text('上位会社面談'), findsWidgets);
   final letEmployeeHandle = find.byKey(
     const Key('public-demo-partner-interview-follow-letEmployeeHandle'),

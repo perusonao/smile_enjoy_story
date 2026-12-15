@@ -116,7 +116,9 @@ Future<void> _dismissAnyMonthCloseDialogs(WidgetTester tester) async {
     // SES ISSUE-232 Phase B: the Monthly Management Report is the last
     // dialog in the chain (shown only once `_commitAggregate` has already
     // run) — dismiss it exactly like the two dialogs above.
-    final report = find.byKey(const Key('public-demo-monthly-report-dialog'));
+    final report = find.byKey(
+      const Key('public-demo-monthly-report-dialog'),
+    );
     if (report.evaluate().isNotEmpty) {
       await dismissMonthlyReportIfPresent(tester);
       continue;
@@ -141,7 +143,11 @@ Future<void> _scrollToTop(WidgetTester tester) async {
 /// Returns after October's close has committed and the tester is settled on
 /// the post-bankruptcy screen.
 Future<void> _driveToBankruptcy(WidgetTester tester) async {
-  for (final label in ['4月を終了して5月へ', '5月を終了して6月へ', '6月を終了して7月へ']) {
+  for (final label in [
+    '4月を終了して5月へ',
+    '5月を終了して6月へ',
+    '6月を終了して7月へ',
+  ]) {
     await _tapAndSettle(tester, label);
     await _dismissAnyMonthCloseDialogs(tester);
   }
@@ -155,7 +161,11 @@ Future<void> _driveToBankruptcy(WidgetTester tester) async {
 
   // August (cash reaches exactly 0, still normal), September (cashShortage),
   // October (bankruptcy).
-  for (final label in ['8月を終了して翌月へ', '9月を終了して翌月へ', '10月を終了して翌月へ']) {
+  for (final label in [
+    '8月を終了して翌月へ',
+    '9月を終了して翌月へ',
+    '10月を終了して翌月へ',
+  ]) {
     await _tapAndSettle(tester, label);
     await _dismissAnyMonthCloseDialogs(tester);
   }
@@ -174,7 +184,11 @@ void main() {
         const MaterialApp(home: PublicDemo01PlaceholderScreen(debugSeed: 9)),
       );
 
-      for (final label in ['4月を終了して5月へ', '5月を終了して6月へ', '6月を終了して7月へ']) {
+      for (final label in [
+        '4月を終了して5月へ',
+        '5月を終了して6月へ',
+        '6月を終了して7月へ',
+      ]) {
         await _tapAndSettle(tester, label);
         await _dismissAnyMonthCloseDialogs(tester);
       }
@@ -261,7 +275,11 @@ void main() {
         const MaterialApp(home: PublicDemo01PlaceholderScreen(debugSeed: 9)),
       );
 
-      for (final label in ['4月を終了して5月へ', '5月を終了して6月へ', '6月を終了して7月へ']) {
+      for (final label in [
+        '4月を終了して5月へ',
+        '5月を終了して6月へ',
+        '6月を終了して7月へ',
+      ]) {
         await _tapAndSettle(tester, label);
         await _dismissAnyMonthCloseDialogs(tester);
       }

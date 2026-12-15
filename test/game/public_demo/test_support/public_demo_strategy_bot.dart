@@ -1,5 +1,8 @@
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_contract.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_team_project.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_engineer_runtime.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_fiscal_close_id.dart';
@@ -50,8 +53,11 @@ class PublicDemoStrategyBot {
 
   static PublicDemoStrategyPlaythroughResult run(
     int seed,
-    PublicDemoStrategyPolicy policy,
-  ) {
+    PublicDemoStrategyPolicy policy, {
+    // Lets a test look at the aggregate as each month opens (before any
+    // decision that month). Observation only.
+    void Function(PublicDemoAggregate aggregate)? onMonthStart,
+  }) {
     var aggregate = PublicDemoAggregate.initial(runSeed: seed);
     _tally = PublicDemoInterviewTally();
     final cashByMonth = <int, int>{};
@@ -88,6 +94,12 @@ class PublicDemoStrategyBot {
       if (month == 5 && policy.takeFoundingLoan) {
         aggregate = aggregate.takeFoundingLoan();
       }
+
+      onMonthStart?.call(aggregate);
+
+      // 再設計 第2段階: management decisions come first in the month — they
+      // spend 手番 before the sales pipeline does.
+      aggregate = _manage(aggregate, policy);
 
       if (policy.recruitMonths.contains(month) &&
           (policy.maxTotalHires == null ||
@@ -206,6 +218,36 @@ class PublicDemoStrategyBot {
       )
       .length;
 
+  /// 再設計 第2段階: engineers with no contract next month plus hires
+  /// still waiting to join without an order — the people a new hire would
+  /// queue behind.
+  static int _idleHeadcount(PublicDemoAggregate aggregate) {
+    final assigned = aggregate.workflow.assignedEngineerIds(
+      month: aggregate.state.month,
+    );
+    final idleEngineers = aggregate.workflow.engineers
+        .where((e) => !assigned.contains(e.id))
+        .length;
+    final pendingJoins = aggregate.workflow.applicants
+        .where(
+          (a) =>
+              !a.hasJoined &&
+              a.stage != PublicDemoApplicantStage.juneOrdered &&
+              const {
+                PublicDemoApplicantStage.offerAccepted,
+                PublicDemoApplicantStage.preEntrySkillSheet,
+                PublicDemoApplicantStage.preEntrySelling,
+                PublicDemoApplicantStage.preEntryIntroduced,
+                PublicDemoApplicantStage.preEntryPartnerPassed,
+                PublicDemoApplicantStage.preEntryPartnerFailed,
+                PublicDemoApplicantStage.preEntryClientPassed,
+                PublicDemoApplicantStage.preEntryClientFailed,
+              }.contains(a.stage),
+        )
+        .length;
+    return idleEngineers + pendingJoins;
+  }
+
   static int _capabilityFor(PublicDemoAggregate aggregate, String engineerId) =>
       aggregate.state.runtimeForOrNull(engineerId)?.actualCapability ?? 0;
 
@@ -304,8 +346,10 @@ class PublicDemoStrategyBot {
             // to everyone the real [PublicDemoSalaryOfferEvaluator] says
             // would accept, exactly like the original
             // [PublicDemoSeededPlaythroughBot].
-            final underHireCap = policy.maxTotalHires == null ||
-                _committedHires(current) < policy.maxTotalHires!;
+            final underHireCap = (policy.maxTotalHires == null ||
+                    _committedHires(current) < policy.maxTotalHires!) &&
+                (policy.maxIdleForOffer == null ||
+                    _idleHeadcount(current) < policy.maxIdleForOffer!);
             final passesSelection = underHireCap &&
                 (!policy.selectiveHiring ||
                 (applicant.interviewScore >= policy.minQualityForHire &&
@@ -402,6 +446,82 @@ class PublicDemoStrategyBot {
       }
     }
     return aggregate;
+  }
+
+  /// 再設計 第2段階: this month's management decisions — hire the sales
+  /// rep, propose a lead/team project, hold 1on1s for anyone under a
+  /// departure warning, and choose how to renew the contracts ending now.
+  static PublicDemoAggregate _manage(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    var current = aggregate;
+    final month = current.state.month;
+    if (current.state.isCloseBlocked) return current;
+
+    if (policy.salesRepHireMonth == month) {
+      current = current.hireSalesRep();
+    }
+
+    if (policy.pursueTeamProjects) {
+      // The bigger team project first: a Lv4 leader is the scarce piece.
+      for (final kind in PublicDemoTeamProjectKind.values.reversed) {
+        final members = PublicDemoTeamProject.suggestedMembers(
+          state: current.state,
+          workflow: current.workflow,
+          kind: kind,
+        );
+        if (members == null) continue;
+        if (current.teamProjectBlockers(kind, members).isNotEmpty) continue;
+        current = current.proposeTeamProject(kind, members);
+      }
+    }
+
+    if (policy.useOneOnOne) {
+      final satisfaction = current.satisfactionByEngineerId;
+      final ids = [...satisfaction.keys]
+        ..sort((a, b) => satisfaction[a]!.compareTo(satisfaction[b]!));
+      // 1on1 spends a 手番 that 面談同席 also needs. While anyone is
+      // waiting for a project, placing them comes first: only a departure
+      // warning is worth the 手番 then. A preventive 1on1 for low
+      // satisfaction waits for a month with nobody on the bench.
+      final benchEmpty = current.state.engineersWaiting <= 0;
+      for (final id in ids) {
+        final sat = satisfaction[id]!;
+        final warned = current.management.isWarned(id);
+        if (!warned &&
+            (!benchEmpty || sat >= policy.oneOnOneBelowSatisfaction)) {
+          continue;
+        }
+        current = current.holdOneOnOne(id);
+      }
+    }
+
+    final satisfaction = current.satisfactionByEngineerId;
+    for (final assignment in current.contractsEndingThisMonth) {
+      final sat = satisfaction[assignment.engineerId] ?? 50;
+      final relation = assignment.clientRelation ?? 50;
+      final negotiate = switch (policy.renewalStyle) {
+        PublicDemoRenewalStyle.keep => false,
+        PublicDemoRenewalStyle.careful => relation >= 65 && sat >= 60,
+        PublicDemoRenewalStyle.aggressive => relation >= 55 && sat >= 50,
+        PublicDemoRenewalStyle.always => true,
+      };
+      // A raise negotiation spends a 手番 too; with someone on the bench
+      // a sensible player keeps it for placing them (判断ミス多め doesn't).
+      final benchWaiting = current.state.engineersWaiting > 0;
+      if (benchWaiting &&
+          policy.renewalStyle != PublicDemoRenewalStyle.always) {
+        continue;
+      }
+      if (negotiate) {
+        current = current.setRenewalChoice(
+          assignment.engineerId,
+          PublicDemoRenewalChoice.negotiateRaise,
+        );
+      }
+    }
+    return current;
   }
 
   static PublicDemoAggregate _maybeRecruit(
@@ -504,6 +624,22 @@ enum PublicDemoStrategyKind {
   growthWithLoan,
 }
 
+/// 再設計 第2段階: how a policy renews an ending contract.
+enum PublicDemoRenewalStyle {
+  /// Always 同条件で更新.
+  keep,
+
+  /// +5万円 only with a good client relation (≥65) and a satisfied
+  /// engineer (≥60).
+  careful,
+
+  /// +5万円 whenever relation ≥55 and satisfaction ≥50.
+  aggressive,
+
+  /// Always +5万円 (判断ミス多め).
+  always,
+}
+
 class PublicDemoStrategyPolicy {
   const PublicDemoStrategyPolicy({
     required this.kind,
@@ -518,7 +654,63 @@ class PublicDemoStrategyPolicy {
     this.takeFoundingLoan = false,
     this.maxTotalHires,
     this.minExperienceMonthsForHire = 0,
+    this.renewalStyle = PublicDemoRenewalStyle.careful,
+    this.useOneOnOne = true,
+    this.oneOnOneBelowSatisfaction = 35,
+    this.pursueTeamProjects = true,
+    this.salesRepHireMonth,
+    this.label,
+    this.maxIdleForOffer,
   });
+
+  /// 再設計 第2段階: make no new offer while this many people already sit
+  /// without work (`null` = no limit).
+  final int? maxIdleForOffer;
+
+  /// 再設計 第2段階: how this policy renews a contract that ends.
+  final PublicDemoRenewalStyle renewalStyle;
+
+  /// 再設計 第2段階: hold a 1on1 with anyone under a departure warning (or
+  /// below [oneOnOneBelowSatisfaction]).
+  final bool useOneOnOne;
+  final int oneOnOneBelowSatisfaction;
+
+  /// 再設計 第2段階: propose the lead/team project whenever a team with a
+  /// Lv4 leader is available.
+  final bool pursueTeamProjects;
+
+  /// 再設計 第2段階: the month this policy hires the sales rep (`null` =
+  /// never).
+  final int? salesRepHireMonth;
+
+  /// Display name for variants (defaults to [kind]'s name).
+  final String? label;
+
+  String get name => label ?? kind.name;
+
+  /// This policy with the sales rep hired in [month] (`null` = without).
+  PublicDemoStrategyPolicy withSalesRep(int? month, {String? label}) =>
+      PublicDemoStrategyPolicy(
+        kind: kind,
+        recruitMonths: recruitMonths,
+        selectiveHiring: selectiveHiring,
+        minQualityForHire: minQualityForHire,
+        maxSalaryForHire: maxSalaryForHire,
+        cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+        trainWaitingEngineers: trainWaitingEngineers,
+        releaseDeclinedAssignments: releaseDeclinedAssignments,
+        ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+        takeFoundingLoan: takeFoundingLoan,
+        maxTotalHires: maxTotalHires,
+        minExperienceMonthsForHire: minExperienceMonthsForHire,
+        renewalStyle: renewalStyle,
+        useOneOnOne: useOneOnOne,
+        oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+        pursueTeamProjects: pursueTeamProjects,
+        salesRepHireMonth: month,
+        maxIdleForOffer: maxIdleForOffer,
+        label: label ?? (month == null ? kind.name : '${kind.name}+営業$month月'),
+      );
 
   /// 再設計 第1段階: a selective policy's résumé bar on IT experience
   /// (visible before any interview), how a player picks a 中堅 hire.
@@ -581,6 +773,7 @@ class PublicDemoStrategyPolicy {
     cashBufferForDiscretionarySpend: 300000,
     trainWaitingEngineers: true,
     releaseDeclinedAssignments: true,
+    renewalStyle: PublicDemoRenewalStyle.keep,
   );
 
   static const balanced = PublicDemoStrategyPolicy(
@@ -603,6 +796,7 @@ class PublicDemoStrategyPolicy {
     cashBufferForDiscretionarySpend: 150000,
     trainWaitingEngineers: true,
     releaseDeclinedAssignments: true,
+    renewalStyle: PublicDemoRenewalStyle.aggressive,
   );
 
   static const poorDecisions = PublicDemoStrategyPolicy(
@@ -615,6 +809,9 @@ class PublicDemoStrategyPolicy {
     trainWaitingEngineers: false,
     releaseDeclinedAssignments: false,
     ignoreCashBufferForRecruitment: true,
+    renewalStyle: PublicDemoRenewalStyle.always,
+    useOneOnOne: false,
+    pursueTeamProjects: false,
   );
 
   /// 標準: 中堅を1名だけ厳選して採用する（提案の「中堅1名、7月入社」）.
@@ -636,16 +833,22 @@ class PublicDemoStrategyPolicy {
   static const growthWithLoan = PublicDemoStrategyPolicy(
     kind: PublicDemoStrategyKind.growthWithLoan,
     recruitMonths: {5, 6, 7, 8},
-    selectiveHiring: false,
-    minQualityForHire: 0,
-    maxSalaryForHire: 1000000,
+    selectiveHiring: true,
+    minQualityForHire: 40,
+    maxSalaryForHire: 500000,
     cashBufferForDiscretionarySpend: 150000,
     trainWaitingEngineers: true,
     releaseDeclinedAssignments: true,
     takeFoundingLoan: true,
+    renewalStyle: PublicDemoRenewalStyle.aggressive,
+    maxIdleForOffer: 3,
+    minExperienceMonthsForHire: 60,
   );
 
   static const all = [conservative, balanced, growth, poorDecisions];
+
+  /// 再設計 第2段階: the months the 営業あり variants hire the sales rep in.
+  static const salesRepHireMonths = [4, 5, 6, 8];
 
   /// 再設計 第1段階のシード検証で比べる戦略: 慎重・標準・成長＋融資・
   /// 判断ミス多め（合格条件の4戦略）に、対照として融資なし成長と

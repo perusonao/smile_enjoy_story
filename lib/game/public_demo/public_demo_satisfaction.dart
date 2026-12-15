@@ -1,0 +1,229 @@
+import 'public_demo_assignment.dart';
+import 'public_demo_management_state.dart';
+import 'public_demo_price_tier.dart';
+import 'public_demo_salary.dart';
+import 'public_demo_state.dart';
+import 'public_demo_workflow_state.dart';
+
+/// 再設計 第2段階「判断の密度」: 参画者満足度.
+///
+/// Stage 1 left 士気・信頼 as decoration: a founder's morale never moved and
+/// a hire's only moved on a raise. Stage 2 makes satisfaction a live value
+/// every month-end close moves ([monthlyDeltaFor]) and that decides three
+/// things: growth speed (the growth engine's morale), whether a client
+/// renews ([PublicDemoContract]), and whether the engineer leaves (退職予兆 →
+/// 2か月の猶予 → 退職, [warningThreshold]/[departureThreshold]).
+///
+/// Satisfaction = base + [PublicDemoManagementState.satisfactionDeltas].
+/// The base is what stage 1 already had: a founder's interview-profile
+/// morale plus their follow-up mental change, a hire's joining morale
+/// (which a raise decision still moves).
+class PublicDemoSatisfaction {
+  const PublicDemoSatisfaction._();
+
+  /// A close that leaves satisfaction below this raises a departure warning.
+  static const int warningThreshold = 30;
+
+  /// Two months after the warning, the engineer leaves unless satisfaction
+  /// is back to at least this.
+  static const int departureThreshold = 35;
+
+  /// Months between the warning and the decision (Owner決定: 予兆から2か月).
+  static const int graceMonths = 2;
+
+  /// At most this many departures in the first fiscal year (Owner決定).
+  static const int maxDeparturesPerYear = 1;
+
+  /// First month whose close moves satisfaction (April is the founding
+  /// month: nobody has a contract yet, so idling is expected).
+  static const int firstEffectiveMonth = 5;
+
+  // Monthly deltas (資料「満足度の変動」).
+  static const int assignedFitDelta = 0;
+  static const int underusedDelta = -2;
+  static const int waitingDelta = -6;
+
+  /// Idle months hurt less for someone who tends to stay (hidden
+  /// retention 1–5; every generated hire is 3, archetypes differ).
+  static int waitingDeltaFor(int retention) => switch (retention) {
+    >= 5 => -4,
+    4 => -5,
+    3 => waitingDelta,
+    _ => -8,
+  };
+  static const int trainingDelta = -1;
+  static const int belowMarketSalaryDelta = -2;
+  static const int oneOnOneDelta = 12;
+  static const int repeatedOneOnOneDelta = 8;
+
+  /// Everyone who stays loses this much when a colleague leaves.
+  static const int colleagueDepartureDelta = -6;
+  static const int summerBonusDelta = 6;
+
+  /// 単価志向の人材: assigned at less than twice their salary.
+  static const int rateSeekerUnderpaidDelta = -3;
+
+  /// Market monthly salary by Lv; paying below it costs satisfaction.
+  static int marketSalaryFor(int level) => switch (level) {
+    <= 1 => 240000,
+    2 => 300000,
+    3 => 360000,
+    _ => 420000,
+  };
+
+  static bool isFounder(String engineerId) =>
+      engineerId == 'eng-01' || engineerId == 'eng-02';
+
+  /// Base satisfaction before stage-2 monthly changes.
+  static Map<String, int> baseByEngineerId(PublicDemoWorkflowState workflow) {
+    final morale = workflow.moraleByEngineerId;
+    return {
+      for (final engineer in workflow.engineers)
+        engineer.id:
+            ((morale[engineer.id] ?? engineer.motivation) +
+                    (isFounder(engineer.id) ? engineer.mental - 50 : 0))
+                .clamp(0, 100),
+    };
+  }
+
+  /// Current satisfaction of every engineer on the roster.
+  static Map<String, int> byEngineerId({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+  }) {
+    final base = baseByEngineerId(workflow);
+    return {
+      for (final entry in base.entries)
+        entry.key:
+            (entry.value + state.management.satisfactionDeltaFor(entry.key))
+                .clamp(0, 100),
+    };
+  }
+
+  static int of({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+    required String engineerId,
+  }) => byEngineerId(state: state, workflow: workflow)[engineerId] ?? 50;
+
+  /// 0–100 label the UI shows next to the number.
+  static String labelFor(int satisfaction) {
+    if (satisfaction >= 70) return '満足';
+    if (satisfaction >= 50) return '普通';
+    if (satisfaction >= warningThreshold) return '不満あり';
+    return '退職を考えている';
+  }
+
+  /// This month's satisfaction change for [engineerId], decided at the
+  /// close of [month] from what the engineer did that month. Returns the
+  /// change and its reasons (for the monthly report).
+  static ({int delta, List<String> reasons}) monthlyDeltaFor({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+    required String engineerId,
+    required int month,
+    required bool summerBonusPaidThisMonth,
+  }) {
+    var delta = 0;
+    final reasons = <String>[];
+    final assignedIds = workflow.assignedEngineerIds(month: month);
+    final runtime = state.runtimeForOrNull(engineerId);
+    final level = runtime == null
+        ? 1
+        : PublicDemoEngineerLevel.fromCapability(runtime.actualCapability);
+    if (assignedIds.contains(engineerId)) {
+      final assignment = workflow.assignments
+          .where((a) => a.engineerId == engineerId)
+          .firstOrNull;
+      final tier = assignment?.priceTier;
+      if (tier != null && level >= tier.requiredLevel + 2) {
+        delta += underusedDelta;
+        reasons.add('力を持て余している');
+      } else {
+        delta += assignedFitDelta;
+        reasons.add('案件で力を発揮');
+      }
+      if (_isRateSeeker(engineerId) && assignment != null) {
+        final salary = _salaryOf(engineerId, workflow, month) ?? 0;
+        final rate = assignment.monthlyRate ?? 0;
+        if (rate < salary * 2) {
+          delta += rateSeekerUnderpaidDelta;
+          reasons.add('単価に不満');
+        }
+      }
+    } else if (state.trainingSelections.containsKey(engineerId)) {
+      delta += trainingDelta;
+      reasons.add('研修中');
+    } else {
+      delta += waitingDeltaFor(runtime?.hidden.retention ?? 3);
+      reasons.add('待機が続いている');
+    }
+    final salary = _salaryOf(engineerId, workflow, month);
+    if (salary != null && salary < marketSalaryFor(level)) {
+      delta += belowMarketSalaryDelta;
+      reasons.add('給与が相場より低い');
+    }
+    final management = state.management;
+    if (management.hadOneOnOne(engineerId, month)) {
+      final repeated = management.hadOneOnOne(engineerId, month - 1);
+      delta += repeated ? repeatedOneOnOneDelta : oneOnOneDelta;
+      reasons.add('1on1で話を聞いた');
+    }
+    if (summerBonusPaidThisMonth) {
+      delta += summerBonusDelta;
+      reasons.add('夏季賞与');
+    }
+    return (delta: delta, reasons: reasons);
+  }
+
+  static bool _isRateSeeker(String engineerId) =>
+      engineerId == 'archetype-rateSeeker';
+
+  static int? _salaryOf(
+    String engineerId,
+    PublicDemoWorkflowState workflow,
+    int month,
+  ) => PublicDemoSalary.currentMonthlySalaryFor(
+    engineerId,
+    applicants: workflow.joinedApplicants,
+    month: month,
+  );
+
+  /// Average satisfaction of the roster (the enterprise value's retention
+  /// coefficient reads this).
+  static double averageOf(Map<String, int> satisfaction) => satisfaction.isEmpty
+      ? 0
+      : satisfaction.values.fold<int>(0, (a, b) => a + b) /
+            satisfaction.length;
+
+  /// Whether a 1on1 with [engineerId] can be held this month: on the
+  /// roster, not already held with them this month, the year still open,
+  /// and a 手番 left. Owner決定（手番の正本）: a 1on1 is one of the five
+  /// actions that spend a 手番 (営業提案／面談同席／採用面接／1on1／単価交渉),
+  /// so with several people unhappy it competes with sales for the month's
+  /// 3 (5 with a sales rep).
+  static int oneOnOnesHeldIn(PublicDemoState state, int month) => state
+      .management
+      .oneOnOneMonths
+      .values
+      .where((months) => months.contains(month))
+      .length;
+
+  static bool canHoldOneOnOne({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+    required String engineerId,
+  }) =>
+      !state.isCloseBlocked &&
+      state.month >= 5 &&
+      state.salesRemaining > 0 &&
+      workflow.engineers.any((engineer) => engineer.id == engineerId) &&
+      !state.management.hadOneOnOne(engineerId, state.month);
+
+  /// Satisfaction an assignment's engineer contributes to its renewal.
+  static int forAssignment({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+    required PublicDemoAssignment assignment,
+  }) => of(state: state, workflow: workflow, engineerId: assignment.engineerId);
+}

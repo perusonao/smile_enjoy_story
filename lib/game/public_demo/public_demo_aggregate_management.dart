@@ -1,0 +1,581 @@
+part of 'public_demo_aggregate.dart';
+
+/// 再設計 第2段階「判断の密度」: the management commands and the month-end
+/// management step stage 2 adds to [PublicDemoAggregate].
+///
+/// - 契約期限と更新 ([PublicDemoContract]): [setRenewalChoice], resolved at
+///   the contract's last month's close.
+/// - 満足度→退職予兆→退職 ([PublicDemoSatisfaction]): moved at every close,
+///   [holdOneOnOne] to hold someone back.
+/// - 9月リード案件／10月チーム案件 ([PublicDemoTeamProject]):
+///   [proposeTeamProject].
+/// - 営業担当 ([PublicDemoSalesRep]): [hireSalesRep].
+///
+/// Every month-end close ([PublicDemoAggregate.closeMay] onward) ends with
+/// [_afterClose], which applies the closed month's management facts and
+/// leaves the next month ready.
+extension PublicDemoManagementCommands on PublicDemoAggregate {
+  PublicDemoManagementState get management => state.management;
+
+  /// Current satisfaction of every engineer.
+  Map<String, int> get satisfactionByEngineerId =>
+      PublicDemoSatisfaction.byEngineerId(state: state, workflow: workflow);
+
+  /// Contracts whose last month is this month (the renewal decisions the
+  /// player has to make now).
+  List<PublicDemoAssignment> get contractsEndingThisMonth {
+    if (state.isCloseBlocked ||
+        state.month >= PublicDemoContract.fiscalYearLastMonth) {
+      return const [];
+    }
+    final assigned = workflow.assignedEngineerIds(month: state.month);
+    return [
+      for (final assignment in workflow.assignments)
+        if (assigned.contains(assignment.engineerId) &&
+            assignment.contractEndMonth == state.month)
+          assignment,
+    ];
+  }
+
+  /// The renewal choice in effect for [engineerId] this month (the
+  /// default is 同条件で更新).
+  PublicDemoRenewalChoice renewalChoiceFor(String engineerId) =>
+      management.renewalChoices[engineerId] ??
+      PublicDemoRenewalChoice.renewSame;
+
+  bool _isPendingTeamMember(String engineerId) =>
+      management.pendingTeamContract?.memberIds.contains(engineerId) ?? false;
+
+  /// Records this month's renewal decision for a contract that ends this
+  /// month. A no-op for any other engineer, for a member already moving to
+  /// an accepted lead/team project, or once the month is closed.
+  ///
+  /// Owner決定（手番の正本）: 同条件で更新 and 終了 spend no 手番; the +5万円
+  /// negotiation (単価交渉) spends one when chosen, and gives it back if the
+  /// player switches away from it before the close. Without a 手番 left the
+  /// negotiation cannot be chosen.
+  PublicDemoAggregate setRenewalChoice(
+    String engineerId,
+    PublicDemoRenewalChoice choice,
+  ) {
+    final current = renewalChoiceFor(engineerId);
+    if (!contractsEndingThisMonth.any((a) => a.engineerId == engineerId) ||
+        _isPendingTeamMember(engineerId) ||
+        current == choice &&
+            management.renewalChoices.containsKey(engineerId)) {
+      return this;
+    }
+    const negotiate = PublicDemoRenewalChoice.negotiateRaise;
+    var slotted = state;
+    if (choice == negotiate && current != negotiate) {
+      if (state.salesRemaining <= 0) return this;
+      slotted = state.useSalesSlot();
+    } else if (current == negotiate && choice != negotiate) {
+      slotted = state.copyWith(salesUsed: state.salesUsed - 1);
+    }
+    return _copyWith(
+      state: slotted.withManagement(
+        management.copyWith(
+          renewalChoices: {...management.renewalChoices, engineerId: choice},
+        ),
+      ),
+    );
+  }
+
+  /// Holds a 1on1 with [engineerId]: one 手番, satisfaction
+  /// [PublicDemoSatisfaction.oneOnOneDelta] at this month's close
+  /// ([PublicDemoSatisfaction.repeatedOneOnOneDelta] when they also had one
+  /// last month). The way to hold back an engineer under a departure
+  /// warning.
+  PublicDemoAggregate holdOneOnOne(String engineerId) {
+    if (!PublicDemoSatisfaction.canHoldOneOnOne(
+      state: state,
+      workflow: workflow,
+      engineerId: engineerId,
+    )) {
+      return this;
+    }
+    final name = _engineerName(engineerId);
+    final slotted = state.useSalesSlot();
+    return _copyWith(
+      state: slotted.withManagement(
+        management
+            .copyWith(
+              oneOnOneMonths: {
+                ...management.oneOnOneMonths,
+                engineerId: [
+                  ...?management.oneOnOneMonths[engineerId],
+                  state.month,
+                ],
+              },
+            )
+            .withEvent(
+              PublicDemoManagementEvent(
+                month: state.month,
+                kind: PublicDemoManagementEventKind.oneOnOne,
+                engineerId: engineerId,
+                text: '$nameと1on1で話した',
+              ),
+            ),
+      ),
+    );
+  }
+
+  /// Hires the sales rep (1名まで). They join next month: +2 手番 from then
+  /// on, and their labor cost is added to every close from then on.
+  PublicDemoAggregate hireSalesRep() {
+    if (!PublicDemoSalesRep.canHire(state)) return this;
+    return _copyWith(
+      state: state.withManagement(
+        management
+            .copyWith(salesRepHiredMonth: state.month)
+            .withEvent(
+              PublicDemoManagementEvent(
+                month: state.month,
+                kind: PublicDemoManagementEventKind.salesRepHired,
+                text: '営業担当の採用を決めた（来月入社）',
+              ),
+            ),
+      ),
+    );
+  }
+
+  /// Why [kind] can't be proposed with [memberIds] now (empty = it can).
+  List<String> teamProjectBlockers(
+    PublicDemoTeamProjectKind kind,
+    List<String> memberIds,
+  ) => PublicDemoTeamProject.blockersFor(
+    state: state,
+    workflow: workflow,
+    kind: kind,
+    memberIds: memberIds,
+  );
+
+  /// Proposes a lead/team project with [memberIds] (one 手番). The client
+  /// answers at once: accepted → the project starts next month (members on
+  /// a contract that ends this month are moved over instead of renewed).
+  PublicDemoAggregate proposeTeamProject(
+    PublicDemoTeamProjectKind kind,
+    List<String> memberIds,
+  ) {
+    if (teamProjectBlockers(kind, memberIds).isNotEmpty) return this;
+    final accepted = PublicDemoTeamProject.rollsAccepted(
+      state: state,
+      kind: kind,
+    );
+    final slotted = state.useSalesSlot();
+    var next = management.copyWith(
+      teamProposalMonths: {
+        ...management.teamProposalMonths,
+        kind.key: [...?management.teamProposalMonths[kind.key], state.month],
+      },
+    );
+    final names = memberIds.map(_engineerName).join('・');
+    if (accepted) {
+      next = next
+          .copyWith(
+            wonTeamProjects: [...next.wonTeamProjects, kind],
+            pendingTeamContract: PublicDemoPendingTeamContract(
+              kind: kind,
+              memberIds: List.unmodifiable(memberIds),
+              wonMonth: state.month,
+              projectName: PublicDemoTeamProject.projectNameFor(kind),
+            ),
+            renewalChoices: {
+              ...next.renewalChoices,
+              for (final id in memberIds)
+                if (contractsEndingThisMonth.any((a) => a.engineerId == id))
+                  id: PublicDemoRenewalChoice.end,
+            },
+          )
+          .withEvent(
+            PublicDemoManagementEvent(
+              month: state.month,
+              kind: PublicDemoManagementEventKind.teamProjectWon,
+              text: '${kind.label}を受注（$names、来月から6か月）',
+            ),
+          );
+    } else {
+      next = next.withEvent(
+        PublicDemoManagementEvent(
+          month: state.month,
+          kind: PublicDemoManagementEventKind.teamProjectRejected,
+          text: '${kind.label}の提案は見送られた（$names）',
+        ),
+      );
+    }
+    return _copyWith(state: slotted.withManagement(next));
+  }
+
+  /// Extra monthly expense stage 2 adds to a close of [month]: the sales
+  /// rep's labor cost once they work here, minus the labor cost of a
+  /// founder who already left (their salary sits in the baseline).
+  int managementExpenseAdjustmentFor(int month) {
+    var adjustment = management.salesRepActiveIn(month)
+        ? PublicDemoSalesRep.monthlyLaborCost
+        : 0;
+    for (final departure in management.departures) {
+      final labor = PublicDemoSalary.laborCostFor(departure.monthlySalary);
+      if (departure.wasFounder && departure.month < month) {
+        adjustment -= labor;
+      }
+      // 退職に伴う費用: the month after leaving still costs one month of
+      // labor (有給消化と引き継ぎ), so losing someone is never free.
+      if (departure.month == month - 1) {
+        adjustment += labor;
+      }
+    }
+    return adjustment;
+  }
+
+  String _engineerName(String engineerId) =>
+      workflow.engineers
+          .where((engineer) => engineer.id == engineerId)
+          .firstOrNull
+          ?.name ??
+      engineerId;
+
+  /// The joined engineer's runtime: an archetype candidate's own traits,
+  /// otherwise the seeded applicant's (stage 1).
+  PublicDemoEngineerRuntime _runtimeForJoined(
+    PublicDemoApplicant applicant,
+    int runSeed,
+  ) =>
+      PublicDemoCandidateArchetype.forApplicantId(applicant.id)?.runtime() ??
+      PublicDemoEngineerRuntime.fromApplicant(
+        applicant,
+        sourceApplicant:
+            PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
+              runSeed: runSeed,
+              applicant: applicant,
+            ),
+      );
+
+  /// The month-end management step. `this` is the aggregate before the
+  /// close; [closed] is the close's result. Applies, for the month just
+  /// closed: satisfaction changes, client-relation drift, contract
+  /// renewals/ends, an accepted lead/team project's start, departure
+  /// warnings and departures, and the sales rep's arrival.
+  PublicDemoAggregate _afterClose(PublicDemoAggregate closed) {
+    final month = state.month;
+    if (identical(closed, this) ||
+        month < PublicDemoSatisfaction.firstEffectiveMonth ||
+        closed.state.financialStatus.isTerminal) {
+      return closed;
+    }
+    final yearEnd = month >= PublicDemoContract.fiscalYearLastMonth;
+    var nextState = closed.state;
+    var nextWorkflow = closed.workflow;
+    var m = nextState.management;
+    final events = <PublicDemoManagementEvent>[];
+    var rosterChanged = false;
+
+    // 1. Satisfaction: what each engineer did this month.
+    final bonusPaid =
+        month == 7 &&
+        closed.state.summerBonusPaid &&
+        (closed.state.summerBonusPaidAmount ?? 0) > 0;
+    final deltas = {...m.satisfactionDeltas};
+    for (final engineer in workflow.engineers) {
+      if (!nextWorkflow.engineers.any((e) => e.id == engineer.id)) continue;
+      final change = PublicDemoSatisfaction.monthlyDeltaFor(
+        state: state,
+        workflow: workflow,
+        engineerId: engineer.id,
+        month: month,
+        summerBonusPaidThisMonth: bonusPaid,
+      );
+      deltas[engineer.id] = (deltas[engineer.id] ?? 0) + change.delta;
+    }
+    // A newly joined archetype candidate brings their own morale.
+    for (final engineer in nextWorkflow.engineers) {
+      if (workflow.engineers.any((e) => e.id == engineer.id)) continue;
+      final archetype = PublicDemoCandidateArchetype.forApplicantId(
+        engineer.id,
+      );
+      if (archetype != null) {
+        deltas[engineer.id] = archetype.joiningMorale - defaultEmployeeMorale;
+      }
+    }
+    m = m.copyWith(satisfactionDeltas: deltas);
+    nextState = nextState.withManagement(m);
+    var satisfaction = PublicDemoSatisfaction.byEngineerId(
+      state: nextState,
+      workflow: nextWorkflow,
+    );
+
+    // 2. Client relations drift with the engineer's satisfaction; contracts
+    //    ending this month are renewed or end.
+    final billedIds = workflow.assignedEngineerIds(month: month);
+    final relationDeltas = <String, int>{};
+    final renewals = <String, int>{};
+    final endedIds = <String>{};
+    for (final assignment in nextWorkflow.assignments) {
+      if (!billedIds.contains(assignment.engineerId) ||
+          !assignment.hasContractTerm) {
+        continue;
+      }
+      final sat = satisfaction[assignment.engineerId] ?? 50;
+      relationDeltas[assignment.engineerId] =
+          PublicDemoContract.monthlyRelationDeltaFor(sat);
+      if (yearEnd || assignment.contractEndMonth != month) continue;
+      final choice =
+          m.renewalChoices[assignment.engineerId] ??
+          PublicDemoRenewalChoice.renewSame;
+      final outcome = PublicDemoContract.resolve(
+        runSeed: state.runSeed,
+        month: month,
+        assignment: assignment.withContractChange(
+          clientRelation:
+              assignment.clientRelation! +
+              relationDeltas[assignment.engineerId]!,
+        ),
+        choice: choice,
+        satisfaction: sat,
+        salesRepBonus: m.salesRepActiveIn(month)
+            ? PublicDemoSalesRep.negotiationBonus
+            : 0,
+      );
+      final name = assignment.engineerName;
+      if (outcome.continues) {
+        renewals[assignment.engineerId] =
+            outcome == PublicDemoRenewalOutcome.raised
+            ? PublicDemoContract.negotiatedRaise
+            : 0;
+        if (outcome == PublicDemoRenewalOutcome.negotiationFailedButRenewed) {
+          relationDeltas[assignment.engineerId] =
+              relationDeltas[assignment.engineerId]! -
+              PublicDemoContract.failedNegotiationRelationPenalty;
+        }
+      } else {
+        endedIds.add(assignment.engineerId);
+      }
+      events.add(
+        PublicDemoManagementEvent(
+          month: month,
+          kind: PublicDemoManagementEventKind.renewal,
+          engineerId: assignment.engineerId,
+          text: '$name（${assignment.projectName}）: ${outcome.label}',
+        ),
+      );
+    }
+    if (relationDeltas.isNotEmpty || renewals.isNotEmpty || endedIds.isNotEmpty) {
+      final ended = [
+        for (final assignment in nextWorkflow.assignments)
+          if (endedIds.contains(assignment.engineerId)) assignment,
+      ];
+      nextWorkflow = nextWorkflow.applyContractChanges(
+        relationDeltas: relationDeltas,
+        renewals: renewals,
+        endedIds: endedIds,
+      );
+      if (ended.isNotEmpty) {
+        rosterChanged = true;
+        nextState = nextState.copyWith(
+          engineerRuntimes: [
+            for (final runtime in nextState.engineerRuntimes)
+              () {
+                final endedRow = ended
+                    .where((a) => a.engineerId == runtime.engineerId)
+                    .firstOrNull;
+                if (endedRow == null || endedRow.monthsCredited <= 0) {
+                  return runtime;
+                }
+                return runtime.copyWith(
+                  careerHistory: [
+                    ...runtime.careerHistory,
+                    _careerHistoryEntryFor(
+                      endedRow,
+                      runtime,
+                      endedRow.monthsCredited,
+                    ),
+                  ],
+                );
+              }(),
+          ],
+        );
+      }
+    }
+
+    // 3. Departure warnings (退職予兆) and departures.
+    final warnings = {...m.warningMonths};
+    final departures = [...m.departures];
+    final departedIds = <String>{};
+    if (!yearEnd) {
+      for (final engineer in [...nextWorkflow.engineers]) {
+        final id = engineer.id;
+        final sat = satisfaction[id] ?? 50;
+        final warnedAt = warnings[id];
+        if (warnedAt == null) {
+          if (sat < PublicDemoSatisfaction.warningThreshold) {
+            warnings[id] = month;
+            events.add(
+              PublicDemoManagementEvent(
+                month: month,
+                kind: PublicDemoManagementEventKind.departureWarning,
+                engineerId: id,
+                text:
+                    '${engineer.name}に退職の予兆（満足度$sat）。'
+                    '${PublicDemoSatisfaction.graceMonths}か月以内に持ち直さないと退職',
+              ),
+            );
+          }
+          continue;
+        }
+        if (month < warnedAt + PublicDemoSatisfaction.graceMonths) continue;
+        if (sat >= PublicDemoSatisfaction.departureThreshold) {
+          warnings.remove(id);
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.warningCleared,
+              engineerId: id,
+              text: '${engineer.name}は持ち直した（満足度$sat）',
+            ),
+          );
+          continue;
+        }
+        if (departures.length >= PublicDemoSatisfaction.maxDeparturesPerYear) {
+          continue;
+        }
+        final founder = PublicDemoSatisfaction.isFounder(id);
+        departures.add(
+          PublicDemoDeparture(
+            engineerId: id,
+            name: engineer.name,
+            month: month,
+            monthlySalary:
+                PublicDemoSalary.currentMonthlySalaryFor(
+                  id,
+                  applicants: nextWorkflow.joinedApplicants,
+                  month: month,
+                ) ??
+                0,
+            wasFounder: founder,
+          ),
+        );
+        warnings.remove(id);
+        departedIds.add(id);
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.departure,
+            engineerId: id,
+            text: '${engineer.name}が退職した（満足度$sat）',
+          ),
+        );
+      }
+    }
+    for (final id in departedIds) {
+      nextWorkflow = nextWorkflow.removeDepartedEngineer(id);
+      nextState = nextState.recordDeparture(
+        engineerId: id,
+        assignedCount: nextWorkflow
+            .assignedEngineerIds(month: nextState.month)
+            .length,
+      );
+      deltas.remove(id);
+      // A colleague leaving shakes everyone who stays.
+      for (final engineer in nextWorkflow.engineers) {
+        deltas[engineer.id] =
+            (deltas[engineer.id] ?? 0) +
+            PublicDemoSatisfaction.colleagueDepartureDelta;
+      }
+      rosterChanged = true;
+    }
+
+    // 4. An accepted lead/team project starts next month.
+    var pending = m.pendingTeamContract;
+    if (pending != null && pending.wonMonth == month && !yearEnd) {
+      final members = [
+        for (final id in pending.memberIds)
+          if (nextWorkflow.engineers.any((e) => e.id == id)) id,
+      ];
+      final tier = PublicDemoTeamProject.tierFor(pending.kind);
+      if (members.length >= tier.headcount) {
+        final start = month + 1;
+        nextWorkflow = nextWorkflow.startTeamContract(
+          memberIds: members,
+          projectName: pending.projectName,
+          tier: tier,
+          rates: {
+            for (final id in members)
+              id: PublicDemoPriceTierRate.draw(
+                tier: tier,
+                runSeed: state.runSeed,
+                month: start,
+                contractIdentity: '${pending.kind.name}:$id',
+              ),
+          },
+          endMonth: start + PublicDemoTeamProject.termMonths - 1,
+          termMonths: PublicDemoTeamProject.termMonths,
+          clientRelation: 70,
+        );
+        nextState = nextState.copyWith(
+          trainingSelections: {
+            for (final entry in nextState.trainingSelections.entries)
+              if (!members.contains(entry.key)) entry.key: entry.value,
+          },
+        );
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.teamProjectStarted,
+            text: '${pending.kind.label}「${pending.projectName}」が来月から始まる',
+          ),
+        );
+      } else {
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.teamProjectRejected,
+            text: '${pending.kind.label}は体制が組めず辞退した',
+          ),
+        );
+      }
+      pending = null;
+      rosterChanged = true;
+    }
+
+    if (rosterChanged) {
+      final assigned = nextWorkflow
+          .assignedEngineerIds(month: nextState.month)
+          .length;
+      nextState = nextState.copyWith(
+        engineersAssigned: assigned,
+        engineersWaiting: nextState.engineerCount - assigned,
+      );
+    }
+
+    // 5. The sales rep starts working.
+    if (!yearEnd &&
+        m.salesRepActiveIn(month + 1) &&
+        !m.salesRepActiveIn(month)) {
+      nextState = nextState.copyWith(
+        salesCapacity:
+            nextState.salesCapacity + PublicDemoSalesRep.addedSalesCapacity,
+      );
+      events.add(
+        PublicDemoManagementEvent(
+          month: month,
+          kind: PublicDemoManagementEventKind.salesRepJoined,
+          text: '営業担当が入社した（手番+${PublicDemoSalesRep.addedSalesCapacity}）',
+        ),
+      );
+    }
+
+    m = m.copyWith(
+      satisfactionDeltas: deltas,
+      warningMonths: warnings,
+      departures: departures,
+      renewalChoices: const {},
+      pendingTeamContract: pending,
+      clearPendingTeamContract: pending == null,
+      events: [...m.events, ...events],
+    );
+    return PublicDemoAggregate._(
+      state: nextState.withManagement(m),
+      workflow: nextWorkflow,
+    );
+  }
+}

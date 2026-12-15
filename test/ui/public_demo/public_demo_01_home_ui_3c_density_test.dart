@@ -260,9 +260,9 @@ void main() {
     );
 
     testWidgets(
-      'September, with nothing outstanding: the after-funnel empty state '
-      'renders (a genuinely different, still-truthful message) and its CTA '
-      'switches to 社員',
+      'September, with nothing outstanding: 求人媒体 still renders '
+      '(経済構造の再設計 第2段階 opened recruiting from April to February), '
+      'so 営業 is not empty — the after-funnel empty state is left to March',
       (tester) async {
         var game = _reachAugustClean();
         game = game.closeOrdinaryMonth(monthlyExpenses: _expense);
@@ -271,24 +271,11 @@ void main() {
 
         await switchPublicDemoTab(tester, PublicDemoTab.sales);
 
-        expect(find.byKey(_emptyStateKey), findsOneWidget);
         expect(
-          find.textContaining('社員'),
-          findsWidgets,
-          reason: 'the after-funnel copy must point at where real '
-              'per-employee status actually lives',
+          find.byKey(const Key('public-demo-recruitment-media-card')),
+          findsOneWidget,
         );
-        // No fabricated recruiting/assignment card either — September is
-        // past the recruiting window entirely.
-        expect(find.byKey(const Key('public-demo-recruitment-media-card')),
-            findsNothing);
-
-        await tester.tap(find.byKey(_emptyStateCtaKey));
-        await tester.pumpAndSettle();
-        final nav = tester.widget<NavigationBar>(
-          find.byKey(const Key('public-demo-bottom-nav')),
-        );
-        expect(nav.selectedIndex, 1, reason: '社員 is tab index 1');
+        expect(find.byKey(_emptyStateKey), findsNothing);
       },
     );
 

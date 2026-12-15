@@ -26,6 +26,18 @@ import 'public_demo_salary_offer.dart';
 import 'public_demo_state.dart';
 import 'public_demo_summer_bonus_plan.dart';
 import 'public_demo_workflow_state.dart';
+import 'public_demo_candidate_archetype.dart';
+import 'public_demo_contract.dart';
+import 'public_demo_management_state.dart';
+import 'public_demo_price_tier.dart';
+import 'public_demo_salary.dart';
+import 'public_demo_sales_rep.dart';
+import 'public_demo_satisfaction.dart';
+import 'public_demo_team_project.dart';
+import 'public_demo_recruitment_season.dart';
+import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
+
+part 'public_demo_aggregate_management.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
 /// FIX3/FIX4): atomically owns both finance/monthly-close facts ([state])
@@ -893,14 +905,37 @@ class PublicDemoAggregate {
         status: calculation.status,
       );
     }
-    final nextWorkflow = workflow.withGeneratedApplicants(
-      calculation.generatedApplicants,
-    );
+    // 再設計 第2段階: a named candidate (one of the six archetypes) on the
+    // market this month takes the last slot of a paid-media batch. Only on
+    // the production generator; a test-substituted generator keeps its own
+    // applicants.
+    var generated = calculation.generatedApplicants;
+    var nextState = calculation.state;
+    final archetype = candidateGenerator != null
+        ? null
+        : PublicDemoCandidateArchetype.appearingIn(
+            runSeed: state.runSeed,
+            month: state.month,
+            medium: medium,
+            alreadyMet: state.management.metArchetypes,
+          );
+    if (archetype != null && generated.isNotEmpty) {
+      generated = List.unmodifiable([
+        ...generated.take(generated.length - 1),
+        archetype.toApplicant(),
+      ]);
+      nextState = nextState.withManagement(
+        nextState.management.copyWith(
+          metArchetypes: [...nextState.management.metArchetypes, archetype.key],
+        ),
+      );
+    }
+    final nextWorkflow = workflow.withGeneratedApplicants(generated);
     return PublicDemoRecruitmentTransactionResult._(
-      aggregate: _copyWith(state: calculation.state, workflow: nextWorkflow),
+      aggregate: _copyWith(state: nextState, workflow: nextWorkflow),
       medium: calculation.medium,
       chargedAmount: calculation.chargedAmount,
-      generatedApplicants: calculation.generatedApplicants,
+      generatedApplicants: generated,
       status: calculation.status,
     );
   }
@@ -1766,6 +1801,7 @@ class PublicDemoAggregate {
     if (!identical(priced, this)) {
       return priced.closeMay(week: week, monthlyExpenses: monthlyExpenses);
     }
+    final expenses = monthlyExpenses + managementExpenseAdjustmentFor(5);
     bool accepted(PublicDemoApplicant applicant) => const {
       PublicDemoApplicantStage.offerAccepted,
       PublicDemoApplicantStage.preEntrySkillSheet,
@@ -1815,7 +1851,7 @@ class PublicDemoAggregate {
     final closedState = PublicDemoMonthlyClose.closeMay(
       state: grown.state,
       workflow: grown.workflow,
-      monthlyExpenses: monthlyExpenses,
+      monthlyExpenses: expenses,
       assignedRates: billingRates,
       acceptedHires: hires,
       hiredWithOrders: ordered,
@@ -1824,16 +1860,10 @@ class PublicDemoAggregate {
       engineerRuntimes: [
         ...closedState.engineerRuntimes,
         for (final applicant in joinedNow)
-          PublicDemoEngineerRuntime.fromApplicant(
-            applicant,
-            sourceApplicant: PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
-              runSeed: state.runSeed,
-              applicant: applicant,
-            ),
-          ),
+          _runtimeForJoined(applicant, state.runSeed),
       ],
     );
-    return _copyWith(state: finalState, workflow: grown.workflow);
+    return _afterClose(_copyWith(state: finalState, workflow: grown.workflow));
   }
 
   /// Closes June: also joins any applicant hired this month (Issue #221
@@ -1851,6 +1881,7 @@ class PublicDemoAggregate {
         monthlyExpenses: monthlyExpenses,
       );
     }
+    final expenses = monthlyExpenses + managementExpenseAdjustmentFor(6);
     final joined = _joinAcceptedApplicants();
     final grown = _closeGrowth(
       joined.workflow.assignments
@@ -1868,7 +1899,7 @@ class PublicDemoAggregate {
     );
     final closedState = PublicDemoMonthlyClose.closeJune(
       state: billed.state,
-      monthlyExpenses: monthlyExpenses,
+      monthlyExpenses: expenses,
       assignedRates: billed.rates,
       // [advanceToJuly] (via this facade) overwrites engineersAssigned
       // outright from this param — it never sees state.recordNewJoins's
@@ -1879,9 +1910,11 @@ class PublicDemoAggregate {
       // already having a real assignment on [joined.workflow.assignments].
       assignedInJuly: assignedInJuly + joined.newlyJoinedWithOrders,
     ).state;
-    return _copyWith(
-      state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
-      workflow: billed.workflow,
+    return _afterClose(
+      _copyWith(
+        state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
+        workflow: billed.workflow,
+      ),
     );
   }
 
@@ -1902,9 +1935,10 @@ class PublicDemoAggregate {
     if (!identical(priced, this)) {
       return priced.closeJuly(monthlyExpenses: monthlyExpenses);
     }
+    final expenses = monthlyExpenses + managementExpenseAdjustmentFor(7);
     final preview = PublicDemoMonthlyClose.previewJuly(
       state: state,
-      monthlyExpenses: monthlyExpenses,
+      monthlyExpenses: expenses,
       assignedRates: billingRates,
       applicants: workflow.joinedApplicants,
       plan: state.summerBonusSelection,
@@ -1934,13 +1968,15 @@ class PublicDemoAggregate {
     );
     final closedState = PublicDemoMonthlyClose.closeJuly(
       state: billed.state,
-      monthlyExpenses: monthlyExpenses,
+      monthlyExpenses: expenses,
       assignedRates: billed.rates,
       applicants: workflow.joinedApplicants,
     ).state;
-    return _copyWith(
-      state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
-      workflow: billed.workflow,
+    return _afterClose(
+      _copyWith(
+        state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
+        workflow: billed.workflow,
+      ),
     );
   }
 
@@ -1959,6 +1995,8 @@ class PublicDemoAggregate {
     if (!identical(priced, this)) {
       return priced.closeOrdinaryMonth(monthlyExpenses: monthlyExpenses);
     }
+    final expenses =
+        monthlyExpenses + managementExpenseAdjustmentFor(state.month);
     final joined = _joinAcceptedApplicants();
     final grown = _closeGrowth(
       joined.workflow.assignedEngineerIds(month: state.month),
@@ -1974,12 +2012,14 @@ class PublicDemoAggregate {
     );
     final closedState = PublicDemoMonthlyClose.closeOrdinaryMonth(
       state: billed.state,
-      monthlyExpenses: monthlyExpenses,
+      monthlyExpenses: expenses,
       assignedRates: billed.rates,
     ).state;
-    return _copyWith(
-      state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
-      workflow: billed.workflow,
+    return _afterClose(
+      _copyWith(
+        state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
+        workflow: billed.workflow,
+      ),
     );
   }
 
@@ -2062,13 +2102,7 @@ class PublicDemoAggregate {
           engineerRuntimes: [
             ...state.engineerRuntimes,
             for (final applicant in newlyJoined)
-              PublicDemoEngineerRuntime.fromApplicant(
-                applicant,
-                sourceApplicant: PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
-                  runSeed: state.runSeed,
-                  applicant: applicant,
-                ),
-              ),
+              _runtimeForJoined(applicant, state.runSeed),
           ],
         );
 
@@ -2101,7 +2135,10 @@ class PublicDemoAggregate {
     final effectiveWorkflow = workflow ?? this.workflow;
     final grownState = state.applyMonthlyGrowth(
       assignedEngineerIds: assignedEngineerIds,
-      moraleByEngineerId: this.workflow.moraleByEngineerId,
+      moraleByEngineerId: PublicDemoSatisfaction.byEngineerId(
+        state: state,
+        workflow: this.workflow,
+      ),
       industryByEngineerId: _industryByEngineerId(
         assignedEngineerIds,
         workflow: effectiveWorkflow,
@@ -2268,12 +2305,17 @@ class PublicDemoRecruitmentCalculation {
     }
 
     final generator = _candidateGenerator ?? _defaultGenerator(state.runSeed);
+    // 再設計 第2段階: 採用は通年（4〜2月）、閑散月は応募が減る.
+    final count = PublicDemoRecruitmentSeason.applicantCountFor(
+      medium,
+      state.month,
+    );
     final applicants = generator(
       month: state.month,
       medium: medium,
-      count: medium.applicantCount,
+      count: count,
     );
-    if (applicants.length != medium.applicantCount) {
+    if (applicants.length != count) {
       return PublicDemoRecruitmentCalculationResult._(
         state: state,
         medium: medium,

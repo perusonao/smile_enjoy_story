@@ -1,6 +1,7 @@
 import '../../domain/domain.dart';
 import 'public_demo_recruitment.dart';
 import 'public_demo_recruitment_medium.dart';
+import 'public_demo_recruitment_season.dart';
 import 'public_demo_rng.dart';
 
 /// Generates [PublicDemoApplicant] candidates for one recruitment purchase
@@ -235,7 +236,9 @@ class PublicDemoSeededRecruitmentGenerator {
         identifier: '$identifier:candidate-0',
       );
     }
-    const batchSize = 3;
+    // 再設計 第2段階: 1〜2月（13・14）は即戦力が多い季節 — the job board
+    // picks the most experienced of a larger batch.
+    final batchSize = PublicDemoRecruitmentSeason.qualityBatchSizeFor(month);
     final batch = List.generate(
       batchSize,
       (n) => _generateOne(

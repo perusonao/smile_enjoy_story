@@ -6,6 +6,9 @@ import 'public_demo_engineer_runtime.dart';
 import 'public_demo_financial_status.dart';
 import 'public_demo_founding_loan.dart';
 import 'public_demo_growth_engine.dart';
+import 'public_demo_management_state.dart';
+import 'public_demo_recruitment_season.dart';
+import 'public_demo_sales_rep.dart';
 import 'public_demo_monthly_cash_flow.dart';
 import 'public_demo_monthly_growth.dart';
 import 'public_demo_recruitment.dart';
@@ -72,6 +75,7 @@ class PublicDemoState {
     int runSeed = 0,
     bool foundingLoanTaken = false,
     int foundingLoanBalance = 0,
+    PublicDemoManagementState management = PublicDemoManagementState.initial,
   }) => PublicDemoState._(
     month: month,
     cash: cash,
@@ -126,6 +130,7 @@ class PublicDemoState {
     foundingLoanBalance: foundingLoanTaken && foundingLoanBalance > 0
         ? foundingLoanBalance
         : 0,
+    management: management,
   );
 
   const PublicDemoState._({
@@ -158,7 +163,46 @@ class PublicDemoState {
     required this.runSeed,
     required this.foundingLoanTaken,
     required this.foundingLoanBalance,
+    required this.management,
   });
+
+  /// 再設計 第2段階「判断の密度」: satisfaction changes, departure warnings,
+  /// 1on1s, renewal choices, departures, the sales rep and lead/team
+  /// projects ([PublicDemoManagementState]).
+  final PublicDemoManagementState management;
+
+  /// Returns this state with [management] replaced. Only
+  /// [PublicDemoAggregate]'s stage-2 commands and closes call this.
+  PublicDemoState withManagement(PublicDemoManagementState management) =>
+      _copyWith(management: management);
+
+  /// 再設計 第2段階: removes a departed engineer from the headcount, the
+  /// runtimes, training selections and — for a joined hire — the
+  /// joined-applicant projection. [assignedIds] is the resulting month's
+  /// assignment roster (re-projected, never a bare -1).
+  PublicDemoState recordDeparture({
+    required String engineerId,
+    required int assignedCount,
+  }) {
+    final nextCount = engineerCount - 1;
+    return _copyWith(
+      engineerCount: nextCount,
+      engineersAssigned: assignedCount,
+      engineersWaiting: nextCount - assignedCount,
+      engineerRuntimes: [
+        for (final runtime in engineerRuntimes)
+          if (runtime.engineerId != engineerId) runtime,
+      ],
+      trainingSelections: {
+        for (final entry in trainingSelections.entries)
+          if (entry.key != engineerId) entry.key: entry.value,
+      },
+      joinedApplicantIds: [
+        for (final id in joinedApplicantIds)
+          if (id != engineerId) id,
+      ],
+    );
+  }
 
   /// 再設計 第1段階: whether the one-time May founding loan was taken
   /// ([PublicDemoFoundingLoan]).
@@ -207,7 +251,8 @@ class PublicDemoState {
     cash: 4000000,
     engineerCount: 2,
     adminCount: 1,
-    salesCapacity: 4,
+    // 再設計 第2段階: 手番は月3（営業担当の採用で+2、[PublicDemoSalesRep]）.
+    salesCapacity: PublicDemoSalesRep.baseSalesCapacity,
     salesUsed: 0,
     engineersWaiting: 2,
     engineersAssigned: 0,
@@ -358,8 +403,12 @@ class PublicDemoState {
   /// range rather than narrowed further, since month 7's identical
   /// pre-existing gap is an intentional follow-up, not something this fix
   /// changes (see SES_12MONTH-3_P1_Fixes_Result.md).
+  ///
+  /// 再設計 第2段階: 採用の通年化 — open April–February
+  /// ([PublicDemoRecruitmentSeason]); the Sales tab's applicant flow serves
+  /// every month now.
   static int? _normalizedRecruitmentMediaMonth(int? month) =>
-      month != null && month >= 4 && month <= 8 ? month : null;
+      month != null && PublicDemoRecruitmentSeason.isOpen(month) ? month : null;
 
   static Map<String, PublicDemoGrowthSource> _trainingSelectionsOnly(
     Map<String, PublicDemoGrowthSource> selections,
@@ -988,6 +1037,7 @@ class PublicDemoState {
     PublicDemoMonthlyCashFlow? latestMonthlyCashFlow,
     bool? foundingLoanTaken,
     int? foundingLoanBalance,
+    PublicDemoManagementState? management,
   }) => PublicDemoState(
     month: month ?? this.month,
     cash: cash ?? this.cash,
@@ -1024,6 +1074,7 @@ class PublicDemoState {
     latestMonthlyCashFlow: latestMonthlyCashFlow ?? this.latestMonthlyCashFlow,
     foundingLoanTaken: foundingLoanTaken ?? this.foundingLoanTaken,
     foundingLoanBalance: foundingLoanBalance ?? this.foundingLoanBalance,
+    management: management ?? this.management,
     // Always this.runSeed, never a parameter: every ordinary transition
     // reaches [PublicDemoState] construction only through here, so this is
     // what actually guarantees runSeed survives unchanged across every
@@ -1070,8 +1121,38 @@ class PublicDemoState {
     // round-trips byte-for-byte through the strict save codec.
     if (foundingLoanTaken) 'foundingLoanTaken': true,
     if (foundingLoanTaken) 'foundingLoanBalance': foundingLoanBalance,
+    // 再設計 第2段階: emitted only once something stage 2 tracks happened,
+    // so a save without it round-trips byte-for-byte.
+    if (!management.isInitial) 'management': management.toJson(),
   };
-  factory PublicDemoState.fromJson(
+  factory PublicDemoState.fromJson(Map<String, dynamic> json) =>
+      _withConvertedLegacySalesCapacity(PublicDemoState._decodeJson(json));
+
+  /// The fixed monthly sales slots every save carried before the Owner's
+  /// 手番 decision (stage 1 and earlier: `salesCapacity` 4/月).
+  static const int legacySalesCapacity = 4;
+
+  /// Owner決定（手番の正本）: 手番 are 3 a month (+2 with a sales rep, no
+  /// carry-over). A save still on the old fixed 4 is converted on load: the
+  /// capacity becomes the current rule's value, and slots already used this
+  /// month are kept but capped at it (a month that had used all 4 opens
+  /// with none left, never with a negative balance).
+  static PublicDemoState _withConvertedLegacySalesCapacity(
+    PublicDemoState decoded,
+  ) {
+    if (decoded.salesCapacity != legacySalesCapacity) return decoded;
+    final capacity = PublicDemoSalesRep.salesCapacityFor(
+      decoded,
+      month: decoded.month,
+    );
+    if (capacity == legacySalesCapacity) return decoded;
+    return decoded.copyWith(
+      salesCapacity: capacity,
+      salesUsed: decoded.salesUsed > capacity ? capacity : decoded.salesUsed,
+    );
+  }
+
+  factory PublicDemoState._decodeJson(
     Map<String, dynamic> json,
   ) => PublicDemoState(
     month: json['month'] as int,
@@ -1151,6 +1232,11 @@ class PublicDemoState {
     foundingLoanBalance: json['foundingLoanBalance'] is int
         ? json['foundingLoanBalance'] as int
         : 0,
+    management: json['management'] is Map
+        ? PublicDemoManagementState.fromJson(
+            (json['management'] as Map).cast<String, dynamic>(),
+          )
+        : PublicDemoManagementState.initial,
   );
 
   /// SEEDED-RNG-REUSE-1: a save persisted before [runSeed] existed carries

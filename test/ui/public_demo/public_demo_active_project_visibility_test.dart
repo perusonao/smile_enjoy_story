@@ -72,7 +72,10 @@ Future<void> pumpDemoWith(
 /// public_demo_01_year_end_result_test.dart's own
 /// `_successOneFounderParticipating` fixture technique.
 PublicDemoAggregate oneFounderParticipatingAtMonth(int month) {
-  var aggregate = publicDemoAggregateAtMonth(month);
+  var aggregate = publicDemoAggregateAtMonth(
+    month,
+    runSeed: publicDemoRenewalsHoldRunSeed,
+  );
   aggregate = publicDemoAdvanceEngineerToOrdered(aggregate, 'eng-01');
   aggregate = aggregate.recoverAssignment('eng-01');
   return aggregate;

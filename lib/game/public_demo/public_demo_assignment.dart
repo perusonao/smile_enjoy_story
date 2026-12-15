@@ -28,6 +28,10 @@ class PublicDemoAssignment {
     this.monthsCredited = 0,
     this.priceTier,
     this.monthlyRate,
+    this.contractEndMonth,
+    this.contractTermMonths,
+    this.clientRelation,
+    this.renewalCount = 0,
   });
   final String engineerId, engineerName, projectName;
   final int deliveryPressure, budgetHealth, humanity;
@@ -81,7 +85,60 @@ class PublicDemoAssignment {
   /// [priceTier] is.
   final int? monthlyRate;
 
+  /// 再設計 第2段階（契約期限）: the last internal month this contract
+  /// runs (inclusive). At that month's close the contract is renewed or
+  /// ends ([PublicDemoContract]). `null` only for an assignment no
+  /// committed transition has given a term yet (a legacy save's in-flight
+  /// assignment, given one at its next commit).
+  final int? contractEndMonth;
+
+  /// 再設計 第2段階: the contract's length in months — 3 (standard) or 6
+  /// (a stable case, and every lead/team case). A renewal runs another
+  /// term of the same length.
+  final int? contractTermMonths;
+
+  /// 再設計 第2段階: 客先関係 (0–100). Moves every month with the
+  /// engineer's satisfaction and drops on a failed price negotiation;
+  /// with satisfaction it decides whether a renewal succeeds.
+  final int? clientRelation;
+
+  /// 再設計 第2段階: how many times this contract has been renewed.
+  final int renewalCount;
+
+  bool get hasContractTerm =>
+      contractEndMonth != null &&
+      contractTermMonths != null &&
+      clientRelation != null;
+
   bool get isPriced => priceTier != null && monthlyRate != null;
+
+  /// 再設計 第2段階: this contract given its first term.
+  PublicDemoAssignment withContractTerm({
+    required int endMonth,
+    required int termMonths,
+    required int clientRelation,
+  }) => _rebuild(
+    contractEndMonth: endMonth,
+    contractTermMonths: termMonths,
+    clientRelation: clientRelation,
+  );
+
+  /// 再設計 第2段階: this contract after a renewal (another term of the
+  /// same length; [raise] is added to the monthly rate when a price
+  /// negotiation succeeded) or after a monthly relation change.
+  PublicDemoAssignment withContractChange({
+    int? endMonth,
+    int raise = 0,
+    int? clientRelation,
+    bool renewed = false,
+  }) => _rebuild(
+    contractEndMonth: endMonth,
+    monthlyRate: raise == 0 || monthlyRate == null
+        ? null
+        : monthlyRate! + raise,
+    clientRelation: clientRelation?.clamp(0, 100),
+    renewalCount: renewed ? renewalCount + 1 : null,
+  );
 
   /// Returns this assignment billed at [rate] in [tier]. Identity and
   /// order-state fields are carried forward unchanged.
@@ -98,6 +155,10 @@ class PublicDemoAssignment {
     PublicDemoPriceTier? priceTier,
     int? monthlyRate,
     bool clearPricing = false,
+    int? contractEndMonth,
+    int? contractTermMonths,
+    int? clientRelation,
+    int? renewalCount,
   }) => PublicDemoAssignment(
     engineerId: engineerId,
     engineerName: engineerName,
@@ -112,6 +173,17 @@ class PublicDemoAssignment {
     monthsCredited: monthsCredited,
     priceTier: clearPricing ? null : (priceTier ?? this.priceTier),
     monthlyRate: clearPricing ? null : (monthlyRate ?? this.monthlyRate),
+    // 再設計 第2段階: a re-priced (new) contract also gets a new term.
+    contractEndMonth: clearPricing
+        ? null
+        : (contractEndMonth ?? this.contractEndMonth),
+    contractTermMonths: clearPricing
+        ? null
+        : (contractTermMonths ?? this.contractTermMonths),
+    clientRelation: clearPricing
+        ? null
+        : (clientRelation ?? this.clientRelation),
+    renewalCount: clearPricing ? 0 : (renewalCount ?? this.renewalCount),
   );
 
   bool willOfferNextMonthFor(int actualCapability) =>
@@ -153,6 +225,12 @@ class PublicDemoAssignment {
     // forward unchanged, like the identity fields above.
     priceTier: priceTier,
     monthlyRate: monthlyRate,
+    // 再設計 第2段階: the contract term is fixed by its own transitions
+    // ([withContractTerm]/[withContractChange]), never by a decision field.
+    contractEndMonth: contractEndMonth,
+    contractTermMonths: contractTermMonths,
+    clientRelation: clientRelation,
+    renewalCount: renewalCount,
   );
 
   Map<String, dynamic> toJson() => {
@@ -174,6 +252,11 @@ class PublicDemoAssignment {
     // Additive (再設計 第1段階): `null` for an unpriced/legacy assignment.
     'priceTier': priceTier?.name,
     'monthlyRate': monthlyRate,
+    // Additive (再設計 第2段階): omitted for an assignment with no term yet.
+    if (contractEndMonth != null) 'contractEndMonth': contractEndMonth,
+    if (contractTermMonths != null) 'contractTermMonths': contractTermMonths,
+    if (clientRelation != null) 'clientRelation': clientRelation,
+    if (renewalCount != 0) 'renewalCount': renewalCount,
   };
 
   factory PublicDemoAssignment.fromJson(Map<String, dynamic> json) {
@@ -236,11 +319,30 @@ class PublicDemoAssignment {
         (monthlyRateRaw is! int ||
             priceTier == null ||
             monthlyRateRaw < priceTier.minRate ||
-            monthlyRateRaw > priceTier.maxRate)) {
+            monthlyRateRaw > priceTier.maxRate + maxNegotiatedRaiseTotal)) {
       throw const FormatException('Invalid assignment monthlyRate');
     }
     if ((priceTier == null) != (monthlyRateRaw == null)) {
       throw const FormatException('Invalid assignment pricing');
+    }
+    // Additive (再設計 第2段階): absent on any save written before stage 2.
+    // The three term fields are all present or all absent.
+    final endRaw = json['contractEndMonth'];
+    final termRaw = json['contractTermMonths'];
+    final relationRaw = json['clientRelation'];
+    final renewalRaw = json['renewalCount'] ?? 0;
+    final termFields = [endRaw, termRaw, relationRaw];
+    if (termFields.any((v) => v != null) &&
+        (termFields.any((v) => v is! int) ||
+            (endRaw as int) < 4 ||
+            endRaw > 30 ||
+            ![3, 6].contains(termRaw) ||
+            (relationRaw as int) < 0 ||
+            relationRaw > 100)) {
+      throw const FormatException('Invalid assignment contract');
+    }
+    if (renewalRaw is! int || renewalRaw < 0 || renewalRaw > 12) {
+      throw const FormatException('Invalid assignment renewalCount');
     }
     return PublicDemoAssignment(
       engineerId: required<String>('engineerId'),
@@ -262,8 +364,17 @@ class PublicDemoAssignment {
       monthsCredited: monthsCreditedRaw as int? ?? 0,
       priceTier: priceTier,
       monthlyRate: monthlyRateRaw as int?,
+      contractEndMonth: endRaw as int?,
+      contractTermMonths: termRaw as int?,
+      clientRelation: relationRaw as int?,
+      renewalCount: renewalRaw,
     );
   }
+
+  /// 再設計 第2段階: the most a contract's rate can exceed its band's own
+  /// ceiling through successful +¥50,000 renewal negotiations within one
+  /// fiscal year (at most three renewals of a 3-month contract).
+  static const int maxNegotiatedRaiseTotal = 150000;
 
   /// See [fromJson]'s own `monthsCredited` validation doc: the fiscal
   /// year's full internal-month span (4 through 15 inclusive), the

@@ -127,6 +127,10 @@ Future<void> dismissDialog(WidgetTester tester, String confirmLabel) async {
 /// proceeding past any real Month Guard warning exactly like every other
 /// Public Demo suite that is not itself testing that warning.
 Future<void> _closeMonth(WidgetTester tester, String closeLabel) async {
+  // 経済構造の再設計 第2段階: Suzuki waits from August on, so her
+  // satisfaction falls each month; the free 1on1 keeps her in the company
+  // so the year-end boundary below is still hers to reach.
+  await holdOneOnOneToRetain(tester, _suzukiId);
   await switchPublicDemoTab(tester, PublicDemoTab.home);
   await tapAndSettle(tester, closeLabel);
   await dismissMonthGuardIfPresent(tester);
@@ -329,6 +333,7 @@ void main() {
       // ---- Close February into March. `2月を終了して翌月へ` is the
       // ordinary-month close label for internal month 14 (publicDemoMonthLabel
       // maps 14 -> "2月").
+      await holdOneOnOneToRetain(tester, _suzukiId);
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await tapAndSettle(tester, '2月を終了して翌月へ');
       await dismissMonthGuardIfPresent(tester);

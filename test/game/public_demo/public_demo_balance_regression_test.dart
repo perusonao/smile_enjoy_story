@@ -25,7 +25,7 @@ void main() {
     });
 
     test('normal one-hire route reaches fiscal completion with a positive '
-        '¥2,540,000 March cash buffer', () {
+        'March cash buffer', () {
       // This is the reasonable PLAYTEST-BALANCE-1A route, not a
       // survival-optimized scenario: one founder wins an initial order,
       // one May applicant is hired at the requested salary and also wins an
@@ -143,7 +143,19 @@ void main() {
       // labor cost is salary x 1.15. Both engineers here price into the
       // standard band (670,000 and 730,000 = 1,400,000/month) against
       // 1,280,500/month of expenses, so the route keeps a positive buffer.
-      expect(aggregate.billingRates, [670000, 730000]);
+      //
+      // 再設計 第2段階「判断の密度」: this route makes no management decision
+      // at all — no 1on1, no renewal choice. 鈴木 waits all year, gets a
+      // departure warning in October (満足度28) and leaves at the December
+      // close; the shock and the untended satisfaction then let both
+      // contracts lapse at their January renewal. The year still completes
+      // with a positive buffer, but the neglect costs about ¥2.2M against
+      // stage 1 — exactly what stage 2 is for.
+      expect(aggregate.billingRates, isEmpty);
+      expect(
+        aggregate.state.management.departures.map((d) => d.engineerId),
+        ['eng-02'],
+      );
       expect(monthlyCashCheckpoints, {
         'April': 3100000,
         'May': 2075000,
@@ -155,15 +167,11 @@ void main() {
         'November': 2062000,
         'December': 2181500,
         'January': 2301000,
-        'February': 2420500,
-        'March': 2540000,
+        'February': 1308000,
+        'March': 315000,
       });
-      final minimumCashBuffer = monthlyCashCheckpoints.values.reduce(
-        (lowest, cash) => cash < lowest ? cash : lowest,
-      );
-      expect(minimumCashBuffer, 1464500);
       expect(aggregate.state.cash, greaterThan(0));
-      expect(aggregate.state.cash, 2540000);
+      expect(aggregate.state.cash, 315000);
       expect(aggregate.state.fiscalYearCompleted, isTrue);
       expect(aggregate.state.financialStatus, PublicDemoFinancialStatus.normal);
     });

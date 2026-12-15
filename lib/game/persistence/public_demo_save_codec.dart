@@ -4,6 +4,7 @@ import '../engine/client_interview_engine.dart';
 import '../models/client_interview.dart';
 import '../public_demo/public_demo_founding_loan.dart';
 import '../public_demo/public_demo_aggregate.dart';
+import '../public_demo/public_demo_state.dart';
 import '../public_demo/public_demo_engineer_runtime.dart';
 import '../public_demo/public_demo_matching_fit.dart';
 import '../public_demo/public_demo_rng.dart';
@@ -202,6 +203,11 @@ class PublicDemoSaveCodec {
       // written before contracts carried a price decodes every assignment
       // unpriced (`null`), exactly what the re-encoded aggregate emits.
       baseline = _withMigratedAssignmentPricing(baseline);
+      // Owner決定（手番の正本）: a save on the old fixed 4 sales slots a month
+      // decodes onto the 3 (+2 with a sales rep) 手番 rule — see
+      // [PublicDemoState.legacySalesCapacity]. The baseline takes the
+      // converted values so the strict comparison below accepts it.
+      baseline = _withMigratedSalesCapacity(baseline, aggregate.state);
       if (_canonicalJson(baseline) != _canonicalJson(toJson(aggregate))) {
         return null;
       }
@@ -1161,6 +1167,29 @@ class PublicDemoSaveCodec {
   /// `aggregate.workflow.assignments` entry that lacks them — a save from
   /// before 再設計 第1段階. `null` is the genuine value: that contract was
   /// never priced (see [PublicDemoAssignment.priceTier]).
+  static Map<String, dynamic> _withMigratedSalesCapacity(
+    Map<String, dynamic> envelope,
+    PublicDemoState decoded,
+  ) {
+    final aggregate = (envelope['aggregate'] as Map).cast<String, dynamic>();
+    final state = (aggregate['state'] as Map).cast<String, dynamic>();
+    if (state['salesCapacity'] != PublicDemoState.legacySalesCapacity ||
+        decoded.salesCapacity == PublicDemoState.legacySalesCapacity) {
+      return envelope;
+    }
+    return {
+      ...envelope,
+      'aggregate': {
+        ...aggregate,
+        'state': {
+          ...state,
+          'salesCapacity': decoded.salesCapacity,
+          'salesUsed': decoded.salesUsed,
+        },
+      },
+    };
+  }
+
   static Map<String, dynamic> _withMigratedAssignmentPricing(
     Map<String, dynamic> envelope,
   ) {

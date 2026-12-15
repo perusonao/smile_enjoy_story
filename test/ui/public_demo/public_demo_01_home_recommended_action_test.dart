@@ -645,7 +645,9 @@ void main() {
       // checked below regardless of the exact remaining count: no applicant
       // is left eligible for 採用面談, so neither the legacy button nor
       // HOME's own recommendation can offer it.
-      expect(currentState(tester).salesRemaining, 2);
+      // 経済構造の再設計 第2段階: the base is 3 a month, so 2 interviews
+      // leave 1.
+      expect(currentState(tester).salesRemaining, 1);
       expect(
         actionButton('採用面談'),
         findsNothing,

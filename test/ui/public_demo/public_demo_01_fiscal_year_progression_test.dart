@@ -190,12 +190,14 @@ void main() {
       for (final (buttonLabel, nextMonthLabel) in closes) {
         await tapAndSettle(tester, buttonLabel);
         expect(find.text('1年目 $nextMonthLabel'), findsOneWidget);
-        // Checked on 営業, the tab that would render the recruitment-media
-        // card in May.
+        // Checked on 営業. 経済構造の再設計 第2段階 opened recruiting from
+        // April to February, so the recruitment-media card stays while the
+        // company can still trade, and goes once bankruptcy (the October
+        // close, below) locks it.
         await switchPublicDemoTab(tester, PublicDemoTab.sales);
         expect(
           find.byKey(const Key('public-demo-recruitment-media-card')),
-          findsNothing,
+          currentState(tester).isCloseBlocked ? findsNothing : findsOneWidget,
           reason: 'month $nextMonthLabel',
         );
         await switchPublicDemoTab(tester, PublicDemoTab.home);

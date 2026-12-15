@@ -10,14 +10,15 @@ void main() {
       expect(s.engineerCount, 2);
       expect(s.engineersWaiting, 2);
       expect(s.engineersAssigned, 0);
-      expect(s.salesRemaining, 4);
+      // 再設計 第2段階: the base is 3 手番 (営業担当 adds +2).
+      expect(s.salesRemaining, 3);
     });
-    test('sales capacity cannot exceed four', () {
+    test('sales capacity cannot exceed the base three', () {
       var s = PublicDemoState.aprilStart();
       for (var i = 0; i < 5; i++) {
         s = s.useSalesSlot();
       }
-      expect(s.salesUsed, 4);
+      expect(s.salesUsed, 3);
       expect(s.salesRemaining, 0);
     });
     test('failed April starts May with two waiting', () {
@@ -63,7 +64,7 @@ void main() {
       expect(july.engineerCount, 3);
       expect(july.engineersAssigned, 1);
       expect(july.engineersWaiting, 2);
-      expect(july.salesRemaining, 4);
+      expect(july.salesRemaining, 3);
     });
   });
 }

@@ -1,5 +1,6 @@
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_salary.dart';
+import 'public_demo_satisfaction.dart';
 import 'public_demo_state.dart';
 import 'public_demo_workflow_state.dart';
 
@@ -14,7 +15,9 @@ import 'public_demo_workflow_state.dart';
 ///   names it without a horizon; it is taken over the same six months as
 ///   参画粗利, so the value reads as "net cash + the next half-year's
 ///   earning power" (the proposal's 月次利益×6) — see the PR body.
-/// * 定着係数 = 社員の平均満足度で 70以上 1.0 / 50〜69 0.85 / 50未満 0.7.
+/// * 営業担当の人件費は管理部門と同じ固定費で、参画粗利からは引かない
+///   （現預金の減りとして効く。第2段階）.
+/// * 定着係数 = 社員の平均満足度（[PublicDemoSatisfaction]）で 70以上 1.0 / 50〜69 0.85 / 50未満 0.7.
 ///
 /// Read at any month as a running projection (会計の「評価見込み」); the
 /// figure at the March close is the year-end evaluation.
@@ -63,7 +66,12 @@ class PublicDemoEnterpriseValue {
       if (!billing.contains(id)) waitingMonthlyCost += laborCostOf(id);
     }
 
-    final morale = workflow.moraleByEngineerId.values.toList();
+    // 再設計 第2段階: 満足度 (morale + management changes), not the raw
+    // morale stage 1 read.
+    final morale = PublicDemoSatisfaction.byEngineerId(
+      state: state,
+      workflow: workflow,
+    ).values.toList();
     final averageSatisfaction = morale.isEmpty
         ? 0.0
         : morale.fold<int>(0, (sum, value) => sum + value) / morale.length;

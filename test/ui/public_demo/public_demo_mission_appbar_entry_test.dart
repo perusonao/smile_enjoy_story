@@ -308,11 +308,34 @@ void main() {
   group('Codex review (PR #268 P1): Recruitment chain visibility window', () {
     const tallSize = Size(390, 3000);
 
+    // 経済構造の再設計 第2段階 opened recruiting from April to February, so
+    // the window now closes in March instead of after August.
     testWidgets(
-      'hidden at month 9 with no surviving applicant — matches the Sales '
-      'tab\'s own 求人媒体 card, which no longer renders past August either',
+      'shown at month 9 with no applicant yet — matches the Sales tab\'s '
+      'own 求人媒体 card, which now recruits from April to February',
       (tester) async {
         final aggregate = publicDemoAggregateAtMonth(9);
+        expect(aggregate.workflow.applicants, isEmpty);
+        tester.view.physicalSize = tallSize;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        await _pumpDemo(tester, aggregate);
+
+        await tester.tap(find.byKey(missionButtonKey));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('public-demo-mission-recruitment-header')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'hidden in March (month 15) with no surviving applicant — matches the '
+      'Sales tab\'s own 求人媒体 card, which does not render in March',
+      (tester) async {
+        final aggregate = publicDemoAggregateAtMonth(15);
         expect(aggregate.workflow.applicants, isEmpty);
         tester.view.physicalSize = tallSize;
         tester.view.devicePixelRatio = 1.0;

@@ -223,6 +223,12 @@ void main() {
         // unrelated to Recovery specifically.
         'priceTier',
         'monthlyRate',
+        // 再設計 第2段階: additive contract term and client relation, set
+        // when the contract is priced (renewalCount is written only once a
+        // contract has been renewed) — also unrelated to Recovery.
+        'contractEndMonth',
+        'contractTermMonths',
+        'clientRelation',
       });
     });
   });

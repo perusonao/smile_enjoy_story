@@ -25,6 +25,7 @@ import '../../game/public_demo/public_demo_recovery.dart';
 import '../../game/public_demo/public_demo_recruitment.dart';
 import '../../game/public_demo/public_demo_recruitment_interview.dart';
 import '../../game/public_demo/public_demo_recruitment_medium.dart';
+import '../../game/public_demo/public_demo_recruitment_season.dart';
 import '../../game/models/recruitment_interview.dart';
 import '../../game/public_demo/public_demo_sales.dart';
 import '../../game/public_demo/public_demo_salary_finance.dart';
@@ -58,6 +59,7 @@ import 'public_demo_growth_result_card.dart';
 import 'public_demo_home_dashboard_section.dart';
 import 'public_demo_home_presentation_components.dart';
 import 'public_demo_interview_result_dialog.dart';
+import 'public_demo_management_panel.dart';
 import 'public_demo_matching_screen.dart';
 import 'public_demo_menu_visual.dart';
 import 'public_demo_mission_screen.dart';
@@ -4127,7 +4129,11 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   /// shape [PublicDemoState._normalizedRecruitmentMediaMonth]'s own doc
   /// describes for the domain's 8-15 side of this same window.
   bool get _recruitmentMediaCardVisible =>
-      s.month >= 5 && s.isRecruitmentMediaWindowMonth(s.month);
+      s.month >= 5 &&
+      s.isRecruitmentMediaWindowMonth(s.month) &&
+      // 再設計 第2段階: recruiting now runs April-February, so a company that
+      // has gone bankrupt in autumn must stop being offered the card.
+      !s.isCloseBlocked;
 
   /// Whether recruitment media is both visible ([_recruitmentMediaCardVisible])
   /// and this month's single use is still unspent
@@ -5813,6 +5819,22 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
               icon: Icons.travel_explore_outlined,
               cards: [_matchingEntryCard()],
             ),
+            // 再設計 第2段階: the month's management decisions (renewals,
+            // satisfaction / 1on1, lead and team projects, sales rep). Placed
+            // after 案件マッチング so the existing sections keep their place.
+            _salesSection(
+              key: 'public-demo-sales-management-section',
+              title: '経営判断',
+              icon: Icons.fact_check_outlined,
+              cards: [
+                PublicDemoSalesCard(
+                  child: PublicDemoManagementPanel(
+                    aggregate: _game,
+                    onCommit: _commitAggregate,
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ],
@@ -7077,7 +7099,10 @@ class _RecruitmentMediumOption extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text('費用: ${formatYen(medium.cost)} / 応募: ${medium.applicantCount}名'),
+            Text(
+              '費用: ${formatYen(medium.cost)} / 応募: '
+              '${PublicDemoRecruitmentSeason.applicantCountFor(medium, state.month)}名',
+            ),
             Text(description),
             if (medium.cost > 0)
               Text('利用後の現預金: ${formatYen(state.cash - medium.cost)}'),

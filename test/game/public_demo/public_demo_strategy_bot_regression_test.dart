@@ -29,6 +29,11 @@ import 'test_support/public_demo_strategy_bot.dart';
 /// 1,000 seeds by `tool/simulate_public_demo_economy_redesign.dart` and
 /// recorded in docs/reports/SES_ECONOMY-REDESIGN_Stage1_Result.md. The
 /// invariants here are the required-seed slice of those conditions.
+///
+/// 再設計 第2段階「判断の密度」: contract terms and renewals, satisfaction and
+/// departures, the lead/team projects, the sales rep and year-round hiring
+/// change every figure again; the locks below were re-measured and the
+/// 1,000-seed check is in docs/reports/SES_ECONOMY-REDESIGN_Stage2_Result.md.
 void main() {
   const requiredSeeds = [0, 1, 42, 13, 666, 315, 2147483000];
 
@@ -70,23 +75,19 @@ void main() {
       PublicDemoStrategyKind.conservative: {
         0: (reachedMarch: true, terminal: null, finalCash: 3760000),
         1: (reachedMarch: true, terminal: null, finalCash: 3410000),
-        42: (reachedMarch: true, terminal: null, finalCash: 2880000),
-        13: (reachedMarch: true, terminal: null, finalCash: 3330000),
-        666: (reachedMarch: true, terminal: null, finalCash: 3680000),
+        42: (reachedMarch: true, terminal: null, finalCash: 3050000),
+        13: (reachedMarch: true, terminal: null, finalCash: 3510000),
+        666: (reachedMarch: true, terminal: null, finalCash: 3640000),
         315: (reachedMarch: true, terminal: null, finalCash: 3070000),
         2147483000: (reachedMarch: true, terminal: null, finalCash: 2980000),
       },
       PublicDemoStrategyKind.standard: {
-        0: (reachedMarch: true, terminal: null, finalCash: 5624000),
-        1: (reachedMarch: true, terminal: null, finalCash: 5327500),
-        42: (reachedMarch: true, terminal: null, finalCash: 2680000),
-        13: (reachedMarch: true, terminal: null, finalCash: 5145000),
-        666: (reachedMarch: true, terminal: null, finalCash: 3480000),
-        315: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -82000,
-        ),
+        0: (reachedMarch: true, terminal: null, finalCash: 5414000),
+        1: (reachedMarch: true, terminal: null, finalCash: 4927500),
+        42: (reachedMarch: true, terminal: null, finalCash: 2650000),
+        13: (reachedMarch: true, terminal: null, finalCash: 5385000),
+        666: (reachedMarch: true, terminal: null, finalCash: 5544500),
+        315: (reachedMarch: true, terminal: null, finalCash: 3220000),
         2147483000: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
@@ -94,102 +95,86 @@ void main() {
         ),
       },
       PublicDemoStrategyKind.growthWithLoan: {
-        0: (reachedMarch: true, terminal: null, finalCash: 7033500),
-        1: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1035000,
-        ),
-        42: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1282000,
-        ),
-        13: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -887000,
-        ),
-        666: (reachedMarch: true, terminal: null, finalCash: 350000),
-        315: (reachedMarch: true, terminal: null, finalCash: 4689000),
-        2147483000: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1511500,
-        ),
+        0: (reachedMarch: true, terminal: null, finalCash: 6034000),
+        1: (reachedMarch: true, terminal: null, finalCash: 4845000),
+        42: (reachedMarch: true, terminal: null, finalCash: 1913500),
+        13: (reachedMarch: true, terminal: null, finalCash: 10578000),
+        666: (reachedMarch: true, terminal: null, finalCash: 1649500),
+        315: (reachedMarch: true, terminal: null, finalCash: 10710500),
+        2147483000: (reachedMarch: true, terminal: null, finalCash: 7898500),
       },
       PublicDemoStrategyKind.poorDecisions: {
         0: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -314500,
+          finalCash: -866500,
         ),
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1774000,
+          finalCash: -1809000,
         ),
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1414500,
+          finalCash: -586500,
         ),
         13: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1022500,
+          finalCash: -1034000,
         ),
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -959500,
+          finalCash: -2013000,
         ),
         315: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -728000,
+          finalCash: -937500,
         ),
         2147483000: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1912000,
+          finalCash: -969000,
         ),
       },
       PublicDemoStrategyKind.growth: {
         0: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -494500,
+          finalCash: -456500,
         ),
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1954000,
+          finalCash: -1068000,
         ),
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1594500,
+          finalCash: -766500,
         ),
         13: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -762500,
+          finalCash: -623500,
         ),
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1169500,
+          finalCash: -1072500,
         ),
         315: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -561500,
+          finalCash: -1057500,
         ),
         2147483000: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -2182000,
+          finalCash: -1149000,
         ),
       },
       PublicDemoStrategyKind.balanced: {
@@ -201,14 +186,14 @@ void main() {
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -569500,
+          finalCash: -1249000,
         ),
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
           finalCash: -295000,
         ),
-        13: (reachedMarch: true, terminal: null, finalCash: 5145000),
+        13: (reachedMarch: true, terminal: null, finalCash: 2395000),
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
@@ -216,13 +201,13 @@ void main() {
         ),
         315: (
           reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -82000,
+          terminal: PublicDemoFinancialStatus.marchCashShortageFailure,
+          finalCash: -20000,
         ),
         2147483000: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1216000,
+          finalCash: -949000,
         ),
       },
     };
@@ -250,10 +235,14 @@ void main() {
     int valueOrZero(PublicDemoStrategyPlaythroughResult r) =>
         r.yearEndValue?.value ?? 0;
 
-    test('Growth + founding loan reaches March on at least one required '
-        'seed but not all — the aggressive route carries real risk, yet is '
-        'not structurally impossible', () {
-      final outcomes = requiredSeeds
+    // 再設計 第2段階: Growth + founding loan now completes every required
+    // seed (76.8% over 1,000 seeds under the 手番 rules), so its risk is
+    // checked on a wider fixed slice instead of the seven required seeds
+    // alone.
+    test('Growth + founding loan reaches March on the required seeds, yet '
+        'still fails on some of seeds 0-39 — the aggressive route carries '
+        'real risk, yet is not structurally impossible', () {
+      final required = requiredSeeds
           .map(
             (seed) => PublicDemoStrategyBot.run(
               seed,
@@ -261,8 +250,16 @@ void main() {
             ).reachedMarch,
           )
           .toList();
-      expect(outcomes.any((reached) => reached), isTrue);
-      expect(outcomes.any((reached) => !reached), isTrue);
+      expect(required.any((reached) => reached), isTrue);
+      final wider = [
+        for (var seed = 0; seed < 40; seed++)
+          PublicDemoStrategyBot.run(
+            seed,
+            PublicDemoStrategyPolicy.growthWithLoan,
+          ).reachedMarch,
+      ];
+      expect(wider.any((reached) => !reached), isTrue);
+      expect(wider.where((reached) => reached).length, greaterThan(20));
     });
 
     test('Conservative never earns the S title on any required seed', () {

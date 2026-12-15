@@ -9,12 +9,16 @@
 // rates the real game produced — so the result can be checked against the
 // Owner's pass conditions.
 //
+// 再設計 第2段階 also prints where non-completers ended (終了月), and with
+// `rep` runs the 営業あり variants.
+//
 // Run with:
-//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset]
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep]
 // ignore_for_file: avoid_print
 import 'dart:isolate';
 
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 
 import '../test/game/public_demo/test_support/public_demo_strategy_bot.dart';
 
@@ -24,8 +28,18 @@ Future<void> main(List<String> args) async {
   final seedCount = args.isNotEmpty ? int.parse(args[0]) : 1000;
   final seedOffset = args.length > 1 ? int.parse(args[1]) : 0;
   print('seeds $seedOffset..${seedOffset + seedCount - 1} (n=$seedCount)');
+  // 再設計 第2段階: with `rep` as the third argument, also run every
+  // strategy with the sales rep hired (営業あり) in each candidate month.
+  final withRep = args.length > 2 && args[2] == 'rep';
+  final policies = [
+    ...PublicDemoStrategyPolicy.redesign,
+    if (withRep)
+      for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+        for (final month in PublicDemoStrategyPolicy.salesRepHireMonths)
+          base.withSalesRep(month),
+  ];
   final summaries = await Future.wait([
-    for (final policy in PublicDemoStrategyPolicy.redesign)
+    for (final policy in policies)
       Isolate.run(() => _summarize(policy, seedCount, seedOffset)),
   ]);
   for (final line in summaries) {
@@ -40,6 +54,9 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
   var clientAttempts = 0, clientPasses = 0;
   var netCashSum = 0, earningSum = 0, waitingSum = 0;
   var hires = 0;
+  final terminalMonths = <int, int>{};
+  var warnings = 0, departures = 0, founderDepartures = 0, oneOnOnes = 0;
+  var renewals = 0, teamWins = 0, leadWins = 0;
   final titles = {
     for (final t in sThresholds) t: <String, int>{},
   };
@@ -50,6 +67,31 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
     clientAttempts += r.interviewTally.clientAttempts;
     clientPasses += r.interviewTally.clientPasses;
     hires += r.totalHires;
+    final management = r.finalAggregate.state.management;
+    for (final e in management.events) {
+      switch (e.kind) {
+        case PublicDemoManagementEventKind.departureWarning:
+          warnings++;
+        case PublicDemoManagementEventKind.oneOnOne:
+          oneOnOnes++;
+        case PublicDemoManagementEventKind.renewal:
+          renewals++;
+        default:
+          break;
+      }
+    }
+    departures += management.departures.length;
+    founderDepartures += management.departures.where((d) => d.wasFounder).length;
+    if (management.wonTeamProjects.contains(PublicDemoTeamProjectKind.team)) {
+      teamWins++;
+    }
+    if (management.wonTeamProjects.contains(PublicDemoTeamProjectKind.lead)) {
+      leadWins++;
+    }
+    if (!r.reachedMarch && r.terminalMonth != null) {
+      terminalMonths[r.terminalMonth!] =
+          (terminalMonths[r.terminalMonth!] ?? 0) + 1;
+    }
     final ev = r.yearEndValue;
     for (final t in sThresholds) {
       final label = ev == null
@@ -73,7 +115,7 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
   ].join(' / ');
   final b = StringBuffer()
     ..writeln('')
-    ..writeln('=== ${policy.kind.name} ===')
+    ..writeln('=== ${policy.name} ===')
     ..writeln('完走率 ${pct(completed, count)} ($completed/$count)')
     ..writeln(
       '平均企業価値（未完走=0） ${man(valueSum / count)} '
@@ -90,6 +132,17 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
       '($partnerPasses/$partnerAttempts) | 客先 ${pct(clientPasses, clientAttempts)} '
       '($clientPasses/$clientAttempts)',
     );
+  String per(int n) => (n / count).toStringAsFixed(2);
+  b.writeln(
+    '経営判断（1回あたり）: 退職予兆 ${per(warnings)} / 退職 ${per(departures)}'
+    '（うち創業メンバー ${per(founderDepartures)}） / 1on1 ${per(oneOnOnes)}'
+    ' / 契約更新判定 ${per(renewals)} / リード受注 ${pct(leadWins, count)}'
+    ' / チーム受注 ${pct(teamWins, count)}',
+  );
+  final months = terminalMonths.keys.toList()..sort();
+  b.writeln(
+    '未完走の終了月: ${months.isEmpty ? "なし" : months.map((m) => "${m > 12 ? m - 12 : m}月 ${terminalMonths[m]}").join(" / ")}',
+  );
   for (final t in sThresholds) {
     b.writeln('称号（S≥${man(t)}）: ${dist(titles[t]!)}');
   }

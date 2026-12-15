@@ -6,6 +6,15 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_engineer_runtime.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
 
+/// 経済構造の再設計 第2段階: contracts now run for a term and each renewal
+/// is a roll seeded by [PublicDemoState.runSeed]. Fixtures that need one
+/// engineer assigned without a break from August through March pass this
+/// fixed seed: with it both renewals of a Recovery assignment made in
+/// August succeed (checked across seeds 1-60; 38 of them hold). Without a
+/// fixed seed [PublicDemoAggregate.initial] seeds from the clock, so such a
+/// fixture would pass or fail by chance.
+const int publicDemoRenewalsHoldRunSeed = 1;
+
 /// RECOVERY-LOOP-1 test support: builds a [PublicDemoAggregate] at
 /// [targetMonth] (4-15) by chaining the SAME real month-close commands
 /// production code uses, starting from [PublicDemoAggregate.initial] —
@@ -29,12 +38,13 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
 PublicDemoAggregate publicDemoAggregateAtMonth(
   int targetMonth, {
   int monthlyExpenses = 10000,
+  int? runSeed,
 }) {
   assert(
     targetMonth >= 4 && targetMonth <= 15,
     'targetMonth must be within Public Demo 0.1\'s fiscal year (4-15)',
   );
-  var aggregate = PublicDemoAggregate.initial();
+  var aggregate = PublicDemoAggregate.initial(runSeed: runSeed);
   if (targetMonth == 4) return aggregate;
   aggregate = aggregate.closeApril(monthlyExpenses: monthlyExpenses);
   if (targetMonth == 5) return aggregate;

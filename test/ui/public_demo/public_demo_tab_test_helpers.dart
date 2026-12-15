@@ -95,3 +95,27 @@ Future<void> dismissMonthlyReportIfPresent(WidgetTester tester) async {
   );
   await tester.pumpAndSettle();
 }
+
+/// 経済構造の再設計 第2段階: a waiting engineer's satisfaction now falls every
+/// month and can end in a departure (founders included). A fixture whose
+/// story needs [engineerId] to stay until the end calls this before a month
+/// close: it holds the month's free 1on1 with them through the 営業 tab's
+/// 経営判断 panel when the button is enabled, then returns to HOME. A no-op
+/// once the month's 1on1 is spent or the company is locked.
+Future<void> holdOneOnOneToRetain(
+  WidgetTester tester,
+  String engineerId,
+) async {
+  await switchPublicDemoTab(tester, PublicDemoTab.sales);
+  final button = find.byKey(Key('public-demo-one-on-one-$engineerId'));
+  if (button.evaluate().isNotEmpty) {
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    final widget = tester.widget<TextButton>(button);
+    if (widget.onPressed != null) {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+  }
+  await switchPublicDemoTab(tester, PublicDemoTab.home);
+}

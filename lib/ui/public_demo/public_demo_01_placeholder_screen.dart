@@ -765,6 +765,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
                 child: const Icon(Icons.home_outlined),
               ),
               selectedIcon: Badge(
+                key: const Key('public-demo-nav-home-badge'),
                 isLabelVisible: pendingBadge > 0,
                 label: Text('$pendingBadge'),
                 child: const Icon(Icons.home),

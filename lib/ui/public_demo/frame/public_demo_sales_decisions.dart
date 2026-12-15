@@ -165,10 +165,17 @@ class PublicDemoSalesDecisions {
   static PublicDemoProjectCandidate? projectById(
     PublicDemoAggregate aggregate,
     String projectId,
-  ) => aggregate
-      .projectCandidatesForMonth(aggregate.state.month)
-      .where((c) => c.id == projectId)
-      .firstOrNull;
+  ) {
+    // 前の月に提案した案件も、面談・結果待ちのあいだは同じ案件として見せる.
+    for (var month = aggregate.state.month; month >= 1; month--) {
+      final hit = aggregate
+          .projectCandidatesForMonth(month)
+          .where((c) => c.id == projectId)
+          .firstOrNull;
+      if (hit != null) return hit;
+    }
+    return null;
+  }
 
   static String? proposedProjectTitle(
     PublicDemoAggregate aggregate,
@@ -594,7 +601,7 @@ class PublicDemoSalesDecisions {
             return PublicDemoDecisionOption(
               id: 'propose:${engineer.id}',
               label: '${engineer.name}を出す',
-              cost: '行動1（面談で使う）',
+              cost: '行動1',
               outcome: '提案中になり、次は面談同席を決める',
               chance: chance,
               chanceReason: '面談の評価（スキルと人柄）から',
@@ -637,7 +644,11 @@ class PublicDemoSalesDecisions {
       id: decision.id,
       title: '$nameの面談に同席するか',
       situation: project == null ? '提案中' : '提案中：$project',
-      hiyoriOpinion: '同席すれば受かりやすい人です。',
+      hiyoriOpinion: switch (chanceOfScore(low)) {
+        PublicDemoChance.high => '受かりやすい人です。同席しましょう。',
+        PublicDemoChance.medium => '合格点すれすれです。慎重に。',
+        PublicDemoChance.low => '今は合格点に届きにくいです。',
+      },
       salesOpinion: '今月決めれば早く稼げます。',
       salesVoiceName: _voice(aggregate),
       options: [

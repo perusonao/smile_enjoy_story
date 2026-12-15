@@ -178,6 +178,7 @@ extension _SFrame on _S {
         ),
         Expanded(
           child: Stack(
+            key: const Key('public-demo-frame-center'),
             children: [
               Positioned.fill(child: tabBody),
               if (_hiyoriExpanded)

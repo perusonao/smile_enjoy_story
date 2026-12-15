@@ -274,7 +274,9 @@ class PublicDemoEarningBand extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Align(
+                child: FittedBox(
+                  // 社員が増えて幅が足りないときは顔を少し小さくして収める.
+                  fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
                   child: Row(
                     key: const Key('public-demo-earning-faces'),

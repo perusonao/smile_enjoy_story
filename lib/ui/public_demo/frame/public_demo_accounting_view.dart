@@ -7,10 +7,11 @@ import '../../../game/public_demo/public_demo_cash_forecast.dart';
 import '../../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_state.dart';
+import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
 
-/// 再設計 第3段階: 会計タブの上段（現金推移・収支3行・企業価値内訳）.
+/// 会計タブ: 現金推移・収支・企業価値の内訳.
 class PublicDemoAccountingMetrics {
   const PublicDemoAccountingMetrics._();
 
@@ -218,46 +219,48 @@ class _CashChartPainter extends CustomPainter {
       old.points != points || old.line != line;
 }
 
+/// 会計タブ（第3.5段階・見た目はモックv3）: グラフと大きな数字が中心。
+/// 現金の推移、今月末の収支（大きな数字3つ＋棒1本）、企業価値（大きな数字
+/// ＋内訳の積み上げ棒）.
 class PublicDemoAccountingSummary extends StatelessWidget {
   const PublicDemoAccountingSummary({super.key, required this.display});
 
   final PublicDemoAccountingDisplay display;
 
+  static const Color _netCashColor = Color(0xFF1E88E5);
+  static const Color _earningColor = PublicDemoFacePalette.working;
+  static const Color _waitingColor = Color(0xFF9E9E9E);
+  static const Color _departureColor = PublicDemoFacePalette.danger;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final value = display.value;
-    Widget row(
-      String label,
-      int yen, {
-      Key? key,
-      bool bold = false,
-      Color? color,
-    }) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
-          Text(
-            publicDemoManYen(yen, signed: bold),
+    Widget label(String text) => Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+    );
+    Widget big(String text, {Key? key, Color? color, double size = 22}) =>
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            text,
             key: key,
+            maxLines: 1,
             style: TextStyle(
-              fontSize: PublicDemoFrameMetrics.numberFont,
-              fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+              fontSize: size,
+              fontWeight: FontWeight.w800,
               color: color,
             ),
           ),
-        ],
-      ),
-    );
-    Widget box({
-      required Key key,
-      required String title,
-      required List<Widget> children,
-    }) => Container(
+        );
+    Widget box({required Key key, required List<Widget> children}) => Container(
       key: key,
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -266,70 +269,209 @@ class PublicDemoAccountingSummary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
+        children: children,
+      ),
+    );
+    Widget figure(String name, int yen, {Key? key, Color? color}) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: PublicDemoFrameMetrics.bodyFont,
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 2),
-          ...children,
+          label(name),
+          big(publicDemoManYen(yen), key: key, color: color, size: 20),
         ],
       ),
     );
+    Widget bar(List<(int, Color)> parts, {double height = 12, Key? key}) {
+      final shown = [
+        for (final p in parts)
+          if (p.$1 > 0) p,
+      ];
+      return ClipRRect(
+        key: key,
+        borderRadius: BorderRadius.circular(6),
+        child: SizedBox(
+          height: height,
+          child: shown.isEmpty
+              ? ColoredBox(color: scheme.surfaceContainerHigh)
+              : Row(
+                  children: [
+                    for (final p in shown)
+                      Expanded(
+                        flex: math.max(1, p.$1 ~/ 10000),
+                        child: ColoredBox(color: p.$2),
+                      ),
+                  ],
+                ),
+        ),
+      );
+    }
+
+    Widget legend(Color color, String name, int yen) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 3),
+        Flexible(
+          child: Text(
+            '$name ${publicDemoManYen(yen)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11),
+          ),
+        ),
+      ],
+    );
+
+    final net = display.net;
+    final positives = [
+      (math.max(0, value.netCash), _netCashColor),
+      (math.max(0, value.earningPower), _earningColor),
+    ];
+    final negatives = [
+      (math.max(0, -value.netCash), _departureColor),
+      (value.waitingCost, _waitingColor),
+      (value.departureLoss, _departureColor),
+    ];
+    final positiveTotal = positives.fold<int>(0, (a, p) => a + p.$1);
+    final negativeTotal = negatives.fold<int>(0, (a, p) => a + p.$1);
+    final scale = math.max(positiveTotal, negativeTotal);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         box(
           key: const Key('public-demo-accounting-chart-box'),
-          title: '現金の推移（実線＝これまで、点線＝見込み、赤線＝倒産ライン）',
-          children: [PublicDemoCashChart(points: display.points)],
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(child: label('現金の推移')),
+                const SizedBox(width: 8),
+                Flexible(child: label('点線＝見込み・赤線＝倒産')),
+              ],
+            ),
+            PublicDemoCashChart(points: display.points),
+          ],
         ),
         const SizedBox(height: 8),
         box(
           key: const Key('public-demo-accounting-balance-3'),
-          title: '${publicDemoMonthLabel(display.summaryMonth)}末の収支（見込み）',
           children: [
-            row('入金', display.revenue),
-            row('出金（給与・経費・返済）', -display.expenses),
-            row(
-              '差し引き',
-              display.net,
-              key: const Key('public-demo-accounting-net'),
-              bold: true,
-              color: display.net < 0
-                  ? PublicDemoFrameColors.danger
-                  : PublicDemoFrameColors.positive,
+            label('${publicDemoMonthLabel(display.summaryMonth)}末の収支（見込み）'),
+            Row(
+              children: [
+                figure('入金', display.revenue, color: _earningColor),
+                figure('出金', display.expenses, color: _departureColor),
+                figure(
+                  '差し引き',
+                  net,
+                  key: const Key('public-demo-accounting-net'),
+                  color: net < 0 ? _departureColor : _earningColor,
+                ),
+              ],
             ),
+            const SizedBox(height: 4),
+            bar([
+              (math.min(display.expenses, display.revenue), _departureColor),
+              (math.max(0, net), _earningColor),
+              (math.max(0, -net), const Color(0xFFFFCDD2)),
+            ], key: const Key('public-demo-accounting-balance-bar')),
           ],
         ),
         const SizedBox(height: 8),
         box(
           key: const Key('public-demo-accounting-value-breakdown'),
-          title: '企業価値の内訳（いつでも同じ式）',
           children: [
-            row('純資金（現金＋未入金−借入）', value.netCash),
-            row(
-              '稼ぐ力 ${publicDemoManYen(value.monthlyGrossProfit)}×6か月×定着${value.retentionCoefficient}',
-              value.earningPower,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      label('企業価値'),
+                      big(
+                        publicDemoManYen(value.value),
+                        key: const Key('public-demo-accounting-value'),
+                        size: 28,
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  key: const Key('public-demo-accounting-title'),
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    value.title.label,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            row('待機コスト（6か月分）', -value.waitingCost),
-            if (value.departureCount > 0)
-              row(
-                '退職の損失 ${value.departureCount}名×採用費${publicDemoManYen(PublicDemoEnterpriseValue.replacementCostPerDeparture)}',
-                -value.departureLoss,
-                key: const Key('public-demo-accounting-departure-loss'),
-              ),
-            const Divider(height: 8),
-            row(
-              '企業価値（${value.title.label}）',
-              value.value,
-              key: const Key('public-demo-accounting-value'),
-              bold: true,
+            const SizedBox(height: 4),
+            // 積み上げ棒: 上段が足す分（純資金・稼ぐ力）、下段が引く分
+            // （待機コスト・退職の損失）。同じ縮尺で並べる。
+            Row(
+              children: [
+                Expanded(
+                  flex: math.max(1, positiveTotal ~/ 10000),
+                  child: bar(
+                    positives,
+                    key: const Key('public-demo-accounting-value-bar-plus'),
+                  ),
+                ),
+                if (scale > positiveTotal)
+                  Spacer(flex: math.max(1, (scale - positiveTotal) ~/ 10000)),
+              ],
+            ),
+            const SizedBox(height: 3),
+            Row(
+              children: [
+                if (negativeTotal > 0)
+                  Expanded(
+                    flex: math.max(1, negativeTotal ~/ 10000),
+                    child: bar(
+                      negatives,
+                      height: 8,
+                      key: const Key('public-demo-accounting-value-bar-minus'),
+                    ),
+                  ),
+                Spacer(flex: math.max(1, (scale - negativeTotal) ~/ 10000)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 10,
+              runSpacing: 2,
+              children: [
+                legend(_netCashColor, '純資金', value.netCash),
+                legend(_earningColor, '稼ぐ力', value.earningPower),
+                legend(_waitingColor, '待機', -value.waitingCost),
+                if (value.departureCount > 0)
+                  KeyedSubtree(
+                    key: const Key('public-demo-accounting-departure-loss'),
+                    child: legend(
+                      _departureColor,
+                      '退職${value.departureCount}名',
+                      -value.departureLoss,
+                    ),
+                  ),
+              ],
             ),
           ],
         ),

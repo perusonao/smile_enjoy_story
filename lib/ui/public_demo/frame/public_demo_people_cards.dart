@@ -12,6 +12,7 @@ import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_home_view.dart' show PublicDemoClientColors;
+import 'public_demo_sales_decisions.dart' show PublicDemoSalesDecisions;
 
 /// 第3.5段階（見た目はモックv3）: 社員カード・候補者カード・案件カード・
 /// 営業のパイプライン。顔と色が主役で、文字は1行まで。
@@ -521,7 +522,14 @@ class PublicDemoProjectCardData {
     PublicDemoAggregate aggregate,
   ) {
     final state = aggregate.state;
-    final engineers = aggregate.availableEngineersForMatching;
+    // 出せる人＝待機中で、まだどこにも提案していない人.
+    final idle = {
+      for (final e in PublicDemoSalesDecisions.idleEngineers(aggregate)) e.id,
+    };
+    final engineers = [
+      for (final e in aggregate.availableEngineersForMatching)
+        if (idle.contains(e.id)) e,
+    ];
     return [
       for (final candidate in aggregate.projectCandidatesForMonth(state.month))
         () {

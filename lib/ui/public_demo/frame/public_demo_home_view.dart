@@ -130,11 +130,13 @@ class PublicDemoHiyoriLines {
     ];
     if (listed.isNotEmpty) {
       final first = listed.first;
-      lines.add(
-        state.salesRemaining > 0
-            ? '次は「${first.title}」。今月の行動はあと${state.salesRemaining}回です。'
-            : '次は「${first.title}」です。',
-      );
+      final title = first.title.startsWith('次：')
+          ? first.title.substring('次：'.length)
+          : first.title;
+      lines.add('次は「$title」です。');
+      if (state.salesRemaining > 0) {
+        lines.add('今月の行動はあと${state.salesRemaining}回です。');
+      }
     } else if (state.salesRemaining > 0) {
       lines.add('今月できることは済みました。月を進めて大丈夫です。');
     } else {
@@ -286,9 +288,14 @@ class PublicDemoOutlook {
   static PublicDemoOutlook of(PublicDemoAggregate aggregate) {
     final display = PublicDemoFrameDisplay.of(aggregate);
     final revenue = aggregate.billingRates.fold<int>(0, (a, b) => a + b);
+    // 人件費＝社員全員の月の人件費（待機中の人も含む）.
+    final laborCost = [
+      for (final id in aggregate.satisfactionByEngineerId.keys)
+        PublicDemoFrameDisplay.laborCostOf(aggregate, id),
+    ].fold<int>(0, (a, b) => a + b);
     return PublicDemoOutlook(
       revenue: revenue,
-      laborCost: revenue - display.earningPower,
+      laborCost: laborCost,
       nextMonthEndCash: display.nextMonthEndCash ?? display.cash,
     );
   }
@@ -929,14 +936,25 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
                         ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          decision.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              decision.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              decision.detail,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ],
                         ),
                       ),
                       Text(

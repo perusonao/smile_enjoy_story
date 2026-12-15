@@ -251,7 +251,7 @@ extension _SMonthFlow on _S {
         imageAsset: AssetPaths.eventRecruitmentApplication,
         imageKey: Key('public-demo-recruitment-application-image'),
         message: '採用候補者は求人媒体を使うと集まります。',
-        nextAction: '営業タブから求人媒体を使いましょう。',
+        nextAction: '5月からホームで求人を出すか決められます。',
       ),
     );
     if (!mounted) return;

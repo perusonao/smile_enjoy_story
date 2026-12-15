@@ -127,6 +127,8 @@ extension _SFrame on _S {
           ? null
           : () => unawaited(_openDecision(highlight.decision!)),
       onOpenOthers: () => unawaited(_openOtherDecisions(others)),
+      roster: PublicDemoHomeRoster.of(_game),
+      onOpenPeople: () => _switchTab(_S._employeesTabIndex),
       pendingCount: listed.length,
       monthLabel: monthly?.label,
       scrollController: _scrollController,
@@ -407,8 +409,11 @@ extension _SFrameTabs on _S {
     key: const Key('public-demo-accounting-top'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      PublicDemoAccountingSummary(
-        display: PublicDemoAccountingDisplay.of(_game),
+      Expanded(
+        child: PublicDemoAccountingSummary(
+          display: PublicDemoAccountingDisplay.of(_game),
+          fill: true,
+        ),
       ),
     ],
   );

@@ -1,6 +1,6 @@
 import '../../game/public_demo/public_demo_monthly_report_snapshot.dart';
 import '../../game/public_demo/public_demo_recruitment.dart';
-import '../theme.dart' show formatYen;
+import 'frame/public_demo_frame_display.dart' show publicDemoManYen;
 
 /// SES ISSUE-232 Phase B: a pure, read-only presentation projection of one
 /// [PublicDemoMonthlyReportSnapshot] (Phase A's authority), built once
@@ -238,17 +238,17 @@ String publicDemoMonthlyReportHiyoriComment(
   // assertion (`test/ui/public_demo/public_demo_monthly_report_display_data_test.dart`
   // group 3) named that exact wording.
   if (data.cashDelta < 0) {
-    sentences.add('今月は資金が${formatYen(-data.cashDelta)}減りました。');
+    sentences.add('今月は資金が${publicDemoManYen(-data.cashDelta)}減りました。');
   } else if (data.cashDelta > 0) {
-    sentences.add('今月は資金が${formatYen(data.cashDelta)}増えました。');
+    sentences.add('今月は資金が${publicDemoManYen(data.cashDelta)}増えました。');
   } else {
     sentences.add('今月は資金の増減がありませんでした。');
   }
 
   if (data.netIncome > 0) {
-    sentences.add('今月の収支は黒字（純利益${formatYen(data.netIncome)}）でした。');
+    sentences.add('今月の収支は黒字（純利益${publicDemoManYen(data.netIncome)}）でした。');
   } else if (data.netIncome < 0) {
-    sentences.add('今月の収支は赤字（純損失${formatYen(-data.netIncome)}）でした。');
+    sentences.add('今月の収支は赤字（純損失${publicDemoManYen(-data.netIncome)}）でした。');
   }
 
   if (data.isFinanciallyTerminal) {

@@ -98,22 +98,24 @@ class PublicDemoFace extends StatelessWidget {
       ),
     );
     // 狭い枠（文字を大きくする設定のカードなど）では顔ごと縮める。
+    // プレイ検証の指摘6: 満足度の色帯は顔に合わせて太く（細すぎて読めない）.
+    final band = math.max(5.0, size * 0.13);
     final body = showMoodBand
         ? FittedBox(
             fit: BoxFit.scaleDown,
             child: SizedBox(
               width: size,
-              height: size + 6,
+              height: size + 2 + band,
               child: Column(
                 children: [
                   face,
                   const SizedBox(height: 2),
                   Container(
-                    width: size * 0.7,
-                    height: 4,
+                    width: size * 0.8,
+                    height: band,
                     decoration: BoxDecoration(
                       color: PublicDemoFacePalette.mouthBand(mouth),
-                      borderRadius: BorderRadius.circular(2),
+                      borderRadius: BorderRadius.circular(band / 2),
                     ),
                   ),
                 ],

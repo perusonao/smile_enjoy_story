@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../game/models/fit_result.dart';
@@ -19,8 +21,8 @@ import 'public_demo_sales_decisions.dart' show PublicDemoSalesDecisions;
 class PublicDemoCardMetrics {
   const PublicDemoCardMetrics._();
 
-  static const double employeeMaxHeight = 64;
-  static const double employeeTileMaxHeight = 58;
+  static const double employeeMaxHeight = 72;
+  static const double employeeTileMaxHeight = 62;
   static const double candidateMaxHeight = 70;
   static const double projectMaxHeight = 90;
   static const double pipelineMaxHeight = 70;
@@ -165,7 +167,7 @@ class PublicDemoEmployeeCard extends StatelessWidget {
       personId: data.engineerId,
       mouth: data.mood.mouth,
       ring: data.ring,
-      size: compact ? 36 : 44,
+      size: compact ? 40 : 50,
       showMoodBand: true,
       semanticLabel: '${data.name}（${data.mood.label}）',
     );
@@ -303,6 +305,180 @@ class PublicDemoEmployeeCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// プレイ検証の指摘6: 社員タブの下の空き（空白帯）に出す「今月の人件費」.
+/// 大きな数字は人件費の合計、内訳は稼働中の粗利と待機中の人件費.
+class PublicDemoPeopleCostPanel extends StatelessWidget {
+  const PublicDemoPeopleCostPanel({super.key, required this.employees});
+
+  final List<PublicDemoEmployeeCardData> employees;
+
+  static const double minHeight = 70;
+
+  @override
+  Widget build(BuildContext context) => PublicDemoNoIntrinsicHeight(
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(10) / 10;
+        // 見出しと3つの数字（文字の大きさ設定に合わせて見積もる）.
+        final headerHeight = 104.0 * textScale;
+        if (constraints.maxHeight < headerHeight || employees.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        final scheme = Theme.of(context).colorScheme;
+        var labor = 0, waitingLabor = 0, gross = 0;
+        for (final e in employees) {
+          labor += e.laborCost;
+          if (e.working && e.rate != null) {
+            gross += e.grossProfit;
+          } else {
+            waitingLabor += e.laborCost;
+          }
+        }
+        Widget figure(String label, String value, Color color, Key key) =>
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      key: key,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+        // 1人ずつの人件費の棒（緑＝稼働中、灰＝待機中）. 入る行数だけ出す.
+        final rowHeight = math.max(26.0, 18.0 * textScale);
+        final rows = ((constraints.maxHeight - headerHeight) / rowHeight)
+            .floor()
+            .clamp(0, employees.length);
+        final sorted = [...employees]
+          ..sort((a, b) => b.laborCost.compareTo(a.laborCost));
+        final maxCost = sorted.isEmpty
+            ? 1
+            : math.max(1, sorted.first.laborCost);
+        Widget personBar(PublicDemoEmployeeCardData e) => SizedBox(
+          height: rowHeight,
+          child: Row(
+            key: Key('public-demo-people-cost-row-${e.engineerId}'),
+            children: [
+              PublicDemoFace(
+                personId: e.engineerId,
+                mouth: e.mood.mouth,
+                ring: e.ring,
+                size: 22,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, bar) => Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      width: bar.maxWidth * e.laborCost / maxCost,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: e.working
+                            ? PublicDemoFacePalette.working
+                            : PublicDemoFacePalette.waiting,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              SizedBox(
+                width: 52,
+                child: Text(
+                  publicDemoManYen(e.laborCost),
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        );
+        return Align(
+          alignment: Alignment.topCenter,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 6),
+            child: Container(
+              key: const Key('public-demo-people-cost'),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '今月の人件費（月）',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      figure(
+                        '合計',
+                        publicDemoManYen(labor),
+                        scheme.onSurface,
+                        const Key('public-demo-people-cost-total'),
+                      ),
+                      figure(
+                        '稼働の粗利',
+                        publicDemoManYen(gross, signed: true),
+                        gross >= 0
+                            ? PublicDemoFacePalette.working
+                            : PublicDemoFacePalette.danger,
+                        const Key('public-demo-people-cost-gross'),
+                      ),
+                      figure(
+                        '待機の人件費',
+                        publicDemoManYen(-waitingLabor),
+                        waitingLabor > 0
+                            ? PublicDemoFacePalette.danger
+                            : scheme.outline,
+                        const Key('public-demo-people-cost-waiting'),
+                      ),
+                    ],
+                  ),
+                  if (rows > 0) ...[
+                    const SizedBox(height: 4),
+                    for (final e in sorted.take(rows)) personBar(e),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -475,7 +651,11 @@ class PublicDemoProjectCardData {
     required this.staffIds,
     required this.staffable,
     required this.gap,
+    this.staffMouths = const {},
   });
+
+  /// 出せる人の満足度（顔の口と色帯）.
+  final Map<String, PublicDemoMouth> staffMouths;
 
   final String projectId;
   final String clientId;
@@ -530,6 +710,10 @@ class PublicDemoProjectCardData {
       for (final e in aggregate.availableEngineersForMatching)
         if (idle.contains(e.id)) e,
     ];
+    final mouths = {
+      for (final f in PublicDemoFrameDisplay.facesOf(aggregate))
+        f.engineerId: f.mood.mouth,
+    };
     return [
       for (final candidate in aggregate.projectCandidatesForMonth(state.month))
         () {
@@ -568,6 +752,10 @@ class PublicDemoProjectCardData {
             fitSymbol: best == null ? '－' : _fitSymbol(best.$2.prospect),
             staffable: able.isNotEmpty,
             staffIds: [for (final fit in able.take(3)) fit.$1],
+            staffMouths: {
+              for (final fit in able.take(3))
+                if (mouths[fit.$1] case final mouth?) fit.$1: mouth,
+            },
             gap: able.isNotEmpty
                 ? null
                 : engineers.isEmpty
@@ -701,7 +889,12 @@ class PublicDemoProjectCard extends StatelessWidget {
                                       ),
                                       personId: id,
                                       ring: PublicDemoFaceRing.waiting,
-                                      size: 22,
+                                      mouth:
+                                          data.staffMouths[id] ??
+                                          PublicDemoMouth.smile,
+                                      // プレイ検証の指摘6: 顔を大きく、満足度の帯を付ける.
+                                      size: 26,
+                                      showMoodBand: true,
                                     ),
                                   )
                               else

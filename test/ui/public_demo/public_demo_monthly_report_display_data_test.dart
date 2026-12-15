@@ -138,7 +138,7 @@ void main() {
       );
       final comment = publicDemoMonthlyReportHiyoriComment(data);
       expect(comment, contains('減りました'));
-      expect(comment, contains('¥100,000'));
+      expect(comment, contains('10万円'));
     });
 
     test('cash delta > 0 produces a positive sentence', () {
@@ -166,7 +166,7 @@ void main() {
       );
       final comment = publicDemoMonthlyReportHiyoriComment(data);
       expect(comment, contains('増えました'));
-      expect(comment, contains('¥100,000'));
+      expect(comment, contains('10万円'));
     });
 
     test('cash delta == 0 produces a neutral sentence', () {
@@ -407,7 +407,7 @@ void main() {
       );
       final comment = publicDemoMonthlyReportHiyoriComment(data);
       expect(comment, contains('黒字'));
-      expect(comment, contains('¥100,000'));
+      expect(comment, contains('10万円'));
       expect(comment, isNot(contains('赤字')));
     });
 
@@ -436,7 +436,7 @@ void main() {
       );
       final comment = publicDemoMonthlyReportHiyoriComment(data);
       expect(comment, contains('赤字'));
-      expect(comment, contains('¥100,000'));
+      expect(comment, contains('10万円'));
       expect(comment, isNot(contains('黒字')));
     });
 

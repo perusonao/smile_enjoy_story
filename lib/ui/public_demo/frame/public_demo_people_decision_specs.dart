@@ -1,0 +1,120 @@
+import '../../../game/public_demo/public_demo_founder_follow_up.dart';
+import '../../../game/public_demo/public_demo_raise.dart';
+import '../../../game/public_demo/public_demo_recruitment.dart';
+import '../../../game/public_demo/public_demo_sales.dart';
+import 'public_demo_decision_sheet.dart';
+
+String _signed(int delta) => delta >= 0 ? '+$delta' : '$delta';
+
+/// プレイ検証の指摘5: 昇給相談を判断シートで出す（旧ダイアログから移行）.
+class PublicDemoRaiseSheet {
+  const PublicDemoRaiseSheet._();
+
+  static String optionId(PublicDemoRaiseDecision decision) =>
+      'raise-${decision.name}';
+
+  static PublicDemoRaiseDecision? decisionFor(String? optionId) => [
+    for (final decision in PublicDemoRaiseDecision.values)
+      if (PublicDemoRaiseSheet.optionId(decision) == optionId) decision,
+  ].firstOrNull;
+
+  static PublicDemoDecisionSpec spec(PublicDemoApplicant applicant) {
+    final request = PublicDemoRaiseRequest.forApplicant(applicant);
+    final current = request.currentMonthlySalary ~/ 10000;
+    final requested = request.requestedMonthlySalary ~/ 10000;
+    PublicDemoDecisionOption option(
+      PublicDemoRaiseDecision decision,
+      String label,
+    ) {
+      final salary = request.salaryFor(decision) ~/ 10000;
+      final up = salary - current;
+      return PublicDemoDecisionOption(
+        id: optionId(decision),
+        label: label,
+        personId: applicant.id,
+        cost: up == 0 ? '月給そのまま' : '月給+$up万円',
+        outcome:
+            'やる気${_signed(request.moraleDeltaFor(decision))}・'
+            '信頼${_signed(request.trustDeltaFor(decision))}'
+            '${up == 0 ? '' : '（翌月から月給$salary万円）'}',
+        ifDeclined: '',
+        pass: decision == PublicDemoRaiseDecision.hold,
+      );
+    }
+
+    return PublicDemoDecisionSpec(
+      id: 'raise-${applicant.id}',
+      title: '${applicant.name}の昇給相談',
+      situation: '今の月給$current万円、希望は$requested万円。決めた額は翌月から',
+      hiyoriOpinion: '据え置くと信頼が下がります。小幅でも応えると安心です。',
+      salesOpinion: '希望どおり上げれば、長く働いてくれます。',
+      options: [
+        option(PublicDemoRaiseDecision.smallRaise, '小幅昇給'),
+        option(PublicDemoRaiseDecision.requestedRaise, '希望額で昇給'),
+        option(PublicDemoRaiseDecision.hold, '据え置き'),
+      ],
+    );
+  }
+}
+
+/// プレイ検証の指摘5: 創業メンバーのフォロー面談を判断シートで出す.
+class PublicDemoFollowUpSheet {
+  const PublicDemoFollowUpSheet._();
+
+  static String optionId(PublicDemoFounderFollowUpDecision decision) =>
+      'follow-${decision.name}';
+
+  static PublicDemoFounderFollowUpDecision? decisionFor(String? optionId) => [
+    for (final decision in PublicDemoFounderFollowUpDecision.values)
+      if (PublicDemoFollowUpSheet.optionId(decision) == optionId) decision,
+  ].firstOrNull;
+
+  static String effectLine(PublicDemoFounderFollowUpDecision decision) {
+    final cost = PublicDemoFounderFollowUp.costFor(decision);
+    return 'メンタル${_signed(PublicDemoFounderFollowUp.mentalDeltaFor(decision))}・'
+        '信頼${_signed(PublicDemoFounderFollowUp.trustDeltaFor(decision))}'
+        '${cost > 0 ? '（費用${cost ~/ 10000}万円）' : ''}';
+  }
+
+  static PublicDemoDecisionSpec spec(
+    PublicDemoEngineerSales engineer, {
+    required bool canAffordInvestSupport,
+  }) {
+    PublicDemoDecisionOption option(
+      PublicDemoFounderFollowUpDecision decision,
+      String label, {
+      String? disabledReason,
+    }) {
+      final cost = PublicDemoFounderFollowUp.costFor(decision);
+      return PublicDemoDecisionOption(
+        id: optionId(decision),
+        label: label,
+        personId: engineer.id,
+        cost: cost > 0 ? '${cost ~/ 10000}万円' : 'なし',
+        outcome:
+            'メンタル${_signed(PublicDemoFounderFollowUp.mentalDeltaFor(decision))}・'
+            '信頼${_signed(PublicDemoFounderFollowUp.trustDeltaFor(decision))}',
+        ifDeclined: '',
+        disabledReason: disabledReason,
+        pass: decision == PublicDemoFounderFollowUpDecision.holdBack,
+      );
+    }
+
+    return PublicDemoDecisionSpec(
+      id: 'follow-up-${engineer.id}',
+      title: '${engineer.name}のフォロー面談',
+      situation: '現場に出たまま、しばらく声をかけていません',
+      hiyoriOpinion: '声をかけるだけでも、気持ちはだいぶ違います。',
+      salesOpinion: '現場が長い人ほど、ねぎらいが効きます。',
+      options: [
+        option(PublicDemoFounderFollowUpDecision.checkIn, '声をかける'),
+        option(
+          PublicDemoFounderFollowUpDecision.investSupport,
+          '支援に投資する',
+          disabledReason: canAffordInvestSupport ? null : '現金が足りません',
+        ),
+        option(PublicDemoFounderFollowUpDecision.holdBack, 'そのまま任せる'),
+      ],
+    );
+  }
+}

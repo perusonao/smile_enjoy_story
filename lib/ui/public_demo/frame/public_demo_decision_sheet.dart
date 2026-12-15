@@ -158,7 +158,7 @@ class PublicDemoDecisionSheet extends StatelessWidget {
         children: [
           Text(
             spec.title,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
           ),
@@ -337,7 +337,7 @@ class _OptionButton extends StatelessWidget {
                               key: Key(
                                 'public-demo-decision-outcome-${option.id}',
                               ),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12,
@@ -353,7 +353,7 @@ class _OptionButton extends StatelessWidget {
                         Text(
                           third,
                           key: Key('public-demo-decision-note-${option.id}'),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11,

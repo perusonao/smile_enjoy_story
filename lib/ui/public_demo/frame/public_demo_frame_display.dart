@@ -61,11 +61,17 @@ class PublicDemoFaceDisplay {
     required this.name,
     required this.state,
     this.mood = PublicDemoMoodLevel.stable,
-  });
+    PublicDemoFaceState? workState,
+  }) : _workState = workState;
 
   final String engineerId;
   final String name;
   final PublicDemoFaceState state;
+  final PublicDemoFaceState? _workState;
+
+  /// 仕事の状態（稼働／受注済み／待機）. Same as [state] unless the face is
+  /// drawn as danger, which hides where the person works.
+  PublicDemoFaceState get workState => _workState ?? state;
   final PublicDemoMoodLevel mood;
 
   PublicDemoFaceRing get ring => publicDemoRingOf(state);
@@ -212,17 +218,19 @@ class PublicDemoFrameDisplay {
               satisfaction: satisfaction[engineer.id]!,
               warned: warnings.containsKey(engineer.id),
             );
+            final work = isWorking(aggregate, engineer.id)
+                ? PublicDemoFaceState.working
+                : isPending(aggregate, engineer.id)
+                ? PublicDemoFaceState.pending
+                : PublicDemoFaceState.waiting;
             return PublicDemoFaceDisplay(
               engineerId: engineer.id,
               name: engineer.name,
               mood: mood,
+              workState: work,
               state: mood == PublicDemoMoodLevel.danger
                   ? PublicDemoFaceState.danger
-                  : isWorking(aggregate, engineer.id)
-                  ? PublicDemoFaceState.working
-                  : isPending(aggregate, engineer.id)
-                  ? PublicDemoFaceState.pending
-                  : PublicDemoFaceState.waiting,
+                  : work,
             );
           }(),
     ];

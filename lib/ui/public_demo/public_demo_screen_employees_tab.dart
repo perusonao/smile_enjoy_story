@@ -20,30 +20,46 @@ extension _SEmployeesTab on _S {
   /// pure layout/grouping pass plus one new read-only overview
   /// (`_employeeRosterSection`) built from the same authoritative fields
   /// HOME's own KPI already reads.
-  Widget _buildEmployeesTab(BuildContext c) => ListView(
-    key: const PageStorageKey('public-demo-employees-tab'),
-    // 1件だけの一覧なので位置番号の読み上げ情報は付けない（Flutter の不具合回避）。
-    addSemanticIndexes: false,
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-    children: [
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (!_tabDetails) ...[
-            _peopleTopSection(),
-            _tabDetailsOpener('詳しい操作（スキルシート・研修・営業）'),
-          ] else ...[
-            _tabDetailsCloser(),
-            _employeeRosterSection(),
-            _pendingJoinRosterSection(),
-            _employeeNextActionsSection(),
-            _employeeActiveProjectsSection(),
-            _employeeGrowthSection(),
+  Widget _buildEmployeesTab(BuildContext c) => !_tabDetails
+      // プレイ検証の指摘6: 下の空きを人件費のまとめで埋める（空白帯をなくす）.
+      ? PublicDemoFillViewport(
+          storageKey: const PageStorageKey('public-demo-employees-tab'),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          top: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _peopleTopSection(),
+              _tabDetailsOpener('詳しい操作（スキルシート・研修・営業）'),
+            ],
+          ),
+          fill: PublicDemoPeopleCostPanel(
+            employees: PublicDemoEmployeeCardData.ofAll(_game),
+          ),
+        )
+      : ListView(
+          key: const PageStorageKey('public-demo-employees-tab'),
+          // 1件だけの一覧なので位置番号の読み上げ情報は付けない（Flutter の不具合回避）。
+          addSemanticIndexes: false,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!_tabDetails) ...[
+                  _peopleTopSection(),
+                  _tabDetailsOpener('詳しい操作（スキルシート・研修・営業）'),
+                ] else ...[
+                  _tabDetailsCloser(),
+                  _employeeRosterSection(),
+                  _pendingJoinRosterSection(),
+                  _employeeNextActionsSection(),
+                  _employeeActiveProjectsSection(),
+                  _employeeGrowthSection(),
+                ],
+              ],
+            ),
           ],
-        ],
-      ),
-    ],
-  );
+        );
 
   /// Section 1 — 社員一覧 / 現在状態: a lightweight, read-only overview of
   /// every current employee (`workflow.engineers` — founding engineers

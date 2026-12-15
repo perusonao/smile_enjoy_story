@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../asset_paths.dart';
 import 'public_demo_face.dart';
@@ -359,12 +360,13 @@ class PublicDemoHiyoriLine extends StatelessWidget {
               PublicDemoHiyoriFace(caution: caution),
               const SizedBox(width: 8),
               Expanded(
+                // プレイ検証の指摘6: 長い1行を「…」で切らず、2行まで出す.
                 child: Text(
                   message,
                   key: const Key('public-demo-hiyori-text'),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: 13, height: 1.2),
                 ),
               ),
               Icon(expanded ? Icons.expand_more : Icons.expand_less, size: 20),
@@ -449,4 +451,69 @@ class PublicDemoHiyoriExpanded extends StatelessWidget {
 double publicDemoScaledMaxHeight(BuildContext context, double maxHeight) {
   final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
   return scale <= 1 ? maxHeight : maxHeight * scale;
+}
+
+/// プレイ検証の指摘6: a tab body whose [fill] takes the height left under
+/// [top] (no blank band). [fill] is sized to the larger of the space left
+/// and its own max intrinsic height, so taller content still scrolls.
+class PublicDemoFillViewport extends StatelessWidget {
+  const PublicDemoFillViewport({
+    super.key,
+    required this.storageKey,
+    required this.padding,
+    this.top,
+    required this.fill,
+  });
+
+  final Key storageKey;
+  final EdgeInsets padding;
+  final Widget? top;
+  final Widget fill;
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+    key: storageKey,
+    slivers: [
+      if (top case final top?)
+        SliverPadding(
+          padding: padding.copyWith(bottom: 0),
+          sliver: SliverToBoxAdapter(child: top),
+        ),
+      SliverFillRemaining(
+        hasScrollBody: false,
+        child: Padding(
+          padding: top == null ? padding : padding.copyWith(top: 0),
+          child: fill,
+        ),
+      ),
+    ],
+  );
+}
+
+/// Reports zero intrinsic size so an [IntrinsicHeight] parent sizes the
+/// column without it (a [LayoutBuilder] cannot answer intrinsics). Use it
+/// under an [Expanded] that fills whatever height is left.
+class PublicDemoNoIntrinsicHeight extends SingleChildRenderObjectWidget {
+  const PublicDemoNoIntrinsicHeight({super.key, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderNoIntrinsicHeight();
+}
+
+class _RenderNoIntrinsicHeight extends RenderProxyBox {
+  @override
+  double computeMinIntrinsicHeight(double width) => 0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => 0;
+
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => 0;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.smallest;
 }

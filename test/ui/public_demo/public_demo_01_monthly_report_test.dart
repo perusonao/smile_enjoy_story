@@ -65,9 +65,7 @@ Future<_FixedSaveService> _pump(
   }
   final service = _FixedSaveService(aggregate);
   await tester.pumpWidget(
-    MaterialApp(
-      home: PublicDemo01PlaceholderScreen(saveService: service),
-    ),
+    MaterialApp(home: PublicDemo01PlaceholderScreen(saveService: service)),
   );
   await tester.pumpAndSettle();
   return service;
@@ -97,9 +95,7 @@ Future<void> _tapCtaAndSettle(WidgetTester tester) async {
 /// would defeat this file's own assertions that the report is genuinely
 /// showing before it is deliberately dismissed via [_dismissKey].
 Future<void> _proceedPastGuardOnly(WidgetTester tester) async {
-  final guard = find.byKey(
-    const Key('public-demo-month-guard-warning-dialog'),
-  );
+  final guard = find.byKey(const Key('public-demo-month-guard-warning-dialog'));
   if (guard.evaluate().isEmpty) return;
   await tester.tap(find.byKey(const Key('public-demo-month-guard-proceed')));
   for (var i = 0; i < 10; i++) {
@@ -130,7 +126,7 @@ void main() {
       // portrait are wired into the real production dialog, not just the
       // isolated widget fixture in
       // `public_demo_monthly_report_dialog_test.dart`.
-      expect(find.text('（家賃・水道光熱費など）'), findsOneWidget);
+      expect(find.textContaining('固定費（家賃・水道光熱費など）'), findsOneWidget);
       expect(
         find.byKey(const Key('public-demo-monthly-report-hiyori-portrait')),
         findsOneWidget,
@@ -257,9 +253,7 @@ void main() {
         find.byKey(const Key('public-demo-month-guard-warning-dialog')),
         findsOneWidget,
       );
-      await tester.tap(
-        find.byKey(const Key('public-demo-month-guard-review')),
-      );
+      await tester.tap(find.byKey(const Key('public-demo-month-guard-review')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(_reportKey), findsNothing);
@@ -328,14 +322,13 @@ void main() {
       expect(
         _currentState(tester).engineersWaiting,
         greaterThan(0),
-        reason: 'fixture must genuinely have waiting engineers to exercise '
+        reason:
+            'fixture must genuinely have waiting engineers to exercise '
             'the terminal-advice fix',
       );
       final hiyoriComment = tester
           .widget<Text>(
-            find.byKey(
-              const Key('public-demo-monthly-report-hiyori-comment'),
-            ),
+            find.byKey(const Key('public-demo-monthly-report-hiyori-comment')),
           )
           .data!;
       expect(hiyoriComment, isNot(contains('営業タブ')));
@@ -437,14 +430,13 @@ void main() {
       expect(
         _currentState(tester).engineersWaiting,
         greaterThan(0),
-        reason: 'fixture must genuinely have waiting engineers to exercise '
+        reason:
+            'fixture must genuinely have waiting engineers to exercise '
             'the terminal-advice fix',
       );
       final hiyoriComment = tester
           .widget<Text>(
-            find.byKey(
-              const Key('public-demo-monthly-report-hiyori-comment'),
-            ),
+            find.byKey(const Key('public-demo-monthly-report-hiyori-comment')),
           )
           .data!;
       expect(hiyoriComment, isNot(contains('営業タブ')));
@@ -498,59 +490,55 @@ void main() {
 
   group('7. mobile widths: no overflow, report reachable and dismissable', () {
     for (final size in [const Size(360, 800), const Size(390, 844)]) {
-      testWidgets(
-        'the report lays out without overflow at '
-        '${size.width.toInt()}x${size.height.toInt()}, and the dismiss CTA '
-        'remains reachable and tappable',
-        (tester) async {
-          await _pump(tester, PublicDemoAggregate.initial(), size: size);
-          await _tapCtaAndSettle(tester);
-          await _proceedPastGuardOnly(tester);
-          final confirm = find.widgetWithText(FilledButton, '確認');
-          if (confirm.evaluate().isNotEmpty) {
-            await tester.tap(confirm);
-            await tester.pumpAndSettle();
-          }
-          expect(tester.takeException(), isNull);
-          expect(find.byKey(_reportKey), findsOneWidget);
-
-          await tester.ensureVisible(find.byKey(_dismissKey));
+      testWidgets('the report lays out without overflow at '
+          '${size.width.toInt()}x${size.height.toInt()}, and the dismiss CTA '
+          'remains reachable and tappable', (tester) async {
+        await _pump(tester, PublicDemoAggregate.initial(), size: size);
+        await _tapCtaAndSettle(tester);
+        await _proceedPastGuardOnly(tester);
+        final confirm = find.widgetWithText(FilledButton, '確認');
+        if (confirm.evaluate().isNotEmpty) {
+          await tester.tap(confirm);
           await tester.pumpAndSettle();
-          await tester.tap(find.byKey(_dismissKey));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          expect(find.byKey(_reportKey), findsNothing);
-        },
-      );
+        }
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(_reportKey), findsOneWidget);
 
-      testWidgets(
-        'the report lays out without overflow at a large text scale '
-        '(1.3x) at ${size.width.toInt()}x${size.height.toInt()}',
-        (tester) async {
-          tester.view.physicalSize = size;
-          tester.view.devicePixelRatio = 1.0;
-          addTearDown(tester.view.reset);
-          final service = _FixedSaveService(PublicDemoAggregate.initial());
-          await tester.pumpWidget(
-            MediaQuery(
-              data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
-              child: MaterialApp(
-                home: PublicDemo01PlaceholderScreen(saveService: service),
-              ),
+        await tester.ensureVisible(find.byKey(_dismissKey));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(_dismissKey));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(_reportKey), findsNothing);
+      });
+
+      testWidgets('the report lays out without overflow at a large text scale '
+          '(1.3x) at ${size.width.toInt()}x${size.height.toInt()}', (
+        tester,
+      ) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        final service = _FixedSaveService(PublicDemoAggregate.initial());
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+            child: MaterialApp(
+              home: PublicDemo01PlaceholderScreen(saveService: service),
             ),
-          );
+          ),
+        );
+        await tester.pumpAndSettle();
+        await _tapCtaAndSettle(tester);
+        await _proceedPastGuardOnly(tester);
+        final confirm = find.widgetWithText(FilledButton, '確認');
+        if (confirm.evaluate().isNotEmpty) {
+          await tester.tap(confirm);
           await tester.pumpAndSettle();
-          await _tapCtaAndSettle(tester);
-          await _proceedPastGuardOnly(tester);
-          final confirm = find.widgetWithText(FilledButton, '確認');
-          if (confirm.evaluate().isNotEmpty) {
-            await tester.tap(confirm);
-            await tester.pumpAndSettle();
-          }
-          expect(tester.takeException(), isNull);
-          expect(find.byKey(_reportKey), findsOneWidget);
-        },
-      );
+        }
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(_reportKey), findsOneWidget);
+      });
     }
   });
 }

@@ -5,6 +5,7 @@ import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
+import '../../../game/public_demo/public_demo_matching_fit.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_face.dart';
 import 'public_demo_sales_decisions.dart';
@@ -265,7 +266,9 @@ class PublicDemoNextActionData {
     this.projectTitle,
     this.rateBand,
     this.clientName,
+    this.contactName,
     this.clientColor,
+    this.fitSymbol,
   });
 
   final PublicDemoPendingDecision decision;
@@ -275,8 +278,16 @@ class PublicDemoNextActionData {
   final PublicDemoFaceRing ring;
   final String? projectTitle;
   final String? rateBand;
+
+  /// 客先の会社名（「客先」ラベルを添えて出す）.
   final String? clientName;
+
+  /// 客先の担当者（「担当」ラベルを添えて出す）.
+  final String? contactName;
   final Color? clientColor;
+
+  /// オススメ案件の相性（◎○△）. 人と案件がそろうときだけ.
+  final String? fitSymbol;
 
   static IconData iconFor(PublicDemoDecisionKind kind) => switch (kind) {
     PublicDemoDecisionKind.story => Icons.flag,
@@ -314,14 +325,27 @@ class PublicDemoNextActionData {
       rateBand: project == null
           ? null
           : PublicDemoProjectBands.rateBandFor(project.monthlyRate),
-      clientName: project == null
-          ? null
-          : persona == null
-          ? project.clientName
-          : '${project.clientName}・${persona.contactName}',
+      clientName: project?.clientName,
+      contactName: persona?.contactName,
       clientColor: project == null
           ? null
           : PublicDemoClientColors.of(project.client.id),
+      fitSymbol: switch ((project, personId)) {
+        (final project?, final id?) => switch (aggregate.state.runtimeForOrNull(
+          id,
+        )) {
+          final runtime? => switch (PublicDemoEngineerProjectFit.compute(
+            runtime: runtime,
+            project: project.project,
+          ).prospect) {
+            PublicDemoMatchingProspect.high => '◎',
+            PublicDemoMatchingProspect.medium => '○',
+            PublicDemoMatchingProspect.low => '△',
+          },
+          null => null,
+        },
+        _ => null,
+      },
     );
   }
 }
@@ -425,10 +449,14 @@ class PublicDemoNextActionCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  data.clientName ?? '',
+                  [
+                    if (data.clientName != null) '客先 ${data.clientName}',
+                    if (data.contactName != null) '担当 ${data.contactName}',
+                  ].join('・'),
+                  key: const Key('public-demo-next-action-client'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: Colors.white70),
+                  style: const TextStyle(fontSize: 11, color: Colors.white),
                 ),
               ],
             ),
@@ -485,13 +513,64 @@ class PublicDemoNextActionCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  '次にやること',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: PublicDemoNextActionCard.orange,
-                  ),
+                Row(
+                  children: [
+                    const Text(
+                      '次にやること',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: PublicDemoNextActionCard.orange,
+                      ),
+                    ),
+                    // Owner実プレイ指摘: オススメの案件であることと理由（相性）.
+                    if (data.projectTitle != null &&
+                        data.fitSymbol != null) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                key: const Key(
+                                  'public-demo-next-action-recommended',
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: PublicDemoNextActionCard.orange,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Text(
+                                  'オススメ',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '相性${data.fitSymbol}・待機を減らせる',
+                                key: const Key('public-demo-next-action-fit'),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: PublicDemoNextActionCard.orange,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Row(
@@ -752,16 +831,37 @@ class PublicDemoOutlookCard extends StatelessWidget {
 /// プレイ検証の指摘4: ホーム中央の「みんなの様子」. 稼働・受注済み・待機を
 /// 大きい人数と顔で並べる。営業担当は案件に出ないので数えない.
 class PublicDemoHomeRoster {
-  const PublicDemoHomeRoster({required this.counts, required this.faces});
+  const PublicDemoHomeRoster({
+    required this.counts,
+    required this.faces,
+    this.notes = const {},
+  });
 
   final PublicDemoRosterCounts counts;
   final List<PublicDemoFaceDisplay> faces;
 
-  static PublicDemoHomeRoster of(PublicDemoAggregate aggregate) =>
-      PublicDemoHomeRoster(
-        counts: PublicDemoRosterCounts.of(aggregate),
-        faces: PublicDemoFrameDisplay.facesOf(aggregate),
-      );
+  /// Owner実プレイ指摘: 待機の人ごとの次にやること／出せない理由.
+  final Map<String, ({String text, bool ok})> notes;
+
+  static PublicDemoHomeRoster of(PublicDemoAggregate aggregate) {
+    final faces = PublicDemoFrameDisplay.facesOf(aggregate);
+    return PublicDemoHomeRoster(
+      counts: PublicDemoRosterCounts.of(aggregate),
+      faces: faces,
+      notes: {
+        for (final face in faces)
+          if (PublicDemoSalesDecisions.waitingNote(aggregate, face.engineerId)
+              case final note?)
+            face.engineerId: note,
+      },
+    );
+  }
+
+  /// 次にやること／出せない理由を出す待機の人.
+  List<PublicDemoFaceDisplay> get waitingWithNotes => [
+    for (final face in facesIn(PublicDemoFaceState.waiting))
+      if (notes.containsKey(face.engineerId)) face,
+  ];
 
   List<PublicDemoFaceDisplay> facesIn(PublicDemoFaceState group) => [
     for (final face in faces)
@@ -781,10 +881,14 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
     super.key,
     required this.roster,
     this.onTap,
+    this.onOpenPerson,
   });
 
   final PublicDemoHomeRoster roster;
   final VoidCallback? onTap;
+
+  /// 待機の人の行を押したとき（その人の判断を開く）.
+  final ValueChanged<String>? onOpenPerson;
 
   /// Below this the panel draws nothing (the home stays scroll-free).
   static const double minHeight = 60;
@@ -807,6 +911,10 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
             ? 28.0
             : 22.0;
         final compact = constraints.maxHeight < 110 * textScale;
+        final waiting = roster.waitingWithNotes;
+        if (waiting.isNotEmpty) {
+          return _waitingRows(context, constraints, textScale, waiting);
+        }
         Widget column(
           String label,
           int count,
@@ -997,6 +1105,176 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
       },
     ),
   );
+
+  /// 待機の人がいるとき: 見出しに人数をまとめ、待機の人ごとに顔・名前・
+  /// 次にやること（緑）か出せない理由（赤）を1行で並べる.
+  Widget _waitingRows(
+    BuildContext context,
+    BoxConstraints constraints,
+    double textScale,
+    List<PublicDemoFaceDisplay> waiting,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final counts = roster.counts;
+    final rowHeight = 26.0 * textScale;
+    // 外側4+4・内側5+5・見出し・すき間2 を引いて、1行も入らなければ出さない.
+    final headerHeight = 8.0 + 10.0 + 17.0 * textScale + 2.0;
+    if (constraints.maxHeight - headerHeight < rowHeight) {
+      return const SizedBox.shrink();
+    }
+    // 1人1行に入りきらないときは、1行に2人ずつ短い表示で並べる.
+    String short(String text, bool ok) {
+      // 「不足：力52（60で出せる）→研修」は「不足：力52/60」にまとめる.
+      final head = text
+          .replaceFirstMapped(RegExp(r'（(\d+)で出せる）.*'), (m) => '/${m[1]}')
+          .split(RegExp('[（。→]'))
+          .first;
+      return ok ? head.split('：').first : head;
+    }
+
+    Widget person(PublicDemoFaceDisplay face, {required bool compact}) {
+      final note = roster.notes[face.engineerId]!;
+      final color = note.ok
+          ? PublicDemoFacePalette.working
+          : PublicDemoFacePalette.danger;
+      return InkWell(
+        key: Key('public-demo-home-waiting-${face.engineerId}'),
+        onTap: onOpenPerson == null
+            ? null
+            : () => onOpenPerson!(face.engineerId),
+        child: SizedBox(
+          height: rowHeight,
+          child: Row(
+            children: [
+              PublicDemoFace(
+                personId: face.engineerId,
+                mouth: face.mood.mouth,
+                ring: face.ring,
+                size: compact ? 22 : 24,
+                semanticLabel: face.name,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                compact ? face.name.split(' ').first : face.name,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      compact ? short(note.text, note.ok) : note.text,
+                      key: Key(
+                        'public-demo-home-waiting-note-${face.engineerId}',
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (!compact)
+                Icon(Icons.chevron_right, size: 18, color: scheme.outline),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      child: Material(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          key: const Key('public-demo-home-roster'),
+          padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              InkWell(
+                onTap: onTap,
+                child: Text(
+                  'みんなの様子　稼働${counts.working}・受注済み${counts.pending}・'
+                  '待機${counts.waiting}${counts.salesRep ? '（営業担当は別）' : ''}',
+                  key: const Key('public-demo-home-roster-summary'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              // 入る行数は実際に残った高さで決める（はみ出さない）.
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final lines = (box.maxHeight / rowHeight).floor();
+                    if (lines <= 0) return const SizedBox.shrink();
+                    if (lines >= waiting.length) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final face in waiting)
+                            person(face, compact: false),
+                        ],
+                      );
+                    }
+                    final shown = waiting.take(lines * 2).toList();
+                    final rest = waiting.length - shown.length;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < shown.length; i += 2)
+                          Row(
+                            children: [
+                              Expanded(child: person(shown[i], compact: true)),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: i + 1 < shown.length
+                                    ? person(shown[i + 1], compact: true)
+                                    : rest > 0
+                                    ? Text(
+                                        'ほか待機$rest人',
+                                        style: const TextStyle(fontSize: 11),
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// ホームタブの中身（360×800 でスクロールなし）.
@@ -1017,6 +1295,7 @@ class PublicDemoHomeView extends StatelessWidget {
     this.alerts = const [],
     this.roster,
     this.onOpenPeople,
+    this.onOpenPerson,
   });
 
   final PublicDemoNextActionData? next;
@@ -1039,6 +1318,9 @@ class PublicDemoHomeView extends StatelessWidget {
   /// プレイ検証の指摘4: 中央の空きに出す「みんなの様子」（null なら出さない）.
   final PublicDemoHomeRoster? roster;
   final VoidCallback? onOpenPeople;
+
+  /// 待機の人の行を押したとき.
+  final ValueChanged<String>? onOpenPerson;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -1174,6 +1456,7 @@ class PublicDemoHomeView extends StatelessWidget {
               child: PublicDemoHomeRosterPanel(
                 roster: roster,
                 onTap: onOpenPeople,
+                onOpenPerson: onOpenPerson,
               ),
             )
           else

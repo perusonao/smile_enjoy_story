@@ -58,6 +58,15 @@ extension _SFrame on _S {
     final spec = PublicDemoDecisions.specFor(_game, decision);
     final choice = await showPublicDemoDecisionSheet(context, spec);
     if (!mounted || choice == null) return;
+    // Owner確認: 同席したら面談ミニゲームへ。結果で受注／不採用が決まる
+    // （判断シートだけで受注を決めない）.
+    if (decision.kind == PublicDemoDecisionKind.attendInterview &&
+        choice == 'attend' &&
+        decision.engineerId != null &&
+        _game.projectInterviewCandidateFor(decision.engineerId!) != null) {
+      await _attendInterviewMiniGame(decision.engineerId!);
+      return;
+    }
     final before = _game;
     final result = PublicDemoDecisions.apply(_game, decision, choice);
     if (PublicDemoDecisions.dismisses(decision, choice) &&
@@ -96,6 +105,36 @@ extension _SFrame on _S {
     }
   }
 
+  /// 上位会社面談・客先面談のミニゲームを開き、客先面談に受かったら受注を
+  /// 確定して「受注！」を出す（進行中は「参画決定」へ進む）. 不合格のときは
+  /// ミニゲーム自身の結果画面で知らせる.
+  Future<void> _attendInterviewMiniGame(String engineerId) async {
+    PublicDemoSalesStage? stage() =>
+        workflow.engineers.where((e) => e.id == engineerId).firstOrNull?.stage;
+    final type = switch (stage()) {
+      PublicDemoSalesStage.introduced => PublicDemoInterviewType.partner,
+      PublicDemoSalesStage.partnerInterviewPassed =>
+        PublicDemoInterviewType.client,
+      _ => null,
+    };
+    if (type == null) return;
+    await _openProjectInterview(engineerId, type: type);
+    if (!mounted || stage() != PublicDemoSalesStage.clientInterviewPassed) {
+      return;
+    }
+    final result = PublicDemoSalesDecisions.completeOrder(_game, engineerId);
+    _commitAggregate(result.aggregate);
+    if (result.outcome case final outcome? when mounted) {
+      await showPublicDemoOutcomeSheet(
+        context,
+        success: outcome.success,
+        title: outcome.title,
+        line: outcome.line,
+        personId: outcome.personId,
+      );
+    }
+  }
+
   Future<void> _openOtherDecisions(
     List<PublicDemoPendingDecision> decisions,
   ) async {
@@ -129,6 +168,16 @@ extension _SFrame on _S {
       onOpenOthers: () => unawaited(_openOtherDecisions(others)),
       roster: PublicDemoHomeRoster.of(_game),
       onOpenPeople: () => _switchTab(_S._employeesTabIndex),
+      onOpenPerson: (id) {
+        final decision = pending
+            .where((d) => d.engineerId == id || d.personId == id)
+            .firstOrNull;
+        if (decision != null) {
+          unawaited(_openDecision(decision));
+        } else {
+          _switchTab(_S._employeesTabIndex);
+        }
+      },
       pendingCount: listed.length,
       monthLabel: monthly?.label,
       scrollController: _scrollController,
@@ -355,7 +404,7 @@ extension _SFrameTabs on _S {
   /// 営業タブ: パイプライン（提案中›面談›結果待ち）＋次アクションの帯＋
   /// 今月の案件カード（タップで判断シート）.
   Widget _salesTopSection() {
-    final phases = PublicDemoSalesPhase.of(_game);
+    final rows = PublicDemoSalesPhase.of(_game);
     final projects = PublicDemoProjectCardData.ofMonth(_game);
     const salesKinds = {
       PublicDemoDecisionKind.startWork,
@@ -374,21 +423,26 @@ extension _SFrameTabs on _S {
       key: const Key('public-demo-sales-top'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stage3SectionTitle('進行中'),
-        PublicDemoSalesPipeline(phases: phases),
+        // Owner実プレイ指摘: 次アクションはホームと同じ形で一番上に固定.
         if (next != null) ...[
-          const SizedBox(height: 6),
           PublicDemoNextActionBand(
-            title: next.kind == PublicDemoDecisionKind.attendInterview
-                ? next.title
-                : '次：${next.title}',
+            title: next.title,
             personId: next.personId,
+            buttonLabel: next.buttonLabel,
             onTap: () => unawaited(_openDecision(next)),
           ),
+          const SizedBox(height: 6),
         ],
+        _stage3SectionTitle(
+          '進行中',
+          trailing: rows.isEmpty ? null : '${rows.length}件',
+        ),
+        PublicDemoSalesPipeline(rows: rows),
         const SizedBox(height: 6),
         _stage3SectionTitle('今月の案件', trailing: '${projects.length}件'),
-        for (final data in projects) ...[
+        for (final (index, data) in projects.indexed) ...[
+          // 案件どうしの間だけ空ける（最後の下は空けない）.
+          if (index > 0) const SizedBox(height: 5),
           PublicDemoProjectCard(
             data: data,
             highlighted: data.projectId == highlightId,
@@ -398,7 +452,6 @@ extension _SFrameTabs on _S {
               ),
             ),
           ),
-          const SizedBox(height: 6),
         ],
       ],
     );

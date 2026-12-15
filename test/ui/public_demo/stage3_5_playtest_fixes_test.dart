@@ -10,7 +10,10 @@ import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_founder_follow_up.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_decision_specs.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
@@ -61,7 +64,16 @@ void main() {
       await _pump(tester);
       expect(find.byKey(const Key('public-demo-home-roster')), findsOneWidget);
       expect(
-        find.byKey(const Key('public-demo-home-roster-waiting')),
+        find.byKey(const Key('public-demo-home-roster-summary')),
+        findsOneWidget,
+      );
+      // Owner指摘: 待機の人ごとに、出せるか・出せない理由を顔の横に出す.
+      expect(
+        find.byKey(const Key('public-demo-home-waiting-note-eng-01')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('public-demo-home-waiting-note-eng-02')),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -131,6 +143,36 @@ void main() {
           decision,
         );
       }
+    });
+  });
+
+  group('Owner指摘: 判断シートの文言とラベル', () {
+    final game = PublicDemoAggregate.initial(runSeed: 7);
+
+    test('営業担当がいない間は「営業の見方」を出さない', () {
+      expect(PublicDemoDecisions.salesVoiceNameFor(game), isNull);
+      final project = PublicDemoProjectCardData.ofMonth(game).first;
+      final spec = PublicDemoSalesDecisions.specFor(
+        game,
+        PublicDemoSalesDecisions.projectDecision(game, project.projectId),
+      )!;
+      expect(spec.salesVoiceName, isNull);
+      // 見送りは対象を明記する.
+      expect(spec.options.map((o) => o.label), contains('この案件は今月見送る'));
+    });
+
+    test('待機の人ごとに、出せるか・出せない理由を返す', () {
+      final sato = PublicDemoSalesDecisions.waitingNote(game, 'eng-01')!;
+      final suzuki = PublicDemoSalesDecisions.waitingNote(game, 'eng-02')!;
+      expect(sato.ok, isTrue);
+      expect(sato.text, startsWith('案件に出せる'));
+      expect(suzuki.ok, isFalse);
+      expect(suzuki.text, startsWith('不足：'));
+    });
+
+    test('案件カードは客先名を持ち、同名案件を見分けられる', () {
+      final cards = PublicDemoProjectCardData.ofMonth(game);
+      expect(cards.every((c) => c.clientName.isNotEmpty), isTrue);
     });
   });
 }

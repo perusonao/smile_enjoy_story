@@ -18,7 +18,10 @@ class PublicDemoRaiseSheet {
       if (PublicDemoRaiseSheet.optionId(decision) == optionId) decision,
   ].firstOrNull;
 
-  static PublicDemoDecisionSpec spec(PublicDemoApplicant applicant) {
+  static PublicDemoDecisionSpec spec(
+    PublicDemoApplicant applicant, {
+    String? salesVoiceName,
+  }) {
     final request = PublicDemoRaiseRequest.forApplicant(applicant);
     final current = request.currentMonthlySalary ~/ 10000;
     final requested = request.requestedMonthlySalary ~/ 10000;
@@ -48,10 +51,11 @@ class PublicDemoRaiseSheet {
       situation: '今の月給$current万円、希望は$requested万円。決めた額は翌月から',
       hiyoriOpinion: '据え置くと信頼が下がります。小幅でも応えると安心です。',
       salesOpinion: '希望どおり上げれば、長く働いてくれます。',
+      salesVoiceName: salesVoiceName,
       options: [
         option(PublicDemoRaiseDecision.smallRaise, '小幅昇給'),
         option(PublicDemoRaiseDecision.requestedRaise, '希望額で昇給'),
-        option(PublicDemoRaiseDecision.hold, '据え置き'),
+        option(PublicDemoRaiseDecision.hold, '昇給は据え置く'),
       ],
     );
   }
@@ -79,6 +83,7 @@ class PublicDemoFollowUpSheet {
   static PublicDemoDecisionSpec spec(
     PublicDemoEngineerSales engineer, {
     required bool canAffordInvestSupport,
+    String? salesVoiceName,
   }) {
     PublicDemoDecisionOption option(
       PublicDemoFounderFollowUpDecision decision,
@@ -106,6 +111,7 @@ class PublicDemoFollowUpSheet {
       situation: '現場に出たまま、しばらく声をかけていません',
       hiyoriOpinion: '声をかけるだけでも、気持ちはだいぶ違います。',
       salesOpinion: '現場が長い人ほど、ねぎらいが効きます。',
+      salesVoiceName: salesVoiceName,
       options: [
         option(PublicDemoFounderFollowUpDecision.checkIn, '声をかける'),
         option(
@@ -113,7 +119,7 @@ class PublicDemoFollowUpSheet {
           '支援に投資する',
           disabledReason: canAffordInvestSupport ? null : '現金が足りません',
         ),
-        option(PublicDemoFounderFollowUpDecision.holdBack, 'そのまま任せる'),
+        option(PublicDemoFounderFollowUpDecision.holdBack, '面談はせずに任せる'),
       ],
     );
   }

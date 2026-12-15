@@ -598,7 +598,10 @@ extension _SMonthFlow on _S {
     final a = workflow.applicants[i];
     final choice = await showPublicDemoDecisionSheet(
       context,
-      PublicDemoRaiseSheet.spec(a),
+      PublicDemoRaiseSheet.spec(
+        a,
+        salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(_game),
+      ),
     );
     final decision = PublicDemoRaiseSheet.decisionFor(choice);
     if (!mounted || decision == null) return;
@@ -628,6 +631,7 @@ extension _SMonthFlow on _S {
       PublicDemoFollowUpSheet.spec(
         e,
         canAffordInvestSupport: canAffordInvestSupport,
+        salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(_game),
       ),
     );
     final decision = PublicDemoFollowUpSheet.decisionFor(choice);

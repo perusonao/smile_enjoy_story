@@ -85,7 +85,7 @@ class PublicDemoDecisionSpec {
     required this.hiyoriOpinion,
     required this.salesOpinion,
     required this.options,
-    this.salesVoiceName = '営業',
+    this.salesVoiceName,
   }) : assert(options.length >= 1 && options.length <= maxOptions);
 
   static const int maxOptions = 3;
@@ -104,7 +104,9 @@ class PublicDemoDecisionSpec {
 
   /// 営業（攻め）.
   final String salesOpinion;
-  final String salesVoiceName;
+
+  /// 営業の吹き出しの名前。null のとき（営業担当がいない間）は出さない.
+  final String? salesVoiceName;
   final List<PublicDemoDecisionOption> options;
 }
 
@@ -182,21 +184,23 @@ class PublicDemoDecisionSheet extends StatelessWidget {
                   face: const PublicDemoHiyoriFace(size: 30),
                 ),
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _Opinion(
-                  key: const Key('public-demo-decision-opinion-sales'),
-                  speaker: spec.salesVoiceName,
-                  text: spec.salesOpinion,
-                  color: PublicDemoFrameColors.sales,
-                  face: const PublicDemoFace(
-                    personId: 'sales-voice',
-                    hairColor: Color(0xFFE65100),
-                    ring: PublicDemoFaceRing.staff,
-                    size: 30,
+              if (spec.salesVoiceName case final voice?) ...[
+                const SizedBox(width: 6),
+                Expanded(
+                  child: _Opinion(
+                    key: const Key('public-demo-decision-opinion-sales'),
+                    speaker: voice,
+                    text: spec.salesOpinion,
+                    color: PublicDemoFrameColors.sales,
+                    face: const PublicDemoFace(
+                      personId: 'sales-voice',
+                      hairColor: Color(0xFFE65100),
+                      ring: PublicDemoFaceRing.staff,
+                      size: 30,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 10),
@@ -402,10 +406,21 @@ class _ChanceCircle extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // 高／中／低だけでは何の値か分からないので必ず「成功率」と添える.
+          Text(
+            '成功率',
+            key: Key('public-demo-decision-chance-label-$optionId'),
+            maxLines: 1,
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: Colors.black54,
+            ),
+          ),
           Container(
             key: Key('public-demo-decision-chance-$optionId-${chance.name}'),
-            width: 44,
-            height: 44,
+            width: 40,
+            height: 40,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
@@ -414,7 +429,7 @@ class _ChanceCircle extends StatelessWidget {
             child: Text(
               chance.label,
               style: const TextStyle(
-                fontSize: 20,
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
               ),

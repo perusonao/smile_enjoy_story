@@ -144,10 +144,12 @@ class PublicDemoDecisions {
           ?.name ??
       engineerId;
 
-  static String salesVoiceNameFor(PublicDemoAggregate aggregate) =>
+  /// 判断シートの営業の吹き出しの名前。営業担当を採用している間だけ出す
+  /// （未採用の間はひよりの意見だけ。Owner実プレイ指摘）.
+  static String? salesVoiceNameFor(PublicDemoAggregate aggregate) =>
       aggregate.management.salesRepActiveIn(aggregate.state.month)
       ? '営業・早川'
-      : '営業の見方';
+      : null;
 
   /// Every unresolved decision this month, most important first.
   /// [dismissed] holds ids the player passed on this month.
@@ -411,7 +413,7 @@ class PublicDemoDecisions {
         ),
         const PublicDemoDecisionOption(
           id: 'wait',
-          label: '今月は様子を見る',
+          label: '今月は話さずに様子を見る',
           cost: 'なし',
           outcome: '行動を営業に回せる',
           ifDeclined: '行動1を使って1on1をすることになる',
@@ -531,7 +533,7 @@ class PublicDemoDecisions {
         ),
         const PublicDemoDecisionOption(
           id: _skip,
-          label: '今月は見送る',
+          label: '今月はこの提案を見送る',
           cost: 'なし',
           outcome: '行動を他の営業に回せる',
           ifDeclined: '行動1を使って提案する',
@@ -593,7 +595,7 @@ class PublicDemoDecisions {
             ),
             PublicDemoDecisionOption(
               id: _skip,
-              label: '借りない',
+              label: '融資は借りない',
               cost: 'なし',
               outcome: '返済なし。採用は手元資金の範囲で',
               ifDeclined: '借入残が企業価値から引かれる',
@@ -618,7 +620,7 @@ class PublicDemoDecisions {
             ),
             PublicDemoDecisionOption(
               id: _skip,
-              label: '今月は採用しない',
+              label: '今月は誰も採用しない',
               cost: 'なし',
               outcome: '人件費は増えない。行動を営業に回せる',
               ifDeclined: '面接に行動を使う',

@@ -121,6 +121,65 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     );
   }
 
+  /// 再設計 第3段階: the 山場 decision of this month's peak
+  /// ([PublicDemoStoryEvent]) — 1月 (引き抜き／創業メンバーの岐路) and 3月
+  /// (来期の方針). Records the choice once; an option that spends a 手番
+  /// needs one left. 5月・6月・10月 go through their own commands
+  /// ([takeFoundingLoan], the recruitment interview, [proposeTeamProject]);
+  /// for those this only records that the player passed (option `skip`).
+  PublicDemoAggregate chooseStoryOption(
+    PublicDemoStoryEventKind kind,
+    String optionId,
+  ) {
+    if (state.isCloseBlocked ||
+        state.month != kind.month ||
+        management.storyChoices.containsKey(kind.key) ||
+        PublicDemoStoryEvent.kindFor(state: state, workflow: workflow) !=
+            kind) {
+      return this;
+    }
+    final option = PublicDemoStoryEvent.optionFor(kind, optionId);
+    if (option == null) {
+      if (optionId != PublicDemoStoryEvent.skipOptionId) return this;
+      return _copyWith(
+        state: state.withManagement(
+          management.copyWith(
+            storyChoices: {...management.storyChoices, kind.key: optionId},
+          ),
+        ),
+      );
+    }
+    if (option.usesTurn && state.salesRemaining <= 0) return this;
+    final target = PublicDemoStoryEvent.targetFor(
+      kind: kind,
+      state: state,
+      workflow: workflow,
+    );
+    final deltas = {...management.satisfactionDeltas};
+    if (target != null && option.satisfactionDelta != 0) {
+      deltas[target] = (deltas[target] ?? 0) + option.satisfactionDelta;
+    }
+    final name = target == null ? null : _engineerName(target);
+    final next = option.usesTurn ? state.useSalesSlot() : state;
+    return _copyWith(
+      state: next.withManagement(
+        management
+            .copyWith(
+              satisfactionDeltas: deltas,
+              storyChoices: {...management.storyChoices, kind.key: optionId},
+            )
+            .withEvent(
+              PublicDemoManagementEvent(
+                month: state.month,
+                kind: PublicDemoManagementEventKind.story,
+                engineerId: target,
+                text: '${kind.title}：${name == null ? '' : '$name。'}${option.result}',
+              ),
+            ),
+      ),
+    );
+  }
+
   /// Hires the sales rep (1名まで). They join next month: +2 手番 from then
   /// on, and their labor cost is added to every close from then on.
   PublicDemoAggregate hireSalesRep() {
@@ -572,6 +631,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       pendingTeamContract: pending,
       clearPendingTeamContract: pending == null,
       events: [...m.events, ...events],
+      // 第3段階: the 会計 cash chart's past line.
+      cashHistory: {...m.cashHistory, '$month': nextState.cash},
     );
     return PublicDemoAggregate._(
       state: nextState.withManagement(m),

@@ -28,7 +28,10 @@ enum PublicDemoManagementEventKind {
   salesRepJoined,
   teamProjectWon,
   teamProjectRejected,
-  teamProjectStarted;
+  teamProjectStarted,
+
+  /// 再設計 第3段階: a 山場 decision the player made.
+  story;
 
   static PublicDemoManagementEventKind? fromName(Object? name) => values
       .where((value) => value.name == name)
@@ -193,6 +196,8 @@ class PublicDemoManagementState {
     this.pendingTeamContract,
     this.metArchetypes = const [],
     this.events = const [],
+    this.storyChoices = const {},
+    this.cashHistory = const {},
   });
 
   static const initial = PublicDemoManagementState();
@@ -231,6 +236,17 @@ class PublicDemoManagementState {
 
   final List<PublicDemoManagementEvent> events;
 
+  /// 再設計 第3段階: 山場の判断 → the option the player chose
+  /// ([PublicDemoStoryEvent]). Only what the player chose is recorded; an
+  /// event left alone has no effect.
+  final Map<String, String> storyChoices;
+
+  /// 再設計 第3段階: cash after each month-end close (month as a string
+  /// key → yen), for the 会計 cash chart's past line.
+  final Map<String, int> cashHistory;
+
+  String? storyChoiceFor(String eventKey) => storyChoices[eventKey];
+
   int satisfactionDeltaFor(String engineerId) =>
       satisfactionDeltas[engineerId] ?? 0;
 
@@ -263,6 +279,8 @@ class PublicDemoManagementState {
     bool clearPendingTeamContract = false,
     List<String>? metArchetypes,
     List<PublicDemoManagementEvent>? events,
+    Map<String, String>? storyChoices,
+    Map<String, int>? cashHistory,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -283,6 +301,8 @@ class PublicDemoManagementState {
         : (pendingTeamContract ?? this.pendingTeamContract),
     metArchetypes: List.unmodifiable(metArchetypes ?? this.metArchetypes),
     events: List.unmodifiable(events ?? this.events),
+    storyChoices: Map.unmodifiable(storyChoices ?? this.storyChoices),
+    cashHistory: Map.unmodifiable(cashHistory ?? this.cashHistory),
   );
 
   PublicDemoManagementState withEvent(PublicDemoManagementEvent event) =>
@@ -299,7 +319,9 @@ class PublicDemoManagementState {
       wonTeamProjects.isEmpty &&
       pendingTeamContract == null &&
       metArchetypes.isEmpty &&
-      events.isEmpty;
+      events.isEmpty &&
+      storyChoices.isEmpty &&
+      cashHistory.isEmpty;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -316,6 +338,10 @@ class PublicDemoManagementState {
       'pendingTeamContract': pendingTeamContract!.toJson(),
     'metArchetypes': metArchetypes,
     'events': [for (final e in events) e.toJson()],
+    // 第3段階: written only when present, so stage-2 saves read back
+    // byte-for-byte.
+    if (storyChoices.isNotEmpty) 'storyChoices': storyChoices,
+    if (cashHistory.isNotEmpty) 'cashHistory': cashHistory,
   };
 
   factory PublicDemoManagementState.fromJson(Map<String, dynamic> json) {
@@ -383,6 +409,11 @@ class PublicDemoManagementState {
     if (archetypes is! List || archetypes.any((v) => v is! String)) {
       throw const FormatException('Invalid archetypes');
     }
+    final storyRaw = json['storyChoices'] ?? const {};
+    if (storyRaw is! Map ||
+        storyRaw.entries.any((e) => e.key is! String || e.value is! String)) {
+      throw const FormatException('Invalid story choices');
+    }
     final pendingRaw = json['pendingTeamContract'];
     if (pendingRaw != null && pendingRaw is! Map) {
       throw const FormatException('Invalid pending team contract');
@@ -409,6 +440,8 @@ class PublicDemoManagementState {
       events: List.unmodifiable(
         maps(json['events']).map(PublicDemoManagementEvent.fromJson),
       ),
+      storyChoices: Map.unmodifiable(storyRaw.cast<String, String>()),
+      cashHistory: Map.unmodifiable(intMap(json['cashHistory'])),
     );
   }
 }

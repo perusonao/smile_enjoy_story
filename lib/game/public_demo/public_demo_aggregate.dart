@@ -34,6 +34,7 @@ import 'public_demo_salary.dart';
 import 'public_demo_sales_rep.dart';
 import 'public_demo_satisfaction.dart';
 import 'public_demo_team_project.dart';
+import 'public_demo_story_event.dart';
 import 'public_demo_recruitment_season.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 

@@ -3,6 +3,7 @@ import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_reputation.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_founding_loan.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_price_tier.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_revenue.dart';
@@ -346,10 +347,15 @@ void main() {
 
     // 再設計 第3段階（2026-12-15 Owner決定）: 退職1名ごとに採用費相当を
     // 企業価値から引く。現金は減らさない。
-    test('each departure costs 求人10万 + 面接1手番 (12.65万) of value only', () {
+    // 第4段階: 評判の分（評判−10 → 次の採用者の希望給与+1万円の6か月分
+    // ＝6.9万円）を足して1名29.55万円。
+    test('each departure costs 求人10万 + 面接1手番 (12.65万) + 評判の分 '
+        '(6.9万) of value only', () {
       expect(PublicDemoEnterpriseValue.departureRecruitmentCost, 100000);
       expect(PublicDemoEnterpriseValue.turnValue, 126500);
       expect(PublicDemoEnterpriseValue.replacementCostPerDeparture, 226500);
+      expect(PublicDemoReputation.departureReputationCost, 69000);
+      expect(PublicDemoEnterpriseValue.departureLossPerPerson, 295500);
       final r = PublicDemoStrategyBot.run(
         0,
         PublicDemoStrategyPolicy.conservative,
@@ -366,8 +372,8 @@ void main() {
         departureCount: 2,
       );
       expect(none.departureLoss, 0);
-      expect(two.departureLoss, 453000);
-      expect(two.value, none.value - 453000);
+      expect(two.departureLoss, 591000);
+      expect(two.value, none.value - 591000);
       expect(two.cash, none.cash);
       expect(two.netCash, none.netCash);
     });

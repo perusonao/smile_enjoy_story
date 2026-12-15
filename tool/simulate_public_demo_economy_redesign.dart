@@ -13,12 +13,18 @@
 // `rep` runs the 営業あり variants.
 //
 // Run with:
-//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep]
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4]
+//
+// 再設計 第4段階: `stage4` runs every strategy (and its 1on1なし variant)
+// twice — with the random events and reputation, and without them — and
+// prints the random-event and reputation tallies.
 // ignore_for_file: avoid_print
 import 'dart:isolate';
 
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
 
 import '../test/game/public_demo/test_support/public_demo_strategy_bot.dart';
 
@@ -33,7 +39,8 @@ Future<void> main(List<String> args) async {
   final withRep = args.length > 2 && args[2] == 'rep';
   // 再設計 第3段階: with `no1on1`, also run every strategy without 1on1s
   // (退職の損失計上で「1on1をしない方が得」が消えたかを見る).
-  final withoutOneOnOne = args.length > 2 && args[2] == 'no1on1';
+  final stage4 = args.length > 2 && args[2] == 'stage4';
+  final withoutOneOnOne = args.length > 2 && (args[2] == 'no1on1' || stage4);
   final policies = [
     ...PublicDemoStrategyPolicy.redesign,
     if (withoutOneOnOne)
@@ -44,16 +51,41 @@ Future<void> main(List<String> args) async {
         for (final month in PublicDemoStrategyPolicy.salesRepHireMonths)
           base.withSalesRep(month),
   ];
+  final rules = [
+    (events: true, reputation: true),
+    if (stage4) (events: false, reputation: false),
+  ];
   final summaries = await Future.wait([
-    for (final policy in policies)
-      Isolate.run(() => _summarize(policy, seedCount, seedOffset)),
+    for (final rule in rules)
+      for (final policy in policies)
+        Isolate.run(
+          () => PublicDemoStage4Rules.withRules(
+            events: rule.events,
+            reputation: rule.reputation,
+            body: () => _summarize(
+              policy,
+              seedCount,
+              seedOffset,
+              suffix: rule.events ? '' : '［イベント・評判なし］',
+            ),
+          ),
+        ),
   ]);
   for (final line in summaries) {
     print(line);
   }
 }
 
-String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
+String _summarize(
+  PublicDemoStrategyPolicy policy,
+  int count,
+  int offset, {
+  String suffix = '',
+}) {
+  final eventCounts = <PublicDemoRandomEventKind, int>{};
+  final eventLeft = <PublicDemoRandomEventKind, int>{};
+  var reputationSum = 0;
+  var eventCashSum = 0;
   var completed = 0;
   var valueSum = 0;
   var partnerAttempts = 0, partnerPasses = 0;
@@ -85,6 +117,17 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
         default:
           break;
       }
+    }
+    for (final entry in management.randomEvents.entries) {
+      final kind = entry.value.kind;
+      eventCounts[kind] = (eventCounts[kind] ?? 0) + 1;
+      if (management.randomEventChoices[entry.key] == null) {
+        eventLeft[kind] = (eventLeft[kind] ?? 0) + 1;
+      }
+    }
+    reputationSum += management.reputation;
+    for (final v in management.eventCash.values) {
+      eventCashSum += v;
     }
     departures += management.departures.length;
     founderDepartures += management.departures.where((d) => d.wasFounder).length;
@@ -121,7 +164,7 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
   ].join(' / ');
   final b = StringBuffer()
     ..writeln('')
-    ..writeln('=== ${policy.name} ===')
+    ..writeln('=== ${policy.name}$suffix ===')
     ..writeln('完走率 ${pct(completed, count)} ($completed/$count)')
     ..writeln(
       '平均企業価値（未完走=0） ${man(valueSum / count)} '
@@ -145,6 +188,17 @@ String _summarize(PublicDemoStrategyPolicy policy, int count, int offset) {
     ' / 契約更新判定 ${per(renewals)} / リード受注 ${pct(leadWins, count)}'
     ' / チーム受注 ${pct(teamWins, count)}',
   );
+  if (eventCounts.isNotEmpty) {
+    final total = eventCounts.values.fold<int>(0, (a, b) => a + b);
+    b.writeln(
+      'ランダムイベント（1回あたり ${per(total)}件、締めの精算 平均${man(eventCashSum / count)}、'
+      '年度末の評判 平均${(reputationSum / count).toStringAsFixed(1)}）: '
+      '${[for (final k in PublicDemoRandomEventKind.values)
+        if (eventCounts[k] != null) '${k.title} ${per(eventCounts[k]!)}（放置${per(eventLeft[k] ?? 0)}）'].join(' / ')}',
+    );
+  } else {
+    b.writeln('年度末の評判 平均${(reputationSum / count).toStringAsFixed(1)}');
+  }
   final months = terminalMonths.keys.toList()..sort();
   b.writeln(
     '未完走の終了月: ${months.isEmpty ? "なし" : months.map((m) => "${m > 12 ? m - 12 : m}月 ${terminalMonths[m]}").join(" / ")}',

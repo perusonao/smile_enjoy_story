@@ -181,6 +181,120 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     );
   }
 
+  /// 再設計 第4段階: this month's random event, still open or already
+  /// decided (`null` when the month has none).
+  PublicDemoRandomEventInstance? get currentRandomEvent {
+    if (state.isCloseBlocked) return null;
+    return management.randomEventFor(state.month);
+  }
+
+  /// Whether this month's random event still waits for a decision.
+  bool get randomEventIsOpen =>
+      currentRandomEvent != null &&
+      management.randomEventChoiceFor(state.month) == null;
+
+  /// The options of this month's random event.
+  List<PublicDemoRandomEventOption> get randomEventOptions {
+    final event = currentRandomEvent;
+    if (event == null) return const [];
+    return [
+      for (final option in PublicDemoRandomEvent.optionsFor(
+        event: event,
+        state: state,
+        workflow: workflow,
+      ))
+        option.id == 'borrow' && state.isFinanciallyRestricted
+            ? PublicDemoRandomEventOption(
+                id: option.id,
+                label: option.label,
+                outcome: option.outcome,
+                cost: option.cost,
+                disabledReason: '資金不足の月は借りられない',
+              )
+            : option,
+    ];
+  }
+
+  /// Decides this month's random event. Satisfaction and reputation move
+  /// now, money is settled at the close (the extra loan is paid in now),
+  /// contract changes happen at the close. A no-op once decided, for an
+  /// unknown or disabled option, or when the option needs a 手番 and none
+  /// is left.
+  PublicDemoAggregate chooseRandomEventOption(String optionId) {
+    final event = currentRandomEvent;
+    if (event == null || !randomEventIsOpen) return this;
+    final option = randomEventOptions
+        .where((o) => o.id == optionId)
+        .firstOrNull;
+    if (option == null || option.disabledReason != null) return this;
+    if (option.usesTurn && state.salesRemaining <= 0) return this;
+    final success = PublicDemoRandomEvent.rollsSuccess(
+      state: state,
+      event: event,
+      option: option,
+    );
+    final targetWorking = workflow
+        .assignedEngineerIds(month: state.month)
+        .contains(event.targetId);
+    final effect = PublicDemoRandomEvent.effectFor(
+      event: event,
+      optionId: optionId,
+      success: success,
+      targetWorking: targetWorking,
+    );
+    var next = option.usesTurn ? state.useSalesSlot() : state;
+    var nextWorkflow = workflow;
+    var m = management;
+    final deltas = {...m.satisfactionDeltas};
+    effect.satisfaction.forEach((id, delta) {
+      deltas[id] = (deltas[id] ?? 0) + delta;
+    });
+    m = m
+        .copyWith(
+          satisfactionDeltas: deltas,
+          randomEventChoices: {
+            ...m.randomEventChoices,
+            '${state.month}': success
+                ? optionId
+                : '$optionId${PublicDemoRandomEvent.failSuffix}',
+          },
+        )
+        .withEventCash(state.month, effect.cashAtClose);
+    if (effect.laterCash != 0 && effect.laterCashMonth != null) {
+      m = m.withEventCash(effect.laterCashMonth!, effect.laterCash);
+    }
+    if (effect.reputation != 0 && PublicDemoReputation.enabled) {
+      m = m.copyWith(
+        reputationValue: PublicDemoReputation.clamp(
+          m.reputation + effect.reputation,
+        ),
+      );
+    }
+    if (effect.addsReferral) {
+      final archetype = PublicDemoCandidateArchetype.all
+          .where((a) => a.key == event.archetypeKey)
+          .firstOrNull;
+      if (archetype != null && !m.metArchetypes.contains(archetype.key)) {
+        nextWorkflow = nextWorkflow.withGeneratedApplicants([
+          archetype.toApplicant(),
+        ]);
+        m = m.copyWith(metArchetypes: [...m.metArchetypes, archetype.key]);
+      }
+    }
+    if (effect.loan > 0) {
+      next = next.takeExtraLoan(effect.loan);
+    }
+    m = m.withEvent(
+      PublicDemoManagementEvent(
+        month: state.month,
+        kind: PublicDemoManagementEventKind.randomEvent,
+        engineerId: event.targetId ?? event.clientEngineerId,
+        text: '${event.kind.title}：${effect.text}',
+      ),
+    );
+    return _copyWith(state: next.withManagement(m), workflow: nextWorkflow);
+  }
+
   /// Hires the sales rep (1名まで). They join next month: +2 手番 from then
   /// on, and their labor cost is added to every close from then on.
   PublicDemoAggregate hireSalesRep() {
@@ -274,6 +388,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     var adjustment = management.salesRepActiveIn(month)
         ? PublicDemoSalesRep.monthlyLaborCost
         : 0;
+    // 第4段階: money the month's random event settles at this close.
+    adjustment += management.eventCashFor(month);
     for (final departure in management.departures) {
       final labor = PublicDemoSalary.laborCostFor(departure.monthlySalary);
       if (departure.wasFounder && departure.month < month) {
@@ -308,6 +424,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
               runSeed: runSeed,
               applicant: applicant,
+              salaryPremium: management.salaryPremiums[applicant.id] ?? 0,
             ),
       );
 
@@ -394,6 +511,45 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         deltas[engineer.id] = archetype.joiningMorale - defaultEmployeeMorale;
       }
     }
+    // 第4段階: this month's random event. Left alone → its 「選ばない場合」
+    // now; decided → the parts that happen at the close (contracts).
+    final randomEvent = PublicDemoRandomEvent.enabled
+        ? m.randomEventFor(month)
+        : null;
+    PublicDemoRandomEventEffect? eventEffect;
+    var eventReputation = 0;
+    if (randomEvent != null) {
+      final choice = m.randomEventChoiceFor(month);
+      final optionId = choice?.split(':').first;
+      eventEffect = PublicDemoRandomEvent.effectFor(
+        event: randomEvent,
+        optionId: optionId,
+        success:
+            choice != null &&
+            !choice.endsWith(PublicDemoRandomEvent.failSuffix),
+        targetWorking: workflow
+            .assignedEngineerIds(month: month)
+            .contains(randomEvent.targetId),
+      );
+      if (choice == null) {
+        eventEffect.satisfaction.forEach((id, delta) {
+          if (deltas.containsKey(id) ||
+              nextWorkflow.engineers.any((e) => e.id == id)) {
+            deltas[id] = (deltas[id] ?? 0) + delta;
+          }
+        });
+        eventReputation = eventEffect.reputation;
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.randomEvent,
+            engineerId: randomEvent.targetId ?? randomEvent.clientEngineerId,
+            text: '${randomEvent.kind.title}：${eventEffect.text}',
+          ),
+        );
+      }
+    }
+
     m = m.copyWith(satisfactionDeltas: deltas);
     nextState = nextState.withManagement(m);
     var satisfaction = PublicDemoSatisfaction.byEngineerId(
@@ -456,9 +612,36 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ),
       );
     }
+    // 第4段階: the random event's contract changes.
+    final rateDeltas = <String, int>{};
+    if (eventEffect != null && !yearEnd) {
+      bool hasContract(String id) => nextWorkflow.assignments.any(
+        (a) =>
+            a.engineerId == id && a.hasContractTerm && billedIds.contains(id),
+      );
+      eventEffect.relation.forEach((id, delta) {
+        if (hasContract(id)) {
+          relationDeltas[id] = (relationDeltas[id] ?? 0) + delta;
+        }
+      });
+      eventEffect.rate.forEach((id, delta) {
+        if (hasContract(id) && !endedIds.contains(id)) rateDeltas[id] = delta;
+      });
+      for (final id in eventEffect.endContract) {
+        if (hasContract(id) && !renewals.containsKey(id)) endedIds.add(id);
+      }
+      eventEffect.extendContract.forEach((id, raise) {
+        if (hasContract(id) &&
+            !endedIds.contains(id) &&
+            !renewals.containsKey(id)) {
+          renewals[id] = raise;
+        }
+      });
+    }
     if (relationDeltas.isNotEmpty ||
         renewals.isNotEmpty ||
-        endedIds.isNotEmpty) {
+        endedIds.isNotEmpty ||
+        rateDeltas.isNotEmpty) {
       final ended = [
         for (final assignment in nextWorkflow.assignments)
           if (endedIds.contains(assignment.engineerId)) assignment,
@@ -467,6 +650,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         relationDeltas: relationDeltas,
         renewals: renewals,
         endedIds: endedIds,
+        rateDeltas: rateDeltas,
       );
       if (ended.isNotEmpty) {
         rosterChanged = true;
@@ -636,6 +820,48 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       rosterChanged = true;
     }
 
+    // 第4段階: 増員の要請を受けた → the waiting engineer starts next month.
+    if (eventEffect != null &&
+        eventEffect.startStaffContract &&
+        !yearEnd &&
+        randomEvent!.targetId != null) {
+      final id = randomEvent.targetId!;
+      final stillWaiting =
+          nextWorkflow.engineers.any((e) => e.id == id) &&
+          !nextWorkflow.assignedEngineerIds(month: month + 1).contains(id) &&
+          !(pending?.memberIds.contains(id) ?? false);
+      final client = nextWorkflow.assignments
+          .where((a) => a.engineerId == randomEvent.clientEngineerId)
+          .firstOrNull;
+      if (stillWaiting) {
+        const tier = PublicDemoPriceTier.entry;
+        final start = month + 1;
+        nextWorkflow = nextWorkflow.startTeamContract(
+          memberIds: [id],
+          projectName: client?.projectName ?? '増員案件',
+          tier: tier,
+          rates: {
+            id: PublicDemoPriceTierRate.draw(
+              tier: tier,
+              runSeed: state.runSeed,
+              month: start,
+              contractIdentity: 'staffRequest:$id',
+            ),
+          },
+          endMonth: start + 2,
+          termMonths: 3,
+          clientRelation: client?.clientRelation ?? 60,
+        );
+        nextState = nextState.copyWith(
+          trainingSelections: {
+            for (final entry in nextState.trainingSelections.entries)
+              if (entry.key != id) entry.key: entry.value,
+          },
+        );
+        rosterChanged = true;
+      }
+    }
+
     if (rosterChanged) {
       final assigned = nextWorkflow
           .assignedEngineerIds(month: nextState.month)
@@ -655,7 +881,36 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       events.add(_salesRepJoinedEvent(month));
     }
 
+    // 第4段階: the company's reputation.
+    var reputation = m.reputationValue;
+    if (PublicDemoReputation.enabled) {
+      final settled = PublicDemoSatisfaction.byEngineerId(
+        state: nextState.withManagement(m.copyWith(satisfactionDeltas: deltas)),
+        workflow: nextWorkflow,
+      );
+      final change =
+          PublicDemoReputation.monthlyDeltaFor(
+            departures: departedIds.length,
+            satisfaction: settled.values,
+          ) +
+          eventReputation;
+      if (change != 0) {
+        final before = m.reputation;
+        reputation = PublicDemoReputation.clamp(before + change);
+        if (reputation != before) {
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.reputation,
+              text: '会社の評判 $before→$reputation',
+            ),
+          );
+        }
+      }
+    }
+
     m = m.copyWith(
+      reputationValue: reputation,
       satisfactionDeltas: deltas,
       warningMonths: warnings,
       departures: departures,
@@ -666,6 +921,20 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       // 第3段階: the 会計 cash chart's past line.
       cashHistory: {...m.cashHistory, '$month': nextState.cash},
     );
+    // 第4段階: draw next month's random event.
+    if (!yearEnd && PublicDemoRandomEvent.enabled) {
+      final drawn = PublicDemoRandomEvent.draw(
+        state: nextState.withManagement(m),
+        workflow: nextWorkflow,
+        alreadyHappened: m.randomEvents.values.map((e) => e.kind),
+        reputation: m.reputation,
+      );
+      if (drawn != null) {
+        m = m.copyWith(
+          randomEvents: {...m.randomEvents, '${drawn.month}': drawn},
+        );
+      }
+    }
     return PublicDemoAggregate._(
       state: nextState.withManagement(m),
       workflow: nextWorkflow,

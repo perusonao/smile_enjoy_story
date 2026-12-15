@@ -1,4 +1,6 @@
 import 'public_demo_contract.dart';
+import 'public_demo_random_event.dart';
+import 'public_demo_reputation.dart';
 
 /// 再設計 第2段階「判断の密度」: lead or team project (Owner決定の9月リード
 /// 案件・10月チーム案件).
@@ -31,7 +33,13 @@ enum PublicDemoManagementEventKind {
   teamProjectStarted,
 
   /// 再設計 第3段階: a 山場 decision the player made.
-  story;
+  story,
+
+  /// 再設計 第4段階: a random event and how it turned out.
+  randomEvent,
+
+  /// 再設計 第4段階: the company's reputation moved at a close.
+  reputation;
 
   static PublicDemoManagementEventKind? fromName(Object? name) => values
       .where((value) => value.name == name)
@@ -198,6 +206,11 @@ class PublicDemoManagementState {
     this.events = const [],
     this.storyChoices = const {},
     this.cashHistory = const {},
+    this.reputationValue,
+    this.randomEvents = const {},
+    this.randomEventChoices = const {},
+    this.eventCash = const {},
+    this.salaryPremiums = const {},
   });
 
   static const initial = PublicDemoManagementState();
@@ -245,6 +258,34 @@ class PublicDemoManagementState {
   /// key → yen), for the 会計 cash chart's past line.
   final Map<String, int> cashHistory;
 
+  /// 再設計 第4段階: the reputation as saved (`null` until it first
+  /// moves). Read [reputation].
+  final int? reputationValue;
+
+  /// 再設計 第4段階: the random event of each month (month as a string key).
+  final Map<String, PublicDemoRandomEventInstance> randomEvents;
+
+  /// 再設計 第4段階: month → the option chosen for that month's random event
+  /// (`'<option>'`, or `'<option>:fail'` when it did not work).
+  final Map<String, String> randomEventChoices;
+
+  /// 再設計 第4段階: month → money the random events settle at that
+  /// month's close (positive = paid, negative = received).
+  final Map<String, int> eventCash;
+
+  /// 再設計 第4段階: applicant id → the extra requested salary the company's
+  /// reputation added when they applied ([PublicDemoReputation]).
+  final Map<String, int> salaryPremiums;
+
+  int get reputation => reputationValue ?? PublicDemoReputation.initial;
+
+  PublicDemoRandomEventInstance? randomEventFor(int month) =>
+      randomEvents['$month'];
+
+  String? randomEventChoiceFor(int month) => randomEventChoices['$month'];
+
+  int eventCashFor(int month) => eventCash['$month'] ?? 0;
+
   String? storyChoiceFor(String eventKey) => storyChoices[eventKey];
 
   int satisfactionDeltaFor(String engineerId) =>
@@ -281,6 +322,11 @@ class PublicDemoManagementState {
     List<PublicDemoManagementEvent>? events,
     Map<String, String>? storyChoices,
     Map<String, int>? cashHistory,
+    int? reputationValue,
+    Map<String, PublicDemoRandomEventInstance>? randomEvents,
+    Map<String, String>? randomEventChoices,
+    Map<String, int>? eventCash,
+    Map<String, int>? salaryPremiums,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -303,7 +349,21 @@ class PublicDemoManagementState {
     events: List.unmodifiable(events ?? this.events),
     storyChoices: Map.unmodifiable(storyChoices ?? this.storyChoices),
     cashHistory: Map.unmodifiable(cashHistory ?? this.cashHistory),
+    reputationValue: reputationValue ?? this.reputationValue,
+    randomEvents: Map.unmodifiable(randomEvents ?? this.randomEvents),
+    randomEventChoices: Map.unmodifiable(
+      randomEventChoices ?? this.randomEventChoices,
+    ),
+    eventCash: Map.unmodifiable(eventCash ?? this.eventCash),
+    salaryPremiums: Map.unmodifiable(salaryPremiums ?? this.salaryPremiums),
   );
+
+  /// Adds [amount] to the money settled at [month]'s close.
+  PublicDemoManagementState withEventCash(int month, int amount) => amount == 0
+      ? this
+      : copyWith(
+          eventCash: {...eventCash, '$month': eventCashFor(month) + amount},
+        );
 
   PublicDemoManagementState withEvent(PublicDemoManagementEvent event) =>
       copyWith(events: [...events, event]);
@@ -321,7 +381,12 @@ class PublicDemoManagementState {
       metArchetypes.isEmpty &&
       events.isEmpty &&
       storyChoices.isEmpty &&
-      cashHistory.isEmpty;
+      cashHistory.isEmpty &&
+      reputationValue == null &&
+      randomEvents.isEmpty &&
+      randomEventChoices.isEmpty &&
+      eventCash.isEmpty &&
+      salaryPremiums.isEmpty;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -342,6 +407,16 @@ class PublicDemoManagementState {
     // byte-for-byte.
     if (storyChoices.isNotEmpty) 'storyChoices': storyChoices,
     if (cashHistory.isNotEmpty) 'cashHistory': cashHistory,
+    // 第4段階: same rule — only when present.
+    if (reputationValue != null) 'reputation': reputationValue,
+    if (randomEvents.isNotEmpty)
+      'randomEvents': {
+        for (final entry in randomEvents.entries)
+          entry.key: entry.value.toJson(),
+      },
+    if (randomEventChoices.isNotEmpty) 'randomEventChoices': randomEventChoices,
+    if (eventCash.isNotEmpty) 'eventCash': eventCash,
+    if (salaryPremiums.isNotEmpty) 'salaryPremiums': salaryPremiums,
   };
 
   factory PublicDemoManagementState.fromJson(Map<String, dynamic> json) {
@@ -414,6 +489,22 @@ class PublicDemoManagementState {
         storyRaw.entries.any((e) => e.key is! String || e.value is! String)) {
       throw const FormatException('Invalid story choices');
     }
+    final reputationRaw = json['reputation'];
+    if (reputationRaw != null && reputationRaw is! int) {
+      throw const FormatException('Invalid reputation');
+    }
+    final eventsRaw = json['randomEvents'] ?? const {};
+    if (eventsRaw is! Map ||
+        eventsRaw.entries.any((e) => e.key is! String || e.value is! Map)) {
+      throw const FormatException('Invalid random events');
+    }
+    final eventChoicesRaw = json['randomEventChoices'] ?? const {};
+    if (eventChoicesRaw is! Map ||
+        eventChoicesRaw.entries.any(
+          (e) => e.key is! String || e.value is! String,
+        )) {
+      throw const FormatException('Invalid random event choices');
+    }
     final pendingRaw = json['pendingTeamContract'];
     if (pendingRaw != null && pendingRaw is! Map) {
       throw const FormatException('Invalid pending team contract');
@@ -442,6 +533,18 @@ class PublicDemoManagementState {
       ),
       storyChoices: Map.unmodifiable(storyRaw.cast<String, String>()),
       cashHistory: Map.unmodifiable(intMap(json['cashHistory'])),
+      reputationValue: reputationRaw as int?,
+      randomEvents: Map.unmodifiable({
+        for (final entry in eventsRaw.entries)
+          entry.key as String: PublicDemoRandomEventInstance.fromJson(
+            (entry.value as Map).cast<String, dynamic>(),
+          ),
+      }),
+      randomEventChoices: Map.unmodifiable(
+        eventChoicesRaw.cast<String, String>(),
+      ),
+      eventCash: Map.unmodifiable(intMap(json['eventCash'])),
+      salaryPremiums: Map.unmodifiable(intMap(json['salaryPremiums'])),
     );
   }
 }

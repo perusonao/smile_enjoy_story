@@ -35,6 +35,8 @@ import 'public_demo_sales_rep.dart';
 import 'public_demo_satisfaction.dart';
 import 'public_demo_team_project.dart';
 import 'public_demo_story_event.dart';
+import 'public_demo_random_event.dart';
+import 'public_demo_reputation.dart';
 import 'public_demo_recruitment_season.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 
@@ -928,6 +930,42 @@ class PublicDemoAggregate {
           metArchetypes: [...nextState.management.metArchetypes, archetype.key],
         ),
       );
+    }
+    // 再設計 第4段階: the company's reputation — a poor one brings one
+    // applicant fewer to a paid batch, and moves what applicants ask for.
+    if (candidateGenerator == null && PublicDemoReputation.enabled) {
+      final reputation = nextState.management.reputation;
+      if (reputation < PublicDemoReputation.fewerApplicantsBelow &&
+          medium != PublicDemoRecruitmentMedium.free &&
+          generated.length > 1) {
+        final dropIndex = generated.indexWhere(
+          (a) => PublicDemoCandidateArchetype.forApplicantId(a.id) == null,
+        );
+        if (dropIndex >= 0) {
+          generated = List.unmodifiable([
+            for (var i = 0; i < generated.length; i++)
+              if (i != dropIndex) generated[i],
+          ]);
+        }
+      }
+      final premium = PublicDemoReputation.salaryPremiumFor(reputation);
+      if (premium != 0) {
+        generated = List.unmodifiable([
+          for (final applicant in generated)
+            applicant.copyWith(
+              requestedMonthlySalary:
+                  applicant.requestedMonthlySalary + premium,
+            ),
+        ]);
+        nextState = nextState.withManagement(
+          nextState.management.copyWith(
+            salaryPremiums: {
+              ...nextState.management.salaryPremiums,
+              for (final applicant in generated) applicant.id: premium,
+            },
+          ),
+        );
+      }
     }
     final nextWorkflow = workflow.withGeneratedApplicants(generated);
     return PublicDemoRecruitmentTransactionResult._(

@@ -230,6 +230,17 @@ class PublicDemoState {
     );
   }
 
+  /// 再設計 第4段階: the bank's extra loan (a random event) — cash +[amount]
+  /// now, owed with the founding loan and repaid the same way. Only once the
+  /// founding loan was taken and while the month is open.
+  PublicDemoState takeExtraLoan(int amount) {
+    if (!foundingLoanTaken || isCloseBlocked || amount <= 0) return this;
+    return _copyWith(
+      cash: cash + amount,
+      foundingLoanBalance: foundingLoanBalance + amount,
+    );
+  }
+
   /// Founding-loan repayment due at this month's close.
   int get foundingLoanRepaymentDue => PublicDemoFoundingLoan.repaymentFor(
     month: month,

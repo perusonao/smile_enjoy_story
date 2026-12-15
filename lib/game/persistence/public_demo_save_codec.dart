@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../engine/client_interview_engine.dart';
 import '../models/client_interview.dart';
 import '../public_demo/public_demo_founding_loan.dart';
+import '../public_demo/public_demo_random_event.dart';
 import '../public_demo/public_demo_aggregate.dart';
 import '../public_demo/public_demo_state.dart';
 import '../public_demo/public_demo_engineer_runtime.dart';
@@ -354,9 +355,24 @@ class PublicDemoSaveCodec {
         (!loanTaken || loanBalance is! int || loanBalance < 0)) {
       return false;
     }
-    final inMonthLoan = loanTaken && month == PublicDemoFoundingLoan.offerMonth
+    var inMonthLoan = loanTaken && month == PublicDemoFoundingLoan.offerMonth
         ? PublicDemoFoundingLoan.principal
         : 0;
+    // 再設計 第4段階: the bank's extra loan (a random event) is paid in on
+    // the spot too, in the month it was chosen.
+    final managementRaw = state['management'];
+    if (loanTaken && managementRaw is Map) {
+      final choices = managementRaw['randomEventChoices'];
+      final events = managementRaw['randomEvents'];
+      if (choices is Map &&
+          events is Map &&
+          choices['$month'] == 'borrow' &&
+          events['$month'] is Map &&
+          (events['$month'] as Map)['kind'] ==
+              PublicDemoRandomEventKind.extraLoan.name) {
+        inMonthLoan += PublicDemoRandomEvent.extraLoanPrincipal;
+      }
+    }
     if (trainingSpent < 0 ||
         recruitmentSpent < 0 ||
         cash !=

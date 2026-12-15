@@ -438,12 +438,16 @@ void main() {
     // departure, and the base 手番 is 3. This bot hires whoever applies in
     // May, so it now reaches March on 1 of the 7 seeds. See
     // docs/reports/SES_ECONOMY-REDESIGN_Stage2_Result.md.
+    //
+    // Re-measured for 再設計 第4段階: this bot leaves every random event
+    // alone (「選ばない場合」), and the company's reputation moves. Seeds 1
+    // and 13 changed. See docs/reports/SES_ECONOMY-REDESIGN_Stage4_Result.md.
     const bankrupt = PublicDemoFinancialStatus.bankruptcy;
     const expected = {
       0: (reachedMarch: false, terminal: bankrupt, joinedInMay: 1, finalCash: -89500),
-      1: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -1249000),
+      1: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -1279000),
       42: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -566500),
-      13: (reachedMarch: true, terminal: null, joinedInMay: 2, finalCash: 2395000),
+      13: (reachedMarch: true, terminal: null, joinedInMay: 2, finalCash: 2495000),
       666: (reachedMarch: false, terminal: bankrupt, joinedInMay: 1, finalCash: -131000),
       315: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -455000),
       2147483000: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -949000),

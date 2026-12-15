@@ -30,6 +30,10 @@ enum PublicDemoRngNamespace {
 
   /// 再設計 第2段階: lead/team project proposals ([PublicDemoTeamProject]).
   teamProject,
+
+  /// 再設計 第4段階: the month's random event and its outcomes
+  /// ([PublicDemoRandomEvent]).
+  randomEvent,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

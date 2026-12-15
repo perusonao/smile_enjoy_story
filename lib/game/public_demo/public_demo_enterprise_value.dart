@@ -1,3 +1,4 @@
+import 'public_demo_reputation.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_recruitment_medium.dart';
 import 'public_demo_salary.dart';
@@ -48,6 +49,14 @@ class PublicDemoEnterpriseValue {
   /// 退職1名あたりの採用費相当（＝求人10万円＋面接1手番12.65万円＝22.65万円）.
   static int get replacementCostPerDeparture =>
       departureRecruitmentCost + turnValue * departureInterviewTurns;
+
+  /// 退職1名あたりの損失: 採用費相当に、第4段階の評判の分
+  /// ([PublicDemoReputation.departureReputationCost]、評判−10で次の採用者の
+  /// 希望給与が1万円上がる6か月分＝6.9万円) を足したもの。評判を外した比較
+  /// では採用費相当だけ。
+  static int get departureLossPerPerson =>
+      replacementCostPerDeparture +
+      PublicDemoReputation.departureReputationCost;
 
   static double retentionCoefficientFor(double averageSatisfaction) {
     if (averageSatisfaction >= 70) return 1.0;
@@ -105,7 +114,7 @@ class PublicDemoEnterpriseValue {
     final earningPower = (grossProfit * earningPowerMonths * coefficient)
         .round();
     final waitingCost = waitingMonthlyCost * earningPowerMonths;
-    final departureLoss = departureCount * replacementCostPerDeparture;
+    final departureLoss = departureCount * departureLossPerPerson;
     return PublicDemoEnterpriseValueBreakdown(
       cash: state.cash,
       pendingRevenue: state.pendingRevenue,
@@ -166,7 +175,7 @@ class PublicDemoEnterpriseValueBreakdown {
 
   /// 退職の損失（退職者数 × 採用費相当）.
   int get departureLoss =>
-      departureCount * PublicDemoEnterpriseValue.replacementCostPerDeparture;
+      departureCount * PublicDemoEnterpriseValue.departureLossPerPerson;
 
   PublicDemoCompanyTitle get title => PublicDemoCompanyTitle.forValue(value);
 }

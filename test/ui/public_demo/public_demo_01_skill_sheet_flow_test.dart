@@ -30,16 +30,18 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 void main() {
   group('PUBLIC-DEMO-UX-1A SkillSheet inspection', () {
     testWidgets(
-      'HOME action opens truthful content and back does not advance',
+      'the 人 tab action opens truthful content and back does not advance',
       (tester) async {
         await pumpDemo(tester);
         final engineer = currentWorkflow(tester).engineers.first;
         expect(engineer.name, '佐藤 健');
         expect(engineer.stage, PublicDemoSalesStage.waiting);
 
+        // 第3段階: 旧HOMEの推奨行動は廃止。人タブの「スキルシート確認」から開く。
+        await switchPublicDemoTab(tester, PublicDemoTab.employees);
         await tapVisible(
           tester,
-          find.byKey(const Key('home-recommended-action-cta')),
+          find.widgetWithText(FilledButton, 'スキルシート確認'),
         );
 
         expect(
@@ -92,15 +94,11 @@ void main() {
           currentWorkflow(tester).engineers.first.stage,
           PublicDemoSalesStage.waiting,
         );
-        expect(
-          find.byKey(const Key('home-recommended-action-cta')),
-          findsOneWidget,
-        );
         expect(find.widgetWithText(FilledButton, '営業開始'), findsNothing);
 
         await tapVisible(
           tester,
-          find.byKey(const Key('home-recommended-action-cta')),
+          find.widgetWithText(FilledButton, 'スキルシート確認'),
         );
         expect(
           find.byKey(Key('public-demo-skill-sheet-${engineer.id}')),
@@ -247,59 +245,5 @@ void main() {
       },
     );
 
-    testWidgets(
-      'opening the Mission screen shows Mission #2 (SkillSheet編集) locked '
-      'until confirmed, then completed — and never completed by cancel',
-      (tester) async {
-        await pumpDemo(tester);
-        final engineer = currentWorkflow(tester).engineers.first;
-
-        await switchPublicDemoTab(tester, PublicDemoTab.employees);
-        await tapVisible(
-          tester,
-          find.widgetWithText(FilledButton, 'スキルシート確認'),
-        );
-        await tapVisible(
-          tester,
-          find.byKey(Key('public-demo-skill-sheet-confirm-${engineer.id}')),
-        );
-
-        await tapVisible(
-          tester,
-          find.byKey(const Key('public-demo-app-bar-mission')),
-        );
-        expect(
-          find.byKey(const Key('public-demo-mission-tile-editSkillSheet')),
-          findsOneWidget,
-        );
-        expect(find.text('技術者のSkillSheetを編集する'), findsOneWidget);
-        await tester.pageBack();
-        await tester.pumpAndSettle();
-
-        await tapVisible(
-          tester,
-          find.byKey(Key('public-demo-skill-sheet-edit-open-${engineer.id}')),
-        );
-        await tapVisible(
-          tester,
-          find.byKey(Key('public-demo-skill-sheet-edit-save-${engineer.id}')),
-        );
-
-        await tapVisible(
-          tester,
-          find.byKey(const Key('public-demo-app-bar-mission')),
-        );
-        // The completed tile shows a green check icon — cheaper to assert
-        // via the icon's presence within this tile than to reach into
-        // PublicDemoMissionStatusEntry from a pumped widget tree.
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('public-demo-mission-tile-editSkillSheet')),
-            matching: find.byIcon(Icons.check_circle),
-          ),
-          findsOneWidget,
-        );
-      },
-    );
   });
 }

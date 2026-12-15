@@ -21,7 +21,6 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_workflow_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
-import 'package:smile_enjoy_story/ui/public_demo/public_demo_home_dashboard_section.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_recovery_test_helpers.dart';
@@ -362,7 +361,7 @@ void main() {
         expect(find.text('社員一覧・現在状態'), findsOneWidget);
 
         await switchPublicDemoTab(tester, PublicDemoTab.home);
-        expect(find.byType(PublicDemoHomeDashboardSection), findsOneWidget);
+        expect(find.byKey(const Key('public-demo-highlight-card')), findsOneWidget);
         expect(find.text('社員一覧・現在状態'), findsNothing);
         expect(find.text('今やるべき社員アクション'), findsNothing);
         expect(find.text('参画中案件'), findsNothing);

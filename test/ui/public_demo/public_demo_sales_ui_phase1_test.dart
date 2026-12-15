@@ -613,7 +613,7 @@ void main() {
           findsNothing,
         );
         expect(
-          find.byKey(const Key('public-demo-important-tasks')),
+          find.byKey(const Key('public-demo-highlight-card')),
           findsOneWidget,
         );
 

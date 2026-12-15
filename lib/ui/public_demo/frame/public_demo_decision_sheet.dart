@@ -271,98 +271,102 @@ class _OptionButton extends StatelessWidget {
         option.chanceReason ??
         (option.chance == null ? '運に左右されない' : '');
     final color = publicDemoChanceColor(chance);
-    return Material(
-      color: enabled ? Colors.white : const Color(0xFFF2F2F2),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: enabled ? scheme.primary : Colors.black12,
-          width: enabled ? 2 : 1,
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Material(
+        color: enabled ? Colors.white : const Color(0xFFF2F2F2),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: enabled ? scheme.primary : Colors.black12,
+            width: enabled ? 2 : 1,
+          ),
         ),
-      ),
-      child: InkWell(
-        key: Key('public-demo-decision-option-${option.id}'),
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-          child: Row(
-            children: [
-              if (option.personId case final personId?) ...[
-                PublicDemoFace(personId: personId, size: 40),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      option.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: enabled ? scheme.primary : Colors.black38,
+        child: InkWell(
+          key: Key('public-demo-decision-option-${option.id}'),
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            child: Row(
+              children: [
+                if (option.personId case final personId?) ...[
+                  PublicDemoFace(personId: personId, size: 40),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        option.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: enabled ? scheme.primary : Colors.black38,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        _Chip(text: option.cost),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            reason,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: option.disabledReason != null
-                                  ? PublicDemoFrameColors.danger
-                                  : Colors.black87,
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          _Chip(text: option.cost),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              reason,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: option.disabledReason != null
+                                    ? PublicDemoFrameColors.danger
+                                    : Colors.black87,
+                              ),
                             ),
                           ),
+                        ],
+                      ),
+                      Text(
+                        'やめると：${option.ifDeclined}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.black54,
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Semantics(
+                  label: '成功率 ${chance.label}',
+                  child: Container(
+                    key: Key(
+                      'public-demo-decision-chance-${option.id}-${chance.name}',
                     ),
-                    Text(
-                      'やめると：${option.ifDeclined}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: enabled ? color : color.withValues(alpha: 0.35),
+                    ),
+                    child: Text(
+                      chance.label,
                       style: const TextStyle(
-                        fontSize: 11,
-                        color: Colors.black54,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Semantics(
-                label: '成功率 ${chance.label}',
-                child: Container(
-                  key: Key(
-                    'public-demo-decision-chance-${option.id}-${chance.name}',
-                  ),
-                  width: 46,
-                  height: 46,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: enabled ? color : color.withValues(alpha: 0.35),
-                  ),
-                  child: Text(
-                    chance.label,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

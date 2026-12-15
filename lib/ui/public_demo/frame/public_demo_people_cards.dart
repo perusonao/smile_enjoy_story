@@ -571,7 +571,7 @@ class PublicDemoProjectCardData {
             gap: able.isNotEmpty
                 ? null
                 : engineers.isEmpty
-                ? '待機中の人なし'
+                ? '今出せる人なし'
                 : gaps.isEmpty
                 ? '経験と言語'
                 : gaps.first,
@@ -629,111 +629,117 @@ class PublicDemoProjectCard extends StatelessWidget {
           PublicDemoCardMetrics.projectMaxHeight,
         ),
       ),
-      child: Material(
-        color: highlighted ? const Color(0xFFFFF3E0) : scheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: Key('public-demo-project-card-${data.projectId}'),
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: highlighted ? orange : scheme.outlineVariant,
-                width: highlighted ? 3 : 1,
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  key: Key('public-demo-project-color-${data.projectId}'),
-                  width: 8,
-                  color: data.clientColor,
+      // 押すと判断シートが開くのでボタンとして読み上げる。ホームの
+      // 「次にやること」から来た案件は「おすすめの案件」と先に読む.
+      child: Semantics(
+        button: true,
+        label: highlighted ? 'おすすめの案件' : null,
+        child: Material(
+          color: highlighted ? const Color(0xFFFFF3E0) : scheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: Key('public-demo-project-card-${data.projectId}'),
+            onTap: onTap,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: highlighted ? orange : scheme.outlineVariant,
+                  width: highlighted ? 3 : 1,
                 ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 5, 4, 5),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          data.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            data.rateBand,
-                            key: Key(
-                              'public-demo-project-rate-${data.projectId}',
-                            ),
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: data.clientColor,
-                              height: 1.2,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    key: Key('public-demo-project-color-${data.projectId}'),
+                    width: 8,
+                    color: data.clientColor,
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 5, 4, 5),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            data.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ),
-                        Row(
-                          children: [
-                            if (data.staffable)
-                              for (final id in data.staffIds)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 3),
-                                  child: PublicDemoFace(
-                                    key: Key(
-                                      'public-demo-project-staff-${data.projectId}-$id',
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              data.rateBand,
+                              key: Key(
+                                'public-demo-project-rate-${data.projectId}',
+                              ),
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                color: data.clientColor,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              if (data.staffable)
+                                for (final id in data.staffIds)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 3),
+                                    child: PublicDemoFace(
+                                      key: Key(
+                                        'public-demo-project-staff-${data.projectId}-$id',
+                                      ),
+                                      personId: id,
+                                      ring: PublicDemoFaceRing.waiting,
+                                      size: 22,
                                     ),
-                                    personId: id,
-                                    ring: PublicDemoFaceRing.waiting,
-                                    size: 22,
+                                  )
+                              else
+                                chip(
+                                  '不足あり',
+                                  color: PublicDemoFacePalette.danger,
+                                  key: Key(
+                                    'public-demo-project-short-${data.projectId}',
                                   ),
-                                )
-                            else
-                              chip(
-                                '不足あり',
-                                color: PublicDemoFacePalette.danger,
-                                key: Key(
-                                  'public-demo-project-short-${data.projectId}',
+                                ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: chip(
+                                  data.staffable ? data.contact : data.gap!,
                                 ),
                               ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: chip(
-                                data.staffable ? data.contact : data.gap!,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: 48,
-                  child: Center(
-                    child: Text(
-                      data.fitSymbol,
-                      key: Key('public-demo-project-fit-${data.projectId}'),
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w800,
-                        color: fitColor,
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ),
-              ],
+                  SizedBox(
+                    width: 48,
+                    child: Center(
+                      child: Text(
+                        data.fitSymbol,
+                        key: Key('public-demo-project-fit-${data.projectId}'),
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          color: fitColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

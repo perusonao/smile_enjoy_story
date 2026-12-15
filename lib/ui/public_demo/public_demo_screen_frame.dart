@@ -105,10 +105,16 @@ extension _SFrame on _S {
         display.faces.any((f) => f.state == PublicDemoFaceState.danger);
     return Column(
       children: [
-        PublicDemoTopBar(
-          display: display,
-          onSettings: _openSettings,
-          settingsOpen: _selectedTabIndex == _S._menuTabIndex,
+        // 旧 AppBar の題名「S.E.S. Public Demo 0.1」は画面から消えたが、
+        // 読み上げ（とブラウザの E2E）ではこのデモだと分かるように残す。
+        Semantics(
+          container: true,
+          label: 'S.E.S. Public Demo 0.1',
+          child: PublicDemoTopBar(
+            display: display,
+            onSettings: _openSettings,
+            settingsOpen: _selectedTabIndex == _S._menuTabIndex,
+          ),
         ),
         PublicDemoEarningBand(
           display: display,

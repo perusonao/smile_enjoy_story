@@ -117,4 +117,25 @@ test.describe('Public Demo fresh start', () => {
     expect(errors.crashed, 'Public Demo page crashed').toBe(false);
     expect(errors.consoleErrors, 'unallowlisted console.error on Public Demo fresh start').toEqual([]);
   });
+
+  // Owner decision (2026-12-15): Public Demo is the main game, so a bare
+  // root visit must land on the Public Demo route (web/index.html rewrites
+  // the hash before Flutter boots). Any query string keeps the old entry,
+  // so `/?dev=1` (and every `/?e2e=1...` spec) still reaches Development.
+  // Checked at DOMContentLoaded: the inline script has run by then, and
+  // Flutter, which later rewrites the hash itself, has not booted yet.
+  test('a bare root visit opens the Public Demo route; a query keeps Development', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    expect(await page.evaluate(() => window.location.hash), 'bare root → Public Demo').toBe('#/public-demo-01');
+
+    // A query string makes this a new document (not a same-page hash
+    // change), so the inline script runs again for each of these.
+    await page.goto('/?dev=1', { waitUntil: 'domcontentloaded' });
+    expect(await page.evaluate(() => window.location.hash), '?dev=1 keeps Development').toBe('');
+
+    await page.goto('/#/', { waitUntil: 'domcontentloaded' });
+    expect(await page.evaluate(() => window.location.hash), 'Flutter-rewritten #/ → Public Demo').toBe(
+      '#/public-demo-01',
+    );
+  });
 });

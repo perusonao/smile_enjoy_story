@@ -345,8 +345,10 @@ void main() {
     if (_shots) await tester.runAsync(_loadFont);
     await _pump(tester, PublicDemoAggregate.initial(runSeed: 7));
 
-    // ホーム: 次にやること1件（待機中の佐藤 健を案件に入れる）.
+    // ホーム: 今月のミッション1件（佐藤 健を案件に入れる）.
     expect(find.byKey(const Key('public-demo-next-action')), findsOneWidget);
+    expect(find.text('今月のミッション'), findsOneWidget);
+    expect(find.text('次にやること'), findsNothing);
     expect(
       _textOf(tester, 'public-demo-next-action-title'),
       contains('佐藤 健を案件に入れる'),
@@ -415,7 +417,7 @@ void main() {
 
     // ホームの次にやることも連動する.
     await _tab(tester, PublicDemoTab.home);
-    expect(_textOf(tester, 'public-demo-next-action-title'), '次：上位会社面談に同席する');
+    expect(_textOf(tester, 'public-demo-next-action-title'), '佐藤 健の上位会社面談を通す');
     await _shot(tester, '05_home_attend');
 
     // 上位会社面談の判断シート → 同席すると面談ミニゲームへ（シートだけで
@@ -446,7 +448,7 @@ void main() {
     );
 
     // 客先面談（行動なし）→ ミニゲーム → 受注！.
-    expect(_textOf(tester, 'public-demo-next-action-title'), '次：客先面談に同席する');
+    expect(_textOf(tester, 'public-demo-next-action-title'), '佐藤 健の客先面談を通す');
     final clientPicks = _passingFollowUps(
       _lastSaved!,
       'eng-01',

@@ -19,6 +19,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_proposal_conditio
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decision_sheet.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_home_view.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 
@@ -388,6 +389,33 @@ void main() {
       for (final card in cards) {
         expect(card.experience, startsWith('入社1年目・'));
       }
+    });
+  });
+
+  group('今月のミッション（Owner決定 2026-12-16）', () {
+    test('見出しは「今月のミッション」、中身は目標の言い方', () {
+      expect(PublicDemoMission.label, '今月のミッション');
+      final game = PublicDemoAggregate.initial(runSeed: 7);
+      final place = PublicDemoDecisions.of(game)
+          .firstWhere((d) => d.kind == PublicDemoDecisionKind.placeIdle);
+      expect(place.title, startsWith('待機中の'));
+      final mission = PublicDemoMission.titleFor(game, place);
+      expect(mission, endsWith('を案件に入れる'));
+      expect(mission, isNot(startsWith('待機中の')));
+      expect(PublicDemoNextActionData.of(game, place).title, mission);
+    });
+
+    test('問いの形の判断は「〜かを決める」になる', () {
+      final game = PublicDemoAggregate.initial(runSeed: 7);
+      const decision = PublicDemoPendingDecision(
+        id: 'recruit',
+        kind: PublicDemoDecisionKind.recruit,
+        title: '求人を出すか',
+        detail: '',
+        costLabel: 'なし',
+        importance: 50,
+      );
+      expect(PublicDemoMission.titleFor(game, decision), '求人を出すかを決める');
     });
   });
 }

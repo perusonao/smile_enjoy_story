@@ -231,10 +231,8 @@ class PublicDemoHiyoriLines {
         if (d.listed) d,
     ];
     if (listed.isNotEmpty) {
-      final first = listed.first;
-      final title = first.title.startsWith('次：')
-          ? first.title.substring('次：'.length)
-          : first.title;
+      // Owner決定（2026-12-16）: 今月のミッションと同じ言い方で.
+      final title = PublicDemoMission.titleFor(aggregate, listed.first);
       lines.add('次は「$title」です。');
       if (state.salesRemaining > 0) {
         lines.add('今月の行動はあと${state.salesRemaining}回です。');
@@ -330,11 +328,12 @@ class PublicDemoClientColors {
   }
 }
 
-/// 「次にやること」に出す中身.
+/// 「今月のミッション」に出す中身（Owner決定 2026-12-16: 旧「次にやること」）.
 class PublicDemoNextActionData {
   const PublicDemoNextActionData({
     required this.decision,
     required this.icon,
+    this.missionTitle,
     this.personId,
     this.mouth = PublicDemoMouth.smile,
     this.ring = PublicDemoFaceRing.waiting,
@@ -352,6 +351,12 @@ class PublicDemoNextActionData {
 
   final PublicDemoPendingDecision decision;
   final IconData icon;
+
+  /// 目標の言い方にした1行（「鈴木 葵を案件に入れる」）. null なら判断の題名.
+  final String? missionTitle;
+
+  String get title => missionTitle ?? decision.title;
+
   final String? personId;
   final PublicDemoMouth mouth;
   final PublicDemoFaceRing ring;
@@ -397,6 +402,7 @@ class PublicDemoNextActionData {
         : PublicDemoClientPersona.forClientId(project.client.id);
     return PublicDemoNextActionData(
       decision: decision,
+      missionTitle: PublicDemoMission.titleFor(aggregate, decision),
       eventBad: decision.kind == PublicDemoDecisionKind.randomEvent
           ? aggregate.currentRandomEvent?.kind.isBad
           : null,
@@ -433,6 +439,56 @@ class PublicDemoNextActionData {
   }
 }
 
+/// Owner決定（2026-12-16）: ホーム最上部の「今月のミッション」. 判断の題名
+/// （「待機中の鈴木 葵を案件に入れる」「求人を出すか」）を、今月の目標の
+/// 言い方（「鈴木 葵を案件に入れる」「求人を出すかを決める」）に直す.
+/// 判断の題名そのものは営業タブ・月末の確認で使うので変えない.
+class PublicDemoMission {
+  const PublicDemoMission._();
+
+  static const String label = '今月のミッション';
+
+  static String titleFor(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) {
+    final id = decision.personId ?? decision.engineerId;
+    final name = id == null ? null : _nameOf(aggregate, id);
+    final title = decision.title;
+    switch (decision.kind) {
+      case PublicDemoDecisionKind.placeIdle:
+        if (name != null) return '$nameを案件に入れる';
+      case PublicDemoDecisionKind.trainIdle:
+        if (name != null) return '$nameを研修で伸ばす';
+      case PublicDemoDecisionKind.attendInterview:
+        // 「次：上位会社面談に同席する」→「佐藤 健の上位会社面談を通す」.
+        final interview = title
+            .replaceFirst('次：', '')
+            .replaceFirst('に同席する', '');
+        if (name != null) return '$nameの$interviewを通す';
+      case PublicDemoDecisionKind.continuation:
+        if (name != null) return '$nameの7月以降を決める';
+      case PublicDemoDecisionKind.replacement:
+        if (name != null) return '$nameを次の案件に入れる';
+      case PublicDemoDecisionKind.renewal:
+        if (name != null) return '$nameの契約を更新する';
+      case PublicDemoDecisionKind.raise:
+        if (name != null) return '$nameの昇給を決める';
+      case PublicDemoDecisionKind.preEntrySales:
+        if (name != null) return '入社前の$nameを案件に入れる';
+      default:
+        break;
+    }
+    // 問いの形（「〜か」）は「〜かを決める」に、それ以外はそのまま.
+    return title.endsWith('か') ? '$titleを決める' : title;
+  }
+
+  static String _nameOf(PublicDemoAggregate aggregate, String id) =>
+      aggregate.workflow.engineers.where((e) => e.id == id).firstOrNull?.name ??
+      aggregate.workflow.applicants.where((a) => a.id == id).firstOrNull?.name ??
+      id;
+}
+
 /// 今月の見込み（売上・人件費・来月末現金）.
 class PublicDemoOutlook {
   const PublicDemoOutlook({
@@ -461,7 +517,7 @@ class PublicDemoOutlook {
   }
 }
 
-/// 「次にやること」: 大きな顔 ➜ 案件の色ブロック（題名＋大きな単価）＋理由1行＋
+/// 「今月のミッション」（旧「次にやること」）: 大きな顔 ➜ 案件の色ブロック（題名＋大きな単価）＋理由1行＋
 /// 大きなボタン1つ.
 class PublicDemoNextActionCard extends StatelessWidget {
   const PublicDemoNextActionCard({
@@ -631,7 +687,8 @@ class PublicDemoNextActionCard extends StatelessWidget {
                 Row(
                   children: [
                     const Text(
-                      '次にやること',
+                      PublicDemoMission.label,
+                      key: Key('public-demo-mission-label'),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -704,7 +761,7 @@ class PublicDemoNextActionCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  decision.title,
+                  data.title,
                   key: const Key('public-demo-next-action-title'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

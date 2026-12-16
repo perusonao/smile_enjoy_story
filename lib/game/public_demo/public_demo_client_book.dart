@@ -693,3 +693,61 @@ class PublicDemoClientBook {
     );
   }
 }
+
+/// 応募者の履歴書（画面に出す内容）.
+///
+/// 「力」の数値は持たない。経験と技術の年数、希望給与、人柄の1行だけ。
+/// 面談（行動1）の後は [impression] と [salaryRoom] も分かる.
+class PublicDemoApplicantResume {
+  const PublicDemoApplicantResume({
+    required this.applicantId,
+    required this.name,
+    required this.careerMonths,
+    required this.language,
+    required this.languageMonths,
+    required this.requestedMonthlySalary,
+    required this.selfPr,
+    required this.interviewed,
+    this.impression,
+    this.salaryRoom,
+  });
+
+  final String applicantId;
+  final String name;
+
+  /// エンジニア歴（月）.
+  final int careerMonths;
+  final ProgrammingLanguage language;
+
+  /// [language] の経験（月）.
+  final int languageMonths;
+  final int requestedMonthlySalary;
+
+  /// 人柄（履歴書の自己PRの1行）.
+  final String selfPr;
+  final bool interviewed;
+
+  /// 面談で分かった人柄. 面談前は null.
+  final String? impression;
+
+  /// 希望給与からいくら下げても受けてくれそうか（円）。0 なら下げられない.
+  /// 面談前は null.
+  final int? salaryRoom;
+
+  String get careerLine => careerMonths <= 0
+      ? 'エンジニア歴なし'
+      : 'エンジニア歴${PublicDemoClientBook.yearsLabel(careerMonths)}';
+
+  String get skillLine =>
+      '${PublicDemoClientBook.languageLabel(language)} '
+      '${PublicDemoClientBook.yearsLabel(languageMonths)}';
+
+  String get salaryLine => '希望 月${requestedMonthlySalary ~/ 10000}万円';
+
+  String? get negotiationLine {
+    final room = salaryRoom;
+    if (room == null) return null;
+    if (room <= 0) return '給与は希望どおりでないと難しそう';
+    return '月${room ~/ 10000}万円までなら下げても来てくれそう';
+  }
+}

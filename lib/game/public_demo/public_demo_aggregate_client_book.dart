@@ -311,6 +311,56 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   }
 
   // -------------------------------------------------------------------------
+  // 履歴書と面談で分かること
+  // -------------------------------------------------------------------------
+
+  /// 応募者 [applicantId] の履歴書。面談（行動1）の後は、人柄と給与交渉の
+  /// 余地も分かる. 応募者でなければ null.
+  PublicDemoApplicantResume? resumeFor(String applicantId) {
+    final applicant = workflow.applicants
+        .where((a) => a.id == applicantId)
+        .firstOrNull;
+    if (applicant == null) return null;
+    final runtime = _runtimeForJoined(applicant, state.runSeed);
+    final skill = runtime.languageSkills[runtime.primaryLanguage];
+    final summary = applicant.resumeSummary;
+    final slash = summary.lastIndexOf(' / ');
+    final interviewed = applicant.hasBeenInterviewed;
+    var room = 0;
+    if (interviewed) {
+      for (final step in const [30000, 20000, 10000]) {
+        final lowered = applicant.requestedMonthlySalary - step;
+        if (lowered <= 0) continue;
+        if (PublicDemoSalaryOfferEvaluator.evaluate(
+          applicant: applicant,
+          offeredMonthlySalary: lowered,
+        ).accepted) {
+          room = step;
+          break;
+        }
+      }
+    }
+    return PublicDemoApplicantResume(
+      applicantId: applicant.id,
+      name: applicant.name,
+      careerMonths: applicant.experienceMonths,
+      language: runtime.primaryLanguage,
+      languageMonths: skill?.displayedExperienceMonths ?? 0,
+      requestedMonthlySalary: applicant.requestedMonthlySalary,
+      selfPr: slash < 0 ? summary : summary.substring(slash + 3),
+      interviewed: interviewed,
+      impression: !interviewed
+          ? null
+          : applicant.interviewScore >= 75
+          ? '受け答えが明るく、客先でも好かれそう'
+          : applicant.interviewScore >= 60
+          ? '真面目で落ち着いている'
+          : '口数が少なく、客先の面談は練習が要りそう',
+      salaryRoom: interviewed ? room : null,
+    );
+  }
+
+  // -------------------------------------------------------------------------
   // 月末
   // -------------------------------------------------------------------------
 

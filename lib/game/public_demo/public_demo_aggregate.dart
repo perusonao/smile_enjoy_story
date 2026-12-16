@@ -563,10 +563,35 @@ class PublicDemoAggregate {
     }
 
     final assignedIds = workflow.assignedEngineerIds(month: state.month);
+    // セーブ読み込み不具合（別原因）の修正: a pre-entry hire who joins at a
+    // close from July on with an already-won order gets a contract row
+    // ([PublicDemoWorkflowState.appendPreEntryOrderAssignments]) and is
+    // counted assigned on the spot ([PublicDemoState.advanceToAugust]'s
+    // `joinedWithOrders`), but that row is not yet `accepted`/`ordered`, so
+    // [PublicDemoWorkflowState.assignedEngineerIds] leaves it out from July
+    // on. The count may therefore sit above the canonical set by at most
+    // the number of such rows; anything else is still rejected. Only the
+    // loading check is widened — the game's own numbers are unchanged.
+    final preEntryJoinRows = state.month >= 7
+        ? workflow.assignments
+              .where(
+                (assignment) =>
+                    !assignedIds.contains(assignment.engineerId) &&
+                    workflow.applicants.any(
+                      (applicant) =>
+                          applicant.id == assignment.engineerId &&
+                          applicant.hasJoined &&
+                          applicant.stage ==
+                              PublicDemoApplicantStage.juneOrdered,
+                    ),
+              )
+              .length
+        : 0;
     if (state.month >= 6 &&
-        (state.engineersAssigned != assignedIds.length ||
+        (state.engineersAssigned < assignedIds.length ||
+            state.engineersAssigned > assignedIds.length + preEntryJoinRows ||
             state.engineersWaiting !=
-                state.engineerCount - assignedIds.length)) {
+                state.engineerCount - state.engineersAssigned)) {
       throw const FormatException('Invalid assignment projection');
     }
     if (!state.trainingSelections.keys.every(

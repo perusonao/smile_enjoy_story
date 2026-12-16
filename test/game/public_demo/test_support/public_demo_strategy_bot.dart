@@ -58,7 +58,11 @@ class PublicDemoStrategyBot {
     // Lets a test look at the aggregate as each month opens (before any
     // decision that month). Observation only.
     void Function(PublicDemoAggregate aggregate)? onMonthStart,
+    // Lets a test look at the aggregate after every command the bot makes
+    // inside a month — the moments the real game saves. Observation only.
+    void Function(PublicDemoAggregate aggregate)? onStep,
   }) {
+    _onStep = onStep;
     var aggregate = PublicDemoAggregate.initial(runSeed: seed);
     _tally = PublicDemoInterviewTally();
     final cashByMonth = <int, int>{};
@@ -101,12 +105,14 @@ class PublicDemoStrategyBot {
       // 再設計 第2段階: management decisions come first in the month — they
       // spend 手番 before the sales pipeline does.
       aggregate = _manage(aggregate, policy);
+      onStep?.call(aggregate);
 
       if (policy.recruitMonths.contains(month) &&
           (policy.maxTotalHires == null ||
               _committedHires(aggregate) < policy.maxTotalHires!)) {
         final cashBefore = aggregate.state.cash;
         aggregate = _maybeRecruit(aggregate, policy);
+        onStep?.call(aggregate);
         final spent = cashBefore - aggregate.state.cash;
         if (spent > 0) recruitmentSpendByMonth[month] = spent;
       }
@@ -131,6 +137,7 @@ class PublicDemoStrategyBot {
         case 6:
           aggregate = _trainThenAdvance(aggregate, policy, onTrainingSpend: (c) => totalTrainingSpend += c);
           aggregate = _decideJulyContinuation(aggregate);
+          onStep?.call(aggregate);
           final assignedInJuly = aggregate.workflow.assignments
               .where(
                 (a) =>
@@ -149,6 +156,7 @@ class PublicDemoStrategyBot {
             for (final a in aggregate.workflow.assignments.toList()) {
               if (a.nextOrderStatus == PublicDemoNextOrderStatus.notOffered) {
                 aggregate = aggregate.endAssignment(a.engineerId);
+                onStep?.call(aggregate);
               }
             }
           }
@@ -172,6 +180,7 @@ class PublicDemoStrategyBot {
           recordNewJoins(month);
       }
 
+      onStep?.call(aggregate);
       cashByMonth[month] = aggregate.state.cash;
       if (terminalMonth == null && aggregate.state.financialStatus.isTerminal) {
         terminalMonth = month;
@@ -179,6 +188,7 @@ class PublicDemoStrategyBot {
       }
     }
 
+    _onStep = null;
     return PublicDemoStrategyPlaythroughResult(
       seed: seed,
       policy: policy,
@@ -196,6 +206,7 @@ class PublicDemoStrategyBot {
   }
 
   static PublicDemoInterviewTally _tally = PublicDemoInterviewTally();
+  static void Function(PublicDemoAggregate aggregate)? _onStep;
 
   /// Applicants already holding (or past) an accepted offer — the hires a
   /// capped policy has committed to.
@@ -276,6 +287,7 @@ class PublicDemoStrategyBot {
       final afterSlot = _spendOneSlot(current, exhaustedThisMonth);
       if (identical(afterSlot, current) && !progressedFree) break;
       current = afterSlot;
+      _onStep?.call(current);
     }
     return current;
   }
@@ -320,7 +332,10 @@ class PublicDemoStrategyBot {
           case PublicDemoSalesStage.ordered:
             break;
         }
-        if (!identical(current, before)) changed = true;
+        if (!identical(current, before)) {
+          changed = true;
+          _onStep?.call(current);
+        }
       }
       for (final applicant in current.workflow.applicants) {
         final before = current;
@@ -404,7 +419,10 @@ class PublicDemoStrategyBot {
           case PublicDemoApplicantStage.juneOrdered:
             break;
         }
-        if (!identical(current, before)) changed = true;
+        if (!identical(current, before)) {
+          changed = true;
+          _onStep?.call(current);
+        }
       }
     }
     return current;
@@ -678,6 +696,7 @@ class PublicDemoStrategyBot {
     for (final engineer in current.workflow.engineers) {
       if (engineer.stage != PublicDemoSalesStage.ordered) continue;
       current = current.recoverAssignment(engineer.id);
+      _onStep?.call(current);
     }
     return current;
   }

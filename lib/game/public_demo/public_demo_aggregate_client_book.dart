@@ -256,19 +256,17 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     final clientId = clientBook.clientForProspect(type);
     if (clientId == null) return this;
     return _copyWith(
-      state: state
-          .useSalesSlot()
-          .withManagement(
-            state.management.copyWith(
-              clientBook: clientBook.copyWith(
-                prospect: PublicDemoProspect(
-                  type: type,
-                  clientId: clientId,
-                  startedMonth: state.month,
-                ),
-              ),
+      state: state.useSalesSlot().withManagement(
+        state.management.copyWith(
+          clientBook: clientBook.copyWith(
+            prospect: PublicDemoProspect(
+              type: type,
+              clientId: clientId,
+              startedMonth: state.month,
             ),
           ),
+        ),
+      ),
     );
   }
 
@@ -357,6 +355,12 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
           ? '真面目で落ち着いている'
           : '口数が少なく、客先の面談は練習が要りそう',
       salaryRoom: interviewed ? room : null,
+      acceptsRequested:
+          !interviewed ||
+          PublicDemoSalaryOfferEvaluator.evaluate(
+            applicant: applicant,
+            offeredMonthlySalary: applicant.requestedMonthlySalary,
+          ).accepted,
     );
   }
 

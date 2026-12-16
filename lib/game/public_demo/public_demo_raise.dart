@@ -13,28 +13,28 @@ class PublicDemoRaiseRequest {
   final int requestedMonthlySalary;
 
   int salaryFor(PublicDemoRaiseDecision decision) => switch (decision) {
-        PublicDemoRaiseDecision.hold => currentMonthlySalary,
-        PublicDemoRaiseDecision.smallRaise => currentMonthlySalary + 20000,
-        PublicDemoRaiseDecision.requestedRaise => requestedMonthlySalary,
-      };
+    PublicDemoRaiseDecision.hold => currentMonthlySalary,
+    PublicDemoRaiseDecision.smallRaise => currentMonthlySalary + 20000,
+    PublicDemoRaiseDecision.requestedRaise => requestedMonthlySalary,
+  };
 
   String reasonFor(PublicDemoRaiseDecision decision) => switch (decision) {
-        PublicDemoRaiseDecision.hold => '昇給希望を今回は据え置き',
-        PublicDemoRaiseDecision.smallRaise => '昇給希望に小幅昇給で応答',
-        PublicDemoRaiseDecision.requestedRaise => '昇給希望額で応答',
-      };
+    PublicDemoRaiseDecision.hold => '昇給希望を今回は据え置き',
+    PublicDemoRaiseDecision.smallRaise => '昇給希望に小幅昇給で応答',
+    PublicDemoRaiseDecision.requestedRaise => '昇給希望額で応答',
+  };
 
   int moraleDeltaFor(PublicDemoRaiseDecision decision) => switch (decision) {
-        PublicDemoRaiseDecision.hold => -4,
-        PublicDemoRaiseDecision.smallRaise => 2,
-        PublicDemoRaiseDecision.requestedRaise => 5,
-      };
+    PublicDemoRaiseDecision.hold => -4,
+    PublicDemoRaiseDecision.smallRaise => 2,
+    PublicDemoRaiseDecision.requestedRaise => 5,
+  };
 
   int trustDeltaFor(PublicDemoRaiseDecision decision) => switch (decision) {
-        PublicDemoRaiseDecision.hold => -5,
-        PublicDemoRaiseDecision.smallRaise => 2,
-        PublicDemoRaiseDecision.requestedRaise => 4,
-      };
+    PublicDemoRaiseDecision.hold => -5,
+    PublicDemoRaiseDecision.smallRaise => 2,
+    PublicDemoRaiseDecision.requestedRaise => 4,
+  };
 
   static PublicDemoRaiseRequest forApplicant(PublicDemoApplicant applicant) {
     final current = applicant.acceptedMonthlySalary!;
@@ -88,8 +88,10 @@ extension PublicDemoRaiseApplicant on PublicDemoApplicant {
       raisedMonthlySalary: request.salaryFor(decision),
       raiseEffectiveMonth: decisionMonth + 1,
       employeeMorale: (employeeMorale! + event.moraleDelta).clamp(0, 100),
-      employeeCompanyTrust:
-          (employeeCompanyTrust! + event.trustDelta).clamp(0, 100),
+      employeeCompanyTrust: (employeeCompanyTrust! + event.trustDelta).clamp(
+        0,
+        100,
+      ),
       relationshipHistory: [...relationshipHistory, event],
     );
   }

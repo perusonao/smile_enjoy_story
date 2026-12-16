@@ -8,7 +8,7 @@ import '../../../game/public_demo/public_demo_random_event.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
-import '../../../game/public_demo/public_demo_matching_fit.dart';
+import '../../asset_paths.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_face.dart';
 import 'public_demo_random_event_decisions.dart';
@@ -385,6 +385,7 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.renewal => Icons.autorenew,
     PublicDemoDecisionKind.teamProposal => Icons.groups,
     PublicDemoDecisionKind.recruit => Icons.campaign,
+    PublicDemoDecisionKind.prospect => Icons.travel_explore,
     PublicDemoDecisionKind.summerBonus => Icons.card_giftcard,
     PublicDemoDecisionKind.salesRep => Icons.badge,
     PublicDemoDecisionKind.continuation => Icons.event_repeat,
@@ -424,20 +425,10 @@ class PublicDemoNextActionData {
       clientColor: project == null
           ? null
           : PublicDemoClientColors.of(project.client.id),
+      // 序盤の選択肢を絞る（2026-12-16）: 相性ではなく合格の見込み（高・中・低）.
       fitSymbol: switch ((project, personId)) {
-        (final project?, final id?) => switch (aggregate.state.runtimeForOrNull(
-          id,
-        )) {
-          final runtime? => switch (PublicDemoEngineerProjectFit.compute(
-            runtime: runtime,
-            project: project.project,
-          ).prospect) {
-            PublicDemoMatchingProspect.high => '◎',
-            PublicDemoMatchingProspect.medium => '○',
-            PublicDemoMatchingProspect.low => '△',
-          },
-          null => null,
-        },
+        (final project?, final id?) =>
+          aggregate.offerFitFor(id, project.id)?.outlook.label,
         _ => null,
       },
     );
@@ -532,129 +523,13 @@ class PublicDemoNextActionCard extends StatelessWidget {
         );
       }
     }
-    final block = data.projectTitle != null
-        ? Container(
-            key: const Key('public-demo-next-action-project'),
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-            decoration: BoxDecoration(
-              color: data.clientColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        data.projectTitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          data.rateBand!,
-                          style: const TextStyle(
-                            fontSize: 24,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            height: 1.15,
-                          ),
-                        ),
-                      ),
-                      // 客先名を省略しない（長いときは縮める）.
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          [
-                            if (data.clientName != null)
-                              '客先 ${data.clientName}',
-                            if (data.contactName != null)
-                              '担当 ${data.contactName}',
-                          ].join('・'),
-                          key: const Key('public-demo-next-action-client'),
-                          maxLines: 1,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (data.clientId != null &&
-                    PublicDemoPortraits.forPersonId(data.clientId!) != null)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: PublicDemoFace(
-                      key: Key(
-                        'public-demo-next-action-contact-face-${data.clientId}',
-                      ),
-                      personId: data.clientId!,
-                      ringColor: Colors.white,
-                      size: 40,
-                      semanticLabel: data.contactName,
-                    ),
-                  ),
-              ],
-            ),
-          )
-        : Container(
-            key: data.eventBad == null
-                ? null
-                : const Key('public-demo-next-action-event'),
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-            decoration: BoxDecoration(
-              color: switch (data.eventBad) {
-                true => const Color(0xFFFFEBEE),
-                false => const Color(0xFFE8F5E9),
-                null => const Color(0xFFFFF3E0),
-              },
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  data.icon,
-                  color: switch (data.eventBad) {
-                    true => PublicDemoFacePalette.danger,
-                    false => PublicDemoFacePalette.working,
-                    null => PublicDemoNextActionCard.orange,
-                  },
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      decision.costLabel,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: data.eventBad == null ? 20 : 24,
-                        fontWeight: FontWeight.w800,
-                        color: switch (data.eventBad) {
-                          true => PublicDemoFacePalette.danger,
-                          false => PublicDemoFacePalette.working,
-                          null => null,
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
+    final projectLine = data.projectTitle == null
+        ? null
+        : [
+            data.projectTitle!,
+            if (data.clientName != null) '客先 ${data.clientName}',
+            if (data.rateBand != null) data.rateBand!,
+          ].join('・');
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: publicDemoScaledMaxHeight(
@@ -684,7 +559,7 @@ class PublicDemoNextActionCard extends StatelessWidget {
           excludeFromSemantics: true,
           onTap: onPressed,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
@@ -692,56 +567,31 @@ class PublicDemoNextActionCard extends StatelessWidget {
                 Row(
                   children: [
                     const Text(
-                      '次にやること',
+                      '今月のミッション',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: PublicDemoNextActionCard.orange,
                       ),
                     ),
-                    // Owner実プレイ指摘: オススメの案件であることと理由（相性）.
-                    if (data.projectTitle != null &&
-                        data.fitSymbol != null) ...[
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                key: const Key(
-                                  'public-demo-next-action-recommended',
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: PublicDemoNextActionCard.orange,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Text(
-                                  'オススメ',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '相性${data.fitSymbol}・待機を減らせる',
-                                key: const Key('public-demo-next-action-fit'),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: PublicDemoNextActionCard.orange,
-                                ),
-                              ),
-                            ],
+                    if (data.fitSymbol != null) ...[
+                      const Spacer(),
+                      Container(
+                        key: const Key('public-demo-next-action-fit'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: PublicDemoNextActionCard.orange,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '見込み${data.fitSymbol}',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -751,42 +601,63 @@ class PublicDemoNextActionCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    lead,
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 6),
-                      child: Icon(
-                        Icons.arrow_forward,
-                        color: PublicDemoNextActionCard.orange,
-                        size: 26,
+                    SizedBox(
+                      width: 52,
+                      height: 52,
+                      child: FittedBox(child: lead),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            decision.title,
+                            key: const Key('public-demo-next-action-title'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              height: 1.2,
+                            ),
+                          ),
+                          if (projectLine != null)
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                projectLine,
+                                key: const Key(
+                                  'public-demo-next-action-project',
+                                ),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: data.clientColor ?? scheme.primary,
+                                ),
+                              ),
+                            ),
+                          Text(
+                            decision.detail,
+                            key: const Key('public-demo-next-action-reason'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Expanded(child: block),
                   ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  decision.title,
-                  key: const Key('public-demo-next-action-title'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  decision.detail,
-                  key: const Key('public-demo-next-action-reason'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: scheme.onSurfaceVariant,
-                  ),
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
-                  height: 50,
+                  height: 46,
                   child: FilledButton(
                     key: const Key('public-demo-next-action-button'),
                     style: FilledButton.styleFrom(
@@ -1794,12 +1665,23 @@ class PublicDemoHomeView extends StatelessWidget {
 
   Widget _content(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // 序盤の選択肢を絞る（Owner決定 2026-12-16）: ホームはオフィスの絵が主役。
+    // 今月のミッション1件と「ほかの判断」の入口だけを出し、説明カード（山場・
+    // 見込み・みんなの様子）は出さない。360×800 でスクロールしない.
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ...alerts,
+          Expanded(
+            child: PublicDemoOfficePicture(
+              faces: roster?.faces ?? const [],
+              onTap: onOpenPeople,
+              onOpenPerson: onOpenPerson,
+            ),
+          ),
+          const SizedBox(height: 8),
           if (next case final next?)
             PublicDemoNextActionCard(data: next, onPressed: onNext)
           else
@@ -1822,7 +1704,7 @@ class PublicDemoHomeView extends StatelessWidget {
                   SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      '今月の判断はそろいました',
+                      '今月のミッションは済みました',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1853,7 +1735,7 @@ class PublicDemoHomeView extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 8,
+                      vertical: 6,
                     ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
@@ -1882,10 +1764,7 @@ class PublicDemoHomeView extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         const Expanded(
-                          child: Text(
-                            'ほかの判断待ち',
-                            style: TextStyle(fontSize: 13),
-                          ),
+                          child: Text('ほかの判断', style: TextStyle(fontSize: 13)),
                         ),
                         const Icon(Icons.chevron_right, size: 20),
                       ],
@@ -1895,27 +1774,7 @@ class PublicDemoHomeView extends StatelessWidget {
               ),
             ),
           ],
-          // Owner実プレイ指摘: 山場が「次にやること」になっている月は、
-          // 山場のカードを重ねて出さない.
-          if (showHighlight) ...[
-            const SizedBox(height: 8),
-            PublicDemoHighlightRow(
-              highlight: highlight,
-              onDecide: onOpenHighlight,
-            ),
-          ],
           const SizedBox(height: 8),
-          PublicDemoOutlookCard(outlook: outlook, large: next == null),
-          if (roster case final roster?)
-            Expanded(
-              child: PublicDemoHomeRosterPanel(
-                roster: roster,
-                onTap: onOpenPeople,
-                onOpenPerson: onOpenPerson,
-              ),
-            )
-          else
-            const Spacer(),
           if (monthLabel != null) ...[
             if (pendingLabels.isNotEmpty)
               Padding(
@@ -2086,4 +1945,120 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
 /// [showPublicDemoPendingListSheet] の大きさの上限.
 abstract final class PublicDemoPendingListSheet {
   static const double maxSize = 0.9;
+}
+
+/// 序盤の選択肢を絞る（Owner決定 2026-12-16）: ホームの主役のオフィスの絵.
+/// 社員の顔を絵の下に並べ、押すと社員タブ（顔なら、その人の判断）を開く.
+class PublicDemoOfficePicture extends StatelessWidget {
+  const PublicDemoOfficePicture({
+    super.key,
+    required this.faces,
+    this.onTap,
+    this.onOpenPerson,
+  });
+
+  final List<PublicDemoFaceDisplay> faces;
+  final VoidCallback? onTap;
+  final ValueChanged<String>? onOpenPerson;
+
+  static String stateLabel(PublicDemoFaceDisplay face) =>
+      switch (face.workState) {
+        PublicDemoFaceState.working => '参画中',
+        PublicDemoFaceState.pending => '参画決定',
+        _ => '待機',
+      };
+
+  @override
+  Widget build(BuildContext context) => PublicDemoNoIntrinsicHeight(
+    child: Semantics(
+      button: onTap != null,
+      label: 'オフィス',
+      child: Material(
+        key: const Key('public-demo-office-picture'),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        color: const Color(0xFFE3EEF7),
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                AssetPaths.locationOfficeDayHomeBanner,
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+                cacheWidth: 720,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+              if (faces.isNotEmpty)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+                    color: const Color(0xCCFFFFFF),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final face in faces.take(8))
+                            GestureDetector(
+                              key: Key(
+                                'public-demo-office-face-${face.engineerId}',
+                              ),
+                              onTap: onOpenPerson == null
+                                  ? null
+                                  : () => onOpenPerson!(face.engineerId),
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 10),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    PublicDemoFace(
+                                      personId: face.engineerId,
+                                      mouth: face.mood.mouth,
+                                      ring: face.ring,
+                                      size: 38,
+                                      semanticLabel: face.name,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          face.name,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        Text(
+                                          stateLabel(face),
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.black54,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

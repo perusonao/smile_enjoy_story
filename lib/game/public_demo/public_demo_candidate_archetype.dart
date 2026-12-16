@@ -166,11 +166,7 @@ class PublicDemoCandidateArchetype {
     name: '西村 恵',
     age: 38,
     resumeSummary: 'Java 6年・38歳 / 介護で2年離職、復職希望',
-    skillSheet: [
-      'Java 6年、金融系の開発・保守',
-      '家族の介護で2年間離職。現在は落ち着いている',
-      '希望給与は相場より低め',
-    ],
+    skillSheet: ['Java 6年、金融系の開発・保守', '家族の介護で2年間離職。現在は落ち着いている', '希望給与は相場より低め'],
     interviewNotes: [
       'ブランクの事情を正直に説明',
       '「勘を戻すまで研修の時間がほしい」と希望',
@@ -194,11 +190,7 @@ class PublicDemoCandidateArchetype {
     name: '大野 隆之',
     age: 36,
     resumeSummary: 'Java 9年・36歳 / 単価と評価にこだわり',
-    skillSheet: [
-      'Java 9年、設計〜リリースまで担当',
-      '直近は単価80万円台の案件と記載',
-      '希望給与38万円',
-    ],
+    skillSheet: ['Java 9年、設計〜リリースまで担当', '直近は単価80万円台の案件と記載', '希望給与38万円'],
     interviewNotes: [
       '「私をいくらの単価で出してもらえますか」と逆質問',
       '技術の説明は的確。実力は確か',
@@ -472,7 +464,8 @@ class PublicDemoCandidateArchetype {
     if (medium != PublicDemoRecruitmentMedium.engineer) return null;
     final onMarket = [
       for (final archetype in all)
-        if (archetype.isOnMarketIn(month) && !alreadyMet.contains(archetype.key))
+        if (archetype.isOnMarketIn(month) &&
+            !alreadyMet.contains(archetype.key))
           archetype,
     ];
     if (onMarket.isEmpty) return null;

@@ -44,6 +44,9 @@ enum PublicDemoDecisionKind {
   candidateInterview,
   hireDecision,
   recruit,
+
+  /// 序盤の選択肢を絞る（2026-12-16）: 新しい取引先の開拓（タイプを選ぶ）.
+  prospect,
   summerBonus,
   salesRep,
   raise,
@@ -77,6 +80,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.candidateInterview => '採用面接',
     PublicDemoDecisionKind.hireDecision => '採用の決定',
     PublicDemoDecisionKind.recruit => '求人',
+    PublicDemoDecisionKind.prospect => '新規開拓',
     PublicDemoDecisionKind.summerBonus => '夏の賞与',
     PublicDemoDecisionKind.salesRep => '営業担当の採用',
     PublicDemoDecisionKind.raise => '昇給の相談',

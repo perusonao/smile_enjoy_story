@@ -267,7 +267,10 @@ class PublicDemoClientBook {
 
   static const Map<String, (ProgrammingLanguage, ProgrammingLanguage)>
   clientLanguages = {
-    'client-axis-soft': (ProgrammingLanguage.java, ProgrammingLanguage.javascript),
+    'client-axis-soft': (
+      ProgrammingLanguage.java,
+      ProgrammingLanguage.javascript,
+    ),
     'client-future-web': (
       ProgrammingLanguage.javascript,
       ProgrammingLanguage.typescript,
@@ -639,9 +642,7 @@ class PublicDemoClientBook {
     final trust = <String, PublicDemoClientTrust>{};
     for (final e in trustRaw.entries) {
       final level = PublicDemoClientTrust.fromName(e.value);
-      if (e.key is! String ||
-          level == null ||
-          !clientOrder.contains(e.key)) {
+      if (e.key is! String || level == null || !clientOrder.contains(e.key)) {
         throw const FormatException('Invalid client trust entry');
       }
       trust[e.key as String] = level;
@@ -686,9 +687,7 @@ class PublicDemoClientBook {
       failedProjects: Map.unmodifiable(intMap(json['failedProjects'])),
       lastFailMonth: Map.unmodifiable(intMap(json['lastFailMonth'])),
       idleMonths: Map.unmodifiable(intMap(json['idleMonths'])),
-      trainingLanguages: Map.unmodifiable(
-        languagesRaw.cast<String, String>(),
-      ),
+      trainingLanguages: Map.unmodifiable(languagesRaw.cast<String, String>()),
       appliedMonths: Map.unmodifiable(intMap(json['appliedMonths'])),
     );
   }
@@ -710,6 +709,7 @@ class PublicDemoApplicantResume {
     required this.interviewed,
     this.impression,
     this.salaryRoom,
+    this.acceptsRequested = true,
   });
 
   final String applicantId;
@@ -734,6 +734,9 @@ class PublicDemoApplicantResume {
   /// 面談前は null.
   final int? salaryRoom;
 
+  /// 面談後に分かる。希望どおりの給与なら入社してくれるか.
+  final bool acceptsRequested;
+
   String get careerLine => careerMonths <= 0
       ? 'エンジニア歴なし'
       : 'エンジニア歴${PublicDemoClientBook.yearsLabel(careerMonths)}';
@@ -747,6 +750,7 @@ class PublicDemoApplicantResume {
   String? get negotiationLine {
     final room = salaryRoom;
     if (room == null) return null;
+    if (!acceptsRequested) return '希望どおりの給与でも来てくれなさそう';
     if (room <= 0) return '給与は希望どおりでないと難しそう';
     return '月${room ~/ 10000}万円までなら下げても来てくれそう';
   }

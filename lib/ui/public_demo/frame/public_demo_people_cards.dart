@@ -2,14 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../game/models/fit_result.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
-import '../../../game/public_demo/public_demo_matching_fit.dart';
-import '../../../game/public_demo/public_demo_project_generator.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
-import '../../widgets/labels.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
@@ -662,8 +659,12 @@ class PublicDemoProjectCardData {
     required this.staffIds,
     required this.staffable,
     required this.gap,
+    this.condition,
     this.staffMouths = const {},
   });
+
+  /// 一番通りやすい人の経験と、案件の条件（「Java 3年（求める経験4年）」）.
+  final String? condition;
 
   /// 出せる人の満足度（顔の口と色帯）.
   final Map<String, PublicDemoMouth> staffMouths;
@@ -696,22 +697,6 @@ class PublicDemoProjectCardData {
     return '$low〜${low + 5}万円';
   }
 
-  static String _fitSymbol(PublicDemoMatchingProspect prospect) =>
-      switch (prospect) {
-        PublicDemoMatchingProspect.high => '◎',
-        PublicDemoMatchingProspect.medium => '○',
-        PublicDemoMatchingProspect.low => '△',
-      };
-
-  static String _gapLabel(FitDetailItem item, PublicDemoProjectCandidate c) =>
-      switch (item.dimension) {
-        FitDimension.language =>
-          '${languageLabels[item.language] ?? item.language?.name ?? '言語'}経験',
-        FitDimension.experience =>
-          '経験${(c.requiredExperienceMonths / 12).ceil()}年',
-        _ => '${_domainLabels[item.techDomain?.name] ?? '技術'}の力',
-      };
-
   static List<PublicDemoProjectCardData> ofMonth(
     PublicDemoAggregate aggregate,
   ) {
@@ -731,40 +716,41 @@ class PublicDemoProjectCardData {
     return [
       for (final candidate in aggregate.projectCandidatesForMonth(state.month))
         () {
-          final fits = <(String, PublicDemoEngineerProjectFit)>[
+          // 序盤の選択肢を絞る（2026-12-16）: 力や相性の点数ではなく、
+          // 経験・技術と案件の条件の差（「Java 3年（求める経験4年）」）で示す.
+          final fits = <(String, PublicDemoOfferFit)>[
             for (final engineer in engineers)
-              if (state.runtimeForOrNull(engineer.id) case final runtime?)
-                (
-                  engineer.id,
-                  PublicDemoEngineerProjectFit.compute(
-                    runtime: runtime,
-                    project: candidate.project,
-                  ),
-                ),
-          ]..sort((a, b) => a.$2.prospect.index.compareTo(b.$2.prospect.index));
+              if (aggregate.offerFitFor(engineer.id, candidate.id)
+                  case final fit?)
+                (engineer.id, fit),
+          ]..sort((a, b) => b.$2.chance.compareTo(a.$2.chance));
           final able = [
             for (final fit in fits)
-              if (fit.$2.prospect != PublicDemoMatchingProspect.low) fit,
+              if (aggregate.proposalBlockReason(fit.$1, candidate.id) == null)
+                fit,
           ];
-          final best = fits.firstOrNull;
-          final gaps = <String>{
-            if (best != null)
-              for (final item in best.$2.visibleDetails)
-                if (item.rating == PlayerVisibleFit.poor ||
-                    item.rating == PlayerVisibleFit.fair)
-                  _gapLabel(item, candidate),
-          };
+          final best = able.firstOrNull;
+          final blockReason = fits.isEmpty
+              ? null
+              : aggregate.proposalBlockReason(fits.first.$1, candidate.id);
           final persona = PublicDemoClientPersona.forClientId(
             candidate.client.id,
           );
+          final parsed = PublicDemoClientBook.parseId(candidate.id);
+          final trust = parsed == null
+              ? null
+              : aggregate.clientBook.trustOf(parsed.clientId);
           return PublicDemoProjectCardData(
             projectId: candidate.id,
             clientId: candidate.client.id,
             title: candidate.title,
-            clientName: candidate.clientName,
+            clientName: trust == null
+                ? candidate.clientName
+                : '${candidate.clientName}・${trust.label}',
             contact: persona?.contactName ?? candidate.clientName,
             rateBand: rateBandFor(candidate.monthlyRate),
-            fitSymbol: best == null ? '－' : _fitSymbol(best.$2.prospect),
+            fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),
+            condition: best?.$2.conditionLine,
             staffable: able.isNotEmpty,
             staffIds: [for (final fit in able.take(3)) fit.$1],
             staffMouths: {
@@ -775,13 +761,18 @@ class PublicDemoProjectCardData {
                 ? null
                 : engineers.isEmpty
                 ? '今出せる人なし'
-                : gaps.isEmpty
-                ? '経験と言語'
-                : gaps.first,
+                : blockReason ?? '今月は出せない',
           );
         }(),
     ];
   }
+
+  static String _outlookSymbol(PublicDemoOfferOutlook outlook) =>
+      switch (outlook) {
+        PublicDemoOfferOutlook.high => '◎',
+        PublicDemoOfferOutlook.medium => '○',
+        PublicDemoOfferOutlook.low => '△',
+      };
 }
 
 /// 公開版4〜9月検証: 案件カードの「相性」の記号の凡例（営業タブの見出しの右）.
@@ -807,7 +798,7 @@ class PublicDemoFitLegend extends StatelessWidget {
       child: Text.rich(
         TextSpan(
           children: [
-            const TextSpan(text: '相性＝面談の通りやすさ '),
+            const TextSpan(text: '見込み '),
             mark('◎', '高', PublicDemoFacePalette.working),
             mark('○', '中', const Color(0xFFEF6C00)),
             mark('△', '低', PublicDemoFacePalette.danger),
@@ -971,10 +962,10 @@ class PublicDemoProjectCard extends StatelessWidget {
                                     ),
                                   )
                               else
-                                // 不足ありと条件を1つの赤いバッジにまとめる.
+                                // 出せない理由を1つの赤いバッジにまとめる.
                                 Flexible(
                                   child: chip(
-                                    '不足：${data.gap ?? '条件'}',
+                                    data.gap ?? '今月は出せない',
                                     color: PublicDemoFacePalette.danger,
                                     key: Key(
                                       'public-demo-project-short-${data.projectId}',
@@ -985,7 +976,7 @@ class PublicDemoProjectCard extends StatelessWidget {
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: chip(
-                                    '担当：${data.contact}',
+                                    data.condition ?? '担当：${data.contact}',
                                     key: Key(
                                       'public-demo-project-contact-${data.projectId}',
                                     ),
@@ -1017,7 +1008,7 @@ class PublicDemoProjectCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          '相性',
+                          '見込み',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
@@ -1485,13 +1476,3 @@ class PublicDemoNextActionBand extends StatelessWidget {
     ),
   );
 }
-
-const Map<String, String> _domainLabels = {
-  'database': 'DB',
-  'network': 'ネットワーク',
-  'infrastructure': 'インフラ',
-  'frontend': 'フロントエンド',
-  'backend': 'バックエンド',
-  'leader': 'リーダー',
-  'manager': 'マネジメント',
-};

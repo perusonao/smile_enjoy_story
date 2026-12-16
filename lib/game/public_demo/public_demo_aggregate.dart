@@ -1986,8 +1986,7 @@ class PublicDemoAggregate {
     // 配属数もその行に合わせる（6月の配属数＝契約の行の数）.
     final assignedInJune = grown.workflow.assignedEngineerIds(month: 6).length;
     final countedState =
-        closedState.month == 6 &&
-            closedState.engineersAssigned < assignedInJune
+        closedState.month == 6 && closedState.engineersAssigned < assignedInJune
         ? closedState.copyWith(
             engineersAssigned: assignedInJune,
             engineersWaiting: closedState.engineerCount - assignedInJune,

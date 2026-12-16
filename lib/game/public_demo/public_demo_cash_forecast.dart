@@ -147,7 +147,11 @@ class PublicDemoCashForecast {
           balance: loanBalance,
         );
         final closingCash =
-            openingCash + cashReceived - monthlyExpenses - bonusPaid - loanRepaid;
+            openingCash +
+            cashReceived -
+            monthlyExpenses -
+            bonusPaid -
+            loanRepaid;
         loanBalance -= loanRepaid;
 
         months.add(

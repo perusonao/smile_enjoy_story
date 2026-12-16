@@ -200,10 +200,9 @@ extension _SFrame on _S {
         if (decision.listed) decision,
     ];
     final next = listed.firstOrNull;
-    final others = [
-      for (final decision in listed.skip(1))
-        if (decision.id != highlight.decision?.id) decision,
-    ];
+    // 序盤の選択肢を絞る（2026-12-16）: 山場のカードは出さないので、
+    // 山場の判断も「ほかの判断」に入れる.
+    final others = [...listed.skip(1)];
     final monthly = _monthlyPrimaryAction;
     return PublicDemoHomeView(
       next: next == null ? null : PublicDemoNextActionData.of(_game, next),

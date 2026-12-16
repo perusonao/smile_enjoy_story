@@ -193,8 +193,7 @@ class PublicDemoSatisfaction {
   /// coefficient reads this).
   static double averageOf(Map<String, int> satisfaction) => satisfaction.isEmpty
       ? 0
-      : satisfaction.values.fold<int>(0, (a, b) => a + b) /
-            satisfaction.length;
+      : satisfaction.values.fold<int>(0, (a, b) => a + b) / satisfaction.length;
 
   /// Whether a 1on1 with [engineerId] can be held this month: on the
   /// roster, not already held with them this month, the year still open,

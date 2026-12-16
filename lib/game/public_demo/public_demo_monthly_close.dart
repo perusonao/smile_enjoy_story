@@ -410,7 +410,8 @@ class PublicDemoMonthlyClose {
     closingCash: next.cash,
     revenue: revenueResult.revenueRecognized,
     receivables: next.pendingRevenue,
-    loanReceived: closedMonth == PublicDemoFoundingLoan.offerMonth &&
+    loanReceived:
+        closedMonth == PublicDemoFoundingLoan.offerMonth &&
             next.foundingLoanTaken
         ? PublicDemoFoundingLoan.principal
         : 0,

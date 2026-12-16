@@ -309,6 +309,11 @@ class PublicDemoAssignment {
     // — unpriced there. Present-but-malformed is rejected, matching this
     // file's own convention; a tier without a rate (or the reverse) is
     // malformed too.
+    //
+    // 再設計 第4段階: the floor allows the random events' mid-contract cuts
+    // ([maxEventRateCutTotal]) — a 予算削減 can leave a contract priced at
+    // its band's floor 3万 below it, a state the game itself creates and
+    // must be able to save and reload.
     final priceTierRaw = json['priceTier'];
     final priceTier = PublicDemoPriceTier.fromName(priceTierRaw);
     if (priceTierRaw != null && priceTier == null) {
@@ -318,7 +323,7 @@ class PublicDemoAssignment {
     if (monthlyRateRaw != null &&
         (monthlyRateRaw is! int ||
             priceTier == null ||
-            monthlyRateRaw < priceTier.minRate ||
+            monthlyRateRaw < priceTier.minRate - maxEventRateCutTotal ||
             monthlyRateRaw > priceTier.maxRate + maxNegotiatedRaiseTotal)) {
       throw const FormatException('Invalid assignment monthlyRate');
     }
@@ -375,6 +380,14 @@ class PublicDemoAssignment {
   /// ceiling through successful +¥50,000 renewal negotiations within one
   /// fiscal year (at most three renewals of a 3-month contract).
   static const int maxNegotiatedRaiseTotal = 150000;
+
+  /// 再設計 第4段階: the most the random events can lower a contract's rate
+  /// within one fiscal year, below its band's own floor. Each event kind
+  /// happens at most once a year: 予算削減の打診 −3万 (受け入れ・交渉不調;
+  /// 歩み寄りは−1万) and 案件の早期終了の値引き更新 −2万 — both may hit the
+  /// same contract. The rate itself is never clamped (display and revenue
+  /// keep the cut price); this only widens what [fromJson] accepts.
+  static const int maxEventRateCutTotal = 50000;
 
   /// See [fromJson]'s own `monthsCredited` validation doc: the fiscal
   /// year's full internal-month span (4 through 15 inclusive), the

@@ -181,7 +181,9 @@ enum PublicDemoMatchingProspect {
   ///  - otherwise (a mix that includes at least one △ but no ×) → medium
   static PublicDemoMatchingProspect fromDetails(List<FitDetailItem> details) {
     if (details.isEmpty) return PublicDemoMatchingProspect.medium;
-    final hasPoor = details.any((item) => item.rating == PlayerVisibleFit.poor);
+    final hasPoor = details.any(
+      (item) => item.rating == PlayerVisibleFit.poor,
+    );
     if (hasPoor) return PublicDemoMatchingProspect.low;
     final allPositive = details.every(
       (item) =>

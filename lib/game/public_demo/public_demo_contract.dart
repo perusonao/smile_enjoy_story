@@ -18,8 +18,9 @@ enum PublicDemoRenewalChoice {
 
   final String label;
 
-  static PublicDemoRenewalChoice? fromName(Object? name) =>
-      values.where((value) => value.name == name).firstOrNull;
+  static PublicDemoRenewalChoice? fromName(Object? name) => values
+      .where((value) => value.name == name)
+      .firstOrNull;
 }
 
 /// How a contract's renewal turned out at its last month's close.
@@ -118,13 +119,10 @@ class PublicDemoContract {
     required int clientRelation,
     required int satisfaction,
     required int salesRepBonus,
-  }) =>
-      (15 +
-              (clientRelation - 55) * 1.0 +
-              (satisfaction - 55) * 0.5 +
-              salesRepBonus)
-          .round()
-          .clamp(5, 80);
+  }) => (15 + (clientRelation - 55) * 1.0 + (satisfaction - 55) * 0.5 +
+          salesRepBonus)
+      .round()
+      .clamp(5, 80);
 
   /// Percentage points a sales rep adds to a same-terms renewal.
   static const int salesRepRenewalBonus = 10;
@@ -158,10 +156,12 @@ class PublicDemoContract {
     // A sales rep keeps the client relationship warm: same-terms renewals
     // and the fallback after a failed negotiation both get easier.
     final repActive = salesRepBonus > 0;
-    final same =
-        (renewSameChance(clientRelation: relation, satisfaction: satisfaction) +
-                (repActive ? salesRepRenewalBonus : 0))
-            .clamp(15, 97);
+    final same = (renewSameChance(
+              clientRelation: relation,
+              satisfaction: satisfaction,
+            ) +
+            (repActive ? salesRepRenewalBonus : 0))
+        .clamp(15, 97);
     if (choice == PublicDemoRenewalChoice.renewSame) {
       return rng.nextInt(100) < same
           ? PublicDemoRenewalOutcome.renewed
@@ -176,7 +176,8 @@ class PublicDemoContract {
     final fallback = repActive
         ? same
         : (renewSameChance(
-                    clientRelation: relation - failedNegotiationRelationPenalty,
+                    clientRelation:
+                        relation - failedNegotiationRelationPenalty,
                     satisfaction: satisfaction,
                   ) -
                   afterFailedNegotiationPenalty)

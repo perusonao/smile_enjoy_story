@@ -14,8 +14,9 @@ enum PublicDemoTeamProjectKind {
   final String label;
   final String key;
 
-  static PublicDemoTeamProjectKind? fromName(Object? name) =>
-      values.where((value) => value.name == name).firstOrNull;
+  static PublicDemoTeamProjectKind? fromName(Object? name) => values
+      .where((value) => value.name == name)
+      .firstOrNull;
 }
 
 /// One thing that happened at a month's close or by a management command —
@@ -41,8 +42,9 @@ enum PublicDemoManagementEventKind {
   /// 再設計 第4段階: the company's reputation moved at a close.
   reputation;
 
-  static PublicDemoManagementEventKind? fromName(Object? name) =>
-      values.where((value) => value.name == name).firstOrNull;
+  static PublicDemoManagementEventKind? fromName(Object? name) => values
+      .where((value) => value.name == name)
+      .firstOrNull;
 }
 
 class PublicDemoManagementEvent {
@@ -346,7 +348,9 @@ class PublicDemoManagementState {
     teamProposalMonths: Map.unmodifiable(
       teamProposalMonths ?? this.teamProposalMonths,
     ),
-    wonTeamProjects: List.unmodifiable(wonTeamProjects ?? this.wonTeamProjects),
+    wonTeamProjects: List.unmodifiable(
+      wonTeamProjects ?? this.wonTeamProjects,
+    ),
     pendingTeamContract: clearPendingTeamContract
         ? null
         : (pendingTeamContract ?? this.pendingTeamContract),

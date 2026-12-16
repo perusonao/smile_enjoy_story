@@ -131,11 +131,7 @@ class PublicDemoTeamProject {
     if (state.salesRemaining <= 0) reasons.add('今月の行動が残っていない');
     if (memberIds.toSet().length != memberIds.length) reasons.add('同じ人が重複');
     for (final id in memberIds) {
-      if (!isAvailableMember(
-        state: state,
-        workflow: workflow,
-        engineerId: id,
-      )) {
+      if (!isAvailableMember(state: state, workflow: workflow, engineerId: id)) {
         reasons.add('参画できないメンバーがいる');
         break;
       }

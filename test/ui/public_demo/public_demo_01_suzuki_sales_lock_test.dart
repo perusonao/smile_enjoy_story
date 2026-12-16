@@ -106,7 +106,7 @@ void main() {
     expect(suzukiRuntime.isReadyForFieldSales, isFalse);
     expect(lock, findsOneWidget);
     expect(
-      find.descendant(of: lock, matching: find.textContaining('営業開始には実力')),
+      find.descendant(of: lock, matching: find.textContaining('今の経験・技術力では')),
       findsOneWidget,
     );
     expect(
@@ -144,10 +144,11 @@ void main() {
         .map((text) => text.data)
         .toList();
     expect(lockTexts, [
-      '営業開始には実力 ${PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement} '
-          '以上が必要です（現在 ${suzukiRuntime.actualCapability}）。',
+      '今の経験・技術力では、提案できる案件がありません（求める技術力'
+          '${PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement}'
+          '・今${suzukiRuntime.actualCapability}）。',
       'まだ営業を始められません。',
-      '実力が基準に達すれば、その月以降に営業を再開できます。',
+      '技術力が基準に達すれば、その月以降に営業を再開できます。',
     ]);
     expect(
       find.descendant(of: lock, matching: find.textContaining('社内研修')),

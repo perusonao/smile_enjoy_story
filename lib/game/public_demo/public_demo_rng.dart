@@ -34,6 +34,10 @@ enum PublicDemoRngNamespace {
   /// 再設計 第4段階: the month's random event and its outcomes
   /// ([PublicDemoRandomEvent]).
   randomEvent,
+
+  /// 採用条件の再設計（Owner決定 2026-12-16）: 希望給与より下げた提示を
+  /// 候補者が受けるかどうか（[PublicDemoHiringOffer]）.
+  hiringOffer,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

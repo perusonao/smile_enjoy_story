@@ -7,6 +7,7 @@ import '../../game/public_demo/public_demo_aggregate.dart';
 import '../../game/public_demo/public_demo_interview.dart';
 import '../../game/public_demo/public_demo_project_generator.dart';
 import '../../game/public_demo/public_demo_project_interview.dart';
+import '../../game/public_demo/public_demo_proposal_condition.dart';
 import '../../game/public_demo/public_demo_sales.dart';
 import '../asset_paths.dart';
 import '../theme.dart';
@@ -196,6 +197,9 @@ class _PublicDemoProjectInterviewDialogState
                       session: session,
                       failureReasons: _aggregate
                           .projectInterviewFailureReasonsFor(widget.engineerId),
+                      factorLine: _aggregate.projectInterviewFactorLineFor(
+                        widget.engineerId,
+                      ),
                       onContinue: () => Navigator.of(context).pop(),
                     )
                   : _QuestionPhase(
@@ -497,6 +501,7 @@ class _ResultPhase extends StatelessWidget {
     required this.session,
     required this.failureReasons,
     required this.onContinue,
+    this.factorLine,
   });
 
   final String keyPrefix;
@@ -507,6 +512,9 @@ class _ResultPhase extends StatelessWidget {
   final ClientInterviewSession session;
   final List<String> failureReasons;
   final VoidCallback onContinue;
+
+  /// Owner決定 2026-12-16: 「何が効いたか」の1行（合否どちらでも出す）.
+  final String? factorLine;
 
   @override
   Widget build(BuildContext context) {
@@ -554,11 +562,28 @@ class _ResultPhase extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
+                if (factorLine case final line?) ...[
+                  Text(
+                    line,
+                    key: Key('$keyPrefix-factor'),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ],
                 if (passed) ...[
                   Text(passContinuation, style: const TextStyle(fontSize: 13)),
                   const SizedBox(height: 6),
                   Text(
-                    '月額 ${formatYen(candidate.monthlyRate)} ・ ${candidate.clientName}',
+                    // 案B: 受注した単価は案件の単価帯の中で決まる.
+                    switch (PublicDemoProjectTier.forProjectId(candidate.id)) {
+                      final tier? =>
+                        '単価帯 ${PublicDemoProjectTier.bandLabel(tier)} ・ ${candidate.clientName}',
+                      null =>
+                        '月額 ${formatYen(candidate.monthlyRate)} ・ ${candidate.clientName}',
+                    },
                     style: const TextStyle(
                       fontSize: 12.5,
                       color: Colors.black54,

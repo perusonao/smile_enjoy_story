@@ -451,9 +451,9 @@ extension _SEmployeesTab on _S {
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
-                      '営業には実力'
+                      '営業には技術力が足りない（求める技術力'
                       '${PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement}'
-                      '以上が必要（現在${capabilityFor(e.id)}）',
+                      '・今${capabilityFor(e.id)}）',
                       style: TextStyle(
                         fontSize: 11,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,

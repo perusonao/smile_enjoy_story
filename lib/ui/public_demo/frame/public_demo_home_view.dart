@@ -407,7 +407,7 @@ class PublicDemoNextActionData {
       projectTitle: project?.title,
       rateBand: project == null
           ? null
-          : PublicDemoProjectBands.rateBandFor(project.monthlyRate),
+          : PublicDemoProjectBands.bandFor(project),
       clientName: project?.clientName,
       contactName: persona?.contactName,
       clientColor: project == null
@@ -1366,7 +1366,10 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
     final large = rowHeight >= 30 * textScale;
     // 1人1行に入りきらないときは、1行に2人ずつ短い表示で並べる.
     String short(String text, bool ok) {
-      // 「不足：力52（60で出せる）→研修」は「不足：力52/60」にまとめる.
+      // Owner決定 2026-12-16: 提案できる案件がない人は、案件側の条件の形
+      // 「求める技術力60・今52」だけを短く出す.
+      final condition = RegExp(r'求める技術力\d+・今\d+').firstMatch(text);
+      if (!ok && condition != null) return condition[0]!;
       final head = text
           .replaceFirstMapped(RegExp(r'（(\d+)で出せる）.*'), (m) => '/${m[1]}')
           .split(RegExp('[（。→]'))
@@ -1421,17 +1424,21 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
                       color: color,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(
-                      compact ? short(note.text, note.ok) : note.text,
-                      key: Key(
-                        'public-demo-home-waiting-note-${face.engineerId}',
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                    // 長いバッジ（提案できる案件がない理由）は切らずに縮める.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        compact ? short(note.text, note.ok) : note.text,
+                        key: Key(
+                          'public-demo-home-waiting-note-${face.engineerId}',
+                        ),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),

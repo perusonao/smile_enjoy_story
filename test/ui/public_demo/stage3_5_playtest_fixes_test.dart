@@ -185,7 +185,8 @@ void main() {
       expect(sato.ok, isTrue);
       expect(sato.text, startsWith('案件に出せる'));
       expect(suzuki.ok, isFalse);
-      expect(suzuki.text, startsWith('不足：'));
+      expect(suzuki.text, startsWith('今の経験・技術力では、提案できる案件がありません'));
+      expect(suzuki.text, contains('求める技術力60・今'));
     });
 
     test('案件カードは客先名を持ち、同名案件を見分けられる', () {

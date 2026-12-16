@@ -88,7 +88,7 @@ class PublicDemoDecisionSpec {
     this.salesVoiceName,
     this.ifNothing,
     this.ifNothingBad = true,
-  }) : assert(options.length >= 1 && options.length <= maxOptions);
+  }) : assert(options.length >= 1 && options.length <= maxOptionsWithOffer);
 
   /// 再設計 第4段階: どれも選ばなかった場合（ランダムイベント）。null なら
   /// 出さない.
@@ -98,6 +98,10 @@ class PublicDemoDecisionSpec {
   final bool ifNothingBad;
 
   static const int maxOptions = 3;
+
+  /// 採用条件の再設計（Owner決定 2026-12-16）: 採用の判断だけは「希望どおり／
+  /// 1割下げ／2割下げ／見送る」の4つを並べる。ほかの判断は [maxOptions] まで.
+  static const int maxOptionsWithOffer = 4;
 
   /// Max share of the screen height the sheet may take.
   static const double maxHeightFactor = 0.78;

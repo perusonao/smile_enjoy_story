@@ -68,9 +68,9 @@ void main() {
       // 1つのボタンにまとまると、どちらも見つからなくなる.
       final handle = tester.ensureSemantics();
       await _pump(tester);
-      final title = find.text('待機中の佐藤 健を案件に入れる');
+      final title = find.text('佐藤 健を案件に入れる');
       expect(title, findsOneWidget);
-      expect(tester.getSemantics(title).label, '待機中の佐藤 健を案件に入れる');
+      expect(tester.getSemantics(title).label, '佐藤 健を案件に入れる');
       expect(
         find.bySemanticsLabel(RegExp(r'^案件に提案する$')),
         findsOneWidget,
@@ -185,7 +185,8 @@ void main() {
       expect(sato.ok, isTrue);
       expect(sato.text, startsWith('案件に出せる'));
       expect(suzuki.ok, isFalse);
-      expect(suzuki.text, startsWith('不足：'));
+      expect(suzuki.text, startsWith('今の経験・技術力では、提案できる案件がありません'));
+      expect(suzuki.text, contains('求める技術力60・今'));
     });
 
     test('案件カードは客先名を持ち、同名案件を見分けられる', () {

@@ -59,7 +59,7 @@ publicDemoAprilMissionCopy = {
     title: '技術者のSkillSheetを編集する',
     purpose: '営業を始める前に、取引先へ見せる表示経験を確認・調整しておきます。',
     nextAction: '社員タブで「スキルシートを編集」から表示経験を保存しましょう。',
-    hiyoriComment: '実際の実務経験や実力は変わりません。あくまで見せ方の調整です。',
+    hiyoriComment: '実際の実務経験や技術力は変わりません。あくまで見せ方の調整です。',
   ),
   PublicDemoMissionId.beginSelling: PublicDemoMissionCopy(
     title: '営業を開始する',

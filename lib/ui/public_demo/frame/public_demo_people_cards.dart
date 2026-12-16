@@ -14,7 +14,8 @@ import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_home_view.dart' show PublicDemoClientColors;
-import 'public_demo_sales_decisions.dart' show PublicDemoSalesDecisions;
+import 'public_demo_sales_decisions.dart'
+    show PublicDemoProjectBands, PublicDemoSalesDecisions;
 
 /// 第3.5段階（見た目はモックv3）: 社員カード・候補者カード・案件カード・
 /// 営業のパイプライン。顔と色が主役で、文字は1行まで。
@@ -33,6 +34,28 @@ class PublicDemoCardMetrics {
 
 String _man(int yen) => '${(yen / 10000).round()}万';
 
+/// Owner決定 2026-12-16: 社員カードの「入社何年目・エンジニア歴何年目」、
+/// 候補者カードの「エンジニア歴」.
+class PublicDemoExperienceLabel {
+  const PublicDemoExperienceLabel._();
+
+  /// 公開版は会社の1年目（4月〜3月）だけを遊ぶので、社員はみな入社1年目.
+  /// 入社した月から数えて12か月ごとに1年増える.
+  static int joinYear({required int joinedMonthIndex, required int monthIndex}) {
+    final months = monthIndex - joinedMonthIndex;
+    return (months < 0 ? 0 : months) ~/ 12 + 1;
+  }
+
+  /// 「エンジニア歴3年目」。経験0か月は「エンジニア歴なし（未経験）」.
+  static String engineerYears(int experienceMonths) => experienceMonths <= 0
+      ? 'エンジニア歴なし（未経験）'
+      : 'エンジニア歴${experienceMonths ~/ 12 + 1}年目';
+
+  /// 「入社1年目・エンジニア歴3年目」.
+  static String employee({required int joinYear, required int experienceMonths}) =>
+      '入社$joinYear年目・${engineerYears(experienceMonths)}';
+}
+
 // ---------------------------------------------------------------------------
 // 社員カード
 // ---------------------------------------------------------------------------
@@ -48,6 +71,7 @@ class PublicDemoEmployeeCardData {
     required this.mood,
     required this.place,
     required this.ring,
+    this.experience = '',
   });
 
   final String engineerId;
@@ -63,6 +87,9 @@ class PublicDemoEmployeeCardData {
   /// 「Java業務改修」/「待機中」/「参画決定・来月から稼働」.
   final String place;
   final PublicDemoFaceRing ring;
+
+  /// 「入社1年目・エンジニア歴3年目」.
+  final String experience;
 
   int get grossProfit => (rate ?? 0) - laborCost;
 
@@ -86,6 +113,7 @@ class PublicDemoEmployeeCardData {
             );
             final face = faces[engineer.id];
             final sat = satisfaction[engineer.id]!;
+            final runtime = aggregate.state.runtimeForOrNull(engineer.id);
             final mood =
                 face?.mood ??
                 PublicDemoMoodLevel.of(
@@ -106,6 +134,11 @@ class PublicDemoEmployeeCardData {
               satisfaction: sat,
               mood: mood,
               ring: face?.ring ?? PublicDemoFaceRing.waiting,
+              experience: PublicDemoExperienceLabel.employee(
+                // 公開版は会社の1年目だけを遊ぶので、入社はみな1年目.
+                joinYear: 1,
+                experienceMonths: runtime?.totalItExperienceMonths ?? 0,
+              ),
               place: working && assignment != null
                   ? assignment.projectName
                   : face?.state == PublicDemoFaceState.pending
@@ -176,26 +209,55 @@ class PublicDemoEmployeeCard extends StatelessWidget {
             children: [
               face,
               const SizedBox(width: 6),
+              // 経験の行を足しても小さいタイルの高さに収める（はみ出す分だけ
+              // 名前・金額・経験の3行をまとめて縮める）.
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      data.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: constraints.maxWidth,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            data.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: moneyText,
+                          ),
+                          if (data.experience.isNotEmpty)
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                data.experience,
+                                key: Key(
+                                  'public-demo-employee-experience-${data.engineerId}',
+                                ),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  height: 1.1,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: moneyText,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -235,6 +297,23 @@ class PublicDemoEmployeeCard extends StatelessWidget {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
+                    if (data.experience.isNotEmpty)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          data.experience,
+                          key: Key(
+                            'public-demo-employee-experience-${data.engineerId}',
+                          ),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 1.1,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -496,12 +575,16 @@ class PublicDemoCandidateCardData {
     required this.salary,
     required this.rateBand,
     required this.stage,
+    this.experience = '',
   });
 
   final String applicantId;
   final String name;
   final int salary;
   final String rateBand;
+
+  /// 「エンジニア歴3年目」（Owner決定 2026-12-16）.
+  final String experience;
   final PublicDemoApplicantStage stage;
 
   static const stages = {
@@ -534,6 +617,9 @@ class PublicDemoCandidateCardData {
             salary: applicant.requestedMonthlySalary,
             rateBand: rateBandFor(applicant.experienceMonths),
             stage: applicant.stage,
+            experience: PublicDemoExperienceLabel.engineerYears(
+              applicant.experienceMonths,
+            ),
           ),
     ];
   }
@@ -583,14 +669,40 @@ class PublicDemoCandidateCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    data.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          data.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (data.experience.isNotEmpty) ...[
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              data.experience,
+                              key: Key(
+                                'public-demo-candidate-experience-${data.applicantId}',
+                              ),
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   // 「希望37万円」の円まで必ず見せる（はみ出すときは縮める）.
                   FittedBox(
@@ -708,7 +820,7 @@ class PublicDemoProjectCardData {
           '${languageLabels[item.language] ?? item.language?.name ?? '言語'}経験',
         FitDimension.experience =>
           '経験${(c.requiredExperienceMonths / 12).ceil()}年',
-        _ => '${_domainLabels[item.techDomain?.name] ?? '技術'}の力',
+        _ => '${_domainLabels[item.techDomain?.name] ?? '技術'}の技術力',
       };
 
   static List<PublicDemoProjectCardData> ofMonth(
@@ -762,7 +874,7 @@ class PublicDemoProjectCardData {
             title: candidate.title,
             clientName: candidate.clientName,
             contact: persona?.contactName ?? candidate.clientName,
-            rateBand: rateBandFor(candidate.monthlyRate),
+            rateBand: PublicDemoProjectBands.bandFor(candidate),
             fitSymbol: best == null ? '－' : _fitSymbol(best.$2.prospect),
             staffable: able.isNotEmpty,
             staffIds: [for (final fit in able.take(3)) fit.$1],

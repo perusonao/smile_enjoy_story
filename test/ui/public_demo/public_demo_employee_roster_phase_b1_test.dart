@@ -534,7 +534,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byKey(rosterRowKey('eng-02')),
-            matching: find.textContaining('営業には実力'),
+            matching: find.textContaining('営業には技術力'),
           ),
           findsOneWidget,
           reason:

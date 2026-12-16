@@ -51,8 +51,8 @@ const _trainingActionKey = Key(
   'public-demo-internal-training-action-$_suzukiId',
 );
 const _lockKey = Key('public-demo-field-sales-lock-$_suzukiId');
-const _forwardLookingLine = '実力が基準に達すれば、その月以降に営業を再開できます。';
-const _lastChanceLine = '実力が基準に達しても、今年度中の営業再開はもう見込めません。';
+const _forwardLookingLine = '技術力が基準に達すれば、その月以降に営業を再開できます。';
+const _lastChanceLine = '技術力が基準に達しても、今年度中の営業再開はもう見込めません。';
 
 PublicDemoState currentState(WidgetTester tester) =>
     (tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic).s

@@ -3,11 +3,13 @@ import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_engineer_runtime.dart';
 import '../../../game/public_demo/public_demo_fiscal_close_id.dart';
 import '../../../game/public_demo/public_demo_founder_follow_up.dart';
+import '../../../game/public_demo/public_demo_hiring_offer.dart';
 import '../../../game/public_demo/public_demo_interview.dart';
 import '../../../game/public_demo/public_demo_internal_training_transaction.dart';
 import '../../../game/public_demo/public_demo_matching_fit.dart';
 import '../../../game/public_demo/public_demo_monthly_close.dart';
 import '../../../game/public_demo/public_demo_project_generator.dart';
+import '../../../game/public_demo/public_demo_proposal_condition.dart';
 import '../../../game/public_demo/public_demo_raise.dart';
 import '../../../game/public_demo/public_demo_recovery.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
@@ -84,7 +86,7 @@ class PublicDemoSalesDecisions {
     ];
   }
 
-  /// 待機中だが、力が案件の基準（[PublicDemoEngineerRuntime
+  /// 待機中だが、技術力が案件の基準（[PublicDemoEngineerRuntime
   /// .fieldSalesCapabilityRequirement]）に届かず、まだ案件に出せない社員.
   static List<PublicDemoEngineerSales> untrainedIdleEngineers(
     PublicDemoAggregate aggregate,
@@ -144,17 +146,54 @@ class PublicDemoSalesDecisions {
     if (untrainedIdleEngineers(aggregate).any((e) => e.id == engineerId)) {
       final capability = _capabilityOf(aggregate, engineerId);
       const need = PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement;
+      // Owner決定 2026-12-16: 数値は案件側の条件と分かる形で出す.
       if (aggregate.state.trainingSelections.containsKey(engineerId)) {
-        return (text: '研修中：力$capability→$needで出せる', ok: true);
+        return (text: '研修中：求める技術力$need・今$capability', ok: true);
       }
       return (
-        text: canTrain(aggregate, engineerId)
-            ? '不足：力$capability（$needで出せる）→研修'
-            : '不足：力$capability（$needで出せる）',
+        text: '$noProjectLine（求める技術力$need・今$capability）',
         ok: false,
       );
     }
     return null;
+  }
+
+  /// Owner決定 2026-12-16: 技術力60に届かない人のバッジ.
+  static const String noProjectLine = '今の経験・技術力では、提案できる案件がありません';
+
+  /// 提案条件 案B（Owner決定 2026-12-16）: [engineerId] を [project] に出した
+  /// ときの面談の見込み（高／中／低）と理由1行。単価帯の条件に届かなくても
+  /// 提案はでき、見込みが大きく下がる。数値は出さない（HIDDEN-PARAMS-1）.
+  static ({PublicDemoChance chance, String reason, PublicDemoProposalGap? gap})?
+  proposalOutlook(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+    PublicDemoProjectCandidate project,
+  ) {
+    final runtime = aggregate.state.runtimeForOrNull(engineerId);
+    if (runtime == null) return null;
+    final gap = aggregate.proposalGapFor(engineerId, project.id);
+    final rate = PublicDemoProposalCondition.estimatedRate(
+      runtime: runtime,
+      project: project.project,
+      penalty: PublicDemoProposalCondition.penaltyFor(gap),
+    );
+    final prospect = PublicDemoEngineerProjectFit.compute(
+      runtime: runtime,
+      project: project.project,
+    ).prospect;
+    return (
+      chance: switch (PublicDemoProposalCondition.chanceOf(rate)) {
+        PublicDemoInterviewChance.high => PublicDemoChance.high,
+        PublicDemoInterviewChance.medium => PublicDemoChance.medium,
+        PublicDemoInterviewChance.low => PublicDemoChance.low,
+      },
+      reason: PublicDemoProposalCondition.reasonFor(
+        gap: gap,
+        prospect: prospect,
+      ),
+      gap: gap,
+    );
   }
 
   /// 上位会社面談と客先面談の点（同じ人なら案件によらず同じ）.
@@ -208,8 +247,16 @@ class PublicDemoSalesDecisions {
       aggregate.state.month,
     );
     if (candidates.isEmpty) return null;
+    // 案B: 条件を満たす案件を先に、その中で相性順・単価の高い順.
+    int unmet(PublicDemoProjectCandidate c) =>
+        aggregate.proposalGapFor(engineerId, c.id)?.meetsConditions ?? true
+        ? 0
+        : 1;
     final ranked = [...candidates]
       ..sort((a, b) {
+        final ua = unmet(a);
+        final ub = unmet(b);
+        if (ua != ub) return ua.compareTo(ub);
         final fa = PublicDemoEngineerProjectFit.compute(
           runtime: runtime,
           project: a.project,
@@ -396,7 +443,7 @@ class PublicDemoSalesDecisions {
     }
 
     // 待機中だがまだ案件に出せない → 研修で力を伸ばす（プレイ検証の指摘3:
-    // 力が足りない待機者は、これまで次にやることに一度も出なかった）.
+    // 技術力が足りない待機者は、これまで次にやることに一度も出なかった）.
     for (final engineer in untrainedIdleEngineers(aggregate)) {
       if (!canTrain(aggregate, engineer.id)) continue;
       final capability = _capabilityOf(aggregate, engineer.id);
@@ -406,7 +453,7 @@ class PublicDemoSalesDecisions {
           kind: PublicDemoDecisionKind.trainIdle,
           title: '待機中の${engineer.name}を研修で伸ばす',
           detail:
-              '力$capability。${PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement}で案件に出せる',
+              '求める技術力${PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement}・今$capability',
           costLabel: publicDemoManYen(
             PublicDemoInternalTrainingTransaction.cost,
           ),
@@ -674,12 +721,15 @@ class PublicDemoSalesDecisions {
       });
     final shown = ranked.take(2).toList();
     final noTurn = _noTurn(aggregate);
+    final tier = PublicDemoProjectTier.forProjectId(project?.id);
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: project?.title ?? decision.title,
       situation: project == null
           ? '今月の案件ではありません'
-          : '${project.clientName}・単価帯${PublicDemoProjectBands.rateBandFor(project.monthlyRate)}',
+          : tier == null
+          ? '${project.clientName}・単価帯${PublicDemoProjectBands.rateBandFor(project.monthlyRate)}'
+          : '${project.clientName}・${PublicDemoProjectTier.bandLabel(tier)}。${PublicDemoProjectTier.conditionWords(tier)}（届かなくても出せるが、面談は厳しい）',
       hiyoriOpinion: '相性の良い人を出しましょう。',
       salesOpinion: '待機を減らすのが先です。',
       salesVoiceName: _voice(aggregate),
@@ -690,10 +740,9 @@ class PublicDemoSalesDecisions {
               aggregate,
               engineer.id,
             );
-            final scores = interviewScores(aggregate, engineer.id);
-            final low = scores.partner < scores.client
-                ? scores.partner
-                : scores.client;
+            final outlook = project == null
+                ? null
+                : proposalOutlook(aggregate, engineer.id, project);
             // プレイ検証の指摘7: 提案そのものは行動を使わない（使うのは次の
             // 面談同席）。表示を実際の消費に合わせる.
             return PublicDemoDecisionOption(
@@ -701,9 +750,13 @@ class PublicDemoSalesDecisions {
               label: '${engineer.name}を出す',
               cost: '提案は無料',
               outcome: '提案中になる。次の面談同席で行動1',
-              chance: chanceOfScore(low),
-              chanceNote: '$low点',
-              chanceReason: '面談の点数（スキルと人柄）$low点・合格60点',
+              chance: outlook?.chance,
+              chanceNote: outlook?.gap?.meetsConditions == false
+                  ? '条件外'
+                  : null,
+              chanceReason: outlook == null
+                  ? null
+                  : '面談の見込み：${outlook.reason}',
               ifDeclined: cost > 0
                   ? '待機のまま（月−${publicDemoManYen(cost)}）'
                   : '待機のまま',
@@ -733,6 +786,13 @@ class PublicDemoSalesDecisions {
     final id = decision.engineerId!;
     final name = _nameOf(aggregate, id);
     final project = proposedProjectTitle(aggregate, id);
+    final proposedId = aggregate.matchingProposalFor(id)?.projectId;
+    final candidate = proposedId == null
+        ? null
+        : projectById(aggregate, proposedId);
+    final outlook = candidate == null
+        ? null
+        : proposalOutlook(aggregate, id, candidate);
     final scores = interviewScores(aggregate, id);
     final atClient =
         aggregate.workflow.engineers
@@ -744,16 +804,20 @@ class PublicDemoSalesDecisions {
         ? scores.client
         : (scores.partner < scores.client ? scores.partner : scores.client);
     final interview = atClient ? '客先面談' : '上位会社面談';
+    final chance = outlook?.chance ?? chanceOfScore(low);
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '$nameの$interviewに同席するか',
       situation: atClient
           ? '上位会社面談は合格。次は客先面談（合格で受注）'
           : '提案中${project == null ? '' : '：$project'}。上位会社面談→客先面談に合格で受注',
-      hiyoriOpinion: switch (chanceOfScore(low)) {
+      hiyoriOpinion: switch (chance) {
         PublicDemoChance.high => '受かりやすい人です。同席しましょう。',
-        PublicDemoChance.medium => '合格点すれすれです。慎重に。',
-        PublicDemoChance.low => '今は合格点に届きにくいです。',
+        PublicDemoChance.medium => '五分五分です。補足で押し上げましょう。',
+        PublicDemoChance.low =>
+          outlook?.gap?.meetsConditions == false
+              ? '条件に届いていないので、かなり厳しいです。'
+              : '今は受かりにくいです。',
       },
       salesOpinion: '今月決めれば早く稼げます。',
       salesVoiceName: _voice(aggregate),
@@ -763,9 +827,11 @@ class PublicDemoSalesDecisions {
           label: '同席して$interviewに臨む',
           cost: atClient ? 'なし' : '行動1',
           outcome: atClient ? '客先面談をその場で行う。合格なら受注' : '上位会社面談をその場で行う。合格なら客先面談へ',
-          chance: chanceOfScore(low),
-          chanceNote: '$low点',
-          chanceReason: '面談の点数（スキルと人柄）$low点・合格60点',
+          chance: chance,
+          chanceNote: outlook?.gap?.meetsConditions == false ? '条件外' : null,
+          chanceReason: outlook == null
+              ? '面談の点数（スキルと人柄）$low点・合格60点'
+              : '面談の見込み：${outlook.reason}',
           ifDeclined: '提案中のまま来月へ',
           disabledReason: atClient ? null : _noTurn(aggregate),
         ),
@@ -980,6 +1046,55 @@ class PublicDemoSalesDecisions {
     );
   }
 
+  /// 採用条件の再設計（Owner決定 2026-12-16）: 希望より [percent]% 下げた
+  /// 月給で提示する。受けるかどうかは [PublicDemoHiringOffer.decide] の
+  /// 1回の抽選で決まり、断られたらこの候補者は採れない.
+  static PublicDemoDecisionResult _offerBelowRequest(
+    PublicDemoAggregate aggregate,
+    String applicantId,
+    int percent,
+  ) {
+    final applicant = aggregate.workflow.applicants
+        .where((a) => a.id == applicantId)
+        .firstOrNull;
+    if (applicant == null || percent <= 0) {
+      return PublicDemoDecisionResult(aggregate);
+    }
+    final offered = PublicDemoHiringOffer.discounted(
+      applicant.requestedMonthlySalary,
+      percent,
+    );
+    final offer = PublicDemoHiringOffer.decide(
+      runSeed: aggregate.state.runSeed,
+      month: aggregate.state.month,
+      applicant: applicant,
+      offered: offered,
+    );
+    final next = aggregate.acceptOffer(
+      applicantId: applicantId,
+      offer: offer,
+      fiscalCloseId: PublicDemoFiscalCloseId.forMonth(aggregate.state.month),
+    );
+    if (identical(next, aggregate)) return PublicDemoDecisionResult(aggregate);
+    return PublicDemoDecisionResult(
+      next,
+      PublicDemoDecisionFollowUp.none,
+      offer.accepted
+          ? PublicDemoDecisionOutcome(
+              success: true,
+              title: '採用決定',
+              line: '月給${publicDemoManYen(offered)}で受けてくれました。月末に入社します',
+              personId: applicantId,
+            )
+          : PublicDemoDecisionOutcome(
+              success: false,
+              title: '提示を断られました',
+              line: '効いたこと：希望より${percent ~/ 10}割低い月給が響いた',
+              personId: applicantId,
+            ),
+    );
+  }
+
   /// 「人件費＝月給36万円＋社会保険など15%＝月41万円」（360幅で1行に収まる長さ）.
   static String laborCostLine(int salary) {
     final extra = PublicDemoSalary.employerCostPercent - 100; // 会社負担の割合（%）.
@@ -997,6 +1112,32 @@ class PublicDemoSalesDecisions {
     final offer = offerFor(aggregate, decision.applicantId ?? '');
     final salary = applicant?.requestedMonthlySalary ?? 0;
     final accepted = offer?.accepted ?? false;
+    // 採用条件の再設計（Owner決定 2026-12-16）: 希望より下げて提示できる.
+    // 成否は高／中／低と理由1行で示す（1割まで高、2割で中、それ以下は低）.
+    PublicDemoDecisionOption discountOption(int percent) {
+      final offered = PublicDemoHiringOffer.discounted(salary, percent);
+      final chance = PublicDemoHiringOffer.chanceFor(
+        requested: salary,
+        offered: offered,
+      );
+      return PublicDemoDecisionOption(
+        id: 'offer:$percent',
+        label: '${percent ~/ 10}割下げて月給${publicDemoManYen(offered)}で提示',
+        cost:
+            '人件費 月${publicDemoManYen(PublicDemoSalary.laborCostFor(offered))}',
+        outcome: '受けたら月末に入社。断られたらこの人は採れない',
+        chance: switch (chance) {
+          PublicDemoHiringChance.certain ||
+          PublicDemoHiringChance.high => PublicDemoChance.high,
+          PublicDemoHiringChance.medium => PublicDemoChance.medium,
+          PublicDemoHiringChance.low => PublicDemoChance.low,
+        },
+        chanceReason: PublicDemoHiringOffer.reasonFor(chance),
+        ifDeclined: '人件費は増えない',
+        disabledReason: accepted ? null : 'この人は希望どおりでも入社しない',
+      );
+    }
+
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${applicant?.name ?? ''}を採用するか',
@@ -1018,6 +1159,7 @@ class PublicDemoSalesDecisions {
           ifDeclined: '人件費は増えない',
           disabledReason: accepted ? null : 'この条件では入社しない',
         ),
+        if (salary > 0) ...[discountOption(10), discountOption(20)],
         const PublicDemoDecisionOption(
           id: 'decline',
           label: 'この人の採用は見送る',
@@ -1182,17 +1324,17 @@ class PublicDemoSalesDecisions {
               ? '参画中'
               : PublicDemoFrameDisplay.of(aggregate).faces.any((f) => f.engineerId == id && f.state == PublicDemoFaceState.pending)
               ? '参画決定・来月から稼働'
-              : '待機中'}${ready ? '' : '・力$capability（${PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement}で案件に出せる）'}',
+              : '待機中'}${ready ? '' : '・$noProjectLine（求める技術力${PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement}・今$capability）'}',
       hiyoriOpinion: '話を聞くと気持ちが上向きます。',
-      salesOpinion: '研修で力がつけば単価が上がります。',
+      salesOpinion: '研修で技術力がつけば単価が上がります。',
       salesVoiceName: _voice(aggregate),
       options: [
         PublicDemoDecisionOption(
           id: 'train',
           label: '社内研修',
           cost: publicDemoManYen(PublicDemoInternalTrainingTransaction.cost),
-          outcome: '月末に力が伸びる',
-          ifDeclined: '力は今のまま',
+          outcome: '月末に技術力が伸びる',
+          ifDeclined: '技術力は今のまま',
           disabledReason: trainable
               ? null
               : working
@@ -1285,6 +1427,13 @@ class PublicDemoSalesDecisions {
         final id = decision.applicantId!;
         if (optionId == 'decline') {
           return PublicDemoDecisionResult(aggregate.rejectApplicant(id));
+        }
+        if (optionId.startsWith('offer:')) {
+          return _offerBelowRequest(
+            aggregate,
+            id,
+            int.tryParse(optionId.substring('offer:'.length)) ?? 0,
+          );
         }
         final offer = offerFor(aggregate, id);
         if (offer == null || !offer.accepted) {
@@ -1642,4 +1791,12 @@ class PublicDemoProjectBands {
     final low = (rate ~/ 50000) * 5;
     return '$low〜${low + 5}万円';
   }
+
+  /// 提案条件 案B（Owner決定 2026-12-16）: 今月の案件は単価帯（入門・標準・
+  /// 上位）で見せる。受注した単価もこの帯の中で決まる.
+  static String bandFor(PublicDemoProjectCandidate project) =>
+      switch (PublicDemoProjectTier.forProjectId(project.id)) {
+        final tier? => PublicDemoProjectTier.bandLabel(tier),
+        null => rateBandFor(project.monthlyRate),
+      };
 }

@@ -2303,6 +2303,7 @@ class PublicDemoWorkflowState {
     required int currentMonth,
     required PublicDemoEngineerRuntime runtime,
     required Project project,
+    int conditionPenalty = 0,
   }) {
     final engineer = engineers
         .where((candidate) => candidate.id == engineerId)
@@ -2328,6 +2329,7 @@ class PublicDemoWorkflowState {
       runtime: runtime,
       project: project,
       session: session,
+      conditionPenalty: conditionPenalty,
     );
     final completedSession = session.copyWith(
       completed: true,
@@ -2414,6 +2416,7 @@ class PublicDemoWorkflowState {
     required int currentMonth,
     required PublicDemoEngineerRuntime runtime,
     required Project project,
+    int conditionPenalty = 0,
   }) {
     final engineer = engineers
         .where((candidate) => candidate.id == engineerId)
@@ -2438,6 +2441,7 @@ class PublicDemoWorkflowState {
       runtime: runtime,
       project: project,
       session: session,
+      conditionPenalty: conditionPenalty,
     );
     final completedSession = session.copyWith(
       completed: true,

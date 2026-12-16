@@ -35,11 +35,12 @@ test.describe('Public Demo fresh start', () => {
       expect(raw, 'fresh start must not already be bankrupt').not.toContain('倒産');
     }).toPass({ timeout: 15_000 });
 
-    // 第3.5段階: ホーム最上部の「次にやること」が最初の実際の行動。
-    // どのシードでも4月は「待機中の佐藤 健を案件に入れる」になり、ボタンで
+    // 第3.5段階: ホーム最上部の「今月のミッション」（Owner決定 2026-12-16 で
+    // 「次にやること」から改称）が最初の実際の行動。
+    // どのシードでも4月は「佐藤 健を案件に入れる」になり、ボタンで
     // 営業タブの該当案件（おすすめの案件）へ移る。案件カードは判断シートを
     // 開くだけで、選ぶまで提案は進まないことを確かめる。
-    await expect(page.getByText('待機中の佐藤 健を案件に入れる', { exact: true }), 'initial next action').toBeVisible({
+    await expect(page.getByText('佐藤 健を案件に入れる', { exact: true }), 'initial mission').toBeVisible({
       timeout: 15_000,
     });
     await page.getByRole('button', { name: '案件に提案する', exact: true }).click();

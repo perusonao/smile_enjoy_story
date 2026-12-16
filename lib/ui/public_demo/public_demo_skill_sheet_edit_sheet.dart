@@ -139,7 +139,7 @@ class _PublicDemoSkillSheetEditSheetState
                   const SizedBox(height: 6),
                   const Text(
                     '取引先へ提示する表示経験（営業用プロフィール）を調整します。'
-                    '実際の実務経験や実力が変わるわけではありません。',
+                    '実際の実務経験や技術力が変わるわけではありません。',
                     style: TextStyle(fontSize: 12.5, color: Colors.black54),
                   ),
                   const SizedBox(height: 16),

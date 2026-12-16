@@ -281,7 +281,7 @@ extension _SPipelineCards on _S {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '営業開始には実力 $fieldSalesRequirement 以上が必要です（現在 $capability）。',
+                      '今の経験・技術力では、提案できる案件がありません（求める技術力$fieldSalesRequirement・今$capability）。',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -315,12 +315,12 @@ extension _SPipelineCards on _S {
                     // dangling a route this build cannot offer.
                     if (isLastEligibleMonth)
                       const Text(
-                        '実力が基準に達しても、今年度中の営業再開はもう見込めません。',
+                        '技術力が基準に達しても、今年度中の営業再開はもう見込めません。',
                         style: TextStyle(fontSize: 12),
                       )
                     else
                       const Text(
-                        '実力が基準に達すれば、その月以降に営業を再開できます。',
+                        '技術力が基準に達すれば、その月以降に営業を再開できます。',
                         style: TextStyle(fontSize: 12),
                       ),
                   ],

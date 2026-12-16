@@ -89,7 +89,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byKey(_rosterRowKey('eng-01')),
-            matching: find.textContaining('実力$threshold以上が必要'),
+            matching: find.textContaining('求める技術力$threshold'),
           ),
           findsNothing,
           reason: 'a ready engineer needs no reason caption for a gate '
@@ -107,7 +107,7 @@ void main() {
           find.descendant(
             of: find.byKey(_rosterRowKey('eng-02')),
             matching: find.text(
-              '営業には実力$threshold以上が必要（現在${eng02.actualCapability}）',
+              '営業には技術力が足りない（求める技術力$threshold・今${eng02.actualCapability}）',
             ),
           ),
           findsOneWidget,

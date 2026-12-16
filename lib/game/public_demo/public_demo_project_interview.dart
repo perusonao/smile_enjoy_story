@@ -246,9 +246,18 @@ class PublicDemoProjectInterview {
     required PublicDemoEngineerRuntime runtime,
     required Project project,
     required ClientInterviewSession session,
+    int conditionPenalty = 0,
   }) {
     final engineer = engineerFor(runtime);
-    final rate = ClientInterviewEngine.finalRate(engineer, project, session);
+    // 提案条件 案B（Owner決定 2026-12-16）: an engineer proposed to a
+    // project whose band conditions they do not meet can still interview,
+    // but the rate drops by [conditionPenalty]
+    // ([PublicDemoProposalCondition.penaltyFor]). 0 keeps the rate as is.
+    final rate =
+        (ClientInterviewEngine.finalRate(engineer, project, session) -
+                conditionPenalty)
+            .clamp(5, 95)
+            .toInt();
     final seed = _seed(
       runSeed: runSeed,
       month: session.startedWeek,

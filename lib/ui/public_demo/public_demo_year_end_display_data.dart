@@ -178,7 +178,7 @@ String publicDemoYearEndHiyoriSummary(PublicDemoYearEndDisplayData data) {
     final names = grown.map((f) => f.name).join('・');
     sentences.add('創業メンバーの$namesは、入社時から着実に力をつけています。');
   } else {
-    sentences.add('創業メンバーの実力は、入社時からまだ大きくは変わっていません。');
+    sentences.add('創業メンバーの技術力は、入社時からまだ大きくは変わっていません。');
   }
 
   return sentences.join('');

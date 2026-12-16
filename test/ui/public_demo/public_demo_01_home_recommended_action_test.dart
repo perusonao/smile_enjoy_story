@@ -257,9 +257,9 @@ Future<void> playIntoCashShortage(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tapAndSettle(tester, '7月を終了して8月へ');
   await settle(tester);
-  await tapAndSettle(tester, '8月を終了して翌月へ');
+  await tapAndSettle(tester, '8月を終了して9月へ');
   await settle(tester);
-  await tapAndSettle(tester, '9月を終了して翌月へ');
+  await tapAndSettle(tester, '9月を終了して10月へ');
   await settle(tester);
 }
 

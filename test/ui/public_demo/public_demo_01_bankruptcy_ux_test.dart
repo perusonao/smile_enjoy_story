@@ -163,13 +163,13 @@ Future<void> _driveToBankruptcy(WidgetTester tester) async {
 
   // August (cashShortage), September (bankruptcy).
   for (final label in [
-    '8月を終了して翌月へ',
-    '9月を終了して翌月へ',
+    '8月を終了して9月へ',
+    '9月を終了して10月へ',
   ]) {
     await _tapAndSettle(tester, label);
     await _dismissAnyMonthCloseDialogs(tester);
   }
-  // After '9月を終了して翌月へ': state.month == 10, financialStatus == bankruptcy.
+  // After '9月を終了して10月へ': state.month == 10, financialStatus == bankruptcy.
 }
 
 // ---------------------------------------------------------------------------
@@ -199,7 +199,7 @@ void main() {
       await _dismissAnyMonthCloseDialogs(tester);
 
       // August close → September: cashShortage.
-      await _tapAndSettle(tester, '8月を終了して翌月へ');
+      await _tapAndSettle(tester, '8月を終了して9月へ');
       await _dismissAnyMonthCloseDialogs(tester);
       var state = _currentState(tester);
       expect(state.month, 9);
@@ -213,7 +213,7 @@ void main() {
       expect(state.cash, isNegative);
 
       // September close: bankruptcy.
-      await _tapAndSettle(tester, '9月を終了して翌月へ');
+      await _tapAndSettle(tester, '9月を終了して10月へ');
       await _dismissAnyMonthCloseDialogs(tester);
       state = _currentState(tester);
       expect(state.month, 10);
@@ -250,7 +250,7 @@ void main() {
 
       // B2: the legacy no-op close button is absent.
       expect(
-        find.text('9月を終了して翌月へ'),
+        find.text('9月を終了して10月へ'),
         findsNothing,
         reason:
             'month-close CTA must not be shown when it cannot execute '
@@ -286,7 +286,7 @@ void main() {
       await tester.pumpAndSettle();
       await _tapAndSettle(tester, '7月を終了して8月へ');
       await _dismissAnyMonthCloseDialogs(tester);
-      await _tapAndSettle(tester, '8月を終了して翌月へ');
+      await _tapAndSettle(tester, '8月を終了して9月へ');
       await _dismissAnyMonthCloseDialogs(tester);
 
       final state = _currentState(tester);

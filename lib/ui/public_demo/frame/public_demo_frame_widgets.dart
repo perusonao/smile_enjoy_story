@@ -233,16 +233,28 @@ class _TurnDots extends StatelessWidget {
 }
 
 /// 稼ぐ力帯: 今月の稼ぐ力 and the face row (稼働=色／待機=灰／危険=赤, 最大8人+n).
+/// 公開版4〜9月検証: 判断シートなどの下から出るシートの幅の上限。広い画面で
+/// 全幅に伸びると、本文は左に寄り成功率の円だけが右端に離れてしまうため.
+class PublicDemoSheetMetrics {
+  const PublicDemoSheetMetrics._();
+
+  static const double maxWidth = 480;
+}
+
 class PublicDemoEarningBand extends StatelessWidget {
   const PublicDemoEarningBand({
     super.key,
     required this.display,
     this.onTap,
     this.reputation,
+    this.onReputationTap,
   });
 
   final PublicDemoFrameDisplay display;
   final VoidCallback? onTap;
+
+  /// 公開版4〜9月検証: 評判のバッジを押したとき（説明を開く）.
+  final VoidCallback? onReputationTap;
 
   /// 再設計 第4段階: 会社の評判（null なら出さない）.
   final PublicDemoReputationBadgeData? reputation;
@@ -287,7 +299,19 @@ class PublicDemoEarningBand extends StatelessWidget {
                 Flexible(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: PublicDemoReputationBadge(data: reputation),
+                    child: Semantics(
+                      button: onReputationTap != null,
+                      label: onReputationTap != null ? '評判の説明を開く' : null,
+                      child: GestureDetector(
+                        key: const Key('public-demo-reputation-button'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onReputationTap,
+                        child: PublicDemoReputationBadge(
+                          data: reputation,
+                          showInfo: onReputationTap != null,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -558,9 +582,16 @@ class PublicDemoReputationBadgeData {
 }
 
 class PublicDemoReputationBadge extends StatelessWidget {
-  const PublicDemoReputationBadge({super.key, required this.data});
+  const PublicDemoReputationBadge({
+    super.key,
+    required this.data,
+    this.showInfo = false,
+  });
 
   final PublicDemoReputationBadgeData data;
+
+  /// 押すと説明が開くことを示す小さな「i」.
+  final bool showInfo;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -574,7 +605,21 @@ class PublicDemoReputationBadge extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text('評判', style: TextStyle(fontSize: 10, height: 1.1)),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('評判', style: TextStyle(fontSize: 10, height: 1.1)),
+            if (showInfo) ...[
+              const SizedBox(width: 2),
+              Icon(
+                Icons.info_outline,
+                key: const Key('public-demo-reputation-info'),
+                size: 10,
+                color: data.color,
+              ),
+            ],
+          ],
+        ),
         Text(
           '${data.label}${data.value}',
           key: const Key('public-demo-reputation-value'),

@@ -169,7 +169,7 @@ void main() {
       // the contract was priced), carried as this month's pending balance.
       expect(state.pendingRevenue, 700000, reason: 'D (August)');
 
-      await tapAndSettle(tester, '8月を終了して翌月へ');
+      await tapAndSettle(tester, '8月を終了して9月へ');
 
       // C. September: still assigned, now several months past the one
       // June decision — proving the carry-forward is not just a 1-month
@@ -203,12 +203,12 @@ void main() {
       // is a real, committed transaction (AR/expenses/cash all settle),
       // not a rollback.
       const remainingCloses = [
-        '9月を終了して翌月へ',
-        '10月を終了して翌月へ',
-        '11月を終了して翌月へ',
-        '12月を終了して翌月へ',
-        '1月を終了して翌月へ',
-        '2月を終了して翌月へ',
+        '9月を終了して10月へ',
+        '10月を終了して11月へ',
+        '11月を終了して12月へ',
+        '12月を終了して1月へ',
+        '1月を終了して2月へ',
+        '2月を終了して3月へ',
         '3月を終了して第1期を完了',
       ];
       for (final label in remainingCloses) {

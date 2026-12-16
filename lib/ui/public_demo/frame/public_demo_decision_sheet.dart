@@ -130,6 +130,8 @@ Future<String?> showPublicDemoDecisionSheet(
     isScrollControlled: true,
     showDragHandle: true,
     constraints: BoxConstraints(
+      // 公開版4〜9月検証: 広い画面で全幅に伸ばさない（本文と成功率の円を近くに）.
+      maxWidth: PublicDemoSheetMetrics.maxWidth,
       // 画面の大きさが分からないとき（0）は高さを絞らない.
       maxHeight: height > 0
           ? height * PublicDemoDecisionSpec.maxHeightFactor
@@ -502,6 +504,7 @@ Future<void> showPublicDemoOutcomeSheet(
 }) => showModalBottomSheet<void>(
   context: context,
   showDragHandle: true,
+  constraints: const BoxConstraints(maxWidth: PublicDemoSheetMetrics.maxWidth),
   builder: (sheetContext) => SafeArea(
     top: false,
     child: Padding(

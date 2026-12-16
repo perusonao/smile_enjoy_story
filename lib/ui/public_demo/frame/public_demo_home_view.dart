@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
@@ -37,10 +39,20 @@ class PublicDemoHighlight {
     this.resolvedLine,
     this.event,
     this.bad = false,
+    this.stake,
+    this.eventsStartMonth,
   });
 
   /// 再設計 第4段階: ランダムイベントの月はその出来事を出す.
   final PublicDemoRandomEventKind? event;
+
+  /// 公開版4〜9月検証: まだ決めていない出来事の大きな数字（「単価−3万円」）.
+  /// 賞与など別の判断が「次にやること」の月でも見落とさないよう2行目に出す.
+  final String? stake;
+
+  /// 公開版4〜9月検証: 出来事がまだ始まっていない月（4〜6月）に出す
+  /// 「出来事は7月から」の月. 出来事は7月から月1件（仕様）.
+  final int? eventsStartMonth;
 
   /// 悪い出来事（赤）か良い出来事（緑）か.
   final bool bad;
@@ -62,6 +74,15 @@ class PublicDemoHighlight {
       if (kind.month > month) return kind;
     }
     return null;
+  }
+
+  /// 出来事の始まる月（まだ始まっていない月だけ。始まったあとは null）.
+  static int? _eventsStartMonth(int month) {
+    if (!PublicDemoRandomEvent.enabled) return null;
+    final first = PublicDemoRandomEvent.eventMonths.reduce(
+      (a, b) => a < b ? a : b,
+    );
+    return month < first ? first : null;
   }
 
   static String _nextTitle(PublicDemoStoryEventKind kind) =>
@@ -88,6 +109,7 @@ class PublicDemoHighlight {
           ? null
           : PublicDemoStoryEvent.optionFor(story, choice);
       return PublicDemoHighlight(
+        eventsStartMonth: _eventsStartMonth(month),
         eyebrow: '${publicDemoMonthLabel(month)}の山場',
         title: story.title,
         body: decision?.detail ?? '今月の山場は決めました。',
@@ -118,6 +140,9 @@ class PublicDemoHighlight {
                   '今回は何もしなかった',
         event: event.kind,
         bad: event.kind.isBad,
+        stake: decision == null
+            ? null
+            : PublicDemoRandomEventDecisions.headlineOf(event),
       );
     }
     final next = nextKind(aggregate);
@@ -125,6 +150,7 @@ class PublicDemoHighlight {
         ? '今期の山場はすべて終わりました。'
         : '次の山場は${publicDemoMonthLabel(next.month)}の「${_nextTitle(next)}」。';
     return PublicDemoHighlight(
+      eventsStartMonth: _eventsStartMonth(month),
       eyebrow: '${publicDemoMonthLabel(month)}の動き',
       title: counts.headline,
       body: counts.waiting == 0
@@ -229,9 +255,16 @@ class PublicDemoHiyoriLines {
         '今月は「${event.kind.title}」が起きています。何もしないと月末に${PublicDemoRandomEvent.ifDeclinedFor(event.kind)}。',
       );
     }
+    // 公開版4〜9月検証: 出来事は7月から月1件（仕様）. 始まる前の月に予告する.
+    if (PublicDemoHighlight._eventsStartMonth(state.month) case final first?) {
+      lines.add('${publicDemoMonthLabel(first)}からは毎月1件、急な出来事が起きます。');
+    }
     if (PublicDemoRandomEventDecisions.reputationLabel(aggregate)
         case final reputation?) {
-      lines.add('$reputation。退職や不満が続くと下がり、応募が減って希望給与が上がります。');
+      lines.add(
+        '$reputation。退職や不満が続くと下がり、応募が減って希望給与が上がります。'
+        '上の「評判」を押すと詳しく読めます。',
+      );
     }
     // 予告.
     final next = PublicDemoHighlight.nextKind(aggregate);
@@ -738,6 +771,13 @@ class PublicDemoHighlightRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final peak = highlight.decision != null;
     final isEvent = highlight.event != null;
+    // 公開版4〜9月検証: 決め終えた山場・出来事には「済」を付け、結果を2行目に.
+    final done = !peak && highlight.resolvedLine != null;
+    final sub = peak && isEvent && highlight.stake != null
+        ? '${highlight.bad ? '放っておくと' : '対応すれば'} ${highlight.stake}　対応を決める'
+        : done
+        ? highlight.resolvedLine
+        : null;
     // 再設計 第4段階: 悪い出来事は赤、良い出来事は緑。山場は橙.
     final accent = !isEvent
         ? const Color(0xFFE8A33D)
@@ -782,26 +822,96 @@ class PublicDemoHighlightRow extends StatelessWidget {
                   color: peak || isEvent ? accent : scheme.outline,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  highlight.eyebrow,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: scheme.onSurfaceVariant,
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            highlight.eyebrow,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              highlight.title,
+                              key: const Key('public-demo-highlight-title'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (sub != null)
+                        Text(
+                          sub,
+                          key: const Key('public-demo-highlight-sub'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 1.2,
+                            fontWeight: done
+                                ? FontWeight.w400
+                                : FontWeight.w700,
+                            color: done ? scheme.onSurfaceVariant : accent,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    highlight.title,
-                    key: const Key('public-demo-highlight-title'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                if (done)
+                  Container(
+                    key: const Key('public-demo-highlight-done'),
+                    margin: const EdgeInsets.only(left: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: PublicDemoFacePalette.working,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      '済',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
-                ),
+                if (highlight.eventsStartMonth case final first?)
+                  Container(
+                    key: const Key('public-demo-highlight-events-start'),
+                    margin: const EdgeInsets.only(left: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: scheme.outlineVariant),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      '出来事は\n${publicDemoMonthLabel(first)}から',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 9,
+                        height: 1.15,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 if (peak)
                   const Icon(
                     Icons.chevron_right,
@@ -938,19 +1048,36 @@ class PublicDemoHomeRoster {
     required this.counts,
     required this.faces,
     this.notes = const {},
+    this.waitingLaborCost = 0,
   });
 
   final PublicDemoRosterCounts counts;
   final List<PublicDemoFaceDisplay> faces;
+
+  /// 公開版4〜9月検証: 待機中の人の人件費の合計（月）. 待機の行の下が空くとき、
+  /// 白いままにせず「待機中は給与だけが出ていく」ことを数字で出す.
+  final int waitingLaborCost;
 
   /// Owner実プレイ指摘: 待機の人ごとの次にやること／出せない理由.
   final Map<String, ({String text, bool ok})> notes;
 
   static PublicDemoHomeRoster of(PublicDemoAggregate aggregate) {
     final faces = PublicDemoFrameDisplay.facesOf(aggregate);
-    return PublicDemoHomeRoster(
+    final roster = PublicDemoHomeRoster(
       counts: PublicDemoRosterCounts.of(aggregate),
       faces: faces,
+    );
+    var waitingLabor = 0;
+    for (final face in roster.facesIn(PublicDemoFaceState.waiting)) {
+      waitingLabor += PublicDemoFrameDisplay.laborCostOf(
+        aggregate,
+        face.engineerId,
+      );
+    }
+    return PublicDemoHomeRoster(
+      counts: roster.counts,
+      faces: faces,
+      waitingLaborCost: waitingLabor,
       notes: {
         for (final face in faces)
           if (PublicDemoSalesDecisions.waitingNote(aggregate, face.engineerId)
@@ -1008,7 +1135,12 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
         }
         final scheme = Theme.of(context).colorScheme;
         final counts = roster.counts;
-        final faceSize = constraints.maxHeight >= 150
+        // 公開版4〜9月検証: 高さに余裕がある月は顔と人数を大きくし、列を上下の
+        // 中央に置く（下半分が白く空かないように）.
+        final roomy = constraints.maxHeight >= 190 * textScale;
+        final faceSize = roomy
+            ? 42.0
+            : constraints.maxHeight >= 150
             ? 34.0
             : constraints.maxHeight >= 110
             ? 28.0
@@ -1100,7 +1232,7 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
                             'public-demo-home-roster-${group.name}-count',
                           ),
                           style: TextStyle(
-                            fontSize: 26,
+                            fontSize: roomy ? 34 : 26,
                             height: 1.1,
                             fontWeight: FontWeight.w800,
                             color: count == 0 ? scheme.outline : color,
@@ -1174,9 +1306,7 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
                     ),
                     Expanded(
                       child: Row(
-                        crossAxisAlignment: compact
-                            ? CrossAxisAlignment.center
-                            : CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           column(
                             '稼働',
@@ -1219,12 +1349,26 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
   ) {
     final scheme = Theme.of(context).colorScheme;
     final counts = roster.counts;
-    final rowHeight = 26.0 * textScale;
+    final baseRowHeight = 26.0 * textScale;
     // 外側4+4・内側5+5・見出し・すき間2 を引いて、1行も入らなければ出さない.
     final headerHeight = 8.0 + 10.0 + 17.0 * textScale + 2.0;
-    if (constraints.maxHeight - headerHeight < rowHeight) {
+    if (constraints.maxHeight - headerHeight < baseRowHeight) {
       return const SizedBox.shrink();
     }
+    // 公開版4〜9月検証: 少人数の月に行の下が白く空かないよう、高さに余裕が
+    // あれば1行を少し高く（顔も大きく）する.
+    final others = [
+      ...roster.facesIn(PublicDemoFaceState.working),
+      ...roster.facesIn(PublicDemoFaceState.pending),
+    ];
+    final wantedLines =
+        waiting.length + (others.isNotEmpty ? 1 : 0) + 1; // +1 は人件費の行.
+    final rowHeight =
+        ((constraints.maxHeight - headerHeight) / wantedLines).clamp(
+          baseRowHeight,
+          34.0 * textScale,
+        );
+    final large = rowHeight >= 30 * textScale;
     // 1人1行に入りきらないときは、1行に2人ずつ短い表示で並べる.
     String short(String text, bool ok) {
       // 「不足：力52（60で出せる）→研修」は「不足：力52/60」にまとめる.
@@ -1253,15 +1397,19 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
                 personId: face.engineerId,
                 mouth: face.mood.mouth,
                 ring: face.ring,
-                size: compact ? 22 : 24,
+                size: compact
+                    ? 22
+                    : large
+                    ? 28
+                    : 24,
                 semanticLabel: face.name,
               ),
               const SizedBox(width: 4),
               Text(
                 compact ? face.name.split(' ').first : face.name,
                 maxLines: 1,
-                style: const TextStyle(
-                  fontSize: 12,
+                style: TextStyle(
+                  fontSize: large && !compact ? 13 : 12,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1339,28 +1487,37 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
                     // PR #275再検証: 待機の行の下に空白を残さない。余った高さに
                     // 稼働・参画決定の人の顔を1行で並べ、それも入らなければ
                     // 行を上下の中央に寄せる.
+                    // 公開版4〜9月検証: それでも余れば「待機中の人件費」の行を
+                    // 足し、残りは行のあいだに均等に配る（下にまとめて白く
+                    // 残さない）.
                     Widget fill(int usedLines, List<Widget> rows) {
-                      final left = box.maxHeight - usedLines * rowHeight;
-                      final others = [
-                        ...roster.facesIn(PublicDemoFaceState.working),
-                        ...roster.facesIn(PublicDemoFaceState.pending),
-                      ];
+                      var left = box.maxHeight - usedLines * rowHeight;
                       final strip = left >= 18 && others.isNotEmpty;
+                      final stripHeight = strip
+                          ? math.min(left, rowHeight + 2)
+                          : 0.0;
+                      left -= stripHeight;
+                      final costLine =
+                          roster.waitingLaborCost > 0 &&
+                          left >= 18 * textScale;
                       return Column(
-                        mainAxisAlignment: strip
-                            ? MainAxisAlignment.start
+                        mainAxisAlignment: strip || costLine
+                            ? MainAxisAlignment.spaceEvenly
                             : MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           ...rows,
                           if (strip)
-                            Expanded(
+                            SizedBox(
+                              height: stripHeight,
                               child: _workingStrip(
                                 context,
                                 others,
-                                faceSize: (left - 4).clamp(16.0, 26.0),
+                                faceSize: (stripHeight - 4).clamp(16.0, 28.0),
                               ),
                             ),
+                          if (costLine)
+                            _waitingCostLine(context, roster.waitingLaborCost),
                         ],
                       );
                     }
@@ -1402,6 +1559,35 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
     );
   }
 }
+
+/// 公開版4〜9月検証: 待機の行の下に出す「待機中の人件費 月−63万円」の1行.
+Widget _waitingCostLine(BuildContext context, int waitingLaborCost) =>
+    FittedBox(
+      key: const Key('public-demo-home-roster-waiting-cost'),
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text.rich(
+        TextSpan(
+          children: [
+            const TextSpan(text: '待機中の人件費 '),
+            TextSpan(
+              text: '月${publicDemoManYen(-waitingLaborCost)}',
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: PublicDemoFacePalette.danger,
+              ),
+            ),
+            const TextSpan(text: '　案件に入れば売上に変わります'),
+          ],
+        ),
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 11,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
 
 /// 待機の行の下の余りに出す「稼働 ☺☺☺・参画決定 ☺」の1行.
 Widget _workingStrip(
@@ -1726,6 +1912,7 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
+    constraints: const BoxConstraints(maxWidth: PublicDemoSheetMetrics.maxWidth),
     builder: (sheetContext) => DraggableScrollableSheet(
       key: const Key('public-demo-pending-sheet'),
       expand: false,

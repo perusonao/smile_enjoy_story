@@ -285,6 +285,19 @@ extension _SFrame on _S {
                   ),
                 )
               : null,
+          onReputationTap: PublicDemoReputation.enabled
+              ? () => unawaited(
+                  showPublicDemoReputationSheet(
+                    c,
+                    PublicDemoReputationBadgeData(
+                      value: _game.management.reputation,
+                      label: PublicDemoReputation.labelFor(
+                        _game.management.reputation,
+                      ),
+                    ),
+                  ),
+                )
+              : null,
         ),
         Expanded(
           child: Stack(
@@ -318,7 +331,12 @@ extension _SFrame on _S {
 /// 第3.5段階: 社員・営業・会計タブ（新しいカードだけ。360×800 でスクロール
 /// なし）。第2段階までの詳しい操作への入口は画面からなくした。
 extension _SFrameTabs on _S {
-  Widget _stage3SectionTitle(String title, {String? trailing, Key? key}) =>
+  Widget _stage3SectionTitle(
+    String title, {
+    String? trailing,
+    Key? key,
+    Widget? legend,
+  }) =>
       Padding(
         key: key,
         padding: const EdgeInsets.only(top: 2, bottom: 4),
@@ -338,6 +356,12 @@ extension _SFrameTabs on _S {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12),
                 ),
+              ),
+            ],
+            if (legend != null) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                child: Align(alignment: Alignment.centerRight, child: legend),
               ),
             ],
           ],
@@ -507,7 +531,12 @@ extension _SFrameTabs on _S {
         ),
         PublicDemoSalesPipeline(rows: rows),
         const SizedBox(height: 6),
-        _stage3SectionTitle('今月の案件', trailing: '${projects.length}件'),
+        _stage3SectionTitle(
+          '今月の案件',
+          trailing: '${projects.length}件',
+          // 公開版4〜9月検証: 相性の記号の凡例.
+          legend: projects.isEmpty ? null : const PublicDemoFitLegend(),
+        ),
         for (final (index, data) in projects.indexed) ...[
           // 案件どうしの間だけ空ける（最後の下は空けない）.
           if (index > 0) const SizedBox(height: 5),

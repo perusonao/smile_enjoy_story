@@ -447,7 +447,8 @@ class PublicDemoSalesDecisions {
           importance: 16,
           applicantId: applicant.id,
           personId: applicant.id,
-          buttonLabel: '面談同席を決める',
+          // 公開版4〜9月検証: カードの題名（案件に出す）とボタンの文言を揃える.
+          buttonLabel: '案件に出すか決める',
         ),
       );
     }
@@ -816,7 +817,7 @@ class PublicDemoSalesDecisions {
         applicant?.stage == PublicDemoApplicantStage.preEntryClientPassed;
     return PublicDemoDecisionSpec(
       id: decision.id,
-      title: '入社前の${applicant?.name ?? ''}を出すか',
+      title: '入社前の${applicant?.name ?? ''}を案件に出すか',
       situation: '入社と同時に稼働させる',
       hiyoriOpinion: '入社前の面談は少し厳しめです。',
       salesOpinion: '待機なしで入れば一番得です。',
@@ -824,7 +825,7 @@ class PublicDemoSalesDecisions {
       options: [
         PublicDemoDecisionOption(
           id: 'attend',
-          label: '同席して面談に臨む',
+          label: '面談に同席して案件に出す',
           cost: free ? 'なし' : '行動1',
           outcome: '受かれば入社月から稼働',
           chance: score >= 70
@@ -979,6 +980,14 @@ class PublicDemoSalesDecisions {
     );
   }
 
+  /// 「人件費＝月給36万円＋会社負担の社会保険など15%＝月41万円」.
+  static String laborCostLine(int salary) {
+    final extra =
+        PublicDemoSalary.employerCostPercent - 100; // 会社負担の割合（%）.
+    return '人件費＝月給${publicDemoManYen(salary)}＋会社負担の社会保険など$extra%'
+        '＝月${publicDemoManYen(PublicDemoSalary.laborCostFor(salary))}';
+  }
+
   static PublicDemoDecisionSpec _hireSpec(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
@@ -992,7 +1001,9 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${applicant?.name ?? ''}を採用するか',
-      situation: '面接${applicant?.interviewScore ?? 0}点',
+      // 公開版4〜9月検証: 月給と人件費の差（36万→41万）を1行で説明する.
+      situation:
+          '面接${applicant?.interviewScore ?? 0}点\n${laborCostLine(salary)}',
       hiyoriOpinion: '待機が増えるなら、急がなくて大丈夫です。',
       salesOpinion: '人がいないと上の案件は取れません。',
       salesVoiceName: _voice(aggregate),

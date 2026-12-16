@@ -184,9 +184,9 @@ void main() {
       // 13/14/15 ("1月"/"2月"/"3月", never "13月" etc.) remains covered
       // unconditionally by public_demo_month_label_test.dart.
       const closes = [
-        ('8月を終了して翌月へ', '9月'),
-        ('9月を終了して翌月へ', '10月'),
-        ('10月を終了して翌月へ', '11月'),
+        ('8月を終了して9月へ', '9月'),
+        ('9月を終了して10月へ', '10月'),
+        ('10月を終了して11月へ', '11月'),
       ];
       for (final (buttonLabel, nextMonthLabel) in closes) {
         await tapAndSettle(tester, buttonLabel);
@@ -251,7 +251,7 @@ void main() {
       // not a silent no-op. The domain-level terminal guard (§22/23 test X)
       // is proven by public_demo_financial_status_test.dart.
       expect(
-        find.text('11月を終了して翌月へ'),
+        find.text('11月を終了して12月へ'),
         findsNothing,
         reason:
             'month-close CTA must be hidden after bankruptcy '

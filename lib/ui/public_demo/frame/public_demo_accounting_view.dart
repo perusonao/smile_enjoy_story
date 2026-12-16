@@ -34,7 +34,15 @@ class PublicDemoAccountingDisplay {
     required this.net,
     required this.value,
     required this.summaryMonth,
+    this.monthlyExpenses = 0,
+    this.bonusPaid = 0,
+    this.loanRepaid = 0,
   });
+
+  /// 公開版4〜9月検証: 出金の内訳（毎月の費用・賞与・返済）.
+  final int monthlyExpenses;
+  final int bonusPaid;
+  final int loanRepaid;
 
   /// Past month-end cash (solid), today, then the forecast (dotted).
   final List<PublicDemoCashPoint> points;
@@ -75,6 +83,9 @@ class PublicDemoAccountingDisplay {
       expenses: expenses,
       net: revenue - expenses,
       summaryMonth: state.month,
+      monthlyExpenses: next?.monthlyExpenses ?? 0,
+      bonusPaid: next?.bonusPaid ?? 0,
+      loanRepaid: next?.loanRepaid ?? 0,
       value: PublicDemoEnterpriseValue.evaluate(
         state: state,
         workflow: aggregate.workflow,
@@ -306,7 +317,8 @@ class PublicDemoAccountingSummary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           label(name),
-          big(publicDemoManYen(yen), key: key, color: color, size: 20),
+          // 公開版4〜9月検証: 数字を大きく（20 → 28）.
+          big(publicDemoManYen(yen), key: key, color: color, size: 28),
         ],
       ),
     );
@@ -339,23 +351,29 @@ class PublicDemoAccountingSummary extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 9,
-          height: 9,
+          width: 11,
+          height: 11,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-        const SizedBox(width: 3),
+        const SizedBox(width: 4),
         Flexible(
           child: Text(
             '$name ${publicDemoManYen(yen)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11),
+            style: const TextStyle(fontSize: 13),
           ),
         ),
       ],
     );
 
     final net = display.net;
+    final outParts = [
+      if (display.monthlyExpenses > 0)
+        '給与・固定費 ${publicDemoManYen(display.monthlyExpenses)}',
+      if (display.bonusPaid > 0) '賞与 ${publicDemoManYen(display.bonusPaid)}',
+      if (display.loanRepaid > 0) '返済 ${publicDemoManYen(display.loanRepaid)}',
+    ];
     final positives = [
       (math.max(0, value.netCash), _netCashColor),
       (math.max(0, value.earningPower), _earningColor),
@@ -412,11 +430,31 @@ class PublicDemoAccountingSummary extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            bar([
-              (math.min(display.expenses, display.revenue), _departureColor),
-              (math.max(0, net), _earningColor),
-              (math.max(0, -net), const Color(0xFFFFCDD2)),
-            ], key: const Key('public-demo-accounting-balance-bar')),
+            bar(
+              [
+                (math.min(display.expenses, display.revenue), _departureColor),
+                (math.max(0, net), _earningColor),
+                (math.max(0, -net), const Color(0xFFFFCDD2)),
+              ],
+              height: 14,
+              key: const Key('public-demo-accounting-balance-bar'),
+            ),
+            if (outParts.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '出金の内訳：${outParts.join('・')}',
+                  key: const Key('public-demo-accounting-expense-parts'),
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
         const SizedBox(height: 8),
@@ -434,15 +472,15 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                       big(
                         publicDemoManYen(value.value),
                         key: const Key('public-demo-accounting-value'),
-                        size: 28,
+                        size: 38,
                       ),
                     ],
                   ),
                 ),
                 Container(
                   key: const Key('public-demo-accounting-title'),
-                  width: 44,
-                  height: 44,
+                  width: 52,
+                  height: 52,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: scheme.primary,
@@ -452,7 +490,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                     value.title.label,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 22,
+                      fontSize: 26,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

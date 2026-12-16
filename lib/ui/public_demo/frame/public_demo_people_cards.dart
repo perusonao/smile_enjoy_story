@@ -783,6 +783,43 @@ class PublicDemoProjectCardData {
   }
 }
 
+/// 公開版4〜9月検証: 案件カードの「相性」の記号の凡例（営業タブの見出しの右）.
+/// 相性は客先面談の通りやすさ（いま出せる人のうち一番合う人で見る）.
+class PublicDemoFitLegend extends StatelessWidget {
+  const PublicDemoFitLegend({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    TextSpan mark(String symbol, String word, Color color) => TextSpan(
+      children: [
+        TextSpan(
+          text: symbol,
+          style: TextStyle(fontWeight: FontWeight.w800, color: color),
+        ),
+        TextSpan(text: '$word '),
+      ],
+    );
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Text.rich(
+        TextSpan(
+          children: [
+            const TextSpan(text: '相性＝面談の通りやすさ '),
+            mark('◎', '高', PublicDemoFacePalette.working),
+            mark('○', '中', const Color(0xFFEF6C00)),
+            mark('△', '低', PublicDemoFacePalette.danger),
+          ],
+        ),
+        key: const Key('public-demo-fit-legend'),
+        maxLines: 1,
+        style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
 class PublicDemoProjectCard extends StatelessWidget {
   const PublicDemoProjectCard({
     super.key,

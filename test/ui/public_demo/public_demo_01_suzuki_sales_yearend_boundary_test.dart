@@ -270,17 +270,17 @@ void main() {
       // deliberately untrained. She stays at 58 entering February — the
       // exact boundary scenario Codex named, now reached via three real
       // trainings (April/May/June) instead of the pre-Issue-#223 seven.
-      await _closeMonth(tester, '8月を終了して翌月へ');
+      await _closeMonth(tester, '8月を終了して9月へ');
       expect(topBarMonthLabel('9月'), findsOneWidget);
-      await _closeMonth(tester, '9月を終了して翌月へ');
+      await _closeMonth(tester, '9月を終了して10月へ');
       expect(topBarMonthLabel('10月'), findsOneWidget);
-      await _closeMonth(tester, '10月を終了して翌月へ');
+      await _closeMonth(tester, '10月を終了して11月へ');
       expect(topBarMonthLabel('11月'), findsOneWidget);
-      await _closeMonth(tester, '11月を終了して翌月へ');
+      await _closeMonth(tester, '11月を終了して12月へ');
       expect(topBarMonthLabel('12月'), findsOneWidget);
-      await _closeMonth(tester, '12月を終了して翌月へ');
+      await _closeMonth(tester, '12月を終了して1月へ');
       expect(topBarMonthLabel('1月'), findsOneWidget);
-      await _closeMonth(tester, '1月を終了して翌月へ');
+      await _closeMonth(tester, '1月を終了して2月へ');
       expect(topBarMonthLabel('2月'), findsOneWidget);
       final suzukiInFebruary = currentState(tester).runtimeFor(_suzukiId);
       expect(suzukiInFebruary.actualCapability, 58);
@@ -330,12 +330,12 @@ void main() {
             'special-cased',
       );
 
-      // ---- Close February into March. `2月を終了して翌月へ` is the
+      // ---- Close February into March. `2月を終了して3月へ` is the
       // ordinary-month close label for internal month 14 (publicDemoMonthLabel
       // maps 14 -> "2月").
       await holdOneOnOneToRetain(tester, _suzukiId);
       await switchPublicDemoTab(tester, PublicDemoTab.home);
-      await tapAndSettle(tester, '2月を終了して翌月へ');
+      await tapAndSettle(tester, '2月を終了して3月へ');
       await dismissMonthGuardIfPresent(tester);
       expect(topBarMonthLabel('3月'), findsOneWidget);
 

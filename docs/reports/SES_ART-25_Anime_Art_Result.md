@@ -52,6 +52,6 @@ Owner決定（アニメ風AI生成）の素材画像8枚を切り抜き、公開
 ## スクリーンショット
 
 - `screenshots/art25/tabs_m10.png` 10月の4タブ
-- `screenshots/art25/tabs_mixed.png` 4月ホーム・6月社員・12月営業・翌3月ホーム
+- `screenshots/art25/tabs_mixed.png` 5月ホーム・6月社員・12月営業・翌3月ホーム
 - `screenshots/art25/story_sheets.png` 山場の判断シート5種
 - `screenshots/art25/faces_small.png` 小さな顔の一覧

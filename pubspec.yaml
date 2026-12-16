@@ -83,6 +83,9 @@ flutter:
     # directory form as above — adding an expression later needs no
     # pubspec change, only an AssetPaths constant.
     - assets/images/navigator/
+    # ART-25: アニメ風AI生成の人物（社員・候補者・客先・営業）と山場の場面.
+    - assets/images/portraits/
+    - assets/images/scenes/
 
   # Bundled locally so Japanese UI text renders correctly without depending
   # on a runtime fetch of a CJK fallback font from a CDN (which fails in

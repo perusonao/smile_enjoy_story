@@ -380,12 +380,16 @@ class PublicDemoHiyoriLine extends StatelessWidget {
     required this.expanded,
     required this.onToggle,
     this.caution = false,
+    this.mood,
   });
 
   final String message;
   final bool expanded;
   final VoidCallback onToggle;
   final bool caution;
+
+  /// ART-25: 表情を直接指定する（null なら [caution] で困り顔か普通）.
+  final PublicDemoHiyoriMood? mood;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -399,7 +403,7 @@ class PublicDemoHiyoriLine extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(
             children: [
-              PublicDemoHiyoriFace(caution: caution),
+              PublicDemoHiyoriFace(caution: caution, mood: mood),
               const SizedBox(width: 8),
               Expanded(
                 // プレイ検証の指摘6: 長い1行を「…」で切らず、2行まで出す.
@@ -420,30 +424,59 @@ class PublicDemoHiyoriLine extends StatelessWidget {
   );
 }
 
-class PublicDemoHiyoriFace extends StatelessWidget {
-  const PublicDemoHiyoriFace({super.key, this.caution = false, this.size = 40});
+/// ART-25: ひよりの表情（アニメ風の切り抜き）. 困り顔は現金不足や危険な社員が
+/// いるとき、真剣は判断シート、喜びは今月やることが済んだとき.
+enum PublicDemoHiyoriMood { normal, joy, trouble, serious }
 
+class PublicDemoHiyoriFace extends StatelessWidget {
+  const PublicDemoHiyoriFace({
+    super.key,
+    this.caution = false,
+    this.mood,
+    this.size = 40,
+  });
+
+  /// 旧来の指定（true なら困り顔）. [mood] があればそちらが優先.
   final bool caution;
+  final PublicDemoHiyoriMood? mood;
   final double size;
 
+  PublicDemoHiyoriMood get effectiveMood =>
+      mood ??
+      (caution ? PublicDemoHiyoriMood.trouble : PublicDemoHiyoriMood.normal);
+
+  static String assetFor(PublicDemoHiyoriMood mood) => switch (mood) {
+    PublicDemoHiyoriMood.normal => AssetPaths.navigatorHomeCompact,
+    PublicDemoHiyoriMood.joy => AssetPaths.navigatorJoy,
+    PublicDemoHiyoriMood.trouble => AssetPaths.navigatorCaution,
+    PublicDemoHiyoriMood.serious => AssetPaths.navigatorSerious,
+  };
+
   @override
-  Widget build(BuildContext context) => ClipOval(
-    child: SizedBox(
-      width: size,
-      height: size,
-      child: Image.asset(
-        caution ? AssetPaths.navigatorCaution : AssetPaths.navigatorHomeCompact,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        errorBuilder: (_, _, _) => PublicDemoFace(
-          personId: 'hiyori',
-          hairColor: const Color(0xFF5D4037),
-          ring: PublicDemoFaceRing.staff,
-          size: size,
+  Widget build(BuildContext context) {
+    final current = effectiveMood;
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
+    return ClipOval(
+      key: Key('public-demo-hiyori-face-${current.name}'),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Image.asset(
+          assetFor(current),
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          cacheWidth: (size * dpr).round().clamp(32, 512),
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => PublicDemoFace(
+            personId: 'hiyori-fallback',
+            hairColor: const Color(0xFF5D4037),
+            ring: PublicDemoFaceRing.staff,
+            size: size,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The expanded ひより message, drawn over the bottom of the centre area.

@@ -15,6 +15,7 @@ import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_portraits.dart';
 
 /// 第3.5段階（モックv2の遷移・v3の見た目）: ホーム＝「次にやること」1件を
 /// 大きく＋山場（アイコン＋題名）＋今月の見込み（大きな数字3つ＋棒1本）＋
@@ -41,7 +42,11 @@ class PublicDemoHighlight {
     this.bad = false,
     this.stake,
     this.eventsStartMonth,
+    this.story,
   });
+
+  /// ART-25: 山場の月なら、その山場（場面の絵を小さく出す）.
+  final PublicDemoStoryEventKind? story;
 
   /// 再設計 第4段階: ランダムイベントの月はその出来事を出す.
   final PublicDemoRandomEventKind? event;
@@ -112,6 +117,7 @@ class PublicDemoHighlight {
         eventsStartMonth: _eventsStartMonth(month),
         eyebrow: '${publicDemoMonthLabel(month)}の山場',
         title: story.title,
+        story: story,
         body: decision?.detail ?? '今月の山場は決めました。',
         decision: decision,
         resolvedLine: decision != null
@@ -345,7 +351,11 @@ class PublicDemoNextActionData {
     this.clientColor,
     this.fitSymbol,
     this.eventBad,
+    this.clientId,
   });
+
+  /// ART-25: 客先の担当者の顔（絵）を引く鍵.
+  final String? clientId;
 
   /// 再設計 第4段階: ランダムイベントなら、悪い出来事か（true＝赤・false＝緑）.
   final bool? eventBad;
@@ -410,6 +420,7 @@ class PublicDemoNextActionData {
           : PublicDemoProjectBands.rateBandFor(project.monthlyRate),
       clientName: project?.clientName,
       contactName: persona?.contactName,
+      clientId: persona?.clientId,
       clientColor: project == null
           ? null
           : PublicDemoClientColors.of(project.client.id),
@@ -496,6 +507,31 @@ class PublicDemoNextActionCard extends StatelessWidget {
             ),
             child: Icon(data.icon, color: Colors.white, size: 34),
           );
+    // ART-25: 山場が「次にやること」の月は、旗の丸の代わりに場面の絵（同じ大きさ）.
+    if (data.personId == null && decision.storyKind != null) {
+      final scene = PublicDemoPortraits.sceneFor(decision.storyKind!);
+      if (scene != null) {
+        final fallback = lead;
+        lead = Container(
+          key: const Key('public-demo-next-action-scene'),
+          width: 64,
+          height: 64,
+          padding: const EdgeInsets.all(2),
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: PublicDemoNextActionCard.orange,
+          ),
+          child: ClipOval(
+            child: Image.asset(
+              scene,
+              fit: BoxFit.cover,
+              cacheWidth: 180,
+              errorBuilder: (_, _, _) => fallback,
+            ),
+          ),
+        );
+      }
+    }
     final block = data.projectTitle != null
         ? Container(
             key: const Key('public-demo-next-action-project'),
@@ -504,47 +540,72 @@ class PublicDemoNextActionCard extends StatelessWidget {
               color: data.clientColor,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+            child: Row(
               children: [
-                Text(
-                  data.projectTitle!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        data.projectTitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          data.rateBand!,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            height: 1.15,
+                          ),
+                        ),
+                      ),
+                      // 客先名を省略しない（長いときは縮める）.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          [
+                            if (data.clientName != null)
+                              '客先 ${data.clientName}',
+                            if (data.contactName != null)
+                              '担当 ${data.contactName}',
+                          ].join('・'),
+                          key: const Key('public-demo-next-action-client'),
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    data.rateBand!,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      height: 1.15,
+                if (data.clientId != null &&
+                    PublicDemoPortraits.forPersonId(data.clientId!) != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: PublicDemoFace(
+                      key: Key(
+                        'public-demo-next-action-contact-face-${data.clientId}',
+                      ),
+                      personId: data.clientId!,
+                      ringColor: Colors.white,
+                      size: 40,
+                      semanticLabel: data.contactName,
                     ),
                   ),
-                ),
-                // 客先名を省略しない（長いときは縮める）.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    [
-                      if (data.clientName != null) '客先 ${data.clientName}',
-                      if (data.contactName != null) '担当 ${data.contactName}',
-                    ].join('・'),
-                    key: const Key('public-demo-next-action-client'),
-                    maxLines: 1,
-                    style: const TextStyle(fontSize: 11, color: Colors.white),
-                  ),
-                ),
               ],
             ),
           )
@@ -775,6 +836,9 @@ class PublicDemoHighlightRow extends StatelessWidget {
     // まま。2行にすると下の「みんなの様子」が入らない月がある）. 決める前の
     // 出来事だけ、放っておくと／対応すればどうなるかを2行目に出す.
     final done = !peak && highlight.resolvedLine != null;
+    final sceneAsset = highlight.story == null
+        ? null
+        : PublicDemoPortraits.sceneFor(highlight.story!);
     final sub = peak && isEvent && highlight.stake != null
         ? '${highlight.bad ? '放っておくと' : '対応すれば'} ${highlight.stake}　対応を決める'
         : null;
@@ -809,18 +873,40 @@ class PublicDemoHighlightRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(
               children: [
-                Icon(
-                  isEvent
-                      ? Icons.bolt
-                      : peak
-                      ? Icons.flag
-                      : Icons.flag_outlined,
-                  key: isEvent
-                      ? const Key('public-demo-highlight-event-icon')
-                      : null,
-                  size: 24,
-                  color: peak || isEvent ? accent : scheme.outline,
-                ),
+                if (highlight.story != null && sceneAsset != null)
+                  ClipRRect(
+                    key: const Key('public-demo-highlight-scene'),
+                    borderRadius: BorderRadius.circular(
+                      highlight.story == PublicDemoStoryEventKind.founderBranch
+                          ? 14
+                          : 6,
+                    ),
+                    child: Image.asset(
+                      sceneAsset,
+                      width: 28,
+                      height: 28,
+                      fit: BoxFit.cover,
+                      cacheWidth: 84,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.flag,
+                        size: 24,
+                        color: peak ? accent : scheme.outline,
+                      ),
+                    ),
+                  )
+                else
+                  Icon(
+                    isEvent
+                        ? Icons.bolt
+                        : peak
+                        ? Icons.flag
+                        : Icons.flag_outlined,
+                    key: isEvent
+                        ? const Key('public-demo-highlight-event-icon')
+                        : null,
+                    size: 24,
+                    color: peak || isEvent ? accent : scheme.outline,
+                  ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(

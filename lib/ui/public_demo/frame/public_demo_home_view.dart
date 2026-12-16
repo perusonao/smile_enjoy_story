@@ -878,15 +878,15 @@ class PublicDemoHighlightRow extends StatelessWidget {
                     key: const Key('public-demo-highlight-scene'),
                     borderRadius: BorderRadius.circular(
                       highlight.story == PublicDemoStoryEventKind.founderBranch
-                          ? 20
-                          : 8,
+                          ? 14
+                          : 6,
                     ),
                     child: Image.asset(
                       sceneAsset,
-                      width: 40,
-                      height: 40,
+                      width: 28,
+                      height: 28,
                       fit: BoxFit.cover,
-                      cacheWidth: 120,
+                      cacheWidth: 84,
                       errorBuilder: (_, _, _) => Icon(
                         Icons.flag,
                         size: 24,

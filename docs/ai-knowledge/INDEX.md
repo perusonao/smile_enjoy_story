@@ -19,6 +19,7 @@ not repeated wording in one PR.
 | SES-FIN-002 | finance | Monthly cash movement uses an explicit month-start baseline | high | [entry](patterns/SES-FIN-002-monthly-cash-movement.md) |
 | SES-FIN-003 | finance | Pending hires join payroll only at their start boundary | high | [entry](patterns/SES-FIN-003-pending-hire-payroll-boundary.md) |
 | SES-SAVE-001 | persistence | Missing compatible fields migrate; incompatible schemas reset safely | high | [entry](decisions/SES-SAVE-001-schema-compatibility.md) |
+| SES-SAVE-002 | persistence | Save validation ranges must cover values the game itself produces | high | [entry](incidents/SES-SAVE-002-codec-range-vs-in-game-mutations.md) |
 | SES-PRO-001 | prologue | Reconcile loaded/mutated state to prevent tutorial dead ends | high | [entry](patterns/SES-PRO-001-prologue-reconciliation.md) |
 | SES-SEL-001 | selection | An accepted interview offer must invalidate competing sales safely | medium | [entry](patterns/SES-SEL-001-offer-sales-exclusivity.md) |
 | SES-MOR-001 | people | Morale and Trust are separate, bounded dimensions | high | [entry](patterns/SES-MOR-001-morale-trust-independence.md) |

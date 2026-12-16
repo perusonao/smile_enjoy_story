@@ -59,7 +59,9 @@ test.describe('Public Demo fresh start', () => {
     await recommendedProject.click();
     const proposeSato = page.getByRole('button', { name: /佐藤 健を出す/ });
     await expect(proposeSato, 'decision sheet offers Sato').toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('ひより', { exact: true })).toBeVisible();
+    // ひよりの助言が出ている。公開版4〜9月検証の修正で、名札は顔の下ではなく
+    // 吹き出しの1行目（「ひより　本文」の1つの文）に入った.
+    await expect(page.getByText(/^ひより　/)).toBeVisible();
     // シートの外（Dismiss）で閉じる。閉じなければ Esc でも閉じられる.
     await page.getByRole('button', { name: 'Dismiss', exact: true }).click({ timeout: 5_000 }).catch(() => {});
     try {

@@ -254,6 +254,16 @@ extension _SFrame on _S {
     );
   }
 
+  /// 公開版検証の指摘: 名前付きの候補者12名以外（求人で生成された応募者と、
+  /// その人が入社した社員）にも顔の絵を当てるため、今の状態の名前を絵の
+  /// 引き当てに渡す（表示専用、セーブには持たない）.
+  void _rememberPortraitNames() => PublicDemoPortraits.rememberNames({
+    for (final applicant in workflow.applicants) applicant.id: applicant.name,
+    for (final applicant in workflow.joinedApplicants)
+      applicant.id: applicant.name,
+    for (final engineer in workflow.engineers) engineer.id: engineer.name,
+  });
+
   /// 上部バー＋稼ぐ力帯＋（タブ本文とひよりの展開）＋ひより1行.
   Widget _buildFrameBody(BuildContext c, Widget tabBody) {
     final display = _frameDisplay;

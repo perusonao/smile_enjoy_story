@@ -10,6 +10,7 @@ import '../../game/public_demo/public_demo_project_interview.dart';
 import '../../game/public_demo/public_demo_sales.dart';
 import '../asset_paths.dart';
 import '../theme.dart';
+import 'frame/public_demo_face.dart';
 
 /// CORE-GAMEPLAY Phase 6 (Project Interview Gameplay) / Issue #245 Phase B2
 /// (Partner Interview Gameplay): the interactive 案件面談/上位会社面談 that
@@ -306,11 +307,14 @@ class _InterviewLocationBanner extends StatelessWidget {
 
 class _Header extends StatelessWidget {
   const _Header({
+    required this.engineerId,
     required this.engineerName,
     required this.projectTitle,
     required this.interviewLabel,
   });
 
+  /// 公開版検証の指摘: 見出しは鞄の印ではなく、面談に出る人の顔.
+  final String engineerId;
   final String engineerName;
   final String projectTitle;
   final String interviewLabel;
@@ -319,14 +323,12 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const CircleAvatar(
-          radius: 18,
-          backgroundColor: Color(0xFFB3E5FC),
-          child: Icon(
-            Icons.badge_outlined,
-            color: SesTheme.primaryBlue,
-            size: 18,
-          ),
+        PublicDemoFace(
+          key: Key('public-demo-project-interview-header-face-$engineerId'),
+          personId: engineerId,
+          ring: PublicDemoFaceRing.waiting,
+          size: 36,
+          semanticLabel: engineerName,
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -395,6 +397,7 @@ class _QuestionPhase extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Header(
+            engineerId: engineer.id,
             engineerName: engineer.name,
             projectTitle: candidate.title,
             interviewLabel: interviewLabel,
@@ -520,6 +523,7 @@ class _ResultPhase extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Header(
+            engineerId: engineer.id,
             engineerName: engineer.name,
             projectTitle: candidate.title,
             interviewLabel: interviewLabel,

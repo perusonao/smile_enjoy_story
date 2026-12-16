@@ -71,6 +71,7 @@ import 'public_demo_month_guard_warning_dialog.dart';
 import 'public_demo_monthly_cash_flow_card.dart';
 import 'public_demo_monthly_report_dialog.dart';
 import 'frame/public_demo_people_decision_specs.dart';
+import 'frame/public_demo_portraits.dart';
 import 'public_demo_monthly_report_display_data.dart';
 import 'public_demo_offer_comparison_screen.dart';
 import 'public_demo_project_context.dart';
@@ -729,6 +730,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         onStart: _acknowledgeOpeningContext,
       );
     }
+    _rememberPortraitNames();
     final tabBody = switch (_selectedTabIndex) {
       _employeesTabIndex => _buildEmployeesTab(c),
       _salesTabIndex => _buildSalesTab(c),

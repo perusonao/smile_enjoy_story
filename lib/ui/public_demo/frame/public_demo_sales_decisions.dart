@@ -980,11 +980,10 @@ class PublicDemoSalesDecisions {
     );
   }
 
-  /// 「人件費＝月給36万円＋会社負担の社会保険など15%＝月41万円」.
+  /// 「人件費＝月給36万円＋社会保険など15%＝月41万円」（360幅で1行に収まる長さ）.
   static String laborCostLine(int salary) {
-    final extra =
-        PublicDemoSalary.employerCostPercent - 100; // 会社負担の割合（%）.
-    return '人件費＝月給${publicDemoManYen(salary)}＋会社負担の社会保険など$extra%'
+    final extra = PublicDemoSalary.employerCostPercent - 100; // 会社負担の割合（%）.
+    return '人件費＝月給${publicDemoManYen(salary)}＋社会保険など$extra%'
         '＝月${publicDemoManYen(PublicDemoSalary.laborCostFor(salary))}';
   }
 

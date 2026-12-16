@@ -313,13 +313,17 @@ class PublicDemoAccountingSummary extends StatelessWidget {
       ),
     );
     Widget figure(String name, int yen, {Key? key, Color? color}) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          label(name),
-          // 公開版4〜9月検証: 数字を大きく（20 → 28）.
-          big(publicDemoManYen(yen), key: key, color: color, size: 28),
-        ],
+      // 数字どうしがくっつかないよう右に少し空ける.
+      child: Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            label(name),
+            // 公開版4〜9月検証: 数字を大きく（20 → 28）.
+            big(publicDemoManYen(yen), key: key, color: color, size: 28),
+          ],
+        ),
       ),
     );
     Widget bar(List<(int, Color)> parts, {double height = 12, Key? key}) {
@@ -334,7 +338,10 @@ class PublicDemoAccountingSummary extends StatelessWidget {
           height: height,
           child: shown.isEmpty
               ? ColoredBox(color: scheme.surfaceContainerHigh)
+              // 中身のない色の箱は縦に伸ばさないと高さ0になり、棒が
+              // 見えなかった（会計タブの空白の一因）. 縦いっぱいに広げる.
               : Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (final p in shown)
                       Expanded(

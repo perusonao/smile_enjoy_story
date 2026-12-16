@@ -336,37 +336,40 @@ extension _SFrameTabs on _S {
     String? trailing,
     Key? key,
     Widget? legend,
-  }) =>
-      Padding(
-        key: key,
-        padding: const EdgeInsets.only(top: 2, bottom: 4),
-        child: Row(
-          children: [
-            Text(
-              title,
-              maxLines: 1,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-            ),
-            if (trailing != null) ...[
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  trailing,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-            ],
-            if (legend != null) ...[
-              const SizedBox(width: 8),
-              Expanded(
-                child: Align(alignment: Alignment.centerRight, child: legend),
-              ),
-            ],
-          ],
+  }) => Padding(
+    key: key,
+    padding: const EdgeInsets.only(top: 2, bottom: 4),
+    child: Row(
+      children: [
+        Text(
+          title,
+          maxLines: 1,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
         ),
-      );
+        if (trailing != null) ...[
+          const SizedBox(width: 6),
+          // 凡例があるときは件数（短い）を詰め、残りを凡例に回す.
+          if (legend != null)
+            Text(trailing, maxLines: 1, style: const TextStyle(fontSize: 12))
+          else
+            Flexible(
+              child: Text(
+                trailing,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+        ],
+        if (legend != null) ...[
+          const SizedBox(width: 8),
+          Expanded(
+            child: Align(alignment: Alignment.centerRight, child: legend),
+          ),
+        ],
+      ],
+    ),
+  );
 
   /// The 判断 of one candidate card (面接する／採用を決める), if any.
   PublicDemoPendingDecision? _candidateDecisionFor(String applicantId) =>

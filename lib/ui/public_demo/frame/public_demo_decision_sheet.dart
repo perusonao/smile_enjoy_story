@@ -206,36 +206,30 @@ class PublicDemoDecisionSheet extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _Opinion(
-                  key: const Key('public-demo-decision-opinion-hiyori'),
-                  speaker: 'ひより',
-                  text: spec.hiyoriOpinion,
-                  color: PublicDemoFrameColors.hiyori,
-                  face: const PublicDemoHiyoriFace(size: 30),
-                ),
-              ),
-              if (spec.salesVoiceName case final voice?) ...[
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _Opinion(
-                    key: const Key('public-demo-decision-opinion-sales'),
-                    speaker: voice,
-                    text: spec.salesOpinion,
-                    color: PublicDemoFrameColors.sales,
-                    face: const PublicDemoFace(
-                      personId: 'sales-rep',
-                      ring: PublicDemoFaceRing.staff,
-                      size: 30,
-                    ),
-                  ),
-                ),
-              ],
-            ],
+          // 公開版4〜9月検証: 営業の名札が顔より広く、横に2つ並べると吹き出しの
+          // 本文に食い込んで3行に潰れていた。助言は縦に並べ、名札は吹き出しの
+          // 1行目に入れる.
+          _Opinion(
+            key: const Key('public-demo-decision-opinion-hiyori'),
+            speaker: 'ひより',
+            text: spec.hiyoriOpinion,
+            color: PublicDemoFrameColors.hiyori,
+            face: const PublicDemoHiyoriFace(size: 30),
           ),
+          if (spec.salesVoiceName case final voice?) ...[
+            const SizedBox(height: 6),
+            _Opinion(
+              key: const Key('public-demo-decision-opinion-sales'),
+              speaker: voice,
+              text: spec.salesOpinion,
+              color: PublicDemoFrameColors.sales,
+              face: const PublicDemoFace(
+                personId: 'sales-rep',
+                ring: PublicDemoFaceRing.staff,
+                size: 30,
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           for (final option in spec.options)
             Padding(
@@ -269,17 +263,8 @@ class _Opinion extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Column(
-        children: [
-          face,
-          Text(
-            speaker,
-            maxLines: 1,
-            style: const TextStyle(fontSize: 10, color: Colors.black54),
-          ),
-        ],
-      ),
-      const SizedBox(width: 4),
+      face,
+      const SizedBox(width: 6),
       Expanded(
         child: Container(
           margin: const EdgeInsets.only(top: 2),
@@ -294,7 +279,22 @@ class _Opinion extends StatelessWidget {
             ),
           ),
           // Owner実プレイ指摘: 吹き出しは省略記号で切らない.
-          child: Text(text, style: const TextStyle(fontSize: 12, height: 1.3)),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '$speaker　',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black54,
+                  ),
+                ),
+                TextSpan(text: text),
+              ],
+            ),
+            style: const TextStyle(fontSize: 12, height: 1.3),
+          ),
         ),
       ),
     ],

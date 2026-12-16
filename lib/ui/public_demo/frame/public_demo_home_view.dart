@@ -771,12 +771,12 @@ class PublicDemoHighlightRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final peak = highlight.decision != null;
     final isEvent = highlight.event != null;
-    // 公開版4〜9月検証: 決め終えた山場・出来事には「済」を付け、結果を2行目に.
+    // 公開版4〜9月検証: 決め終えた山場・出来事には「済」を付ける（行は1行の
+    // まま。2行にすると下の「みんなの様子」が入らない月がある）. 決める前の
+    // 出来事だけ、放っておくと／対応すればどうなるかを2行目に出す.
     final done = !peak && highlight.resolvedLine != null;
     final sub = peak && isEvent && highlight.stake != null
         ? '${highlight.bad ? '放っておくと' : '対応すれば'} ${highlight.stake}　対応を決める'
-        : done
-        ? highlight.resolvedLine
         : null;
     // 再設計 第4段階: 悪い出来事は赤、良い出来事は緑。山場は橙.
     final accent = !isEvent
@@ -860,10 +860,8 @@ class PublicDemoHighlightRow extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             height: 1.2,
-                            fontWeight: done
-                                ? FontWeight.w400
-                                : FontWeight.w700,
-                            color: done ? scheme.onSurfaceVariant : accent,
+                            fontWeight: FontWeight.w700,
+                            color: accent,
                           ),
                         ),
                     ],
@@ -1363,11 +1361,8 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
     ];
     final wantedLines =
         waiting.length + (others.isNotEmpty ? 1 : 0) + 1; // +1 は人件費の行.
-    final rowHeight =
-        ((constraints.maxHeight - headerHeight) / wantedLines).clamp(
-          baseRowHeight,
-          34.0 * textScale,
-        );
+    final rowHeight = ((constraints.maxHeight - headerHeight) / wantedLines)
+        .clamp(baseRowHeight, 34.0 * textScale);
     final large = rowHeight >= 30 * textScale;
     // 1人1行に入りきらないときは、1行に2人ずつ短い表示で並べる.
     String short(String text, bool ok) {
@@ -1498,8 +1493,7 @@ class PublicDemoHomeRosterPanel extends StatelessWidget {
                           : 0.0;
                       left -= stripHeight;
                       final costLine =
-                          roster.waitingLaborCost > 0 &&
-                          left >= 18 * textScale;
+                          roster.waitingLaborCost > 0 && left >= 18 * textScale;
                       return Column(
                         mainAxisAlignment: strip || costLine
                             ? MainAxisAlignment.spaceEvenly
@@ -1912,7 +1906,9 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    constraints: const BoxConstraints(maxWidth: PublicDemoSheetMetrics.maxWidth),
+    constraints: const BoxConstraints(
+      maxWidth: PublicDemoSheetMetrics.maxWidth,
+    ),
     builder: (sheetContext) => DraggableScrollableSheet(
       key: const Key('public-demo-pending-sheet'),
       expand: false,

@@ -492,7 +492,8 @@ class PublicDemoDecisions {
       salesRepBonus: repActive ? PublicDemoSalesRep.negotiationBonus : 0,
     );
     final rate = assignment.monthlyRate ?? 0;
-    final reason = '客先との関係${publicDemoRelationLabel(relation)}・満足度$sat${repActive ? '・営業担当あり' : ''}';
+    final reason =
+        '客先との関係${publicDemoRelationLabel(relation)}・満足度$sat${repActive ? '・営業担当あり' : ''}';
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${assignment.engineerName}の契約をどうするか',

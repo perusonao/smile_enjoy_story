@@ -5,7 +5,7 @@ scope: project
 category: persistence
 status: incident
 confidence: high
-observations: 1
+observations: 2
 last_verified: 2026-12-16
 ---
 
@@ -21,6 +21,18 @@ in CI (PR #277).
 
 3000 seeds: 207 failures, all `Invalid assignment monthlyRate`; 0 after the
 fix. Saves written by the old code all load after it (PR #278).
+
+Second observation (PR #279): the same class of bug, not in a range this
+time but in *which states* the codec accepts. Strategy-bot playthroughs
+(6 policies × 1000 seeds) could not reload 20.2% of month-start saves and
+27.8% of per-command saves: team contracts order an engineer with no
+interview record, a fresh order has no contract row until recovery, a
+pre-entry hire joining from July is counted assigned before
+`assignedEngineerIds` counts their row, and the extra-loan month's cash-flow
+record has no line for the loan. All four were reachable through ordinary
+play; the decoder had been written before those mechanics existed. Fixed in
+the decoder only; 0 failures after, and all 11,127 main-written failing saves
+load and re-encode byte-identically.
 
 ## Decision / Pattern
 
@@ -45,9 +57,15 @@ Do not drop range checks altogether; they still reject hand-edited saves.
 
 ## Related PR/commit
 
-PR #278.
+PR #278, PR #279.
+
+When a mechanic adds a new way to reach a stage or a new cash movement, ask
+which codec authority check assumed the old paths were the only ones.
 
 ## Regression protection
 
 Round-trip every month-start state of seeded bot playthroughs through the
 save codec when a mechanic changes persisted values.
+`test/game/public_demo/public_demo_save_round_trip_playthrough_test.dart`
+round-trips every save after every bot command (`onStep`) for 6 policies ×
+20 seeds; widen the seed range locally when touching save validation.

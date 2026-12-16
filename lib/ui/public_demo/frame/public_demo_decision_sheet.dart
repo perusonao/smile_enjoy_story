@@ -88,7 +88,26 @@ class PublicDemoDecisionSpec {
     this.salesVoiceName,
     this.ifNothing,
     this.ifNothingBad = true,
+    this.sceneAsset,
   }) : assert(options.length >= 1 && options.length <= maxOptions);
+
+  /// ART-25: 山場の場面の絵（シートの上に細い帯で出す）. null なら出さない.
+  final String? sceneAsset;
+
+  static const double sceneHeight = 84;
+
+  PublicDemoDecisionSpec withScene(String? asset) => PublicDemoDecisionSpec(
+    id: id,
+    title: title,
+    situation: situation,
+    hiyoriOpinion: hiyoriOpinion,
+    salesOpinion: salesOpinion,
+    options: options,
+    salesVoiceName: salesVoiceName,
+    ifNothing: ifNothing,
+    ifNothingBad: ifNothingBad,
+    sceneAsset: asset,
+  );
 
   /// 再設計 第4段階: どれも選ばなかった場合（ランダムイベント）。null なら
   /// 出さない.
@@ -172,6 +191,24 @@ class PublicDemoDecisionSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (spec.sceneAsset case final scene?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  height: PublicDemoDecisionSpec.sceneHeight,
+                  child: Image.asset(
+                    scene,
+                    key: const Key('public-demo-decision-scene'),
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0, -0.2),
+                    cacheWidth: 480,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
           Text(
             spec.title,
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
@@ -214,7 +251,10 @@ class PublicDemoDecisionSheet extends StatelessWidget {
             speaker: 'ひより',
             text: spec.hiyoriOpinion,
             color: PublicDemoFrameColors.hiyori,
-            face: const PublicDemoHiyoriFace(size: 30),
+            face: const PublicDemoHiyoriFace(
+              mood: PublicDemoHiyoriMood.serious,
+              size: 30,
+            ),
           ),
           if (spec.salesVoiceName case final voice?) ...[
             const SizedBox(height: 6),

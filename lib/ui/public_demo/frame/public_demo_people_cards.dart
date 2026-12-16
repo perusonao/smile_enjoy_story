@@ -15,6 +15,7 @@ import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_home_view.dart' show PublicDemoClientColors;
 import 'public_demo_sales_decisions.dart' show PublicDemoSalesDecisions;
+import 'public_demo_portraits.dart';
 
 /// 第3.5段階（見た目はモックv3）: 社員カード・候補者カード・案件カード・
 /// 営業のパイプライン。顔と色が主役で、文字は1行まで。
@@ -997,6 +998,19 @@ class PublicDemoProjectCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  // ART-25: 客先の担当者の顔（客先の色で縁取る）.
+                  if (PublicDemoPortraits.forPersonId(data.clientId) != null)
+                    Center(
+                      child: PublicDemoFace(
+                        key: Key(
+                          'public-demo-project-contact-face-${data.projectId}',
+                        ),
+                        personId: data.clientId,
+                        ringColor: data.clientColor,
+                        size: 34,
+                        semanticLabel: data.contact,
+                      ),
+                    ),
                   SizedBox(
                     width: 48,
                     child: Column(

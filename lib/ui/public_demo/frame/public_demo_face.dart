@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'public_demo_portraits.dart';
+
 /// 第3.5段階（モックv3）: 顔が主役。
 ///
 /// 髪の色で人物を区別し、満足度は口の形（笑顔／真一文字／への字）、状態は
@@ -84,9 +86,13 @@ class PublicDemoFace extends StatelessWidget {
     this.hairColor,
     this.semanticLabel,
     this.showMoodBand = false,
+    this.ringColor,
   });
 
   final String personId;
+
+  /// ART-25: 縁取りの色を直接指定する（客先の顔は客先の色で縁取る）.
+  final Color? ringColor;
   final PublicDemoMouth mouth;
   final PublicDemoFaceRing ring;
   final double size;
@@ -98,14 +104,30 @@ class PublicDemoFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final face = CustomPaint(
+    final ringPaint = ringColor ?? PublicDemoFacePalette.ring(ring);
+    final drawn = CustomPaint(
       size: Size.square(size),
       painter: _FacePainter(
         hair: hairColor ?? PublicDemoFacePalette.hairFor(personId),
         mouth: mouth,
-        ring: PublicDemoFacePalette.ring(ring),
+        ring: ringPaint,
       ),
     );
+    // ART-25: 絵がある人は絵を丸く切り抜き、同じ縁取りを重ねる。絵では口の形
+    // （満足度）が読めないので、満足度の帯を出さない小さい顔では、真一文字
+    // ／への字のときだけ右下に色の点を付ける.
+    final portrait = PublicDemoPortraits.forPersonId(personId);
+    final face = portrait == null
+        ? drawn
+        : _PortraitFace(
+            asset: portrait,
+            size: size,
+            ring: ringPaint,
+            moodDot: showMoodBand || mouth == PublicDemoMouth.smile
+                ? null
+                : PublicDemoFacePalette.mouthBand(mouth),
+            fallback: drawn,
+          );
     // 狭い枠（文字を大きくする設定のカードなど）では顔ごと縮める。
     // プレイ検証の指摘6: 満足度の色帯は顔に合わせて太く（細すぎて読めない）.
     final band = math.max(5.0, size * 0.13);
@@ -135,6 +157,95 @@ class PublicDemoFace extends StatelessWidget {
     if (semanticLabel == null) return body;
     return Semantics(label: semanticLabel, child: body);
   }
+}
+
+class _PortraitFace extends StatelessWidget {
+  const _PortraitFace({
+    required this.asset,
+    required this.size,
+    required this.ring,
+    required this.moodDot,
+    required this.fallback,
+  });
+
+  final String asset;
+  final double size;
+  final Color ring;
+  final Color? moodDot;
+  final Widget fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    final ringWidth = math.max(2.0, size * 0.08);
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
+    final dot = math.max(8.0, size * 0.3);
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.all(ringWidth / 2),
+              child: ClipOval(
+                child: Image.asset(
+                  asset,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  cacheWidth: math.max(32, (size * dpr).round()),
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => fallback,
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _RingPainter(ring, ringWidth)),
+            ),
+          ),
+          if (moodDot case final color?)
+            Positioned(
+              right: -1,
+              bottom: -1,
+              child: Container(
+                width: dot,
+                height: dot,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.5),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.color, this.width);
+
+  final Color color;
+  final double width;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    canvas.drawCircle(
+      Offset(s / 2, s / 2),
+      s / 2 - width / 2,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.color != color || old.width != width;
 }
 
 class _FacePainter extends CustomPainter {

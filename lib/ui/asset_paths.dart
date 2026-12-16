@@ -11,6 +11,8 @@ class AssetPaths {
   static const String _eventsDir = 'assets/images/events';
   static const String _locationsDir = 'assets/images/locations';
   static const String _navigatorDir = 'assets/images/navigator';
+  static const String _portraitsDir = 'assets/images/portraits';
+  static const String _scenesDir = 'assets/images/scenes';
 
   static const String salesMale = '$_charactersDir/sales_male.jpg';
   static const String salesFemale = '$_charactersDir/sales_female.jpg';
@@ -108,7 +110,57 @@ class AssetPaths {
   static const String navigatorHomeCompact =
       '$_navigatorDir/navigator_home_compact.webp';
 
-  static const List<String> all = [
+  /// ART-25 — 佐倉 ひより's 喜び / 真剣 expressions (アニメ風AI生成で確定,
+  /// cropped from `hiyori-expressions`). [navigatorCaution] now holds the
+  /// 困り顔 of the same sheet, and [navigatorNormal] /
+  /// [navigatorHomeCompact] the new single portrait.
+  static const String navigatorJoy = '$_navigatorDir/navigator_joy.webp';
+  static const String navigatorSerious =
+      '$_navigatorDir/navigator_serious.webp';
+
+  /// ART-25 — named people of the Public Demo (192×192 face crops).
+  /// Resolved by person id through `PublicDemoPortraits`, never stored in
+  /// a domain model or a save file.
+  static const String portraitSatoKen = '$_portraitsDir/sato_ken.webp';
+  static const String portraitSuzukiAoi = '$_portraitsDir/suzuki_aoi.webp';
+  static const String portraitHayakawaMakoto =
+      '$_portraitsDir/hayakawa_makoto.webp';
+
+  /// The 12 recruitment candidates, by `PublicDemoCandidateArchetype.key`.
+  static const Map<String, String> candidatePortraits = {
+    'boaster': '$_portraitsDir/candidate_boaster.webp',
+    'craftsman': '$_portraitsDir/candidate_craftsman.webp',
+    'certHunter': '$_portraitsDir/candidate_certHunter.webp',
+    'returner': '$_portraitsDir/candidate_returner.webp',
+    'rateSeeker': '$_portraitsDir/candidate_rateSeeker.webp',
+    'veteranLead': '$_portraitsDir/candidate_veteranLead.webp',
+    'jobHopper': '$_portraitsDir/candidate_jobHopper.webp',
+    'rookie': '$_portraitsDir/candidate_rookie.webp',
+    'fixedHours': '$_portraitsDir/candidate_fixedHours.webp',
+    'freelancer': '$_portraitsDir/candidate_freelancer.webp',
+    'infraConvert': '$_portraitsDir/candidate_infraConvert.webp',
+    'mentor': '$_portraitsDir/candidate_mentor.webp',
+  };
+
+  /// The 4 client contacts, by `PublicDemoClientPersona.clientId`.
+  static const Map<String, String> clientPortraits = {
+    'client-bright-solutions': '$_portraitsDir/client_window.webp',
+    'client-axis-soft': '$_portraitsDir/client_sierPm.webp',
+    'client-nova-infra': '$_portraitsDir/client_majorSierManager.webp',
+    'client-future-web': '$_portraitsDir/client_startupCto.webp',
+  };
+
+  /// The 山場 scenes (480×320), by `PublicDemoStoryEventKind.key`. 創業メンバー
+  /// の岐路 has no scene of its own (it shows 佐藤 健's face instead).
+  static const Map<String, String> storyScenes = {
+    'foundingLoan': '$_scenesDir/scene_foundingLoan.webp',
+    'firstHire': '$_scenesDir/scene_firstHire.webp',
+    'teamProject': '$_scenesDir/scene_teamProject.webp',
+    'poaching': '$_scenesDir/scene_poaching.webp',
+    'yearEnd': '$_scenesDir/scene_yearEnd.webp',
+  };
+
+  static final List<String> all = [
     salesMale,
     salesFemale,
     clientContactPerson,
@@ -132,5 +184,13 @@ class AssetPaths {
     navigatorNormal,
     navigatorHomeCompact,
     navigatorCaution,
+    navigatorJoy,
+    navigatorSerious,
+    portraitSatoKen,
+    portraitSuzukiAoi,
+    portraitHayakawaMakoto,
+    ...candidatePortraits.values,
+    ...clientPortraits.values,
+    ...storyScenes.values,
   ];
 }

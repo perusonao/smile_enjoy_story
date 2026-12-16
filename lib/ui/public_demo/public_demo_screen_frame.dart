@@ -322,6 +322,12 @@ extension _SFrame on _S {
           expanded: _hiyoriExpanded,
           onToggle: _toggleHiyori,
           caution: caution,
+          // ART-25: 今月やることが済んだら喜び（困り顔の条件が優先）.
+          mood: caution
+              ? null
+              : _pendingDecisions.any((d) => d.listed)
+              ? null
+              : PublicDemoHiyoriMood.joy,
         ),
       ],
     );

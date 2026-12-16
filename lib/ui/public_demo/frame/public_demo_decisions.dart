@@ -14,6 +14,7 @@ import 'public_demo_decision_sheet.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
+import 'public_demo_portraits.dart';
 
 /// 再設計 第3段階「見た目と物語」: 判断待ち.
 ///
@@ -588,6 +589,14 @@ class PublicDemoDecisions {
   }
 
   static PublicDemoDecisionSpec _storySpec(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) => _storySpecBody(
+    aggregate,
+    decision,
+  ).withScene(PublicDemoPortraits.bannerFor(decision.storyKind!));
+
+  static PublicDemoDecisionSpec _storySpecBody(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
   ) {

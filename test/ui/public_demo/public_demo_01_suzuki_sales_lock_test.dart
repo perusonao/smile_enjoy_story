@@ -112,7 +112,7 @@ void main() {
     expect(
       find.descendant(
         of: lock,
-        matching: find.textContaining('現在 ${suzukiRuntime.actualCapability}'),
+        matching: find.textContaining('・今${suzukiRuntime.actualCapability}'),
       ),
       findsOneWidget,
     );
@@ -120,7 +120,7 @@ void main() {
       find.descendant(
         of: lock,
         matching: find.textContaining(
-          '${PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement} 以上',
+          '求める技術力${PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement}',
         ),
       ),
       findsOneWidget,

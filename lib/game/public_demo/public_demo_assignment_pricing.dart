@@ -124,16 +124,21 @@ class PublicDemoAssignmentPricing {
     final pricing = <String, (PublicDemoPriceTier, int)>{};
     for (final assignment in workflow.assignments) {
       if (assignment.isPriced) continue;
-      // 提案条件 案B（Owner決定 2026-12-16）: a contract won through a
-      // monthly project is billed inside that project's band — an engineer
-      // who passed an interview below its conditions still earns its band.
-      // Everything else (the generic sales path the economy bot uses) keeps
-      // the engineer's best eligible band.
-      final tier =
-          PublicDemoProjectTier.forProjectId(assignment.projectId) ??
-          PublicDemoPriceTierEligibility.bestSinglePersonTier(
-            contextFor(state: state, workflow: workflow, assignment: assignment),
-          );
+      // 提案条件 案B（Owner決定 2026-12-16）: an engineer always earns at
+      // least their own best eligible band (exactly as before), and one who
+      // passed a monthly project's interview below its conditions earns that
+      // project's higher band — the payoff for taking the lower chance. The
+      // generic sales path the economy bot uses has no project and is
+      // unchanged.
+      final personTier = PublicDemoPriceTierEligibility.bestSinglePersonTier(
+        contextFor(state: state, workflow: workflow, assignment: assignment),
+      );
+      final projectTier = PublicDemoProjectTier.forProjectId(
+        assignment.projectId,
+      );
+      final tier = projectTier != null && projectTier.index > personTier.index
+          ? projectTier
+          : personTier;
       final identity =
           '${assignment.engineerId}:'
           '${assignment.projectId ?? assignment.projectName}';

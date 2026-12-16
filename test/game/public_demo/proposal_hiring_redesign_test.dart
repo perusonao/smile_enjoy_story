@@ -199,8 +199,8 @@ void main() {
     });
   });
 
-  group('受注した単価は案件の単価帯の中', () {
-    test('案件経由の契約は、その案件の帯で値付けする', () {
+  group('受注した単価は案件の単価帯以上', () {
+    test('案件経由の契約は、その案件の帯か本人の届く帯の高い方で値付けする', () {
       // 案件経由で受注した人を探す（上位会社面談・客先面談を通す）.
       for (var seed = 0; seed < 40; seed++) {
         PublicDemoAggregate? ordered;
@@ -242,9 +242,10 @@ void main() {
             priced.assignments.firstWhere((a) => a.engineerId == engineerId);
         final tier = PublicDemoProjectTier.forProjectId(assignment.projectId);
         expect(tier, isNotNull);
-        expect(assignment.priceTier, tier);
+        final priceTier = assignment.priceTier!;
+        expect(priceTier.index, greaterThanOrEqualTo(tier!.index));
         expect(assignment.monthlyRate,
-            inInclusiveRange(tier!.minRate, tier.maxRate + 100000));
+            inInclusiveRange(priceTier.minRate, priceTier.maxRate + 100000));
         return;
       }
       fail('案件経由で受注する盤面が見つからない');

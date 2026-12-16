@@ -209,43 +209,55 @@ class PublicDemoEmployeeCard extends StatelessWidget {
             children: [
               face,
               const SizedBox(width: 6),
+              // 経験の行を足しても小さいタイルの高さに収める（はみ出す分だけ
+              // 名前・金額・経験の3行をまとめて縮める）.
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      data.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: constraints.maxWidth,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            data.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: moneyText,
+                          ),
+                          if (data.experience.isNotEmpty)
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                data.experience,
+                                key: Key(
+                                  'public-demo-employee-experience-${data.engineerId}',
+                                ),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  height: 1.1,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: moneyText,
-                    ),
-                    if (data.experience.isNotEmpty)
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          data.experience,
-                          key: Key(
-                            'public-demo-employee-experience-${data.engineerId}',
-                          ),
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: 9,
-                            height: 1.1,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
               ),
             ],

@@ -577,7 +577,7 @@ class _ResultPhase extends StatelessWidget {
                   Text(passContinuation, style: const TextStyle(fontSize: 13)),
                   const SizedBox(height: 6),
                   Text(
-                    // 案B: 受注した単価は案件の単価帯の中で決まる.
+                    // 案B: 案件の単価帯を見せる（本人の届く帯の方が高ければ、値付けはそちら）.
                     switch (PublicDemoProjectTier.forProjectId(candidate.id)) {
                       final tier? =>
                         '単価帯 ${PublicDemoProjectTier.bandLabel(tier)} ・ ${candidate.clientName}',

@@ -211,7 +211,8 @@ void main() {
     );
 
     test(
-      'field sales readiness is a pure 60-point boundary and JSON stays compatible',
+      // 序盤の選択肢を絞る（Owner決定 2026-12-16）: 力の数値の壁はない.
+      'field sales readiness has no capability bar and JSON stays compatible',
       () {
         final below = PublicDemoEngineerRuntime.fromApplicant(
           applicant(
@@ -232,7 +233,7 @@ void main() {
             ),
           },
         );
-        expect(below.isReadyForFieldSales, isFalse);
+        expect(below.isReadyForFieldSales, isTrue);
         expect(at.isReadyForFieldSales, isTrue);
         expect(
           PublicDemoEngineerRuntime.fromJson(at.toJson()).toJson(),

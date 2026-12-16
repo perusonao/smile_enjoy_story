@@ -1298,6 +1298,55 @@ class PublicDemoWorkflowState {
   /// demands (`introduced` for partner, `partnerInterviewPassed` for
   /// client) — both checked inside [PublicDemoEngineerSales
   /// .evaluateInterview].
+  /// 序盤の選択肢を絞る（2026-12-16）: 取引先の帳簿の案件での面談結果を
+  /// 反映する。合否は [PublicDemoAggregate] が経験と条件の差から決めた
+  /// もの（呼び出し側が勝手に決めた値ではない）.
+  PublicDemoWorkflowState applyBookInterviewResult({
+    required String engineerId,
+    required PublicDemoInterviewType type,
+    required bool passed,
+    required int score,
+    required String projectId,
+  }) {
+    final partner = type == PublicDemoInterviewType.partner;
+    final next = _withEngineer(
+      engineerId,
+      (candidate) => partner
+          ? candidate.applyPartnerProjectInterviewResult(
+              passed: passed,
+              score: score,
+            )
+          : candidate.applyProjectInterviewResult(
+              passed: passed,
+              score: score,
+              projectId: projectId,
+            ),
+    );
+    if (identical(next, this) ||
+        offerCandidateFor(engineerId, projectId) == null) {
+      return next;
+    }
+    // 提案中の候補にも、同じ結果を写す（セーブの読み込みと揃える）.
+    return next._copyWith(
+      offerCandidates: [
+        for (final candidate in next.offerCandidates)
+          if (candidate.engineerId == engineerId &&
+              candidate.projectId == projectId)
+            partner
+                ? candidate.applyPartnerInterviewResult(
+                    passed: passed,
+                    score: score,
+                  )
+                : candidate.applyClientInterviewResult(
+                    passed: passed,
+                    score: score,
+                  )
+          else
+            candidate,
+      ],
+    );
+  }
+
   PublicDemoWorkflowState recordEngineerInterviewResult({
     required String engineerId,
     required PublicDemoInterviewType type,
@@ -1579,9 +1628,23 @@ class PublicDemoWorkflowState {
       engineers: [
         for (final engineer in engineers)
           if (members.contains(engineer.id))
-            engineer.copyWith(stage: PublicDemoSalesStage.ordered)
+            engineer.orderedByContract()
           else
             engineer,
+      ],
+      // 序盤の選択肢を絞る（2026-12-16）: 提案の途中でこの契約に決まった人は、
+      // その提案を取り下げる（決まったのはこの契約で、提案した案件ではない）.
+      matchingProposals: [
+        for (final proposal in matchingProposals)
+          if (!members.contains(proposal.engineerId)) proposal,
+      ],
+      offerCandidates: [
+        for (final candidate in offerCandidates)
+          if (members.contains(candidate.engineerId) &&
+              _isLiveOfferCandidateStage(candidate.stage))
+            candidate.decline()
+          else
+            candidate,
       ],
     );
   }
@@ -2303,6 +2366,7 @@ class PublicDemoWorkflowState {
     required int currentMonth,
     required PublicDemoEngineerRuntime runtime,
     required Project project,
+    int? baseRate,
   }) {
     final engineer = engineers
         .where((candidate) => candidate.id == engineerId)
@@ -2327,6 +2391,7 @@ class PublicDemoWorkflowState {
       runSeed: runSeed,
       runtime: runtime,
       project: project,
+      baseRate: baseRate,
       session: session,
     );
     final completedSession = session.copyWith(
@@ -2414,6 +2479,7 @@ class PublicDemoWorkflowState {
     required int currentMonth,
     required PublicDemoEngineerRuntime runtime,
     required Project project,
+    int? baseRate,
   }) {
     final engineer = engineers
         .where((candidate) => candidate.id == engineerId)
@@ -2437,6 +2503,7 @@ class PublicDemoWorkflowState {
       runSeed: runSeed,
       runtime: runtime,
       project: project,
+      baseRate: baseRate,
       session: session,
     );
     final completedSession = session.copyWith(

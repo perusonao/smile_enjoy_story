@@ -1,0 +1,693 @@
+import 'dart:math';
+
+import '../../domain/domain.dart';
+import 'public_demo_engineer_runtime.dart';
+import 'public_demo_rng.dart';
+
+/// 序盤の選択肢を絞る（Owner決定 2026-12-16）: 取引先との関係.
+///
+/// 初取引 → 顔なじみ（参画で。案件が1件増える）→ 信頼（契約更新で。高単価
+/// 案件が開く）の3段階.
+enum PublicDemoClientTrust {
+  firstDeal('初取引'),
+  familiar('顔なじみ'),
+  trusted('信頼');
+
+  const PublicDemoClientTrust(this.label);
+
+  final String label;
+
+  /// 合格見込みへの上乗せ（関係が深いほど通りやすい）.
+  /// この関係で同時に参画できる人数（人数で大きな案件の会社は+1）.
+  int headcountFor(PublicDemoProspectType? type) =>
+      switch (this) {
+        PublicDemoClientTrust.firstDeal => 1,
+        PublicDemoClientTrust.familiar => 2,
+        PublicDemoClientTrust.trusted => 3,
+      } +
+      (type == PublicDemoProspectType.team ? 1 : 0);
+
+  int get chanceBonus => switch (this) {
+    PublicDemoClientTrust.firstDeal => 0,
+    PublicDemoClientTrust.familiar => 4,
+    PublicDemoClientTrust.trusted => 8,
+  };
+
+  static PublicDemoClientTrust? fromName(Object? name) =>
+      values.where((value) => value.name == name).firstOrNull;
+}
+
+/// 新規開拓で選ぶ取引先のタイプ.
+enum PublicDemoProspectType {
+  easy('通りやすいが低単価'),
+  premium('高単価だが厳しい'),
+  team('人数で大きな案件');
+
+  const PublicDemoProspectType(this.label);
+
+  final String label;
+
+  PublicDemoOfferKind get offerKind => switch (this) {
+    PublicDemoProspectType.easy => PublicDemoOfferKind.prospectEasy,
+    PublicDemoProspectType.premium => PublicDemoOfferKind.prospectPremium,
+    PublicDemoProspectType.team => PublicDemoOfferKind.prospectTeam,
+  };
+
+  /// このタイプで開拓される取引先（残っていなければ別の取引先）.
+  String get preferredClientId => switch (this) {
+    PublicDemoProspectType.easy => 'client-bright-solutions',
+    PublicDemoProspectType.premium => 'client-future-web',
+    PublicDemoProspectType.team => 'client-nova-infra',
+  };
+
+  static PublicDemoProspectType? fromName(Object? name) =>
+      values.where((value) => value.name == name).firstOrNull;
+}
+
+/// 取引先が出す案件の種類（条件・単価・通りやすさ）.
+enum PublicDemoOfferKind {
+  firstStrict(1, '基幹システムの刷新', 4, 620000, 700000, 60, 1, false),
+  firstEasy(2, '業務システムの保守', 2, 450000, 510000, 78, 1, false),
+  familiarExtra(3, '画面まわりの改修', 3, 500000, 550000, 70, 1, true),
+  trustedPremium(4, '新規開発の中心メンバー', 3, 680000, 750000, 62, 1, false),
+  prospectEasy(5, 'テストと運用', 1, 450000, 490000, 80, 1, false),
+  prospectPremium(6, '新サービスの立ち上げ', 4, 660000, 750000, 48, 1, false),
+  prospectTeam(7, '大きな開発チーム', 2, 520000, 550000, 66, 2, false);
+
+  const PublicDemoOfferKind(
+    this.code,
+    this.title,
+    this.requiredYears,
+    this.minRate,
+    this.maxRate,
+    this.baseChance,
+    this.seats,
+    this.usesSecondaryLanguage,
+  );
+
+  /// 案件 id の下1桁.
+  final int code;
+  final String title;
+
+  /// 求める経験（年）.
+  final int requiredYears;
+  final int minRate;
+  final int maxRate;
+
+  /// 経験がちょうど足りるときの合格見込み（%）.
+  final int baseChance;
+
+  /// 同じ月に入れる人数.
+  final int seats;
+  final bool usesSecondaryLanguage;
+
+  static PublicDemoOfferKind? fromCode(int code) =>
+      values.where((value) => value.code == code).firstOrNull;
+}
+
+/// 進行中の新規開拓.
+class PublicDemoProspect {
+  const PublicDemoProspect({
+    required this.type,
+    required this.clientId,
+    required this.startedMonth,
+    this.progress = 0,
+  });
+
+  final PublicDemoProspectType type;
+  final String clientId;
+  final int startedMonth;
+  final int progress;
+
+  PublicDemoProspect withProgress(int value) => PublicDemoProspect(
+    type: type,
+    clientId: clientId,
+    startedMonth: startedMonth,
+    progress: value,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'type': type.name,
+    'clientId': clientId,
+    'startedMonth': startedMonth,
+    'progress': progress,
+  };
+
+  factory PublicDemoProspect.fromJson(Map<String, dynamic> json) {
+    final type = PublicDemoProspectType.fromName(json['type']);
+    final clientId = json['clientId'];
+    final started = json['startedMonth'];
+    final progress = json['progress'];
+    if (type == null ||
+        clientId is! String ||
+        started is! int ||
+        progress is! int ||
+        progress < 0) {
+      throw const FormatException('Invalid prospect');
+    }
+    return PublicDemoProspect(
+      type: type,
+      clientId: clientId,
+      startedMonth: started,
+      progress: progress,
+    );
+  }
+}
+
+/// 今月の案件の合格見込み.
+enum PublicDemoOfferOutlook {
+  high('高'),
+  medium('中'),
+  low('低');
+
+  const PublicDemoOfferOutlook(this.label);
+
+  final String label;
+
+  static PublicDemoOfferOutlook of(int chance) => chance >= 70
+      ? PublicDemoOfferOutlook.high
+      : chance >= 45
+      ? PublicDemoOfferOutlook.medium
+      : PublicDemoOfferOutlook.low;
+}
+
+/// 一人を一件に出したときの見込み（経験と条件の差で決まる）.
+class PublicDemoOfferFit {
+  const PublicDemoOfferFit({
+    required this.language,
+    required this.relevantMonths,
+    required this.holdsLanguage,
+    required this.requiredYears,
+    required this.chance,
+  });
+
+  final ProgrammingLanguage language;
+
+  /// 見られる経験（その技術の経験。なければIT経験の半分）.
+  final int relevantMonths;
+  final bool holdsLanguage;
+  final int requiredYears;
+
+  /// 合格見込み（%、5〜95）。画面には数値を出さず、高・中・低で示す.
+  final int chance;
+
+  PublicDemoOfferOutlook get outlook => PublicDemoOfferOutlook.of(chance);
+
+  int get shortMonths {
+    final short = requiredYears * 12 - relevantMonths;
+    return short > 0 ? short : 0;
+  }
+
+  /// 上位会社面談・客先面談それぞれの合格率（%）。二つ続けて通る確率が
+  /// [chance] になる.
+  int get stepRate => (sqrt(chance / 100) * 100).round().clamp(5, 95);
+
+  /// 「Java 3年（求める経験4年）」.
+  String get conditionLine {
+    final have = holdsLanguage
+        ? '${PublicDemoClientBook.languageLabel(language)} ${PublicDemoClientBook.yearsLabel(relevantMonths)}'
+        : '${PublicDemoClientBook.languageLabel(language)}は未経験';
+    return '$have（求める経験$requiredYears年）';
+  }
+
+  /// 落ちたときの理由（1行）.
+  String get failureReason {
+    if (!holdsLanguage) {
+      return '${PublicDemoClientBook.languageLabel(language)}の経験がなく、見送られた';
+    }
+    if (shortMonths > 0) {
+      return '${PublicDemoClientBook.languageLabel(language)}の経験が'
+          '${PublicDemoClientBook.yearsLabel(shortMonths)}足りなかった';
+    }
+    return '経験は足りていたが、他社の候補者に決まった';
+  }
+}
+
+/// 取引先の帳簿: どの会社と、どの関係にあるか（セーブに残す）.
+///
+/// 案件そのものは保存しない。id `project-<月>-<取引先番号><種類>` から
+/// いつでも同じ案件を作り直せる（[PublicDemoClientBook.offerFor]）.
+class PublicDemoClientBook {
+  const PublicDemoClientBook({
+    this.trust = const {firstClientId: PublicDemoClientTrust.firstDeal},
+    this.clientTypes = const {},
+    this.prospect,
+    this.orderedEngineerIds = const [],
+    this.failedProjects = const {},
+    this.lastFailMonth = const {},
+    this.idleMonths = const {},
+    this.trainingLanguages = const {},
+    this.appliedMonths = const {},
+  });
+
+  static const PublicDemoClientBook initial = PublicDemoClientBook();
+
+  /// 最初の取引先（4月から付き合いのある1社）.
+  static const String firstClientId = 'client-axis-soft';
+
+  /// 最初に案件を出せる社員（佐藤健）.
+  static const String firstEngineerId = 'eng-01';
+
+  /// 新規開拓が終わるまでの進み.
+  static const int prospectGoal = 4;
+
+  /// 研修で埋まる経験（月）.
+  static const int trainingExperienceMonths = 12;
+
+  /// 研修で上がる満足度.
+  static const int trainingSatisfaction = 3;
+
+  /// 取引先の順番（id の十の位）.
+  static const List<String> clientOrder = [
+    'client-axis-soft',
+    'client-future-web',
+    'client-nova-infra',
+    'client-bright-solutions',
+  ];
+
+  static const Map<String, (ProgrammingLanguage, ProgrammingLanguage)>
+  clientLanguages = {
+    'client-axis-soft': (ProgrammingLanguage.java, ProgrammingLanguage.javascript),
+    'client-future-web': (
+      ProgrammingLanguage.javascript,
+      ProgrammingLanguage.typescript,
+    ),
+    'client-nova-infra': (ProgrammingLanguage.python, ProgrammingLanguage.java),
+    'client-bright-solutions': (
+      ProgrammingLanguage.php,
+      ProgrammingLanguage.java,
+    ),
+  };
+
+  final Map<String, PublicDemoClientTrust> trust;
+
+  /// 新規開拓で加わった取引先 → 選んだタイプ.
+  final Map<String, PublicDemoProspectType> clientTypes;
+  final PublicDemoProspect? prospect;
+
+  /// 一度でも参画（受注）した社員.
+  final List<String> orderedEngineerIds;
+
+  /// 今月落ちた案件（id → 月）。同じ月にはもう出せない.
+  final Map<String, int> failedProjects;
+
+  /// 社員 → 最後に面談で落ちた月（研修が開く）.
+  final Map<String, int> lastFailMonth;
+
+  /// 社員 → 続けて待機した月数（研修が開く）.
+  final Map<String, int> idleMonths;
+
+  /// 今月の研修で経験を埋める技術（社員 → 言語名）.
+  final Map<String, String> trainingLanguages;
+
+  /// 応募者 → 応募した月（翌月末で他社に決まる）.
+  final Map<String, int> appliedMonths;
+
+  /// 応募した月（記録がなければ id `recruitment-<月>-…` から読む）.
+  int? appliedMonthOf(String applicantId) {
+    final recorded = appliedMonths[applicantId];
+    if (recorded != null) return recorded;
+    final parts = applicantId.split('-');
+    if (parts.length >= 2 && parts[0] == 'recruitment') {
+      return int.tryParse(parts[1]);
+    }
+    return null;
+  }
+
+  bool get isInitial =>
+      trust.length == 1 &&
+      trust[firstClientId] == PublicDemoClientTrust.firstDeal &&
+      clientTypes.isEmpty &&
+      prospect == null &&
+      orderedEngineerIds.isEmpty &&
+      failedProjects.isEmpty &&
+      lastFailMonth.isEmpty &&
+      idleMonths.isEmpty &&
+      trainingLanguages.isEmpty &&
+      appliedMonths.isEmpty;
+
+  bool hasOrdered(String engineerId) => orderedEngineerIds.contains(engineerId);
+
+  PublicDemoClientTrust? trustOf(String clientId) => trust[clientId];
+
+  List<String> get clientIds => [
+    for (final id in clientOrder)
+      if (trust.containsKey(id)) id,
+  ];
+
+  /// まだ取引のない取引先が残っているか.
+  bool get hasUnmetClient => clientOrder.any((id) => !trust.containsKey(id));
+
+  /// [type] を選んだときに開拓される取引先.
+  String? clientForProspect(PublicDemoProspectType type) {
+    if (!trust.containsKey(type.preferredClientId)) {
+      return type.preferredClientId;
+    }
+    return clientOrder.where((id) => !trust.containsKey(id)).firstOrNull;
+  }
+
+  PublicDemoClientBook copyWith({
+    Map<String, PublicDemoClientTrust>? trust,
+    Map<String, PublicDemoProspectType>? clientTypes,
+    PublicDemoProspect? prospect,
+    bool clearProspect = false,
+    List<String>? orderedEngineerIds,
+    Map<String, int>? failedProjects,
+    Map<String, int>? lastFailMonth,
+    Map<String, int>? idleMonths,
+    Map<String, String>? trainingLanguages,
+    Map<String, int>? appliedMonths,
+  }) => PublicDemoClientBook(
+    trust: Map.unmodifiable(trust ?? this.trust),
+    clientTypes: Map.unmodifiable(clientTypes ?? this.clientTypes),
+    prospect: clearProspect ? null : (prospect ?? this.prospect),
+    orderedEngineerIds: List.unmodifiable(
+      orderedEngineerIds ?? this.orderedEngineerIds,
+    ),
+    failedProjects: Map.unmodifiable(failedProjects ?? this.failedProjects),
+    lastFailMonth: Map.unmodifiable(lastFailMonth ?? this.lastFailMonth),
+    idleMonths: Map.unmodifiable(idleMonths ?? this.idleMonths),
+    trainingLanguages: Map.unmodifiable(
+      trainingLanguages ?? this.trainingLanguages,
+    ),
+    appliedMonths: Map.unmodifiable(appliedMonths ?? this.appliedMonths),
+  );
+
+  /// 参画（受注）: その取引先は顔なじみになる（信頼ならそのまま）.
+  PublicDemoClientBook withOrder({
+    required String engineerId,
+    required String clientId,
+  }) {
+    final current = trust[clientId];
+    return copyWith(
+      trust: {
+        ...trust,
+        clientId: current == null || current == PublicDemoClientTrust.firstDeal
+            ? PublicDemoClientTrust.familiar
+            : current,
+      },
+      orderedEngineerIds: orderedEngineerIds.contains(engineerId)
+          ? orderedEngineerIds
+          : [...orderedEngineerIds, engineerId],
+    );
+  }
+
+  /// 契約更新: その取引先は信頼になる.
+  PublicDemoClientBook withRenewal(String clientId) {
+    if (!trust.containsKey(clientId)) return this;
+    return copyWith(trust: {...trust, clientId: PublicDemoClientTrust.trusted});
+  }
+
+  PublicDemoClientBook withFailure({
+    required String engineerId,
+    required String projectId,
+    required int month,
+  }) => copyWith(
+    failedProjects: {...failedProjects, projectId: month},
+    lastFailMonth: {...lastFailMonth, engineerId: month},
+  );
+
+  /// 月末: 開拓を進め、待機の月数を数え、その月だけの記録を消す.
+  ({PublicDemoClientBook book, String? newClientId}) closeMonth({
+    required int closedMonth,
+    required Iterable<String> idleEngineerIds,
+    required Iterable<String> busyEngineerIds,
+    required bool salesRepActive,
+  }) {
+    final idle = <String, int>{...idleMonths};
+    for (final id in busyEngineerIds) {
+      idle.remove(id);
+    }
+    for (final id in idleEngineerIds) {
+      idle[id] = (idle[id] ?? 0) + 1;
+    }
+    var next = copyWith(
+      failedProjects: const {},
+      idleMonths: idle,
+      trainingLanguages: const {},
+    );
+    String? added;
+    final current = prospect;
+    if (current != null && current.startedMonth <= closedMonth) {
+      final progress = current.progress + 1 + (salesRepActive ? 1 : 0);
+      if (progress >= prospectGoal) {
+        added = current.clientId;
+        next = next.copyWith(
+          trust: {...trust, current.clientId: PublicDemoClientTrust.firstDeal},
+          clientTypes: {...clientTypes, current.clientId: current.type},
+          clearProspect: true,
+        );
+      } else {
+        next = next.copyWith(prospect: current.withProgress(progress));
+      }
+    }
+    return (book: next, newClientId: added);
+  }
+
+  // -------------------------------------------------------------------------
+  // 案件（今月の一覧と、id からの作り直し）
+  // -------------------------------------------------------------------------
+
+  /// [clientId] が今の関係で出す案件の種類.
+  List<PublicDemoOfferKind> kindsFor(String clientId) {
+    final level = trust[clientId];
+    if (level == null) return const [];
+    final type = clientTypes[clientId];
+    return [
+      if (clientId == firstClientId) ...[
+        PublicDemoOfferKind.firstStrict,
+        PublicDemoOfferKind.firstEasy,
+      ] else if (type != null)
+        type.offerKind
+      else
+        PublicDemoOfferKind.prospectEasy,
+      if (level != PublicDemoClientTrust.firstDeal)
+        PublicDemoOfferKind.familiarExtra,
+      if (level == PublicDemoClientTrust.trusted)
+        PublicDemoOfferKind.trustedPremium,
+    ];
+  }
+
+  /// 今の帳簿で [month] に出ている案件の id.
+  List<String> projectIdsFor(int month) => [
+    for (final clientId in clientIds)
+      for (final kind in kindsFor(clientId)) idFor(month, clientId, kind),
+  ];
+
+  static String idFor(int month, String clientId, PublicDemoOfferKind kind) =>
+      'project-$month-${(clientOrder.indexOf(clientId) + 1) * 10 + kind.code}';
+
+  /// `project-<月>-<十の位=取引先><一の位=種類>` を読む（帳簿の案件でなければ null）.
+  static ({int month, String clientId, PublicDemoOfferKind kind})? parseId(
+    String projectId,
+  ) {
+    final parts = projectId.split('-');
+    if (parts.length != 3 || parts[0] != 'project') return null;
+    final month = int.tryParse(parts[1]);
+    final slot = int.tryParse(parts[2]);
+    if (month == null || slot == null || slot < 11 || slot > 99) return null;
+    final clientIndex = slot ~/ 10 - 1;
+    final kind = PublicDemoOfferKind.fromCode(slot % 10);
+    if (clientIndex < 0 || clientIndex >= clientOrder.length || kind == null) {
+      return null;
+    }
+    return (month: month, clientId: clientOrder[clientIndex], kind: kind);
+  }
+
+  static bool isBookProjectId(String projectId) => parseId(projectId) != null;
+
+  static ProgrammingLanguage languageFor(
+    String clientId,
+    PublicDemoOfferKind kind,
+  ) {
+    final pair =
+        clientLanguages[clientId] ??
+        (ProgrammingLanguage.java, ProgrammingLanguage.javascript);
+    return kind.usesSecondaryLanguage ? pair.$2 : pair.$1;
+  }
+
+  /// 単価は (runSeed, 月, 取引先, 種類) で決まる（1万円単位）.
+  static int rateFor({
+    required int runSeed,
+    required int month,
+    required String clientId,
+    required PublicDemoOfferKind kind,
+  }) {
+    final random = PublicDemoRng.random(
+      runSeed: runSeed,
+      month: month,
+      namespace: PublicDemoRngNamespace.clientBook,
+      identifier: 'rate:$clientId:${kind.name}',
+    );
+    final steps = (kind.maxRate - kind.minRate) ~/ 10000;
+    return kind.minRate + random.nextInt(steps + 1) * 10000;
+  }
+
+  /// 求める経験（年）に近い案件ランク（旧画面の表示用）.
+  static ProjectRank rankFor(PublicDemoOfferKind kind) =>
+      switch (kind.requiredYears) {
+        <= 1 => ProjectRank.entry,
+        2 => ProjectRank.junior,
+        _ => ProjectRank.middle,
+      };
+
+  /// [kind] の求める経験に対する [runtime] の見込み.
+  static PublicDemoOfferFit fitFor({
+    required PublicDemoEngineerRuntime runtime,
+    required int humanity,
+    required String clientId,
+    required PublicDemoOfferKind kind,
+    required PublicDemoClientTrust trust,
+  }) {
+    final language = languageFor(clientId, kind);
+    final skill = runtime.languageSkills[language];
+    final holds = skill != null && skill.actualExperienceMonths > 0;
+    final relevant = holds
+        ? skill.actualExperienceMonths
+        : runtime.totalItExperienceMonths ~/ 3;
+    final years = relevant / 12;
+    final gap = kind.requiredYears - years;
+    var chance = kind.baseChance.toDouble();
+    if (gap > 0) {
+      chance -= 16 * gap;
+    } else {
+      chance += 4 * min(-gap, 2);
+    }
+    chance += (humanity - 60) / 4;
+    chance += trust.chanceBonus;
+    return PublicDemoOfferFit(
+      language: language,
+      relevantMonths: relevant,
+      holdsLanguage: holds,
+      requiredYears: kind.requiredYears,
+      chance: chance.round().clamp(5, 95),
+    );
+  }
+
+  /// 面談（上位会社 or 客先）の結果。合否は (runSeed, 月, 社員, 案件, 段階)
+  /// で決まり、やり直しても変わらない.
+  static bool rollStep({
+    required int runSeed,
+    required int month,
+    required String engineerId,
+    required String projectId,
+    required String step,
+    required int rate,
+  }) {
+    final random = PublicDemoRng.random(
+      runSeed: runSeed,
+      month: month,
+      namespace: PublicDemoRngNamespace.clientBook,
+      identifier: 'interview:$engineerId:$projectId:$step',
+    );
+    return random.nextInt(100) < rate;
+  }
+
+  static String languageLabel(ProgrammingLanguage language) =>
+      switch (language) {
+        ProgrammingLanguage.java => 'Java',
+        ProgrammingLanguage.csharp => 'C#',
+        ProgrammingLanguage.php => 'PHP',
+        ProgrammingLanguage.python => 'Python',
+        ProgrammingLanguage.javascript => 'JavaScript',
+        ProgrammingLanguage.typescript => 'TypeScript',
+      };
+
+  /// 経験の月数を「3年」「1年半」「半年」で言う.
+  static String yearsLabel(int months) {
+    final years = months ~/ 12;
+    final rest = months % 12;
+    if (years == 0) return rest >= 6 ? '半年' : '$restか月';
+    return rest >= 6 ? '$years年半' : '$years年';
+  }
+
+  // -------------------------------------------------------------------------
+  // JSON
+  // -------------------------------------------------------------------------
+
+  Map<String, dynamic> toJson() => {
+    'trust': {for (final e in trust.entries) e.key: e.value.name},
+    if (clientTypes.isNotEmpty)
+      'clientTypes': {for (final e in clientTypes.entries) e.key: e.value.name},
+    if (prospect != null) 'prospect': prospect!.toJson(),
+    if (orderedEngineerIds.isNotEmpty) 'orderedEngineerIds': orderedEngineerIds,
+    if (failedProjects.isNotEmpty) 'failedProjects': failedProjects,
+    if (lastFailMonth.isNotEmpty) 'lastFailMonth': lastFailMonth,
+    if (idleMonths.isNotEmpty) 'idleMonths': idleMonths,
+    if (trainingLanguages.isNotEmpty) 'trainingLanguages': trainingLanguages,
+    if (appliedMonths.isNotEmpty) 'appliedMonths': appliedMonths,
+  };
+
+  factory PublicDemoClientBook.fromJson(Map<String, dynamic> json) {
+    Map<String, int> intMap(Object? raw) {
+      if (raw == null) return const {};
+      if (raw is! Map) throw const FormatException('Invalid client book map');
+      final result = <String, int>{};
+      for (final e in raw.entries) {
+        if (e.key is! String || e.value is! int) {
+          throw const FormatException('Invalid client book entry');
+        }
+        result[e.key as String] = e.value as int;
+      }
+      return result;
+    }
+
+    final trustRaw = json['trust'];
+    if (trustRaw is! Map) throw const FormatException('Invalid client trust');
+    final trust = <String, PublicDemoClientTrust>{};
+    for (final e in trustRaw.entries) {
+      final level = PublicDemoClientTrust.fromName(e.value);
+      if (e.key is! String ||
+          level == null ||
+          !clientOrder.contains(e.key)) {
+        throw const FormatException('Invalid client trust entry');
+      }
+      trust[e.key as String] = level;
+    }
+    final typesRaw = json['clientTypes'] ?? const {};
+    if (typesRaw is! Map) throw const FormatException('Invalid client types');
+    final types = <String, PublicDemoProspectType>{};
+    for (final e in typesRaw.entries) {
+      final type = PublicDemoProspectType.fromName(e.value);
+      if (e.key is! String || type == null) {
+        throw const FormatException('Invalid client type entry');
+      }
+      types[e.key as String] = type;
+    }
+    final prospectRaw = json['prospect'];
+    if (prospectRaw != null && prospectRaw is! Map) {
+      throw const FormatException('Invalid prospect');
+    }
+    final ordered = json['orderedEngineerIds'] ?? const [];
+    if (ordered is! List || ordered.any((v) => v is! String)) {
+      throw const FormatException('Invalid ordered engineers');
+    }
+    final languagesRaw = json['trainingLanguages'] ?? const {};
+    if (languagesRaw is! Map ||
+        languagesRaw.entries.any(
+          (e) =>
+              e.key is! String ||
+              e.value is! String ||
+              ProgrammingLanguage.values.every((l) => l.name != e.value),
+        )) {
+      throw const FormatException('Invalid training languages');
+    }
+    return PublicDemoClientBook(
+      trust: Map.unmodifiable(trust),
+      clientTypes: Map.unmodifiable(types),
+      prospect: prospectRaw == null
+          ? null
+          : PublicDemoProspect.fromJson(
+              (prospectRaw as Map).cast<String, dynamic>(),
+            ),
+      orderedEngineerIds: List.unmodifiable(ordered.cast<String>()),
+      failedProjects: Map.unmodifiable(intMap(json['failedProjects'])),
+      lastFailMonth: Map.unmodifiable(intMap(json['lastFailMonth'])),
+      idleMonths: Map.unmodifiable(intMap(json['idleMonths'])),
+      trainingLanguages: Map.unmodifiable(
+        languagesRaw.cast<String, String>(),
+      ),
+      appliedMonths: Map.unmodifiable(intMap(json['appliedMonths'])),
+    );
+  }
+}

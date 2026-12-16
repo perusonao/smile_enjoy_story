@@ -246,9 +246,15 @@ class PublicDemoProjectInterview {
     required PublicDemoEngineerRuntime runtime,
     required Project project,
     required ClientInterviewSession session,
+    int? baseRate,
   }) {
     final engineer = engineerFor(runtime);
-    final rate = ClientInterviewEngine.finalRate(engineer, project, session);
+    // 序盤の選択肢を絞る（2026-12-16）: 取引先の帳簿の案件は、経験と条件の
+    // 差で決まる合格率に、面談での受け答えの評価（±15）を足す.
+    final rate = baseRate == null
+        ? ClientInterviewEngine.finalRate(engineer, project, session)
+        : (baseRate + session.accumulatedEvaluation.total.clamp(-15, 15))
+              .clamp(5, 95);
     final seed = _seed(
       runSeed: runSeed,
       month: session.startedWeek,

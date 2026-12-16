@@ -27,6 +27,9 @@ import 'public_demo_state.dart';
 import 'public_demo_summer_bonus_plan.dart';
 import 'public_demo_workflow_state.dart';
 import 'public_demo_candidate_archetype.dart';
+import 'public_demo_client_book.dart';
+import '../../domain/generation/sample_clients.dart' show sampleClients;
+import '../../domain/models/programming_language.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_price_tier.dart';
@@ -41,6 +44,7 @@ import 'public_demo_recruitment_season.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 
 part 'public_demo_aggregate_management.dart';
+part 'public_demo_aggregate_client_book.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
 /// FIX3/FIX4): atomically owns both finance/monthly-close facts ([state])
@@ -131,14 +135,19 @@ class PublicDemoAggregate {
   /// stored, never read by [_validateForPersistence] (nothing here is
   /// persisted; the same call after a save/reload reproduces the exact same
   /// candidates).
+  ///
+  /// 序盤の選択肢を絞る（2026-12-16）: 案件は取引先の帳簿から出る（4月は
+  /// 1社・2件）。[count] は旧呼び出しとの互換のためだけに残す.
   List<PublicDemoProjectCandidate> projectCandidatesForMonth(
     int month, {
     int count = PublicDemoSeededProjectGenerator.defaultSlotsPerMonth,
-  }) => PublicDemoSeededProjectGenerator.forMonth(
-    runSeed: runSeed,
-    month: month,
-    count: count,
-  );
+  }) => [
+    for (final id in state.management.clientBook.projectIdsFor(month))
+      ?PublicDemoSeededProjectGenerator.regenerate(
+        runSeed: runSeed,
+        projectId: id,
+      ),
+  ];
 
   /// CORE-GAMEPLAY Phase 5 (Matching Decision Gameplay): every engineer
   /// currently eligible for the matching decision flow — every engineer
@@ -195,6 +204,7 @@ class PublicDemoAggregate {
       state.month,
     ).map((candidate) => candidate.id).toSet();
     if (!currentPoolIds.contains(projectId)) return this;
+    if (proposalBlockReason(engineerId, projectId) != null) return this;
     return _copyWith(
       workflow: workflow.withMatchingProposal(
         engineerId: engineerId,
@@ -921,6 +931,7 @@ class PublicDemoAggregate {
     }
     final calculation = PublicDemoRecruitmentCalculation(
       candidateGenerator: candidateGenerator,
+      openedApplicantCounts: recruitmentUnlocked,
     ).execute(state: state, medium: medium);
     if (!calculation.isSuccess) {
       return PublicDemoRecruitmentTransactionResult._(
@@ -993,6 +1004,17 @@ class PublicDemoAggregate {
       }
     }
     final nextWorkflow = workflow.withGeneratedApplicants(generated);
+    final book = nextState.management.clientBook;
+    nextState = nextState.withManagement(
+      nextState.management.copyWith(
+        clientBook: book.copyWith(
+          appliedMonths: {
+            ...book.appliedMonths,
+            for (final applicant in generated) applicant.id: state.month,
+          },
+        ),
+      ),
+    );
     return PublicDemoRecruitmentTransactionResult._(
       aggregate: _copyWith(state: nextState, workflow: nextWorkflow),
       medium: calculation.medium,
@@ -1012,13 +1034,35 @@ class PublicDemoAggregate {
   /// completed), mirroring every other simple no-op-on-failure command on
   /// this class.
   PublicDemoAggregate selectInternalTraining(String engineerId) {
+    // 序盤の選択肢を絞る（2026-12-16）: 研修は、面談で落ちたときか待機が
+    // 続いたときに開く（5月以降）.
+    if (!trainingUnlockedFor(engineerId)) return this;
     final result = const PublicDemoInternalTrainingTransaction().execute(
       state: state,
       engineerId: engineerId,
       assignedEngineerIds: workflow.assignedEngineerIds(month: state.month),
     );
     if (!result.isSuccess) return this;
-    return _copyWith(state: result.state);
+    final management = result.state.management;
+    final book = management.clientBook;
+    return _copyWith(
+      state: result.state.withManagement(
+        management.copyWith(
+          satisfactionDeltas: {
+            ...management.satisfactionDeltas,
+            engineerId:
+                management.satisfactionDeltaFor(engineerId) +
+                PublicDemoClientBook.trainingSatisfaction,
+          },
+          clientBook: book.copyWith(
+            trainingLanguages: {
+              ...book.trainingLanguages,
+              engineerId: trainingLanguageFor(engineerId).name,
+            },
+          ),
+        ),
+      ),
+    );
   }
 
   // ---------------------------------------------------------------------
@@ -1112,8 +1156,9 @@ class PublicDemoAggregate {
   PublicDemoAggregate introduceProject(String engineerId) =>
       _copyWith(workflow: workflow.introduceProject(engineerId));
 
-  PublicDemoAggregate recordOrder(String engineerId) =>
-      _copyWith(workflow: workflow.recordOrder(engineerId));
+  PublicDemoAggregate recordOrder(String engineerId) => _copyWith(
+    workflow: workflow.recordOrder(engineerId),
+  )._rememberOrderIfAny(engineerId);
 
   PublicDemoAggregate reviewResume(String applicantId) =>
       _copyWith(workflow: workflow.reviewResume(applicantId));
@@ -1171,6 +1216,18 @@ class PublicDemoAggregate {
     if (type == PublicDemoInterviewType.partner &&
         (state.fiscalYearCompleted || state.salesRemaining <= 0)) {
       return this;
+    }
+    // 序盤の選択肢を絞る（2026-12-16）: 取引先の帳簿の案件に提案中なら、
+    // 合否は経験と条件の差で決まる（力の点数は使わない）.
+    final proposedId = workflow.matchingProposalFor(engineerId)?.projectId;
+    final fit = proposedId == null ? null : offerFitFor(engineerId, proposedId);
+    if (proposedId != null && fit != null) {
+      return _recordBookInterview(
+        engineer: engineer,
+        type: type,
+        projectId: proposedId,
+        fit: fit,
+      );
     }
 
     return _copyWith(
@@ -1328,8 +1385,9 @@ class PublicDemoAggregate {
         currentMonth: state.month,
         runtime: runtime,
         project: candidate.project,
+        baseRate: _bookStepRateFor(engineerId, candidate.id),
       ),
-    );
+    )._rememberFailureIfAny(engineerId, candidate.id);
   }
 
   /// Issue #245 Phase B2 (Partner Interview Gameplay): starts (or resumes)
@@ -1396,8 +1454,9 @@ class PublicDemoAggregate {
         currentMonth: state.month,
         runtime: runtime,
         project: candidate.project,
+        baseRate: _bookStepRateFor(engineerId, candidate.id),
       ),
-    );
+    )._rememberFailureIfAny(engineerId, candidate.id);
   }
 
   /// The 1-2 truthful reasons [engineerId]'s failed project interview did
@@ -1408,6 +1467,8 @@ class PublicDemoAggregate {
     final candidate = projectInterviewCandidateFor(engineerId);
     final runtime = state.runtimeForOrNull(engineerId);
     if (candidate == null || runtime == null) return const [];
+    final fit = offerFitFor(engineerId, candidate.id);
+    if (fit != null) return [fit.failureReason];
     return PublicDemoProjectInterview.failureReasons(
       runtime,
       candidate.project,
@@ -1920,9 +1981,21 @@ class PublicDemoAggregate {
       acceptedHires: hires,
       hiredWithOrders: ordered,
     ).state;
-    final finalState = closedState.copyWith(
+    // 序盤の選択肢を絞る（2026-12-16）: 4月に落ちた人も5月に提案し直して
+    // 受注できる。その人の契約の行は [assignOrderedForMay] が作るので、
+    // 配属数もその行に合わせる（6月の配属数＝契約の行の数）.
+    final assignedInJune = grown.workflow.assignedEngineerIds(month: 6).length;
+    final countedState =
+        closedState.month == 6 &&
+            closedState.engineersAssigned < assignedInJune
+        ? closedState.copyWith(
+            engineersAssigned: assignedInJune,
+            engineersWaiting: closedState.engineerCount - assignedInJune,
+          )
+        : closedState;
+    final finalState = countedState.copyWith(
       engineerRuntimes: [
-        ...closedState.engineerRuntimes,
+        ...countedState.engineerRuntimes,
         for (final applicant in joinedNow)
           _runtimeForJoined(applicant, state.runSeed),
       ],
@@ -2335,7 +2408,12 @@ enum PublicDemoRecruitmentTransactionStatus {
 class PublicDemoRecruitmentCalculation {
   const PublicDemoRecruitmentCalculation({
     PublicDemoRecruitmentCandidateGenerator? candidateGenerator,
+    this.openedApplicantCounts = false,
   }) : _candidateGenerator = candidateGenerator;
+
+  /// 序盤の選択肢を絞る（2026-12-16）: 募集が開いた後の本番の応募数
+  /// （0〜3人、来ない月もある）を使うか.
+  final bool openedApplicantCounts;
 
   /// Null means "use the production default" -- resolved inside [execute],
   /// not at construction time, because the default (CORE-GAMEPLAY Phase 2:
@@ -2371,10 +2449,15 @@ class PublicDemoRecruitmentCalculation {
 
     final generator = _candidateGenerator ?? _defaultGenerator(state.runSeed);
     // 再設計 第2段階: 採用は通年（4〜2月）、閑散月は応募が減る.
-    final count = PublicDemoRecruitmentSeason.applicantCountFor(
-      medium,
-      state.month,
-    );
+    // 序盤の選択肢を絞る（2026-12-16）: 募集が開いてから（創業メンバー2人
+    // とも参画した後）の本番の応募は0〜3人（来ない月もある）.
+    final count = _candidateGenerator == null && openedApplicantCounts
+        ? PublicDemoRecruitmentSeason.seededApplicantCountFor(
+            runSeed: state.runSeed,
+            medium: medium,
+            month: state.month,
+          )
+        : PublicDemoRecruitmentSeason.applicantCountFor(medium, state.month);
     final applicants = generator(
       month: state.month,
       medium: medium,

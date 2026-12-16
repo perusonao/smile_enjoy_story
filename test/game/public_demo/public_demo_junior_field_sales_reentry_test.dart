@@ -32,8 +32,10 @@ void main() {
         },
       );
 
-  test('capability 59 cannot start field sales', () {
-    expect(runtime(59).isReadyForFieldSales, isFalse);
+  // 序盤の選択肢を絞る（Owner決定 2026-12-16）: 力の数値では営業に出る
+  // 可否を決めない（経験と案件の条件の差で通りやすさが決まる）.
+  test('capability 59 can also start field sales (no capability bar)', () {
+    expect(runtime(59).isReadyForFieldSales, isTrue);
   });
   test('capability 60 can start field sales', () {
     expect(runtime(60).isReadyForFieldSales, isTrue);

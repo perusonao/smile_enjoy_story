@@ -435,6 +435,23 @@ class PublicDemoEngineerSales {
   /// assignment's real project identity), and a later genuine re-interview
   /// through [evaluateInterview]/[applyProjectInterviewResult] mints a
   /// fresh one regardless.
+  /// 序盤の選択肢を絞る（2026-12-16）: リード/チーム契約・増員の要請で
+  /// 決まった（面談なしで受注した）. 提案の途中の面談記録は、この契約の
+  /// ものではないので持たない.
+  PublicDemoEngineerSales orderedByContract() => PublicDemoEngineerSales(
+    id: id,
+    name: name,
+    summary: summary,
+    interviewProfile: interviewProfile,
+    stage: PublicDemoSalesStage.ordered,
+    lastInterviewScore: lastInterviewScore,
+    interviewRecord: null,
+    mental: mental,
+    trust: trust,
+    founderFollowUpMonth: founderFollowUpMonth,
+    salesProfileEditConfirmed: salesProfileEditConfirmed,
+  );
+
   PublicDemoEngineerSales releaseFromAssignment() {
     if (stage != PublicDemoSalesStage.ordered) return this;
     return PublicDemoEngineerSales(

@@ -1,6 +1,7 @@
 import 'public_demo_assignment.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_price_tier.dart';
+import 'public_demo_proposal_condition.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_sales_rep.dart';
 import 'public_demo_state.dart';
@@ -123,9 +124,16 @@ class PublicDemoAssignmentPricing {
     final pricing = <String, (PublicDemoPriceTier, int)>{};
     for (final assignment in workflow.assignments) {
       if (assignment.isPriced) continue;
-      final tier = PublicDemoPriceTierEligibility.bestSinglePersonTier(
-        contextFor(state: state, workflow: workflow, assignment: assignment),
-      );
+      // 提案条件 案B（Owner決定 2026-12-16）: a contract won through a
+      // monthly project is billed inside that project's band — an engineer
+      // who passed an interview below its conditions still earns its band.
+      // Everything else (the generic sales path the economy bot uses) keeps
+      // the engineer's best eligible band.
+      final tier =
+          PublicDemoProjectTier.forProjectId(assignment.projectId) ??
+          PublicDemoPriceTierEligibility.bestSinglePersonTier(
+            contextFor(state: state, workflow: workflow, assignment: assignment),
+          );
       final identity =
           '${assignment.engineerId}:'
           '${assignment.projectId ?? assignment.projectName}';

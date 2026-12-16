@@ -15,6 +15,7 @@ import 'public_demo_monthly_close.dart';
 import 'public_demo_offer_candidate.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_project_interview.dart';
+import 'public_demo_proposal_condition.dart';
 import 'public_demo_raise_transaction.dart';
 import 'public_demo_recovery.dart';
 import 'public_demo_recruitment.dart';
@@ -1328,6 +1329,9 @@ class PublicDemoAggregate {
         currentMonth: state.month,
         runtime: runtime,
         project: candidate.project,
+        conditionPenalty: PublicDemoProposalCondition.penaltyFor(
+          proposalGapFor(engineerId, candidate.id),
+        ),
       ),
     );
   }
@@ -1396,7 +1400,42 @@ class PublicDemoAggregate {
         currentMonth: state.month,
         runtime: runtime,
         project: candidate.project,
+        conditionPenalty: PublicDemoProposalCondition.penaltyFor(
+          proposalGapFor(engineerId, candidate.id),
+        ),
       ),
+    );
+  }
+
+  /// 提案条件 案B（Owner決定 2026-12-16）: what [engineerId] lacks for
+  /// [projectId]'s price band right now — `null` when either does not
+  /// resolve. See [PublicDemoProposalCondition].
+  PublicDemoProposalGap? proposalGapFor(String engineerId, String projectId) =>
+      PublicDemoProposalCondition.gapFor(
+        state: state,
+        workflow: workflow,
+        engineerId: engineerId,
+        projectId: projectId,
+      );
+
+  /// 面談結果の「何が効いたか」1行 for [engineerId]'s concluded project
+  /// interview (the session of their current proposal). `null` when no
+  /// proposal/runtime resolves or the session is not completed yet.
+  String? projectInterviewFactorLineFor(String engineerId) {
+    final candidate = projectInterviewCandidateFor(engineerId);
+    final runtime = state.runtimeForOrNull(engineerId);
+    final session = projectInterviewSessionFor(engineerId);
+    if (candidate == null || runtime == null || session == null) return null;
+    if (!session.completed) return null;
+    return PublicDemoInterviewFactor.lineFor(
+      passed: session.result == ClientInterviewResult.passed,
+      gap: proposalGapFor(engineerId, candidate.id),
+      baseRate: PublicDemoProposalCondition.estimatedRate(
+        runtime: runtime,
+        project: candidate.project,
+        penalty: 0,
+      ),
+      session: session,
     );
   }
 

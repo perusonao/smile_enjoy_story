@@ -612,14 +612,10 @@ void main() {
           find.byKey(const Key('public-demo-employee-roster-section')),
           findsNothing,
         );
-        // 山場が「次にやること」と同じ月は山場カードを重ねて出さない.
+        // ホームはオフィスの絵と今月のミッション.
         expect(
-          find.byKey(const Key('public-demo-highlight-card')).evaluate().length +
-              find
-                  .byKey(const Key('public-demo-next-action-card-tap'))
-                  .evaluate()
-                  .length,
-          greaterThan(0),
+          find.byKey(const Key('public-demo-office-picture')),
+          findsOneWidget,
         );
 
         await switchPublicDemoTab(tester, PublicDemoTab.employees);

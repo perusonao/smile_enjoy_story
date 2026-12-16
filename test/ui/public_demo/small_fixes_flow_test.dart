@@ -219,8 +219,8 @@ PublicDemoAggregate _botMonth(int seed, int month) {
   throw StateError('no ${kind.name}');
 }
 
-/// Opens [decision]'s sheet the way a player would: the 次にやること button,
-/// the 山場 row, or ほかの判断待ち → its row.
+/// Opens [decision]'s sheet the way a player would: 今月のミッションの
+/// button, or ほかの判断 → its row（山場カードは出さない、2026-12-16）.
 Future<void> _open(
   WidgetTester tester,
   PublicDemoAggregate game,
@@ -231,11 +231,8 @@ Future<void> _open(
     for (final d in pending)
       if (d.listed) d,
   ];
-  final highlight = PublicDemoHighlight.of(game, pending);
   if (listed.first.id == decision.id) {
     await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
-  } else if (highlight.decision?.id == decision.id) {
-    await tester.tap(find.byKey(const Key('public-demo-highlight-card')));
   } else {
     await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
     await tester.pumpAndSettle();
@@ -263,9 +260,9 @@ void main() {
       final game = _botMonth(3, month);
       await _pump(tester, game);
       await _shot(tester, 'm${month}_home');
-      // ホームの「みんなの様子」は4〜9月のどの月も出る（下が白く空かない）.
+      // ホームのオフィスの絵は4〜9月のどの月も出る（下が白く空かない）.
       expect(
-        find.byKey(const Key('public-demo-home-roster')),
+        find.byKey(const Key('public-demo-office-picture')),
         findsOneWidget,
         reason: '$month月',
       );
@@ -299,30 +296,34 @@ void main() {
     }
   });
 
-  testWidgets('出来事は7月から: 4〜6月に札とひよりで予告、7月からは出ない', (tester) async {
+  testWidgets('出来事は7月から: 4〜6月にひよりで予告、7月からは出ない', (tester) async {
     for (var month = 4; month <= 7; month++) {
       await _pump(tester, _botMonth(3, month));
-      final chip = find.byKey(const Key('public-demo-highlight-events-start'));
+      final hiyori0 = PublicDemoHiyoriLines.of(
+        _botMonth(3, month),
+        PublicDemoDecisions.of(_botMonth(3, month)),
+      );
       if (month < 7) {
-        expect(chip, findsOneWidget, reason: '$month月');
         final hiyori = PublicDemoHiyoriLines.of(
           _botMonth(3, month),
           PublicDemoDecisions.of(_botMonth(3, month)),
         );
         expect(hiyori.any((l) => l.contains('7月からは毎月1件')), isTrue);
       } else {
-        expect(chip, findsNothing, reason: '$month月');
+        expect(
+          hiyori0.any((l) => l.contains('7月からは毎月1件')),
+          isFalse,
+          reason: '$month月',
+        );
       }
     }
   });
 
-  testWidgets('決めた出来事に「済」が付く（決める前は2行目に影響を出す）', (tester) async {
+  testWidgets('決めた出来事は今月の判断待ちから消える', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     final (game, event) = _boardWith(PublicDemoDecisionKind.randomEvent);
     await _pump(tester, game);
     await _shot(tester, 'event_before');
-    expect(find.byKey(const Key('public-demo-highlight-done')), findsNothing);
-    expect(find.byKey(const Key('public-demo-highlight-sub')), findsOneWidget);
     await _open(tester, game, event);
     await _shot(tester, 'event_sheet');
     final option = find.byWidgetPredicate(
@@ -340,8 +341,22 @@ void main() {
       await tester.pumpAndSettle();
     }
     await _shot(tester, 'event_done');
-    expect(find.byKey(const Key('public-demo-highlight-done')), findsOneWidget);
-    expect(find.byKey(const Key('public-demo-highlight-sub')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('public-demo-next-action')),
+        matching: find.text(event.title),
+      ),
+      findsNothing,
+    );
+    final more = find.byKey(const Key('public-demo-more-decisions'));
+    if (more.evaluate().isNotEmpty) {
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(Key('public-demo-decision-row-${event.id}')),
+        findsNothing,
+      );
+    }
   });
 
   testWidgets('評判バッジを押すと何に効くかと退職・満足度とのつながりが出る', (tester) async {

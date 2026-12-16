@@ -1476,3 +1476,90 @@ class PublicDemoNextActionBand extends StatelessWidget {
     ),
   );
 }
+
+/// 営業タブ: カードに出しきれない案件への入口「ほかの案件 N件」.
+class PublicDemoMoreProjectsRow extends StatelessWidget {
+  const PublicDemoMoreProjectsRow({
+    super.key,
+    required this.count,
+    required this.onTap,
+  });
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      key: const Key('public-demo-more-projects'),
+      color: scheme.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: SizedBox(
+          height: 40,
+          child: Row(
+            children: [
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  'ほかの案件 $count件',
+                  key: const Key('public-demo-more-projects-count'),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Icon(Icons.chevron_right),
+              const SizedBox(width: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 「ほかの案件」の一覧（押した案件を返す）.
+Future<PublicDemoProjectCardData?> showPublicDemoProjectListSheet(
+  BuildContext context,
+  List<PublicDemoProjectCardData> projects,
+) => showModalBottomSheet<PublicDemoProjectCardData>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  constraints: const BoxConstraints(maxWidth: PublicDemoSheetMetrics.maxWidth),
+  builder: (sheetContext) => DraggableScrollableSheet(
+    key: const Key('public-demo-project-list-sheet'),
+    expand: false,
+    initialChildSize: 0.7,
+    minChildSize: 0.3,
+    maxChildSize: 0.9,
+    builder: (sheetContext, controller) => SafeArea(
+      top: false,
+      child: ListView(
+        controller: controller,
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'ほかの案件 ${projects.length}件',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+          ),
+          for (final (index, data) in projects.indexed) ...[
+            if (index > 0) const SizedBox(height: 5),
+            PublicDemoProjectCard(
+              data: data,
+              onTap: () => Navigator.of(sheetContext).pop(data),
+            ),
+          ],
+        ],
+      ),
+    ),
+  ),
+);

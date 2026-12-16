@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_candidate_archetype.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
 import 'package:smile_enjoy_story/ui/asset_paths.dart';
@@ -117,6 +118,29 @@ PublicDemoAggregate _botMonth(int month) {
     PublicDemoStrategyPolicy.growthWithLoan,
     onMonthStart: (aggregate) {
       if (aggregate.state.month == month) captured ??= aggregate;
+    },
+  );
+  return captured!;
+}
+
+/// 小林 拓也がまだ応募者（面接前）の盤面. 序盤の選択肢を絞った後は、
+/// 応募のあった月のうちに面接・採用まで進むことがあるので、手番ごとに見る.
+PublicDemoAggregate _kobayashiApplied() {
+  PublicDemoAggregate? captured;
+  bool applied(PublicDemoAggregate g) => g.workflow.applicants.any(
+    (a) =>
+        a.id == _kobayashiId &&
+        !a.hasJoined &&
+        a.stage == PublicDemoApplicantStage.applied,
+  );
+  PublicDemoStrategyBot.run(
+    _seed,
+    PublicDemoStrategyPolicy.growthWithLoan,
+    onMonthStart: (aggregate) {
+      if (applied(aggregate)) captured ??= aggregate;
+    },
+    onStep: (aggregate) {
+      if (applied(aggregate)) captured ??= aggregate;
     },
   );
   return captured!;
@@ -243,7 +267,7 @@ void main() {
   });
 
   testWidgets('小林 拓也: 候補者カードと面接のシートに絵の顔（360×800、スクロールなし）', (tester) async {
-    final game = _botMonth(7);
+    final game = _kobayashiApplied();
     final applicant = game.workflow.applicants
         .where((a) => a.id == _kobayashiId)
         .single;
@@ -262,7 +286,7 @@ void main() {
     await _tab(tester, PublicDemoTab.employees);
     final card = find.byKey(Key('public-demo-candidate-card-$_kobayashiId'));
     expect(card, findsOneWidget);
-    await _shot(tester, 'm07_employees_candidate');
+    await _shot(tester, 'employees_candidate');
     final art = _faceAsset(
       tester,
       find.descendant(of: card, matching: find.byType(PublicDemoFace)),
@@ -280,7 +304,7 @@ void main() {
       (w) => w is PublicDemoFace && w.personId == _kobayashiId,
     );
     expect(sheetFaces, findsWidgets);
-    await _shot(tester, 'm07_candidate_interview_sheet');
+    await _shot(tester, 'candidate_interview_sheet');
     for (final element in sheetFaces.evaluate()) {
       expect(_faceAsset(tester, find.byWidget(element.widget)), art);
     }

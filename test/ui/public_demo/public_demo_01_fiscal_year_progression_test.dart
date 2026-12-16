@@ -128,6 +128,7 @@ void main() {
       // The month-close CTA is HOME's own monthly primary action.
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await tapAndSettle(tester, '4月を終了して5月へ');
+      await dismissMonthGuardIfPresent(tester);
       await dismissDialog(tester, '確認');
       expect(topBarMonthLabel('5月'), findsOneWidget);
 
@@ -225,7 +226,7 @@ void main() {
             lessThan(
               tester
                   .getTopLeft(
-                    find.byKey(const Key('public-demo-highlight-card')),
+                    find.byKey(const Key('public-demo-office-picture')),
                   )
                   .dy,
             ),

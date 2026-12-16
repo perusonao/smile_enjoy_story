@@ -173,6 +173,7 @@ extension _SPipelineCards on _S {
     final isLastEligibleMonth =
         s.month >= PublicDemoRecoveryEligibility.lastEligibleMonth;
     return Card(
+      key: Key('public-demo-employee-action-card-${e.id}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Column(

@@ -52,11 +52,30 @@ final _expense = PublicDemoSalary.baselineMonthlyExpenses;
 /// `public_demo_01_month_guard_recommended_test.dart`'s own
 /// `_sellFirstEngineerAndCloseApril` uses, stopping one step short so the
 /// resulting aggregate is still a fresh, un-closed April.
-PublicDemoAggregate _sellFirstEngineerWithoutClosing() {
-  var game = PublicDemoAggregate.initial();
-  final engineerId = game.workflow.engineers[0].id;
+PublicDemoAggregate _sellFirstEngineerWithoutClosing() =>
+    _sellEngineer(PublicDemoAggregate.initial(), 0);
+
+/// 序盤の選択肢を絞る（Owner決定 2026-12-16）: 佐藤健の受注で鈴木葵も
+/// 提案できるようになるので、「何も残っていない」盤面は2人とも受注させる.
+/// 鈴木葵の客先面談は見込み（%）で決まるので、2人とも受かる種で固定する.
+PublicDemoAggregate _sellBothEngineersWithoutClosing() => _sellEngineer(
+  _sellEngineer(PublicDemoAggregate.initial(runSeed: 1), 0),
+  1,
+  projectId: 'project-4-12',
+);
+
+PublicDemoAggregate _sellEngineer(
+  PublicDemoAggregate start,
+  int index, {
+  String? projectId,
+}) {
+  var game = start;
+  final engineerId = game.workflow.engineers[index].id;
   game = game.startSkillSheetReview(engineerId);
   game = game.beginSelling(engineerId);
+  if (projectId != null) {
+    game = game.proposeMatch(engineerId: engineerId, projectId: projectId);
+  }
   game = game.introduceProject(engineerId);
   game = game.recordEngineerInterviewResult(
     engineerId: engineerId,
@@ -206,10 +225,34 @@ void main() {
     });
 
     testWidgets(
-      'Suzuki alone outstanding (below the field-sales threshold) produces '
-      'NO warning — she is never a genuinely legal, on-screen candidate',
+      'once Sato is ordered, Suzuki becomes proposable (序盤の選択肢を絞る, '
+      'Owner決定 2026-12-16), so her untouched SkillSheet review is a '
+      'truthful outstanding warning',
       (tester) async {
         await _pump(tester, _sellFirstEngineerWithoutClosing());
+        expect(_currentState(tester).month, 4);
+
+        await switchPublicDemoTab(tester, PublicDemoTab.home);
+        await _tapKeyAndSettle(tester, _closeCtaKey);
+
+        final dialog = find.byKey(_dialogKey);
+        expect(dialog, findsOneWidget);
+        expect(
+          find.descendant(
+            of: dialog,
+            matching: find.textContaining('鈴木 葵のスキルシートを確認'),
+          ),
+          findsOneWidget,
+        );
+        expect(_currentState(tester).month, 4);
+      },
+    );
+
+    testWidgets(
+      'with both founders ordered nothing is outstanding: April closes with '
+      'no warning',
+      (tester) async {
+        await _pump(tester, _sellBothEngineersWithoutClosing());
         expect(_currentState(tester).month, 4);
 
         await switchPublicDemoTab(tester, PublicDemoTab.home);
@@ -238,7 +281,7 @@ void main() {
       'founderFollowUp): recruiting is a discretionary, costed choice, not '
       'an outstanding decision the month guard should nag about',
       (tester) async {
-        final april = _sellFirstEngineerWithoutClosing().closeApril(
+        final april = _sellBothEngineersWithoutClosing().closeApril(
           monthlyExpenses: _expense,
         );
         await _pump(tester, april);
@@ -291,7 +334,7 @@ void main() {
       'warning at all (june() becoming async to await the guard changes '
       'nothing about its own commit/reset behavior)',
       (tester) async {
-        var game = _sellFirstEngineerWithoutClosing().closeApril(
+        var game = _sellBothEngineersWithoutClosing().closeApril(
           monthlyExpenses: _expense,
         );
         game = game.closeMay(week: 9, monthlyExpenses: _expense);
@@ -300,11 +343,12 @@ void main() {
         // outstanding June candidate (`_addAssignmentCandidate`), so resolve
         // it first, the same way `_reachAugustClean` does for August's own
         // no-task case.
-        final engineerId = game.workflow.engineers[0].id;
-        game = game.withAssignmentUpdate(
-          engineerId,
-          nextOrderStatus: PublicDemoNextOrderStatus.accepted,
-        );
+        for (final engineer in game.workflow.engineers) {
+          game = game.withAssignmentUpdate(
+            engineer.id,
+            nextOrderStatus: PublicDemoNextOrderStatus.accepted,
+          );
+        }
         await _pump(tester, game);
         expect(_currentState(tester).month, 6);
 

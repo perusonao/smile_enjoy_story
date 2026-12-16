@@ -168,12 +168,14 @@ void main() {
     'for a re-computed comparison',
     () {
       testWidgets(
-        'training + recruitment-media spend after May\'s close changes only '
-        '現在の現預金 — 前回決算の収支 keeps showing April\'s already-closed figure',
+        'training + recruitment-media spend after June\'s close changes only '
+        '現在の現預金 — 前回決算の収支 keeps showing May\'s already-closed figure',
         (tester) async {
-          final closed = publicDemoAggregateAtMonth(5);
+          // 序盤の選択肢を絞る（2026-12-16）: 研修は待機が2か月続いてから
+          // 開くので、4月・5月を閉じた6月で確かめる.
+          final closed = publicDemoAggregateAtMonth(6);
           final flow = closed.state.latestMonthlyCashFlow;
-          expect(flow, isNotNull, reason: 'fixture sanity: May has a close');
+          expect(flow, isNotNull, reason: 'fixture sanity: June has a close');
           final engineerId = closed.workflow.engineers.first.id;
 
           final afterTraining = closed.selectInternalTraining(engineerId);

@@ -51,8 +51,13 @@ PublicDemoWorkflowState _currentWorkflow(WidgetTester tester) =>
             .workflow
         as PublicDemoWorkflowState;
 
-Finder _actionButton(String text) => find.ancestor(
-  of: find.text(text),
+Finder _actionButton(String text, {String? engineerId}) => find.ancestor(
+  of: engineerId == null
+      ? find.text(text)
+      : find.descendant(
+          of: find.byKey(Key('public-demo-employee-action-card-$engineerId')),
+          matching: find.text(text),
+        ),
   matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
 );
 
@@ -66,8 +71,12 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _tapAndSettle(WidgetTester tester, String text) async {
-  final finder = _actionButton(text);
+Future<void> _tapAndSettle(
+  WidgetTester tester,
+  String text, {
+  String? engineerId,
+}) async {
+  final finder = _actionButton(text, engineerId: engineerId);
   for (var i = 0; finder.evaluate().isEmpty && i < 20; i++) {
     await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();
@@ -163,6 +172,7 @@ Future<void> _sellFoundingEngineerAndCloseApril(WidgetTester tester) async {
   // The month-close CTA is HOME's own monthly primary action.
   await switchPublicDemoTab(tester, PublicDemoTab.home);
   await _tapAndSettle(tester, '4月を終了して5月へ');
+  await dismissMonthGuardIfPresent(tester);
   await _dismiss(tester);
 }
 
@@ -209,14 +219,16 @@ Future<void> _hireAppOneWithoutPreEntrySales(WidgetTester tester) async {
 Future<void> _runAppOneSalesPipelineToOrdered(WidgetTester tester) async {
   // The employee sales-progression card (and 案件へ復帰) is on 社員 now.
   await switchPublicDemoTab(tester, PublicDemoTab.employees);
-  await _tapAndSettle(tester, 'スキルシート確認');
-  await _tapAndSettle(tester, '営業開始');
-  await _tapAndSettle(tester, '案件紹介');
-  await _tapAndSettle(tester, '上位会社面談');
+  // 序盤の選択肢を絞る（2026-12-16）: 佐藤健の参画後は鈴木葵にも同じ
+  // ボタンが出るので、app-01 のカードの中のボタンを押す.
+  await _tapAndSettle(tester, 'スキルシート確認', engineerId: _appId);
+  await _tapAndSettle(tester, '営業開始', engineerId: _appId);
+  await _tapAndSettle(tester, '案件紹介', engineerId: _appId);
+  await _tapAndSettle(tester, '上位会社面談', engineerId: _appId);
   await dismissPartnerInterview(tester);
-  await _tapAndSettle(tester, '客先面談');
+  await _tapAndSettle(tester, '客先面談', engineerId: _appId);
   await dismissClientInterview(tester);
-  await _tapAndSettle(tester, '受注');
+  await _tapAndSettle(tester, '受注', engineerId: _appId);
   await _dismiss(tester);
 }
 

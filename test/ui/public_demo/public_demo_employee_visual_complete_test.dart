@@ -170,10 +170,8 @@ void main() {
 
     testWidgets(
       'August: an assigned engineer\'s badge tone differs from a still-'
-      'waiting, not-yet-field-sales-ready one\'s (Issue #231 FIRST-FUN-YEAR '
-      'P1: the waiting badge now reads 研修が必要, not the generic 待機, '
-      'because eng-02\'s founding capability genuinely never reached the '
-      'threshold in this fixture)',
+      'waiting one\'s (序盤の選択肢を絞る 2026-12-16: both founders can be '
+      'proposed, so the waiting badge reads 営業可能)',
       (tester) async {
         final aggregate = oneAssignedOneWaitingAtMonth(8);
         await pumpDemoWith(tester, aggregate);
@@ -192,8 +190,8 @@ void main() {
         );
         expect(assignedBadge.label, '参画中');
         expect(assignedBadge.tone, PublicDemoEmployeeStatusTone.assigned);
-        expect(waitingBadge.label, '研修が必要');
-        expect(waitingBadge.tone, PublicDemoEmployeeStatusTone.training);
+        expect(waitingBadge.label, '営業可能');
+        expect(waitingBadge.tone, PublicDemoEmployeeStatusTone.readyForSales);
       },
     );
   });

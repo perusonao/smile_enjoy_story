@@ -46,6 +46,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/app/app_entry.dart';
 import 'package:smile_enjoy_story/app/app_experience.dart';
+import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment_pricing.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_internal_training_transaction.dart';
@@ -152,6 +154,20 @@ Future<void> dismiss(WidgetTester tester) async {
   // `_commitAggregate` run and the Monthly Management Report appear — a
   // no-op when it dismissed some other, unrelated dialog.
   await dismissMonthlyReportIfPresent(tester);
+}
+
+class _FixedSaveService extends PublicDemoSaveService {
+  _FixedSaveService(this._aggregate);
+  final PublicDemoAggregate _aggregate;
+
+  @override
+  Future<PublicDemoAggregate?> load() async => _aggregate;
+
+  @override
+  Future<void> save(PublicDemoAggregate aggregate) async {}
+
+  @override
+  Future<bool> clear() async => true;
 }
 
 Future<void> pumpDemo(WidgetTester tester) async {
@@ -261,7 +277,23 @@ void main() {
 
     testWidgets('18: the internal-training action still runs the same '
         'command, with the same key and the same eligibility', (tester) async {
-      await pumpDemoAt(tester, const Size(390, 844));
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      // 序盤の選択肢を絞る（2026-12-16）: 研修は面談で落ちた時や待機が
+      // 2か月続いた時に開く。4月・5月を誰も参画させずに閉じた6月から始める.
+      final june = PublicDemoAggregate.initial()
+          .closeApril(monthlyExpenses: 10000)
+          .closeMay(week: 9, monthlyExpenses: 10000);
+      expect(june.trainingUnlockedFor('eng-01'), isTrue);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PublicDemo01PlaceholderScreen(
+            saveService: _FixedSaveService(june),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
       // Training is employee detail — on 社員 now (PUBLIC-DEMO-HOME-UI-3B).
       await switchPublicDemoTab(tester, PublicDemoTab.employees);
 

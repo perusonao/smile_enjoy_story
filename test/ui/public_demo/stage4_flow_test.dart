@@ -209,6 +209,33 @@ PublicDemoAggregate _eventBoard(PublicDemoRandomEventKind kind) {
   throw StateError('no ${kind.name}');
 }
 
+/// ホームの今月のミッションか「ほかの判断」の一覧から、題名が [title] の
+/// 判断を開く（序盤の選択肢を絞る: 山場カードは出さない）.
+Future<void> _openTitled(WidgetTester tester, String title) async {
+  final onMission = find.descendant(
+    of: find.byKey(const Key('public-demo-next-action')),
+    matching: find.text(title),
+  );
+  if (onMission.evaluate().isNotEmpty) {
+    await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
+  } else {
+    await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
+    await tester.pumpAndSettle();
+    final row = find.ancestor(
+      of: find.text(title),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith(
+              'public-demo-decision-row-',
+            ),
+      ),
+    );
+    await tester.tap(row.first);
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('第4段階: ランダムイベントの山場カードと判断シート（悪い出来事）', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
@@ -216,28 +243,13 @@ void main() {
     await _pump(tester, game);
     final event = game.currentRandomEvent!;
 
-    // ホーム: 次にやることか山場カードに出来事（稲妻・赤）.
-    final onNext = find.descendant(
-      of: find.byKey(const Key('public-demo-next-action')),
-      matching: find.text(event.kind.title),
-    );
-    final onHighlight = find.byKey(
-      const Key('public-demo-highlight-event-icon'),
-    );
-    expect(
-      onNext.evaluate().isNotEmpty || onHighlight.evaluate().isNotEmpty,
-      isTrue,
-    );
+    // ホーム: 今月のミッションか「ほかの判断」に出来事が入る.
+    expect(find.byKey(const Key('public-demo-office-picture')), findsOneWidget);
     expect(find.byKey(const Key('public-demo-reputation')), findsOneWidget);
     await _shot(tester, '01_home_event_bad');
 
     // 判断シート.
-    if (onNext.evaluate().isNotEmpty) {
-      await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
-    } else {
-      await tester.tap(find.byKey(const Key('public-demo-highlight-card')));
-    }
-    await tester.pumpAndSettle();
+    await _openTitled(tester, event.kind.title);
     expect(
       find.byKey(Key('public-demo-decision-sheet-event-${event.kind.name}')),
       findsOneWidget,
@@ -275,16 +287,7 @@ void main() {
     final game = _eventBoard(PublicDemoRandomEventKind.taxAdvice);
     await _pump(tester, game);
     await _shot(tester, '05_home_event_good');
-    final next = find.descendant(
-      of: find.byKey(const Key('public-demo-next-action')),
-      matching: find.text('税理士の提案'),
-    );
-    if (next.evaluate().isNotEmpty) {
-      await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
-    } else {
-      await tester.tap(find.byKey(const Key('public-demo-highlight-card')));
-    }
-    await tester.pumpAndSettle();
+    await _openTitled(tester, '税理士の提案');
     expect(find.textContaining('選ばない場合：この話は流れる'), findsOneWidget);
     await _shot(tester, '06_sheet_event_good');
     await tester.tap(find.byKey(const Key('public-demo-decision-option-skip')));

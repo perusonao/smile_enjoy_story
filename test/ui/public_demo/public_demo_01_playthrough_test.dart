@@ -98,17 +98,12 @@ void main() {
     // the exact gap this Issue closes — so that outranks 求人媒体's P3
     // candidate here (still real and reachable, just no longer top-ranked
     // when a genuine per-engineer action also exists).
-    // 第3段階: 旧HOMEの推奨行動は廃止。ホームは山場カード＋判断待ちに
-    // なったので、山場カードが出ていることだけを確かめる。
-    // Owner実プレイ指摘: 山場が「次にやること」と同じ月は山場カードを重ねて
-    // 出さないので、どちらかが出ていればよい.
+    // ホームはオフィスの絵と今月のミッション1件（序盤の選択肢を絞る、
+    // Owner決定 2026-12-16）.
+    expect(find.byKey(const Key('public-demo-office-picture')), findsOneWidget);
     expect(
-      find.byKey(const Key('public-demo-highlight-card')).evaluate().length +
-          find
-              .byKey(const Key('public-demo-next-action-card-tap'))
-              .evaluate()
-              .length,
-      greaterThan(0),
+      find.byKey(const Key('public-demo-next-action-card-tap')),
+      findsOneWidget,
     );
     // 求人媒体 stays a real, reachable action on 営業 even though it no
     // longer holds HOME's top slot — recruiting was never blocked by this

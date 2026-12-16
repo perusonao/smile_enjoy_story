@@ -58,7 +58,11 @@ class PublicDemoStrategyBot {
     // Lets a test look at the aggregate as each month opens (before any
     // decision that month). Observation only.
     void Function(PublicDemoAggregate aggregate)? onMonthStart,
+    // Lets a test look at the aggregate after every command the bot makes
+    // inside a month — the moments the real game saves. Observation only.
+    void Function(PublicDemoAggregate aggregate)? onStep,
   }) {
+    _onStep = onStep;
     var aggregate = PublicDemoAggregate.initial(runSeed: seed);
     _tally = PublicDemoInterviewTally();
     final cashByMonth = <int, int>{};
@@ -70,7 +74,11 @@ class PublicDemoStrategyBot {
     PublicDemoFinancialStatus? terminalStatus;
     final joinedIdsSoFar = <String>{};
 
-    void recordEngagement(int month, Iterable<String> engagedIds, Iterable<String> rosterIds) {
+    void recordEngagement(
+      int month,
+      Iterable<String> engagedIds,
+      Iterable<String> rosterIds,
+    ) {
       for (final id in rosterIds) {
         final byMonth = engagementByEngineerMonth.putIfAbsent(id, () => {});
         byMonth[month] = engagedIds.contains(id);
@@ -101,36 +109,64 @@ class PublicDemoStrategyBot {
       // 再設計 第2段階: management decisions come first in the month — they
       // spend 手番 before the sales pipeline does.
       aggregate = _manage(aggregate, policy);
+      onStep?.call(aggregate);
 
       if (policy.recruitMonths.contains(month) &&
           (policy.maxTotalHires == null ||
               _committedHires(aggregate) < policy.maxTotalHires!)) {
         final cashBefore = aggregate.state.cash;
         aggregate = _maybeRecruit(aggregate, policy);
+        onStep?.call(aggregate);
         final spent = cashBefore - aggregate.state.cash;
         if (spent > 0) recruitmentSpendByMonth[month] = spent;
       }
 
       switch (month) {
         case 4:
-          aggregate = _trainThenAdvance(aggregate, policy, onTrainingSpend: (c) => totalTrainingSpend += c);
+          aggregate = _trainThenAdvance(
+            aggregate,
+            policy,
+            onTrainingSpend: (c) => totalTrainingSpend += c,
+          );
           final orderedNow = aggregate.workflow.engineers
               .where((e) => e.stage == PublicDemoSalesStage.ordered)
               .map((e) => e.id)
               .toSet();
-          recordEngagement(4, orderedNow, aggregate.workflow.engineers.map((e) => e.id));
-          aggregate = aggregate.closeApril(monthlyExpenses: _monthlyExpensesFor(aggregate));
+          recordEngagement(
+            4,
+            orderedNow,
+            aggregate.workflow.engineers.map((e) => e.id),
+          );
+          aggregate = aggregate.closeApril(
+            monthlyExpenses: _monthlyExpensesFor(aggregate),
+          );
 
         case 5:
-          aggregate = _trainThenAdvance(aggregate, policy, onTrainingSpend: (c) => totalTrainingSpend += c);
-          aggregate = aggregate.closeMay(week: 9, monthlyExpenses: _monthlyExpensesFor(aggregate));
+          aggregate = _trainThenAdvance(
+            aggregate,
+            policy,
+            onTrainingSpend: (c) => totalTrainingSpend += c,
+          );
+          aggregate = aggregate.closeMay(
+            week: 9,
+            monthlyExpenses: _monthlyExpensesFor(aggregate),
+          );
           recordNewJoins(5);
           final assignedIds5 = aggregate.workflow.assignedEngineerIds(month: 5);
-          recordEngagement(5, assignedIds5, aggregate.workflow.engineers.map((e) => e.id));
+          recordEngagement(
+            5,
+            assignedIds5,
+            aggregate.workflow.engineers.map((e) => e.id),
+          );
 
         case 6:
-          aggregate = _trainThenAdvance(aggregate, policy, onTrainingSpend: (c) => totalTrainingSpend += c);
+          aggregate = _trainThenAdvance(
+            aggregate,
+            policy,
+            onTrainingSpend: (c) => totalTrainingSpend += c,
+          );
           aggregate = _decideJulyContinuation(aggregate);
+          onStep?.call(aggregate);
           final assignedInJuly = aggregate.workflow.assignments
               .where(
                 (a) =>
@@ -144,34 +180,62 @@ class PublicDemoStrategyBot {
           );
           recordNewJoins(6);
           final assignedIds6 = aggregate.workflow.assignedEngineerIds(month: 6);
-          recordEngagement(6, assignedIds6, aggregate.workflow.engineers.map((e) => e.id));
+          recordEngagement(
+            6,
+            assignedIds6,
+            aggregate.workflow.engineers.map((e) => e.id),
+          );
           if (policy.releaseDeclinedAssignments) {
             for (final a in aggregate.workflow.assignments.toList()) {
               if (a.nextOrderStatus == PublicDemoNextOrderStatus.notOffered) {
                 aggregate = aggregate.endAssignment(a.engineerId);
+                onStep?.call(aggregate);
               }
             }
           }
 
         case 7:
-          aggregate = _trainThenAdvance(aggregate, policy, onTrainingSpend: (c) => totalTrainingSpend += c);
+          aggregate = _trainThenAdvance(
+            aggregate,
+            policy,
+            onTrainingSpend: (c) => totalTrainingSpend += c,
+          );
           aggregate = _recoverEligibleOrders(aggregate);
           final assignedIds7 = aggregate.workflow.assignedEngineerIds(month: 7);
-          recordEngagement(7, assignedIds7, aggregate.workflow.engineers.map((e) => e.id));
-          aggregate = aggregate.closeJuly(monthlyExpenses: _monthlyExpensesFor(aggregate));
+          recordEngagement(
+            7,
+            assignedIds7,
+            aggregate.workflow.engineers.map((e) => e.id),
+          );
+          aggregate = aggregate.closeJuly(
+            monthlyExpenses: _monthlyExpensesFor(aggregate),
+          );
           recordNewJoins(7);
 
         default:
-          aggregate = _trainThenAdvance(aggregate, policy, onTrainingSpend: (c) => totalTrainingSpend += c);
+          aggregate = _trainThenAdvance(
+            aggregate,
+            policy,
+            onTrainingSpend: (c) => totalTrainingSpend += c,
+          );
           if (PublicDemoRecoveryEligibility.isMonthEligible(month)) {
             aggregate = _recoverEligibleOrders(aggregate);
           }
-          final assignedIdsN = aggregate.workflow.assignedEngineerIds(month: month);
-          recordEngagement(month, assignedIdsN, aggregate.workflow.engineers.map((e) => e.id));
-          aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: _monthlyExpensesFor(aggregate));
+          final assignedIdsN = aggregate.workflow.assignedEngineerIds(
+            month: month,
+          );
+          recordEngagement(
+            month,
+            assignedIdsN,
+            aggregate.workflow.engineers.map((e) => e.id),
+          );
+          aggregate = aggregate.closeOrdinaryMonth(
+            monthlyExpenses: _monthlyExpensesFor(aggregate),
+          );
           recordNewJoins(month);
       }
 
+      onStep?.call(aggregate);
       cashByMonth[month] = aggregate.state.cash;
       if (terminalMonth == null && aggregate.state.financialStatus.isTerminal) {
         terminalMonth = month;
@@ -179,6 +243,7 @@ class PublicDemoStrategyBot {
       }
     }
 
+    _onStep = null;
     return PublicDemoStrategyPlaythroughResult(
       seed: seed,
       policy: policy,
@@ -196,6 +261,7 @@ class PublicDemoStrategyBot {
   }
 
   static PublicDemoInterviewTally _tally = PublicDemoInterviewTally();
+  static void Function(PublicDemoAggregate aggregate)? _onStep;
 
   /// Applicants already holding (or past) an accepted offer — the hires a
   /// capped policy has committed to.
@@ -269,13 +335,15 @@ class PublicDemoStrategyBot {
       final afterFree = _advanceFreeSteps(current, policy, exhaustedThisMonth);
       final progressedFree = !identical(afterFree, current);
       current = afterFree;
-      if (current.state.salesRemaining <= 0 || current.state.fiscalYearCompleted) {
+      if (current.state.salesRemaining <= 0 ||
+          current.state.fiscalYearCompleted) {
         if (!progressedFree) break;
         continue;
       }
       final afterSlot = _spendOneSlot(current, exhaustedThisMonth);
       if (identical(afterSlot, current) && !progressedFree) break;
       current = afterSlot;
+      _onStep?.call(current);
     }
     return current;
   }
@@ -320,7 +388,10 @@ class PublicDemoStrategyBot {
           case PublicDemoSalesStage.ordered:
             break;
         }
-        if (!identical(current, before)) changed = true;
+        if (!identical(current, before)) {
+          changed = true;
+          _onStep?.call(current);
+        }
       }
       for (final applicant in current.workflow.applicants) {
         final before = current;
@@ -347,16 +418,20 @@ class PublicDemoStrategyBot {
             // to everyone the real [PublicDemoSalaryOfferEvaluator] says
             // would accept, exactly like the original
             // [PublicDemoSeededPlaythroughBot].
-            final underHireCap = (policy.maxTotalHires == null ||
+            final underHireCap =
+                (policy.maxTotalHires == null ||
                     _committedHires(current) < policy.maxTotalHires!) &&
                 (policy.maxIdleForOffer == null ||
                     _idleHeadcount(current) < policy.maxIdleForOffer!);
-            final passesSelection = underHireCap &&
+            final passesSelection =
+                underHireCap &&
                 (!policy.selectiveHiring ||
-                (applicant.interviewScore >= policy.minQualityForHire &&
-                    applicant.acceptanceScore >= policy.minQualityForHire &&
-                    applicant.requestedMonthlySalary <= policy.maxSalaryForHire &&
-                    applicant.experienceMonths >= policy.minExperienceMonthsForHire));
+                    (applicant.interviewScore >= policy.minQualityForHire &&
+                        applicant.acceptanceScore >= policy.minQualityForHire &&
+                        applicant.requestedMonthlySalary <=
+                            policy.maxSalaryForHire &&
+                        applicant.experienceMonths >=
+                            policy.minExperienceMonthsForHire));
             if (passesSelection) {
               final offer = PublicDemoSalaryOfferEvaluator.evaluate(
                 applicant: applicant,
@@ -366,7 +441,9 @@ class PublicDemoStrategyBot {
                 current = current.acceptOffer(
                   applicantId: applicant.id,
                   offer: offer,
-                  fiscalCloseId: PublicDemoFiscalCloseId.forMonth(current.state.month),
+                  fiscalCloseId: PublicDemoFiscalCloseId.forMonth(
+                    current.state.month,
+                  ),
                 );
               }
             }
@@ -388,7 +465,9 @@ class PublicDemoStrategyBot {
                 .stage;
             if (clientStage != PublicDemoApplicantStage.preEntryPartnerPassed) {
               _tally.recordClient(
-                passed: clientStage == PublicDemoApplicantStage.preEntryClientPassed,
+                passed:
+                    clientStage ==
+                    PublicDemoApplicantStage.preEntryClientPassed,
               );
             }
           case PublicDemoApplicantStage.preEntryClientPassed:
@@ -404,7 +483,10 @@ class PublicDemoStrategyBot {
           case PublicDemoApplicantStage.juneOrdered:
             break;
         }
-        if (!identical(current, before)) changed = true;
+        if (!identical(current, before)) {
+          changed = true;
+          _onStep?.call(current);
+        }
       }
     }
     return current;
@@ -441,7 +523,9 @@ class PublicDemoStrategyBot {
     }
     for (final applicant in aggregate.workflow.applicants) {
       if (applicant.stage == PublicDemoApplicantStage.preEntryIntroduced) {
-        final next = aggregate.recordPreEntryPartnerInterviewResult(applicant.id);
+        final next = aggregate.recordPreEntryPartnerInterviewResult(
+          applicant.id,
+        );
         final stage = next.workflow.applicants
             .firstWhere((candidate) => candidate.id == applicant.id)
             .stage;
@@ -611,7 +695,8 @@ class PublicDemoStrategyBot {
     }
     const medium = PublicDemoRecruitmentMedium.engineer;
     if (!policy.ignoreCashBufferForRecruitment &&
-        aggregate.state.cash - medium.cost < policy.cashBufferForDiscretionarySpend) {
+        aggregate.state.cash - medium.cost <
+            policy.cashBufferForDiscretionarySpend) {
       return aggregate;
     }
     if (aggregate.state.cash < medium.cost) return aggregate;
@@ -626,7 +711,9 @@ class PublicDemoStrategyBot {
   }) {
     var current = aggregate;
     if (policy.trainWaitingEngineers) {
-      final assignedIds = current.workflow.assignedEngineerIds(month: current.state.month);
+      final assignedIds = current.workflow.assignedEngineerIds(
+        month: current.state.month,
+      );
       for (final engineer in current.workflow.engineers) {
         if (assignedIds.contains(engineer.id)) continue;
         if (current.state.trainingSelections.containsKey(engineer.id)) continue;
@@ -636,7 +723,8 @@ class PublicDemoStrategyBot {
         }
         if (current.state.isFinanciallyRestricted) continue;
         if (!policy.ignoreCashBufferForRecruitment &&
-            current.state.cash - 30000 < policy.cashBufferForDiscretionarySpend) {
+            current.state.cash - 30000 <
+                policy.cashBufferForDiscretionarySpend) {
           continue;
         }
         if (current.state.cash < 30000) continue;
@@ -648,7 +736,9 @@ class PublicDemoStrategyBot {
     return _advanceAllPossible(current, policy);
   }
 
-  static PublicDemoAggregate _decideJulyContinuation(PublicDemoAggregate aggregate) {
+  static PublicDemoAggregate _decideJulyContinuation(
+    PublicDemoAggregate aggregate,
+  ) {
     var current = aggregate;
     for (final assignment in current.workflow.assignments) {
       if (assignment.nextOrderStatus != PublicDemoNextOrderStatus.undecided) {
@@ -673,11 +763,14 @@ class PublicDemoStrategyBot {
     return current;
   }
 
-  static PublicDemoAggregate _recoverEligibleOrders(PublicDemoAggregate aggregate) {
+  static PublicDemoAggregate _recoverEligibleOrders(
+    PublicDemoAggregate aggregate,
+  ) {
     var current = aggregate;
     for (final engineer in current.workflow.engineers) {
       if (engineer.stage != PublicDemoSalesStage.ordered) continue;
       current = current.recoverAssignment(engineer.id);
+      _onStep?.call(current);
     }
     return current;
   }
@@ -1010,7 +1103,8 @@ class PublicDemoStrategyPlaythroughResult {
   final PublicDemoFinancialStatus? terminalStatus;
   final bool reachedMarch;
 
-  bool get wentBankrupt => terminalStatus == PublicDemoFinancialStatus.bankruptcy;
+  bool get wentBankrupt =>
+      terminalStatus == PublicDemoFinancialStatus.bankruptcy;
   bool get failedMarchCashShortage =>
       terminalStatus == PublicDemoFinancialStatus.marchCashShortageFailure;
 
@@ -1018,8 +1112,9 @@ class PublicDemoStrategyPlaythroughResult {
   int get totalRecruitmentSpend =>
       recruitmentSpendByMonth.values.fold(0, (a, b) => a + b);
 
-  int get minCash =>
-      cashByMonth.values.isEmpty ? 0 : cashByMonth.values.reduce((a, b) => a < b ? a : b);
+  int get minCash => cashByMonth.values.isEmpty
+      ? 0
+      : cashByMonth.values.reduce((a, b) => a < b ? a : b);
 
   /// The first internal month any hire actually joined, or null if nobody
   /// besides the founding pair ever joined.

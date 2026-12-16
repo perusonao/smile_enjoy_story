@@ -361,17 +361,8 @@ class PublicDemoSaveCodec {
     // 再設計 第4段階: the bank's extra loan (a random event) is paid in on
     // the spot too, in the month it was chosen.
     final managementRaw = state['management'];
-    if (loanTaken && managementRaw is Map) {
-      final choices = managementRaw['randomEventChoices'];
-      final events = managementRaw['randomEvents'];
-      if (choices is Map &&
-          events is Map &&
-          choices['$month'] == 'borrow' &&
-          events['$month'] is Map &&
-          (events['$month'] as Map)['kind'] ==
-              PublicDemoRandomEventKind.extraLoan.name) {
-        inMonthLoan += PublicDemoRandomEvent.extraLoanPrincipal;
-      }
+    if (loanTaken && _borrowedExtraLoanIn(managementRaw, month)) {
+      inMonthLoan += PublicDemoRandomEvent.extraLoanPrincipal;
     }
     if (trainingSpent < 0 ||
         recruitmentSpent < 0 ||
@@ -416,7 +407,18 @@ class PublicDemoSaveCodec {
                   (flow['loanReceived'] is int
                       ? flow['loanReceived'] as int
                       : 0) -
-                  (flow['loanRepaid'] is int ? flow['loanRepaid'] as int : 0) !=
+                  (flow['loanRepaid'] is int ? flow['loanRepaid'] as int : 0) +
+                  // セーブ読み込み不具合（別原因）の修正: the bank's extra
+                  // loan (a random event) is paid in during the month it
+                  // was chosen, but [PublicDemoMonthlyClose]'s cash-flow
+                  // record has no line for it (`loanReceived` is the
+                  // founding loan only) — so that month's record is short
+                  // by exactly its principal. The record itself is left as
+                  // the game writes it; only this check counts the loan.
+                  (loanTaken &&
+                          _borrowedExtraLoanIn(managementRaw, flow['month'])
+                      ? PublicDemoRandomEvent.extraLoanPrincipal
+                      : 0) !=
               closingCash ||
           closingCash != monthOpeningCash ||
           revenue != receivables ||
@@ -585,12 +587,36 @@ class PublicDemoSaveCodec {
           return false;
         }
       }
-      if (clientPassStage && (recordId != id || !validScore(score))) {
-        return false;
-      }
-      if (stage == 'ordered' &&
-          month >= 5 &&
-          !assignmentEngineerIds.contains(id)) {
+      // セーブ読み込み不具合（別原因）の修正: an `ordered` engineer reaches
+      // that stage by one of exactly two real paths, and the save must load
+      // after either one.
+      //
+      // 1. Their own client interview: [recordEngineerInterviewResult] mints
+      //    the interview record, [recordOrder] moves them to `ordered`. The
+      //    contract row comes later — [assignOrderedForMay] at April's close,
+      //    or the player's own [PublicDemoAggregate.recoverAssignment] (late
+      //    year), or a joined pre-entry hire's row. Until then the engineer
+      //    is `ordered` with no row, a normal in-between state the game
+      //    saves on every command, so a record alone is enough here. (This
+      //    method used to require a row from May on, which rejected every
+      //    such save.)
+      // 2. A lead/team contract or 増員の要請 ([PublicDemoWorkflowState
+      //    .startTeamContract]) — the client takes the engineer without an
+      //    interview, so there is no record, but that same call writes the
+      //    contract row. A row is enough here. (This method used to demand a
+      //    record for every `ordered` engineer, which rejected every save
+      //    holding a team contract.)
+      //
+      // `ordered` with neither a record nor a row still has no real source
+      // and is still rejected, and `clientInterviewPassed` still needs its
+      // record exactly as before.
+      final orderedByContract =
+          stage == 'ordered' &&
+          recordId == null &&
+          assignmentEngineerIds.contains(id);
+      if (clientPassStage &&
+          !orderedByContract &&
+          (recordId != id || !validScore(score))) {
         return false;
       }
       // Codex P2 fix (PR #214) "Validate restored passes against their
@@ -883,6 +909,20 @@ class PublicDemoSaveCodec {
     }
 
     return true;
+  }
+
+  /// Whether the player took the bank's extra loan (再設計 第4段階 random
+  /// event) in [month], read from the raw `state.management` map.
+  static bool _borrowedExtraLoanIn(Object? managementRaw, Object? month) {
+    if (managementRaw is! Map || month is! int) return false;
+    final choices = managementRaw['randomEventChoices'];
+    final events = managementRaw['randomEvents'];
+    return choices is Map &&
+        events is Map &&
+        choices['$month'] == 'borrow' &&
+        events['$month'] is Map &&
+        (events['$month'] as Map)['kind'] ==
+            PublicDemoRandomEventKind.extraLoan.name;
   }
 
   /// Splices [resolvedRunSeed] into a copy of [envelope]'s

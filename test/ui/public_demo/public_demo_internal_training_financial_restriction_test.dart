@@ -51,76 +51,95 @@ PublicDemoAggregate withFinancialStatus(
 }
 
 void main() {
-  testWidgets(
-    '資金繰り悪化中（cashShortage）は研修ボタンが消え、理由と回復条件が表示される'
-    '（カード自体は消えない）',
-    (tester) async {
-      final aggregate = withFinancialStatus(
-        PublicDemoAggregate.initial(),
-        PublicDemoFinancialStatus.cashShortage,
-      );
+  testWidgets('資金繰り悪化中（cashShortage）は研修ボタンが消え、理由と回復条件が表示される'
+      '（カード自体は消えない）', (tester) async {
+    final aggregate = withFinancialStatus(
+      PublicDemoAggregate.initial(),
+      PublicDemoFinancialStatus.cashShortage,
+    );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: PublicDemo01PlaceholderScreen(
-            saveService: _FixedSaveService(aggregate),
-          ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PublicDemo01PlaceholderScreen(
+          saveService: _FixedSaveService(aggregate),
         ),
-      );
-      await tester.pumpAndSettle();
-      await switchPublicDemoTab(tester, PublicDemoTab.employees);
+      ),
+    );
+    await tester.pumpAndSettle();
+    await switchPublicDemoTab(tester, PublicDemoTab.employees);
 
-      final card = find.byKey(
-        const Key('public-demo-internal-training-eng-01'),
-      );
-      await tester.ensureVisible(card);
-      await tester.pumpAndSettle();
+    final card = find.byKey(const Key('public-demo-internal-training-eng-01'));
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
 
-      expect(card, findsOneWidget, reason: 'the card itself stays visible');
-      expect(
-        find.byKey(const Key('public-demo-internal-training-action-eng-01')),
-        findsNothing,
-        reason: 'the action must be hidden, never a dead tappable button',
-      );
-      expect(
-        find.descendant(
-          of: card,
-          matching: find.text(
-            '資金繰りが悪化しているため、今月は社内研修を利用できません。'
-            '現預金が回復すると再び利用できます。',
-          ),
+    expect(card, findsOneWidget, reason: 'the card itself stays visible');
+    expect(
+      find.byKey(const Key('public-demo-internal-training-action-eng-01')),
+      findsNothing,
+      reason: 'the action must be hidden, never a dead tappable button',
+    );
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.text(
+          '資金繰りが悪化しているため、今月は社内研修を利用できません。'
+          '現預金が回復すると再び利用できます。',
         ),
-        findsOneWidget,
-      );
-    },
-  );
+      ),
+      findsOneWidget,
+    );
+  });
 
-  testWidgets(
-    '通常の資金状態（normal）では研修ボタンが表示され、上のメッセージは出ない',
-    (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: PublicDemo01PlaceholderScreen()),
-      );
-      await tester.pumpAndSettle();
-      await switchPublicDemoTab(tester, PublicDemoTab.employees);
-
-      final card = find.byKey(
-        const Key('public-demo-internal-training-eng-01'),
-      );
-      await tester.ensureVisible(card);
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const Key('public-demo-internal-training-action-eng-01')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: card,
-          matching: find.textContaining('資金繰りが悪化しているため'),
+  testWidgets('通常の資金状態（normal）では研修ボタンが表示され、上のメッセージは出ない', (tester) async {
+    // 序盤の選択肢を絞る（2026-12-16）: 研修は待機が2か月続いた6月から開く.
+    final june = PublicDemoAggregate.initial()
+        .closeApril(monthlyExpenses: 10000)
+        .closeMay(week: 9, monthlyExpenses: 10000);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PublicDemo01PlaceholderScreen(
+          saveService: _FixedSaveService(june),
         ),
-        findsNothing,
-      );
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    await switchPublicDemoTab(tester, PublicDemoTab.employees);
+
+    final card = find.byKey(const Key('public-demo-internal-training-eng-01'));
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('public-demo-internal-training-action-eng-01')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.textContaining('資金繰りが悪化しているため')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('4月は研修ボタンが出ず、開く条件が1行で出る（序盤の選択肢を絞る）', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: PublicDemo01PlaceholderScreen()),
+    );
+    await tester.pumpAndSettle();
+    await switchPublicDemoTab(tester, PublicDemoTab.employees);
+
+    final card = find.byKey(const Key('public-demo-internal-training-eng-01'));
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('public-demo-internal-training-action-eng-01')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.text('面談で落ちた時や、待機が2か月続いた時に選べます。'),
+      ),
+      findsOneWidget,
+    );
+  });
 }

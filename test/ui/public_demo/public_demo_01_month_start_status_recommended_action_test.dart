@@ -37,6 +37,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
+import '../../game/public_demo/test_support/public_demo_recovery_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
 
 class _FixedSaveService extends PublicDemoSaveService {
@@ -123,9 +124,14 @@ void main() {
         // `fieldSalesCapabilityRequirement`, flipping the roster's own
         // truthful 営業可能/研修が必要 split below. Pinned to a seed already
         // confirmed to generate a genuinely ready candidate (capability 98).
-        var game = PublicDemoAggregate.initial(
-          runSeed: 3,
+        // 序盤の選択肢を絞る（2026-12-16）: 佐藤健が一度参画するまでは、
+        // 佐藤以外（入社した応募者も）は案件に出せない。佐藤を4月に参画
+        // させてから、入社した応募者だけが未受注の6月を作る.
+        var game = publicDemoAdvanceEngineerToOrdered(
+          PublicDemoAggregate.initial(runSeed: 3),
+          'eng-01',
         ).closeApril(monthlyExpenses: _expense);
+        expect(game.canProposeEngineer('eng-02'), isTrue);
         final hired = _recruitAndAccept(game);
         game = hired.aggregate.closeMay(week: 9, monthlyExpenses: _expense);
         expect(game.state.month, 6);

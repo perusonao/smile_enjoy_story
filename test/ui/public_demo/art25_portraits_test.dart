@@ -25,7 +25,6 @@ import 'package:smile_enjoy_story/ui/asset_paths.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_face.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_frame_widgets.dart';
-import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_home_view.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_portraits.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';

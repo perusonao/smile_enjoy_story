@@ -120,6 +120,10 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       trust:
           clientBook.trustOf(parsed.clientId) ??
           PublicDemoClientTrust.firstDeal,
+      // 営業担当がいる月は、通りやすさが少し上がる（リード/チーム案件と同じ）.
+      salesRepBonus: state.management.salesRepActiveIn(state.month)
+          ? PublicDemoSalesRep.proposalBonus
+          : 0,
     );
   }
 
@@ -245,8 +249,8 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
 
   bool get canStartProspecting => prospectBlockReason() == null;
 
-  /// 新規開拓を始める（行動1）。進みは月末に1つ（営業担当がいれば2つ）
-  /// たまり、[PublicDemoClientBook.prospectGoal] で取引先が増える.
+  /// 新規開拓を始める（行動1）。進みは月末に1つ
+  /// たまり（営業担当がいれば3つ）、[PublicDemoClientBook.prospectGoal] で取引先が増える.
   PublicDemoAggregate startProspecting(PublicDemoProspectType type) {
     if (!canStartProspecting) return this;
     final clientId = clientBook.clientForProspect(type);

@@ -222,8 +222,11 @@ void main() {
       // Before any interview starts there is no session yet, but the
       // reasons accessor must still resolve from real fit data without
       // throwing, and return only known category labels.
+      // 序盤の選択肢を絞る（2026-12-16）: 取引先の案件は、経験と案件条件の
+      // 差を1行で返す（[PublicDemoOfferFit.failureReason]）.
       const knownFragments = [
         '技術経験', 'の経験不足', '実務経験年数', 'コミュニケーション評価', '日本語レベル', '他候補を優先',
+        'の経験が', '他社の候補者に決まった',
       ];
       for (final reason in reasons) {
         expect(
@@ -540,8 +543,11 @@ void main() {
       );
       // Sanity: failureReasons resolves without throwing and stays within
       // the known, truthful reason vocabulary even mid-flow.
+      // 序盤の選択肢を絞る（2026-12-16）: 取引先の案件は、経験と案件条件の
+      // 差を1行で返す（[PublicDemoOfferFit.failureReason]）.
       const knownFragments = [
         '技術経験', 'の経験不足', '実務経験年数', 'コミュニケーション評価', '日本語レベル', '他候補を優先',
+        'の経験が', '他社の候補者に決まった',
       ];
       for (final reason in reasons) {
         expect(knownFragments.any((f) => reason.contains(f)), isTrue);

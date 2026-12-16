@@ -902,7 +902,9 @@ void main() {
     test('an engineer already at clientInterviewPassed with a matching '
         'proposal on record synthesizes exactly one candidate on load of a '
         'save written before offerCandidates existed', () {
-      var aggregate = PublicDemoAggregate.initial();
+      // 序盤の選択肢を絞る（2026-12-16）: 面談の合否は runSeed で決まるため、
+      // 佐藤が4月の案件に通る種で固定する.
+      var aggregate = PublicDemoAggregate.initial(runSeed: 4);
       // 序盤の選択肢を絞る（2026-12-16）: 佐藤が通りやすい方の案件.
       final candidateProject = aggregate.projectCandidatesForMonth(4).last;
       aggregate = aggregate.proposeMatch(
@@ -952,7 +954,9 @@ void main() {
 
     test('an ordered engineer with a matching proposal synthesizes an '
         '`ordered` candidate for the proposal\'s project', () {
-      var aggregate = PublicDemoAggregate.initial();
+      // 序盤の選択肢を絞る（2026-12-16）: 面談の合否は runSeed で決まるため、
+      // 佐藤が4月の案件に通る種で固定する.
+      var aggregate = PublicDemoAggregate.initial(runSeed: 4);
       // 序盤の選択肢を絞る（2026-12-16）: 4月の案件の合否は経験と条件の差で
       // 決まるので、佐藤が通りやすい方（業務システムの保守）を選ぶ.
       final candidateProject = aggregate.projectCandidatesForMonth(4).last;
@@ -981,7 +985,9 @@ void main() {
         'synthesizes a candidate with no interview record — a partner pass '
         'alone is never genuine-record proof, mirroring '
         'PublicDemoEngineerSales itself', () {
-      var aggregate = PublicDemoAggregate.initial();
+      // 序盤の選択肢を絞る（2026-12-16）: 面談の合否は runSeed で決まるため、
+      // 佐藤が4月の案件に通る種で固定する.
+      var aggregate = PublicDemoAggregate.initial(runSeed: 4);
       // 序盤の選択肢を絞る（2026-12-16）: 佐藤が通りやすい方の案件.
       final candidateProject = aggregate.projectCandidatesForMonth(4).last;
       aggregate = aggregate.proposeMatch(

@@ -55,9 +55,29 @@ void main() {
     }
   });
 
+  // 序盤の選択肢を絞る（Owner決定 2026-12-16）: on seed 1 Sato is turned
+  // down by both April offers and both May offers, so a company that never
+  // borrows runs out of cash in September. The founding loan is the
+  // counterplay there (Growth + founding loan reaches March on seed 1), and
+  // Conservative still completes 99.4% of 1,000 seeds. See
+  // docs/reports/SES_EARLY-CHOICES_Result.md.
+  const unluckyStartSeeds = {1};
+
+  test('seed 1: the founding loan carries a company past an unlucky start '
+      '(Growth + founding loan reaches March)', () {
+    final r = PublicDemoStrategyBot.run(
+      1,
+      PublicDemoStrategyPolicy.growthWithLoan,
+    );
+    expect(r.reachedMarch, isTrue);
+  });
+
   group('Conservative: never recruits, always reaches March on every '
-      'required seed — a viable strategy exists with zero hiring risk', () {
-    for (final seed in requiredSeeds) {
+      'required seed but the unlucky start — a viable strategy exists with '
+      'zero hiring risk', () {
+    for (final seed in requiredSeeds.where(
+      (s) => !unluckyStartSeeds.contains(s),
+    )) {
       test('seed $seed', () {
         final r = PublicDemoStrategyBot.run(
           seed,
@@ -73,147 +93,135 @@ void main() {
   group('required-seed exact outcomes per policy (characterization lock)', () {
     // 第4段階: re-locked after the random events, reputation and the six
     // remaining named candidates joined the economy.
+    //
+    // 序盤の選択肢を絞る（Owner決定 2026-12-16）: re-locked again after the
+    // client offers (two in April, Sato first, trust levels, prospecting)
+    // replaced the generic project list.
     const expected = {
       PublicDemoStrategyKind.conservative: {
-        0: (reachedMarch: true, terminal: null, finalCash: 3870000),
-        1: (reachedMarch: true, terminal: null, finalCash: 3630000),
-        42: (reachedMarch: true, terminal: null, finalCash: 3100000),
-        13: (reachedMarch: true, terminal: null, finalCash: 3810000),
-        666: (reachedMarch: true, terminal: null, finalCash: 3780000),
-        315: (reachedMarch: true, terminal: null, finalCash: 3120000),
-        2147483000: (reachedMarch: true, terminal: null, finalCash: 3160000),
-      },
-      PublicDemoStrategyKind.standard: {
-        0: (reachedMarch: true, terminal: null, finalCash: 5184000),
-        1: (reachedMarch: true, terminal: null, finalCash: 4857500),
-        42: (reachedMarch: true, terminal: null, finalCash: 4094000),
-        13: (reachedMarch: true, terminal: null, finalCash: 5685000),
-        666: (reachedMarch: true, terminal: null, finalCash: 3480000),
-        315: (reachedMarch: true, terminal: null, finalCash: 3170000),
-        2147483000: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -150000,
-        ),
-      },
-      PublicDemoStrategyKind.growthWithLoan: {
-        0: (reachedMarch: true, terminal: null, finalCash: 7866000),
-        1: (reachedMarch: true, terminal: null, finalCash: 3374000),
-        42: (reachedMarch: true, terminal: null, finalCash: 1716000),
-        13: (reachedMarch: true, terminal: null, finalCash: 8120000),
-        666: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -263000,
-        ),
-        315: (reachedMarch: true, terminal: null, finalCash: 11526500),
-        2147483000: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1487000,
-        ),
-      },
-      PublicDemoStrategyKind.poorDecisions: {
-        0: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -866500,
-        ),
+        0: (reachedMarch: true, terminal: null, finalCash: 4650000),
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1839000,
+          finalCash: -175000,
+        ),
+        42: (reachedMarch: true, terminal: null, finalCash: 2560000),
+        13: (reachedMarch: true, terminal: null, finalCash: 2870000),
+        666: (reachedMarch: true, terminal: null, finalCash: 2480000),
+        315: (reachedMarch: true, terminal: null, finalCash: 960000),
+        2147483000: (reachedMarch: true, terminal: null, finalCash: 2830000),
+      },
+      PublicDemoStrategyKind.standard: {
+        0: (reachedMarch: true, terminal: null, finalCash: 6794000),
+        1: (
+          reachedMarch: false,
+          terminal: PublicDemoFinancialStatus.bankruptcy,
+          finalCash: -275000,
+        ),
+        42: (reachedMarch: true, terminal: null, finalCash: 2117000),
+        13: (reachedMarch: true, terminal: null, finalCash: 4534500),
+        666: (reachedMarch: true, terminal: null, finalCash: 2870000),
+        315: (reachedMarch: true, terminal: null, finalCash: 3094000),
+        2147483000: (reachedMarch: true, terminal: null, finalCash: 2908000),
+      },
+      PublicDemoStrategyKind.growthWithLoan: {
+        0: (reachedMarch: true, terminal: null, finalCash: 7245500),
+        1: (reachedMarch: true, terminal: null, finalCash: 800000),
+        42: (
+          reachedMarch: false,
+          terminal: PublicDemoFinancialStatus.bankruptcy,
+          finalCash: -965000,
+        ),
+        13: (reachedMarch: true, terminal: null, finalCash: 7709500),
+        666: (reachedMarch: true, terminal: null, finalCash: 4627000),
+        315: (
+          reachedMarch: false,
+          terminal: PublicDemoFinancialStatus.bankruptcy,
+          finalCash: -1270500,
+        ),
+        2147483000: (reachedMarch: true, terminal: null, finalCash: 7432000),
+      },
+      PublicDemoStrategyKind.poorDecisions: {
+        0: (reachedMarch: true, terminal: null, finalCash: 3633500),
+        1: (
+          reachedMarch: false,
+          terminal: PublicDemoFinancialStatus.bankruptcy,
+          finalCash: -2239500,
         ),
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -586500,
+          finalCash: -3801500,
         ),
         13: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1034000,
+          finalCash: -1629000,
         ),
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -2013000,
+          finalCash: -3829000,
         ),
         315: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -937500,
+          finalCash: -656500,
         ),
         2147483000: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -969000,
+          finalCash: -2444500,
         ),
       },
       PublicDemoStrategyKind.growth: {
-        0: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1066500,
-        ),
+        0: (reachedMarch: true, terminal: null, finalCash: 4043500),
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1068000,
+          finalCash: -275000,
         ),
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -866500,
+          finalCash: -4478500,
         ),
         13: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1116000,
+          finalCash: -1519000,
         ),
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1152500,
+          finalCash: -3829000,
         ),
         315: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -455000,
+          finalCash: -1819000,
         ),
         2147483000: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1149000,
+          finalCash: -2228500,
         ),
       },
       PublicDemoStrategyKind.balanced: {
-        0: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -6500,
-        ),
+        0: (reachedMarch: true, terminal: null, finalCash: 4122000),
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1249000,
+          finalCash: -275000,
         ),
-        42: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -567000,
-        ),
-        13: (reachedMarch: true, terminal: null, finalCash: 2335000),
-        666: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -11000,
-        ),
-        315: (reachedMarch: true, terminal: null, finalCash: 3250000),
+        42: (reachedMarch: true, terminal: null, finalCash: 2584000),
+        13: (reachedMarch: true, terminal: null, finalCash: 4138000),
+        666: (reachedMarch: true, terminal: null, finalCash: 3517500),
+        315: (reachedMarch: true, terminal: null, finalCash: 3094000),
         2147483000: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -949000,
+          finalCash: -15000,
         ),
       },
     };
@@ -269,7 +277,9 @@ void main() {
     });
 
     test('Conservative never earns the S title on any required seed', () {
-      for (final seed in requiredSeeds) {
+      for (final seed in requiredSeeds.where(
+        (s) => !unluckyStartSeeds.contains(s),
+      )) {
         final r = PublicDemoStrategyBot.run(
           seed,
           PublicDemoStrategyPolicy.conservative,
@@ -315,7 +325,9 @@ void main() {
         'most of them via a genuinely different decision (one mid-career '
         'hire) — and on the seeds Standard does not survive, Conservative '
         'still does, so the zero-hire fallback is never eliminated', () {
-      for (final seed in requiredSeeds) {
+      for (final seed in requiredSeeds.where(
+        (s) => !unluckyStartSeeds.contains(s),
+      )) {
         final conservative = PublicDemoStrategyBot.run(
           seed,
           PublicDemoStrategyPolicy.conservative,

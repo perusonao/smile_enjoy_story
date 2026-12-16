@@ -658,14 +658,15 @@ PublicDemoAggregate _reachShortageAggregate() {
   // threshold deterministically.
   var game = PublicDemoAggregate.initial(runSeed: 1)
       .closeApril(monthlyExpenses: 800000)
-      .closeMay(week: 9, monthlyExpenses: 800000);
-  final recruited = game.recruit(PublicDemoRecruitmentMedium.free);
-  assert(recruited.isSuccess);
-  game = recruited.aggregate!
+      .closeMay(week: 9, monthlyExpenses: 800000)
       .closeJune(assignedInJuly: 0, monthlyExpenses: 800000)
       .closeJuly(monthlyExpenses: 800000)
-      .closeOrdinaryMonth(monthlyExpenses: 800000)
       .closeOrdinaryMonth(monthlyExpenses: 800000);
+  // 序盤の選択肢を絞る（2026-12-16）: 面接しない応募者は翌月末で他社に
+  // 決まるため、不足に入る直前の月に募集する.
+  final recruited = game.recruit(PublicDemoRecruitmentMedium.free);
+  assert(recruited.isSuccess);
+  game = recruited.aggregate!.closeOrdinaryMonth(monthlyExpenses: 800000);
   assert(game.state.financialStatus == PublicDemoFinancialStatus.cashShortage);
   assert(game.workflow.applicants.isNotEmpty);
   return game;

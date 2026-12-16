@@ -29,8 +29,11 @@ import 'test_support/public_demo_seeded_playthrough_bot.dart';
 /// authorize without a follow-up decision).
 void main() {
   group('static guardrail facts (seed-independent, unchanged by this Issue)', () {
+    // 序盤の選択肢を絞る（Owner決定 2026-12-16）: 初期社員は2人とも提案
+    // できる。営業に出す条件（能力60）はなくなり、通りやすさは経験・技術と
+    // 案件条件の差で決まる。能力の初期値そのものは変わらない.
     test('Sato (eng-01) starts at capability 78, Suzuki (eng-02) at 52 — '
-        'the requirement is 60 (unchanged authored ground truth)', () {
+        'and both can be sold from the start (no capability bar)', () {
       final sato = publicDemoInitialEngineerRuntimes.firstWhere(
         (r) => r.engineerId == 'eng-01',
       );
@@ -39,13 +42,19 @@ void main() {
       );
       expect(sato.actualCapability, 78);
       expect(suzuki.actualCapability, 52);
-      expect(PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement, 60);
-      // Sato clears the field-sales bar immediately; Suzuki starts below
-      // it — confirms the issue's own "鈴木 actualSkill 52 / requirement
-      // 60" guardrail line is still an accurate description of current
-      // data.
-      expect(sato.actualCapability, greaterThanOrEqualTo(60));
-      expect(suzuki.actualCapability, lessThan(60));
+      expect(PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement, 0);
+      expect(
+        sato.actualCapability,
+        greaterThanOrEqualTo(
+          PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement,
+        ),
+      );
+      expect(
+        suzuki.actualCapability,
+        greaterThanOrEqualTo(
+          PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement,
+        ),
+      );
     });
 
     // Economy redesign stage 1 (Owner decision 2026-12-15): labor cost is
@@ -442,15 +451,22 @@ void main() {
     // Re-measured for 再設計 第4段階: this bot leaves every random event
     // alone (「選ばない場合」), and the company's reputation moves. Seeds 1
     // and 13 changed. See docs/reports/SES_ECONOMY-REDESIGN_Stage4_Result.md.
+    //
+    // Re-measured for 序盤の選択肢を絞る（Owner決定 2026-12-16）: this bot
+    // still walks the old generic pipeline and never picks one of the
+    // month's client offers, so under the new rules it orders less than a
+    // real player does (seed 13 now goes bankrupt too). The economy check
+    // for the new rules is the strategy bot (4 pass conditions, 1000
+    // seeds); see docs/reports/SES_EARLY-CHOICES_Result.md.
     const bankrupt = PublicDemoFinancialStatus.bankruptcy;
     const expected = {
-      0: (reachedMarch: false, terminal: bankrupt, joinedInMay: 1, finalCash: -89500),
-      1: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -1279000),
-      42: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -566500),
-      13: (reachedMarch: true, terminal: null, joinedInMay: 2, finalCash: 2495000),
-      666: (reachedMarch: false, terminal: bankrupt, joinedInMay: 1, finalCash: -131000),
-      315: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -455000),
-      2147483000: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -949000),
+      0: (reachedMarch: false, terminal: bankrupt, joinedInMay: 1, finalCash: -742500),
+      1: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -1639000),
+      42: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -386500),
+      13: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -295000),
+      666: (reachedMarch: false, terminal: bankrupt, joinedInMay: 1, finalCash: -1137500),
+      315: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -725000),
+      2147483000: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -1747000),
     };
 
     for (final entry in expected.entries) {
@@ -475,8 +491,10 @@ void main() {
       for (final seed in requiredSeeds) {
         final result = PublicDemoSeededPlaythroughBot.run(seed);
         // Labor cost x 1.15 (redesign stage 1) lowers both checkpoints.
-        expect(result.cashByMonth[4], 3057500, reason: 'seed $seed month 4');
-        expect(result.cashByMonth[5], 2015000, reason: 'seed $seed month 5');
+        // 序盤の選択肢を絞る（2026-12-16）: 4月の研修は出さないため、
+        // 4月末の現金は研修費の分だけ多い.
+        expect(result.cashByMonth[4], 3087500, reason: 'seed $seed month 4');
+        expect(result.cashByMonth[5], 2075000, reason: 'seed $seed month 5');
       }
     });
 
@@ -493,26 +511,28 @@ void main() {
       }
     });
 
-    test('Suzuki (eng-02) has exactly a 4-month no-order streak in every '
-        'required seed — Issue #223\'s internal-training-rate fix (1.2 -> '
-        '2.0, see PublicDemoGrowthEngine) RESOLVES the previously-confirmed '
-        'violation of the issue\'s own "5か月連続no-orderは実質的に禁止" '
-        'guardrail (every required seed used to show >=6, and up to the '
-        'full 8-month structural minimum). Seed-INDEPENDENT (Suzuki\'s path '
-        'never touches the seeded project/recruitment generators at all — '
-        'only the deterministic training-growth formula: growthPotential:4 '
-        '-> +2 capability/month -> exactly 4 monthly training purchases '
-        'crosses the 52->60 field-sales bar), and uniform across every '
-        'required seed: the seeds that go bankrupt under the economy '
-        'redesign stage 1 do so only after Suzuki\'s streak has ended, so '
-        'the streak is never truncated by it. See '
-        'docs/reports/SES_FIRST-FUN-YEAR_Seeded-Balance-Fix_Result.md for '
-        'the full before/after analysis.', () {
+    // 序盤の選択肢を絞る（Owner決定 2026-12-16）: 鈴木は佐藤の参画後に
+    // 提案できるようになり、研修は面談で落ちた時か待機が続いた時にだけ
+    // 開く。このボットは取引先の案件を選ばない古い流れのままなので、
+    // 鈴木の受注なしの月は5〜7か月に延びる（下の値は記録として固定）。
+    // 実際のプレイに近い戦略ボットでは、鈴木は5〜8月のうちに参画する
+    // （public_demo_client_book_test.dart で確かめる）.
+    test('Suzuki (eng-02) no-order streak per required seed under this '
+        'legacy-path bot (recorded, see the comment above)', () {
+      const expectedStreak = {
+        0: 7,
+        1: 6,
+        42: 5,
+        13: 7,
+        666: 7,
+        315: 6,
+        2147483000: 6,
+      };
       for (final seed in requiredSeeds) {
         final result = PublicDemoSeededPlaythroughBot.run(seed);
         expect(
           result.longestNoOrderStreak('eng-02'),
-          4,
+          expectedStreak[seed],
           reason: 'seed $seed',
         );
       }

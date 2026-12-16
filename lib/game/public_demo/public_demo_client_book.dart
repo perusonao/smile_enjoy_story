@@ -429,7 +429,7 @@ class PublicDemoClientBook {
     String? added;
     final current = prospect;
     if (current != null && current.startedMonth <= closedMonth) {
-      final progress = current.progress + 1 + (salesRepActive ? 1 : 0);
+      final progress = current.progress + 1 + (salesRepActive ? 2 : 0);
       if (progress >= prospectGoal) {
         added = current.clientId;
         next = next.copyWith(
@@ -538,6 +538,7 @@ class PublicDemoClientBook {
     required String clientId,
     required PublicDemoOfferKind kind,
     required PublicDemoClientTrust trust,
+    int salesRepBonus = 0,
   }) {
     final language = languageFor(clientId, kind);
     final skill = runtime.languageSkills[language];
@@ -555,6 +556,7 @@ class PublicDemoClientBook {
     }
     chance += (humanity - 60) / 4;
     chance += trust.chanceBonus;
+    chance += salesRepBonus;
     return PublicDemoOfferFit(
       language: language,
       relevantMonths: relevant,

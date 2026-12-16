@@ -55,6 +55,17 @@ Owner決定（2026-12-15、すべて確定）。この節が以降の再設計�
 
 第1段階の合格条件（Owner指定）: 平均企業価値が 成長＋融資＞標準＞慎重、成長＋融資の完走率60〜85%、慎重策がSを取れない、判断ミス多めの戦略が最下位。満たさない場合に限り、単価帯・給与・称号閾値を上記レンジ内で調整してよい。構造（上記5件）は変えない。結果は `docs/reports/SES_ECONOMY-REDESIGN_Stage1_Result.md`。
 
+## Owner決定（2026-12-16）— 提案条件・採用条件・面談開示の再設計
+
+Owner決定（2026-12-16、確定）。この節が提案条件・採用条件・面談開示の正本。
+
+1. **表現。** 能力の呼び名は「力」→「技術力」。技術力60に届かない人のバッジは「今の経験・技術力では、提案できる案件がありません」。数値を出すときは「求める技術力60・今52」のように案件側の条件と分かる形にする。社員カードに「入社何年目・エンジニア歴何年目」、候補者にはエンジニア歴を出す。
+2. **提案条件は案B。** 単価帯の入場条件（技術力・人数など）は言葉で示す。条件に届かなくても提案でき、面談の成功率が大きく下がる。成功率は高／中／低と理由で示す（数値は出さない）。
+3. **採用条件。** 候補者へ希望給与より下げて提示でき、成否は成功率で示す。目安は希望給与−10%まで高、−20%で中、それ以下は低。理由を1行で示す。
+4. **面談結果の開示。** 面談結果画面で「何が効いたか」（技術力の差・相性・満足度・同席・営業担当など）を1行出す。
+
+検証条件: 1000シード経済検証の合格4件を維持、360×800で4タブともスクロールなし、テスト全件合格。実装の詳細と、仕様にない部分でAIが決めた点は `docs/reports/SES_PROPOSAL-HIRING-INTERVIEW-REDESIGN_Result.md`。
+
 ---
 
 ## Current execution order
@@ -242,6 +253,12 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Fresh-Audit.md` / `docs/design/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Implementation-Plan.md` / `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-PHASE1_Result.md` — Public Demo Mission System（初心者オンボーディング）系列の監査・設計・各Phaseの実施結果。上記AI Replay Audit系列と同様、本文書の「Current execution order」「Prioritized backlog」には含めず、各Phase完了時にUpdate historyへ記録する。
 
 ## Update history
+
+### 2026-12-16（Owner決定 — 提案条件・採用条件・面談開示の再設計 / governing plan sync）
+
+- Owner決定4件（技術力への改称と経験年数の表示、提案条件 案B、希望給与より下げた採用提示、面談結果の「何が効いたか」）を本文書の「Owner決定（2026-12-16）」節に記録した。Draft PRで実装（マージはOwner判断待ち）。
+- 今月の案件4件は枠ごとに単価帯を持つ（枠1入門／枠2・3標準／枠4上位）。条件に届かない分だけ上位会社面談・客先面談の成功率が下がり（Lv1つ不足につき−30、上位の人数条件で−20）、案件経由の契約はその案件の帯で値付けする。戦略ボットは案件を通らない汎用の営業経路を使うため、1000シード検証には影響しない設計。結果と検証の数値は `docs/reports/SES_PROPOSAL-HIRING-INTERVIEW-REDESIGN_Result.md`。
+
 
 ### 2026-12-15（経済構造の再設計 第2段階「判断の密度」/ governing plan sync）
 

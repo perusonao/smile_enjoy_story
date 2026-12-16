@@ -53,6 +53,7 @@ import 'frame/public_demo_home_view.dart';
 import 'frame/public_demo_sales_decisions.dart';
 import 'frame/public_demo_accounting_view.dart';
 import 'frame/public_demo_people_cards.dart';
+import 'frame/public_demo_reputation_sheet.dart';
 import 'public_demo_event_dialog.dart';
 import 'public_demo_opening_context_screen.dart';
 import 'public_demo_accounting_visual.dart';
@@ -605,7 +606,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         onPressed: () => unawaited(july()),
       ),
       >= 8 && <= 14 => PublicDemoMonthlyPrimaryCtaModel(
-        label: '${publicDemoMonthLabel(s.month)}を終了して翌月へ',
+        // 公開版4〜9月検証: 4〜7月と同じく「N月を終了してM月へ」に揃える.
+        label:
+            '${publicDemoMonthLabel(s.month)}を終了して'
+            '${publicDemoMonthLabel(s.month + 1)}へ',
         description: '今月の収支を確定し、翌月へ進みます。',
         enabled: true,
         onPressed: () => unawaited(closeOrdinaryMonth()),

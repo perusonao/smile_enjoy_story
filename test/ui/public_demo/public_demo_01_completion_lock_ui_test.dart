@@ -240,13 +240,13 @@ void main() {
       // real, committed transaction (cash/AR/expenses all settle, month
       // still advances to 12月), not a rollback.
       const closes = [
-        '8月を終了して翌月へ',
-        '9月を終了して翌月へ',
-        '10月を終了して翌月へ',
-        '11月を終了して翌月へ',
-        '12月を終了して翌月へ',
-        '1月を終了して翌月へ',
-        '2月を終了して翌月へ',
+        '8月を終了して9月へ',
+        '9月を終了して10月へ',
+        '10月を終了して11月へ',
+        '11月を終了して12月へ',
+        '12月を終了して1月へ',
+        '1月を終了して2月へ',
+        '2月を終了して3月へ',
         '3月を終了して第1期を完了',
       ];
       for (final label in closes) {

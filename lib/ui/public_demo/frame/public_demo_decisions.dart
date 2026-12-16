@@ -4,6 +4,7 @@ import '../../../game/public_demo/public_demo_contract.dart';
 import '../../../game/public_demo/public_demo_founding_loan.dart';
 import '../../../game/public_demo/public_demo_management_state.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
+import '../../../game/public_demo/public_demo_random_event.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_sales_rep.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
@@ -491,7 +492,8 @@ class PublicDemoDecisions {
       salesRepBonus: repActive ? PublicDemoSalesRep.negotiationBonus : 0,
     );
     final rate = assignment.monthlyRate ?? 0;
-    final reason = '客先関係$relation・満足度$sat${repActive ? '・営業担当あり' : ''}';
+    final reason =
+        '客先との関係${publicDemoRelationLabel(relation)}・満足度$sat${repActive ? '・営業担当あり' : ''}';
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${assignment.engineerName}の契約をどうするか',
@@ -516,7 +518,7 @@ class PublicDemoDecisions {
           label: '+5万円で交渉',
           cost: '行動1',
           outcome:
-              '通れば単価${publicDemoManYen(rate + PublicDemoContract.negotiatedRaise)}。失敗すると客先関係−${PublicDemoContract.failedNegotiationRelationPenalty}',
+              '通れば単価${publicDemoManYen(rate + PublicDemoContract.negotiatedRaise)}。失敗すると客先との関係が悪くなる（−${PublicDemoContract.failedNegotiationRelationPenalty}）',
           chance: PublicDemoChance.ofPercent(negotiate),
           chanceNote: '$negotiate%',
           chanceReason: reason,

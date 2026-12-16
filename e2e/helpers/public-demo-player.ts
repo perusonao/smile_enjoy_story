@@ -252,8 +252,8 @@ export async function waitAndDismissDialog(
 /** Matches every current canonical monthly-close CTA label
  * (`PublicDemo01PlaceholderScreen._monthlyPrimaryAction`,
  * `Key('public-demo-monthly-primary-cta')`): `４月を終了して５月へ`
- * (April-June, each naming next month), `７月を終了して８月へ` (July),
- * `Ｘ月を終了して翌月へ` (August-February), and `３月を終了して第１期を完了`
+ * (April-February, each naming next month; `翌月へ` is still accepted for
+ * older builds), and `３月を終了して第１期を完了`
  * (March). One regex instead of one literal per month keeps this helper
  * correct without an edit every time a month's exact label wording changes,
  * while still only ever matching the single canonical CTA Issue #118

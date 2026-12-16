@@ -419,7 +419,7 @@ class PublicDemoRandomEvent {
               )[event.targetId] ??
               50;
     final relation = _relationOf(workflow, event.clientEngineerId);
-    final relationReason = '客先との関係$relation';
+    final relationReason = '客先との関係${publicDemoRelationLabel(relation)}';
     switch (event.kind) {
       case PublicDemoRandomEventKind.poachRumor:
         return [
@@ -459,7 +459,7 @@ class PublicDemoRandomEvent {
             id: 'rest',
             label: '代わりを手配して休ませる',
             cost: 150000,
-            outcome: '回復する（満足度+6、客先との関係−2）',
+            outcome: '回復する（満足度+6、客先との関係が少し悪くなる）',
           ),
           PublicDemoRandomEventOption(
             id: 'lighten',
@@ -468,7 +468,7 @@ class PublicDemoRandomEvent {
             chancePercent: relation >= 60 ? 80 : 50,
             chanceReason: relationReason,
             outcome: '仕事が減って持ち直す（満足度+5）',
-            failOutcome: '減らせなかった（満足度+1、関係−3）',
+            failOutcome: '減らせなかった（満足度+1、客先との関係が少し悪くなる）',
           ),
         ];
       case PublicDemoRandomEventKind.certification:
@@ -505,13 +505,13 @@ class PublicDemoRandomEvent {
             usesTurn: true,
             chancePercent: chance,
             chanceReason: relationReason,
-            outcome: '単価はそのまま（関係+2）',
-            failOutcome: '単価−3万円・関係−2',
+            outcome: '単価はそのまま（客先との関係が少し良くなる）',
+            failOutcome: '単価−3万円・客先との関係が少し悪くなる',
           ),
           const PublicDemoRandomEventOption(
             id: 'meetHalfway',
             label: '1万円だけ下げる',
-            outcome: '単価−1万円・関係+3',
+            outcome: '単価−1万円・客先との関係が少し良くなる',
           ),
         ];
       case PublicDemoRandomEventKind.staffRequest:
@@ -524,12 +524,12 @@ class PublicDemoRandomEvent {
             chancePercent: relation >= 65 ? 85 : 60,
             chanceReason: relationReason,
             outcome: '来月から3か月、入門単価で参画',
-            failOutcome: '今回は見送られた（関係−1）',
+            failOutcome: '今回は見送られた（客先との関係が少し悪くなる）',
           ),
           const PublicDemoRandomEventOption(
             id: 'decline',
             label: '丁寧に断る',
-            outcome: '関係−1',
+            outcome: '客先との関係が少し悪くなる',
           ),
         ];
       case PublicDemoRandomEventKind.fireSupport:
@@ -540,14 +540,14 @@ class PublicDemoRandomEvent {
             id: 'stretch',
             label: '$clientNameさんが残業で応援',
             cost: -150000,
-            outcome: '応援代+15万円・関係+5（満足度−8）',
+            outcome: '応援代+15万円・客先との関係が良くなる（満足度−8）',
           ),
           PublicDemoRandomEventOption(
             id: 'sendWaiting',
             label: event.targetId == null ? '待機の人を出す' : '$waitingNameさんを応援に出す',
             usesTurn: true,
             cost: -200000,
-            outcome: '応援代+20万円・関係+5',
+            outcome: '応援代+20万円・客先との関係が良くなる',
             disabledReason: event.targetId == null ? '待機している人がいない' : null,
           ),
         ];
@@ -559,13 +559,13 @@ class PublicDemoRandomEvent {
             usesTurn: true,
             chancePercent: relation >= 50 ? 75 : 45,
             chanceReason: relationReason,
-            outcome: '契約を更新（関係+5）',
+            outcome: '契約を更新（客先との関係が良くなる）',
             failOutcome: '今月で終了',
           ),
           const PublicDemoRandomEventOption(
             id: 'discount',
             label: '2万円下げて続けてもらう',
-            outcome: '単価−2万円で更新（関係+3）',
+            outcome: '単価−2万円で更新（客先との関係が少し良くなる）',
           ),
         ];
       case PublicDemoRandomEventKind.taxAdvice:
@@ -605,11 +605,11 @@ class PublicDemoRandomEvent {
   static String ifDeclinedFor(PublicDemoRandomEventKind kind) => switch (kind) {
     PublicDemoRandomEventKind.poachRumor => '満足度−10・評判−2',
     PublicDemoRandomEventKind.referral => '何も起きない',
-    PublicDemoRandomEventKind.illness => '満足度−12・関係−4・評判−1',
+    PublicDemoRandomEventKind.illness => '満足度−12・客先との関係が悪くなる・評判−1',
     PublicDemoRandomEventKind.certification => '満足度−3',
     PublicDemoRandomEventKind.budgetCut => '単価−3万円',
-    PublicDemoRandomEventKind.staffRequest => '関係−3',
-    PublicDemoRandomEventKind.fireSupport => '関係−5',
+    PublicDemoRandomEventKind.staffRequest => '客先との関係が少し悪くなる',
+    PublicDemoRandomEventKind.fireSupport => '客先との関係が悪くなる',
     PublicDemoRandomEventKind.earlyEnd => '今月で契約終了',
     PublicDemoRandomEventKind.taxAdvice => '何も起きない',
     PublicDemoRandomEventKind.extraLoan => '何も起きない',
@@ -805,4 +805,16 @@ class PublicDemoRandomEvent {
   }
 
   static String _man(int yen) => '${(yen / 10000).round()}万円';
+}
+
+/// 公開版4〜9月検証: 「関係62」のような数字だけの表示を言葉にする.
+/// 客先との関係（0〜100）を「客先との関係は良好（72）」のように読む（返すのは
+/// 「は良好（72）」の部分）.
+String publicDemoRelationLabel(int relation) {
+  final word = relation >= 70
+      ? '良好'
+      : relation >= 50
+      ? 'ふつう'
+      : '冷えぎみ';
+  return 'は$word（$relation）';
 }

@@ -285,6 +285,19 @@ extension _SFrame on _S {
                   ),
                 )
               : null,
+          onReputationTap: PublicDemoReputation.enabled
+              ? () => unawaited(
+                  showPublicDemoReputationSheet(
+                    c,
+                    PublicDemoReputationBadgeData(
+                      value: _game.management.reputation,
+                      label: PublicDemoReputation.labelFor(
+                        _game.management.reputation,
+                      ),
+                    ),
+                  ),
+                )
+              : null,
         ),
         Expanded(
           child: Stack(
@@ -318,31 +331,45 @@ extension _SFrame on _S {
 /// 第3.5段階: 社員・営業・会計タブ（新しいカードだけ。360×800 でスクロール
 /// なし）。第2段階までの詳しい操作への入口は画面からなくした。
 extension _SFrameTabs on _S {
-  Widget _stage3SectionTitle(String title, {String? trailing, Key? key}) =>
-      Padding(
-        key: key,
-        padding: const EdgeInsets.only(top: 2, bottom: 4),
-        child: Row(
-          children: [
-            Text(
-              title,
-              maxLines: 1,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-            ),
-            if (trailing != null) ...[
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  trailing,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-            ],
-          ],
+  Widget _stage3SectionTitle(
+    String title, {
+    String? trailing,
+    Key? key,
+    Widget? legend,
+  }) => Padding(
+    key: key,
+    padding: const EdgeInsets.only(top: 2, bottom: 4),
+    child: Row(
+      children: [
+        Text(
+          title,
+          maxLines: 1,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
         ),
-      );
+        if (trailing != null) ...[
+          const SizedBox(width: 6),
+          // 凡例があるときは件数（短い）を詰め、残りを凡例に回す.
+          if (legend != null)
+            Text(trailing, maxLines: 1, style: const TextStyle(fontSize: 12))
+          else
+            Flexible(
+              child: Text(
+                trailing,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+        ],
+        if (legend != null) ...[
+          const SizedBox(width: 8),
+          Expanded(
+            child: Align(alignment: Alignment.centerRight, child: legend),
+          ),
+        ],
+      ],
+    ),
+  );
 
   /// The 判断 of one candidate card (面接する／採用を決める), if any.
   PublicDemoPendingDecision? _candidateDecisionFor(String applicantId) =>
@@ -507,7 +534,12 @@ extension _SFrameTabs on _S {
         ),
         PublicDemoSalesPipeline(rows: rows),
         const SizedBox(height: 6),
-        _stage3SectionTitle('今月の案件', trailing: '${projects.length}件'),
+        _stage3SectionTitle(
+          '今月の案件',
+          trailing: '${projects.length}件',
+          // 公開版4〜9月検証: 相性の記号の凡例.
+          legend: projects.isEmpty ? null : const PublicDemoFitLegend(),
+        ),
         for (final (index, data) in projects.indexed) ...[
           // 案件どうしの間だけ空ける（最後の下は空けない）.
           if (index > 0) const SizedBox(height: 5),

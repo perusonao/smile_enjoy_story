@@ -45,7 +45,7 @@ const _canonicalCtaKey = Key('public-demo-monthly-primary-cta');
 
 /// The dash-arrow label format the removed legacy per-month buttons used
 /// (e.g. `'4月終了→5月'`, `'3月終了→第1期終了'`). The canonical CTA never uses
-/// `'→'` in its own labels (`'4月を終了して5月へ'`, `'...を終了して翌月へ'`,
+/// `'→'` in its own labels (`'4月を終了して5月へ'`, `'8月を終了して9月へ'`,
 /// `'3月を終了して第1期を完了'`), so any match here is a resurrected legacy
 /// control, not a false positive against the canonical wording.
 final _legacyArrowLabel = RegExp('終了→');

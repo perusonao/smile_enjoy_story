@@ -151,7 +151,7 @@ String _detail(_Variant v) {
   b.write('\n  cashByMonth ${r.cashByMonth} hires ${r.hiresByMonth}');
   b.write('\n  engineers ${[for (final e in a.workflow.engineers) '${e.id}:${e.stage.name}']}');
   b.write('\n  assignments ${[for (final x in a.workflow.assignments) '${x.engineerId}@${x.projectId}:${x.monthlyRate}']}');
-  for (final e in a.management.events) {
+  for (final e in a.state.management.events) {
     b.write('\n  m${e.month} ${e.kind.name} ${e.engineerId ?? ''} ${e.text}');
   }
   return b.toString();

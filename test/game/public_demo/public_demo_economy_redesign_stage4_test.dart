@@ -42,7 +42,8 @@ void main() {
       }
     });
 
-    test('all ten kinds come up across seeds and strategies', () {
+    test('all kinds (the ten and the eight added on 2026-12-17) come up '
+        'across seeds and strategies', () {
       final seen = <PublicDemoRandomEventKind>{};
       for (var seed = 0; seed < 120; seed++) {
         for (final policy in [

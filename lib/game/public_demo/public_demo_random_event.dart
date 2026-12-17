@@ -575,7 +575,7 @@ class PublicDemoRandomEvent {
 
   // 残り8件のお金（1件あたり10〜30万円前後に収める）.
   static const int heatAllowancePerPerson = 20000;
-  static const int partyCostPerPerson = 15000;
+  static const int partyCostPerPerson = 10000;
   static const int rushWaitingPay = 300000;
   static const int rushOvertimePay = 150000;
   static const int reorgHandoverCost = 30000;
@@ -836,7 +836,7 @@ class PublicDemoRandomEvent {
             cost: cost,
             outcome: '$n人全員の満足度+5',
             merit: '1年の労をねぎらえる。全員の気持ちが上向く（満足度+5）',
-            demerit: '1人1.5万円、${_man(cost)}かかる',
+            demerit: '1人1万円、${_man(cost)}かかる',
             resultDetail: 'にぎやかな忘年会になった。「来年もがんばろう」と声が上がった',
           ),
           PublicDemoRandomEventOption(

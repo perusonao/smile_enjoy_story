@@ -488,18 +488,20 @@ void main() {
     // seeds); see docs/reports/SES_EARLY-CHOICES_Result.md.
     const bankrupt = PublicDemoFinancialStatus.bankruptcy;
     // オフィス4段階: 家賃8万円（月3万円増）で再計測.
+    // ランダムイベント残り8件（2026-12-17）: 抽選の顔ぶれが変わり、
+    // 放置したときの効果（夏の暑さ・取引先の倒産など）で再計測した.
     const expected = {
       0: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 1,
-        finalCash: -952500,
+        finalCash: -982500,
       ),
       1: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -1819000,
+        finalCash: -1789000,
       ),
       42: (
         reachedMarch: false,
@@ -517,7 +519,7 @@ void main() {
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 1,
-        finalCash: -1347500,
+        finalCash: -1317500,
       ),
       315: (
         reachedMarch: false,
@@ -529,7 +531,7 @@ void main() {
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -1927000,
+        finalCash: -1897000,
       ),
     };
 

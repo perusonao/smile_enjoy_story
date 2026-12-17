@@ -13,7 +13,12 @@
 // `rep` runs the 営業あり variants.
 //
 // Run with:
-//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad]
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return]
+//
+// 帰社日（2026-12-17）: `return` runs the four main strategies with each
+// 帰社日 policy fixed for the year and with the situational choice, and
+// prints, per strategy, which fixed policy gave the highest enterprise
+// value seed by seed (帰社日が常に最適にならないかを見る).
 //
 // 再設計 第4段階: `stage4` runs every strategy (and its 1on1なし variant)
 // twice — with the random events and reputation, and without them — and
@@ -48,6 +53,8 @@ Future<void> main(List<String> args) async {
   // 面談ミニゲーム（2026-12-17）: `attend` で、主な4方針を同席の仕方を
   // 変えて回す（いつも同席が一番得にならないかを見る）.
   final withAttend = args.length > 2 && args[2] == 'attend';
+  // 帰社日（2026-12-17）: `return` で、主な4方針を帰社日の方針ごとに回す.
+  final withReturnDay = args.length > 2 && args[2] == 'return';
   final policies = [
     ...PublicDemoStrategyPolicy.redesign,
     if (withPadding)
@@ -65,6 +72,10 @@ Future<void> main(List<String> args) async {
           PublicDemoAttendStyle.overSupport,
         ])
           base.withAttendStyle(style),
+    if (withReturnDay)
+      for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+        for (final style in PublicDemoReturnDayStyle.values.skip(1))
+          base.withReturnDay(style),
     if (withoutOneOnOne)
       for (final base in PublicDemoStrategyPolicy.redesign)
         if (base.useOneOnOne) base.withOneOnOne(false),
@@ -96,6 +107,53 @@ Future<void> main(List<String> args) async {
   for (final line in summaries) {
     print(line);
   }
+  if (withReturnDay) {
+    final shares = await Future.wait([
+      for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+        Isolate.run(() => _returnDayBestShare(base, seedCount, seedOffset)),
+    ]);
+    print('');
+    print('=== 帰社日: シードごとに一番よかった方針（企業価値、未完走=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+  }
+}
+
+/// 帰社日（2026-12-17）: [base] を4つの方針それぞれで回し、シードごとに
+/// 企業価値（未完走=0）が一番高かった方針を数える（同じ値は「同点」）.
+String _returnDayBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+) {
+  const fixed = [
+    PublicDemoReturnDayStyle.forced,
+    PublicDemoReturnDayStyle.voluntary,
+    PublicDemoReturnDayStyle.onlineHybrid,
+    PublicDemoReturnDayStyle.abolished,
+  ];
+  final wins = <String, int>{};
+  for (var i = 0; i < count; i++) {
+    final values = {
+      for (final style in fixed)
+        style:
+            PublicDemoStrategyBot.run(
+              offset + i,
+              base.withReturnDay(style),
+            ).yearEndValue?.value ??
+            0,
+    };
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  return '${base.name}: ${[for (final style in fixed) '${style.label} ${pct(wins[style.label] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}';
 }
 
 String _summarize(

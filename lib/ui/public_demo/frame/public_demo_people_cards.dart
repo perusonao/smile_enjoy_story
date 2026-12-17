@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
+import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
@@ -14,6 +15,7 @@ import 'public_demo_guide_widgets.dart' show PublicDemoGuideGlow;
 import 'public_demo_home_view.dart' show PublicDemoClientColors;
 import 'public_demo_sales_decisions.dart' show PublicDemoSalesDecisions;
 import 'public_demo_portraits.dart';
+import 'public_demo_return_day_view.dart' show PublicDemoWorkStyleBadge;
 
 /// 第3.5段階（見た目はモックv3）: 社員カード・候補者カード・案件カード・
 /// 営業のパイプライン。顔と色が主役で、文字は1行まで。
@@ -850,7 +852,11 @@ class PublicDemoProjectCardData {
     required this.gap,
     this.condition,
     this.staffMouths = const {},
+    this.workStyle,
   });
+
+  /// 帰社日（2026-12-17）: 案件の勤務形態（出社／ハイブリッド／リモート）.
+  final PublicDemoWorkStyle? workStyle;
 
   /// 一番通りやすい人の経験と、案件の条件（「Java 3年（求める経験4年）」）.
   final String? condition;
@@ -938,6 +944,7 @@ class PublicDemoProjectCardData {
                 : '${candidate.clientName}・${trust.label}',
             contact: persona?.contactName ?? candidate.clientName,
             rateBand: rateBandFor(candidate.monthlyRate),
+            workStyle: PublicDemoWorkStyle.of(candidate.project.remotePolicy),
             fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),
             condition: best == null ? null : _conditionWithNote(best.$2),
             staffable: able.isNotEmpty,
@@ -1125,21 +1132,37 @@ class PublicDemoProjectCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              data.rateBand,
-                              key: Key(
-                                'public-demo-project-rate-${data.projectId}',
+                          Row(
+                            children: [
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    data.rateBand,
+                                    key: Key(
+                                      'public-demo-project-rate-${data.projectId}',
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                      color: data.clientColor,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ),
                               ),
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                color: data.clientColor,
-                                height: 1.2,
-                              ),
-                            ),
+                              // 帰社日（2026-12-17）: 勤務形態を色の札で出す.
+                              if (data.workStyle case final style?) ...[
+                                const SizedBox(width: 6),
+                                PublicDemoWorkStyleBadge(
+                                  key: Key(
+                                    'public-demo-project-style-${data.projectId}',
+                                  ),
+                                  style: style,
+                                ),
+                              ],
+                            ],
                           ),
                           Row(
                             children: [

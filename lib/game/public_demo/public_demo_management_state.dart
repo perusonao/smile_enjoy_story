@@ -3,6 +3,7 @@ import 'public_demo_contract.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_random_event.dart';
 import 'public_demo_reputation.dart';
+import 'public_demo_return_day.dart';
 import 'public_demo_sales_applicant.dart';
 
 /// 再設計 第2段階「判断の密度」: lead or team project (Owner決定の9月リード
@@ -62,7 +63,10 @@ enum PublicDemoManagementEventKind {
   salesApplicantArrived,
 
   /// 営業担当の応募者: 採用を提示したが、入社を断られた.
-  salesOfferDeclined;
+  salesOfferDeclined,
+
+  /// 帰社日（2026-12-17）: その月の帰社日の結果.
+  returnDay;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -243,6 +247,8 @@ class PublicDemoManagementState {
     this.salesApplicant,
     this.salesRepName,
     this.salesApplicantsMet = 0,
+    this.returnDayChoices = const {},
+    this.returnDayCosts = const {},
   });
 
   static const initial = PublicDemoManagementState();
@@ -348,6 +354,42 @@ class PublicDemoManagementState {
   /// 社員パラメータと配置転換: 社員 id → 最後に勤怠の問題が起きた月
   /// （翌月から2か月、案件面談に響く）.
   final Map<String, int> attendanceIssueMonths;
+
+  /// 帰社日（2026-12-17）: 決めた月（文字列のキー）→ 方針
+  /// （[PublicDemoReturnDayPolicy.name]）. 決めなかった月は前の方針が続く.
+  final Map<String, String> returnDayChoices;
+
+  /// 帰社日: 締めで払った交通費・会場費（月の文字列のキー → 円）.
+  final Map<String, int> returnDayCosts;
+
+  /// [month] の帰社日の方針（その月までに最後に決めたもの）。一度も
+  /// 決めていなければ null（帰社日はまだ開いていない。前のセーブと同じ）.
+  PublicDemoReturnDayPolicy? returnDayPolicyIn(int month) {
+    for (var m = month; m >= 1; m--) {
+      final policy = PublicDemoReturnDayPolicy.fromName(returnDayChoices['$m']);
+      if (policy != null) return policy;
+    }
+    return null;
+  }
+
+  /// [month] に帰社日の方針を決めたか.
+  bool returnDayChosenIn(int month) => returnDayChoices.containsKey('$month');
+
+  /// [month] の前に、強制かオンライン併用が続いた月の数.
+  int returnDayPressureStreakBefore(int month) {
+    var streak = 0;
+    for (var m = month - 1; PublicDemoReturnDay.activeIn(m); m--) {
+      final policy = returnDayPolicyIn(m);
+      if (policy != PublicDemoReturnDayPolicy.forced &&
+          policy != PublicDemoReturnDayPolicy.onlineHybrid) {
+        break;
+      }
+      streak++;
+    }
+    return streak;
+  }
+
+  int returnDayCostFor(int month) => returnDayCosts['$month'] ?? 0;
 
   PublicDemoTraitKnowledge knowledgeOf(String engineerId) =>
       traitKnowledge[engineerId] ?? PublicDemoTraitKnowledge.none;
@@ -470,6 +512,8 @@ class PublicDemoManagementState {
     bool clearSalesApplicant = false,
     String? salesRepName,
     int? salesApplicantsMet,
+    Map<String, String>? returnDayChoices,
+    Map<String, int>? returnDayCosts,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -513,6 +557,10 @@ class PublicDemoManagementState {
         : (salesApplicant ?? this.salesApplicant),
     salesRepName: salesRepName ?? this.salesRepName,
     salesApplicantsMet: salesApplicantsMet ?? this.salesApplicantsMet,
+    returnDayChoices: Map.unmodifiable(
+      returnDayChoices ?? this.returnDayChoices,
+    ),
+    returnDayCosts: Map.unmodifiable(returnDayCosts ?? this.returnDayCosts),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -553,7 +601,9 @@ class PublicDemoManagementState {
       attendanceIssueMonths.isEmpty &&
       salesApplicant == null &&
       salesRepName == null &&
-      salesApplicantsMet == 0;
+      salesApplicantsMet == 0 &&
+      returnDayChoices.isEmpty &&
+      returnDayCosts.isEmpty;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -604,6 +654,9 @@ class PublicDemoManagementState {
     if (salesApplicant != null) 'salesApplicant': salesApplicant!.toJson(),
     if (salesRepName != null) 'salesRepName': salesRepName,
     if (salesApplicantsMet != 0) 'salesApplicantsMet': salesApplicantsMet,
+    // 帰社日（2026-12-17）: same rule — only when present.
+    if (returnDayChoices.isNotEmpty) 'returnDayChoices': returnDayChoices,
+    if (returnDayCosts.isNotEmpty) 'returnDayCosts': returnDayCosts,
   };
 
   factory PublicDemoManagementState.fromJson(Map<String, dynamic> json) {
@@ -692,6 +745,25 @@ class PublicDemoManagementState {
         )) {
       throw const FormatException('Invalid random event choices');
     }
+    Map<String, String> returnDayChoicesOf(Object? raw) {
+      if (raw == null) return const {};
+      if (raw is! Map) {
+        throw const FormatException('Invalid return day choices');
+      }
+      final result = <String, String>{};
+      for (final entry in raw.entries) {
+        final key = entry.key;
+        final value = entry.value;
+        if (key is! String ||
+            value is! String ||
+            PublicDemoReturnDayPolicy.fromName(value) == null) {
+          throw const FormatException('Invalid return day choice');
+        }
+        result[key] = value;
+      }
+      return result;
+    }
+
     final pendingRaw = json['pendingTeamContract'];
     if (pendingRaw != null && pendingRaw is! Map) {
       throw const FormatException('Invalid pending team contract');
@@ -773,6 +845,10 @@ class PublicDemoManagementState {
         final int met when met >= 0 => met,
         _ => throw const FormatException('Invalid sales applicants met'),
       },
+      returnDayChoices: Map.unmodifiable(
+        returnDayChoicesOf(json['returnDayChoices']),
+      ),
+      returnDayCosts: Map.unmodifiable(intMap(json['returnDayCosts'])),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_employee_traits.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_game.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
@@ -157,7 +158,8 @@ void main() {
   });
 
   group('一本道（同席・本人だけ・取り下げ）', () {
-    test('本人だけで受けると行動を使わず、通りやすさは詰まる質問の分だけ下がる', () {
+    test('本人だけで受けると行動を使わず、通りやすさは詰まる質問の分だけ下がる'
+        '（対面面談なら社交性の分だけ上下する）', () {
       final (:game, :projectId) = april(4);
       final proposed = PublicDemoSalesDecisions.propose(
         game,
@@ -174,7 +176,11 @@ void main() {
         alonePlan.baseRate,
         fit.stepRate -
             PublicDemoInterviewPlan.aloneWeakPenalty *
-                alonePlan.strong.where((s) => !s).length,
+                alonePlan.strong.where((s) => !s).length +
+            // 帰社日・面談形式（2026-12-17）: 対面なら表情が伝わる.
+            alonePlan.format.aloneAdjustment(
+              proposed.traitsOf('eng-01').bandOf(PublicDemoTrait.sociability),
+            ),
       );
       final before = proposed.state.salesRemaining;
       final alone = PublicDemoSalesDecisions.attend(

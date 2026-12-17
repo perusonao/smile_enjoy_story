@@ -49,6 +49,7 @@ import 'public_demo_team_project.dart';
 import 'public_demo_story_event.dart';
 import 'public_demo_random_event.dart';
 import 'public_demo_reputation.dart';
+import 'public_demo_return_day.dart';
 import 'public_demo_recruitment_season.dart';
 import 'public_demo_sales_applicant.dart';
 import 'public_demo_skill_sheet_padding.dart';
@@ -59,6 +60,7 @@ part 'public_demo_aggregate_client_book.dart';
 part 'public_demo_aggregate_money.dart';
 part 'public_demo_aggregate_office.dart';
 part 'public_demo_aggregate_traits.dart';
+part 'public_demo_aggregate_return_day.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
 /// FIX3/FIX4): atomically owns both finance/monthly-close facts ([state])

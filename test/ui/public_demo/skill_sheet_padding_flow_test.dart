@@ -374,9 +374,10 @@ void main() {
     expect(find.text('今月は同席しない'), findsNothing);
     await _shot(tester, '06_sheet_attend');
     // 同席シート: よい点と悪い点を1行ずつ.
+    // この案件は対面面談なので、よい点は対面の1行になる（帰社日PRで追加）.
     expect(
       _text(tester, 'public-demo-decision-merit-attend'),
-      '補足できて手応えを上げられる',
+      '顔を合わせるので、表情や補足が伝わりやすい',
     );
     expect(
       _text(tester, 'public-demo-decision-demerit-attend'),

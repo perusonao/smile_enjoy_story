@@ -114,6 +114,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
           before: state.management,
           names: this,
           billedShares: closed._sharesOf(closed.management.receivableShares),
+          returnDayCash: closed.management.returnDayCostFor(flow.month),
         ),
       );
     } finally {
@@ -144,6 +145,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
         names: this,
         billedShares: _sharesOf(management.receivableShares),
         withReceivedShares: false,
+        returnDayCash: management.returnDayCostFor(flow.month),
       ),
     );
   }
@@ -154,6 +156,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     required PublicDemoAggregate names,
     required List<PublicDemoMoneyShare> billedShares,
     bool withReceivedShares = true,
+    int returnDayCash = 0,
   }) {
     final month = flow.month;
     var departureLabor = 0;
@@ -168,6 +171,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       flow,
       eventCash: before.eventCashFor(month),
       officeMoveCash: PublicDemoOffice.moveCashFor(before, month),
+      returnDayCash: returnDayCash,
       // 配置転換した社員の給与はもとのまま（ここに足さない）.
       salesRepLabor: before.hiredSalesRepActiveIn(month)
           ? PublicDemoSalesRep.monthlyLaborCost

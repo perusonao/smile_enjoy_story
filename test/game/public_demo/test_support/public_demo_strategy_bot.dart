@@ -13,6 +13,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_game.da
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recovery.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_finance.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_offer.dart';
@@ -704,6 +705,10 @@ class PublicDemoStrategyBot {
     final month = current.state.month;
     if (current.state.isCloseBlocked) return current;
 
+    // 帰社日（2026-12-17）: 決めた方針を毎月選ぶ（行動は使わない）.
+    final returnDay = _returnDayChoice(current, policy);
+    if (returnDay != null) current = current.chooseReturnDay(returnDay);
+
     // 営業担当の応募者（2026-12-17）: [salesRepHireMonth] 以降に営業の
     // 応募が来ていれば、面接（行動1）して採用を提示する.
     final repFrom = policy.salesRepHireMonth;
@@ -784,6 +789,41 @@ class PublicDemoStrategyBot {
       }
     }
     return current;
+  }
+
+  /// 帰社日（2026-12-17）: [policy] が今月選ぶ方針（選ばないなら null）.
+  /// 状況で選ぶ方針は、満足度の増減（不満の大きい人ほど重く見る）と
+  /// お金を比べて、いちばんよいものを選ぶ.
+  static PublicDemoReturnDayPolicy? _returnDayChoice(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    if (aggregate.returnDayBlockReason != null) return null;
+    final fixed = switch (policy.returnDay) {
+      PublicDemoReturnDayStyle.none => null,
+      PublicDemoReturnDayStyle.forced => PublicDemoReturnDayPolicy.forced,
+      PublicDemoReturnDayStyle.voluntary => PublicDemoReturnDayPolicy.voluntary,
+      PublicDemoReturnDayStyle.onlineHybrid =>
+        PublicDemoReturnDayPolicy.onlineHybrid,
+      PublicDemoReturnDayStyle.abolished => PublicDemoReturnDayPolicy.abolished,
+      PublicDemoReturnDayStyle.adaptive => null,
+    };
+    if (policy.returnDay != PublicDemoReturnDayStyle.adaptive) return fixed;
+    final satisfaction = aggregate.satisfactionByEngineerId;
+    PublicDemoReturnDayPolicy? best;
+    var bestValue = 0.0;
+    for (final option in PublicDemoReturnDayPolicy.values) {
+      var value = -aggregate.returnDayCostOf(option) / 2500;
+      for (final person in aggregate.returnDayPreview(option)) {
+        final sat = satisfaction[person.engineerId] ?? 50;
+        value += person.satisfactionDelta * (sat < 60 ? 2 : 1);
+      }
+      if (best == null || value > bestValue) {
+        best = option;
+        bestValue = value;
+      }
+    }
+    return best;
   }
 
   /// 再設計 第4段階: how a sensible player answers the month's random
@@ -976,6 +1016,19 @@ enum PublicDemoRenewalStyle {
 }
 
 /// 面談ミニゲーム（2026-12-17）: 戦略ボットが上位会社面談にどう臨むか.
+/// 帰社日（2026-12-17）: ボットの方針の選び方.
+enum PublicDemoReturnDayStyle {
+  none('決めない'),
+  forced('いつも強制'),
+  voluntary('いつも任意'),
+  onlineHybrid('いつもオンライン併用'),
+  abolished('いつも廃止'),
+  adaptive('状況で選ぶ');
+
+  const PublicDemoReturnDayStyle(this.label);
+  final String label;
+}
+
 enum PublicDemoAttendStyle {
   /// いつも同席し、よい振る舞いを選ぶ（これまでどおり）.
   always('いつも同席'),
@@ -1033,7 +1086,40 @@ class PublicDemoStrategyPolicy {
     this.officeMoveReserveMonths = 2,
     this.padding = PublicDemoPaddingStyle.never,
     this.attendStyle = PublicDemoAttendStyle.always,
+    this.returnDay = PublicDemoReturnDayStyle.none,
   });
+
+  /// 帰社日（2026-12-17）: 毎月どの方針を選ぶか（none は一度も決めない）.
+  final PublicDemoReturnDayStyle returnDay;
+
+  /// This policy with a different [returnDay] (検証用).
+  PublicDemoStrategyPolicy withReturnDay(PublicDemoReturnDayStyle style) =>
+      PublicDemoStrategyPolicy(
+        kind: kind,
+        recruitMonths: recruitMonths,
+        selectiveHiring: selectiveHiring,
+        minQualityForHire: minQualityForHire,
+        maxSalaryForHire: maxSalaryForHire,
+        cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+        trainWaitingEngineers: trainWaitingEngineers,
+        releaseDeclinedAssignments: releaseDeclinedAssignments,
+        ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+        takeFoundingLoan: takeFoundingLoan,
+        maxTotalHires: maxTotalHires,
+        minExperienceMonthsForHire: minExperienceMonthsForHire,
+        renewalStyle: renewalStyle,
+        useOneOnOne: useOneOnOne,
+        oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+        pursueTeamProjects: pursueTeamProjects,
+        salesRepHireMonth: salesRepHireMonth,
+        maxIdleForOffer: maxIdleForOffer,
+        ignoreRandomEvents: ignoreRandomEvents,
+        officeMoveReserveMonths: officeMoveReserveMonths,
+        padding: padding,
+        attendStyle: attendStyle,
+        returnDay: style,
+        label: '$name(帰社日:${style.label})',
+      );
 
   /// 面談ミニゲーム（2026-12-17）: 上位会社面談に同席するか、どう振る舞うか.
   final PublicDemoAttendStyle attendStyle;

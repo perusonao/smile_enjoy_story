@@ -35,6 +35,23 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-16）— オフィス4段階
+
+Owner決定（2026-12-16）。会社が育つ実感をオフィスの広さ・人数・家賃・移転で出す。実施はDraft PR #285（ブランチ `claude/office-stages`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_OFFICE-STAGES_Result.md`。
+
+1. **段階1 ワンルーム**：最大5人、家賃8万円、開始時。
+2. **段階2 小さなオフィス**：最大8人、家賃18万円、移転費用64万円（敷金36万＋礼金18万＋引っ越し10万）。
+3. **段階3 駅前オフィス**：最大12人、家賃32万円、移転費用111万円（敷金64万＋礼金32万＋引っ越し15万）。
+4. **段階4 ビル1フロア**：最大20人、家賃55万円、移転費用190万円（敷金110万＋礼金55万＋引っ越し25万）。
+5. 敷金は年度末評価で資産として数える。家賃は現行の固定費の置き換えで二重計上しない。
+6. 人数が最大を超える採用はできない。移転は任意のタイミングで山場カード＋判断シートから選び、移転した月は行動を1回使う。
+7. グレード効果：応募増、満足度の下限上昇、客先信頼の上昇で上位帯に入りやすくなる。
+8. ホームのオフィスの絵は段階と人数で広がり・机の数が変わる。人数が増えたら顔を小さく、名札は姓だけ、状態は顔の色の縁取り、吹き出しと「！」は判断待ちの人だけ。
+
+検証条件（Owner指定）: flutter test全件、analyze指摘なし、1000シード経済検証で合格4件維持（移転の山を含めて）、360×800スクロールなし、CI成功。Draft PRで作成しマージしない。仕様外で決めた点はPR本文に明記する。
+
+---
+
 ## Owner決定（2026-12-17）— お金の見込み統一
 
 Owner決定（2026-12-17）。初見テストプレイ（4〜9月）で最大の指摘「お金の見込みと結果が合わない」への対応。実施はDraft PR #284（ブランチ `claude/money-outlook-unify`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_MONEY-OUTLOOK_Result.md`。
@@ -274,6 +291,12 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Fresh-Audit.md` / `docs/design/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Implementation-Plan.md` / `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-PHASE1_Result.md` — Public Demo Mission System（初心者オンボーディング）系列の監査・設計・各Phaseの実施結果。上記AI Replay Audit系列と同様、本文書の「Current execution order」「Prioritized backlog」には含めず、各Phase完了時にUpdate historyへ記録する。
 
 ## Update history
+
+### 2026-12-17（Owner決定 — オフィス4段階 / governing plan sync）
+
+- Owner決定（2026-12-16）8項目を本文書の「Owner決定（2026-12-16）— オフィス4段階」節に記録した。main `6b1b9ac`（PR #284 マージ後）からDraft PR #285で実装（未マージ、PR #280は取り込まない）。
+- オフィス4段階（人数の上限・家賃・移転費用・敷金）、満員の月の山場カードと判断シート、グレード効果、段階と人数で変わるホームのオフィスの絵を追加。固定費5万円は家賃8万円に置き換えた（二重計上なし）。
+- 1000シード検証は合格条件4件を維持（成長＋融資723万＞標準710万＞慎重581万、成長＋融資の完走率71.5%、慎重S 0%、判断ミス多め最下位93万）。家賃の上昇で全方針の企業価値が下がった。数値と仕様外で決めた点は `docs/reports/SES_OFFICE-STAGES_Result.md`。
 
 ### 2026-12-17（Owner決定 — お金の見込み統一 / governing plan sync）
 

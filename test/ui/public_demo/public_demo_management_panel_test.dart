@@ -27,13 +27,15 @@ void main() {
     return committed;
   }
 
-  testWidgets('hiring the sales rep commits the aggregate the command '
-      'returned', (tester) async {
+  // 2026-12-17: 営業担当は初月から雇えない。経営パネルには採用ボタンを
+  // 置かず、応募者は判断シート（面接→採用の提示）で雇う.
+  testWidgets('the sales rep block explains how a rep is hired and has no '
+      'hire button', (tester) async {
     final committed = await pump(tester, PublicDemoAggregate.initial());
     expect(find.text('営業担当'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('public-demo-hire-sales-rep')));
-    expect(committed, hasLength(1));
-    expect(committed.single.management.salesRepHiredMonth, 4);
+    expect(find.textContaining('営業の応募が来ることがある'), findsOneWidget);
+    expect(find.byKey(const Key('public-demo-hire-sales-rep')), findsNothing);
+    expect(committed, isEmpty);
   });
 
   testWidgets('a 1on1 is offered from May and commits once', (tester) async {

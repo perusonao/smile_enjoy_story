@@ -66,7 +66,7 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
   String get salesStaffName {
     final transferId = management.activeTransferIdIn(state.month);
     if (transferId != null) return _engineerName(transferId);
-    return PublicDemoSalesRep.candidateName;
+    return salesRepName;
   }
 
   /// 営業へ配置転換した社員（去った人を除く）の名前。いなければ null.

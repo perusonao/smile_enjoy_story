@@ -13,7 +13,7 @@
 // `rep` runs the 営業あり variants.
 //
 // Run with:
-//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4]
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad]
 //
 // 再設計 第4段階: `stage4` runs every strategy (and its 1on1なし variant)
 // twice — with the random events and reputation, and without them — and
@@ -42,8 +42,29 @@ Future<void> main(List<String> args) async {
   // (退職の損失計上で「1on1をしない方が得」が消えたかを見る).
   final stage4 = args.length > 2 && args[2] == 'stage4';
   final withoutOneOnOne = args.length > 2 && (args[2] == 'no1on1' || stage4);
+  // スキルシートの「盛り」（2026-12-17）: `pad` で、主な4方針を「いつも
+  // 盛る」「足りないときだけ盛る」でも回す（盛りっぱなしが得でないかを見る）.
+  final withPadding = args.length > 2 && args[2] == 'pad';
+  // 面談ミニゲーム（2026-12-17）: `attend` で、主な4方針を同席の仕方を
+  // 変えて回す（いつも同席が一番得にならないかを見る）.
+  final withAttend = args.length > 2 && args[2] == 'attend';
   final policies = [
     ...PublicDemoStrategyPolicy.redesign,
+    if (withPadding)
+      for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+        for (final style in [
+          PublicDemoPaddingStyle.always,
+          PublicDemoPaddingStyle.whenShort,
+        ])
+          base.withPadding(style),
+    if (withAttend)
+      for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+        for (final style in [
+          PublicDemoAttendStyle.smart,
+          PublicDemoAttendStyle.never,
+          PublicDemoAttendStyle.overSupport,
+        ])
+          base.withAttendStyle(style),
     if (withoutOneOnOne)
       for (final base in PublicDemoStrategyPolicy.redesign)
         if (base.useOneOnOne) base.withOneOnOne(false),
@@ -96,6 +117,7 @@ String _summarize(
   final terminalMonths = <int, int>{};
   var warnings = 0, departures = 0, founderDepartures = 0, oneOnOnes = 0;
   var renewals = 0, teamWins = 0, leadWins = 0;
+  var paddingExposed = 0;
   // オフィス4段階: 移転の回数と年度末の段階.
   var officeMoves = 0;
   final finalStages = <PublicDemoOfficeStage, int>{};
@@ -116,6 +138,8 @@ String _summarize(
           oneOnOnes++;
         case PublicDemoManagementEventKind.renewal:
           renewals++;
+        case PublicDemoManagementEventKind.paddingExposed:
+          paddingExposed++;
         default:
           break;
       }
@@ -196,7 +220,8 @@ String _summarize(
     '経営判断（1回あたり）: 退職予兆 ${per(warnings)} / 退職 ${per(departures)}'
     '（うち創業メンバー ${per(founderDepartures)}） / 1on1 ${per(oneOnOnes)}'
     ' / 契約更新判定 ${per(renewals)} / リード受注 ${pct(leadWins, count)}'
-    ' / チーム受注 ${pct(teamWins, count)}',
+    ' / チーム受注 ${pct(teamWins, count)}'
+    '${paddingExposed == 0 ? '' : ' / 盛りがばれた ${per(paddingExposed)}'}',
   );
   b.writeln(
     'オフィス移転 1回あたり ${per(officeMoves)} / 年度末の段階: '

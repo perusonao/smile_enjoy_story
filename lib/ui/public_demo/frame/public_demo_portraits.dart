@@ -57,8 +57,14 @@ abstract final class PublicDemoPortraits {
   static void rememberNames(Map<String, String> namesById) =>
       _namesById.addAll(namesById);
 
+  /// 判断シートの営業の吹き出しの顔（雇った営業担当. 表示専用）.
+  static String salesVoicePersonId = _salesRepId;
+
   @visibleForTesting
-  static void forgetNamesForTesting() => _namesById.clear();
+  static void forgetNamesForTesting() {
+    _namesById.clear();
+    salesVoicePersonId = _salesRepId;
+  }
 
   static bool isFemaleName(String name) {
     final parts = name.trim().split(RegExp('[ \u3000]+'));

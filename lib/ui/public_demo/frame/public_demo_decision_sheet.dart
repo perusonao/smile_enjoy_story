@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_portraits.dart';
 
 /// 再設計 第3段階「見た目と物語」: 判断シート.
 ///
@@ -41,7 +42,14 @@ class PublicDemoDecisionOption {
     this.personId,
     this.chanceNote,
     this.pass = false,
+    this.merit,
+    this.demerit,
   });
+
+  /// 面談ミニゲーム（2026-12-17）: 選んだときのよい点・悪い点を1行ずつ
+  /// （あれば「選ばないと」「成功率の理由」の行の代わりに出す）.
+  final String? merit;
+  final String? demerit;
 
   /// 成功率の円の下に出す短い数字（「72点」「85%」）。同じ「高」でも
   /// 選択肢ごとの差が読めるようにする（プレイ検証の指摘2）.
@@ -247,10 +255,7 @@ class PublicDemoDecisionSheet extends StatelessWidget {
                         color: const Color(0xFFF2F2F2),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(
-                        fact,
-                        style: const TextStyle(fontSize: 11),
-                      ),
+                      child: Text(fact, style: const TextStyle(fontSize: 11)),
                     ),
                   if (spec.factsNote case final note?)
                     Padding(
@@ -312,8 +317,8 @@ class PublicDemoDecisionSheet extends StatelessWidget {
               speaker: voice,
               text: spec.salesOpinion,
               color: PublicDemoFrameColors.sales,
-              face: const PublicDemoFace(
-                personId: 'sales-rep',
+              face: PublicDemoFace(
+                personId: PublicDemoPortraits.salesVoicePersonId,
                 ring: PublicDemoFaceRing.staff,
                 size: 30,
               ),
@@ -467,7 +472,25 @@ class _OptionButton extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (third.isNotEmpty)
+                      if (option.merit case final merit?)
+                        _ProsConsLine(
+                          textKey: Key(
+                            'public-demo-decision-merit-${option.id}',
+                          ),
+                          good: true,
+                          text: merit,
+                        ),
+                      if (option.demerit case final demerit?)
+                        _ProsConsLine(
+                          textKey: Key(
+                            'public-demo-decision-demerit-${option.id}',
+                          ),
+                          good: false,
+                          text: demerit,
+                        ),
+                      if (third.isNotEmpty &&
+                          option.merit == null &&
+                          option.demerit == null)
                         Text(
                           third,
                           key: Key('public-demo-decision-note-${option.id}'),
@@ -492,6 +515,45 @@ class _OptionButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// よい点（緑の＋）・悪い点（赤の−）の1行.
+class _ProsConsLine extends StatelessWidget {
+  const _ProsConsLine({
+    required this.textKey,
+    required this.good,
+    required this.text,
+  });
+
+  final Key textKey;
+  final bool good;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = good ? const Color(0xFF2E7D32) : PublicDemoFrameColors.danger;
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            good ? Icons.add_circle : Icons.remove_circle,
+            size: 14,
+            color: color,
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              text,
+              key: textKey,
+              style: TextStyle(fontSize: 11.5, color: color, height: 1.25),
+            ),
+          ),
+        ],
       ),
     );
   }

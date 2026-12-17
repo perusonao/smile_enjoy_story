@@ -10,6 +10,7 @@ import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_founder_follow_up.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_month_guard.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
@@ -19,6 +20,8 @@ import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisio
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_month_guard_warning_dialog.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
+
+import '../../game/public_demo/test_support/public_demo_sales_rep_test_helpers.dart';
 
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
@@ -204,24 +207,48 @@ void main() {
   group('Owner指摘（まとめて）', () {
     final game = PublicDemoAggregate.initial(runSeed: 7);
 
-    test('営業担当の採用: 候補者の顔と名前、月給22万円固定（歩合なし）', () {
+    // 2026-12-17: 営業担当は初月から雇えない。募集が開いた後の求人で来た
+    // 営業の応募者を、面接 → 採用の提示（成功率つき）で雇う.
+    final may = game.closeApril(
+      monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+    );
+
+    test('営業担当の採用: 4月は出ない。応募者の顔と名前、面接は行動1', () {
+      expect(
+        PublicDemoDecisions.of(
+          game,
+        ).where((d) => d.kind == PublicDemoDecisionKind.salesRep),
+        isEmpty,
+      );
+      final applied = withSalesApplicant(may);
       final decision = PublicDemoDecisions.of(
-        game,
+        applied,
       ).singleWhere((d) => d.kind == PublicDemoDecisionKind.salesRep);
       expect(decision.personId, PublicDemoSalesRep.personId);
-      final spec = PublicDemoDecisions.specFor(game, decision);
-      expect(spec.situation, contains(PublicDemoSalesRep.candidateName));
+      expect(decision.title, contains('早川 誠'));
+      final spec = PublicDemoDecisions.specFor(applied, decision);
+      expect(spec.situation, contains('履歴書'));
+      final interview = spec.options.singleWhere((o) => o.id == 'interview');
+      expect(interview.cost, '行動1');
+    });
+
+    test('営業担当の採用: 面接の後、月給22万円固定（歩合なし）で成功率つきの提示', () {
+      final interviewed = withSalesApplicant(may, interviewed: true);
+      final decision = PublicDemoDecisions.of(
+        interviewed,
+      ).singleWhere((d) => d.kind == PublicDemoDecisionKind.salesRep);
+      final spec = PublicDemoDecisions.specFor(interviewed, decision);
       expect(spec.hiyoriOpinion, contains('月給22万円固定（歩合なし）'));
       final hire = spec.options.singleWhere((o) => o.id == 'hire-rep');
       expect(hire.personId, PublicDemoSalesRep.personId);
-      expect(hire.label, contains(PublicDemoSalesRep.candidateName));
-      // 成否のない判断には成功率の円を出さない.
-      expect(spec.options.every((o) => o.chance == null), isTrue);
+      expect(hire.label, contains('早川 誠'));
+      expect(hire.chance, isNotNull);
+      expect(hire.chanceNote, '${interviewed.salesOfferChance}%');
     });
 
     test('未決定は何が残っているかを短い名前で言える', () {
       final labels = {
-        for (final d in PublicDemoDecisions.of(game))
+        for (final d in PublicDemoDecisions.of(withSalesApplicant(may)))
           if (d.listed) d.kind.shortLabel,
       };
       expect(labels, contains('営業担当の採用'));

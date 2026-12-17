@@ -4,6 +4,7 @@ import 'public_demo_contract.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_sales_rep.dart';
+import 'public_demo_skill_sheet_padding.dart';
 import 'public_demo_state.dart';
 import 'public_demo_workflow_state.dart';
 
@@ -141,14 +142,29 @@ class PublicDemoAssignmentPricing {
             )?.monthlyRate
           : null;
       if (offerRate != null) {
+        // スキルシートの「盛り」（2026-12-17）: 盛って出した人は単価帯が
+        // 1段（5万円）上がる.
+        final padded = state.management.clientBook.isPadded(
+          assignment.engineerId,
+          projectId!,
+        );
+        // 面談ミニゲーム（2026-12-17）: 期待値を下げすぎたら1段下がる.
+        final lowered = state.management.clientBook.isRateLowered(
+          assignment.engineerId,
+          projectId,
+        );
+        final contractRate =
+            offerRate +
+            (padded ? PublicDemoSkillSheetPadding.rateBump : 0) -
+            (lowered ? PublicDemoSkillSheetPadding.rateBump : 0);
         // 単価が入る帯で契約する（帳簿の案件の単価は、どれかの帯の中にある）.
         final bookTier = PublicDemoPriceTier.singlePersonTiers.lastWhere(
-          (t) => offerRate >= t.minRate,
+          (t) => contractRate >= t.minRate,
           orElse: () => PublicDemoPriceTier.entry,
         );
         pricing[assignment.engineerId] = (
           bookTier,
-          offerRate +
+          contractRate +
               PublicDemoSalesRep.newContractPremiumIn(
                 state,
                 month: state.month,

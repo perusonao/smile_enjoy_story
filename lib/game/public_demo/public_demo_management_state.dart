@@ -3,6 +3,7 @@ import 'public_demo_contract.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_random_event.dart';
 import 'public_demo_reputation.dart';
+import 'public_demo_sales_applicant.dart';
 
 /// 再設計 第2段階「判断の密度」: lead or team project (Owner決定の9月リード
 /// 案件・10月チーム案件).
@@ -52,7 +53,16 @@ enum PublicDemoManagementEventKind {
   traitRevealed,
 
   /// 社員パラメータと配置転換: エンジニアから営業へ配置転換した.
-  salesTransfer;
+  salesTransfer,
+
+  /// スキルシートの「盛り」（2026-12-17）: 盛ったことがばれて契約が終わった.
+  paddingExposed,
+
+  /// 営業担当の応募者（2026-12-17）: 営業の応募が来た.
+  salesApplicantArrived,
+
+  /// 営業担当の応募者: 採用を提示したが、入社を断られた.
+  salesOfferDeclined;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -230,6 +240,9 @@ class PublicDemoManagementState {
     this.traitKnowledge = const {},
     this.salesTransfers = const {},
     this.attendanceIssueMonths = const {},
+    this.salesApplicant,
+    this.salesRepName,
+    this.salesApplicantsMet = 0,
   });
 
   static const initial = PublicDemoManagementState();
@@ -253,6 +266,15 @@ class PublicDemoManagementState {
 
   /// Month the sales rep was hired in (joins the next month), or `null`.
   final int? salesRepHiredMonth;
+
+  /// 営業担当の応募者（来ていなければ null）. 一度に一人まで.
+  final PublicDemoSalesApplicant? salesApplicant;
+
+  /// 雇った営業担当の名前（以前のセーブでは null ＝ 早川 誠）.
+  final String? salesRepName;
+
+  /// これまでに来た営業の応募者の数（次に来る人を決める）.
+  final int salesApplicantsMet;
 
   /// Kind key → months a proposal of that kind was made in.
   final Map<String, List<int>> teamProposalMonths;
@@ -444,6 +466,10 @@ class PublicDemoManagementState {
     Map<String, PublicDemoTraitKnowledge>? traitKnowledge,
     Map<String, int>? salesTransfers,
     Map<String, int>? attendanceIssueMonths,
+    PublicDemoSalesApplicant? salesApplicant,
+    bool clearSalesApplicant = false,
+    String? salesRepName,
+    int? salesApplicantsMet,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -482,6 +508,11 @@ class PublicDemoManagementState {
     attendanceIssueMonths: Map.unmodifiable(
       attendanceIssueMonths ?? this.attendanceIssueMonths,
     ),
+    salesApplicant: clearSalesApplicant
+        ? null
+        : (salesApplicant ?? this.salesApplicant),
+    salesRepName: salesRepName ?? this.salesRepName,
+    salesApplicantsMet: salesApplicantsMet ?? this.salesApplicantsMet,
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -519,7 +550,10 @@ class PublicDemoManagementState {
       officeMoves.isEmpty &&
       traitKnowledge.isEmpty &&
       salesTransfers.isEmpty &&
-      attendanceIssueMonths.isEmpty;
+      attendanceIssueMonths.isEmpty &&
+      salesApplicant == null &&
+      salesRepName == null &&
+      salesApplicantsMet == 0;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -566,6 +600,10 @@ class PublicDemoManagementState {
     if (salesTransfers.isNotEmpty) 'salesTransfers': salesTransfers,
     if (attendanceIssueMonths.isNotEmpty)
       'attendanceIssueMonths': attendanceIssueMonths,
+    // 営業担当の応募者（2026-12-17）: same rule — only when present.
+    if (salesApplicant != null) 'salesApplicant': salesApplicant!.toJson(),
+    if (salesRepName != null) 'salesRepName': salesRepName,
+    if (salesApplicantsMet != 0) 'salesApplicantsMet': salesApplicantsMet,
   };
 
   factory PublicDemoManagementState.fromJson(Map<String, dynamic> json) {
@@ -722,6 +760,19 @@ class PublicDemoManagementState {
       attendanceIssueMonths: Map.unmodifiable(
         intMap(json['attendanceIssueMonths']),
       ),
+      salesApplicant: json['salesApplicant'] == null
+          ? null
+          : PublicDemoSalesApplicant.fromJson(json['salesApplicant']),
+      salesRepName: switch (json['salesRepName']) {
+        null => null,
+        final String name => name,
+        _ => throw const FormatException('Invalid sales rep name'),
+      },
+      salesApplicantsMet: switch (json['salesApplicantsMet']) {
+        null => 0,
+        final int met when met >= 0 => met,
+        _ => throw const FormatException('Invalid sales applicants met'),
+      },
     );
   }
 }

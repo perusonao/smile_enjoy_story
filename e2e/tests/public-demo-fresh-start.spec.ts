@@ -73,10 +73,26 @@ test.describe('Public Demo fresh start', () => {
     await expect(recommendedProject).toBeVisible();
     await expect(nextAttend).toHaveCount(0);
 
-    // 選んだときだけ提案が進み、次の行動「上位会社面談に同席する」が出る.
+    // 選んだときだけ提案が進む（2026-12-17: 一本道）。続けてスキルシートの
+    // 出し方（そのまま出す／少し盛る）、同席の判断のシートが開く。同席の
+    // シートを閉じると提案中のまま、次の行動「上位会社面談に同席する」が出る.
     await recommendedProject.click();
     await expect(proposeSato).toBeVisible({ timeout: 15_000 });
     await proposeSato.click();
+    const honest = page.getByRole('button', { name: /そのまま出す/ });
+    await expect(honest, 'skill sheet offers the honest option').toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: /少し盛る（経験\+1年）/ })).toBeVisible();
+    await honest.click();
+    const attend = page.getByRole('button', { name: /同席して面談に臨む/ });
+    await expect(attend, 'attend sheet follows the proposal').toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: /提案を取り下げる/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Dismiss', exact: true }).click({ timeout: 5_000 }).catch(() => {});
+    try {
+      await expect(attend).toHaveCount(0, { timeout: 3_000 });
+    } catch {
+      await page.keyboard.press('Escape');
+    }
+    await expect(attend).toHaveCount(0);
     await expect(nextAttend.first()).toBeVisible({ timeout: 15_000 });
 
     const afterProposal = await page.locator('body').ariaSnapshot();

@@ -115,7 +115,37 @@ extension _SFrame on _S {
         (hint.step == 1 || hint.step == 4 || hint.step == 3)) {
       return 'オレンジの枠の案件を押すと、その案件に提案できます';
     }
+    // 2026-12-17: 面談の同席は営業タブの上のボタンからも決められる.
+    if (_selectedTabIndex == _S._salesTabIndex && _salesBandGlows(hint)) {
+      return PublicDemoGuide.attendText;
+    }
     return 'ホームに戻ると、次に押すボタンが光っています';
+  }
+
+  /// 営業タブの一番上に出す「次にやること」.
+  PublicDemoPendingDecision? get _salesNextDecision {
+    const salesKinds = {
+      PublicDemoDecisionKind.startWork,
+      PublicDemoDecisionKind.attendInterview,
+      PublicDemoDecisionKind.preEntrySales,
+      PublicDemoDecisionKind.continuation,
+      PublicDemoDecisionKind.replacement,
+    };
+    return _pendingDecisions
+        .where((d) => salesKinds.contains(d.kind))
+        .firstOrNull;
+  }
+
+  /// 1年目のガイドが面談の同席を案内していて、それが営業タブの一番上の
+  /// ボタンなら光らせる（2026-12-17）.
+  bool _salesBandGlows(PublicDemoGuideHint? hint) {
+    if (hint == null || hint.target != PublicDemoGuideTarget.mission) {
+      return false;
+    }
+    final next = _salesNextDecision;
+    return next != null &&
+        next.kind == PublicDemoDecisionKind.attendInterview &&
+        hint.decisionId == next.id;
   }
 
   void _openSettings() {
@@ -169,13 +199,26 @@ extension _SFrame on _S {
     final spec = PublicDemoDecisions.specFor(_game, decision);
     final choice = await showPublicDemoDecisionSheet(context, spec);
     if (!mounted || choice == null) return;
-    // Owner確認: 同席したら面談ミニゲームへ。結果で受注／不採用が決まる
-    // （判断シートだけで受注を決めない）.
+    // 2026-12-17: 提案〜面談〜合否は一本道. 出す人を選んだら、スキル
+    // シートの出し方（盛るか）→ 同席するか、と続けて決め、合否まで進む.
+    if (decision.kind == PublicDemoDecisionKind.proposeProject &&
+        choice.startsWith('propose:') &&
+        decision.projectId != null) {
+      await _proposeAndInterview(
+        choice.substring('propose:'.length),
+        decision.projectId!,
+      );
+      return;
+    }
+    // 面談ミニゲーム（2026-12-17）: 帳簿の案件の面談は、3問のミニゲームで
+    // 合否まで進む（同席なら振る舞いを選び、同席しなければ自動で見せる）.
     if (decision.kind == PublicDemoDecisionKind.attendInterview &&
-        choice == 'attend' &&
+        (choice == 'attend' || choice == 'alone') &&
         decision.engineerId != null &&
-        _game.projectInterviewCandidateFor(decision.engineerId!) != null) {
-      await _attendInterviewMiniGame(decision.engineerId!);
+        await _playInterviewGame(
+          decision.engineerId!,
+          attended: choice == 'attend',
+        )) {
       return;
     }
     final before = _game;
@@ -221,35 +264,97 @@ extension _SFrame on _S {
     }
   }
 
-  /// 上位会社面談・客先面談のミニゲームを開き、客先面談に受かったら受注を
-  /// 確定して「受注！」を出す（進行中は「参画決定」へ進む）. 不合格のときは
-  /// ミニゲーム自身の結果画面で知らせる.
-  Future<void> _attendInterviewMiniGame(String engineerId) async {
-    PublicDemoSalesStage? stage() =>
-        workflow.engineers.where((e) => e.id == engineerId).firstOrNull?.stage;
-    final type = switch (stage()) {
-      PublicDemoSalesStage.introduced => PublicDemoInterviewType.partner,
-      PublicDemoSalesStage.partnerInterviewPassed =>
-        PublicDemoInterviewType.client,
-      _ => null,
-    };
-    if (type == null) return;
-    await _openProjectInterview(engineerId, type: type);
-    if (!mounted || stage() != PublicDemoSalesStage.clientInterviewPassed) {
-      return;
-    }
-    final result = PublicDemoSalesDecisions.completeOrder(_game, engineerId);
-    _commitAggregate(result.aggregate);
-    if (result.outcome case final outcome? when mounted) {
-      await showPublicDemoOutcomeSheet(
+  /// 提案の一本道（2026-12-17）: スキルシートの出し方（盛るなら、ひよりが
+  /// 「本当にやりますか」と止める）→ 提案 → 面談に同席するかの判断シート.
+  /// 途中で閉じたら、そこで止まる（提案前なら何も変わらない）.
+  Future<void> _proposeAndInterview(String engineerId, String projectId) async {
+    final sheet = await showPublicDemoDecisionSheet(
+      context,
+      PublicDemoSalesDecisions.skillSheetSpec(
+        _game,
+        engineerId: engineerId,
+        projectId: projectId,
+      ),
+    );
+    if (!mounted || sheet == null) return;
+    var padded = sheet == 'pad';
+    if (padded) {
+      final confirm = await showPublicDemoDecisionSheet(
         context,
-        success: outcome.success,
-        title: outcome.title,
-        line: outcome.line,
-        personId: outcome.personId,
-        detail: outcome.detail,
+        PublicDemoSalesDecisions.paddingConfirmSpec(
+          _game,
+          engineerId: engineerId,
+        ),
       );
+      if (!mounted || confirm == null) return;
+      padded = confirm == 'pad';
     }
+    final before = _game;
+    final result = PublicDemoSalesDecisions.propose(
+      _game,
+      engineerId: engineerId,
+      projectId: projectId,
+      padded: padded,
+    );
+    if (identical(result.aggregate, before)) return;
+    _setState(() => _highlightProjectId = null);
+    _commitAggregate(result.aggregate);
+    final attend = PublicDemoSalesDecisions.attendDecisionFor(
+      _game,
+      engineerId,
+    );
+    if (attend != null && mounted) await _openDecision(attend);
+  }
+
+  /// 面談ミニゲームを開き、終わったら結果を反映する. 帳簿の案件の面談で
+  /// なければ（またはまだ上位会社面談の前でなければ）false を返し、これまで
+  /// どおりに進める.
+  Future<bool> _playInterviewGame(
+    String engineerId, {
+    required bool attended,
+  }) async {
+    final stage = workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull
+        ?.stage;
+    if (stage != PublicDemoSalesStage.introduced) return false;
+    if (attended && _game.state.salesRemaining <= 0) return false;
+    final partner = _game.interviewPlanFor(
+      engineerId,
+      partner: true,
+      attended: attended,
+    );
+    final client = _game.interviewPlanFor(engineerId, partner: false);
+    if (partner == null || client == null) return false;
+    PublicDemoDecisionResult? result;
+    final before = _game;
+    await showPublicDemoInterviewGame(
+      context,
+      engineerId: engineerId,
+      partner: partner,
+      client: client,
+      onPartnerFinished: (moves) {
+        result = PublicDemoSalesDecisions.attend(
+          before,
+          engineerId,
+          attended: attended,
+          moves: moves,
+        );
+        return result?.outcome;
+      },
+    );
+    final applied = result;
+    if (!mounted || applied == null) return true;
+    if (identical(applied.aggregate, before)) return true;
+    _commitAggregate(applied.aggregate);
+    final outcome = applied.outcome;
+    // 1年目のガイド: 見送られた面談の理由を吹き出しで1行だけ繰り返す.
+    _setState(
+      () => _guideFailureLine = outcome == null || outcome.success
+          ? null
+          : outcome.line,
+    );
+    return true;
   }
 
   Future<void> _openOtherDecisions(
@@ -329,12 +434,19 @@ extension _SFrame on _S {
   /// 公開版検証の指摘: 名前付きの候補者12名以外（求人で生成された応募者と、
   /// その人が入社した社員）にも顔の絵を当てるため、今の状態の名前を絵の
   /// 引き当てに渡す（表示専用、セーブには持たない）.
-  void _rememberPortraitNames() => PublicDemoPortraits.rememberNames({
-    for (final applicant in workflow.applicants) applicant.id: applicant.name,
-    for (final applicant in workflow.joinedApplicants)
-      applicant.id: applicant.name,
-    for (final engineer in workflow.engineers) engineer.id: engineer.name,
-  });
+  void _rememberPortraitNames() {
+    PublicDemoPortraits.rememberNames({
+      for (final applicant in workflow.applicants) applicant.id: applicant.name,
+      for (final applicant in workflow.joinedApplicants)
+        applicant.id: applicant.name,
+      for (final engineer in workflow.engineers) engineer.id: engineer.name,
+      // 営業担当の応募者と、雇った営業担当（早川 誠は専用の絵）.
+      if (_game.management.salesApplicant case final sales?)
+        sales.personId: sales.name,
+      _game.salesRepPersonId: _game.salesRepName,
+    });
+    PublicDemoPortraits.salesVoicePersonId = _game.salesRepPersonId;
+  }
 
   /// 上部バー＋稼ぐ力帯＋（タブ本文とひよりの展開）＋ひより1行.
   Widget _buildFrameBody(BuildContext c, Widget tabBody) {
@@ -592,16 +704,7 @@ extension _SFrameTabs on _S {
         PublicDemoSalesDecisions.projectDecision(_game, data.projectId),
       ),
     );
-    const salesKinds = {
-      PublicDemoDecisionKind.startWork,
-      PublicDemoDecisionKind.attendInterview,
-      PublicDemoDecisionKind.preEntrySales,
-      PublicDemoDecisionKind.continuation,
-      PublicDemoDecisionKind.replacement,
-    };
-    final next = _pendingDecisions
-        .where((d) => salesKinds.contains(d.kind))
-        .firstOrNull;
+    final next = _salesNextDecision;
     final highlightId = projects.any((p) => p.projectId == _highlightProjectId)
         ? _highlightProjectId
         : null;
@@ -615,6 +718,7 @@ extension _SFrameTabs on _S {
             title: next.title,
             personId: next.personId,
             buttonLabel: next.buttonLabel,
+            glow: _salesBandGlows(_guideHint),
             onTap: () => unawaited(_openDecision(next)),
           ),
           const SizedBox(height: 6),

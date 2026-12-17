@@ -11,6 +11,7 @@ import 'public_demo_engineer_runtime.dart';
 import 'public_demo_fiscal_close_id.dart';
 import 'public_demo_founder_follow_up.dart';
 import 'public_demo_interview.dart';
+import 'public_demo_interview_game.dart';
 import 'public_demo_internal_training_transaction.dart';
 import 'public_demo_matching_proposal.dart';
 import 'public_demo_monthly_close.dart';
@@ -49,6 +50,8 @@ import 'public_demo_story_event.dart';
 import 'public_demo_random_event.dart';
 import 'public_demo_reputation.dart';
 import 'public_demo_recruitment_season.dart';
+import 'public_demo_sales_applicant.dart';
+import 'public_demo_skill_sheet_padding.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 
 part 'public_demo_aggregate_management.dart';
@@ -205,6 +208,7 @@ class PublicDemoAggregate {
   PublicDemoAggregate proposeMatch({
     required String engineerId,
     required String projectId,
+    bool padded = false,
   }) {
     final assignedIds = workflow.assignedEngineerIds(month: state.month);
     if (assignedIds.contains(engineerId)) return this;
@@ -216,7 +220,13 @@ class PublicDemoAggregate {
     ).map((candidate) => candidate.id).toSet();
     if (!currentPoolIds.contains(projectId)) return this;
     if (proposalBlockReason(engineerId, projectId) != null) return this;
+    // スキルシートの「盛り」（2026-12-17）: 帳簿の案件だけで選べる.
+    final pad = padded && PublicDemoClientBook.isBookProjectId(projectId);
+    final book = state.management.clientBook
+        .withPadding(engineerId, pad ? projectId : null)
+        .withLoweredRate(engineerId, null);
     return _copyWith(
+      state: state.withManagement(state.management.copyWith(clientBook: book)),
       workflow: workflow.withMatchingProposal(
         engineerId: engineerId,
         projectId: projectId,
@@ -1019,6 +1029,39 @@ class PublicDemoAggregate {
         );
       }
     }
+    // 営業担当の応募者（2026-12-17）: 営業の人がまだいなければ、求人を出した
+    // 月に営業の応募が来ることがある（技術者の応募者とは別に数える）.
+    if (candidateGenerator == null) {
+      final m = nextState.management;
+      if (m.salesApplicant == null &&
+          !m.hasSalesStaff &&
+          state.month <= PublicDemoSalesRep.lastHireMonth &&
+          PublicDemoSalesApplicant.arrives(
+            runSeed: state.runSeed,
+            month: state.month,
+            medium: medium,
+          )) {
+        final applicant = PublicDemoSalesApplicant.nth(
+          runSeed: state.runSeed,
+          met: m.salesApplicantsMet,
+          month: state.month,
+        );
+        nextState = nextState.withManagement(
+          m
+              .copyWith(
+                salesApplicant: applicant,
+                salesApplicantsMet: m.salesApplicantsMet + 1,
+              )
+              .withEvent(
+                PublicDemoManagementEvent(
+                  month: state.month,
+                  kind: PublicDemoManagementEventKind.salesApplicantArrived,
+                  text: '営業の応募が来た：${applicant.name}',
+                ),
+              ),
+        );
+      }
+    }
     final nextWorkflow = workflow.withGeneratedApplicants(generated);
     final book = nextState.management.clientBook;
     nextState = nextState.withManagement(
@@ -1227,6 +1270,8 @@ class PublicDemoAggregate {
   PublicDemoAggregate recordEngineerInterviewResult({
     required String engineerId,
     required PublicDemoInterviewType type,
+    bool attended = true,
+    List<PublicDemoInterviewMove>? moves,
   }) {
     final engineer = workflow.engineers
         .where((candidate) => candidate.id == engineerId)
@@ -1236,20 +1281,26 @@ class PublicDemoAggregate {
         ? PublicDemoSalesStage.introduced
         : PublicDemoSalesStage.partnerInterviewPassed;
     if (engineer.stage != requiredStage) return this;
-    if (type == PublicDemoInterviewType.partner &&
-        (state.fiscalYearCompleted || state.salesRemaining <= 0)) {
-      return this;
-    }
     // 序盤の選択肢を絞る（2026-12-16）: 取引先の帳簿の案件に提案中なら、
     // 合否は経験と条件の差で決まる（力の点数は使わない）.
     final proposedId = workflow.matchingProposalFor(engineerId)?.projectId;
     final fit = proposedId == null ? null : offerFitFor(engineerId, proposedId);
+    // 2026-12-17: 同席しない（本人だけで受ける）なら行動を使わない. 同席
+    // しないで受けられるのは帳簿の案件だけ.
+    final usesSlot =
+        type == PublicDemoInterviewType.partner && (attended || fit == null);
+    if (state.fiscalYearCompleted && type == PublicDemoInterviewType.partner) {
+      return this;
+    }
+    if (usesSlot && state.salesRemaining <= 0) return this;
     if (proposedId != null && fit != null) {
       return _recordBookInterview(
         engineer: engineer,
         type: type,
         projectId: proposedId,
         fit: fit,
+        attended: attended,
+        moves: moves,
       );
     }
 

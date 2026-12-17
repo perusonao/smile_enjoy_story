@@ -34,6 +34,10 @@ import 'test_support/public_demo_strategy_bot.dart';
 /// departures, the lead/team projects, the sales rep and year-round hiring
 /// change every figure again; the locks below were re-measured and the
 /// 1,000-seed check is in docs/reports/SES_ECONOMY-REDESIGN_Stage2_Result.md.
+///
+/// スキルシートの「盛り」（2026-12-17）: 面談しなかった提案は月末に取り下げる
+/// （来月へ持ち越さない）ため、成長＋融資の seed 0 と 42 を測り直した.
+/// 1000シードの確認は docs/reports/SES_SKILL-SHEET-PADDING_Result.md.
 void main() {
   const requiredSeeds = [0, 1, 42, 13, 666, 315, 2147483000];
 
@@ -139,7 +143,7 @@ void main() {
         2147483000: (reachedMarch: true, terminal: null, finalCash: 4428000),
       },
       PublicDemoStrategyKind.growthWithLoan: {
-        0: (reachedMarch: true, terminal: null, finalCash: 5445500),
+        0: (reachedMarch: true, terminal: null, finalCash: 5955500),
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
@@ -148,7 +152,7 @@ void main() {
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1454500,
+          finalCash: -1264500,
         ),
         13: (reachedMarch: true, terminal: null, finalCash: 5909500),
         666: (

@@ -10,6 +10,7 @@ import '../../../game/public_demo/public_demo_sales.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_guide_widgets.dart' show PublicDemoGuideGlow;
 import 'public_demo_home_view.dart' show PublicDemoClientColors;
 import 'public_demo_sales_decisions.dart' show PublicDemoSalesDecisions;
 import 'public_demo_portraits.dart';
@@ -1595,12 +1596,16 @@ class PublicDemoNextActionBand extends StatelessWidget {
     required this.onTap,
     this.personId,
     this.buttonLabel = '決める',
+    this.glow = false,
   });
 
   final String title;
   final String? personId;
   final String buttonLabel;
   final VoidCallback onTap;
+
+  /// 1年目のガイドが、このボタンを押すよう案内しているか（2026-12-17）.
+  final bool glow;
 
   static const Color orange = Color(0xFFEF6C00);
 
@@ -1657,21 +1662,25 @@ class PublicDemoNextActionBand extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: orange,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  buttonLabel,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
+              child: PublicDemoGuideGlow(
+                active: glow,
+                radius: 10,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: orange,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    buttonLabel,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),

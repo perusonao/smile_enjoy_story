@@ -302,20 +302,23 @@ void main() {
     });
 
     testWidgets('10人（駅前オフィス・営業担当あり）', (tester) async {
-      final game = _botMonth(0, _hireEveryMonth, 9);
+      // 2026-12-17: 営業担当は応募者から採るため、営業のいる10人の月は
+      // seed 2 の2月（内部11月）.
+      final game = _botMonth(2, _hireEveryMonth, 11);
       expect(game.officeHeadcount, 10);
       expect(game.officeStage, PublicDemoOfficeStage.stationOffice);
       expect(game.management.salesRepHiredMonth, isNotNull);
       await _pump(tester, game);
       expect(_scrollExtents(tester).every((s) => s == 0), isTrue);
+      // 雇った営業担当（応募者の一人）のちびキャラと名札.
       expect(
         _chibiOnScreen(tester),
-        contains(AssetPaths.officeChibiHayakawaMakoto),
+        contains(PublicDemoPortraits.officeChibiFor(game.salesRepPersonId)),
       );
       expect(
         find.descendant(
           of: find.byKey(const Key('public-demo-office-picture')),
-          matching: find.text('早川'),
+          matching: find.text(game.salesRepName.split(' ').first),
         ),
         findsOneWidget,
       );

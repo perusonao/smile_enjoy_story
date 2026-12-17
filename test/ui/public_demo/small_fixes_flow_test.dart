@@ -201,7 +201,7 @@ PublicDemoAggregate _botMonth(int seed, int month) {
     PublicDemoStrategyBot.run(
       seed,
       salesVoice
-          ? PublicDemoStrategyPolicy.growthWithLoan.withSalesRep(4)
+          ? PublicDemoStrategyPolicy.growthWithLoan.withSalesRep(5)
           : PublicDemoStrategyPolicy.growthWithLoan,
       onMonthStart: (aggregate) {
         if (found != null) return;
@@ -438,7 +438,11 @@ void main() {
         matching: find.byType(RichText),
       );
       final bubbleText = tester.widget<RichText>(bubble.first).text;
-      expect(bubbleText.toPlainText(), startsWith('営業・早川'));
+      // 2026-12-17: 営業担当は応募者の一人（名前は雇った人の姓）.
+      expect(
+        bubbleText.toPlainText(),
+        startsWith('営業・${game.salesRepName.split(' ').first}'),
+      );
       expect(
         tester.getRect(face.first).right,
         lessThanOrEqualTo(tester.getRect(bubble.first).left),

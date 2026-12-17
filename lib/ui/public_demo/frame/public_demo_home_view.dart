@@ -6,7 +6,6 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_office.dart';
 import '../../../game/public_demo/public_demo_random_event.dart';
-import '../../../game/public_demo/public_demo_sales_rep.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
@@ -837,9 +836,9 @@ class PublicDemoHomeRoster {
         kind: PublicDemoOfficeMemberKind.generalAffairs,
       ),
       if (aggregate.management.salesRepHiredMonth != null)
-        const PublicDemoOfficeMember(
-          id: PublicDemoSalesRep.personId,
-          name: PublicDemoSalesRep.candidateName,
+        PublicDemoOfficeMember(
+          id: aggregate.salesRepPersonId,
+          name: aggregate.salesRepName,
           kind: PublicDemoOfficeMemberKind.salesRep,
         ),
       for (final applicant in aggregate.workflow.applicants)
@@ -1414,8 +1413,7 @@ class PublicDemoOfficePicture extends StatelessWidget {
         key: const Key('public-demo-office-picture'),
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
-        // 建物の外（部屋が狭いあいだは左右に見える）.
-        color: const Color(0xFFB0BEC5),
+        color: PublicDemoOfficeRoomPainter.wall,
         child: InkWell(
           onTap: onTap,
           child: LayoutBuilder(
@@ -1492,6 +1490,16 @@ class PublicDemoOfficePicture extends StatelessWidget {
       fit: StackFit.expand,
       clipBehavior: Clip.hardEdge,
       children: [
+        // 部屋の左右も壁と床でつなげ、灰色の帯を出さない.
+        Positioned.fill(
+          child: CustomPaint(
+            painter: PublicDemoOfficeRoomPainter(
+              stage: stage,
+              wallHeight: wallHeight,
+              windows: false,
+            ),
+          ),
+        ),
         Positioned(
           left: roomLeft,
           top: 0,

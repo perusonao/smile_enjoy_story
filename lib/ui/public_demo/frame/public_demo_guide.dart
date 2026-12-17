@@ -31,6 +31,9 @@ class PublicDemoGuide {
 
   static const int stepCount = 8;
 
+  /// 案内2の1行（ホームでも営業タブでも同じ）.
+  static const String attendText = 'オレンジのボタンを押すと、面談の同席を決められます';
+
   static const String satoId = PublicDemoClientBook.firstEngineerId;
   static const String suzukiId = 'eng-02';
 
@@ -109,7 +112,7 @@ class PublicDemoGuide {
       } else if (satoPlace != null) {
         add(1, satoPlace, 'オレンジのボタンを押すと、$satoNameさんに合う案件を選べます');
       } else if (satoAttend != null) {
-        add(2, satoAttend, 'オレンジのボタンで面談に同席して、受け答えを選びます');
+        add(2, satoAttend, attendText);
       } else if (satoStart != null) {
         add(3, satoStart, 'オレンジのボタンで参画を決めると、来月から売上が入ります');
       }

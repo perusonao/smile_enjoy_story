@@ -269,9 +269,11 @@ void main() {
       final laterMonthAggregate = aggregate.closeApril(monthlyExpenses: 0);
       expect(laterMonthAggregate.state.month, isNot(sessionBefore.startedWeek));
       final concluded = laterMonthAggregate.concludePartnerInterview('eng-01');
-      expect(_engineer(concluded).stage, PublicDemoSalesStage.introduced);
+      // 2026-12-17: 面談しなかった提案は月末に取り下げる（来月へ持ち越さない）.
+      expect(_engineer(laterMonthAggregate).stage, PublicDemoSalesStage.selling);
+      expect(_engineer(concluded).stage, PublicDemoSalesStage.selling);
       expect(
-        concluded.projectInterviewSessionFor('eng-01')!.completed,
+        concluded.projectInterviewSessionFor('eng-01')?.completed ?? false,
         isFalse,
       );
     });

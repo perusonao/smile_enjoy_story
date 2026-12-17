@@ -35,6 +35,20 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-17）— ホームのオフィスのちびキャラ
+
+Owner決定（2026-12-17）。社員は顔アイコンではなくデフォルメしたキャラクター（2頭身ちびキャラ、机に座る全身）にする。実施はDraft PR #287（ブランチ `claude/office-chibi`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_OFFICE-CHIBI_Result.md`。
+
+1. ホームのオフィス絵で社員をちびキャラの絵で机に座らせる。総務（ひより）・営業担当も顔のある絵にする。
+2. 人数が増えたら小さくして並べ、名札は姓だけ、状態は縁取りの色、吹き出しと「！」は判断待ちの人だけ。
+3. オフィス段階で部屋の広さと机の数が変わる現行表示を維持し、空白が大きくならない構図にする。
+4. 顔アイコンは社員カード・ミッション・履歴書など小さい表示では従来どおり。ホームのオフィスだけちびキャラにする。
+5. 素材が足りない分（営業担当等）は同じ画風で補う。
+
+検証条件（Owner指定）: flutter test全件、analyze指摘なし、1000シード経済検証で合格4件維持、360×800スクロールなし（3人・6人・10人の盤面）、CI成功。Draft PRで作成しマージしない。仕様外で決めた点はPR本文に明記する。
+
+---
+
 ## Owner決定（2026-12-16）— 社員パラメータと配置転換
 
 Owner決定（2026-12-16）。社員ごとの違いと向き不向きを、少しずつ分かるパラメータと配置転換で出す。実施はDraft PR #286（ブランチ `claude/employee-params`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_EMPLOYEE-PARAMS_Result.md`。
@@ -301,12 +315,18 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_CORE-GAMEPLAY_Phase*_Result.md` — First Fun Year本体（HOME/Visual/April→March replay）とは別建てで並行進行するCORE-GAMEPLAY（Seeded RNG→Random Recruitment→Recruitment Interview→Random Projects…）施策系列の実施結果と証拠。この系列は各Phase自身のresult reportチェーンのみで追跡され、本文書の「Current execution order」「Prioritized backlog」には含めない（2026-09-08 Update history参照）。
 - `docs/reports/SES_FIRST-FUN-QUARTER_*_Result.md` — 4月〜7月のPublic Demo core loop（HOME/採用/面談/営業）に対するAI Replay Audit系列（AI Replay Audit #1〜#3、PR #260〜#264）の実施結果と証拠。CORE-GAMEPLAYと同様、この系列も各Auditのresult reportチェーンで追跡し、本文書の「Current execution order」「Prioritized backlog」には含めない。2026-09-13 Update historyのエントリまで、この系列の完了はいずれも本文書へ同期されていなかった（Codex Broad Review, PR #264指摘）——同エントリ以降は各Audit完了時にここへも記録する。
 - `docs/reports/SES_ECONOMY-REDESIGN_Stage1_Result.md` — Owner決定（2026-12-15）による経済構造の再設計・第1段階の実施結果とシード検証の証拠。段階の正本は本文書の「Owner決定（2026-12-15）」節。
+- `docs/reports/SES_OFFICE-CHIBI_Result.md` — Owner決定（2026-12-17）「ホームのオフィスのちびキャラ」の実施結果、360×800の盤面、仕様外で決めた点。
 - `docs/reports/SES_EMPLOYEE-PARAMS_Result.md` — Owner決定（2026-12-16）「社員パラメータと配置転換」の実施結果、1000シード検証、仕様外で決めた点。
 - `docs/reports/SES_EARLY-CHOICES_Result.md` — Owner決定（2026-12-16）「序盤の選択肢を絞る」の実施結果、1000シード検証、360×800の実測、仕様外で決めた点。
 - `docs/reports/SES_ECONOMY-REDESIGN_Stage2_Result.md` — 同・第2段階「判断の密度」の実施結果、シード検証（営業担当あり／なし）、営業担当の調整数値と根拠、面談成功率の実測。
 - `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Fresh-Audit.md` / `docs/design/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Implementation-Plan.md` / `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-PHASE1_Result.md` — Public Demo Mission System（初心者オンボーディング）系列の監査・設計・各Phaseの実施結果。上記AI Replay Audit系列と同様、本文書の「Current execution order」「Prioritized backlog」には含めず、各Phase完了時にUpdate historyへ記録する。
 
 ## Update history
+
+### 2026-12-17（Owner決定 — ホームのオフィスのちびキャラ / governing plan sync）
+
+- Owner決定（2026-12-17）5項目を本文書の「Owner決定（2026-12-17）— ホームのオフィスのちびキャラ」節に記録した。main `e21a7e9`（PR #286 マージ後）からDraft PR #287で実装（未マージ、PR #280は取り込まない）。
+- ちびキャラ16枚（営業担当の早川は佐藤の色替えで補った）とホームのオフィス絵の席配置を追加。表示だけの変更で、1000シード検証はmainと同じ値（合格4件維持）。flutter test全件合格。仕様外で決めた点は `docs/reports/SES_OFFICE-CHIBI_Result.md`。
 
 ### 2026-12-17（Owner決定 — 社員パラメータと配置転換 / governing plan sync）
 

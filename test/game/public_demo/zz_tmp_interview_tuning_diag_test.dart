@@ -133,28 +133,44 @@ String _rep(_Variant v) {
       '${withRep > without ? 'OK' : 'NG'}';
 }
 
+String _detail(_Variant v) {
+  _apply(v);
+  final r = PublicDemoStrategyBot.run(
+    315,
+    PublicDemoStrategyPolicy.growthWithLoan,
+  );
+  final ev = r.yearEndValue;
+  final a = r.finalAggregate;
+  final b = StringBuffer('[${v.name}] 315 detail: ');
+  if (ev != null) {
+    b.write('cash ${ev.cash} ar ${ev.pendingRevenue} loan ${ev.loanBalance} '
+        'dep ${ev.officeDeposit} gp ${ev.monthlyGrossProfit} '
+        'wait ${ev.monthlyWaitingCost} sat ${ev.averageSatisfaction} '
+        'coef ${ev.retentionCoefficient} departures ${ev.departureCount}');
+  }
+  b.write('\n  cashByMonth ${r.cashByMonth} hires ${r.hiresByMonth}');
+  b.write('\n  engineers ${[for (final e in a.workflow.engineers) '${e.id}:${e.stage.name}']}');
+  b.write('\n  assignments ${[for (final x in a.workflow.assignments) '${x.engineerId}@${x.projectId}:${x.monthlyRate}']}');
+  for (final e in a.management.events) {
+    b.write('\n  m${e.month} ${e.kind.name} ${e.engineerId ?? ''} ${e.text}');
+  }
+  return b.toString();
+}
+
 void main() {
   test('TEMP interview tuning diagnostics', () async {
     final variants = <_Variant>[
-      _v('g1', tech: 3, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
-      _v('g2', tech: 2, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
-      _v('g3', tech: 3, socHighCap: 4.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
-      _v('g4', tech: 3, socHighCap: 5.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
-      _v('g5', tech: 3, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 4.0, socLowAttend: 2.0, sat: 5, att: 5),
-      _v('g6', tech: 4, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
       _v('g7', tech: 2, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
-      _v('g8', tech: 3, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 7, att: 7),
-      _v('g9', tech: 6, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
-      _v('g10', tech: 3, socHighCap: 6.0, socHighNoGap: 3.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
-      _v('g11', tech: 2, socHighCap: 3.0, socHighNoGap: 1.0, socLowAlone: 2.0, socLowAttend: 1.0, sat: 5, att: 5),
-      _v('g12', tech: 4, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 8, att: 8),
     ];
+    final base = _v('base(old)', traitsOn: false, teamHigh: 0, teamLow: 0);
     final jobs = <Future<String>>[
       for (final v in variants) ...[
         for (var i = 0; i < PublicDemoStrategyPolicy.redesign.length; i++)
           Isolate.run(() => _summary(v, i)),
         Isolate.run(() => _rep(v)),
+        Isolate.run(() => _detail(v)),
       ],
+      Isolate.run(() => _detail(base)),
     ];
     final lines = await Future.wait(jobs);
     fail('\n${lines.join('\n')}');

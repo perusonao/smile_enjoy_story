@@ -124,6 +124,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       salesRepBonus: state.management.salesRepActiveIn(state.month)
           ? PublicDemoSalesRep.proposalBonus
           : 0,
+      officeUpperBandBonus: officeStage.upperBandChanceBonus,
     );
   }
 

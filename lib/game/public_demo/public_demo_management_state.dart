@@ -39,7 +39,10 @@ enum PublicDemoManagementEventKind {
   randomEvent,
 
   /// 再設計 第4段階: the company's reputation moved at a close.
-  reputation;
+  reputation,
+
+  /// オフィス4段階: the company moved to a bigger office.
+  officeMove;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -213,6 +216,7 @@ class PublicDemoManagementState {
     this.clientBookValue,
     this.receivableShares = const {},
     this.monthPlans = const {},
+    this.officeMoves = const {},
   });
 
   static const initial = PublicDemoManagementState();
@@ -293,6 +297,10 @@ class PublicDemoManagementState {
   /// month-end result compares it with what actually happened.
   final Map<String, int> monthPlans;
 
+  /// オフィス4段階（Owner決定 2026-12-16）: 移転した月（文字列のキー）→
+  /// 移転先の段階（`PublicDemoOfficeStage.level`）。空ならワンルームのまま.
+  final Map<String, int> officeMoves;
+
   PublicDemoClientBook get clientBook =>
       clientBookValue ?? PublicDemoClientBook.initial;
 
@@ -349,6 +357,7 @@ class PublicDemoManagementState {
     PublicDemoClientBook? clientBook,
     Map<String, int>? receivableShares,
     Map<String, int>? monthPlans,
+    Map<String, int>? officeMoves,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -381,6 +390,7 @@ class PublicDemoManagementState {
       receivableShares ?? this.receivableShares,
     ),
     monthPlans: Map.unmodifiable(monthPlans ?? this.monthPlans),
+    officeMoves: Map.unmodifiable(officeMoves ?? this.officeMoves),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -414,7 +424,8 @@ class PublicDemoManagementState {
       salaryPremiums.isEmpty &&
       clientBookValue == null &&
       receivableShares.isEmpty &&
-      monthPlans.isEmpty;
+      monthPlans.isEmpty &&
+      officeMoves.isEmpty;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -450,6 +461,8 @@ class PublicDemoManagementState {
     // お金の見込み統一（2026-12-17）: same rule — only when present.
     if (receivableShares.isNotEmpty) 'receivableShares': receivableShares,
     if (monthPlans.isNotEmpty) 'monthPlans': monthPlans,
+    // オフィス4段階（2026-12-16）: same rule — only when present.
+    if (officeMoves.isNotEmpty) 'officeMoves': officeMoves,
   };
 
   factory PublicDemoManagementState.fromJson(Map<String, dynamic> json) {
@@ -587,6 +600,7 @@ class PublicDemoManagementState {
       },
       receivableShares: Map.unmodifiable(intMap(json['receivableShares'])),
       monthPlans: Map.unmodifiable(intMap(json['monthPlans'])),
+      officeMoves: Map.unmodifiable(intMap(json['officeMoves'])),
     );
   }
 }

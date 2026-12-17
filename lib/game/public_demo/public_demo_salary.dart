@@ -11,7 +11,11 @@ class PublicDemoSalary {
   static const int satoMonthlySalary = 300000;
   static const int suzukiMonthlySalary = 250000;
   static const int adminMonthlySalary = 200000;
-  static const int otherMonthlyFixedCost = 50000;
+  /// オフィス4段階（Owner決定 2026-12-16）: 最初のオフィス（ワンルーム）の
+  /// 家賃8万円。従来の固定費5万円をこれに置き換えた（二重に数えない）。
+  /// 移転したあとの家賃の差は `PublicDemoAggregate.officeExpenseAdjustmentFor`
+  /// が締めのたびに足す.
+  static const int otherMonthlyFixedCost = 80000;
 
   static const Map<String, int> _initialEngineerMonthlySalaries = {
     'eng-01': satoMonthlySalary,

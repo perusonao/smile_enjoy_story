@@ -478,7 +478,11 @@ class PublicDemoAccountingSummary extends StatelessWidget {
               spacing: 10,
               runSpacing: 2,
               children: [
-                legend(_netCashColor, '純資金', value.netCash),
+                legend(
+                  _netCashColor,
+                  value.officeDeposit > 0 ? '純資金（敷金込み）' : '純資金',
+                  value.netCash,
+                ),
                 legend(_earningColor, '稼ぐ力', value.earningPower),
                 legend(_waitingColor, '待機', -value.waitingCost),
                 if (value.departureCount > 0)

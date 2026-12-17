@@ -24,8 +24,8 @@ void main() {
       expect(state.monthOpeningCash, state.cash);
     });
 
-    test('normal one-hire route reaches fiscal completion with a positive '
-        'March cash buffer', () {
+    test('normal one-hire route with no management decisions now ends '
+        'March just short of cash (office rent)', () {
       // This is the reasonable PLAYTEST-BALANCE-1A route, not a
       // survival-optimized scenario: one founder wins an initial order,
       // one May applicant is hired at the requested salary and also wins an
@@ -93,9 +93,9 @@ void main() {
         baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
         hires: [hire],
       );
-      // Redesign stage 1: labor cost is salary x 1.15 (912,500 baseline +
-      // the hire's 320,500 x 1.15).
-      expect(monthlyExpenses, 1280500);
+      // Redesign stage 1: labor cost is salary x 1.15 (942,500 baseline
+      // with the 80,000 one-room rent + the hire's 320,000 x 1.15).
+      expect(monthlyExpenses, 1310500);
 
       // CORE-GAMEPLAY Phase 4.5: recruiting the May hire above now costs the
       // real engineer-medium fee (¥100,000, `PublicDemoRecruitmentMedium
@@ -152,28 +152,33 @@ void main() {
       // with a positive buffer, but the neglect costs about ¥2.2M against
       // stage 1 — exactly what stage 2 is for.
       expect(aggregate.billingRates, isEmpty);
-      expect(
-        aggregate.state.management.departures.map((d) => d.engineerId),
-        ['eng-02'],
-      );
+      expect(aggregate.state.management.departures.map((d) => d.engineerId), [
+        'eng-02',
+      ]);
+      //
+      // オフィス4段階（Owner決定 2026-12-16）: 固定費5万円がワンルームの家賃
+      // 8万円に置き換わり、月3万円（年36万円）重くなった. 経営判断を何も
+      // しないこの道筋は、3月末に4.5万円足りず年度の資金不足で終わる.
+      // 契約更新や1on1をする戦略ボットの完走は1000シード検証で確かめる.
       expect(monthlyCashCheckpoints, {
         'April': 3100000,
-        'May': 2075000,
-        'June': 1464500,
-        'July': 1584000,
-        'August': 1703500,
-        'September': 1823000,
-        'October': 1942500,
-        'November': 2062000,
-        'December': 2181500,
-        'January': 2301000,
-        'February': 1308000,
-        'March': 315000,
+        'May': 2015000,
+        'June': 1374500,
+        'July': 1464000,
+        'August': 1553500,
+        'September': 1643000,
+        'October': 1732500,
+        'November': 1822000,
+        'December': 1911500,
+        'January': 2001000,
+        'February': 978000,
+        'March': -45000,
       });
-      expect(aggregate.state.cash, greaterThan(0));
-      expect(aggregate.state.cash, 315000);
-      expect(aggregate.state.fiscalYearCompleted, isTrue);
-      expect(aggregate.state.financialStatus, PublicDemoFinancialStatus.normal);
+      expect(aggregate.state.cash, -45000);
+      expect(
+        aggregate.state.financialStatus,
+        PublicDemoFinancialStatus.marchCashShortageFailure,
+      );
     });
   });
 }

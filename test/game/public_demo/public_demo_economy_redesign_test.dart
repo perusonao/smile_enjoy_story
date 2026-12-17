@@ -215,7 +215,7 @@ void main() {
       expect(PublicDemoSalary.laborCostFor(300000), 345000);
       expect(
         PublicDemoSalary.baselineMonthlyExpenses,
-        (750000 * 115 ~/ 100) + 50000,
+        (750000 * 115 ~/ 100) + 80000,
       );
     });
   });

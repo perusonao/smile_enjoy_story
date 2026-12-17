@@ -90,6 +90,7 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
               ),
               Text(
                 '内訳: 純資金 ${formatYen(enterpriseValue!.netCash)}'
+                '${enterpriseValue!.officeDeposit > 0 ? '（うち敷金 ${formatYen(enterpriseValue!.officeDeposit)}）' : ''}'
                 ' ＋ 稼ぐ力 ${formatYen(enterpriseValue!.earningPower)}'
                 ' − 待機 ${formatYen(enterpriseValue!.waitingCost)}'
                 '${enterpriseValue!.departureCount > 0 ? ' − 退職 ${formatYen(enterpriseValue!.departureLoss)}' : ''}',

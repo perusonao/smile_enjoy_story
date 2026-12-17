@@ -42,6 +42,26 @@ void main() {
     return found!;
   }
 
+  /// The first month-start aggregate of [policy] over seeds 0–299 that
+  /// [matches].
+  PublicDemoAggregate firstMonthStartInSeeds(
+    String policy,
+    bool Function(PublicDemoAggregate aggregate) matches,
+  ) {
+    for (var seed = 0; seed < 300; seed++) {
+      PublicDemoAggregate? found;
+      PublicDemoStrategyBot.run(
+        seed,
+        policyNamed(policy),
+        onMonthStart: (aggregate) {
+          if (found == null && matches(aggregate)) found = aggregate;
+        },
+      );
+      if (found != null) return found!;
+    }
+    fail('$policy: no seed in 0–299');
+  }
+
   void expectRoundTrip(PublicDemoAggregate aggregate, String reason) {
     final raw = codec.encode(aggregate);
     final restored = codec.decode(raw);
@@ -118,7 +138,8 @@ void main() {
 
     test('銀行の追加融資を受けた翌月（収支記録に融資の行がない）', () {
       expectRoundTrip(
-        firstMonthStart('growthWithLoan', 75, afterExtraLoanMonth),
+        // オフィス4段階で戦略ボットの動きが変わったため、シードを探す.
+        firstMonthStartInSeeds('growthWithLoan', afterExtraLoanMonth),
         'extra loan month',
       );
     });
@@ -150,9 +171,8 @@ void main() {
 
   group('出どころのない状態は今までどおり読まない', () {
     test('ordered with neither an interview record nor a contract row', () {
-      final aggregate = firstMonthStart(
+      final aggregate = firstMonthStartInSeeds(
         'growth',
-        0,
         (a) =>
             a.state.month >= 7 &&
             a.workflow.engineers.any(
@@ -173,11 +193,7 @@ void main() {
 
     test('clientInterviewPassed still needs its own interview record, '
         'even with a team-contract row', () {
-      final aggregate = firstMonthStart(
-        'standard',
-        0,
-        orderedByTeamContract,
-      );
+      final aggregate = firstMonthStart('standard', 0, orderedByTeamContract);
       final json = mutableJson(aggregate);
       final member = engineersOf(json).firstWhere(
         (e) =>
@@ -197,9 +213,8 @@ void main() {
     });
 
     test('the cash-flow record only counts an extra loan that was taken', () {
-      final aggregate = firstMonthStart(
+      final aggregate = firstMonthStartInSeeds(
         'growthWithLoan',
-        75,
         afterExtraLoanMonth,
       );
       final json = mutableJson(aggregate);

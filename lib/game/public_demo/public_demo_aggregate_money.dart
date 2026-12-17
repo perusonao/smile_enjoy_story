@@ -167,6 +167,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     return PublicDemoMoneyMonth.fromFlow(
       flow,
       eventCash: before.eventCashFor(month),
+      officeMoveCash: PublicDemoOffice.moveCashFor(before, month),
       salesRepLabor: before.salesRepActiveIn(month)
           ? PublicDemoSalesRep.monthlyLaborCost
           : 0,

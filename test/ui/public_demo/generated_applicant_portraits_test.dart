@@ -111,7 +111,11 @@ const _seed = 17;
 const _kobayashiId = 'recruitment-6-engineer-1';
 const _kobayashiName = '小林 拓也';
 
-PublicDemoAggregate _botMonth(int month) {
+PublicDemoAggregate _botMonth(int month) => _botMonthOrNull(month)!;
+
+/// The bot's board at the start of [month], or null when the run ended
+/// before it (e.g. bankruptcy).
+PublicDemoAggregate? _botMonthOrNull(int month) {
   PublicDemoAggregate? captured;
   PublicDemoStrategyBot.run(
     _seed,
@@ -120,7 +124,7 @@ PublicDemoAggregate _botMonth(int month) {
       if (aggregate.state.month == month) captured ??= aggregate;
     },
   );
-  return captured!;
+  return captured;
 }
 
 /// 小林 拓也がまだ応募者（面接前）の盤面. 序盤の選択肢を絞った後は、
@@ -352,14 +356,20 @@ void main() {
   });
 
   testWidgets('4月〜翌3月: 社員・候補者に描いた顔が残らない（seed 17）', (tester) async {
+    // オフィス4段階: 家賃と移転で、この盤面は年度の途中で終わることがある.
+    // 小林 拓也の入社（9月）より後までは必ず見る.
+    var lastMonth = 0;
     for (var month = 4; month <= 15; month++) {
-      final game = _botMonth(month);
+      final game = _botMonthOrNull(month);
+      if (game == null) break;
+      lastMonth = month;
       await _pump(tester, game);
       for (final tab in _tabs) {
         await _tab(tester, tab);
         expect(_drawnFaces(tester), isEmpty, reason: '$month月 ${tab.name}');
       }
     }
+    expect(lastMonth, greaterThanOrEqualTo(10));
   });
 
   testWidgets('案件面談のシートの見出しは鞄の印ではなく佐藤 健の顔', (tester) async {

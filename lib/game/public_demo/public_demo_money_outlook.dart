@@ -38,6 +38,9 @@ enum PublicDemoMoneyItemKind {
   /// 出来事の精算 (a random event's money, settled at the close).
   event('出来事'),
 
+  /// オフィスの移転費用（敷金＋礼金＋引っ越し−戻る敷金、締めで払う）.
+  office('移転'),
+
   /// 借入れの返済.
   loanRepaid('返済'),
 
@@ -54,7 +57,7 @@ enum PublicDemoMoneyItemKind {
   /// month), not at the close.
   bool get settlesInMonth => switch (this) {
     training || recruitment || foundingLoan || extraLoan => true,
-    bonus || event || loanRepaid => false,
+    bonus || event || office || loanRepaid => false,
   };
 }
 
@@ -94,12 +97,13 @@ class PublicDemoMoneyMonth {
   factory PublicDemoMoneyMonth.fromFlow(
     PublicDemoMonthlyCashFlow flow, {
     required int eventCash,
+    int officeMoveCash = 0,
     int salesRepLabor = 0,
     int departureLabor = 0,
     List<PublicDemoMoneyShare> receivedShares = const [],
     List<PublicDemoMoneyShare> billedShares = const [],
   }) {
-    final labor = flow.salaryPaid - eventCash;
+    final labor = flow.salaryPaid - eventCash - officeMoveCash;
     final items = <PublicDemoMoneyItem>[
       if (flow.bonusPaid != 0)
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.bonus, flow.bonusPaid),
@@ -115,6 +119,8 @@ class PublicDemoMoneyMonth {
         ),
       if (eventCash != 0)
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.event, eventCash),
+      if (officeMoveCash != 0)
+        PublicDemoMoneyItem(PublicDemoMoneyItemKind.office, officeMoveCash),
       if (flow.loanRepaid != 0)
         PublicDemoMoneyItem(
           PublicDemoMoneyItemKind.loanRepaid,

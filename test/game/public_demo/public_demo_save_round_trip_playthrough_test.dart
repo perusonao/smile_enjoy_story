@@ -193,11 +193,7 @@ void main() {
 
     test('clientInterviewPassed still needs its own interview record, '
         'even with a team-contract row', () {
-      final aggregate = firstMonthStart(
-        'standard',
-        0,
-        orderedByTeamContract,
-      );
+      final aggregate = firstMonthStart('standard', 0, orderedByTeamContract);
       final json = mutableJson(aggregate);
       final member = engineersOf(json).firstWhere(
         (e) =>

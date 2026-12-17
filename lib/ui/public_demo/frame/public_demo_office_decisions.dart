@@ -70,11 +70,11 @@ class PublicDemoOfficeDecisions {
       title: 'オフィスを移転するか',
       situation:
           '今は${current.label}（$headcount/${current.capacity}人・家賃${_man(current.monthlyRent)}）。'
-          '移転費用は敷金＋礼金＋引っ越しで、月末の締めで払う',
+          '移転費用は月末の締めで払う',
       hiyoriOpinion: current.deposit > 0
-          ? '今の敷金${_man(current.deposit)}は移転の締めで戻ります。新しい敷金は年度末評価で資産に数えます。'
-          : '敷金は戻ってくるお金なので、年度末評価では資産に数えます。礼金と引っ越し代は戻りません。',
-      salesOpinion: '広いオフィスは応募が増えて、客先の信頼も上がります。',
+          ? '今の敷金${_man(current.deposit)}は移転の締めで戻ります。'
+          : '敷金は戻るお金なので、年度末評価で資産に数えます。',
+      salesOpinion: '広いと応募が増えて、客先の信頼も上がります。',
       salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(aggregate),
       ifNothing: aggregate.officeIsFull
           ? '${current.capacity}人より多くは採用できない'
@@ -85,12 +85,10 @@ class PublicDemoOfficeDecisions {
           PublicDemoDecisionOption(
             id: 'move:${stage.level}',
             label: '${stage.label}に移る（最大${stage.capacity}人）',
-            cost:
-                '行動1・移転費用${_man(aggregate.officeMoveCostTo(stage))}',
+            cost: '行動1・移転費用${_man(aggregate.officeMoveCostTo(stage))}',
             outcome:
-                '家賃は月${_man(current.monthlyRent)}→${_man(stage.monthlyRent)}。'
-                '敷金${_man(stage.deposit)}・礼金${_man(stage.keyMoney)}・引っ越し${_man(stage.movingFee)}。'
-                '応募が増え、満足度が${stage.satisfactionFloor}より下がらず、上位帯の案件に入りやすくなる',
+                '家賃 月${_man(current.monthlyRent)}→${_man(stage.monthlyRent)}。'
+                'うち敷金${_man(stage.deposit)}は資産に数える',
             ifDeclined: '',
             disabledReason: aggregate.officeMoveBlockers(stage).firstOrNull,
           ),

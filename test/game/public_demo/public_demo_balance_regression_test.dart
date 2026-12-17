@@ -152,10 +152,9 @@ void main() {
       // with a positive buffer, but the neglect costs about ¥2.2M against
       // stage 1 — exactly what stage 2 is for.
       expect(aggregate.billingRates, isEmpty);
-      expect(
-        aggregate.state.management.departures.map((d) => d.engineerId),
-        ['eng-02'],
-      );
+      expect(aggregate.state.management.departures.map((d) => d.engineerId), [
+        'eng-02',
+      ]);
       //
       // オフィス4段階（Owner決定 2026-12-16）: 固定費5万円がワンルームの家賃
       // 8万円に置き換わり、月3万円（年36万円）重くなった. 経営判断を何も

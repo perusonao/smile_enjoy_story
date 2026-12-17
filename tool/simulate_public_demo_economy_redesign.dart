@@ -99,9 +99,7 @@ String _summarize(
   // オフィス4段階: 移転の回数と年度末の段階.
   var officeMoves = 0;
   final finalStages = <PublicDemoOfficeStage, int>{};
-  final titles = {
-    for (final t in sThresholds) t: <String, int>{},
-  };
+  final titles = {for (final t in sThresholds) t: <String, int>{}};
   for (var i = 0; i < count; i++) {
     final r = PublicDemoStrategyBot.run(offset + i, policy);
     partnerAttempts += r.interviewTally.partnerAttempts;
@@ -140,7 +138,9 @@ String _summarize(
       eventCashSum += v;
     }
     departures += management.departures.length;
-    founderDepartures += management.departures.where((d) => d.wasFounder).length;
+    founderDepartures += management.departures
+        .where((d) => d.wasFounder)
+        .length;
     if (management.wonTeamProjects.contains(PublicDemoTeamProjectKind.team)) {
       teamWins++;
     }

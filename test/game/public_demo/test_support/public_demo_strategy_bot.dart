@@ -74,7 +74,11 @@ class PublicDemoStrategyBot {
     PublicDemoFinancialStatus? terminalStatus;
     final joinedIdsSoFar = <String>{};
 
-    void recordEngagement(int month, Iterable<String> engagedIds, Iterable<String> rosterIds) {
+    void recordEngagement(
+      int month,
+      Iterable<String> engagedIds,
+      Iterable<String> rosterIds,
+    ) {
       for (final id in rosterIds) {
         final byMonth = engagementByEngineerMonth.putIfAbsent(id, () => {});
         byMonth[month] = engagedIds.contains(id);
@@ -119,23 +123,48 @@ class PublicDemoStrategyBot {
 
       switch (month) {
         case 4:
-          aggregate = _trainThenAdvance(aggregate, policy, onTrainingSpend: (c) => totalTrainingSpend += c);
+          aggregate = _trainThenAdvance(
+            aggregate,
+            policy,
+            onTrainingSpend: (c) => totalTrainingSpend += c,
+          );
           final orderedNow = aggregate.workflow.engineers
               .where((e) => e.stage == PublicDemoSalesStage.ordered)
               .map((e) => e.id)
               .toSet();
-          recordEngagement(4, orderedNow, aggregate.workflow.engineers.map((e) => e.id));
-          aggregate = aggregate.closeApril(monthlyExpenses: _monthlyExpensesFor(aggregate));
+          recordEngagement(
+            4,
+            orderedNow,
+            aggregate.workflow.engineers.map((e) => e.id),
+          );
+          aggregate = aggregate.closeApril(
+            monthlyExpenses: _monthlyExpensesFor(aggregate),
+          );
 
         case 5:
-          aggregate = _trainThenAdvance(aggregate, policy, onTrainingSpend: (c) => totalTrainingSpend += c);
-          aggregate = aggregate.closeMay(week: 9, monthlyExpenses: _monthlyExpensesFor(aggregate));
+          aggregate = _trainThenAdvance(
+            aggregate,
+            policy,
+            onTrainingSpend: (c) => totalTrainingSpend += c,
+          );
+          aggregate = aggregate.closeMay(
+            week: 9,
+            monthlyExpenses: _monthlyExpensesFor(aggregate),
+          );
           recordNewJoins(5);
           final assignedIds5 = aggregate.workflow.assignedEngineerIds(month: 5);
-          recordEngagement(5, assignedIds5, aggregate.workflow.engineers.map((e) => e.id));
+          recordEngagement(
+            5,
+            assignedIds5,
+            aggregate.workflow.engineers.map((e) => e.id),
+          );
 
         case 6:
-          aggregate = _trainThenAdvance(aggregate, policy, onTrainingSpend: (c) => totalTrainingSpend += c);
+          aggregate = _trainThenAdvance(
+            aggregate,
+            policy,
+            onTrainingSpend: (c) => totalTrainingSpend += c,
+          );
           aggregate = _decideJulyContinuation(aggregate);
           onStep?.call(aggregate);
           final assignedInJuly = aggregate.workflow.assignments
@@ -151,7 +180,11 @@ class PublicDemoStrategyBot {
           );
           recordNewJoins(6);
           final assignedIds6 = aggregate.workflow.assignedEngineerIds(month: 6);
-          recordEngagement(6, assignedIds6, aggregate.workflow.engineers.map((e) => e.id));
+          recordEngagement(
+            6,
+            assignedIds6,
+            aggregate.workflow.engineers.map((e) => e.id),
+          );
           if (policy.releaseDeclinedAssignments) {
             for (final a in aggregate.workflow.assignments.toList()) {
               if (a.nextOrderStatus == PublicDemoNextOrderStatus.notOffered) {
@@ -162,21 +195,43 @@ class PublicDemoStrategyBot {
           }
 
         case 7:
-          aggregate = _trainThenAdvance(aggregate, policy, onTrainingSpend: (c) => totalTrainingSpend += c);
+          aggregate = _trainThenAdvance(
+            aggregate,
+            policy,
+            onTrainingSpend: (c) => totalTrainingSpend += c,
+          );
           aggregate = _recoverEligibleOrders(aggregate);
           final assignedIds7 = aggregate.workflow.assignedEngineerIds(month: 7);
-          recordEngagement(7, assignedIds7, aggregate.workflow.engineers.map((e) => e.id));
-          aggregate = aggregate.closeJuly(monthlyExpenses: _monthlyExpensesFor(aggregate));
+          recordEngagement(
+            7,
+            assignedIds7,
+            aggregate.workflow.engineers.map((e) => e.id),
+          );
+          aggregate = aggregate.closeJuly(
+            monthlyExpenses: _monthlyExpensesFor(aggregate),
+          );
           recordNewJoins(7);
 
         default:
-          aggregate = _trainThenAdvance(aggregate, policy, onTrainingSpend: (c) => totalTrainingSpend += c);
+          aggregate = _trainThenAdvance(
+            aggregate,
+            policy,
+            onTrainingSpend: (c) => totalTrainingSpend += c,
+          );
           if (PublicDemoRecoveryEligibility.isMonthEligible(month)) {
             aggregate = _recoverEligibleOrders(aggregate);
           }
-          final assignedIdsN = aggregate.workflow.assignedEngineerIds(month: month);
-          recordEngagement(month, assignedIdsN, aggregate.workflow.engineers.map((e) => e.id));
-          aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: _monthlyExpensesFor(aggregate));
+          final assignedIdsN = aggregate.workflow.assignedEngineerIds(
+            month: month,
+          );
+          recordEngagement(
+            month,
+            assignedIdsN,
+            aggregate.workflow.engineers.map((e) => e.id),
+          );
+          aggregate = aggregate.closeOrdinaryMonth(
+            monthlyExpenses: _monthlyExpensesFor(aggregate),
+          );
           recordNewJoins(month);
       }
 
@@ -280,11 +335,12 @@ class PublicDemoStrategyBot {
       final afterFree = _advanceFreeSteps(current, policy, exhaustedThisMonth);
       final progressedFree = !identical(afterFree, current);
       current = afterFree;
-      if (current.state.salesRemaining <= 0 || current.state.fiscalYearCompleted) {
+      if (current.state.salesRemaining <= 0 ||
+          current.state.fiscalYearCompleted) {
         if (!progressedFree) break;
         continue;
       }
-      final afterSlot = _spendOneSlot(current, exhaustedThisMonth);
+      final afterSlot = _spendOneSlot(current, exhaustedThisMonth, policy);
       if (identical(afterSlot, current) && !progressedFree) break;
       current = afterSlot;
       _onStep?.call(current);
@@ -372,16 +428,20 @@ class PublicDemoStrategyBot {
             // to everyone the real [PublicDemoSalaryOfferEvaluator] says
             // would accept, exactly like the original
             // [PublicDemoSeededPlaythroughBot].
-            final underHireCap = (policy.maxTotalHires == null ||
+            final underHireCap =
+                (policy.maxTotalHires == null ||
                     _committedHires(current) < policy.maxTotalHires!) &&
                 (policy.maxIdleForOffer == null ||
                     _idleHeadcount(current) < policy.maxIdleForOffer!);
-            final passesSelection = underHireCap &&
+            final passesSelection =
+                underHireCap &&
                 (!policy.selectiveHiring ||
-                (applicant.interviewScore >= policy.minQualityForHire &&
-                    applicant.acceptanceScore >= policy.minQualityForHire &&
-                    applicant.requestedMonthlySalary <= policy.maxSalaryForHire &&
-                    applicant.experienceMonths >= policy.minExperienceMonthsForHire));
+                    (applicant.interviewScore >= policy.minQualityForHire &&
+                        applicant.acceptanceScore >= policy.minQualityForHire &&
+                        applicant.requestedMonthlySalary <=
+                            policy.maxSalaryForHire &&
+                        applicant.experienceMonths >=
+                            policy.minExperienceMonthsForHire));
             if (passesSelection) {
               final offer = PublicDemoSalaryOfferEvaluator.evaluate(
                 applicant: applicant,
@@ -393,7 +453,9 @@ class PublicDemoStrategyBot {
                 current = current.acceptOffer(
                   applicantId: applicant.id,
                   offer: offer,
-                  fiscalCloseId: PublicDemoFiscalCloseId.forMonth(current.state.month),
+                  fiscalCloseId: PublicDemoFiscalCloseId.forMonth(
+                    current.state.month,
+                  ),
                 );
               }
             }
@@ -415,7 +477,9 @@ class PublicDemoStrategyBot {
                 .stage;
             if (clientStage != PublicDemoApplicantStage.preEntryPartnerPassed) {
               _tally.recordClient(
-                passed: clientStage == PublicDemoApplicantStage.preEntryClientPassed,
+                passed:
+                    clientStage ==
+                    PublicDemoApplicantStage.preEntryClientPassed,
               );
             }
           case PublicDemoApplicantStage.preEntryClientPassed:
@@ -444,11 +508,18 @@ class PublicDemoStrategyBot {
   /// open to them (not blocked), highest chance × monthly rate. `null`
   /// when nothing is open (the founder gate, a same-month rejection on
   /// every offer, every seat taken).
-  static String? _bestOfferFor(PublicDemoAggregate aggregate, String engineerId) {
+  static String? _bestOfferFor(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+  ) {
     String? best;
     var bestValue = -1.0;
-    for (final project in aggregate.projectCandidatesForMonth(aggregate.state.month)) {
-      if (aggregate.proposalBlockReason(engineerId, project.id) != null) continue;
+    for (final project in aggregate.projectCandidatesForMonth(
+      aggregate.state.month,
+    )) {
+      if (aggregate.proposalBlockReason(engineerId, project.id) != null) {
+        continue;
+      }
       final fit = aggregate.offerFitFor(engineerId, project.id);
       if (fit == null) continue;
       final value = fit.chance * project.monthlyRate.toDouble();
@@ -475,6 +546,7 @@ class PublicDemoStrategyBot {
   static PublicDemoAggregate _spendOneSlot(
     PublicDemoAggregate aggregate,
     Set<String> exhaustedThisMonth,
+    PublicDemoStrategyPolicy policy,
   ) {
     for (final engineer in aggregate.workflow.engineers) {
       if (engineer.stage == PublicDemoSalesStage.introduced &&
@@ -493,14 +565,17 @@ class PublicDemoStrategyBot {
       }
     }
     for (final applicant in aggregate.workflow.applicants) {
-      if (applicant.stage == PublicDemoApplicantStage.applied) {
+      if (applicant.stage == PublicDemoApplicantStage.applied &&
+          _hasRoomToHire(aggregate, policy)) {
         final result = aggregate.completeInterview(applicant.id);
         return result.aggregate;
       }
     }
     for (final applicant in aggregate.workflow.applicants) {
       if (applicant.stage == PublicDemoApplicantStage.preEntryIntroduced) {
-        final next = aggregate.recordPreEntryPartnerInterviewResult(applicant.id);
+        final next = aggregate.recordPreEntryPartnerInterviewResult(
+          applicant.id,
+        );
         final stage = next.workflow.applicants
             .firstWhere((candidate) => candidate.id == applicant.id)
             .stage;
@@ -513,11 +588,9 @@ class PublicDemoStrategyBot {
     return aggregate;
   }
 
-  /// オフィス4段階: the office is full — move to the next stage when the
-  /// move is allowed now (an action left and the cash for it), the way a
-  /// player makes room before hiring one more person.
   /// オフィス4段階: いっぱいなら、ひとつ上の段階へ移る. 規律のある方針は
-  /// 移転後も「来月の支払い＋余裕資金」が残るときだけ移る. 「判断ミス多め」
+  /// 移転後も「[PublicDemoStrategyPolicy.officeMoveReserveMonths]か月分の
+  /// 支払い＋余裕資金」が残るときだけ移る. 「判断ミス多め」
   /// （[PublicDemoStrategyPolicy.ignoreCashBufferForRecruitment]）は払える
   /// かぎり移る.
   static PublicDemoAggregate _makeRoom(
@@ -527,14 +600,33 @@ class PublicDemoStrategyBot {
     final next = aggregate.officeStage.next;
     if (!aggregate.officeIsFull || next == null) return aggregate;
     if (aggregate.officeMoveBlockers(next).isNotEmpty) return aggregate;
-    if (!policy.ignoreCashBufferForRecruitment) {
-      final reserve = _monthlyExpensesFor(aggregate) +
-          policy.cashBufferForDiscretionarySpend;
-      final after = aggregate.state.cash - aggregate.officeMoveCostTo(next);
-      if (after < reserve) return aggregate;
-    }
+    if (!_canAffordMove(aggregate, policy)) return aggregate;
     return aggregate.moveOffice(next);
   }
+
+  static bool _canAffordMove(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    final next = aggregate.officeStage.next;
+    if (next == null) return false;
+    final after = aggregate.state.cash - aggregate.officeMoveCostTo(next);
+    if (policy.ignoreCashBufferForRecruitment) return after >= 0;
+    return after >=
+        _monthlyExpensesFor(aggregate) * policy.officeMoveReserveMonths +
+            policy.cashBufferForDiscretionarySpend;
+  }
+
+  /// オフィス4段階: 今の人数で、もう1人採れる見込みがあるか（空きがある、
+  /// または移転できる）. 規律のある方針は、見込みがないあいだ求人も面接も
+  /// しない. 「判断ミス多め」は気にせず続ける.
+  static bool _hasRoomToHire(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) =>
+      policy.ignoreCashBufferForRecruitment ||
+      !aggregate.officeIsFull ||
+      _canAffordMove(aggregate, policy);
 
   /// 再設計 第2段階: this month's management decisions — hire the sales
   /// rep, propose a lead/team project, hold 1on1s for anyone under a
@@ -692,9 +784,11 @@ class PublicDemoStrategyBot {
     if (!aggregate.state.canUseRecruitmentMediaInMonth(aggregate.state.month)) {
       return aggregate;
     }
+    if (!_hasRoomToHire(aggregate, policy)) return aggregate;
     const medium = PublicDemoRecruitmentMedium.engineer;
     if (!policy.ignoreCashBufferForRecruitment &&
-        aggregate.state.cash - medium.cost < policy.cashBufferForDiscretionarySpend) {
+        aggregate.state.cash - medium.cost <
+            policy.cashBufferForDiscretionarySpend) {
       return aggregate;
     }
     if (aggregate.state.cash < medium.cost) return aggregate;
@@ -709,14 +803,17 @@ class PublicDemoStrategyBot {
   }) {
     var current = aggregate;
     if (policy.trainWaitingEngineers) {
-      final assignedIds = current.workflow.assignedEngineerIds(month: current.state.month);
+      final assignedIds = current.workflow.assignedEngineerIds(
+        month: current.state.month,
+      );
       for (final engineer in current.workflow.engineers) {
         if (assignedIds.contains(engineer.id)) continue;
         if (current.state.trainingSelections.containsKey(engineer.id)) continue;
         if (!current.trainingUnlockedFor(engineer.id)) continue;
         if (current.state.isFinanciallyRestricted) continue;
         if (!policy.ignoreCashBufferForRecruitment &&
-            current.state.cash - 30000 < policy.cashBufferForDiscretionarySpend) {
+            current.state.cash - 30000 <
+                policy.cashBufferForDiscretionarySpend) {
           continue;
         }
         if (current.state.cash < 30000) continue;
@@ -728,7 +825,9 @@ class PublicDemoStrategyBot {
     return _advanceAllPossible(current, policy);
   }
 
-  static PublicDemoAggregate _decideJulyContinuation(PublicDemoAggregate aggregate) {
+  static PublicDemoAggregate _decideJulyContinuation(
+    PublicDemoAggregate aggregate,
+  ) {
     var current = aggregate;
     for (final assignment in current.workflow.assignments) {
       if (assignment.nextOrderStatus != PublicDemoNextOrderStatus.undecided) {
@@ -753,7 +852,9 @@ class PublicDemoStrategyBot {
     return current;
   }
 
-  static PublicDemoAggregate _recoverEligibleOrders(PublicDemoAggregate aggregate) {
+  static PublicDemoAggregate _recoverEligibleOrders(
+    PublicDemoAggregate aggregate,
+  ) {
     var current = aggregate;
     for (final engineer in current.workflow.engineers) {
       if (engineer.stage != PublicDemoSalesStage.ordered) continue;
@@ -820,7 +921,37 @@ class PublicDemoStrategyPolicy {
     this.label,
     this.maxIdleForOffer,
     this.ignoreRandomEvents = false,
+    this.officeMoveReserveMonths = 2,
   });
+
+  /// オフィス4段階: 移転のあとに残しておく支払いの月数（規律のある方針だけ）.
+  final int officeMoveReserveMonths;
+
+  /// This policy with a different [officeMoveReserveMonths] (検証用).
+  PublicDemoStrategyPolicy withOfficeMoveReserve(int months) =>
+      PublicDemoStrategyPolicy(
+        kind: kind,
+        recruitMonths: recruitMonths,
+        selectiveHiring: selectiveHiring,
+        minQualityForHire: minQualityForHire,
+        maxSalaryForHire: maxSalaryForHire,
+        cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+        trainWaitingEngineers: trainWaitingEngineers,
+        releaseDeclinedAssignments: releaseDeclinedAssignments,
+        ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+        takeFoundingLoan: takeFoundingLoan,
+        maxTotalHires: maxTotalHires,
+        minExperienceMonthsForHire: minExperienceMonthsForHire,
+        renewalStyle: renewalStyle,
+        useOneOnOne: useOneOnOne,
+        oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+        pursueTeamProjects: pursueTeamProjects,
+        salesRepHireMonth: salesRepHireMonth,
+        maxIdleForOffer: maxIdleForOffer,
+        ignoreRandomEvents: ignoreRandomEvents,
+        officeMoveReserveMonths: months,
+        label: '$name(移転の余裕$monthsか月)',
+      );
 
   /// 再設計 第4段階: leave every random event alone (判断ミス多め).
   final bool ignoreRandomEvents;
@@ -872,6 +1003,7 @@ class PublicDemoStrategyPolicy {
     salesRepHireMonth: salesRepHireMonth,
     maxIdleForOffer: maxIdleForOffer,
     ignoreRandomEvents: ignoreRandomEvents,
+    officeMoveReserveMonths: officeMoveReserveMonths,
     label: '$name${use ? '' : '(1on1なし)'}',
   );
 
@@ -896,6 +1028,7 @@ class PublicDemoStrategyPolicy {
         salesRepHireMonth: month,
         maxIdleForOffer: maxIdleForOffer,
         ignoreRandomEvents: ignoreRandomEvents,
+        officeMoveReserveMonths: officeMoveReserveMonths,
         label: label ?? (month == null ? kind.name : '${kind.name}+営業$month月'),
       );
 
@@ -1091,7 +1224,8 @@ class PublicDemoStrategyPlaythroughResult {
   final PublicDemoFinancialStatus? terminalStatus;
   final bool reachedMarch;
 
-  bool get wentBankrupt => terminalStatus == PublicDemoFinancialStatus.bankruptcy;
+  bool get wentBankrupt =>
+      terminalStatus == PublicDemoFinancialStatus.bankruptcy;
   bool get failedMarchCashShortage =>
       terminalStatus == PublicDemoFinancialStatus.marchCashShortageFailure;
 
@@ -1099,8 +1233,9 @@ class PublicDemoStrategyPlaythroughResult {
   int get totalRecruitmentSpend =>
       recruitmentSpendByMonth.values.fold(0, (a, b) => a + b);
 
-  int get minCash =>
-      cashByMonth.values.isEmpty ? 0 : cashByMonth.values.reduce((a, b) => a < b ? a : b);
+  int get minCash => cashByMonth.values.isEmpty
+      ? 0
+      : cashByMonth.values.reduce((a, b) => a < b ? a : b);
 
   /// The first internal month any hire actually joined, or null if nobody
   /// besides the founding pair ever joined.

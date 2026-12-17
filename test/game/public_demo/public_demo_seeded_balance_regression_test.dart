@@ -71,71 +71,87 @@ void main() {
 
       aggregate = aggregate.closeApril(monthlyExpenses: expenses); // month 5
       aggregate = aggregate.closeMay(week: 9, monthlyExpenses: expenses); // 6
-      aggregate = aggregate.closeJune(assignedInJuly: 0, monthlyExpenses: expenses); // 7
+      aggregate = aggregate.closeJune(
+        assignedInJuly: 0,
+        monthlyExpenses: expenses,
+      ); // 7
       aggregate = aggregate.closeJuly(monthlyExpenses: expenses); // 8
       // オフィス家賃8万円（月3万円増）で4回の締め分だけ少ない.
       expect(aggregate.state.cash, 230000);
       expect(aggregate.state.financialStatus, PublicDemoFinancialStatus.normal);
 
-      aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: expenses); // August, month 9
+      aggregate = aggregate.closeOrdinaryMonth(
+        monthlyExpenses: expenses,
+      ); // August, month 9
       expect(aggregate.state.cash, lessThan(0));
-      expect(aggregate.state.financialStatus, PublicDemoFinancialStatus.cashShortage);
+      expect(
+        aggregate.state.financialStatus,
+        PublicDemoFinancialStatus.cashShortage,
+      );
 
-      aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: expenses); // September
-      expect(aggregate.state.financialStatus, PublicDemoFinancialStatus.bankruptcy);
+      aggregate = aggregate.closeOrdinaryMonth(
+        monthlyExpenses: expenses,
+      ); // September
+      expect(
+        aggregate.state.financialStatus,
+        PublicDemoFinancialStatus.bankruptcy,
+      );
       expect(aggregate.state.isCloseBlocked, isTrue);
     });
   });
 
-  group('April Matching-fit guardrail per required seed (CONFIRMED FINDING)', () {
-    // "April は初期の実用可能な佐藤に適合する案件が最低1件存在すること" —
-    // checked here against the real Phase 5 Matching-fit computation
-    // (PublicDemoEngineerProjectFit / PublicDemoSeededProjectGenerator),
-    // independent of the generic (pre-Matching) interview path this file's
-    // playthrough bot uses — see this file's own class doc and the result
-    // report for why both are checked separately.
-    //
-    // seed 1 is a CONFIRMED VIOLATION: all 4 of its April project
-    // candidates rate PublicDemoMatchingProspect.low for Sato — zero
-    // "viable" (medium/high) options. This is a real, reproducible,
-    // seed-driven (Controlled Randomness) finding — see the result report.
-    // Kept here as an exact regression lock (not silently loosened) so a
-    // future project-generator change is forced to re-examine this seed
-    // rather than pass unnoticed.
-    const expectedViableCount = {
-      0: 1,
-      1: 0, // CONFIRMED VIOLATION of the "at least 1" guardrail.
-      42: 3,
-      13: 3,
-      666: 3,
-      315: 1,
-      2147483000: 2,
-    };
+  group(
+    'April Matching-fit guardrail per required seed (CONFIRMED FINDING)',
+    () {
+      // "April は初期の実用可能な佐藤に適合する案件が最低1件存在すること" —
+      // checked here against the real Phase 5 Matching-fit computation
+      // (PublicDemoEngineerProjectFit / PublicDemoSeededProjectGenerator),
+      // independent of the generic (pre-Matching) interview path this file's
+      // playthrough bot uses — see this file's own class doc and the result
+      // report for why both are checked separately.
+      //
+      // seed 1 is a CONFIRMED VIOLATION: all 4 of its April project
+      // candidates rate PublicDemoMatchingProspect.low for Sato — zero
+      // "viable" (medium/high) options. This is a real, reproducible,
+      // seed-driven (Controlled Randomness) finding — see the result report.
+      // Kept here as an exact regression lock (not silently loosened) so a
+      // future project-generator change is forced to re-examine this seed
+      // rather than pass unnoticed.
+      const expectedViableCount = {
+        0: 1,
+        1: 0, // CONFIRMED VIOLATION of the "at least 1" guardrail.
+        42: 3,
+        13: 3,
+        666: 3,
+        315: 1,
+        2147483000: 2,
+      };
 
-    for (final entry in expectedViableCount.entries) {
-      test('seed ${entry.key}: ${entry.value} of April\'s 4 candidates are '
-          'non-low prospect for Sato', () {
-        final sato = publicDemoInitialEngineerRuntimes.firstWhere(
-          (r) => r.engineerId == 'eng-01',
-        );
-        final candidates = PublicDemoSeededProjectGenerator.forMonth(
-          runSeed: entry.key,
-          month: 4,
-        );
-        expect(candidates, hasLength(4));
-        final viable = candidates
-            .map(
-              (c) => PublicDemoEngineerProjectFit.compute(
-                runtime: sato,
-                project: c.project,
-              ),
-            )
-            .where((fit) => fit.prospect != PublicDemoMatchingProspect.low)
-            .length;
-        expect(viable, entry.value);
-      });
-    }
-  });
+      for (final entry in expectedViableCount.entries) {
+        test('seed ${entry.key}: ${entry.value} of April\'s 4 candidates are '
+            'non-low prospect for Sato', () {
+          final sato = publicDemoInitialEngineerRuntimes.firstWhere(
+            (r) => r.engineerId == 'eng-01',
+          );
+          final candidates = PublicDemoSeededProjectGenerator.forMonth(
+            runSeed: entry.key,
+            month: 4,
+          );
+          expect(candidates, hasLength(4));
+          final viable = candidates
+              .map(
+                (c) => PublicDemoEngineerProjectFit.compute(
+                  runtime: sato,
+                  project: c.project,
+                ),
+              )
+              .where((fit) => fit.prospect != PublicDemoMatchingProspect.low)
+              .length;
+          expect(viable, entry.value);
+        });
+      }
+    },
+  );
 
   group('post-May recruitment structural dead end (Issue #221 FIX)', () {
     test('an applicant recruited AFTER May, walked through the entire '
@@ -154,7 +170,9 @@ void main() {
           .closeJuly(monthlyExpenses: 10000); // month 8 (August)
       final engineersBefore = aggregate.workflow.engineers.length;
 
-      final recruitResult = aggregate.recruit(PublicDemoRecruitmentMedium.engineer);
+      final recruitResult = aggregate.recruit(
+        PublicDemoRecruitmentMedium.engineer,
+      );
       expect(recruitResult.isSuccess, isTrue);
       aggregate = recruitResult.aggregate!;
       final applicantId = aggregate.workflow.applicants.first.id;
@@ -223,7 +241,9 @@ void main() {
         1,
       );
       expect(
-        retried.state.joinedApplicantIds.where((id) => id == applicantId).length,
+        retried.state.joinedApplicantIds
+            .where((id) => id == applicantId)
+            .length,
         1,
       );
       expect(
@@ -280,7 +300,9 @@ void main() {
       var aggregate = PublicDemoAggregate.initial(runSeed: 46)
           .recruit(PublicDemoRecruitmentMedium.engineer)
           .aggregate!
-          .closeApril(monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses);
+          .closeApril(
+            monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+          );
       final applicantId = aggregate.workflow.applicants.first.id;
       final interview = aggregate.completeInterview(applicantId);
       expect(interview.isCompleted, isTrue);
@@ -326,10 +348,13 @@ void main() {
       var aggregate = PublicDemoAggregate.initial(runSeed: 46)
           .recruit(PublicDemoRecruitmentMedium.engineer)
           .aggregate!
-          .closeApril(monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses);
-      for (final applicantId in aggregate.workflow.applicants
-          .map((candidate) => candidate.id)
-          .toList()) {
+          .closeApril(
+            monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+          );
+      for (final applicantId
+          in aggregate.workflow.applicants
+              .map((candidate) => candidate.id)
+              .toList()) {
         final interview = aggregate.completeInterview(applicantId);
         expect(interview.isCompleted, isTrue);
         aggregate = interview.aggregate;
@@ -344,7 +369,9 @@ void main() {
         aggregate = aggregate.acceptOffer(
           applicantId: applicantId,
           offer: offer,
-          fiscalCloseId: PublicDemoFiscalCloseId.forMonth(aggregate.state.month),
+          fiscalCloseId: PublicDemoFiscalCloseId.forMonth(
+            aggregate.state.month,
+          ),
         );
       }
       aggregate = aggregate.closeMay(
@@ -357,13 +384,13 @@ void main() {
         hires: aggregate.workflow.joinedApplicants,
         month: aggregate.state.month,
       );
-      final expectedTotal = PublicDemoSalary.baselineMonthlyExpenses +
-          aggregate.workflow.joinedApplicants
-              .fold<int>(
-                0,
-                (sum, a) =>
-                    sum + PublicDemoSalary.laborCostFor(a.acceptedMonthlySalary!),
-              );
+      final expectedTotal =
+          PublicDemoSalary.baselineMonthlyExpenses +
+          aggregate.workflow.joinedApplicants.fold<int>(
+            0,
+            (sum, a) =>
+                sum + PublicDemoSalary.laborCostFor(a.acceptedMonthlySalary!),
+          );
       expect(juneExpenses, expectedTotal);
       // 942,500 baseline (office rent 80,000) + (320,000 + 410,000) x 1.15
       expect(juneExpenses, 1782000);
@@ -460,14 +487,50 @@ void main() {
     // for the new rules is the strategy bot (4 pass conditions, 1000
     // seeds); see docs/reports/SES_EARLY-CHOICES_Result.md.
     const bankrupt = PublicDemoFinancialStatus.bankruptcy;
+    // オフィス4段階: 家賃8万円（月3万円増）で再計測.
     const expected = {
-      0: (reachedMarch: false, terminal: bankrupt, joinedInMay: 1, finalCash: -742500),
-      1: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -1639000),
-      42: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -386500),
-      13: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -295000),
-      666: (reachedMarch: false, terminal: bankrupt, joinedInMay: 1, finalCash: -1137500),
-      315: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -725000),
-      2147483000: (reachedMarch: false, terminal: bankrupt, joinedInMay: 2, finalCash: -1747000),
+      0: (
+        reachedMarch: false,
+        terminal: bankrupt,
+        joinedInMay: 1,
+        finalCash: -952500,
+      ),
+      1: (
+        reachedMarch: false,
+        terminal: bankrupt,
+        joinedInMay: 2,
+        finalCash: -1819000,
+      ),
+      42: (
+        reachedMarch: false,
+        terminal: bankrupt,
+        joinedInMay: 2,
+        finalCash: -536500,
+      ),
+      13: (
+        reachedMarch: false,
+        terminal: bankrupt,
+        joinedInMay: 2,
+        finalCash: -301000,
+      ),
+      666: (
+        reachedMarch: false,
+        terminal: bankrupt,
+        joinedInMay: 1,
+        finalCash: -1347500,
+      ),
+      315: (
+        reachedMarch: false,
+        terminal: bankrupt,
+        joinedInMay: 2,
+        finalCash: -485000,
+      ),
+      2147483000: (
+        reachedMarch: false,
+        terminal: bankrupt,
+        joinedInMay: 2,
+        finalCash: -1927000,
+      ),
     };
 
     for (final entry in expected.entries) {
@@ -495,7 +558,7 @@ void main() {
         // 序盤の選択肢を絞る（2026-12-16）: 4月の研修は出さないため、
         // 4月末の現金は研修費の分だけ多い.
         expect(result.cashByMonth[4], 3057500, reason: 'seed $seed month 4');
-        expect(result.cashByMonth[5], 2075000, reason: 'seed $seed month 5');
+        expect(result.cashByMonth[5], 2015000, reason: 'seed $seed month 5');
       }
     });
 
@@ -504,11 +567,7 @@ void main() {
         'immediately in April given the fixed founding profile', () {
       for (final seed in requiredSeeds) {
         final result = PublicDemoSeededPlaythroughBot.run(seed);
-        expect(
-          result.longestNoOrderStreak('eng-01'),
-          0,
-          reason: 'seed $seed',
-        );
+        expect(result.longestNoOrderStreak('eng-01'), 0, reason: 'seed $seed');
       }
     });
 
@@ -524,9 +583,9 @@ void main() {
         0: 7,
         1: 6,
         42: 5,
-        13: 7,
+        13: 6,
         666: 7,
-        315: 6,
+        315: 5,
         2147483000: 6,
       };
       for (final seed in requiredSeeds) {

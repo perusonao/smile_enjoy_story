@@ -23,12 +23,10 @@ void main() {
       const two = PublicDemoOfficeStage.smallOffice;
       const three = PublicDemoOfficeStage.stationOffice;
       const four = PublicDemoOfficeStage.buildingFloor;
-      expect([one.capacity, two.capacity, three.capacity, four.capacity], [
-        5,
-        8,
-        12,
-        20,
-      ]);
+      expect(
+        [one.capacity, two.capacity, three.capacity, four.capacity],
+        [5, 8, 12, 20],
+      );
       expect(
         [one.monthlyRent, two.monthlyRent, three.monthlyRent, four.monthlyRent],
         [80000, 180000, 320000, 550000],
@@ -36,11 +34,10 @@ void main() {
       expect(two.moveCost, 640000);
       expect(three.moveCost, 1110000);
       expect(four.moveCost, 1900000);
-      expect([two.deposit, three.deposit, four.deposit], [
-        360000,
-        640000,
-        1100000,
-      ]);
+      expect(
+        [two.deposit, three.deposit, four.deposit],
+        [360000, 640000, 1100000],
+      );
     });
 
     test('家賃は従来の固定費の置き換え（ワンルーム8万円、二重に数えない）', () {
@@ -82,10 +79,7 @@ void main() {
     test('同じ月に2回は移れない・狭い所には移れない', () {
       final moved = start.moveOffice(PublicDemoOfficeStage.smallOffice);
       expect(
-        identical(
-          moved.moveOffice(PublicDemoOfficeStage.stationOffice),
-          moved,
-        ),
+        identical(moved.moveOffice(PublicDemoOfficeStage.stationOffice), moved),
         isTrue,
       );
       expect(
@@ -108,10 +102,7 @@ void main() {
       );
       // 移転しなかった場合との差は、家賃の差＋移転費用だけ.
       final stayed = start.closeMonthAsPlayed();
-      expect(
-        stayed.state.cash - closed.state.cash,
-        (180000 - 80000) + 640000,
-      );
+      expect(stayed.state.cash - closed.state.cash, (180000 - 80000) + 640000);
       // 人件費の行は変わらない.
       expect(actual.labor, stayed.latestMoneyResult!.actual.labor);
     });
@@ -129,10 +120,7 @@ void main() {
       const management = PublicDemoManagementState(
         officeMoves: {'4': 2, '8': 3},
       );
-      expect(
-        PublicDemoOffice.moveCashFor(management, 8),
-        1110000 - 360000,
-      );
+      expect(PublicDemoOffice.moveCashFor(management, 8), 1110000 - 360000);
       expect(PublicDemoOffice.stageIn(management, 7).level, 2);
       expect(PublicDemoOffice.stageIn(management, 8).level, 3);
     });
@@ -243,7 +231,8 @@ void main() {
               expect(
                 aggregate.officeHeadcount,
                 lessThanOrEqualTo(aggregate.officeStage.capacity),
-                reason: '${policy.name} seed $seed month ${aggregate.state.month}',
+                reason:
+                    '${policy.name} seed $seed month ${aggregate.state.month}',
               );
             },
           );

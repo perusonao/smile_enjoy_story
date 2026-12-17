@@ -1,6 +1,8 @@
+import '../../domain/models/remote_policy.dart';
 import 'public_demo_assignment.dart';
 import 'public_demo_candidate_archetype.dart';
 import 'public_demo_contract.dart';
+import 'public_demo_project_generator.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_sales.dart';
 import 'public_demo_satisfaction.dart';
@@ -17,6 +19,10 @@ import 'public_demo_workflow_state.dart';
 ///
 /// 悪い出来事は、行動（手番）かお金で避けるか軽くできる。金額は月10〜30万円
 /// 規模。お金の出入りはその月の締めで精算する（借入だけはその場で入金）.
+///
+/// 残り8件（Owner承認 2026-12-17）: 季節ものと変数の多い8件を同じ月1件の
+/// 抽選に足す。良い出来事4・悪い出来事4。季節ものは季節の月にだけ出る
+/// （夏の暑さ＝8月、忘年会＝12月、年度末の駆け込み＝2月）.
 enum PublicDemoRandomEventKind {
   poachRumor('引き抜きの噂', isBad: true),
   referral('紹介の候補者', isBad: false),
@@ -27,7 +33,15 @@ enum PublicDemoRandomEventKind {
   fireSupport('炎上案件の応援', isBad: false),
   earlyEnd('案件の早期終了', isBad: true),
   taxAdvice('税理士の提案', isBad: false),
-  extraLoan('銀行の追加融資案内', isBad: false);
+  extraLoan('銀行の追加融資案内', isBad: false),
+  summerHeat('夏の暑さ', isBad: true),
+  yearEndParty('年末の忘年会', isBad: false),
+  fiscalRush('年度末の駆け込み案件', isBad: false),
+  clientReorg('客先の組織変更', isBad: true),
+  lifeEvent('社員の結婚・出産', isBad: false),
+  certPassed('資格試験の合格発表', isBad: false),
+  clientBankruptcy('取引先の倒産リスク', isBad: true),
+  poachDrive('競合の引き抜き強化', isBad: true);
 
   const PublicDemoRandomEventKind(this.title, {required this.isBad});
 
@@ -46,6 +60,7 @@ class PublicDemoRandomEventInstance {
     this.targetId,
     this.clientEngineerId,
     this.archetypeKey,
+    this.memberIds = const [],
   });
 
   final PublicDemoRandomEventKind kind;
@@ -61,12 +76,17 @@ class PublicDemoRandomEventInstance {
   /// 紹介の候補者: which named candidate is introduced.
   final String? archetypeKey;
 
+  /// 残り8件: everyone the event touches (夏の暑さ＝出社案件の人、忘年会＝
+  /// 全員、引き抜き強化＝狙われやすい人). Empty for the other kinds.
+  final List<String> memberIds;
+
   Map<String, dynamic> toJson() => {
     'kind': kind.name,
     'month': month,
     if (targetId != null) 'targetId': targetId,
     if (clientEngineerId != null) 'clientEngineerId': clientEngineerId,
     if (archetypeKey != null) 'archetypeKey': archetypeKey,
+    if (memberIds.isNotEmpty) 'memberIds': memberIds,
   };
 
   factory PublicDemoRandomEventInstance.fromJson(Map<String, dynamic> json) {
@@ -75,6 +95,10 @@ class PublicDemoRandomEventInstance {
     final target = json['targetId'];
     final client = json['clientEngineerId'];
     final archetype = json['archetypeKey'];
+    final members = json['memberIds'] ?? const <Object?>[];
+    if (members is! List || members.any((id) => id is! String)) {
+      throw const FormatException('Invalid random event members');
+    }
     if (kind == null ||
         month is! int ||
         (target != null && target is! String) ||
@@ -88,6 +112,7 @@ class PublicDemoRandomEventInstance {
       targetId: target as String?,
       clientEngineerId: client as String?,
       archetypeKey: archetype as String?,
+      memberIds: List.unmodifiable(members.cast<String>()),
     );
   }
 }
@@ -124,8 +149,13 @@ class PublicDemoRandomEventEffect {
     this.loan = 0,
     this.startStaffContract = false,
     this.addsReferral = false,
+    this.lossAfterClose = 0,
     required this.text,
   });
+
+  /// 残り8件（取引先の倒産）: 来月の締めで入らなくなるお金. この月の締めの
+  /// あとに来月の分へ付ける（判断した時点では見せない）.
+  final int lossAfterClose;
 
   /// Engineer id → satisfaction change.
   final Map<String, int> satisfaction;
@@ -172,10 +202,22 @@ class PublicDemoRandomEventOption {
     this.chanceReason,
     this.failOutcome,
     this.disabledReason,
+    this.merit,
+    this.demerit,
+    this.resultDetail,
+    this.failDetail,
   });
 
   final String id;
   final String label;
+
+  /// 残り8件: 選んだときの得・損を言葉で1行ずつ（数値だけにしない）.
+  final String? merit;
+  final String? demerit;
+
+  /// 結果シートの補足1行（うまくいったとき／だめだったとき）.
+  final String? resultDetail;
+  final String? failDetail;
 
   /// What happens (on success, when it can fail).
   final String outcome;
@@ -198,6 +240,7 @@ class PublicDemoRandomEvent {
   const PublicDemoRandomEvent._();
 
   static const Set<int> eventMonths = {7, 8, 9, 11, 12, 14};
+
 
   static const String failSuffix = ':fail';
 
@@ -238,8 +281,68 @@ class PublicDemoRandomEvent {
       if (instance != null) candidates.add(instance);
     }
     if (candidates.isEmpty) return null;
-    return candidates[random.nextInt(candidates.length)];
+    // 残り8件: 出やすさに重みを付ける（[weightOf]）.
+    final weighted = [
+      for (final candidate in candidates)
+        for (var i = 0; i < weightOf(candidate.kind); i++) candidate,
+    ];
+    return weighted[random.nextInt(weighted.length)];
   }
+
+  /// 抽選の重み. 元の10件は2、残り8件のうち季節のない5件は1（元の10件の
+  /// 出やすさを崩しすぎない）、季節ものは季節の月に6（元の10件の3倍）.
+  static int weightOf(PublicDemoRandomEventKind kind) {
+    if (seasonOf(kind) != null) return seasonalWeight;
+    return kind.index < firstAddedKindIndex ? 2 : 1;
+  }
+
+  /// 残り8件の最初（[PublicDemoRandomEventKind.summerHeat]）の index.
+  static final int firstAddedKindIndex =
+      PublicDemoRandomEventKind.summerHeat.index;
+
+  /// 季節もの: 出てよい月（内部月）. 季節のない出来事は null.
+  static Set<int>? seasonOf(PublicDemoRandomEventKind kind) => switch (kind) {
+    PublicDemoRandomEventKind.summerHeat => const {8},
+    PublicDemoRandomEventKind.yearEndParty => const {12},
+    PublicDemoRandomEventKind.fiscalRush => const {14},
+    _ => null,
+  };
+
+  /// 季節の月での引きやすさ（[weightOf]、元の10件の3倍）.
+  static const int seasonalWeight = 6;
+
+  /// 出社案件かどうか. main にある案件のリモート方針（[RemotePolicy]）を
+  /// そのまま使う。案件の id から作り直せないときは出社扱いにしない.
+  /// （帰社日の Draft PR #290 の勤務形態がマージされたら、そちらに
+  /// つなぎ替えられるよう、判定はこの1か所にまとめてある.）
+  static bool isOnsiteAssignment({
+    required int runSeed,
+    required PublicDemoAssignment assignment,
+  }) {
+    final projectId = assignment.projectId;
+    if (projectId == null) return false;
+    final candidate = PublicDemoSeededProjectGenerator.regenerate(
+      runSeed: runSeed,
+      projectId: projectId,
+    );
+    return candidate?.project.remotePolicy == RemotePolicy.onsite;
+  }
+
+  /// 取引先の倒産リスク: 本当に倒れるか（4割、シードで決まる）.
+  static bool misfortuneOf({
+    required int runSeed,
+    required PublicDemoRandomEventInstance event,
+  }) =>
+      event.kind == PublicDemoRandomEventKind.clientBankruptcy &&
+      PublicDemoRng.random(
+            runSeed: runSeed,
+            month: event.month,
+            namespace: PublicDemoRngNamespace.randomEvent,
+            identifier: 'bankruptcy:${event.clientEngineerId}',
+          ).nextInt(100) <
+          bankruptcyChancePercent;
+
+  static const int bankruptcyChancePercent = 40;
 
   static PublicDemoRandomEventInstance? _candidateFor({
     required PublicDemoRandomEventKind kind,
@@ -291,13 +394,25 @@ class PublicDemoRandomEvent {
       String? target,
       String? client,
       String? archetype,
+      List<String> members = const [],
     }) => PublicDemoRandomEventInstance(
       kind: kind,
       month: month,
       targetId: target,
       clientEngineerId: client,
       archetypeKey: archetype,
+      memberIds: List.unmodifiable(members),
     );
+
+    final season = seasonOf(kind);
+    if (season != null && !season.contains(month)) return null;
+    // 契約が来月以降も続く稼働中の人（組織変更・倒産リスク・合格発表）.
+    final continuing = [
+      for (final id in working)
+        if (assignmentOf(id) case final a?
+            when (a.contractEndMonth ?? 0) > month)
+          id,
+    ];
 
     switch (kind) {
       case PublicDemoRandomEventKind.poachRumor:
@@ -377,6 +492,75 @@ class PublicDemoRandomEvent {
           return null;
         }
         return make();
+      case PublicDemoRandomEventKind.summerHeat:
+        final onsite = [
+          for (final id in working)
+            if (assignmentOf(id) case final a?
+                when isOnsiteAssignment(runSeed: state.runSeed, assignment: a))
+              id,
+        ];
+        if (onsite.isEmpty) return null;
+        return make(
+          target: lowestOf(onsite),
+          client: lowestOf(onsite),
+          members: onsite,
+        );
+      case PublicDemoRandomEventKind.yearEndParty:
+        final everyone = [
+          for (final engineer in workflow.engineers)
+            if (!state.management.isTransferredToSales(engineer.id))
+              engineer.id,
+        ];
+        if (everyone.length < 2) return null;
+        return make(target: lowestOf(everyone), members: everyone);
+      case PublicDemoRandomEventKind.fiscalRush:
+        if (waiting.isEmpty && working.isEmpty) return null;
+        return make(
+          target: waiting.isEmpty ? null : waiting.first,
+          client: pick(working),
+        );
+      case PublicDemoRandomEventKind.clientReorg:
+        final client = pick(continuing);
+        return client == null ? null : make(client: client);
+      case PublicDemoRandomEventKind.lifeEvent:
+        final target = pick([
+          for (final engineer in workflow.engineers)
+            if (!PublicDemoSatisfaction.isFounder(engineer.id) &&
+                !state.management.isTransferredToSales(engineer.id) &&
+                (satisfaction[engineer.id] ?? 50) >= 30)
+              engineer.id,
+        ]);
+        if (target == null) return null;
+        return make(
+          target: target,
+          client: working.contains(target) ? target : null,
+        );
+      case PublicDemoRandomEventKind.certPassed:
+        final target = pick([
+          for (final engineer in workflow.engineers)
+            if (!state.management.isTransferredToSales(engineer.id) &&
+                (satisfaction[engineer.id] ?? 50) >= 35)
+              engineer.id,
+        ]);
+        if (target == null) return null;
+        return make(
+          target: target,
+          client: continuing.contains(target) ? target : null,
+        );
+      case PublicDemoRandomEventKind.clientBankruptcy:
+        if (month >= PublicDemoContract.fiscalYearLastMonth) return null;
+        final client = pick(continuing);
+        return client == null ? null : make(client: client);
+      case PublicDemoRandomEventKind.poachDrive:
+        final targets = [
+          for (final engineer in workflow.engineers)
+            if (!PublicDemoSatisfaction.isFounder(engineer.id) &&
+                !state.management.isTransferredToSales(engineer.id) &&
+                (satisfaction[engineer.id] ?? 50) < 70)
+              engineer.id,
+        ];
+        if (targets.length < 2) return null;
+        return make(target: lowestOf(targets), members: targets);
     }
   }
 
@@ -388,6 +572,19 @@ class PublicDemoRandomEvent {
   static const int extraLoanFee = 40000;
   static const int taxRefund = 300000;
   static const int taxSmallRefund = 150000;
+
+  // 残り8件のお金（1件あたり10〜30万円前後に収める）.
+  static const int heatAllowancePerPerson = 20000;
+  static const int partyCostPerPerson = 15000;
+  static const int rushWaitingPay = 300000;
+  static const int rushOvertimePay = 150000;
+  static const int reorgHandoverCost = 30000;
+  static const int lifeGift = 50000;
+  static const int certBonus = 30000;
+  static const int certRaise = 20000;
+  static const int bankruptcyLoss = 300000;
+  static const int bankruptcyInsurance = 50000;
+  static const int poachBonusPerPerson = 20000;
 
   static int _relationOf(PublicDemoWorkflowState workflow, String? id) =>
       workflow.assignments
@@ -599,6 +796,216 @@ class PublicDemoRandomEvent {
             outcome: 'すぐに200万円入金（保証料4万円、返済は創業融資と同じ月10万円）',
           ),
         ];
+      case PublicDemoRandomEventKind.summerHeat:
+        final n = event.memberIds.length;
+        final cost = heatAllowancePerPerson * n;
+        return [
+          PublicDemoRandomEventOption(
+            id: 'allowance',
+            label: '暑さ対策の手当を出す',
+            cost: cost,
+            outcome: '出社の$n人の満足度が下がらない',
+            merit: '夏バテを防げる（$n人の満足度−6がなくなる）',
+            demerit: '1人2万円、${_man(cost)}かかる',
+            resultDetail: '冷たい飲み物と小さな扇風機を配った。今月は誰も夏バテしない',
+          ),
+          PublicDemoRandomEventOption(
+            id: 'consult',
+            label: '客先に時差出勤を相談',
+            usesTurn: true,
+            chancePercent: relation >= 60 ? 80 : 50,
+            chanceReason: relationReason,
+            outcome: '暑い時間の通勤を避けられる（満足度が下がらない）',
+            failOutcome: '一部だけ認められた（満足度−3）',
+            merit: 'お金をかけずに夏バテを防げる',
+            demerit: '行動を1つ使う。だめなら不満が半分残る（満足度−3）',
+            resultDetail: '時差出勤が認められ、朝夕の涼しい時間に通えるようになった',
+            failDetail: '時差出勤は一部だけ。暑さの不満が少し残った',
+          ),
+        ];
+      case PublicDemoRandomEventKind.yearEndParty:
+        final n = event.memberIds.length;
+        final cost = partyCostPerPerson * n;
+        final anyWorking = event.memberIds.any(
+          workflow.assignedEngineerIds(month: state.month).contains,
+        );
+        return [
+          PublicDemoRandomEventOption(
+            id: 'companyPaid',
+            label: '会社持ちで開く',
+            cost: cost,
+            outcome: '$n人全員の満足度+5',
+            merit: '1年の労をねぎらえる。全員の気持ちが上向く（満足度+5）',
+            demerit: '1人1.5万円、${_man(cost)}かかる',
+            resultDetail: 'にぎやかな忘年会になった。「来年もがんばろう」と声が上がった',
+          ),
+          PublicDemoRandomEventOption(
+            id: 'withClients',
+            label: '客先も招いて開く',
+            cost: cost,
+            usesTurn: true,
+            outcome: '全員の満足度+3・客先との関係が少し良くなる',
+            merit: '客先と打ち解けて、次の更新が楽になる（関係+3）',
+            demerit: '行動を1つ使う。社員は気をつかい満足度は+3どまり',
+            resultDetail: '客先の担当者とも打ち解けた。来年の話も出た',
+            disabledReason: anyWorking ? null : '案件に入っている人がいない',
+          ),
+        ];
+      case PublicDemoRandomEventKind.fiscalRush:
+        final waitingName = nameOf(workflow, event.targetId);
+        final workerName = nameOf(workflow, event.clientEngineerId);
+        return [
+          PublicDemoRandomEventOption(
+            id: 'sendWaiting',
+            label: event.targetId == null
+                ? '待機の人を1か月出す'
+                : '$waitingNameさんを1か月出す',
+            usesTurn: true,
+            cost: -rushWaitingPay,
+            outcome: '作業代+30万円（待機の人が稼ぐ）',
+            merit: '待機の人がお金を生む。3月の現金に余裕ができる（+30万円）',
+            demerit: '行動を1つ使う',
+            resultDetail: '年度内に終わらせたい作業を引き受け、とても感謝された',
+            disabledReason: event.targetId == null ? '待機している人がいない' : null,
+          ),
+          PublicDemoRandomEventOption(
+            id: 'overtime',
+            label: event.clientEngineerId == null
+                ? '稼働中の人が残業で受ける'
+                : '$workerNameさんが残業で受ける',
+            cost: -rushOvertimePay,
+            outcome: '作業代+15万円（$workerNameさんは満足度−6）',
+            merit: '行動を使わずに稼げる（+15万円）',
+            demerit: '$workerNameさんが疲れる（満足度−6）',
+            resultDetail: '残業で間に合わせた。売上は増えたが、本人はくたくた',
+            disabledReason: event.clientEngineerId == null
+                ? '案件に入っている人がいない'
+                : null,
+          ),
+        ];
+      case PublicDemoRandomEventKind.clientReorg:
+        return [
+          PublicDemoRandomEventOption(
+            id: 'greet',
+            label: '新しい担当者にあいさつ',
+            usesTurn: true,
+            chancePercent: relation >= 50 ? 85 : 60,
+            chanceReason: relationReason,
+            outcome: '顔を覚えてもらえる（客先との関係+3）',
+            failOutcome: '話がかみ合わない（客先との関係−3）',
+            merit: 'うまくいけば前より仲良くなれる（関係+3）',
+            demerit: '行動を1つ使う。だめでも放っておくよりずっと軽い（関係−3）',
+            resultDetail: '新しい担当者に顔と名前を覚えてもらえた',
+            failDetail: '新しい担当者とは話がかみ合わなかった',
+          ),
+          const PublicDemoRandomEventOption(
+            id: 'handover',
+            label: '引き継ぎ資料と手土産を送る',
+            cost: reorgHandoverCost,
+            outcome: '落ち込みを小さくできる（客先との関係−2）',
+            merit: '行動を使わずに済み、必ず効く',
+            demerit: '関係は少し下がる（−2）。3万円かかる',
+            resultDetail: '引き継ぎ資料のおかげで、前の担当者の評価が伝わった',
+          ),
+        ];
+      case PublicDemoRandomEventKind.lifeEvent:
+        final working = event.clientEngineerId != null;
+        return [
+          const PublicDemoRandomEventOption(
+            id: 'gift',
+            label: 'お祝い金を出す',
+            cost: lifeGift,
+            outcome: '満足度+6・評判+1',
+            merit: '大事にされていると感じてもらえる（満足度+6）',
+            demerit: '5万円かかる',
+            resultDetail: 'お祝い金を渡した。照れながら喜んでくれた',
+          ),
+          PublicDemoRandomEventOption(
+            id: 'leave',
+            label: '休みを取りやすくする',
+            usesTurn: true,
+            outcome: working ? '満足度+8・評判+2（客先との関係が少し悪くなる）' : '満足度+8・評判+2',
+            merit: '働きやすい会社だと評判になる（満足度+8・評判+2）',
+            demerit: working ? '行動を1つ使う。休む間、客先が少し困る（関係−2）' : '行動を1つ使う',
+            resultDetail: '休みの段取りを一緒に考えた。家族からもお礼が届いた',
+          ),
+        ];
+      case PublicDemoRandomEventKind.certPassed:
+        return [
+          PublicDemoRandomEventOption(
+            id: 'raise',
+            label: '客先に伝えて単価交渉',
+            usesTurn: true,
+            chancePercent: relation >= 60 ? 80 : 55,
+            chanceReason: relationReason,
+            outcome: '来月から単価+2万円',
+            failOutcome: '今回は見送り（損はない）',
+            merit: '月の売上が2万円増え、契約が続くあいだずっと効く',
+            demerit: '行動を1つ使う。だめでも損はない',
+            resultDetail: '資格が評価され、来月から単価が2万円上がる',
+            failDetail: '「次の更新で考えます」と言われた',
+            disabledReason: event.clientEngineerId == null
+                ? '続く案件に入っていない'
+                : null,
+          ),
+          const PublicDemoRandomEventOption(
+            id: 'bonus',
+            label: '合格祝いを出す',
+            cost: certBonus,
+            outcome: '満足度+5・評判+2',
+            merit: '本人のやる気が上がり、会社の評判も上がる',
+            demerit: '3万円かかる',
+            resultDetail: '合格祝いを渡した。次の資格にも挑戦したいそうだ',
+          ),
+        ];
+      case PublicDemoRandomEventKind.clientBankruptcy:
+        return [
+          const PublicDemoRandomEventOption(
+            id: 'insurance',
+            label: '取引の保険に入る',
+            cost: bankruptcyInsurance,
+            outcome: '倒れても30万円は保険で戻る',
+            merit: '必ず損を防げる（倒産しても30万円は戻る）',
+            demerit: '5万円かかる。倒れたら契約は終わり、担当の人は待機に',
+            resultDetail: '保険に入った。倒れても売上は守られる',
+          ),
+          PublicDemoRandomEventOption(
+            id: 'prepay',
+            label: '支払いの前倒しを頼む',
+            usesTurn: true,
+            chancePercent: relation >= 60 ? 80 : 55,
+            chanceReason: relationReason,
+            outcome: '先にお金をもらい、倒れても引き継ぎ先と契約が続く',
+            failOutcome: '断られた（倒れたら30万円の損と契約終了）',
+            merit: 'お金をかけずに損を防ぎ、倒れても契約は続く',
+            demerit: '行動を1つ使う。断られたら放っておくのと同じ',
+            resultDetail: '今月分を先に払ってもらえた。もし倒れても、引き継ぎ先と話がついている',
+            failDetail: '前倒しは断られた。あとは倒れないことを祈るしかない',
+          ),
+        ];
+      case PublicDemoRandomEventKind.poachDrive:
+        final n = event.memberIds.length;
+        final cost = poachBonusPerPerson * n;
+        return [
+          PublicDemoRandomEventOption(
+            id: 'talkAll',
+            label: '全員と短く面談する',
+            usesTurn: true,
+            outcome: '$n人とも気持ちが離れない（満足度+2）',
+            merit: 'お金をかけずに全員を引き止められる',
+            demerit: '行動を1つ使う',
+            resultDetail: '一人ひとりと話した。「声をかけてくれてうれしい」と言われた',
+          ),
+          PublicDemoRandomEventOption(
+            id: 'bonusAll',
+            label: '全員に寸志を出す',
+            cost: cost,
+            outcome: '$n人とも気持ちが離れない（満足度+1）',
+            merit: '行動を使わずに引き止められる',
+            demerit: '1人2万円、${_man(cost)}かかる',
+            resultDetail: '寸志を配った。ひとまず引き抜きの話は落ち着いた',
+          ),
+        ];
     }
   }
 
@@ -614,7 +1021,29 @@ class PublicDemoRandomEvent {
     PublicDemoRandomEventKind.earlyEnd => '今月で契約終了',
     PublicDemoRandomEventKind.taxAdvice => '何も起きない',
     PublicDemoRandomEventKind.extraLoan => '何も起きない',
+    PublicDemoRandomEventKind.summerHeat => '出社の人の満足度−6',
+    PublicDemoRandomEventKind.yearEndParty => '何も起きない',
+    PublicDemoRandomEventKind.fiscalRush => '何も起きない',
+    PublicDemoRandomEventKind.clientReorg => '客先との関係−8',
+    PublicDemoRandomEventKind.lifeEvent => '満足度−3',
+    PublicDemoRandomEventKind.certPassed => '満足度−2',
+    PublicDemoRandomEventKind.clientBankruptcy => '4割の確率で倒産し、30万円が入らず契約も終わる',
+    PublicDemoRandomEventKind.poachDrive => '狙われた人の満足度−6・評判−1',
   };
+
+  /// 残り8件: 「選ばない場合」を言葉で（数値だけにしない）. ほかは null.
+  static String? ifDeclinedMeaningFor(PublicDemoRandomEventKind kind) =>
+      switch (kind) {
+        PublicDemoRandomEventKind.summerHeat => '暑さで出社の人が夏バテする',
+        PublicDemoRandomEventKind.clientReorg => '新しい担当者に知られないまま。次の更新が通りにくくなる',
+        PublicDemoRandomEventKind.lifeEvent => 'お祝いがなく、少しさびしい思いをさせる',
+        PublicDemoRandomEventKind.certPassed => 'せっかくの合格に何もなく、少しがっかりさせる',
+        PublicDemoRandomEventKind.clientBankruptcy => '倒れたら売上が消え、担当の人は待機になる',
+        PublicDemoRandomEventKind.poachDrive => '他社の誘いに気持ちが揺れ、辞める人が出やすくなる',
+        PublicDemoRandomEventKind.yearEndParty => '今年は忘年会なし。損はない',
+        PublicDemoRandomEventKind.fiscalRush => '作業は他社に回る。損はない',
+        _ => null,
+      };
 
   /// Rolls whether [option] works (always true for an option without a
   /// chance).
@@ -641,12 +1070,44 @@ class PublicDemoRandomEvent {
     required String? optionId,
     required bool success,
     required bool targetWorking,
+    bool misfortune = false,
   }) {
     final t = event.targetId;
     final c = event.clientEngineerId;
     final kind = event.kind;
+    final members = event.memberIds;
+    Map<String, int> each(int delta) => {for (final id in members) id: delta};
     if (optionId == null) {
       return switch (kind) {
+        PublicDemoRandomEventKind.summerHeat => PublicDemoRandomEventEffect(
+          satisfaction: each(-6),
+          text: '暑さ対策をしなかった。出社の人が夏バテした',
+        ),
+        PublicDemoRandomEventKind.clientReorg => PublicDemoRandomEventEffect(
+          relation: {c!: -8},
+          text: '新しい担当者にあいさつしないまま。縁が薄くなった',
+        ),
+        PublicDemoRandomEventKind.lifeEvent => PublicDemoRandomEventEffect(
+          satisfaction: {t!: -3},
+          text: 'お祝いをしなかった',
+        ),
+        PublicDemoRandomEventKind.certPassed => PublicDemoRandomEventEffect(
+          satisfaction: {t!: -2},
+          text: '合格に何もしなかった',
+        ),
+        PublicDemoRandomEventKind.clientBankruptcy =>
+          misfortune
+              ? PublicDemoRandomEventEffect(
+                  endContract: {c!},
+                  lossAfterClose: bankruptcyLoss,
+                  text: '取引先が倒産した。30万円が入らず、契約も今月で終わる',
+                )
+              : const PublicDemoRandomEventEffect(text: '取引先はなんとか持ちこたえた'),
+        PublicDemoRandomEventKind.poachDrive => PublicDemoRandomEventEffect(
+          satisfaction: each(-6),
+          reputation: -1,
+          text: '引き抜きの誘いを放っておいた。気持ちが揺れている',
+        ),
         PublicDemoRandomEventKind.poachRumor => PublicDemoRandomEventEffect(
           satisfaction: {t!: -10},
           reputation: -2,
@@ -794,6 +1255,101 @@ class PublicDemoRandomEvent {
           laterCashMonth: PublicDemoContract.fiscalYearLastMonth,
           text: success ? '自分で手続きした（3月に15万円戻る）' : '自分で調べたが、戻りはなかった',
         );
+      case (PublicDemoRandomEventKind.summerHeat, 'allowance'):
+        return PublicDemoRandomEventEffect(
+          cashAtClose: heatAllowancePerPerson * members.length,
+          text: '暑さ対策の手当を出した',
+        );
+      case (PublicDemoRandomEventKind.summerHeat, 'consult'):
+        return PublicDemoRandomEventEffect(
+          satisfaction: success ? const {} : each(-3),
+          text: success ? '時差出勤が認められた' : '時差出勤は一部だけ認められた',
+        );
+      case (PublicDemoRandomEventKind.yearEndParty, 'companyPaid'):
+        return PublicDemoRandomEventEffect(
+          satisfaction: each(5),
+          cashAtClose: partyCostPerPerson * members.length,
+          text: '会社持ちで忘年会を開いた',
+        );
+      case (PublicDemoRandomEventKind.yearEndParty, 'withClients'):
+        return PublicDemoRandomEventEffect(
+          satisfaction: each(3),
+          relation: each(3),
+          cashAtClose: partyCostPerPerson * members.length,
+          text: '客先も招いて忘年会を開いた',
+        );
+      case (PublicDemoRandomEventKind.fiscalRush, 'sendWaiting'):
+        return PublicDemoRandomEventEffect(
+          satisfaction: {if (t != null) t: 2},
+          cashAtClose: -rushWaitingPay,
+          text: '待機の人が駆け込みの作業を受けた（+30万円）',
+        );
+      case (PublicDemoRandomEventKind.fiscalRush, 'overtime'):
+        return PublicDemoRandomEventEffect(
+          satisfaction: {if (c != null) c: -6},
+          cashAtClose: -rushOvertimePay,
+          text: '残業で駆け込みの作業を受けた（+15万円）',
+        );
+      case (PublicDemoRandomEventKind.clientReorg, 'greet'):
+        return PublicDemoRandomEventEffect(
+          relation: {c!: success ? 3 : -3},
+          text: success ? '新しい担当者にあいさつできた' : '新しい担当者とは話がかみ合わなかった',
+        );
+      case (PublicDemoRandomEventKind.clientReorg, 'handover'):
+        return PublicDemoRandomEventEffect(
+          relation: {c!: -2},
+          cashAtClose: reorgHandoverCost,
+          text: '引き継ぎ資料と手土産を送った（3万円）',
+        );
+      case (PublicDemoRandomEventKind.lifeEvent, 'gift'):
+        return PublicDemoRandomEventEffect(
+          satisfaction: {t!: 6},
+          reputation: 1,
+          cashAtClose: lifeGift,
+          text: 'お祝い金を出した（5万円）',
+        );
+      case (PublicDemoRandomEventKind.lifeEvent, 'leave'):
+        return PublicDemoRandomEventEffect(
+          satisfaction: {t!: 8},
+          reputation: 2,
+          relation: {if (c != null) c: -2},
+          text: '休みを取りやすくした',
+        );
+      case (PublicDemoRandomEventKind.certPassed, 'raise'):
+        return PublicDemoRandomEventEffect(
+          rate: success && c != null ? {c: certRaise} : const {},
+          text: success ? '合格を伝え、単価が2万円上がる' : '単価交渉は次の更新に持ち越し',
+        );
+      case (PublicDemoRandomEventKind.certPassed, 'bonus'):
+        return PublicDemoRandomEventEffect(
+          satisfaction: {t!: 5},
+          reputation: 2,
+          cashAtClose: certBonus,
+          text: '合格祝いを出した（3万円）',
+        );
+      case (PublicDemoRandomEventKind.clientBankruptcy, 'insurance'):
+        return PublicDemoRandomEventEffect(
+          endContract: misfortune ? {c!} : const {},
+          cashAtClose: bankruptcyInsurance,
+          text: '取引の保険に入った（5万円）',
+        );
+      case (PublicDemoRandomEventKind.clientBankruptcy, 'prepay'):
+        return PublicDemoRandomEventEffect(
+          endContract: misfortune && !success ? {c!} : const {},
+          lossAfterClose: misfortune && !success ? bankruptcyLoss : 0,
+          text: success ? '支払いを前倒ししてもらった' : '支払いの前倒しは断られた',
+        );
+      case (PublicDemoRandomEventKind.poachDrive, 'talkAll'):
+        return PublicDemoRandomEventEffect(
+          satisfaction: each(2),
+          text: '狙われた人みんなと短く面談した',
+        );
+      case (PublicDemoRandomEventKind.poachDrive, 'bonusAll'):
+        return PublicDemoRandomEventEffect(
+          satisfaction: each(1),
+          cashAtClose: poachBonusPerPerson * members.length,
+          text: '狙われた人みんなに寸志を出した',
+        );
       case (PublicDemoRandomEventKind.extraLoan, 'borrow'):
         return const PublicDemoRandomEventEffect(
           cashAtClose: extraLoanFee,
@@ -803,6 +1359,21 @@ class PublicDemoRandomEvent {
       default:
         return PublicDemoRandomEventEffect(text: '${kind.title}は見送った');
     }
+  }
+
+  /// 取引先の倒産リスク: 月末に分かった結末の1行（判断していたとき）.
+  static String bankruptcyCloseText({
+    required String? optionId,
+    required bool success,
+    required bool misfortune,
+  }) {
+    if (!misfortune) return '取引先はなんとか持ちこたえた';
+    if (optionId == 'prepay' && success) {
+      return '取引先が倒産した。前倒しの話がついていたので、引き継ぎ先と契約が続く';
+    }
+    return optionId == 'insurance'
+        ? '取引先が倒産した。保険でお金の損はないが、契約は今月で終わる'
+        : '取引先が倒産した。30万円が入らず、契約も今月で終わる';
   }
 
   static String _man(int yen) => '${(yen / 10000).round()}万円';

@@ -243,6 +243,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       optionId: optionId,
       success: success,
       targetWorking: targetWorking,
+      misfortune: PublicDemoRandomEvent.misfortuneOf(
+        runSeed: state.runSeed,
+        event: event,
+      ),
     );
     var next = option.usesTurn ? state.useSalesSlot() : state;
     var nextWorkflow = workflow;
@@ -669,16 +673,37 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     if (randomEvent != null) {
       final choice = m.randomEventChoiceFor(month);
       final optionId = choice?.split(':').first;
+      final misfortune = PublicDemoRandomEvent.misfortuneOf(
+        runSeed: state.runSeed,
+        event: randomEvent,
+      );
+      final success =
+          choice != null && !choice.endsWith(PublicDemoRandomEvent.failSuffix);
       eventEffect = PublicDemoRandomEvent.effectFor(
         event: randomEvent,
         optionId: optionId,
-        success:
-            choice != null &&
-            !choice.endsWith(PublicDemoRandomEvent.failSuffix),
+        success: success,
         targetWorking: workflow
             .assignedEngineerIds(month: month)
             .contains(randomEvent.targetId),
+        misfortune: misfortune,
       );
+      // 残り8件: 取引先の倒産で入らなくなるお金は来月の締めで引く.
+      if (!yearEnd && eventEffect.lossAfterClose != 0) {
+        m = m.withEventCash(month + 1, eventEffect.lossAfterClose);
+      }
+      if (choice != null &&
+          randomEvent.kind == PublicDemoRandomEventKind.clientBankruptcy) {
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.randomEvent,
+            engineerId: randomEvent.clientEngineerId,
+            text:
+                '${randomEvent.kind.title}：${PublicDemoRandomEvent.bankruptcyCloseText(optionId: optionId, success: success, misfortune: misfortune)}',
+          ),
+        );
+      }
       if (choice == null) {
         eventEffect.satisfaction.forEach((id, delta) {
           if (deltas.containsKey(id) ||

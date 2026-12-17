@@ -133,6 +133,7 @@ String _rep(_Variant v) {
       '${withRep > without ? 'OK' : 'NG'}';
 }
 
+// ignore: unused_element
 String _detail(_Variant v) {
   _apply(v);
   final r = PublicDemoStrategyBot.run(
@@ -160,17 +161,37 @@ String _detail(_Variant v) {
 void main() {
   test('TEMP interview tuning diagnostics', () async {
     final variants = <_Variant>[
-      _v('g7', tech: 2, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t2p5s0', tech: 2, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t2p5s1', tech: 2, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t2p5s2', tech: 2, socHighCap: 3.0, socHighNoGap: 1.0, socLowAlone: 2.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t2p8s0', tech: 2, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 8, att: 8),
+      _v('t2p8s1', tech: 2, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 8, att: 8),
+      _v('t2p8s2', tech: 2, socHighCap: 3.0, socHighNoGap: 1.0, socLowAlone: 2.0, socLowAttend: 1.0, sat: 8, att: 8),
+      _v('t3p5s0', tech: 3, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t3p5s1', tech: 3, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t3p5s2', tech: 3, socHighCap: 3.0, socHighNoGap: 1.0, socLowAlone: 2.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t3p8s0', tech: 3, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 8, att: 8),
+      _v('t3p8s1', tech: 3, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 8, att: 8),
+      _v('t3p8s2', tech: 3, socHighCap: 3.0, socHighNoGap: 1.0, socLowAlone: 2.0, socLowAttend: 1.0, sat: 8, att: 8),
+      _v('t4p5s0', tech: 4, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t4p5s1', tech: 4, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t4p5s2', tech: 4, socHighCap: 3.0, socHighNoGap: 1.0, socLowAlone: 2.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t4p8s0', tech: 4, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 8, att: 8),
+      _v('t4p8s1', tech: 4, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 8, att: 8),
+      _v('t4p8s2', tech: 4, socHighCap: 3.0, socHighNoGap: 1.0, socLowAlone: 2.0, socLowAttend: 1.0, sat: 8, att: 8),
+      _v('t6p5s0', tech: 6, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t6p5s1', tech: 6, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t6p5s2', tech: 6, socHighCap: 3.0, socHighNoGap: 1.0, socLowAlone: 2.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('t6p8s0', tech: 6, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 8, att: 8),
+      _v('t6p8s1', tech: 6, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 8, att: 8),
+      _v('t6p8s2', tech: 6, socHighCap: 3.0, socHighNoGap: 1.0, socLowAlone: 2.0, socLowAttend: 1.0, sat: 8, att: 8),
     ];
-    final base = _v('base(old)', traitsOn: false, teamHigh: 0, teamLow: 0);
     final jobs = <Future<String>>[
       for (final v in variants) ...[
-        for (var i = 0; i < PublicDemoStrategyPolicy.redesign.length; i++)
+        for (var i = 0; i < 4; i++)
           Isolate.run(() => _summary(v, i)),
         Isolate.run(() => _rep(v)),
-        Isolate.run(() => _detail(v)),
       ],
-      Isolate.run(() => _detail(base)),
     ];
     final lines = await Future.wait(jobs);
     fail('\n${lines.join('\n')}');

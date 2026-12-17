@@ -100,6 +100,14 @@ abstract final class PublicDemoPortraits {
     return null;
   }
 
+  /// ホームのオフィスに座らせるちびキャラ（Owner決定 2026-12-17）. 顔の絵と
+  /// 同じ人の組み合わせ（[forPersonId] の絵から引く）. 絵がない人は null.
+  static String? officeChibiFor(String personId) =>
+      switch (forPersonId(personId)) {
+        final String portrait => AssetPaths.officeChibiByPortrait[portrait],
+        null => null,
+      };
+
   /// 山場の場面の絵。創業メンバーの岐路は場面ではなく佐藤 健の顔.
   static String? sceneFor(PublicDemoStoryEventKind kind) =>
       AssetPaths.storyScenes[kind.key] ??

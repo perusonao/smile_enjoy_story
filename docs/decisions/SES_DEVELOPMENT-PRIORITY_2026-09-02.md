@@ -35,6 +35,21 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-16）— 序盤の選択肢を絞る
+
+Owner決定（2026-12-16、すべて確定）。序盤（4月〜）に出す選択肢を絞り、1つずつ開いていく形にする。実施はDraft PR（ブランチ `claude/early-choices-narrow`、未マージ）、結果は `docs/reports/SES_EARLY-CHOICES_Result.md`。
+
+1. **4月は取引先1社・案件2件**（高単価だが厳しい／低めだが通りやすい）。提案できるのは佐藤健だけ。落ちたら理由1行＋同月にもう1件へ提案し直せる。佐藤参画で鈴木葵の提案と新規開拓が開く。研修・募集は4月に出さない。
+2. **初期社員は2人とも提案可能。** 佐藤は安定して通りやすく、鈴木は給与が安いぶん通りにくいが伸びしろあり。
+3. **取引先の信頼度は3段階**（初取引→顔なじみ→信頼）。参画で顔なじみ（案件+1件）、契約更新で信頼（高単価案件）。新規開拓はタイプ選択（通りやすいが低単価／高単価だが厳しい／人数で大きな案件）＋進捗がたまると完了。営業担当で早く進む。
+4. **募集は2人とも参画したら開く。** 応募者0〜3人で来ない月もある。履歴書は顔・名前・エンジニア歴・技術と経験年数・希望給与・人柄1行。面談（行動1）で人柄と給与交渉の余地が分かる。面接しない応募者は翌月まで残り、その後は他社へ。採用決定者は翌月入社。
+5. **「力／技術力」の数値は出さない。** 経験・技術と案件条件の差で示す。研修は効果を具体化（対象技術の経験不足を1年分埋める、満足度少し上昇）し、面談で落ちた時や待機が続いた時に開く。
+6. **ホームはオフィスの絵が主役。** 今月のミッション1件、説明カードなし。360×800スクロールなし。
+
+検証条件（Owner指定）: flutter test全件、1000シード経済検証で合格4件維持、360×800確認、CI成功。Draft PRで作成しマージしない。仕様外で決めた点はPR本文に明記する。
+
+---
+
 ## Owner決定（2026-12-15）— Public Demo本編宣言と経済構造の再設計
 
 Owner決定（2026-12-15、すべて確定）。この節が以降の再設計作業の正本であり、ピザ屋さん（別ライン）と並行して進める。
@@ -238,10 +253,17 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_CORE-GAMEPLAY_Phase*_Result.md` — First Fun Year本体（HOME/Visual/April→March replay）とは別建てで並行進行するCORE-GAMEPLAY（Seeded RNG→Random Recruitment→Recruitment Interview→Random Projects…）施策系列の実施結果と証拠。この系列は各Phase自身のresult reportチェーンのみで追跡され、本文書の「Current execution order」「Prioritized backlog」には含めない（2026-09-08 Update history参照）。
 - `docs/reports/SES_FIRST-FUN-QUARTER_*_Result.md` — 4月〜7月のPublic Demo core loop（HOME/採用/面談/営業）に対するAI Replay Audit系列（AI Replay Audit #1〜#3、PR #260〜#264）の実施結果と証拠。CORE-GAMEPLAYと同様、この系列も各Auditのresult reportチェーンで追跡し、本文書の「Current execution order」「Prioritized backlog」には含めない。2026-09-13 Update historyのエントリまで、この系列の完了はいずれも本文書へ同期されていなかった（Codex Broad Review, PR #264指摘）——同エントリ以降は各Audit完了時にここへも記録する。
 - `docs/reports/SES_ECONOMY-REDESIGN_Stage1_Result.md` — Owner決定（2026-12-15）による経済構造の再設計・第1段階の実施結果とシード検証の証拠。段階の正本は本文書の「Owner決定（2026-12-15）」節。
+- `docs/reports/SES_EARLY-CHOICES_Result.md` — Owner決定（2026-12-16）「序盤の選択肢を絞る」の実施結果、1000シード検証、360×800の実測、仕様外で決めた点。
 - `docs/reports/SES_ECONOMY-REDESIGN_Stage2_Result.md` — 同・第2段階「判断の密度」の実施結果、シード検証（営業担当あり／なし）、営業担当の調整数値と根拠、面談成功率の実測。
 - `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Fresh-Audit.md` / `docs/design/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Implementation-Plan.md` / `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-PHASE1_Result.md` — Public Demo Mission System（初心者オンボーディング）系列の監査・設計・各Phaseの実施結果。上記AI Replay Audit系列と同様、本文書の「Current execution order」「Prioritized backlog」には含めず、各Phase完了時にUpdate historyへ記録する。
 
 ## Update history
+
+### 2026-12-16（Owner決定 — 序盤の選択肢を絞る / governing plan sync）
+
+- Owner決定6項目を本文書の「Owner決定（2026-12-16）」節に記録した。main `b96d609`（PR #282 マージ後）からDraft PRで実装（未マージ、PR #280は取り込まない）。
+- 取引先の帳簿（初取引→顔なじみ→信頼、新規開拓3タイプ）、4月の2案件と佐藤だけの提案、落ちた月の提案し直し、実力の足切りの廃止、研修・募集の開く条件、応募0〜3人と履歴書・面談、ホームのオフィスの絵中心化を追加。
+- 1000シード検証は合格条件4件を維持（成長＋融資1003万＞標準757万＞慎重619万、成長＋融資の完走率81.0%、慎重S 0%、判断ミス多め最下位）。数値と仕様外で決めた点は `docs/reports/SES_EARLY-CHOICES_Result.md`。
 
 ### 2026-12-15（経済構造の再設計 第2段階「判断の密度」/ governing plan sync）
 

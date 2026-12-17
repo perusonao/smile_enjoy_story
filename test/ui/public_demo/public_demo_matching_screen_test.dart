@@ -73,7 +73,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(
-        find.byKey(const Key('public-demo-project-matching-card-project-4-1')),
+        find.byKey(const Key('public-demo-project-matching-card-project-4-12')),
       );
       await tester.pumpAndSettle();
 
@@ -94,7 +94,7 @@ void main() {
       await tester.tap(find.byKey(const Key('public-demo-open-project-matching')));
       await tester.pumpAndSettle();
       await tester.tap(
-        find.byKey(const Key('public-demo-project-matching-card-project-4-1')),
+        find.byKey(const Key('public-demo-project-matching-card-project-4-12')),
       );
       await tester.pumpAndSettle();
 
@@ -143,7 +143,7 @@ void main() {
     await tester.tap(find.byKey(const Key('public-demo-open-project-matching')));
     await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const Key('public-demo-project-matching-card-project-4-1')),
+      find.byKey(const Key('public-demo-project-matching-card-project-4-12')),
     );
     await tester.pumpAndSettle();
 

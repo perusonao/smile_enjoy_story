@@ -169,9 +169,11 @@ void main() {
       );
     });
 
-    test('a runtime below the field-sales capability requirement excludes '
-        'the engineer', () {
-      final notReadyState = PublicDemoState(
+    // 序盤の選択肢を絞る（Owner決定 2026-12-16）: 力の数値では営業・受注の
+    // 可否を決めないので、力が低くても受注した人は配属できる.
+    test('a low-capability runtime is no longer excluded (no capability '
+        'bar)', () {
+      final lowState = PublicDemoState(
         month: 7,
         cash: 1000000,
         engineerCount: 1,
@@ -186,11 +188,11 @@ void main() {
       );
       expect(
         PublicDemoRecoveryEligibility.isEligible(
-          state: notReadyState,
+          state: lowState,
           workflow: orderedWorkflow(),
           engineerId: engineerId,
         ),
-        isFalse,
+        isTrue,
       );
     });
 

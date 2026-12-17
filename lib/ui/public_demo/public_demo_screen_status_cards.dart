@@ -588,7 +588,15 @@ extension _SStatusCards on _S {
     // the domain rule that already existed, exactly like the `isCloseBlocked`
     // check right above it.
     final financiallyRestricted = s.isFinanciallyRestricted;
-    final showAction = !selected && !s.isCloseBlocked && !financiallyRestricted;
+    // 序盤の選択肢を絞る（2026-12-16）: 研修は面談で落ちた時や待機が
+    // 続いた時に開く。ドメイン側（selectInternalTraining）と同じ条件で
+    // ボタンを出し、押しても何も起きないボタンを見せない.
+    final trainingOpen = _game.trainingUnlockedFor(engineerId);
+    final showAction =
+        !selected &&
+        !s.isCloseBlocked &&
+        !financiallyRestricted &&
+        trainingOpen;
     return Card(
       key: Key('public-demo-internal-training-$engineerId'),
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -654,6 +662,14 @@ extension _SStatusCards on _S {
                   // optional-spending action on this screen already names
                   // with this exact phrase (`_openRecruitmentMedia`'s
                   // `blockedByFinancialShortage` message).
+                  if (!selected &&
+                      !trainingOpen &&
+                      !financiallyRestricted &&
+                      !s.isCloseBlocked)
+                    const Text(
+                      '面談で落ちた時や、待機が2か月続いた時に選べます。',
+                      style: TextStyle(fontSize: 11),
+                    ),
                   if (!selected && financiallyRestricted && !s.isCloseBlocked)
                     const Text(
                       '資金繰りが悪化しているため、今月は社内研修を利用できません。'

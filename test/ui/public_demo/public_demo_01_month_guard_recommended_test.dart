@@ -60,10 +60,20 @@ final _expense = PublicDemoSalary.baselineMonthlyExpenses;
 /// the same chain `public_demo_01_home_recommended_action_test.dart`'s own
 /// `playApril` drives via the UI, reproduced here at the domain level so
 /// this suite can reach August directly.
-PublicDemoAggregate _sellFirstEngineerAndCloseApril(PublicDemoAggregate game) {
-  final engineerId = game.workflow.engineers[0].id;
+PublicDemoAggregate _sellFirstEngineerAndCloseApril(PublicDemoAggregate game) =>
+    _sellEngineer(game, 0).closeApril(monthlyExpenses: _expense);
+
+PublicDemoAggregate _sellEngineer(
+  PublicDemoAggregate game,
+  int index, {
+  String? projectId,
+}) {
+  final engineerId = game.workflow.engineers[index].id;
   game = game.startSkillSheetReview(engineerId);
   game = game.beginSelling(engineerId);
+  if (projectId != null) {
+    game = game.proposeMatch(engineerId: engineerId, projectId: projectId);
+  }
   game = game.introduceProject(engineerId);
   game = game.recordEngineerInterviewResult(
     engineerId: engineerId,
@@ -73,8 +83,7 @@ PublicDemoAggregate _sellFirstEngineerAndCloseApril(PublicDemoAggregate game) {
     engineerId: engineerId,
     type: PublicDemoInterviewType.client,
   );
-  game = game.recordOrder(engineerId);
-  return game.closeApril(monthlyExpenses: _expense);
+  return game.recordOrder(engineerId);
 }
 
 /// Reaches August with the first engineer genuinely Recovery-eligible: sold
@@ -93,16 +102,23 @@ PublicDemoAggregate _reachAugustWithOutstandingRecovery() {
 /// continuation is properly decided and accepted in June, exactly as
 /// `public_demo_01_bankruptcy_ux_test.dart`'s own cash-shortage trajectory
 /// already does via the UI ('7月分の発注を確認' → '受注する').
+///
+/// 序盤の選択肢を絞る（Owner決定 2026-12-16）: 佐藤健の受注で鈴木葵も
+/// 提案できるので、2人とも受注させる（鈴木の面談は見込みで決まるので、
+/// 受かる種で固定）.
 PublicDemoAggregate _reachAugustClean() {
-  var game = PublicDemoAggregate.initial();
-  game = _sellFirstEngineerAndCloseApril(game);
+  var game = PublicDemoAggregate.initial(runSeed: 1);
+  game = _sellEngineer(game, 0);
+  game = _sellEngineer(game, 1, projectId: 'project-4-12');
+  game = game.closeApril(monthlyExpenses: _expense);
   game = game.closeMay(week: 9, monthlyExpenses: _expense);
-  final engineerId = game.workflow.engineers[0].id;
-  game = game.withAssignmentUpdate(
-    engineerId,
-    nextOrderStatus: PublicDemoNextOrderStatus.accepted,
-  );
-  game = game.closeJune(assignedInJuly: 1, monthlyExpenses: _expense);
+  for (final engineer in game.workflow.engineers) {
+    game = game.withAssignmentUpdate(
+      engineer.id,
+      nextOrderStatus: PublicDemoNextOrderStatus.accepted,
+    );
+  }
+  game = game.closeJune(assignedInJuly: 2, monthlyExpenses: _expense);
   game = game.confirmSummerBonusDecision(PublicDemoSummerBonusPlan.none);
   return game.closeJuly(monthlyExpenses: _expense);
 }

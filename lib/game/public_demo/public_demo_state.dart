@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import '../../domain/models/sales_profile.dart' show Industry;
 import '../engine/rng.dart' show stableHash;
+import '../../domain/models/language_skill.dart';
+import '../../domain/models/programming_language.dart';
+import 'public_demo_client_book.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_financial_status.dart';
 import 'public_demo_founding_loan.dart';
@@ -942,6 +945,9 @@ class PublicDemoState {
                   result.industryExperienceMonthsDelta,
             ),
           );
+          if (source == PublicDemoGrowthSource.internalTraining) {
+            return _withTrainingExperience(result.after);
+          }
           return result.after;
         }(),
     ];
@@ -950,6 +956,38 @@ class PublicDemoState {
       latestGrowthResults: results,
       growthAppliedMonths: [...growthAppliedMonths, month],
       trainingSelections: const {},
+    );
+  }
+
+  /// 序盤の選択肢を絞る（2026-12-16）: 社内研修は、対象の技術の経験を1年分
+  /// 埋める（[PublicDemoClientBook.trainingExperienceMonths]）。対象は研修を
+  /// 決めたときに帳簿へ残した技術（なければ得意な技術）.
+  PublicDemoEngineerRuntime _withTrainingExperience(
+    PublicDemoEngineerRuntime runtime,
+  ) {
+    const added = PublicDemoClientBook.trainingExperienceMonths;
+    final name = management.clientBook.trainingLanguages[runtime.engineerId];
+    final language =
+        ProgrammingLanguage.values.where((l) => l.name == name).firstOrNull ??
+        runtime.primaryLanguage;
+    final skill = runtime.languageSkills[language];
+    final updated = skill == null
+        ? LanguageSkill(
+            language: language,
+            displayedExperienceMonths: added,
+            actualExperienceMonths: added,
+            actualSkill: (runtime.actualCapability * 0.6).round().clamp(0, 100),
+          )
+        : LanguageSkill(
+            language: language,
+            displayedExperienceMonths: skill.displayedExperienceMonths + added,
+            actualExperienceMonths: skill.actualExperienceMonths + added,
+            actualSkill: skill.actualSkill,
+          );
+    return runtime.copyWith(
+      languageSkills: {...runtime.languageSkills, language: updated},
+      confirmedLanguages: {...runtime.confirmedLanguages, language},
+      totalItExperienceMonths: runtime.totalItExperienceMonths + added,
     );
   }
 

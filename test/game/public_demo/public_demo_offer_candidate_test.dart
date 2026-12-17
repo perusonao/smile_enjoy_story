@@ -902,8 +902,11 @@ void main() {
     test('an engineer already at clientInterviewPassed with a matching '
         'proposal on record synthesizes exactly one candidate on load of a '
         'save written before offerCandidates existed', () {
-      var aggregate = PublicDemoAggregate.initial();
-      final candidateProject = aggregate.projectCandidatesForMonth(4).first;
+      // 序盤の選択肢を絞る（2026-12-16）: 面談の合否は runSeed で決まるため、
+      // 佐藤が4月の案件に通る種で固定する.
+      var aggregate = PublicDemoAggregate.initial(runSeed: 4);
+      // 序盤の選択肢を絞る（2026-12-16）: 佐藤が通りやすい方の案件.
+      final candidateProject = aggregate.projectCandidatesForMonth(4).last;
       aggregate = aggregate.proposeMatch(
         engineerId: 'eng-01',
         projectId: candidateProject.id,
@@ -951,8 +954,12 @@ void main() {
 
     test('an ordered engineer with a matching proposal synthesizes an '
         '`ordered` candidate for the proposal\'s project', () {
-      var aggregate = PublicDemoAggregate.initial();
-      final candidateProject = aggregate.projectCandidatesForMonth(4).first;
+      // 序盤の選択肢を絞る（2026-12-16）: 面談の合否は runSeed で決まるため、
+      // 佐藤が4月の案件に通る種で固定する.
+      var aggregate = PublicDemoAggregate.initial(runSeed: 4);
+      // 序盤の選択肢を絞る（2026-12-16）: 4月の案件の合否は経験と条件の差で
+      // 決まるので、佐藤が通りやすい方（業務システムの保守）を選ぶ.
+      final candidateProject = aggregate.projectCandidatesForMonth(4).last;
       aggregate = aggregate.proposeMatch(
         engineerId: 'eng-01',
         projectId: candidateProject.id,
@@ -978,8 +985,11 @@ void main() {
         'synthesizes a candidate with no interview record — a partner pass '
         'alone is never genuine-record proof, mirroring '
         'PublicDemoEngineerSales itself', () {
-      var aggregate = PublicDemoAggregate.initial();
-      final candidateProject = aggregate.projectCandidatesForMonth(4).first;
+      // 序盤の選択肢を絞る（2026-12-16）: 面談の合否は runSeed で決まるため、
+      // 佐藤が4月の案件に通る種で固定する.
+      var aggregate = PublicDemoAggregate.initial(runSeed: 4);
+      // 序盤の選択肢を絞る（2026-12-16）: 佐藤が通りやすい方の案件.
+      final candidateProject = aggregate.projectCandidatesForMonth(4).last;
       aggregate = aggregate.proposeMatch(
         engineerId: 'eng-01',
         projectId: candidateProject.id,
@@ -1217,8 +1227,11 @@ void main() {
         'slots remain — checked before consumption, so a rejected attempt '
         'never partially consumes the budget', () {
       var aggregate = PublicDemoAggregate.initial();
-      final candidates = aggregate.projectCandidatesForMonth(4, count: 5);
-      for (final candidate in candidates.take(4)) {
+      // 序盤の選択肢を絞る（2026-12-16）: 4月の案件は2件。2件の面談と
+      // 鈴木の面談で、今月の行動（3）を使い切る.
+      final candidates = aggregate.projectCandidatesForMonth(4);
+      expect(candidates, hasLength(2));
+      for (final candidate in candidates) {
         aggregate = aggregate
             .proposeOfferCandidate(
               engineerId: 'eng-01',
@@ -1229,9 +1242,18 @@ void main() {
               projectId: candidate.id,
             );
       }
+      // 残りの1つは、鈴木の（提案なしの）上位会社面談で使う.
+      aggregate = aggregate
+          .startSkillSheetReview('eng-02')
+          .beginSelling('eng-02')
+          .introduceProject('eng-02')
+          .recordEngineerInterviewResult(
+            engineerId: 'eng-02',
+            type: PublicDemoInterviewType.partner,
+          );
       expect(aggregate.state.salesRemaining, 0);
 
-      final fifth = candidates[4];
+      final fifth = candidates.first;
       aggregate = aggregate.proposeOfferCandidate(
         engineerId: 'eng-01',
         projectId: fifth.id,

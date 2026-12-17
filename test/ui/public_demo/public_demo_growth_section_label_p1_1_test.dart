@@ -87,7 +87,10 @@ void main() {
     (tester) async {
       final aggregate = PublicDemoAggregate.initial(
         runSeed: 1,
-      ).closeApril(monthlyExpenses: _expense);
+      ).closeApril(monthlyExpenses: _expense)
+          // 序盤の選択肢を絞る（2026-12-16）: 研修は待機が2か月続いてから
+          // 開くので、5月も閉じて6月から選ぶ.
+          .closeMay(week: 9, monthlyExpenses: _expense);
       final engineerId = aggregate.workflow.engineers.first.id;
       await _pumpScreen(tester, aggregate);
       await switchPublicDemoTab(tester, PublicDemoTab.employees);
@@ -118,13 +121,16 @@ void main() {
   );
 
   testWidgets(
-    'month close後: after May closes with 社内研修 selected, the section '
-    "shows May's real result for that engineer under the same past-tense "
+    'month close後: after June closes with 社内研修 selected, the section '
+    "shows June's real result for that engineer under the same past-tense "
     'heading -- the number itself was always real, only the framing changed',
     (tester) async {
       var aggregate = PublicDemoAggregate.initial(
         runSeed: 1,
-      ).closeApril(monthlyExpenses: _expense);
+      ).closeApril(monthlyExpenses: _expense)
+          // 序盤の選択肢を絞る（2026-12-16）: 研修は待機が2か月続いてから
+          // 開くので、5月も閉じて6月から選ぶ.
+          .closeMay(week: 9, monthlyExpenses: _expense);
       final engineerId = aggregate.workflow.engineers.first.id;
       await _pumpScreen(tester, aggregate);
       await switchPublicDemoTab(tester, PublicDemoTab.employees);
@@ -142,7 +148,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await switchPublicDemoTab(tester, PublicDemoTab.home);
-      final closeButton = find.widgetWithText(FilledButton, '5月を終了して6月へ');
+      final closeButton = find.widgetWithText(FilledButton, '6月を終了して7月へ');
       await tester.scrollUntilVisible(
         closeButton,
         300,

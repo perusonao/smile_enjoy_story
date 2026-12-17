@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_growth_engine.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
@@ -22,13 +23,11 @@ import 'public_demo_tab_test_helpers.dart';
 // below.
 //
 // FINANCE-FAILURE-1A+1B / Issue #223 (FIRST-FUN-YEAR Seeded Balance Fix):
-// with only Sato billable (再設計 第1段階: Sato's priced contract rate,
-// 700,000/month here) against the founding team's fixed payroll+overhead, this
-// playthrough still runs at a real, negative structural margin per month —
-// but the tuned rate now leaves enough buffer that this single-assignment
-// trajectory completes the fiscal year successfully (`normal`,
-// `fiscalYearCompleted`) instead of reaching cashShortage/bankruptcy the
-// way it did before this issue. See
+// with only Sato billable (序盤の選択肢を絞る 2026-12-16: Sato's priced rate
+// on April's easier job, 45–51万円/month) against the founding team's fixed
+// payroll+overhead, this playthrough runs at a negative margin and now runs
+// out of cash before March (Suzuki stays idle here), so the loop below stops
+// at whichever close is blocked first — fiscal completion or bankruptcy. See
 // `public_demo_01_completion_lock_ui_test.dart`'s own class doc for a
 // fixture with the same setup (one order, carried forward once in June)
 // that still reaches a genuine terminal state, via extra real discretionary
@@ -74,6 +73,10 @@ Future<void> tapAndSettle(WidgetTester tester, String text) async {
   // SES ISSUE-232 Phase B: a close path with no further event dialog can
   // already show the Monthly Management Report here — a no-op otherwise.
   await dismissMonthlyReportIfPresent(tester);
+  // 序盤の選択肢を絞る（2026-12-16）: 鈴木葵も佐藤健の参画後は提案できる
+  // ので、月末に「未対応」の確認が出ることがある。この通しの進行には
+  // 関係しないので、そのまま進める.
+  await dismissMonthGuardIfPresent(tester);
 }
 
 Future<void> dismiss(WidgetTester tester) async {
@@ -116,6 +119,7 @@ void main() {
       // The month-close CTA is HOME's own monthly primary action.
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await tapAndSettle(tester, '4月を終了して5月へ');
+      await dismissMonthGuardIfPresent(tester);
       await dismiss(tester);
 
       // May: no further hiring. Issue #168: neither pre-seeded applicant's
@@ -165,9 +169,19 @@ void main() {
       );
 
       // D: Revenue settled once for July's assignment at Sato's own priced
-      // contract rate (再設計 第1段階: 700,000, the standard tier fixed when
-      // the contract was priced), carried as this month's pending balance.
-      expect(state.pendingRevenue, 700000, reason: 'D (August)');
+      // contract rate, carried as this month's pending balance. Owner
+      // decision 2026-12-16: April's only client offers two jobs and the
+      // auto-proposal picks the one Sato is likelier to pass (業務システムの
+      // 保守, 45–51万円), so the rate lands inside that job's range.
+      final pricedRate = state.pendingRevenue;
+      expect(
+        pricedRate,
+        inInclusiveRange(
+          PublicDemoOfferKind.firstEasy.minRate,
+          PublicDemoOfferKind.firstEasy.maxRate,
+        ),
+        reason: 'D (August)',
+      );
 
       await tapAndSettle(tester, '8月を終了して9月へ');
 
@@ -194,7 +208,7 @@ void main() {
         reason: 'F (September)',
       );
       // The contract rate is fixed once priced, so September bills the same.
-      expect(state.pendingRevenue, 700000, reason: 'D (September)');
+      expect(state.pendingRevenue, pricedRate, reason: 'D (September)');
 
       // Close the remaining ordinary months up through March's own
       // fiscal-year-completing close — see this file's class doc. The
@@ -211,7 +225,14 @@ void main() {
         '2月を終了して3月へ',
         '3月を終了して第1期を完了',
       ];
+      String? lastLabel;
       for (final label in remainingCloses) {
+        // 序盤の選択肢を絞る（2026-12-16）: 佐藤健ひとりが低めの案件
+        // （45〜51万円）だけで稼ぐこの通しは、もう期末までもたず途中で
+        // 資金が尽きる。carry-forward と F の一致は財務状態に関係なく
+        // 毎月成り立つので、締めが止まった月までを確かめる.
+        if (state.isCloseBlocked) break;
+        lastLabel = label;
         await tapAndSettle(tester, label);
         state = currentState(tester);
         expect(
@@ -227,16 +248,12 @@ void main() {
           reason: 'F holds through month ${state.month}',
         );
       }
-      expect(state.month, 15);
-      expect(state.fiscalYearCompleted, isTrue);
+      expect(state.isCloseBlocked, isTrue);
       expect(
-        state.financialStatus,
-        PublicDemoFinancialStatus.normal,
-        reason:
-            'Issue #223 (FIRST-FUN-YEAR Seeded Balance Fix) tuning raised '
-            'Revenue enough that this single-assignment trajectory now '
-            'completes the fiscal year successfully instead of going '
-            'bankrupt — see this file\'s class doc',
+        state.fiscalYearCompleted ||
+            state.financialStatus == PublicDemoFinancialStatus.bankruptcy,
+        isTrue,
+        reason: 'the run ends at fiscal completion or a terminal status',
       );
 
       // G (PLAYTEST-BLOCKER-1A + FINANCE-FAILURE-1A+1B): once the fiscal
@@ -247,7 +264,7 @@ void main() {
       // false fiscal success) is proven by public_demo_financial_status_test
       // .dart and is not re-derived here.
       expect(
-        find.text('3月を終了して第1期を完了'),
+        find.text(lastLabel!),
         findsNothing,
         reason:
             'month-close CTA must be hidden once fiscalYearCompleted '

@@ -1,0 +1,435 @@
+part of 'public_demo_aggregate.dart';
+
+/// 序盤の選択肢を絞る（Owner決定 2026-12-16）: 取引先・案件・提案の流れ.
+///
+/// - 4月は取引先1社（Axis Soft）・案件2件。提案できるのは佐藤健だけ.
+/// - 佐藤が参画すると、鈴木葵の提案と新規開拓が開く.
+/// - 取引先との関係は 初取引→顔なじみ（参画で案件+1件）→信頼（契約更新で
+///   高単価案件）.
+/// - 面談の合否は、経験と案件の条件の差で決まる（力の数値は使わない）.
+extension PublicDemoClientBookCommands on PublicDemoAggregate {
+  PublicDemoClientBook get clientBook => state.management.clientBook;
+
+  PublicDemoAggregate _withBook(PublicDemoClientBook book) => _copyWith(
+    state: state.withManagement(state.management.copyWith(clientBook: book)),
+  );
+
+  /// 佐藤が一度参画するまでは、佐藤以外は案件に出せない.
+  bool canProposeEngineer(String engineerId) {
+    if (engineerId == PublicDemoClientBook.firstEngineerId) return true;
+    final firstPresent = workflow.engineers.any(
+      (e) => e.id == PublicDemoClientBook.firstEngineerId,
+    );
+    return !firstPresent ||
+        clientBook.hasOrdered(PublicDemoClientBook.firstEngineerId);
+  }
+
+  /// [projectId] に今入っている（提案中〜参画の）人数.
+  int seatsTaken(String projectId) => workflow.engineers
+      .where(
+        (e) =>
+            workflow.matchingProposalFor(e.id)?.projectId == projectId &&
+            switch (e.stage) {
+              PublicDemoSalesStage.introduced ||
+              PublicDemoSalesStage.partnerInterviewPassed ||
+              PublicDemoSalesStage.clientInterviewPassed ||
+              PublicDemoSalesStage.ordered => true,
+              _ => false,
+            },
+      )
+      .length;
+
+  int seatsLeft(String projectId) {
+    final parsed = PublicDemoClientBook.parseId(projectId);
+    if (parsed == null) return 1;
+    final left = parsed.kind.seats - seatsTaken(projectId);
+    return left < 0 ? 0 : left;
+  }
+
+  /// [clientId] に今いる（参画中か、提案して面談中の）人。[excluding] は
+  /// 数えない.
+  Set<String> clientHeadcount(String clientId, {String? excluding}) {
+    final ids = <String>{};
+    for (final assignment in workflow.assignments) {
+      final projectId = assignment.projectId;
+      if (projectId == null) continue;
+      if (PublicDemoClientBook.parseId(projectId)?.clientId == clientId) {
+        ids.add(assignment.engineerId);
+      }
+    }
+    for (final engineer in workflow.engineers) {
+      final projectId = workflow.matchingProposalFor(engineer.id)?.projectId;
+      if (projectId == null) continue;
+      if (PublicDemoClientBook.parseId(projectId)?.clientId != clientId) {
+        continue;
+      }
+      final inProgress = switch (engineer.stage) {
+        PublicDemoSalesStage.introduced ||
+        PublicDemoSalesStage.partnerInterviewPassed ||
+        PublicDemoSalesStage.clientInterviewPassed ||
+        PublicDemoSalesStage.ordered => true,
+        _ => false,
+      };
+      if (inProgress) ids.add(engineer.id);
+    }
+    if (excluding != null) ids.remove(excluding);
+    return ids;
+  }
+
+  /// [clientId] が同時に受け入れる人数（関係が深まると増える）.
+  int clientCapacity(String clientId) =>
+      (clientBook.trustOf(clientId) ?? PublicDemoClientTrust.firstDeal)
+          .headcountFor(clientBook.clientTypes[clientId]);
+
+  /// [engineerId] を [projectId] に出せない理由（出せるなら null）.
+  String? proposalBlockReason(String engineerId, String projectId) {
+    if (!canProposeEngineer(engineerId)) {
+      return '佐藤健が参画すると提案できる';
+    }
+    if (clientBook.failedProjects.containsKey(projectId)) {
+      return '今月はこの案件で見送られた';
+    }
+    final current = workflow.matchingProposalFor(engineerId)?.projectId;
+    if (current != projectId && seatsLeft(projectId) <= 0) {
+      return 'この案件の枠は埋まった';
+    }
+    final parsed = PublicDemoClientBook.parseId(projectId);
+    if (parsed != null && current != projectId) {
+      final here = clientHeadcount(parsed.clientId, excluding: engineerId);
+      if (here.length >= clientCapacity(parsed.clientId)) {
+        return 'この会社は今${here.length}人で手いっぱい';
+      }
+    }
+    return null;
+  }
+
+  /// 帳簿の案件に対する [engineerId] の見込み（帳簿の案件でなければ null）.
+  PublicDemoOfferFit? offerFitFor(String engineerId, String projectId) {
+    final parsed = PublicDemoClientBook.parseId(projectId);
+    final runtime = state.runtimeForOrNull(engineerId);
+    if (parsed == null || runtime == null) return null;
+    final engineer = workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull;
+    final humanity = engineer?.interviewProfile.humanity ?? 60;
+    return PublicDemoClientBook.fitFor(
+      runtime: runtime,
+      humanity: humanity,
+      clientId: parsed.clientId,
+      kind: parsed.kind,
+      trust:
+          clientBook.trustOf(parsed.clientId) ??
+          PublicDemoClientTrust.firstDeal,
+      // 営業担当がいる月は、通りやすさが少し上がる（リード/チーム案件と同じ）.
+      salesRepBonus: state.management.salesRepActiveIn(state.month)
+          ? PublicDemoSalesRep.proposalBonus
+          : 0,
+    );
+  }
+
+  /// 提案中の帳簿の案件の見込み（なければ null）.
+  PublicDemoOfferFit? proposedOfferFitFor(String engineerId) {
+    final projectId = workflow.matchingProposalFor(engineerId)?.projectId;
+    if (projectId == null) return null;
+    return offerFitFor(engineerId, projectId);
+  }
+
+  /// 帳簿の案件で面談する（上位会社＝行動1、客先＝行動なし）.
+  PublicDemoAggregate _recordBookInterview({
+    required PublicDemoEngineerSales engineer,
+    required PublicDemoInterviewType type,
+    required String projectId,
+    required PublicDemoOfferFit fit,
+  }) {
+    final partner = type == PublicDemoInterviewType.partner;
+    final passed = PublicDemoClientBook.rollStep(
+      runSeed: runSeed,
+      month: state.month,
+      engineerId: engineer.id,
+      projectId: projectId,
+      step: partner ? 'partner' : 'client',
+      rate: fit.stepRate,
+    );
+    var next = _copyWith(
+      state: partner ? state.useSalesSlot() : state,
+      workflow: workflow.applyBookInterviewResult(
+        engineerId: engineer.id,
+        type: type,
+        passed: passed,
+        score: fit.stepRate,
+        projectId: projectId,
+      ),
+    );
+    if (!passed) {
+      next = next._withBook(
+        next.clientBook.withFailure(
+          engineerId: engineer.id,
+          projectId: projectId,
+          month: state.month,
+        ),
+      );
+    }
+    return next;
+  }
+
+  /// 面談ミニゲームの合否を帳簿の見込みで決めるときの基準（帳簿の案件で
+  /// なければ null で、これまでどおり）.
+  int? _bookStepRateFor(String engineerId, String projectId) =>
+      offerFitFor(engineerId, projectId)?.stepRate;
+
+  /// 面談ミニゲームで落ちたとき、帳簿に残す.
+  PublicDemoAggregate _rememberFailureIfAny(
+    String engineerId,
+    String projectId,
+  ) {
+    if (!PublicDemoClientBook.isBookProjectId(projectId)) return this;
+    final stage = workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull
+        ?.stage;
+    if (stage != PublicDemoSalesStage.partnerInterviewFailed &&
+        stage != PublicDemoSalesStage.clientInterviewFailed) {
+      return this;
+    }
+    return _withBook(
+      clientBook.withFailure(
+        engineerId: engineerId,
+        projectId: projectId,
+        month: state.month,
+      ),
+    );
+  }
+
+  /// 受注したら、その取引先は顔なじみになる.
+  PublicDemoAggregate _rememberOrderIfAny(String engineerId) {
+    final engineer = workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull;
+    if (engineer == null || engineer.stage != PublicDemoSalesStage.ordered) {
+      return this;
+    }
+    final projectId =
+        engineer.genuineInterviewProjectId ??
+        workflow.matchingProposalFor(engineerId)?.projectId;
+    final parsed = projectId == null
+        ? null
+        : PublicDemoClientBook.parseId(projectId);
+    if (parsed == null) {
+      if (clientBook.hasOrdered(engineerId)) return this;
+      return _withBook(
+        clientBook.copyWith(
+          orderedEngineerIds: [...clientBook.orderedEngineerIds, engineerId],
+        ),
+      );
+    }
+    return _withBook(
+      clientBook.withOrder(engineerId: engineerId, clientId: parsed.clientId),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // 新規開拓
+  // -------------------------------------------------------------------------
+
+  /// 新規開拓を始められない理由（始められるなら null）.
+  String? prospectBlockReason() {
+    if (!clientBook.hasOrdered(PublicDemoClientBook.firstEngineerId) &&
+        workflow.engineers.any(
+          (e) => e.id == PublicDemoClientBook.firstEngineerId,
+        )) {
+      return '佐藤健が参画すると開拓できる';
+    }
+    if (clientBook.prospect != null) return '開拓中の会社がある';
+    if (!clientBook.hasUnmetClient) return '開拓できる会社が残っていない';
+    if (state.fiscalYearCompleted || state.salesRemaining <= 0) {
+      return '今月の行動が残っていません';
+    }
+    return null;
+  }
+
+  bool get canStartProspecting => prospectBlockReason() == null;
+
+  /// 新規開拓を始める（行動1）。進みは月末に1つ
+  /// たまり（営業担当がいれば3つ）、[PublicDemoClientBook.prospectGoal] で取引先が増える.
+  PublicDemoAggregate startProspecting(PublicDemoProspectType type) {
+    if (!canStartProspecting) return this;
+    final clientId = clientBook.clientForProspect(type);
+    if (clientId == null) return this;
+    return _copyWith(
+      state: state.useSalesSlot().withManagement(
+        state.management.copyWith(
+          clientBook: clientBook.copyWith(
+            prospect: PublicDemoProspect(
+              type: type,
+              clientId: clientId,
+              startedMonth: state.month,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // 研修・募集の開く条件
+  // -------------------------------------------------------------------------
+
+  /// 研修が開いているか: 5月以降、面談で落ちた直後か、2か月以上待機した人.
+  bool trainingUnlockedFor(String engineerId) {
+    if (state.month < 5) return false;
+    final failed = clientBook.lastFailMonth[engineerId];
+    if (failed != null && failed >= state.month - 1) return true;
+    return (clientBook.idleMonths[engineerId] ?? 0) >= 2;
+  }
+
+  /// 研修で経験を埋める技術: 直前に落ちた案件の技術（なければ得意な技術）.
+  ProgrammingLanguage trainingLanguageFor(String engineerId) {
+    final primary =
+        state.runtimeForOrNull(engineerId)?.primaryLanguage ??
+        ProgrammingLanguage.java;
+    final failed = clientBook.lastFailMonth[engineerId];
+    final proposal = workflow.matchingProposalFor(engineerId)?.projectId;
+    final parsed = proposal == null
+        ? null
+        : PublicDemoClientBook.parseId(proposal);
+    if (failed != null && failed >= state.month - 1 && parsed != null) {
+      return PublicDemoClientBook.languageFor(parsed.clientId, parsed.kind);
+    }
+    return primary;
+  }
+
+  /// 募集が開いているか: 5月以降、創業メンバー2人とも参画した後.
+  bool get recruitmentUnlocked {
+    if (state.month < 5) return false;
+    for (final id in const ['eng-01', 'eng-02']) {
+      final present = workflow.engineers.any((e) => e.id == id);
+      if (present && !clientBook.hasOrdered(id)) return false;
+    }
+    return true;
+  }
+
+  // -------------------------------------------------------------------------
+  // 履歴書と面談で分かること
+  // -------------------------------------------------------------------------
+
+  /// 応募者 [applicantId] の履歴書。面談（行動1）の後は、人柄と給与交渉の
+  /// 余地も分かる. 応募者でなければ null.
+  PublicDemoApplicantResume? resumeFor(String applicantId) {
+    final applicant = workflow.applicants
+        .where((a) => a.id == applicantId)
+        .firstOrNull;
+    if (applicant == null) return null;
+    final runtime = _runtimeForJoined(applicant, state.runSeed);
+    final skill = runtime.languageSkills[runtime.primaryLanguage];
+    final summary = applicant.resumeSummary;
+    final slash = summary.lastIndexOf(' / ');
+    final interviewed = applicant.hasBeenInterviewed;
+    var room = 0;
+    if (interviewed) {
+      for (final step in const [30000, 20000, 10000]) {
+        final lowered = applicant.requestedMonthlySalary - step;
+        if (lowered <= 0) continue;
+        if (PublicDemoSalaryOfferEvaluator.evaluate(
+          applicant: applicant,
+          offeredMonthlySalary: lowered,
+        ).accepted) {
+          room = step;
+          break;
+        }
+      }
+    }
+    return PublicDemoApplicantResume(
+      applicantId: applicant.id,
+      name: applicant.name,
+      careerMonths: applicant.experienceMonths,
+      language: runtime.primaryLanguage,
+      languageMonths: skill?.displayedExperienceMonths ?? 0,
+      requestedMonthlySalary: applicant.requestedMonthlySalary,
+      selfPr: slash < 0 ? summary : summary.substring(slash + 3),
+      interviewed: interviewed,
+      impression: !interviewed
+          ? null
+          : applicant.interviewScore >= 75
+          ? '受け答えが明るく、客先でも好かれそう'
+          : applicant.interviewScore >= 60
+          ? '真面目で落ち着いている'
+          : '口数が少なく、客先の面談は練習が要りそう',
+      salaryRoom: interviewed ? room : null,
+      acceptsRequested:
+          !interviewed ||
+          PublicDemoSalaryOfferEvaluator.evaluate(
+            applicant: applicant,
+            offeredMonthlySalary: applicant.requestedMonthlySalary,
+          ).accepted,
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // 月末
+  // -------------------------------------------------------------------------
+
+  /// 月末の帳簿: 開拓の進み・待機の月数・応募者の辞退（他社へ）.
+  PublicDemoAggregate _closeClientBook({
+    required int closedMonth,
+    required Set<String> assignedInClosedMonth,
+  }) {
+    final idle = <String>[];
+    final busy = <String>[];
+    for (final engineer in workflow.engineers) {
+      if (assignedInClosedMonth.contains(engineer.id) ||
+          engineer.stage == PublicDemoSalesStage.ordered) {
+        busy.add(engineer.id);
+      } else {
+        idle.add(engineer.id);
+      }
+    }
+    final result = clientBook.closeMonth(
+      closedMonth: closedMonth,
+      idleEngineerIds: idle,
+      busyEngineerIds: busy,
+      salesRepActive: state.management.salesRepActiveIn(closedMonth),
+    );
+    var management = state.management.copyWith(clientBook: result.book);
+    final added = result.newClientId;
+    if (added != null) {
+      final name =
+          sampleClients.where((c) => c.id == added).firstOrNull?.name ?? added;
+      management = management.withEvent(
+        PublicDemoManagementEvent(
+          month: closedMonth,
+          kind: PublicDemoManagementEventKind.story,
+          text: '新規開拓：$nameと取引が始まった（初取引）',
+        ),
+      );
+    }
+    var next = _copyWith(state: state.withManagement(management));
+    // 面接しなかった応募者は、応募の翌月末で他社に決まる.
+    for (final applicant in next.workflow.applicants) {
+      if (applicant.hasJoined) continue;
+      if (applicant.stage != PublicDemoApplicantStage.applied &&
+          applicant.stage != PublicDemoApplicantStage.resumeReviewed) {
+        continue;
+      }
+      final applied = clientBook.appliedMonthOf(applicant.id);
+      if (applied == null || closedMonth < applied + 1) continue;
+      var reviewed = next;
+      if (applicant.stage == PublicDemoApplicantStage.applied) {
+        reviewed = reviewed.reviewResume(applicant.id);
+      }
+      final rejected = reviewed.rejectApplicant(applicant.id);
+      if (identical(rejected, reviewed)) continue;
+      next = rejected._copyWith(
+        state: rejected.state.withManagement(
+          rejected.state.management.withEvent(
+            PublicDemoManagementEvent(
+              month: closedMonth,
+              kind: PublicDemoManagementEventKind.story,
+              text: '${applicant.name}さんは他社に決まった',
+            ),
+          ),
+        ),
+      );
+    }
+    return next;
+  }
+}

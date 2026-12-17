@@ -25,7 +25,6 @@ import 'package:smile_enjoy_story/ui/asset_paths.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_face.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_frame_widgets.dart';
-import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_home_view.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_portraits.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
@@ -414,29 +413,33 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await _pump(tester, game);
       await _decodeImages(tester);
-      final highlight = PublicDemoHighlight.of(
-        game,
-        PublicDemoDecisions.of(game),
-      );
-      if (highlight.story != kind) continue;
-      // 山場は「山場」の行か、山場が「次にやること」の月はそのカードに出る.
-      final row = find.byKey(const Key('public-demo-highlight-scene'));
-      final nextCard = find.byKey(const Key('public-demo-next-action-scene'));
-      expect(
-        row.evaluate().length + nextCard.evaluate().length,
-        1,
-        reason: kind.name,
-      );
-      expect(
-        _assetsOnScreen(tester),
-        contains(PublicDemoPortraits.sceneFor(kind)),
-      );
-      if (highlight.decision?.id != decision.id) continue;
-      await tester.tap(
-        row.evaluate().isNotEmpty
-            ? find.byKey(const Key('public-demo-highlight-card'))
-            : find.byKey(const Key('public-demo-next-action-card-tap')),
-      );
+      // 序盤の選択肢を絞る（2026-12-16）: 山場の行は出さない。山場が今月の
+      // ミッションならカードに場面の絵、そうでなければ「ほかの判断」から開く.
+      final listed = [
+        for (final d in PublicDemoDecisions.of(game))
+          if (d.listed) d,
+      ];
+      if (!listed.any((d) => d.id == decision.id)) continue;
+      if (listed.first.id == decision.id) {
+        expect(
+          find.byKey(const Key('public-demo-next-action-scene')),
+          findsOneWidget,
+          reason: kind.name,
+        );
+        expect(
+          _assetsOnScreen(tester),
+          contains(PublicDemoPortraits.sceneFor(kind)),
+        );
+        await tester.tap(
+          find.byKey(const Key('public-demo-next-action-card-tap')),
+        );
+      } else {
+        await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(Key('public-demo-decision-row-${decision.id}')),
+        );
+      }
       await tester.pumpAndSettle();
       expect(
         find.byKey(const Key('public-demo-decision-scene')),

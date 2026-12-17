@@ -34,6 +34,9 @@ enum PublicDemoRngNamespace {
   /// 再設計 第4段階: the month's random event and its outcomes
   /// ([PublicDemoRandomEvent]).
   randomEvent,
+
+  /// 序盤の選択肢を絞る（2026-12-16）: 取引先の案件の単価と面談の合否.
+  clientBook,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

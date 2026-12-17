@@ -1,4 +1,5 @@
 import '../../domain/domain.dart';
+import 'public_demo_client_book.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_rng.dart';
 
@@ -90,6 +91,15 @@ class PublicDemoSeededProjectGenerator {
     required int runSeed,
     required String projectId,
   }) {
+    final offer = PublicDemoClientBook.parseId(projectId);
+    if (offer != null) {
+      return bookOffer(
+        runSeed: runSeed,
+        month: offer.month,
+        clientId: offer.clientId,
+        kind: offer.kind,
+      );
+    }
     final parsed = _parseId(projectId);
     if (parsed == null) return null;
     final (month, index) = parsed;
@@ -97,6 +107,64 @@ class PublicDemoSeededProjectGenerator {
         ? _guaranteedEligibleProject(runSeed: runSeed, month: month)
         : _generateOne(runSeed: runSeed, month: month, identifier: 'slot:$index');
     return _candidateFor(project, projectId);
+  }
+
+  /// 序盤の選択肢を絞る（2026-12-16）: 取引先の帳簿の案件.
+  ///
+  /// 会社・技術・単価・求める経験は (runSeed, 月, 取引先, 種類) だけで決まる。
+  /// 細かな項目（業種・勤務地など）は既存の生成器の1件を土台に借りる.
+  static PublicDemoProjectCandidate bookOffer({
+    required int runSeed,
+    required int month,
+    required String clientId,
+    required PublicDemoOfferKind kind,
+  }) {
+    final base = _generateOne(
+      runSeed: runSeed,
+      month: month,
+      identifier: 'book:$clientId:${kind.name}',
+    );
+    final client = _clientFor(clientId);
+    final language = PublicDemoClientBook.languageFor(clientId, kind);
+    final project = Project(
+      id: PublicDemoClientBook.idFor(month, clientId, kind),
+      clientId: client.id,
+      title:
+          '${kind.title}（${PublicDemoClientBook.languageLabel(language)}）',
+      type: base.type,
+      rank: PublicDemoClientBook.rankFor(kind),
+      monthlyRate: PublicDemoClientBook.rateFor(
+        runSeed: runSeed,
+        month: month,
+        clientId: clientId,
+        kind: kind,
+      ),
+      durationWeeks: base.durationWeeks,
+      applicationDeadlineWeek: base.applicationDeadlineWeek,
+      requiredLanguages: [language],
+      requiredDatabase: 0,
+      requiredNetwork: 0,
+      requiredInfrastructure: 0,
+      requiredFrontend: 0,
+      requiredBackend: 0,
+      requiredLeader: 0,
+      requiredManager: 0,
+      requiredJapaneseLevel: base.requiredJapaneseLevel,
+      remotePolicy: base.remotePolicy,
+      interviewCount: base.interviewCount,
+      selectionFlow: base.selectionFlow,
+      competitionLevel: base.competitionLevel,
+      difficulty: base.difficulty,
+      industry: base.industry,
+      location: base.location,
+      availableStartWeek: base.availableStartWeek,
+      plannedDurationMonths: base.plannedDurationMonths,
+      workCategory: base.workCategory,
+      commercialFlow: base.commercialFlow,
+      contractTermMonths: base.contractTermMonths,
+      paymentTermDays: client.paymentTermDays,
+    );
+    return PublicDemoProjectCandidate(project: project, client: client);
   }
 
   static String _stableId(int month, int index) => 'project-$month-${index + 1}';

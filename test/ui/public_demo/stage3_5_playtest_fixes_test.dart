@@ -78,22 +78,22 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('中央の空きに「みんなの様子」（稼働・受注済み・待機）を出す', (tester) async {
+    testWidgets('中央はオフィスの絵で、社員の顔と状態（待機など）を下に並べる', (tester) async {
+      // 序盤の選択肢を絞る（Owner決定 2026-12-16）: ホームはオフィスの絵が主役.
       await _pump(tester);
-      expect(find.byKey(const Key('public-demo-home-roster')), findsOneWidget);
       expect(
-        find.byKey(const Key('public-demo-home-roster-summary')),
-        findsOneWidget,
-      );
-      // Owner指摘: 待機の人ごとに、出せるか・出せない理由を顔の横に出す.
-      expect(
-        find.byKey(const Key('public-demo-home-waiting-note-eng-01')),
+        find.byKey(const Key('public-demo-office-picture')),
         findsOneWidget,
       );
       expect(
-        find.byKey(const Key('public-demo-home-waiting-note-eng-02')),
+        find.byKey(const Key('public-demo-office-face-eng-01')),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const Key('public-demo-office-face-eng-02')),
+        findsOneWidget,
+      );
+      expect(find.text('待機'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   });
@@ -184,8 +184,9 @@ void main() {
       final suzuki = PublicDemoSalesDecisions.waitingNote(game, 'eng-02')!;
       expect(sato.ok, isTrue);
       expect(sato.text, startsWith('案件に出せる'));
+      // 序盤の選択肢を絞る（Owner決定 2026-12-16）: 4月は佐藤だけが提案できる.
       expect(suzuki.ok, isFalse);
-      expect(suzuki.text, startsWith('不足：'));
+      expect(suzuki.text, '佐藤健が参画すると提案できる');
     });
 
     test('案件カードは客先名を持ち、同名案件を見分けられる', () {

@@ -948,7 +948,8 @@ void main() {
     test('same (employeeId, projectId) stale/completed session replacement '
         'is deterministic and never touches a sibling project\'s session',
         () {
-      // Searches seeds until eng-02's genuine interactive partner interview
+      // Searches seeds until eng-01's genuine interactive partner interview
+      // 序盤の選択肢を絞る（2026-12-16）: 4月に提案できるのは佐藤（eng-01）だけ.
       // fails for project A (same seed-search style used elsewhere in this
       // file for the stochastic interactive engine) — the retry branch
       // this test exercises requires a real failure, not an assumed one.
@@ -961,12 +962,12 @@ void main() {
         projectA = projects[0];
         projectB = projects[1];
         candidate = candidate.proposeMatch(
-          engineerId: 'eng-02',
+          engineerId: 'eng-01',
           projectId: projectA.id,
         );
-        candidate = advanceToIntroduced(candidate, 'eng-02');
-        candidate = runPartnerInterviewToConclusion(candidate, 'eng-02');
-        if (engineer(candidate, 'eng-02').stage ==
+        candidate = advanceToIntroduced(candidate, 'eng-01');
+        candidate = runPartnerInterviewToConclusion(candidate, 'eng-01');
+        if (engineer(candidate, 'eng-01').stage ==
             PublicDemoSalesStage.partnerInterviewFailed) {
           aggregateAfterFailure = candidate;
           break;
@@ -983,17 +984,17 @@ void main() {
       // reaching `introduced` again — the same real recovery cycle any
       // failed partner interview requires, regardless of which project is
       // currently proposed.
-      aggregate = aggregate.beginSelling('eng-02').introduceProject('eng-02');
+      aggregate = aggregate.beginSelling('eng-01').introduceProject('eng-01');
 
       // A second, independent candidate/project (B) for the SAME engineer,
       // with its own live session, coexists throughout.
       aggregate = aggregate.proposeMatch(
-        engineerId: 'eng-02',
+        engineerId: 'eng-01',
         projectId: projectB.id,
       );
-      aggregate = aggregate.startPartnerInterview('eng-02');
+      aggregate = aggregate.startPartnerInterview('eng-01');
       final sessionBBefore = aggregate.workflow.projectInterviewSessionFor(
-        'eng-02',
+        'eng-01',
         projectB.id,
       )!;
       expect(sessionBBefore.completed, isFalse);
@@ -1003,25 +1004,34 @@ void main() {
       // and start a fresh attempt — a fresh session for the SAME
       // (employeeId, projectId) pair replaces the completed one, while B's
       // independent session is untouched.
-      aggregate = aggregate.proposeMatch(
-        engineerId: 'eng-02',
-        projectId: projectA.id,
+      //
+      // 序盤の選択肢を絞る（2026-12-16）: 見送られた案件へは同じ月に提案し
+      // 直せない（別の案件へ提案し直す）。そのため、同じ組の差し替えは
+      // ワークフロー層で直接確かめる.
+      expect(aggregate.proposalBlockReason('eng-01', projectA.id), isNotNull);
+      final freshStart = PublicDemoProjectInterview.start(
+        state: aggregate.state,
+        runtime: aggregate.state.runtimeForOrNull('eng-01')!,
+        candidate: PublicDemoSeededProjectGenerator.regenerate(
+          runSeed: aggregate.runSeed,
+          projectId: projectA.id,
+        )!,
       );
-      aggregate = aggregate.startPartnerInterview('eng-02');
-      final freshSessionA = aggregate.workflow.projectInterviewSessionFor(
-        'eng-02',
+      final workflow = aggregate.workflow.startProjectInterviewSession(
+        freshStart,
+      );
+      final freshSessionA = workflow.projectInterviewSessionFor(
+        'eng-01',
         projectA.id,
       )!;
       expect(freshSessionA.completed, isFalse);
       expect(
-        aggregate.workflow
-            .projectInterviewSessionFor('eng-02', projectB.id)!
-            .completed,
+        workflow.projectInterviewSessionFor('eng-01', projectB.id)!.completed,
         isFalse,
       );
       expect(
-        aggregate.workflow.projectInterviewSessions
-            .where((session) => session.employeeId == 'eng-02')
+        workflow.projectInterviewSessions
+            .where((session) => session.employeeId == 'eng-01')
             .length,
         2,
       );

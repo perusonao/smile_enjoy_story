@@ -95,7 +95,9 @@ void main() {
   group('ゲーム自身が作る状態のセーブが読める', () {
     test('リード/チーム契約で面談記録なしに受注した人', () {
       expectRoundTrip(
-        firstMonthStart('conservative', 0, orderedByTeamContract),
+        // 序盤の選択肢を絞る（2026-12-16）で戦略ボットの動きが変わったため、
+        // この状態が出る方針とシードを選び直した.
+        firstMonthStart('standard', 0, orderedByTeamContract),
         'team contract',
       );
     });
@@ -149,8 +151,8 @@ void main() {
   group('出どころのない状態は今までどおり読まない', () {
     test('ordered with neither an interview record nor a contract row', () {
       final aggregate = firstMonthStart(
-        'standard',
-        7,
+        'growth',
+        0,
         (a) =>
             a.state.month >= 7 &&
             a.workflow.engineers.any(
@@ -172,7 +174,7 @@ void main() {
     test('clientInterviewPassed still needs its own interview record, '
         'even with a team-contract row', () {
       final aggregate = firstMonthStart(
-        'conservative',
+        'standard',
         0,
         orderedByTeamContract,
       );

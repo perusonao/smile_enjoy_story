@@ -1,4 +1,5 @@
 import 'public_demo_recruitment_medium.dart';
+import 'public_demo_rng.dart';
 
 /// 再設計 第2段階「判断の密度」: 採用の通年化と季節変動.
 ///
@@ -31,6 +32,26 @@ class PublicDemoRecruitmentSeason {
       return 1;
     }
     return medium.applicantCount;
+  }
+
+  /// 序盤の選択肢を絞る（2026-12-16）: 実際に来る応募者の数（0〜3人、来ない
+  /// 月もある）。(runSeed, 月, 媒体) で決まる.
+  static int seededApplicantCountFor({
+    required int runSeed,
+    required PublicDemoRecruitmentMedium medium,
+    required int month,
+  }) {
+    final roll = PublicDemoRng.random(
+      runSeed: runSeed,
+      month: month,
+      namespace: PublicDemoRngNamespace.recruitmentCandidate,
+      identifier: 'applicant-count:${medium.name}',
+    ).nextInt(100);
+    if (medium == PublicDemoRecruitmentMedium.free) {
+      return roll < 30 ? 0 : (roll < 80 ? 1 : 2);
+    }
+    if (isQuiet(month)) return roll < 30 ? 0 : 1;
+    return roll < 10 ? 0 : (roll < 35 ? 1 : (roll < 70 ? 2 : 3));
   }
 
   /// Candidates the engineer board compares to pick its most experienced

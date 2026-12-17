@@ -1,10 +1,10 @@
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_contract.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_team_project.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_engineer_runtime.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_fiscal_close_id.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
@@ -289,6 +289,12 @@ class PublicDemoStrategyBot {
       current = afterSlot;
       _onStep?.call(current);
     }
+    // A 行動 left over after the pipeline goes to 新規開拓.
+    final prospected = _maybeProspect(current);
+    if (!identical(prospected, current)) {
+      current = prospected;
+      _onStep?.call(current);
+    }
     return current;
   }
 
@@ -311,7 +317,14 @@ class PublicDemoStrategyBot {
           case PublicDemoSalesStage.clientInterviewFailed:
             current = current.beginSelling(engineer.id);
           case PublicDemoSalesStage.selling:
-            current = current.introduceProject(engineer.id);
+            // 序盤の選択肢（2026-12-16）: the player picks one of this
+            // month's offers for the engineer — the best expected value
+            // among the ones still open to them — and only then introduces.
+            final offerId = _bestOfferFor(current, engineer.id);
+            if (offerId == null) break;
+            current = current
+                .proposeMatch(engineerId: engineer.id, projectId: offerId)
+                .introduceProject(engineer.id);
           case PublicDemoSalesStage.partnerInterviewPassed:
             current = current.recordEngineerInterviewResult(
               engineerId: engineer.id,
@@ -323,9 +336,6 @@ class PublicDemoStrategyBot {
             _tally.recordClient(
               passed: resultStage == PublicDemoSalesStage.clientInterviewPassed,
             );
-            if (resultStage == PublicDemoSalesStage.clientInterviewFailed) {
-              exhaustedThisMonth.add(engineer.id);
-            }
           case PublicDemoSalesStage.clientInterviewPassed:
             current = current.recordOrder(engineer.id);
           case PublicDemoSalesStage.introduced:
@@ -428,6 +438,38 @@ class PublicDemoStrategyBot {
     return current;
   }
 
+  /// The offer a sensible player would pick for [engineerId] this month:
+  /// open to them (not blocked), highest chance × monthly rate. `null`
+  /// when nothing is open (the founder gate, a same-month rejection on
+  /// every offer, every seat taken).
+  static String? _bestOfferFor(PublicDemoAggregate aggregate, String engineerId) {
+    String? best;
+    var bestValue = -1.0;
+    for (final project in aggregate.projectCandidatesForMonth(aggregate.state.month)) {
+      if (aggregate.proposalBlockReason(engineerId, project.id) != null) continue;
+      final fit = aggregate.offerFitFor(engineerId, project.id);
+      if (fit == null) continue;
+      final value = fit.chance * project.monthlyRate.toDouble();
+      if (value > bestValue) {
+        bestValue = value;
+        best = project.id;
+      }
+    }
+    return best;
+  }
+
+  /// 新規開拓: start a prospect when the company has room for one. The
+  /// type follows the roster — a team project only pays with two idle
+  /// people, a premium one wants an experienced engineer.
+  static PublicDemoAggregate _maybeProspect(PublicDemoAggregate aggregate) {
+    if (!aggregate.canStartProspecting) return aggregate;
+    final idle = _idleHeadcount(aggregate);
+    final type = idle >= 2
+        ? PublicDemoProspectType.team
+        : PublicDemoProspectType.easy;
+    return aggregate.startProspecting(type);
+  }
+
   static PublicDemoAggregate _spendOneSlot(
     PublicDemoAggregate aggregate,
     Set<String> exhaustedThisMonth,
@@ -445,9 +487,6 @@ class PublicDemoStrategyBot {
         _tally.recordPartner(
           passed: resultStage == PublicDemoSalesStage.partnerInterviewPassed,
         );
-        if (resultStage == PublicDemoSalesStage.partnerInterviewFailed) {
-          exhaustedThisMonth.add(engineer.id);
-        }
         return next;
       }
     }
@@ -624,6 +663,7 @@ class PublicDemoStrategyBot {
     PublicDemoStrategyPolicy policy,
   ) {
     if (aggregate.state.isFinanciallyRestricted) return aggregate;
+    if (!aggregate.recruitmentUnlocked) return aggregate;
     if (!aggregate.state.canUseRecruitmentMediaInMonth(aggregate.state.month)) {
       return aggregate;
     }
@@ -648,10 +688,7 @@ class PublicDemoStrategyBot {
       for (final engineer in current.workflow.engineers) {
         if (assignedIds.contains(engineer.id)) continue;
         if (current.state.trainingSelections.containsKey(engineer.id)) continue;
-        if (_capabilityFor(current, engineer.id) >=
-            PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement) {
-          continue;
-        }
+        if (!current.trainingUnlockedFor(engineer.id)) continue;
         if (current.state.isFinanciallyRestricted) continue;
         if (!policy.ignoreCashBufferForRecruitment &&
             current.state.cash - 30000 < policy.cashBufferForDiscretionarySpend) {

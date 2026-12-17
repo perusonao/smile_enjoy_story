@@ -1,0 +1,10 @@
+01_april_home: top=54 band=56 center=580 hiyori=48 nav=62 next=144 pipeline=- sheet=- scroll=0 frame=OK noScroll=OK
+02_april_sales: top=54 band=56 center=580 hiyori=48 nav=62 next=- pipeline=38 sheet=- scroll=0 frame=OK noScroll=OK
+03_april_strict_project_sheet: top=54 band=56 center=580 hiyori=48 nav=62 next=- pipeline=38 sheet=377 scroll=0,0 frame=OK noScroll=OK
+04_april_people: top=54 band=56 center=580 hiyori=48 nav=62 next=- pipeline=- sheet=- scroll=0 frame=OK noScroll=OK
+05_may_home: top=54 band=56 center=580 hiyori=48 nav=62 next=144 pipeline=- sheet=- scroll=0 frame=OK noScroll=OK
+06_may_sales: top=54 band=56 center=580 hiyori=48 nav=62 next=- pipeline=38 sheet=- scroll=0 frame=OK noScroll=OK
+07_may_prospect_sheet: top=54 band=56 center=580 hiyori=48 nav=62 next=144 pipeline=- sheet=380 scroll=0,0 frame=OK noScroll=OK
+08_candidate_resume_sheet: top=54 band=56 center=580 hiyori=48 nav=62 next=144 pipeline=- sheet=295 scroll=0,0 frame=OK noScroll=OK
+09_hire_sheet: top=54 band=56 center=580 hiyori=48 nav=62 next=144 pipeline=- sheet=412 scroll=0,0 frame=OK noScroll=OK
+10_training_sheet: top=54 band=56 center=580 hiyori=48 nav=62 next=144 pipeline=- sheet=362 scroll=0,0 frame=OK noScroll=OK

@@ -1,4 +1,5 @@
 import 'public_demo_assignment.dart';
+import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_project_generator.dart';
@@ -129,6 +130,31 @@ class PublicDemoAssignmentPricing {
       final identity =
           '${assignment.engineerId}:'
           '${assignment.projectId ?? assignment.projectName}';
+      // 序盤の選択肢を絞る（2026-12-16）: 取引先の帳簿の案件は、その案件の
+      // 単価で契約する（営業担当の上乗せは同じ）.
+      final projectId = assignment.projectId;
+      final offerRate =
+          projectId != null && PublicDemoClientBook.isBookProjectId(projectId)
+          ? PublicDemoSeededProjectGenerator.regenerate(
+              runSeed: state.runSeed,
+              projectId: projectId,
+            )?.monthlyRate
+          : null;
+      if (offerRate != null) {
+        // 単価が入る帯で契約する（帳簿の案件の単価は、どれかの帯の中にある）.
+        final bookTier = PublicDemoPriceTier.singlePersonTiers.lastWhere(
+          (t) => offerRate >= t.minRate,
+          orElse: () => PublicDemoPriceTier.entry,
+        );
+        pricing[assignment.engineerId] = (
+          bookTier,
+          offerRate +
+              (state.management.salesRepActiveIn(state.month)
+                  ? PublicDemoSalesRep.newContractPremium
+                  : 0),
+        );
+        continue;
+      }
       var rate = PublicDemoPriceTierRate.draw(
         tier: tier,
         runSeed: state.runSeed,

@@ -442,7 +442,25 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// (satisfaction starts in May), so a rep hired in April never added
   /// their 2 actions while their pay was already charged from May. This is
   /// the same "the rep starts working" step, for April's close only.
-  PublicDemoAggregate _afterAprilClose(PublicDemoAggregate closed) {
+  PublicDemoAggregate _afterAprilClose(PublicDemoAggregate closed) =>
+      _afterBookClose(closed, _afterAprilCloseManagement(closed));
+
+  /// 序盤の選択肢を絞る（2026-12-16）: 毎月の締めのあとに、取引先の帳簿を
+  /// 締める（開拓の進み・待機の月数・応募者の辞退）.
+  PublicDemoAggregate _afterBookClose(
+    PublicDemoAggregate closed,
+    PublicDemoAggregate managed,
+  ) {
+    if (identical(closed, this) || managed.state.financialStatus.isTerminal) {
+      return managed;
+    }
+    return managed._closeClientBook(
+      closedMonth: state.month,
+      assignedInClosedMonth: workflow.assignedEngineerIds(month: state.month),
+    );
+  }
+
+  PublicDemoAggregate _afterAprilCloseManagement(PublicDemoAggregate closed) {
     final m = closed.state.management;
     if (identical(closed, this) ||
         closed.state.financialStatus.isTerminal ||
@@ -470,7 +488,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// closed: satisfaction changes, client-relation drift, contract
   /// renewals/ends, an accepted lead/team project's start, departure
   /// warnings and departures, and the sales rep's arrival.
-  PublicDemoAggregate _afterClose(PublicDemoAggregate closed) {
+  PublicDemoAggregate _afterClose(PublicDemoAggregate closed) =>
+      _afterBookClose(closed, _afterCloseManagement(closed));
+
+  PublicDemoAggregate _afterCloseManagement(PublicDemoAggregate closed) {
     final month = state.month;
     if (identical(closed, this) ||
         month < PublicDemoSatisfaction.firstEffectiveMonth ||
@@ -611,6 +632,18 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           text: '$name（${assignment.projectName}）: ${outcome.label}',
         ),
       );
+    }
+    // 序盤の選択肢を絞る（2026-12-16）: 契約が更新された取引先は「信頼」に.
+    for (final engineerId in renewals.keys) {
+      final assignment = nextWorkflow.assignments
+          .where((a) => a.engineerId == engineerId)
+          .firstOrNull;
+      final clientId = assignment == null
+          ? null
+          : PublicDemoAssignmentPricing.clientIdFor(state, assignment);
+      if (clientId != null && m.clientBook.trustOf(clientId) != null) {
+        m = m.copyWith(clientBook: m.clientBook.withRenewal(clientId));
+      }
     }
     // 第4段階: the random event's contract changes.
     final rateDeltas = <String, int>{};

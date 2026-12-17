@@ -194,28 +194,19 @@ extension _SFrame on _S {
 
   Widget _buildNewHomeTab(BuildContext c) {
     final pending = _pendingDecisions;
-    final highlight = PublicDemoHighlight.of(_game, pending);
     final listed = [
       for (final decision in pending)
         if (decision.listed) decision,
     ];
     final next = listed.firstOrNull;
-    final others = [
-      for (final decision in listed.skip(1))
-        if (decision.id != highlight.decision?.id) decision,
-    ];
+    // 序盤の選択肢を絞る（2026-12-16）: 山場のカードは出さないので、
+    // 山場の判断も「ほかの判断」に入れる.
+    final others = [...listed.skip(1)];
     final monthly = _monthlyPrimaryAction;
     return PublicDemoHomeView(
       next: next == null ? null : PublicDemoNextActionData.of(_game, next),
-      highlight: highlight,
-      showHighlight:
-          highlight.decision == null || highlight.decision!.id != next?.id,
-      outlook: PublicDemoOutlook.of(_game),
       otherCount: others.length,
       onNext: () => unawaited(_openDecision(next!)),
-      onOpenHighlight: highlight.decision == null
-          ? null
-          : () => unawaited(_openDecision(highlight.decision!)),
       onOpenOthers: () => unawaited(_openOtherDecisions(others)),
       roster: PublicDemoHomeRoster.of(_game),
       onOpenPeople: () => _switchTab(_S._employeesTabIndex),
@@ -507,7 +498,22 @@ extension _SFrameTabs on _S {
   /// 今月の案件カード（タップで判断シート）.
   Widget _salesTopSection() {
     final rows = PublicDemoSalesPhase.of(_game);
-    final projects = PublicDemoProjectCardData.ofMonth(_game);
+    // 序盤の選択肢を絞る（2026-12-16）: 取引先が増えると案件も増えるので、
+    // 今出せる案件を先に並べ、カードは4件まで（5件以上なら3件＋「ほかの案件」）.
+    final month = PublicDemoProjectCardData.ofMonth(_game);
+    final all = [
+      ...month.where((p) => p.staffable),
+      ...month.where((p) => !p.staffable),
+    ];
+    final projects = all.length <= _maxProjectCards
+        ? all
+        : all.take(_maxProjectCards - 1).toList();
+    final hidden = all.skip(projects.length).toList();
+    void openProject(PublicDemoProjectCardData data) => unawaited(
+      _openDecision(
+        PublicDemoSalesDecisions.projectDecision(_game, data.projectId),
+      ),
+    );
     const salesKinds = {
       PublicDemoDecisionKind.startWork,
       PublicDemoDecisionKind.attendInterview,
@@ -552,7 +558,7 @@ extension _SFrameTabs on _S {
         const SizedBox(height: 6),
         _stage3SectionTitle(
           '今月の案件',
-          trailing: '${projects.length}件',
+          trailing: '${all.length}件',
           // 公開版4〜9月検証: 相性の記号の凡例.
           legend: projects.isEmpty ? null : const PublicDemoFitLegend(),
         ),
@@ -562,16 +568,29 @@ extension _SFrameTabs on _S {
           PublicDemoProjectCard(
             data: data,
             highlighted: data.projectId == highlightId,
-            onTap: () => unawaited(
-              _openDecision(
-                PublicDemoSalesDecisions.projectDecision(_game, data.projectId),
-              ),
-            ),
+            onTap: () => openProject(data),
+          ),
+        ],
+        if (hidden.isNotEmpty) ...[
+          const SizedBox(height: 5),
+          PublicDemoMoreProjectsRow(
+            count: hidden.length,
+            onTap: () async {
+              final picked = await showPublicDemoProjectListSheet(
+                context,
+                hidden,
+              );
+              if (!mounted || picked == null) return;
+              openProject(picked);
+            },
           ),
         ],
       ],
     );
   }
+
+  /// 営業タブに並べる案件カードの上限（360×800 でスクロールしない数）.
+  static const int _maxProjectCards = 4;
 
   /// 会計タブ: 現金推移・収支・企業価値の内訳（グラフと大きな数字）.
   Widget _accountingTopSection() => Column(

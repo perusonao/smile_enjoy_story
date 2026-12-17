@@ -1278,7 +1278,9 @@ void main() {
         'this migration exists for), still decodes — AND the synthesized '
         'candidate this codec never wrote itself still round-trips through '
         'the strict comparison', () {
-      var aggregate = PublicDemoAggregate.initial();
+      // 序盤の選択肢を絞る（2026-12-16）: 面談の合否は runSeed で決まるため、
+      // 佐藤が4月の案件に通る種で固定する.
+      var aggregate = PublicDemoAggregate.initial(runSeed: 4);
       final candidateProject = aggregate.projectCandidatesForMonth(4).first;
       aggregate = aggregate.proposeMatch(
         engineerId: 'eng-01',

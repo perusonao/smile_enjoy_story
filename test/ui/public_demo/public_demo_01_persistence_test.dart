@@ -412,8 +412,11 @@ void main() {
       expect(_screenState(tester).toJson(), canonical.state.toJson());
       expect(_screenWorkflow(tester).toJson(), canonical.workflow.toJson());
       expect(topBarMonthLabel('4月'), findsOneWidget);
-      // 第3段階: 4月のホーム（山場カード＋月を進める）に戻る。
-      expect(find.byKey(const Key('public-demo-highlight-card')), findsOneWidget);
+      // 4月のホーム（オフィスの絵＋月を進める）に戻る。
+      expect(
+        find.byKey(const Key('public-demo-office-picture')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const Key('public-demo-monthly-primary-cta')),
         findsOneWidget,

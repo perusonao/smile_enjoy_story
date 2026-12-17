@@ -15,7 +15,9 @@ import 'public_demo_recruitment.dart';
 class PublicDemoEngineerRuntime {
   /// Minimum current capability required to enter the Public Demo field-sales
   /// flow. Presentation may show this rule, but must not duplicate it.
-  static const int fieldSalesCapabilityRequirement = 60;
+  /// 序盤の選択肢を絞る（2026-12-16）: 力の数値で案件に出せる・出せないを
+  /// 決めない（経験と案件の条件の差で通りやすさが決まる）ので 0.
+  static const int fieldSalesCapabilityRequirement = 0;
 
   /// SES First Fun Quarter Mission Phase 3 (SkillSheet Editing): the most a
   /// player may inflate a language's SkillSheet-facing

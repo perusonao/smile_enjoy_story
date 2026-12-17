@@ -6,8 +6,11 @@ extension _SCommands on _S {
   int capabilityFor(String engineerId) =>
       s.runtimeForOrNull(engineerId)?.actualCapability ?? 0;
 
+  /// 序盤の選択肢を絞る（Owner決定 2026-12-16）: 鈴木葵は佐藤健が参画する
+  /// まで提案できないので、それまでは営業に出せる人として数えない.
   bool readyForFieldSales(String engineerId) =>
-      s.runtimeForOrNull(engineerId)?.isReadyForFieldSales ?? false;
+      (s.runtimeForOrNull(engineerId)?.isReadyForFieldSales ?? false) &&
+      _game.canProposeEngineer(engineerId);
 
   /// The engineer IDs currently backing [PublicDemoState.engineersAssigned]
   /// — the single SSOT [Revenue], [Growth], and training eligibility must
@@ -265,34 +268,26 @@ extension _SCommands on _S {
     );
   }
 
-  /// The id of this month's real project candidate ([PublicDemoAggregate
-  /// .projectCandidatesForMonth]) whose visible fit prospect for
-  /// [engineerId] is highest — the same [PublicDemoEngineerProjectFit
-  /// .prospect] tier the Matching screen already renders per candidate, so
-  /// this picks nothing the player could not have picked themselves. `null`
-  /// only when [engineerId] has no runtime yet or this month genuinely
-  /// offers no candidates.
+  /// The id of this month's offer ([PublicDemoAggregate
+  /// .projectCandidatesForMonth]) that [engineerId] may be proposed to and
+  /// is most likely to pass — 序盤の選択肢を絞る（2026-12-16）: the same
+  /// 見込み the 案件 sheet shows, so this picks nothing the player could not
+  /// have picked themselves. `null` when no offer is open to this engineer.
   String? _bestFitProjectIdFor(String engineerId) {
-    final runtime = s.runtimeForOrNull(engineerId);
-    if (runtime == null) return null;
-    final candidates = _game.projectCandidatesForMonth(s.month);
-    if (candidates.isEmpty) return null;
-    var best = candidates.first;
-    var bestProspect = PublicDemoEngineerProjectFit.compute(
-      runtime: runtime,
-      project: best.project,
-    ).prospect;
-    for (final candidate in candidates.skip(1)) {
-      final prospect = PublicDemoEngineerProjectFit.compute(
-        runtime: runtime,
-        project: candidate.project,
-      ).prospect;
-      if (prospect.index < bestProspect.index) {
-        best = candidate;
-        bestProspect = prospect;
+    String? best;
+    var bestChance = -1;
+    for (final candidate in _game.projectCandidatesForMonth(s.month)) {
+      if (_game.proposalBlockReason(engineerId, candidate.id) != null) {
+        continue;
+      }
+      final fit = _game.offerFitFor(engineerId, candidate.id);
+      if (fit == null) continue;
+      if (fit.chance > bestChance) {
+        best = candidate.id;
+        bestChance = fit.chance;
       }
     }
-    return best.id;
+    return best;
   }
 
   void _reviewResume(String applicantId) =>

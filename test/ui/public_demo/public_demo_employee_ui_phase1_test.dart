@@ -185,14 +185,12 @@ void main() {
           findsNothing,
           reason: 'an assigned engineer must never show the stale label',
         );
-        // Issue #231 FIRST-FUN-YEAR P1: eng-02's founding capability (52)
-        // stays below the field-sales threshold at month 8 (no training was
-        // selected in this fixture), so the roster now truthfully reads
-        // 研修が必要 rather than the generic 待機 both engineers used to share.
+        // 序盤の選択肢を絞る（2026-12-16）: 初期社員は2人とも提案できる
+        // （実力の足切りはない）ので、待機中の eng-02 は 営業可能 と出る.
         expect(
           find.descendant(
             of: find.byKey(rosterRowKey('eng-02')),
-            matching: find.text('研修が必要'),
+            matching: find.text('営業可能'),
           ),
           findsOneWidget,
         );
@@ -368,7 +366,10 @@ void main() {
         expect(find.text('社員一覧・現在状態'), findsOneWidget);
 
         await switchPublicDemoTab(tester, PublicDemoTab.home);
-        expect(find.byKey(const Key('public-demo-highlight-card')), findsOneWidget);
+        expect(
+          find.byKey(const Key('public-demo-office-picture')),
+          findsOneWidget,
+        );
         expect(find.text('社員一覧・現在状態'), findsNothing);
         expect(find.text('今やるべき社員アクション'), findsNothing);
         expect(find.text('参画中案件'), findsNothing);

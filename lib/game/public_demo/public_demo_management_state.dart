@@ -1,3 +1,4 @@
+import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_random_event.dart';
 import 'public_demo_reputation.dart';
@@ -211,6 +212,7 @@ class PublicDemoManagementState {
     this.randomEventChoices = const {},
     this.eventCash = const {},
     this.salaryPremiums = const {},
+    this.clientBookValue,
   });
 
   static const initial = PublicDemoManagementState();
@@ -277,6 +279,12 @@ class PublicDemoManagementState {
   /// reputation added when they applied ([PublicDemoReputation]).
   final Map<String, int> salaryPremiums;
 
+  /// 序盤の選択肢を絞る（2026-12-16）: 取引先の帳簿（`null` は4月の初期状態）.
+  final PublicDemoClientBook? clientBookValue;
+
+  PublicDemoClientBook get clientBook =>
+      clientBookValue ?? PublicDemoClientBook.initial;
+
   int get reputation => reputationValue ?? PublicDemoReputation.initial;
 
   PublicDemoRandomEventInstance? randomEventFor(int month) =>
@@ -327,6 +335,7 @@ class PublicDemoManagementState {
     Map<String, String>? randomEventChoices,
     Map<String, int>? eventCash,
     Map<String, int>? salaryPremiums,
+    PublicDemoClientBook? clientBook,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -356,6 +365,7 @@ class PublicDemoManagementState {
     ),
     eventCash: Map.unmodifiable(eventCash ?? this.eventCash),
     salaryPremiums: Map.unmodifiable(salaryPremiums ?? this.salaryPremiums),
+    clientBookValue: clientBook ?? clientBookValue,
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -386,7 +396,8 @@ class PublicDemoManagementState {
       randomEvents.isEmpty &&
       randomEventChoices.isEmpty &&
       eventCash.isEmpty &&
-      salaryPremiums.isEmpty;
+      salaryPremiums.isEmpty &&
+      clientBookValue == null;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -417,6 +428,8 @@ class PublicDemoManagementState {
     if (randomEventChoices.isNotEmpty) 'randomEventChoices': randomEventChoices,
     if (eventCash.isNotEmpty) 'eventCash': eventCash,
     if (salaryPremiums.isNotEmpty) 'salaryPremiums': salaryPremiums,
+    // 2026-12-16: same rule — only when present.
+    if (clientBookValue != null) 'clientBook': clientBookValue!.toJson(),
   };
 
   factory PublicDemoManagementState.fromJson(Map<String, dynamic> json) {
@@ -545,6 +558,13 @@ class PublicDemoManagementState {
       ),
       eventCash: Map.unmodifiable(intMap(json['eventCash'])),
       salaryPremiums: Map.unmodifiable(intMap(json['salaryPremiums'])),
+      clientBookValue: switch (json['clientBook']) {
+        null => null,
+        final Map raw => PublicDemoClientBook.fromJson(
+          raw.cast<String, dynamic>(),
+        ),
+        _ => throw const FormatException('Invalid client book'),
+      },
     );
   }
 }

@@ -92,7 +92,15 @@ class PublicDemoFrameDisplay {
     required this.earningPower,
     required this.faces,
     this.outlook,
+    this.monthNumber,
   });
+
+  /// 年度の何か月目か（4月＝1〜3月＝12）。範囲外なら null.
+  final int? monthNumber;
+
+  /// 「1/12か月目」（上部バーの月の下）.
+  String? get monthProgressLabel =>
+      monthNumber == null ? null : '$monthNumber/12か月目';
 
   /// Max faces the band draws before "+n".
   static const int maxFaces = 8;
@@ -144,6 +152,9 @@ class PublicDemoFrameDisplay {
     );
     return PublicDemoFrameDisplay(
       monthLabel: publicDemoMonthLabel(state.month),
+      monthNumber: state.month >= 4 && state.month <= 15
+          ? state.month - 3
+          : null,
       cash: state.cash,
       monthEndCash: outlook?.closingCash,
       outlook: outlook,

@@ -1,0 +1,487 @@
+import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_month_label.dart';
+import '../../../game/public_demo/public_demo_recruitment.dart';
+import '../../../game/public_demo/public_demo_sales.dart';
+import '../../../game/public_demo/public_demo_story_event.dart';
+import 'public_demo_decisions.dart';
+import 'public_demo_home_view.dart';
+
+/// 1年目のガイド（Owner決定 2026-12-17）: 吹き出し＋光るボタン.
+///
+/// 説明カードは増やさず、ひよりの吹き出し1行と次に押すボタンの発光で
+/// 案内する。強制ではなく、ほかのボタンも押せる。進み具合はゲームの
+/// 状態から毎回読み直す（セーブに何も足さないので、オフにしてもオンに
+/// 戻せば続きから案内でき、前のセーブもそのまま読める）.
+///
+/// 8つの案内:
+/// 1. 佐藤を案件に提案する
+/// 2. 面談に同席する
+/// 3. 結果（落ちたら理由1行と、提案し直し）
+/// 4. 鈴木を案件に入れる
+/// 5. 新しい取引先を開拓する
+/// 6. 5月: 創業融資300万円を決める
+/// 7. 2人の参画後: 募集・履歴書・面接・採用（1回だけ）
+/// 8. 年度末: 企業価値の内訳
+///
+/// 6月以降は、契約更新・研修・1on1 など「初めての判断」だけ1行添える
+/// （[tipFor]）。山場は前の月に1行で予告する.
+class PublicDemoGuide {
+  const PublicDemoGuide._();
+
+  static const int stepCount = 8;
+
+  static const String satoId = PublicDemoClientBook.firstEngineerId;
+  static const String suzukiId = 'eng-02';
+
+  /// 「初めての判断」の1行（6月以降。操作の説明だけで、ミッションの
+  /// 繰り返しにはしない）.
+  static const Map<PublicDemoDecisionKind, String> tips = {
+    PublicDemoDecisionKind.renewal: '契約の期限です。オレンジのボタンで、続けるかどうかを選べます',
+    PublicDemoDecisionKind.continuation: '7月以降も続けるかを、オレンジのボタンで確かめます',
+    PublicDemoDecisionKind.trainIdle: '待機中の人は、オレンジのボタンで研修に出せます',
+    PublicDemoDecisionKind.departureWarning:
+        '満足度が下がっています。オレンジのボタンで1on1をして話を聞けます',
+    PublicDemoDecisionKind.raise: '昇給の相談です。オレンジのボタンで答えを選べます',
+    PublicDemoDecisionKind.summerBonus: '夏の賞与は、オレンジのボタンで額を選べます',
+    PublicDemoDecisionKind.officeMove: 'オフィスが満員です。オレンジのボタンで移転先を選べます',
+    PublicDemoDecisionKind.randomEvent: '急な出来事です。オレンジのボタンで対応を選べます',
+    PublicDemoDecisionKind.replacement: '交代の相談です。オレンジのボタンで答えを選べます',
+    PublicDemoDecisionKind.teamProposal: 'そろった人でチーム案件に提案できます。オレンジのボタンからどうぞ',
+    PublicDemoDecisionKind.story: '今月の山場です。オレンジのボタンで判断します',
+  };
+
+  /// 初めての判断の案内を出し始める月（6月）.
+  static const int tipsFromMonth = 6;
+
+  /// 今の案内（なければ null: ふだんのひより1行に戻る）.
+  ///
+  /// [listed] はホームに並ぶ判断、[mission] は今月のミッション、
+  /// [seenTips] は出し終えた「初めての判断」, [failureLine] は直前に
+  /// 見送られた面談の理由（画面が覚えている1行）.
+  static PublicDemoGuideHint? hintFor(
+    PublicDemoAggregate aggregate, {
+    required List<PublicDemoPendingDecision> listed,
+    required PublicDemoMonthMission mission,
+    Set<String> seenTips = const {},
+    String? failureLine,
+  }) {
+    final state = aggregate.state;
+    if (state.isFinanciallyTerminal) return null;
+    final progress = PublicDemoGuideProgress.of(aggregate);
+    PublicDemoPendingDecision? find(
+      bool Function(PublicDemoPendingDecision) t,
+    ) => listed.where(t).firstOrNull;
+
+    final candidates = <PublicDemoGuideHint>[];
+    void add(int step, PublicDemoPendingDecision? decision, String text) {
+      if (decision == null || progress.isDone(step)) return;
+      candidates.add(
+        PublicDemoGuideHint(
+          step: step,
+          doneCount: progress.doneCount,
+          text: text,
+          target: PublicDemoGuideTarget.mission,
+          decisionId: decision.id,
+        ),
+      );
+    }
+
+    // 1〜3: 佐藤.
+    final satoName = _surname(aggregate, satoId);
+    final satoPlace = find((d) => d.id == 'place-$satoId');
+    final satoAttend = find((d) => d.id == 'attend-$satoId');
+    final satoStart = find((d) => d.id == 'start-$satoId');
+    if (!progress.isDone(3)) {
+      final failed = progress.failedThisMonth(satoId);
+      if (failed && satoPlace != null) {
+        candidates.add(
+          PublicDemoGuideHint(
+            step: 3,
+            doneCount: progress.doneCount,
+            text: failureLine != null
+                ? '見送り：$failureLine'
+                : '面談は見送りでした。別の案件にもう一度提案できます',
+            target: PublicDemoGuideTarget.mission,
+            decisionId: satoPlace.id,
+          ),
+        );
+      } else if (satoPlace != null) {
+        add(1, satoPlace, 'オレンジのボタンを押すと、$satoNameさんに合う案件を選べます');
+      } else if (satoAttend != null) {
+        add(2, satoAttend, 'オレンジのボタンで面談に同席して、受け答えを選びます');
+      } else if (satoStart != null) {
+        add(3, satoStart, 'オレンジのボタンで参画を決めると、来月から売上が入ります');
+      }
+    }
+
+    // 4: 鈴木.
+    final suzukiName = _surname(aggregate, suzukiId);
+    add(
+      4,
+      find((d) => d.id == 'place-$suzukiId'),
+      progress.isDone(3)
+          ? '$satoNameさんの参画が決まりました。同じように$suzukiNameさんも提案できます'
+          : 'オレンジのボタンで、$suzukiNameさんも案件に提案できます',
+    );
+    add(
+      4,
+      find((d) => d.id == 'attend-$suzukiId'),
+      'オレンジのボタンで$suzukiNameさんの面談に同席できます',
+    );
+    add(
+      4,
+      find((d) => d.id == 'start-$suzukiId'),
+      'オレンジのボタンで参画を決めると、来月から売上が入ります',
+    );
+
+    // 5: 新規開拓.
+    add(
+      5,
+      find((d) => d.kind == PublicDemoDecisionKind.prospect),
+      '「開拓先を選ぶ」で新しい取引先を探すと、案件が増えます',
+    );
+
+    // 6: 創業融資（5月）.
+    add(
+      6,
+      find((d) => d.storyKind == PublicDemoStoryEventKind.foundingLoan),
+      'オレンジのボタンで銀行の面談を開き、300万円を借りるか決めます',
+    );
+
+    // 7: 採用（2人の参画のあと、1回だけ）.
+    if (progress.isDone(3) && progress.isDone(4) || state.month >= 6) {
+      add(
+        7,
+        find((d) => d.storyKind == PublicDemoStoryEventKind.firstHire),
+        'はじめての採用面接です。オレンジのボタンで面接に進めます',
+      );
+      add(
+        7,
+        find((d) => d.kind == PublicDemoDecisionKind.hireDecision),
+        '面接が済みました。オレンジのボタンで採用するか決めます',
+      );
+      add(
+        7,
+        find((d) => d.kind == PublicDemoDecisionKind.candidateInterview),
+        '応募が届きました。履歴書を見て、面接する人を選びます',
+      );
+      add(
+        7,
+        find((d) => d.kind == PublicDemoDecisionKind.recruit),
+        '「求人を決める」で募集を出すと、来月に応募が届きます',
+      );
+    }
+
+    if (candidates.isNotEmpty) {
+      final missionId = mission.decision?.id;
+      final matching = candidates
+          .where((c) => c.decisionId == missionId)
+          .firstOrNull;
+      if (matching != null) return matching;
+      if (mission.buttonReady) return candidates.first;
+      return _forMission(progress, mission) ?? candidates.first;
+    }
+
+    // 8: 年度末.
+    if (!progress.isDone(8) &&
+        state.month == PublicDemoStoryEventKind.yearEnd.month) {
+      return PublicDemoGuideHint(
+        step: 8,
+        doneCount: progress.doneCount,
+        text: '3月を終えると、1年の企業価値の内訳が見られます',
+        target: mission.buttonReady
+            ? PublicDemoGuideTarget.month
+            : PublicDemoGuideTarget.mission,
+        decisionId: mission.buttonReady ? null : mission.decision?.id,
+      );
+    }
+
+    // 6月以降: 初めての判断だけ1行.
+    final first = mission.decision ?? listed.firstOrNull;
+    if (first != null && state.month >= tipsFromMonth) {
+      final tip = tips[first.kind];
+      final key = tipKeyFor(first.kind);
+      if (tip != null && !seenTips.contains(key)) {
+        return PublicDemoGuideHint(
+          step: 0,
+          doneCount: progress.doneCount,
+          text: tip,
+          target: PublicDemoGuideTarget.mission,
+          decisionId: first.id,
+          tipKey: key,
+        );
+      }
+    }
+
+    // 山場は前の月に1行で予告.
+    final next = PublicDemoHighlight.nextKind(aggregate);
+    if (next != null && next.month == state.month + 1) {
+      return PublicDemoGuideHint(
+        step: 0,
+        doneCount: progress.doneCount,
+        text: '来月は「${PublicDemoHighlight.nextTitle(next)}」。行動を残しておくと安心です',
+        target: mission.buttonReady
+            ? PublicDemoGuideTarget.month
+            : PublicDemoGuideTarget.none,
+      );
+    }
+
+    // 今月の案内が済んだら、月を進めるボタンを光らせる.
+    if (mission.buttonReady && progress.doneCount < stepCount) {
+      return PublicDemoGuideHint(
+        step: 0,
+        doneCount: progress.doneCount,
+        text: '今月の案内は済みました。「月を進める」で次の月へ進めます',
+        target: PublicDemoGuideTarget.month,
+      );
+    }
+    return null;
+  }
+
+  static PublicDemoGuideHint? _forMission(
+    PublicDemoGuideProgress progress,
+    PublicDemoMonthMission mission,
+  ) {
+    final decision = mission.decision;
+    if (decision == null) return null;
+    return PublicDemoGuideHint(
+      step: 0,
+      doneCount: progress.doneCount,
+      text: tips[decision.kind] ?? 'オレンジのボタンから今月のミッションに進めます',
+      target: PublicDemoGuideTarget.mission,
+      decisionId: decision.id,
+    );
+  }
+
+  static String tipKeyFor(PublicDemoDecisionKind kind) => 'tip-${kind.name}';
+
+  static String _surname(PublicDemoAggregate aggregate, String id) {
+    final name =
+        aggregate.workflow.engineers
+            .where((e) => e.id == id)
+            .firstOrNull
+            ?.name ??
+        publicDemoInitialEngineers.where((e) => e.id == id).firstOrNull?.name ??
+        '';
+    return name.split(' ').first;
+  }
+}
+
+/// 8つの案内のうち、済んだもの（ゲームの状態から読む）.
+class PublicDemoGuideProgress {
+  const PublicDemoGuideProgress._(this._done, this._failedThisMonth);
+
+  final Set<int> _done;
+  final Set<String> _failedThisMonth;
+
+  bool isDone(int step) => _done.contains(step);
+  int get doneCount => _done.length;
+  bool failedThisMonth(String engineerId) =>
+      _failedThisMonth.contains(engineerId);
+
+  static PublicDemoGuideProgress of(PublicDemoAggregate aggregate) {
+    final state = aggregate.state;
+    final book = aggregate.clientBook;
+    final engineers = aggregate.workflow.engineers;
+    PublicDemoSalesStage? stageOf(String id) =>
+        engineers.where((e) => e.id == id).firstOrNull?.stage;
+    bool gone(String id) => stageOf(id) == null;
+    final satoOrdered = book.hasOrdered(PublicDemoGuide.satoId);
+    final satoStage = stageOf(PublicDemoGuide.satoId);
+    final failed = <String>{
+      for (final id in const [PublicDemoGuide.satoId, PublicDemoGuide.suzukiId])
+        if (!book.hasOrdered(id) && book.lastFailMonth[id] == state.month) id,
+    };
+    final satoTried =
+        satoOrdered ||
+        gone(PublicDemoGuide.satoId) ||
+        failed.contains(PublicDemoGuide.satoId) ||
+        satoStage != PublicDemoSalesStage.waiting;
+    final satoInterviewed =
+        satoOrdered ||
+        gone(PublicDemoGuide.satoId) ||
+        failed.contains(PublicDemoGuide.satoId) ||
+        satoStage == PublicDemoSalesStage.partnerInterviewPassed ||
+        satoStage == PublicDemoSalesStage.clientInterviewPassed;
+    final hired =
+        aggregate.workflow.joinedApplicants.isNotEmpty ||
+        aggregate.workflow.applicants.any(
+          (a) =>
+              a.stage == PublicDemoApplicantStage.offerAccepted ||
+              a.stage.index >=
+                  PublicDemoApplicantStage.preEntrySkillSheet.index,
+        );
+    final done = <int>{
+      if (satoTried) 1,
+      if (satoInterviewed) 2,
+      if (satoOrdered || gone(PublicDemoGuide.satoId)) 3,
+      if (book.hasOrdered(PublicDemoGuide.suzukiId) ||
+          gone(PublicDemoGuide.suzukiId))
+        4,
+      if (book.prospect != null || book.trust.length > 1) 5,
+      if (state.foundingLoanTaken ||
+          aggregate.management.storyChoices.containsKey(
+            PublicDemoStoryEventKind.foundingLoan.key,
+          ) ||
+          state.month > PublicDemoStoryEventKind.foundingLoan.month)
+        6,
+      if (hired) 7,
+      if (state.isCloseBlocked) 8,
+    };
+    return PublicDemoGuideProgress._(done, failed);
+  }
+}
+
+enum PublicDemoGuideTarget {
+  /// ホームの今月のミッションのボタン.
+  mission,
+
+  /// 月を進めるボタン.
+  month,
+
+  /// 光らせるボタンはない（吹き出しだけ）.
+  none,
+}
+
+class PublicDemoGuideHint {
+  const PublicDemoGuideHint({
+    required this.step,
+    required this.doneCount,
+    required this.text,
+    required this.target,
+    this.decisionId,
+    this.tipKey,
+  });
+
+  /// 1〜8（初めての判断・予告・月送りは 0）.
+  final int step;
+
+  /// 済んだ案内の数.
+  final int doneCount;
+  final String text;
+  final PublicDemoGuideTarget target;
+
+  /// 光らせるボタンが開く判断（ホームのミッションのカードに出す）.
+  final String? decisionId;
+
+  /// 初めての判断の案内なら、その印（判断を開いたら出し終える）.
+  final String? tipKey;
+
+  /// 「案内 3/8」: 今の案内の番号（全部済んだら 8/8）.
+  String get progressLabel {
+    final current = step > 0 ? step : doneCount + 1;
+    final shown = current > PublicDemoGuide.stepCount
+        ? PublicDemoGuide.stepCount
+        : current;
+    return '案内 $shown/${PublicDemoGuide.stepCount}';
+  }
+}
+
+/// 今月のミッション（4月：佐藤を案件に入れる、5月：創業融資を決める…）.
+///
+/// 済むまでは月を進めるボタンを控えめ（白地に青枠）にし、済んだら青くする.
+class PublicDemoMonthMission {
+  const PublicDemoMonthMission({
+    required this.title,
+    required this.done,
+    this.decision,
+    this.steps = const [],
+    this.stepIndex = 0,
+  });
+
+  /// 「4月：佐藤を案件に入れる」（決まった題がない月は null）.
+  final String? title;
+  final bool done;
+
+  /// ミッションを進める判断（ないときは null）.
+  final PublicDemoPendingDecision? decision;
+
+  /// 進み具合（「提案・面談・参画」）と、今どこか（済んだ数）.
+  final List<String> steps;
+  final int stepIndex;
+
+  /// 月を進めるボタンを青くしてよいか（済んだか、今月できることがない）.
+  bool get buttonReady => done || decision == null;
+
+  /// ミッションに数えない判断（いつでもできる・急がない）.
+  static const Set<PublicDemoDecisionKind> optionalKinds = {
+    PublicDemoDecisionKind.salesRep,
+    PublicDemoDecisionKind.prospect,
+    PublicDemoDecisionKind.recruit,
+    PublicDemoDecisionKind.officeMove,
+    PublicDemoDecisionKind.trainIdle,
+    PublicDemoDecisionKind.teamProposal,
+  };
+
+  static PublicDemoMonthMission of(
+    PublicDemoAggregate aggregate,
+    List<PublicDemoPendingDecision> listed,
+  ) {
+    final state = aggregate.state;
+    final month = state.month;
+    final label = publicDemoMonthLabel(month);
+    final progress = PublicDemoGuideProgress.of(aggregate);
+    if (month == 4) {
+      final sato = PublicDemoGuide._surname(aggregate, PublicDemoGuide.satoId);
+      final decision = listed
+          .where(
+            (d) =>
+                d.engineerId == PublicDemoGuide.satoId &&
+                (d.kind == PublicDemoDecisionKind.placeIdle ||
+                    d.kind == PublicDemoDecisionKind.attendInterview ||
+                    d.kind == PublicDemoDecisionKind.startWork),
+          )
+          .firstOrNull;
+      final done = progress.isDone(3);
+      final failed = progress.failedThisMonth(PublicDemoGuide.satoId);
+      return PublicDemoMonthMission(
+        title: '$label：$satoを案件に入れる',
+        done: done,
+        decision: done ? null : decision,
+        steps: const ['提案', '面談', '参画'],
+        stepIndex: done
+            ? 3
+            : failed
+            ? 0
+            : progress.isDone(2)
+            ? 2
+            : progress.isDone(1)
+            ? 1
+            : 0,
+      );
+    }
+    if (month == PublicDemoStoryEventKind.foundingLoan.month) {
+      final decision = listed
+          .where((d) => d.storyKind == PublicDemoStoryEventKind.foundingLoan)
+          .firstOrNull;
+      if (decision != null || progress.isDone(6)) {
+        return PublicDemoMonthMission(
+          title: '$label：創業融資を決める',
+          done: decision == null,
+          decision: decision,
+        );
+      }
+    }
+    if (month == PublicDemoStoryEventKind.firstHire.month) {
+      final decision = listed
+          .where((d) => d.storyKind == PublicDemoStoryEventKind.firstHire)
+          .firstOrNull;
+      if (decision != null) {
+        return PublicDemoMonthMission(
+          title: '$label：はじめての採用面接',
+          done: false,
+          decision: decision,
+        );
+      }
+    }
+    final decision = listed
+        .where((d) => !optionalKinds.contains(d.kind))
+        .firstOrNull;
+    return PublicDemoMonthMission(
+      title: null,
+      done: decision == null,
+      decision: decision,
+    );
+  }
+}

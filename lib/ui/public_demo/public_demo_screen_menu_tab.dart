@@ -38,6 +38,29 @@ extension _SMenuTab on _S {
       padding: const EdgeInsets.all(16),
       children: [
         _sectionHeader('メニュー', icon: Icons.menu_outlined),
+        // 1年目のガイド: 開始画面の切り替え・吹き出しの「案内を閉じる」と同じ設定.
+        _guideSettingCard(
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              key: const Key('public-demo-guide-switch'),
+              contentPadding: EdgeInsets.zero,
+              value: _guideEnabled,
+              onChanged: _setGuideEnabled,
+              title: const Text(
+                'ガイド（ひよりの案内）',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                _guideEnabled
+                    ? 'オン：吹き出しと光るボタンで次にやることを案内します'
+                    : 'オフ：吹き出しも光るボタンも出ません。オンに戻すと続きから案内します',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
         if (buildInfo.isAvailable) ...[
           PublicDemoMenuCard(
             child: PublicDemoMenuBuildInfoRow(
@@ -51,4 +74,16 @@ extension _SMenuTab on _S {
       ],
     );
   }
+
+  /// ガイドの切り替え（メニューの枠と同じ見た目。BuildInfo の枠とは別物）.
+  Widget _guideSettingCard(Widget child) => Container(
+    key: const Key('public-demo-guide-setting'),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    padding: const EdgeInsets.all(12),
+    child: child,
+  );
 }

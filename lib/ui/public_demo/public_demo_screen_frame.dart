@@ -62,6 +62,62 @@ extension _SFrame on _S {
 
   void _toggleHiyori() => _setState(() => _hiyoriExpanded = !_hiyoriExpanded);
 
+  /// ホームに並ぶ判断（一覧に出すもの）.
+  List<PublicDemoPendingDecision> get _listedDecisions => [
+    for (final decision in _pendingDecisions)
+      if (decision.listed) decision,
+  ];
+
+  /// 今月のミッション（「4月：佐藤を案件に入れる」など）.
+  PublicDemoMonthMission get _monthMission =>
+      PublicDemoMonthMission.of(_game, _listedDecisions);
+
+  /// 1年目のガイドの今の案内（オフなら null）.
+  PublicDemoGuideHint? get _guideHint => !_guideEnabled || _showOpening
+      ? null
+      : PublicDemoGuide.hintFor(
+          _game,
+          listed: _listedDecisions,
+          mission: _monthMission,
+          seenTips: _guideSeenTips,
+          failureLine: _guideFailureLine,
+        );
+
+  /// ガイドのオン/オフ（設定・開始画面・「案内を閉じる」が同じ設定を変える）.
+  void _setGuideEnabled(bool enabled) {
+    _setState(() {
+      _guideEnabled = enabled;
+      _hiyoriExpanded = false;
+    });
+    unawaited(_guideStore.setEnabled(enabled));
+  }
+
+  /// ホームのミッションのカードに出す判断: ミッションが残っていればそれ、
+  /// 済んでいればガイドの案内する判断、なければ一覧の先頭.
+  PublicDemoPendingDecision? _homeCardDecision(
+    List<PublicDemoPendingDecision> listed,
+    PublicDemoMonthMission mission,
+    PublicDemoGuideHint? hint,
+  ) {
+    if (mission.decision case final decision?) return decision;
+    if (hint?.decisionId case final id?) {
+      final guided = listed.where((d) => d.id == id).firstOrNull;
+      if (guided != null) return guided;
+    }
+    return listed.firstOrNull;
+  }
+
+  /// 吹き出しの文（ホーム以外のタブでは、そのタブで押すものを案内する）.
+  String _guideTextFor(PublicDemoGuideHint hint) {
+    if (_selectedTabIndex == _S._homeTabIndex) return hint.text;
+    if (_selectedTabIndex == _S._salesTabIndex &&
+        _highlightProjectId != null &&
+        (hint.step == 1 || hint.step == 4 || hint.step == 3)) {
+      return 'オレンジの枠の案件を押すと、その案件に提案できます';
+    }
+    return 'ホームに戻ると、次に押すボタンが光っています';
+  }
+
   void _openSettings() {
     _setState(() {
       _hiyoriExpanded = false;
@@ -77,6 +133,12 @@ extension _SFrame on _S {
   /// 創業メンバーのフォロー）は、営業タブの該当案件へ誘導するか、その判断の
   /// ダイアログを開く。旧画面（案件マッチング・オファー比較）へは遷移しない。
   Future<void> _openDecision(PublicDemoPendingDecision decision) async {
+    // 1年目のガイド: 初めての判断の1行は、その判断を開いたら出し終える.
+    final hint = _guideHint;
+    if (hint?.tipKey case final tip? when hint!.decisionId == decision.id) {
+      _setState(() => _guideSeenTips = {..._guideSeenTips, tip});
+      unawaited(_guideStore.markTipSeen(tip));
+    }
     if (!PublicDemoDecisions.hasSheet(decision)) {
       switch (decision.kind) {
         case PublicDemoDecisionKind.placeIdle:
@@ -137,6 +199,10 @@ extension _SFrame on _S {
     }
     if (identical(result.aggregate, before) || !mounted) return;
     if (result.outcome case final outcome?) {
+      // 1年目のガイド: 見送られた面談の理由を吹き出しで1行だけ繰り返す.
+      _setState(
+        () => _guideFailureLine = outcome.success ? null : outcome.line,
+      );
       await showPublicDemoOutcomeSheet(
         context,
         success: outcome.success,
@@ -196,17 +262,26 @@ extension _SFrame on _S {
 
   Widget _buildNewHomeTab(BuildContext c) {
     final pending = _pendingDecisions;
-    final listed = [
-      for (final decision in pending)
-        if (decision.listed) decision,
-    ];
-    final next = listed.firstOrNull;
+    final listed = _listedDecisions;
+    final mission = _monthMission;
+    final hint = _guideHint;
+    final next = _homeCardDecision(listed, mission, hint);
     // 序盤の選択肢を絞る（2026-12-16）: 山場のカードは出さないので、
     // 山場の判断も「ほかの判断」に入れる.
-    final others = [...listed.skip(1)];
+    final others = [
+      for (final decision in listed)
+        if (decision.id != next?.id) decision,
+    ];
     final monthly = _monthlyPrimaryAction;
     return PublicDemoHomeView(
       next: next == null ? null : PublicDemoNextActionData.of(_game, next),
+      mission: mission,
+      monthReady: mission.buttonReady,
+      glowNext:
+          hint != null &&
+          hint.target == PublicDemoGuideTarget.mission &&
+          hint.decisionId == next?.id,
+      glowMonth: hint != null && hint.target == PublicDemoGuideTarget.month,
       otherCount: others.length,
       onNext: () => unawaited(_openDecision(next!)),
       onOpenOthers: () => unawaited(_openOtherDecisions(others)),
@@ -330,18 +405,25 @@ extension _SFrame on _S {
             ],
           ),
         ),
-        PublicDemoHiyoriLine(
-          message: lines.first,
-          expanded: _hiyoriExpanded,
-          onToggle: _toggleHiyori,
-          caution: caution,
-          // ART-25: 今月やることが済んだら喜び（困り顔の条件が優先）.
-          mood: caution
-              ? null
-              : _pendingDecisions.any((d) => d.listed)
-              ? null
-              : PublicDemoHiyoriMood.joy,
-        ),
+        if (_guideHint case final hint?)
+          PublicDemoGuideBubble(
+            hint: hint,
+            text: _guideTextFor(hint),
+            onClose: () => _setGuideEnabled(false),
+          )
+        else
+          PublicDemoHiyoriLine(
+            message: lines.first,
+            expanded: _hiyoriExpanded,
+            onToggle: _toggleHiyori,
+            caution: caution,
+            // ART-25: 今月やることが済んだら喜び（困り顔の条件が優先）.
+            mood: caution
+                ? null
+                : _pendingDecisions.any((d) => d.listed)
+                ? null
+                : PublicDemoHiyoriMood.joy,
+          ),
       ],
     );
   }
@@ -415,53 +497,35 @@ extension _SFrameTabs on _S {
       unawaited(_openDecision(decision));
     }
 
-    final columns = employees.length <= 4
-        ? 1
-        : employees.length <= 8
-        ? 2
-        : 3;
-    final shownEmployees = employees.take(columns * 4).toList();
-    final shownCandidates = candidates
-        .take(PublicDemoCardMetrics.candidateLimit)
-        .toList();
-    final hiddenCandidates = candidates
-        .skip(PublicDemoCardMetrics.candidateLimit)
-        .toList();
+    // レイアウトレビュー（2026-12-17）: 1人1行、待機中を上に。10人まで
+    // スクロールなしに並べる（それ以上は「ほかN名」）.
+    final shownEmployees = PublicDemoEmployeeRow.sorted(
+      employees,
+    ).take(_maxEmployeeRows).toList();
+    // 人数が多いと候補者はカードではなく1行（押すと一覧）にたたむ.
+    final candidateCards = employees.length > 6
+        ? 0
+        : PublicDemoCardMetrics.candidateLimit;
+    final shownCandidates = candidates.take(candidateCards).toList();
+    final hiddenCandidates = candidates.skip(candidateCards).toList();
+    final office = _game.officeStage;
     return Column(
       key: const Key('public-demo-people-top'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stage3SectionTitle('社員', trailing: '${employees.length}名'),
-        if (columns == 1)
-          for (final data in shownEmployees) ...[
-            PublicDemoEmployeeCard(
-              data: data,
-              onTap: () => tapEmployee(data.engineerId),
-            ),
-            const SizedBox(height: 6),
-          ]
-        else
-          for (var row = 0; row * columns < shownEmployees.length; row++) ...[
-            Row(
-              children: [
-                for (var col = 0; col < columns; col++) ...[
-                  if (col > 0) const SizedBox(width: 6),
-                  Expanded(
-                    child: row * columns + col < shownEmployees.length
-                        ? PublicDemoEmployeeCard(
-                            data: shownEmployees[row * columns + col],
-                            compact: true,
-                            onTap: () => tapEmployee(
-                              shownEmployees[row * columns + col].engineerId,
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 6),
-          ],
+        _stage3SectionTitle(
+          '社員',
+          trailing:
+              '${employees.length}名・${office.label} '
+              '${_game.officeHeadcount}/${office.capacity}人',
+        ),
+        for (final data in shownEmployees) ...[
+          PublicDemoEmployeeRow(
+            data: data,
+            onTap: () => tapEmployee(data.engineerId),
+          ),
+          const SizedBox(height: 4),
+        ],
         if (employees.length > shownEmployees.length)
           Text(
             'ほか${employees.length - shownEmployees.length}名',
@@ -496,7 +560,9 @@ extension _SFrameTabs on _S {
                   ]),
                 ),
                 child: Text(
-                  'ほか${hiddenCandidates.length}名',
+                  shownCandidates.isEmpty
+                      ? '候補者を見る（${hiddenCandidates.length}名）'
+                      : 'ほか${hiddenCandidates.length}名',
                   style: const TextStyle(fontSize: 13),
                 ),
               ),
@@ -600,6 +666,9 @@ extension _SFrameTabs on _S {
       ],
     );
   }
+
+  /// 社員タブに1行ずつ並べる上限（360×800 でスクロールしない数）.
+  static const int _maxEmployeeRows = 10;
 
   /// 営業タブに並べる案件カードの上限（360×800 でスクロールしない数）.
   static const int _maxProjectCards = 4;

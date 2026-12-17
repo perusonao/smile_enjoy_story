@@ -757,8 +757,14 @@ extension _SCommands on _S {
     // Opening Context again on the next fresh playthrough.
     await widget.openingMarker.clear();
     final showOpening = await _resolveShowOpening(hasRestoredSave: false);
+    // 1年目のガイド: やり直しは新しい周回（2周目ならガイドはオフで始まる）.
+    await _guideStore.startNewRun();
+    final guide = await _guideStore.load();
     if (!mounted) return;
     _setState(() {
+      _guideEnabled = guide.enabled;
+      _guideSeenTips = guide.seenTips;
+      _guideFailureLine = null;
       // A fresh runSeed every time (SEEDED-RNG-REUSE-1): "4月からもう一度"
       // is a brand-new playthrough, never a replay of the abandoned one's
       // seed — matches [PublicDemoState.aprilStart]'s own doc.

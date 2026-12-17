@@ -113,8 +113,7 @@ class PublicDemoEmployeeCardData {
               mood: mood,
               ring: face?.ring ?? PublicDemoFaceRing.waiting,
               inSales: PublicDemoFrameDisplay.isInSales(aggregate, engineer.id),
-              place:
-                  PublicDemoFrameDisplay.isInSales(aggregate, engineer.id)
+              place: PublicDemoFrameDisplay.isInSales(aggregate, engineer.id)
                   ? PublicDemoFrameDisplay.salesPlaceOf(aggregate, engineer.id)
                   : working && assignment != null
                   ? assignment.projectName
@@ -314,6 +313,179 @@ class PublicDemoEmployeeCard extends StatelessWidget {
                     ],
                   )
                 : body,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// レイアウトレビュー（2026-12-17）: 社員タブの1人1行（10人がスクロール
+/// なしに収まる高さ）。顔・名前と満足度・今の仕事・月の金額.
+class PublicDemoEmployeeRow extends StatelessWidget {
+  const PublicDemoEmployeeRow({super.key, required this.data, this.onTap});
+
+  final PublicDemoEmployeeCardData data;
+  final VoidCallback? onTap;
+
+  /// 1行の高さ（文字の大きさに合わせて伸びる上限）.
+  static const double height = 42;
+
+  /// 待機中を先に、次に参画決定、営業、稼働中の順に並べる.
+  static List<PublicDemoEmployeeCardData> sorted(
+    List<PublicDemoEmployeeCardData> employees,
+  ) {
+    int rank(PublicDemoEmployeeCardData e) => e.inSales
+        ? 2
+        : e.working
+        ? 3
+        : e.place == '参画決定・来月から稼働'
+        ? 1
+        : 0;
+    return [...employees]..sort((a, b) => rank(a).compareTo(rank(b)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final earning = data.working && data.rate != null;
+    final money = earning ? data.grossProfit : -data.laborCost;
+    final waiting = !data.working && !data.inSales;
+    final danger = data.mood == PublicDemoMoodLevel.danger;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: publicDemoScaledMaxHeight(context, height),
+      ),
+      child: Material(
+        color: waiting ? const Color(0xFFFFF8E1) : scheme.surface,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          key: Key('public-demo-employee-card-${data.engineerId}'),
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: danger
+                    ? PublicDemoFacePalette.danger
+                    : scheme.outlineVariant,
+                width: danger ? 2 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                PublicDemoFace(
+                  personId: data.engineerId,
+                  mouth: data.mood.mouth,
+                  ring: data.ring,
+                  size: 30,
+                  showMoodBand: true,
+                  semanticLabel: '${data.name}（${data.mood.label}）',
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              data.name,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                height: 1.2,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              data.mood.label,
+                              key: Key(
+                                'public-demo-employee-mood-${data.engineerId}-${data.mood.name}',
+                              ),
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: _moodColor(data.mood),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          data.place,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 1.2,
+                            fontWeight: waiting ? FontWeight.w700 : null,
+                            color: waiting
+                                ? const Color(0xFFE65100)
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 110),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          earning
+                              ? '粗利'
+                              : data.inSales
+                              ? '人件費'
+                              : '待機',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${publicDemoManYen(money, signed: true)}/月',
+                          key: earning
+                              ? Key(
+                                  'public-demo-employee-gross-${data.engineerId}',
+                                )
+                              : Key(
+                                  'public-demo-employee-waiting-${data.engineerId}',
+                                ),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: money >= 0
+                                ? PublicDemoFacePalette.working
+                                : PublicDemoFacePalette.danger,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right,
+                  size: 16,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -766,7 +938,7 @@ class PublicDemoProjectCardData {
             contact: persona?.contactName ?? candidate.clientName,
             rateBand: rateBandFor(candidate.monthlyRate),
             fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),
-            condition: best?.$2.conditionLine,
+            condition: best == null ? null : _conditionWithNote(best.$2),
             staffable: able.isNotEmpty,
             staffIds: [for (final fit in able.take(3)) fit.$1],
             staffMouths: {
@@ -781,6 +953,17 @@ class PublicDemoProjectCardData {
           );
         }(),
     ];
+  }
+
+  /// レイアウトレビュー: 必要スキルの補足。「Java 3年（求める経験4年・
+  /// 1年不足）」のように、足りるか足りないかを添える.
+  static String _conditionWithNote(PublicDemoOfferFit fit) {
+    final line = fit.conditionLine;
+    if (!fit.holdsLanguage || !line.endsWith('）')) return line;
+    final note = fit.shortMonths > 0
+        ? '${PublicDemoClientBook.yearsLabel(fit.shortMonths)}不足'
+        : '足りている';
+    return '${line.substring(0, line.length - 1)}・$note）';
   }
 
   static String _outlookSymbol(PublicDemoOfferOutlook outlook) =>
@@ -991,10 +1174,14 @@ class PublicDemoProjectCard extends StatelessWidget {
                               if (data.staffable) ...[
                                 const SizedBox(width: 4),
                                 Flexible(
-                                  child: chip(
-                                    data.condition ?? '担当：${data.contact}',
-                                    key: Key(
-                                      'public-demo-project-contact-${data.projectId}',
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: chip(
+                                      data.condition ?? '担当：${data.contact}',
+                                      key: Key(
+                                        'public-demo-project-contact-${data.projectId}',
+                                      ),
                                     ),
                                   ),
                                 ),

@@ -167,8 +167,17 @@ void main() {
         );
         expect(find.text(engineer.name), findsOneWidget);
       }
-      expect(find.text('総務'), findsOneWidget);
-      expect(find.text('待機'), findsNWidgets(publicDemoInitialEngineers.length));
+      // 1年目のガイド（2026-12-17）: 初期社員はエンジニア歴と技術力の帯、
+      // ひよりは総務・案内役.
+      expect(find.text('総務・案内役'), findsOneWidget);
+      for (final engineer in publicDemoInitialEngineers) {
+        expect(
+          find.byKey(Key('public-demo-opening-tech-${engineer.id}')),
+          findsOneWidget,
+        );
+      }
+      expect(find.text('エンジニア歴3年'), findsOneWidget);
+      expect(find.text('エンジニア歴2年'), findsOneWidget);
       // 目標は2つだけ. 説明の段落や MISSION の案内は出さない.
       expect(
         find.byKey(const Key('public-demo-opening-goal-year')),
@@ -179,8 +188,13 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('MISSION'), findsNothing);
-      // ひよりの一言とボタン1つ. 「次へ」はない.
-      expect(find.textContaining('まずは2人を案件に入れましょう'), findsOneWidget);
+      // 4月の目標は佐藤1人（2人ではない）。ボタン1つと、すぐ下のガイド切替.
+      expect(find.textContaining('佐藤を案件に入れる'), findsOneWidget);
+      expect(find.textContaining('2人を案件'), findsNothing);
+      expect(
+        find.byKey(const Key('public-demo-opening-guide-toggle')),
+        findsOneWidget,
+      );
       expect(find.byKey(_startButtonKey), findsOneWidget);
       expect(find.text('次へ'), findsNothing);
     });
@@ -361,14 +375,22 @@ void main() {
             // ボタンは画面の中に見えている.
             final button = tester.getRect(find.byKey(_startButtonKey));
             expect(button.bottom, lessThanOrEqualTo(size.height));
-            // 空白なし: 青地は画面の上から始まり、ボタンは下端の近くにある.
+            // 青地は画面の上から始まり、ボタンの高さは画面の縦中央
+            // （1年目のガイド 2026-12-17 の Owner 決定）.
             expect(
               tester
                   .getRect(find.byKey(const Key('public-demo-opening-hero')))
                   .top,
               lessThanOrEqualTo(40),
             );
-            expect(button.bottom, greaterThan(size.height - 60));
+            expect(button.center.dy, closeTo(size.height / 2, 1));
+            // 目標とお金の箱も画面の中に収まる.
+            expect(
+              tester
+                  .getRect(find.byKey(const Key('public-demo-opening-money')))
+                  .bottom,
+              lessThanOrEqualTo(size.height),
+            );
           },
         );
       }

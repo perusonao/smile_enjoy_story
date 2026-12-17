@@ -51,6 +51,21 @@ void main() {
               m.openingCash + m.received - m.labor - m.rent - m.other,
               m.closingCash,
             );
+            // The unexplained rest is only ever borrowed money coming in.
+            expect(
+              result.actual.amountOf(PublicDemoMoneyItemKind.extraLoan),
+              lessThanOrEqualTo(0),
+            );
+            expect(result.actual.paidOut, greaterThanOrEqualTo(0));
+            // Seen from today's cash: what is still to come at the close.
+            expect(
+              outlook.cashNow +
+                  outlook.incomeThisMonth -
+                  outlook.labor -
+                  outlook.rent -
+                  outlook.otherAtCloseTotal,
+              outlook.closingCash,
+            );
             // Next month's income is split by person without losing a yen.
             expect(
               outlook.incomeNextMonthShares.fold(0, (s, x) => s + x.amount),
@@ -95,7 +110,7 @@ void main() {
     final result = run.finalAggregate.latestMoneyResult!;
     expect(
       result.actual.resultLabel,
-      result.actual.cashChange >= 0 ? '黒字' : '赤字',
+      result.actual.cashChange - result.actual.borrowed >= 0 ? '黒字' : '赤字',
     );
   });
 

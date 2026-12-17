@@ -197,23 +197,43 @@ class PublicDemoMoneyMonth {
 
   int get other => otherItems.fold(0, (sum, item) => sum + item.amount);
 
-  int get paidOut => labor + rent + other;
+  /// Borrowed money that came in this month (融資・借入れ), as a positive
+  /// amount.
+  int get borrowed =>
+      -(amountOf(PublicDemoMoneyItemKind.foundingLoan) +
+          amountOf(PublicDemoMoneyItemKind.extraLoan));
 
-  /// 現金の増減（月初→月末）. 黒字/赤字 always follows this sign.
+  /// その他 without the borrowed money: what was spent on 賞与・研修・求人・
+  /// 出来事・返済.
+  int get otherSpent => other + borrowed;
+
+  /// Everything paid out this month (人件費・家賃・その他), never counting
+  /// borrowed money as a negative payment.
+  int get paidOut => labor + rent + otherSpent;
+
+  /// 現金の増減（月初→月末）, borrowed money included.
   int get cashChange => closingCash - openingCash;
+
+  /// 現金の増減 from the business itself: [cashChange] without the
+  /// borrowed money (入金 − 出金).
+  int get operatingChange => cashChange - borrowed;
 
   bool get cashIncreased => cashChange >= 0;
 
-  /// 黒字 when the month's cash grew (or stayed), 赤字 when it shrank — so
-  /// the label can never say 黒字 while the cash went down.
-  String get resultLabel => cashIncreased ? '黒字' : '赤字';
+  /// 黒字 when the business's own cash grew (or stayed) this month, 赤字
+  /// when it shrank. Borrowed money is shown on its own line, so a month
+  /// carried by a loan reads 赤字 with the loan beside it, and no month
+  /// reads 黒字 while its cash went down.
+  bool get isSurplus => operatingChange >= 0;
+
+  String get resultLabel => isSurplus ? '黒字' : '赤字';
 
   int amountOf(PublicDemoMoneyItemKind kind) => otherItems
       .where((item) => item.kind == kind)
       .fold(0, (sum, item) => sum + item.amount);
 
   /// 売上（今月の請求）と現金の増減の向きが違う月（売上は翌月入金なので起きる）.
-  bool get billingDisagreesWithCash => (billed - paidOut >= 0) != cashIncreased;
+  bool get billingDisagreesWithCash => (billed - paidOut >= 0) != isSurplus;
 }
 
 /// The month being played, as of now: the same [PublicDemoMoneyMonth] the
@@ -302,6 +322,14 @@ class PublicDemoMoneyPlan {
 
   int itemOf(PublicDemoMoneyItemKind kind) => items[kind] ?? 0;
 
+  /// Borrowed money the plan expected (positive).
+  int get borrowed =>
+      -(itemOf(PublicDemoMoneyItemKind.foundingLoan) +
+          itemOf(PublicDemoMoneyItemKind.extraLoan));
+
+  /// その他 without the borrowed money.
+  int get otherSpent => other + borrowed;
+
   static const _keys = [
     'opening',
     'received',
@@ -359,7 +387,8 @@ class PublicDemoMoneyResult {
       plan == null ? null : actual.received - plan!.received;
   int? get laborGap => plan == null ? null : actual.labor - plan!.labor;
   int? get rentGap => plan == null ? null : actual.rent - plan!.rent;
-  int? get otherGap => plan == null ? null : actual.other - plan!.other;
+  int? get otherGap =>
+      plan == null ? null : actual.otherSpent - plan!.otherSpent;
 
   /// ずれた理由（1行）.
   String get reasonLine {

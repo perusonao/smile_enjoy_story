@@ -27,7 +27,6 @@ import '../../game/public_demo/public_demo_recruitment_medium.dart';
 import '../../game/public_demo/public_demo_recruitment_season.dart';
 import '../../game/models/recruitment_interview.dart';
 import '../../game/public_demo/public_demo_sales.dart';
-import '../../game/public_demo/public_demo_salary_finance.dart';
 import '../../game/public_demo/public_demo_salary.dart';
 import '../../game/public_demo/public_demo_state.dart';
 import '../../game/public_demo/public_demo_employee_condition.dart';
@@ -50,6 +49,7 @@ import 'frame/public_demo_decisions.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_frame_widgets.dart';
 import 'frame/public_demo_home_view.dart';
+import 'frame/public_demo_money_sheet.dart';
 import 'frame/public_demo_sales_decisions.dart';
 import 'frame/public_demo_accounting_view.dart';
 import 'frame/public_demo_people_cards.dart';
@@ -243,7 +243,6 @@ class PublicDemo01PlaceholderScreen extends StatefulWidget {
 }
 
 class _S extends State<PublicDemo01PlaceholderScreen> {
-  static final expense = PublicDemoSalary.baselineMonthlyExpenses;
   final _scrollController = ScrollController();
 
   /// 分割したパートファイル（拡張）から [setState] を呼ぶための入口。
@@ -488,6 +487,11 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       isFiscalYearCompleted: s.fiscalYearCompleted,
       isFinanciallyTerminal: s.isFinanciallyTerminal,
       nextActionHeadline: nextActionHeadline,
+      // お金の見込み統一: 見込み／実績／差 of the month just closed.
+      money: switch (_game.latestMoneyResult) {
+        final money? when money.actual.month == closedMonth => money,
+        _ => null,
+      },
     );
     await showPublicDemoMonthlyReportSheet(context, data);
   }

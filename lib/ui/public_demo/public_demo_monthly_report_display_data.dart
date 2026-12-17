@@ -1,3 +1,4 @@
+import '../../game/public_demo/public_demo_money_outlook.dart';
 import '../../game/public_demo/public_demo_monthly_report_snapshot.dart';
 import '../../game/public_demo/public_demo_recruitment.dart';
 import 'frame/public_demo_frame_display.dart' show publicDemoManYen;
@@ -52,7 +53,32 @@ class PublicDemoMonthlyReportDisplayData {
     required this.isFiscalYearCompleted,
     required this.isFinanciallyTerminal,
     required this.nextActionHeadline,
+    this.money,
   });
+
+  /// お金の見込み統一（2026-12-17）: 見込み／実績／差 and the reason line of
+  /// the month just closed ([PublicDemoMoneyCommands.latestMoneyResult]),
+  /// or null where the caller has none (hand-built fixtures).
+  final PublicDemoMoneyResult? money;
+
+  /// 黒字／赤字 follows the cash: 黒字 when the business's own cash grew
+  /// (or stayed) this month — [cashDelta] without borrowed money, which the
+  /// report shows on its own line. The old sign of [netIncome] (売上 −
+  /// 支出) could say 黒字 while the cash fell, because the 売上 arrives a
+  /// month later.
+  int get operatingCashChange => money?.actual.operatingChange ?? cashDelta;
+
+  bool get isSurplus => operatingCashChange >= 0;
+
+  /// Borrowed money that came in this month (positive), shown beside the
+  /// month-end cash.
+  int get borrowedThisMonth => money?.actual.borrowed ?? 0;
+
+  /// The cash that came in this month (last month's 売上).
+  int get receivedThisMonth => money?.actual.received ?? cashReceived;
+
+  /// The cash that went out this month at the close and during it.
+  int get paidOutThisMonth => money?.actual.paidOut ?? totalExpenses;
 
   /// The internal month number (4-15) this report describes — always the
   /// same value the caller passed as
@@ -147,6 +173,7 @@ class PublicDemoMonthlyReportDisplayData {
     required bool isFiscalYearCompleted,
     required bool isFinanciallyTerminal,
     required String? nextActionHeadline,
+    PublicDemoMoneyResult? money,
   }) {
     final flow = snapshot.cashFlow!;
     final nameById = {
@@ -176,6 +203,7 @@ class PublicDemoMonthlyReportDisplayData {
       isFiscalYearCompleted: isFiscalYearCompleted,
       isFinanciallyTerminal: isFinanciallyTerminal,
       nextActionHeadline: nextActionHeadline,
+      money: money,
     );
   }
 }
@@ -245,10 +273,15 @@ String publicDemoMonthlyReportHiyoriComment(
     sentences.add('今月は資金の増減がありませんでした。');
   }
 
-  if (data.netIncome > 0) {
-    sentences.add('今月の収支は黒字（純利益${publicDemoManYen(data.netIncome)}）でした。');
-  } else if (data.netIncome < 0) {
-    sentences.add('今月の収支は赤字（純損失${publicDemoManYen(-data.netIncome)}）でした。');
+  // お金の見込み統一: 黒字／赤字 follows the cash
+  // ([PublicDemoMonthlyReportDisplayData.operatingCashChange]), never the
+  // 売上 − 支出 of [netIncome].
+  final operating = data.operatingCashChange;
+  final lead = data.borrowedThisMonth > 0 ? '借入れを除くと' : '今月は';
+  if (operating > 0) {
+    sentences.add('$lead黒字でした。');
+  } else if (operating < 0) {
+    sentences.add('$lead赤字でした。');
   }
 
   if (data.isFinanciallyTerminal) {
@@ -278,11 +311,12 @@ String publicDemoMonthlyReportHiyoriLine(
   if (data.isFinanciallyTerminal) return '今月の結果を振り返りましょう。';
   if (data.isFiscalYearCompleted) return '1年間の経営結果を確認しましょう。';
   final waiting = data.waitingCount;
-  if (data.netIncome < 0) {
+  // お金の見込み統一: 黒字／赤字 follows the cash ([operatingCashChange]).
+  if (data.operatingCashChange < 0) {
     return waiting > 0 ? '赤字です。待機の$waiting人を案件に入れましょう。' : '赤字です。支出を見直しましょう。';
   }
-  if (data.netIncome > 0) {
+  if (data.operatingCashChange > 0) {
     return waiting > 0 ? '黒字です。待機の$waiting人も案件に入れましょう。' : '黒字です。この調子でいきましょう。';
   }
-  return waiting > 0 ? '待機の$waiting人を案件に入れましょう。' : '収支はとんとんでした。';
+  return waiting > 0 ? '待機の$waiting人を案件に入れましょう。' : '現金の増減はありませんでした。';
 }

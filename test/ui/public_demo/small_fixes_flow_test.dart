@@ -272,15 +272,15 @@ void main() {
       await _shot(tester, 'm${month}_sales');
       await _tab(tester, PublicDemoTab.accounting);
       await _shot(tester, 'm${month}_accounting');
-      // 会計: 収支の棒が見える（色の箱が高さ0にならない）.
+      // 会計: 内訳の棒が見える（色の箱が高さ0にならない）.
+      // お金の見込み統一: ホームの内訳シートと同じ内訳を出す.
       final barParts = find.descendant(
-        of: find.byKey(const Key('public-demo-accounting-balance-bar')),
+        of: find.byKey(const Key('public-demo-money-bar-out')),
         matching: find.byType(ColoredBox),
       );
-      expect(tester.getSize(barParts.first).height, 14, reason: '$month月');
-      // 会計: 出金の内訳の1行.
+      expect(tester.getSize(barParts.first).height, 10, reason: '$month月');
       expect(
-        find.byKey(const Key('public-demo-accounting-expense-parts')),
+        find.byKey(const Key('public-demo-money-breakdown')),
         findsOneWidget,
       );
     }

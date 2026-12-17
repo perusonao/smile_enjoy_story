@@ -381,13 +381,13 @@ void main() {
     });
   });
 
-  group('6. hiyori comment branches — SES ISSUE-250 黒字/赤字 (netIncome)', () {
-    test('netIncome > 0 adds a 黒字 sentence naming the exact profit', () {
+  group('6. hiyori comment branches — 黒字/赤字 follows the cash (お金の見込み統一)', () {
+    test('売上が支出より多くても現金が減った月は赤字と言う', () {
       const data = PublicDemoMonthlyReportDisplayData(
         closedMonth: 8,
         openingCash: 1000000,
-        closingCash: 1000000,
-        cashDelta: 0,
+        closingCash: 900000,
+        cashDelta: -100000,
         revenue: 300000,
         cashReceived: 300000,
         receivables: 300000,
@@ -406,17 +406,18 @@ void main() {
         nextActionHeadline: null,
       );
       final comment = publicDemoMonthlyReportHiyoriComment(data);
-      expect(comment, contains('黒字'));
+      expect(comment, contains('赤字'));
       expect(comment, contains('10万円'));
-      expect(comment, isNot(contains('赤字')));
+      expect(comment, isNot(contains('黒字')));
+      expect(publicDemoMonthlyReportHiyoriLine(data), startsWith('赤字'));
     });
 
-    test('netIncome < 0 adds a 赤字 sentence naming the exact loss', () {
+    test('売上が支出より少なくても現金が増えた月は黒字と言う', () {
       const data = PublicDemoMonthlyReportDisplayData(
         closedMonth: 8,
         openingCash: 1000000,
-        closingCash: 1000000,
-        cashDelta: 0,
+        closingCash: 1100000,
+        cashDelta: 100000,
         revenue: 100000,
         cashReceived: 100000,
         receivables: 100000,
@@ -435,12 +436,13 @@ void main() {
         nextActionHeadline: null,
       );
       final comment = publicDemoMonthlyReportHiyoriComment(data);
-      expect(comment, contains('赤字'));
+      expect(comment, contains('黒字'));
       expect(comment, contains('10万円'));
-      expect(comment, isNot(contains('黒字')));
+      expect(comment, isNot(contains('赤字')));
+      expect(publicDemoMonthlyReportHiyoriLine(data), startsWith('黒字'));
     });
 
-    test('netIncome == 0 adds neither 黒字 nor 赤字', () {
+    test('現金の増減がない月は黒字とも赤字とも言わない', () {
       const data = PublicDemoMonthlyReportDisplayData(
         closedMonth: 8,
         openingCash: 1000000,

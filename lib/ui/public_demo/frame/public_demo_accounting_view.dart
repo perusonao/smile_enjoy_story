@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_cash_forecast.dart';
 import '../../../game/public_demo/public_demo_enterprise_value.dart';
+import '../../../game/public_demo/public_demo_money_outlook.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_state.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_money_sheet.dart';
 
 /// 会計タブ: 現金推移・収支・企業価値の内訳.
 class PublicDemoAccountingMetrics {
@@ -29,39 +31,36 @@ class PublicDemoCashPoint {
 class PublicDemoAccountingDisplay {
   const PublicDemoAccountingDisplay({
     required this.points,
-    required this.revenue,
-    required this.expenses,
-    required this.net,
     required this.value,
     required this.summaryMonth,
-    this.monthlyExpenses = 0,
-    this.bonusPaid = 0,
-    this.loanRepaid = 0,
+    this.outlook,
   });
 
-  /// 公開版4〜9月検証: 出金の内訳（毎月の費用・賞与・返済）.
-  final int monthlyExpenses;
-  final int bonusPaid;
-  final int loanRepaid;
-
-  /// Past month-end cash (solid), today, then the forecast (dotted).
+  /// Past month-end cash (solid), then the outlook (dotted).
   final List<PublicDemoCashPoint> points;
 
-  /// 収支3行（今月末の見込み）.
-  final int revenue;
-  final int expenses;
-  final int net;
+  /// お金の見込み統一: this month's money, the same outlook the home's
+  /// 内訳シート shows (null once no close is ahead).
+  final PublicDemoMoneyOutlook? outlook;
   final int summaryMonth;
   final PublicDemoEnterpriseValueBreakdown value;
 
   static PublicDemoAccountingDisplay of(PublicDemoAggregate aggregate) {
     final state = aggregate.state;
     final history = aggregate.management.cashHistory;
+    final outlook = aggregate.moneyOutlook;
     final forecast = PublicDemoCashForecast.forecast(
       state: state,
       workflow: aggregate.workflow,
       monthsAhead: 12,
     );
+    // The dotted line starts at the outlook's month-end (the same number as
+    // the home and the breakdown); the later months keep the forecast's own
+    // month-to-month changes from there.
+    final first = forecast.months.firstOrNull;
+    final shift = outlook == null || first == null
+        ? 0
+        : outlook.closingCash - first.closingCash;
     final points = <PublicDemoCashPoint>[
       // 期首（4月の始まり）.
       PublicDemoCashPoint(3, PublicDemoState.aprilStart().cash, future: false),
@@ -69,23 +68,18 @@ class PublicDemoAccountingDisplay {
           in history.entries.toList()
             ..sort((a, b) => int.parse(a.key).compareTo(int.parse(b.key))))
         PublicDemoCashPoint(int.parse(entry.key), entry.value, future: false),
-      for (final month in forecast.months)
-        PublicDemoCashPoint(month.month, month.closingCash, future: true),
+      if (outlook != null)
+        for (final month in forecast.months)
+          PublicDemoCashPoint(
+            month.month,
+            month.closingCash + shift,
+            future: true,
+          ),
     ];
-    final next = forecast.months.firstOrNull;
-    final revenue = next?.cashReceived ?? 0;
-    final expenses = next == null
-        ? 0
-        : next.monthlyExpenses + next.bonusPaid + next.loanRepaid;
     return PublicDemoAccountingDisplay(
       points: points,
-      revenue: revenue,
-      expenses: expenses,
-      net: revenue - expenses,
+      outlook: outlook,
       summaryMonth: state.month,
-      monthlyExpenses: next?.monthlyExpenses ?? 0,
-      bonusPaid: next?.bonusPaid ?? 0,
-      loanRepaid: next?.loanRepaid ?? 0,
       value: PublicDemoEnterpriseValue.evaluate(
         state: state,
         workflow: aggregate.workflow,
@@ -249,8 +243,8 @@ class _CashChartPainter extends CustomPainter {
 }
 
 /// 会計タブ（第3.5段階・見た目はモックv3）: グラフと大きな数字が中心。
-/// 現金の推移、今月末の収支（大きな数字3つ＋棒1本）、企業価値（大きな数字
-/// ＋内訳の積み上げ棒）.
+/// 現金の推移、今月末の現金と内訳（ホームの内訳シートと同じ）、企業価値
+/// （大きな数字＋内訳の積み上げ棒）.
 class PublicDemoAccountingSummary extends StatelessWidget {
   const PublicDemoAccountingSummary({
     super.key,
@@ -312,20 +306,6 @@ class PublicDemoAccountingSummary extends StatelessWidget {
         children: children,
       ),
     );
-    Widget figure(String name, int yen, {Key? key, Color? color}) => Expanded(
-      // 数字どうしがくっつかないよう右に少し空ける.
-      child: Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            label(name),
-            // 公開版4〜9月検証: 数字を大きく（20 → 28）.
-            big(publicDemoManYen(yen), key: key, color: color, size: 28),
-          ],
-        ),
-      ),
-    );
     Widget bar(List<(int, Color)> parts, {double height = 12, Key? key}) {
       final shown = [
         for (final p in parts)
@@ -374,13 +354,6 @@ class PublicDemoAccountingSummary extends StatelessWidget {
       ],
     );
 
-    final net = display.net;
-    final outParts = [
-      if (display.monthlyExpenses > 0)
-        '給与・固定費 ${publicDemoManYen(display.monthlyExpenses)}',
-      if (display.bonusPaid > 0) '賞与 ${publicDemoManYen(display.bonusPaid)}',
-      if (display.loanRepaid > 0) '返済 ${publicDemoManYen(display.loanRepaid)}',
-    ];
     final positives = [
       (math.max(0, value.netCash), _netCashColor),
       (math.max(0, value.earningPower), _earningColor),
@@ -423,45 +396,10 @@ class PublicDemoAccountingSummary extends StatelessWidget {
         box(
           key: const Key('public-demo-accounting-balance-3'),
           children: [
-            label('${publicDemoMonthLabel(display.summaryMonth)}末の収支（見込み）'),
-            Row(
-              children: [
-                figure('入金', display.revenue, color: _earningColor),
-                figure('出金', display.expenses, color: _departureColor),
-                figure(
-                  '差し引き',
-                  net,
-                  key: const Key('public-demo-accounting-net'),
-                  color: net < 0 ? _departureColor : _earningColor,
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            bar(
-              [
-                (math.min(display.expenses, display.revenue), _departureColor),
-                (math.max(0, net), _earningColor),
-                (math.max(0, -net), const Color(0xFFFFCDD2)),
-              ],
-              height: 14,
-              key: const Key('public-demo-accounting-balance-bar'),
-            ),
-            if (outParts.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '出金の内訳：${outParts.join('・')}',
-                  key: const Key('public-demo-accounting-expense-parts'),
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
+            if (display.outlook case final outlook?) ...[
+              PublicDemoMoneyBreakdown(outlook: outlook, incomeTotals: true),
+            ] else
+              label('${publicDemoMonthLabel(display.summaryMonth)}の見込みはありません'),
           ],
         ),
         const SizedBox(height: 8),

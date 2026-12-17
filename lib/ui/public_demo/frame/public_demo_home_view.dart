@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
@@ -276,11 +275,12 @@ class PublicDemoHiyoriLines {
       );
     }
     // 翻訳: 現金.
-    final forecast = display.nextMonthEndCash ?? display.cash;
+    final forecast = display.monthEndCash ?? display.cash;
+    final when = display.monthEndLabel;
     if (forecast < 0) {
-      lines.add('このままだと来月末に現金が${publicDemoManYen(-forecast)}足りません。');
+      lines.add('このままだと$whenに現金が${publicDemoManYen(-forecast)}足りません。');
     } else {
-      lines.add('来月末の現金は約${publicDemoManYen(forecast)}の見込みです。');
+      lines.add('$whenの現金は約${publicDemoManYen(forecast)}の見込みです。');
     }
     // 翻訳: 待機と危険.
     final waiting = display.faces

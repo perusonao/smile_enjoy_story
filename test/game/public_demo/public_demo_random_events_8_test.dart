@@ -277,4 +277,35 @@ void main() {
       expect(codec.decode(codec.encode(closed)), isNotNull);
     });
   }
+
+  test('取引先の倒産: only comes to a company with two or more contracts '
+      'running past this month, so it never takes away the only sales', () {
+    var seen = 0;
+    for (var seed = 0; seed < 300; seed++) {
+      for (final policy in [
+        PublicDemoStrategyPolicy.conservative,
+        PublicDemoStrategyPolicy.standard,
+      ]) {
+        for (final a in monthStarts(seed, policy)) {
+          if (!a.randomEventIsOpen) continue;
+          final event = a.currentRandomEvent!;
+          if (event.kind != PublicDemoRandomEventKind.clientBankruptcy) {
+            continue;
+          }
+          seen++;
+          final running = a.workflow.assignments.where(
+            (x) =>
+                x.monthlyRate != null &&
+                (x.contractEndMonth ?? 0) > event.month,
+          );
+          expect(
+            running.length,
+            greaterThanOrEqualTo(2),
+            reason: 'seed $seed ${policy.kind.name} month ${event.month}',
+          );
+        }
+      }
+    }
+    expect(seen, greaterThan(0));
+  });
 }

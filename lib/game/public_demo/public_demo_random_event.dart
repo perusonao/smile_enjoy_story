@@ -549,6 +549,9 @@ class PublicDemoRandomEvent {
         );
       case PublicDemoRandomEventKind.clientBankruptcy:
         if (month >= PublicDemoContract.fiscalYearLastMonth) return null;
+        // 稼働中の契約が1件だけの会社には出さない（唯一の売上が消えて
+        // 立て直せなくなる詰みを避ける）.
+        if (continuing.length < 2) return null;
         final client = pick(continuing);
         return client == null ? null : make(client: client);
       case PublicDemoRandomEventKind.poachDrive:

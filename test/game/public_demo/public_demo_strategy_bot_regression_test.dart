@@ -121,10 +121,10 @@ void main() {
           terminal: PublicDemoFinancialStatus.bankruptcy,
           finalCash: -435000,
         ),
-        42: (reachedMarch: true, terminal: null, finalCash: 2240000),
+        42: (reachedMarch: true, terminal: null, finalCash: 2060000),
         13: (reachedMarch: true, terminal: null, finalCash: 2490000),
         666: (reachedMarch: true, terminal: null, finalCash: 2260000),
-        315: (reachedMarch: true, terminal: null, finalCash: 810000),
+        315: (reachedMarch: true, terminal: null, finalCash: 660000),
         2147483000: (reachedMarch: true, terminal: null, finalCash: 2940000),
       },
       PublicDemoStrategyKind.standard: {
@@ -137,24 +137,24 @@ void main() {
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -85000,
+          finalCash: -55000,
         ),
         13: (reachedMarch: true, terminal: null, finalCash: 3764500),
         666: (reachedMarch: true, terminal: null, finalCash: 2310000),
-        315: (reachedMarch: true, terminal: null, finalCash: 810000),
+        315: (reachedMarch: true, terminal: null, finalCash: 660000),
         2147483000: (reachedMarch: true, terminal: null, finalCash: 2268000),
       },
       PublicDemoStrategyKind.growthWithLoan: {
-        0: (reachedMarch: true, terminal: null, finalCash: 5945500),
+        0: (reachedMarch: true, terminal: null, finalCash: 7125500),
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -938500,
+          finalCash: -432500,
         ),
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1335000,
+          finalCash: -1455000,
         ),
         13: (reachedMarch: true, terminal: null, finalCash: 5499500),
         666: (
@@ -163,7 +163,7 @@ void main() {
           finalCash: -1367000,
         ),
         315: (reachedMarch: true, terminal: null, finalCash: 3106000),
-        2147483000: (reachedMarch: true, terminal: null, finalCash: 4846000),
+        2147483000: (reachedMarch: true, terminal: null, finalCash: 6416000),
       },
       PublicDemoStrategyKind.poorDecisions: {
         0: (
@@ -203,7 +203,7 @@ void main() {
         ),
       },
       PublicDemoStrategyKind.growth: {
-        0: (reachedMarch: true, terminal: null, finalCash: 6532000),
+        0: (reachedMarch: true, terminal: null, finalCash: 6472000),
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
@@ -217,7 +217,7 @@ void main() {
         13: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -81500,
+          finalCash: -281500,
         ),
         666: (
           reachedMarch: false,
@@ -232,7 +232,7 @@ void main() {
         2147483000: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -33000,
+          finalCash: -653000,
         ),
       },
       PublicDemoStrategyKind.balanced: {
@@ -242,10 +242,10 @@ void main() {
           terminal: PublicDemoFinancialStatus.bankruptcy,
           finalCash: -435000,
         ),
-        42: (reachedMarch: true, terminal: null, finalCash: 2900000),
-        13: (reachedMarch: true, terminal: null, finalCash: 2740000),
+        42: (reachedMarch: true, terminal: null, finalCash: 2224000),
+        13: (reachedMarch: true, terminal: null, finalCash: 3894000),
         666: (reachedMarch: true, terminal: null, finalCash: 3332000),
-        315: (reachedMarch: true, terminal: null, finalCash: 810000),
+        315: (reachedMarch: true, terminal: null, finalCash: 660000),
         2147483000: (reachedMarch: true, terminal: null, finalCash: 4105000),
       },
     };

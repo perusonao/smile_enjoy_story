@@ -388,6 +388,8 @@ class PublicDemoStrategyBot {
                 offeredMonthlySalary: applicant.requestedMonthlySalary,
               );
               if (offer.accepted) {
+                // オフィス4段階: いっぱいなら、移転できるときだけ移転して採る.
+                current = _makeRoom(current);
                 current = current.acceptOffer(
                   applicantId: applicant.id,
                   offer: offer,
@@ -511,6 +513,16 @@ class PublicDemoStrategyBot {
     return aggregate;
   }
 
+  /// オフィス4段階: the office is full — move to the next stage when the
+  /// move is allowed now (an action left and the cash for it), the way a
+  /// player makes room before hiring one more person.
+  static PublicDemoAggregate _makeRoom(PublicDemoAggregate aggregate) {
+    final next = aggregate.officeStage.next;
+    if (!aggregate.officeIsFull || next == null) return aggregate;
+    if (aggregate.officeMoveBlockers(next).isNotEmpty) return aggregate;
+    return aggregate.moveOffice(next);
+  }
+
   /// 再設計 第2段階: this month's management decisions — hire the sales
   /// rep, propose a lead/team project, hold 1on1s for anyone under a
   /// departure warning, and choose how to renew the contracts ending now.
@@ -523,7 +535,7 @@ class PublicDemoStrategyBot {
     if (current.state.isCloseBlocked) return current;
 
     if (policy.salesRepHireMonth == month) {
-      current = current.hireSalesRep();
+      current = _makeRoom(current).hireSalesRep();
     }
 
     // 再設計 第4段階: this month's random event.

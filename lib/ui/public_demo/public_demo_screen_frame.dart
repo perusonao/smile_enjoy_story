@@ -208,7 +208,11 @@ extension _SFrame on _S {
       otherCount: others.length,
       onNext: () => unawaited(_openDecision(next!)),
       onOpenOthers: () => unawaited(_openOtherDecisions(others)),
-      roster: PublicDemoHomeRoster.of(_game),
+      roster: PublicDemoHomeRoster.of(_game, pending: pending),
+      onOpenOffice: () {
+        final move = PublicDemoOfficeDecisions.decisionFor(_game);
+        if (move != null) unawaited(_openDecision(move));
+      },
       onOpenPeople: () => _switchTab(_S._employeesTabIndex),
       onOpenPerson: (id) {
         final decision = pending

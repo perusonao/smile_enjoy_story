@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
+import '../../../game/public_demo/public_demo_office.dart';
 import '../../../game/public_demo/public_demo_random_event.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
@@ -658,12 +661,37 @@ class PublicDemoNextActionCard extends StatelessWidget {
 
 /// ホームのオフィスの絵の下に並べる社員の顔（営業担当は案件に出ないので出さない）.
 class PublicDemoHomeRoster {
-  const PublicDemoHomeRoster({required this.faces});
+  const PublicDemoHomeRoster({
+    required this.faces,
+    this.stage = PublicDemoOfficeStage.oneRoom,
+    this.headcount = 0,
+    this.waitingIds = const {},
+  });
 
   final List<PublicDemoFaceDisplay> faces;
 
-  static PublicDemoHomeRoster of(PublicDemoAggregate aggregate) =>
-      PublicDemoHomeRoster(faces: PublicDemoFrameDisplay.facesOf(aggregate));
+  /// オフィス4段階: 今のオフィスと人数.
+  final PublicDemoOfficeStage stage;
+  final int headcount;
+
+  /// 判断待ちの人（吹き出しと「！」）.
+  final Set<String> waitingIds;
+
+  static PublicDemoHomeRoster of(
+    PublicDemoAggregate aggregate, {
+    List<PublicDemoPendingDecision> pending = const [],
+  }) => PublicDemoHomeRoster(
+    faces: PublicDemoFrameDisplay.facesOf(aggregate),
+    stage: aggregate.officeStage,
+    headcount: aggregate.officeHeadcount,
+    waitingIds: {
+      for (final decision in pending)
+        if (decision.listed) ...[
+          if (decision.personId != null) decision.personId!,
+          if (decision.engineerId != null) decision.engineerId!,
+        ],
+    },
+  );
 }
 
 /// ホームタブの中身（360×800 でスクロールなし）.
@@ -682,6 +710,7 @@ class PublicDemoHomeView extends StatelessWidget {
     this.roster,
     this.onOpenPeople,
     this.onOpenPerson,
+    this.onOpenOffice,
   });
 
   final PublicDemoNextActionData? next;
@@ -705,6 +734,9 @@ class PublicDemoHomeView extends StatelessWidget {
 
   /// 待機の人の行を押したとき.
   final ValueChanged<String>? onOpenPerson;
+
+  /// オフィス4段階: オフィスの段階の札を押したとき（移転のシート）.
+  final VoidCallback? onOpenOffice;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -739,8 +771,12 @@ class PublicDemoHomeView extends StatelessWidget {
           Expanded(
             child: PublicDemoOfficePicture(
               faces: roster?.faces ?? const [],
+              stage: roster?.stage ?? PublicDemoOfficeStage.oneRoom,
+              headcount: roster?.headcount ?? 0,
+              waitingIds: roster?.waitingIds ?? const {},
               onTap: onOpenPeople,
               onOpenPerson: onOpenPerson,
+              onOpenOffice: onOpenOffice,
             ),
           ),
           const SizedBox(height: 8),
@@ -1015,13 +1051,29 @@ class PublicDemoOfficePicture extends StatelessWidget {
   const PublicDemoOfficePicture({
     super.key,
     required this.faces,
+    this.stage = PublicDemoOfficeStage.oneRoom,
+    this.headcount = 0,
+    this.waitingIds = const {},
     this.onTap,
     this.onOpenPerson,
+    this.onOpenOffice,
   });
 
   final List<PublicDemoFaceDisplay> faces;
+
+  /// オフィス4段階: 今のオフィス（部屋の広さと机の数）.
+  final PublicDemoOfficeStage stage;
+
+  /// オフィスにいる人数（社員・総務・営業担当）.
+  final int headcount;
+
+  /// 判断待ちの人（吹き出しと「！」を出す）.
+  final Set<String> waitingIds;
   final VoidCallback? onTap;
   final ValueChanged<String>? onOpenPerson;
+
+  /// 段階の札を押したとき（移転のシート）.
+  final VoidCallback? onOpenOffice;
 
   static String stateLabel(PublicDemoFaceDisplay face) =>
       switch (face.workState) {
@@ -1029,6 +1081,37 @@ class PublicDemoOfficePicture extends StatelessWidget {
         PublicDemoFaceState.pending => '参画決定',
         _ => '待機',
       };
+
+  /// 名札は姓だけ（「佐藤 健」→「佐藤」）.
+  static String surnameOf(String name) {
+    final parts = name.trim().split(RegExp(r'[ 　]+'));
+    return parts.isEmpty || parts.first.isEmpty ? name : parts.first;
+  }
+
+  /// 部屋の横幅（建物の幅に対する割合）。段階が上がるほど広い.
+  static double roomWidthFactor(PublicDemoOfficeStage stage) =>
+      switch (stage) {
+        PublicDemoOfficeStage.oneRoom => 0.62,
+        PublicDemoOfficeStage.smallOffice => 0.76,
+        PublicDemoOfficeStage.stationOffice => 0.9,
+        PublicDemoOfficeStage.buildingFloor => 1.0,
+      };
+
+  /// 机の並び（列の数）.
+  static int deskColumns(PublicDemoOfficeStage stage) => switch (stage) {
+    PublicDemoOfficeStage.oneRoom => 3,
+    PublicDemoOfficeStage.smallOffice => 4,
+    PublicDemoOfficeStage.stationOffice => 4,
+    PublicDemoOfficeStage.buildingFloor => 5,
+  };
+
+  /// 顔の大きさ。人数が増えたら小さくする.
+  static double faceSizeFor(int people) => switch (people) {
+    <= 4 => 40,
+    <= 8 => 32,
+    <= 12 => 26,
+    _ => 22,
+  };
 
   @override
   Widget build(BuildContext context) => PublicDemoNoIntrinsicHeight(
@@ -1039,88 +1122,207 @@ class PublicDemoOfficePicture extends StatelessWidget {
         key: const Key('public-demo-office-picture'),
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
-        color: const Color(0xFFE3EEF7),
+        // 建物の外（部屋が狭いあいだは左右に見える）.
+        color: const Color(0xFFB0BEC5),
         child: InkWell(
           onTap: onTap,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.asset(
-                AssetPaths.locationOfficeDayHomeBanner,
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
-                cacheWidth: 720,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
-              if (faces.isNotEmpty)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-                    color: const Color(0xCCFFFFFF),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final face in faces.take(8))
-                            GestureDetector(
-                              key: Key(
-                                'public-demo-office-face-${face.engineerId}',
-                              ),
-                              onTap: onOpenPerson == null
-                                  ? null
-                                  : () => onOpenPerson!(face.engineerId),
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 10),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    PublicDemoFace(
-                                      personId: face.engineerId,
-                                      mouth: face.mood.mouth,
-                                      ring: face.ring,
-                                      size: 38,
-                                      semanticLabel: face.name,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          face.name,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        Text(
-                                          stateLabel(face),
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            color: Colors.black54,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) => _room(context, constraints),
           ),
         ),
       ),
     ),
   );
+
+  Widget _room(BuildContext context, BoxConstraints constraints) {
+    final width = constraints.maxWidth;
+    final height = constraints.maxHeight;
+    final roomWidth = width * roomWidthFactor(stage);
+    final roomLeft = (width - roomWidth) / 2;
+    const top = 30.0;
+    final columns = deskColumns(stage);
+    final rows = (stage.capacity / columns).ceil();
+    final cellWidth = roomWidth / columns;
+    final cellHeight = (height - top - 4) / rows;
+    final faceSize = math.min(
+      faceSizeFor(headcount),
+      math.max(14.0, math.min(cellWidth - 10, cellHeight - 24)),
+    );
+    final full = headcount >= stage.capacity;
+    final occupants = math.max(headcount, faces.length);
+    final children = <Widget>[
+      // 部屋（壁の絵＋床）.
+      Positioned(
+        left: roomLeft,
+        top: 0,
+        width: roomWidth,
+        height: height,
+        child: DecoratedBox(
+          key: Key('public-demo-office-room-${stage.level}'),
+          decoration: const BoxDecoration(color: Color(0xFFF3ECE0)),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  height: top + 14,
+                  width: double.infinity,
+                  child: Image.asset(
+                    AssetPaths.locationOfficeDayHomeBanner,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    cacheWidth: 720,
+                    errorBuilder: (_, _, _) =>
+                        const ColoredBox(color: Color(0xFFE3EEF7)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
+    for (var index = 0; index < stage.capacity; index++) {
+      final column = index % columns;
+      final row = index ~/ columns;
+      final left = roomLeft + column * cellWidth;
+      final cellTop = top + row * cellHeight;
+      final face = index < faces.length ? faces[index] : null;
+      final occupied = index < occupants;
+      children.add(
+        Positioned(
+          left: left,
+          top: cellTop,
+          width: cellWidth,
+          height: cellHeight,
+          child: _desk(face: face, occupied: occupied, faceSize: faceSize),
+        ),
+      );
+    }
+    children.add(
+      Positioned(
+        left: roomLeft + 6,
+        top: 5,
+        child: _stageChip(full),
+      ),
+    );
+    return Stack(fit: StackFit.expand, children: children);
+  }
+
+  Widget _stageChip(bool full) => Material(
+    key: const Key('public-demo-office-stage'),
+    color: full ? PublicDemoNextActionCard.orange : const Color(0xE6FFFFFF),
+    borderRadius: BorderRadius.circular(10),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onOpenOffice,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Text(
+          '${stage.label} $headcount/${stage.capacity}人',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: full ? Colors.white : Colors.black87,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _desk({
+    required PublicDemoFaceDisplay? face,
+    required bool occupied,
+    required double faceSize,
+  }) {
+    final desk = Container(
+      height: math.max(5, faceSize / 5),
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: occupied ? const Color(0xFF8D6E63) : const Color(0xFFBCAAA4),
+        borderRadius: BorderRadius.circular(2),
+      ),
+    );
+    if (face == null) {
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (occupied)
+            Icon(
+              Icons.person,
+              size: faceSize * 0.8,
+              color: const Color(0xFF90A4AE),
+            ),
+          desk,
+          SizedBox(height: faceSize < 26 ? 2 : 4),
+        ],
+      );
+    }
+    final waiting = waitingIds.contains(face.engineerId);
+    final nameSize = faceSize >= 32 ? 11.0 : 9.0;
+    return GestureDetector(
+      key: Key('public-demo-office-face-${face.engineerId}'),
+      onTap: onOpenPerson == null ? null : () => onOpenPerson!(face.engineerId),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              PublicDemoFace(
+                personId: face.engineerId,
+                mouth: face.mood.mouth,
+                ring: face.ring,
+                size: faceSize,
+                semanticLabel: '${face.name}・${stateLabel(face)}',
+              ),
+              if (waiting)
+                Positioned(
+                  key: Key('public-demo-office-bubble-${face.engineerId}'),
+                  right: -faceSize * 0.28,
+                  top: -faceSize * 0.22,
+                  child: _bubble(faceSize),
+                ),
+            ],
+          ),
+          desk,
+          Text(
+            surnameOf(face.name),
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+            style: TextStyle(
+              fontSize: nameSize,
+              height: 1.1,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 判断待ちの人だけに出す吹き出し（「！」）.
+  static Widget _bubble(double faceSize) {
+    final size = math.max(14.0, faceSize * 0.5);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: PublicDemoNextActionCard.orange, width: 2),
+      ),
+      child: Text(
+        '！',
+        style: TextStyle(
+          fontSize: size * 0.6,
+          height: 1,
+          fontWeight: FontWeight.w900,
+          color: PublicDemoNextActionCard.orange,
+        ),
+      ),
+    );
+  }
 }

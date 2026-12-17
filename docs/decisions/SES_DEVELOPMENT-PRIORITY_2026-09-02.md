@@ -35,6 +35,21 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-16）— 社員パラメータと配置転換
+
+Owner決定（2026-12-16）。社員ごとの違いと向き不向きを、少しずつ分かるパラメータと配置転換で出す。実施はDraft PR #286（ブランチ `claude/employee-params`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_EMPLOYEE-PARAMS_Result.md`。
+
+1. **パラメータ11種**：技術力（開発／インフラ／運用・保守）、交渉力、社交性、忍耐力、健康、勤怠、素行、提案力、向上心。
+2. **最初は「？」**：採用面接で技術力の一部と社交性がうっすら、面談同席で社交性・提案力、参画1か月でその案件種類の技術力、1on1で忍耐力・向上心・本音（エンジニアが嫌かどうか）、健康・勤怠・素行は問題が起きた時に分かる。全部が見えることはない。
+3. **見せ方**：判明した値は数字でなく高／中／低の帯＋一言。「力」の数値は出さない。提案可否と不足は経験年数・技術と案件条件の差で示す現行表示を維持する。
+4. **案件面談**：案件種類の技術力と求める値の差が主因。社交性が高いと差を一部埋め、提案力はリード／チーム案件で効く。同席で社交性の不足を補え、営業担当がいると交渉力が効く。満足度30未満・勤怠問題で下がる。結果で「何が効いたか」を1行開示する。
+5. **配置転換（エンジニア→営業のみ）**：本人がエンジニアを嫌がっている（1on1で判明）か、技術力が伸び悩み社交性・交渉力が高い場合。給与はそのまま、営業担当として行動+2の対象、単価交渉・面談同席の効きは交渉力で変わる。望まない転換は満足度が大きく下がり退職予兆、望んでいる場合は満足度が上がる。
+6. **画面**：履歴書にはパラメータ11種を出さない。社員カードは360×800でスクロールなしを維持し、未判明を並べて文字だらけにしない。
+
+検証条件（Owner指定）: flutter test全件、analyze指摘なし、1000シード経済検証で合格4件維持、360×800スクロールなし、CI成功、既存セーブが読めること。Draft PRで作成しマージしない。仕様外で決めた点はPR本文に明記する。
+
+---
+
 ## Owner決定（2026-12-16）— オフィス4段階
 
 Owner決定（2026-12-16）。会社が育つ実感をオフィスの広さ・人数・家賃・移転で出す。実施はDraft PR #285（ブランチ `claude/office-stages`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_OFFICE-STAGES_Result.md`。
@@ -286,11 +301,17 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_CORE-GAMEPLAY_Phase*_Result.md` — First Fun Year本体（HOME/Visual/April→March replay）とは別建てで並行進行するCORE-GAMEPLAY（Seeded RNG→Random Recruitment→Recruitment Interview→Random Projects…）施策系列の実施結果と証拠。この系列は各Phase自身のresult reportチェーンのみで追跡され、本文書の「Current execution order」「Prioritized backlog」には含めない（2026-09-08 Update history参照）。
 - `docs/reports/SES_FIRST-FUN-QUARTER_*_Result.md` — 4月〜7月のPublic Demo core loop（HOME/採用/面談/営業）に対するAI Replay Audit系列（AI Replay Audit #1〜#3、PR #260〜#264）の実施結果と証拠。CORE-GAMEPLAYと同様、この系列も各Auditのresult reportチェーンで追跡し、本文書の「Current execution order」「Prioritized backlog」には含めない。2026-09-13 Update historyのエントリまで、この系列の完了はいずれも本文書へ同期されていなかった（Codex Broad Review, PR #264指摘）——同エントリ以降は各Audit完了時にここへも記録する。
 - `docs/reports/SES_ECONOMY-REDESIGN_Stage1_Result.md` — Owner決定（2026-12-15）による経済構造の再設計・第1段階の実施結果とシード検証の証拠。段階の正本は本文書の「Owner決定（2026-12-15）」節。
+- `docs/reports/SES_EMPLOYEE-PARAMS_Result.md` — Owner決定（2026-12-16）「社員パラメータと配置転換」の実施結果、1000シード検証、仕様外で決めた点。
 - `docs/reports/SES_EARLY-CHOICES_Result.md` — Owner決定（2026-12-16）「序盤の選択肢を絞る」の実施結果、1000シード検証、360×800の実測、仕様外で決めた点。
 - `docs/reports/SES_ECONOMY-REDESIGN_Stage2_Result.md` — 同・第2段階「判断の密度」の実施結果、シード検証（営業担当あり／なし）、営業担当の調整数値と根拠、面談成功率の実測。
 - `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Fresh-Audit.md` / `docs/design/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Implementation-Plan.md` / `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-PHASE1_Result.md` — Public Demo Mission System（初心者オンボーディング）系列の監査・設計・各Phaseの実施結果。上記AI Replay Audit系列と同様、本文書の「Current execution order」「Prioritized backlog」には含めず、各Phase完了時にUpdate historyへ記録する。
 
 ## Update history
+
+### 2026-12-17（Owner決定 — 社員パラメータと配置転換 / governing plan sync）
+
+- Owner決定（2026-12-16）6項目を本文書の「Owner決定（2026-12-16）— 社員パラメータと配置転換」節に記録した。main `8bbf72b`（PR #285 マージ後）からDraft PR #286で実装（未マージ、PR #280は取り込まない）。
+- パラメータ11種（値は (runSeed, 社員id) から決まり、セーブには分かったことだけを残す）、判明のきっかけ、案件面談の判定と「何が効いたか」1行、エンジニア→営業の配置転換を追加。既存セーブはそのまま読める。数値と仕様外で決めた点は `docs/reports/SES_EMPLOYEE-PARAMS_Result.md`。
 
 ### 2026-12-17（Owner決定 — オフィス4段階 / governing plan sync）
 

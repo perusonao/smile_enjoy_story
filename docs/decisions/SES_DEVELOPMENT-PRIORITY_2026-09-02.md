@@ -316,6 +316,7 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_FIRST-FUN-QUARTER_*_Result.md` — 4月〜7月のPublic Demo core loop（HOME/採用/面談/営業）に対するAI Replay Audit系列（AI Replay Audit #1〜#3、PR #260〜#264）の実施結果と証拠。CORE-GAMEPLAYと同様、この系列も各Auditのresult reportチェーンで追跡し、本文書の「Current execution order」「Prioritized backlog」には含めない。2026-09-13 Update historyのエントリまで、この系列の完了はいずれも本文書へ同期されていなかった（Codex Broad Review, PR #264指摘）——同エントリ以降は各Audit完了時にここへも記録する。
 - `docs/reports/SES_ECONOMY-REDESIGN_Stage1_Result.md` — Owner決定（2026-12-15）による経済構造の再設計・第1段階の実施結果とシード検証の証拠。段階の正本は本文書の「Owner決定（2026-12-15）」節。
 - `docs/reports/SES_YEAR1-GUIDE_START-SCREEN_Result.md` — Owner決定（2026-12-17）「1年目のガイド（吹き出し＋光るボタン）と開始画面」の実施結果、360×800の盤面、仕様外で決めた点。
+- `docs/reports/SES_RANDOM-EVENTS-8_Result.md` — Owner決定（2026-12-17）「ランダムイベント残り8件」の実施結果、1000シード検証、360×800の実測、仕様外で決めた点。
 - `docs/reports/SES_SKILL-SHEET-PADDING_Result.md` — Owner決定（2026-12-17）「スキルシートの『盛り』判断と小さい修正6点」の実施結果、1000シード検証、360×800の実測、仕様外で決めた点。
 - `docs/reports/SES_OFFICE-CHIBI_Result.md` — Owner決定（2026-12-17）「ホームのオフィスのちびキャラ」の実施結果、360×800の盤面、仕様外で決めた点。
 - `docs/reports/SES_EMPLOYEE-PARAMS_Result.md` — Owner決定（2026-12-16）「社員パラメータと配置転換」の実施結果、1000シード検証、仕様外で決めた点。
@@ -324,6 +325,11 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Fresh-Audit.md` / `docs/design/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Implementation-Plan.md` / `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-PHASE1_Result.md` — Public Demo Mission System（初心者オンボーディング）系列の監査・設計・各Phaseの実施結果。上記AI Replay Audit系列と同様、本文書の「Current execution order」「Prioritized backlog」には含めず、各Phase完了時にUpdate historyへ記録する。
 
 ## Update history
+
+### 2026-12-17（Owner決定 — ランダムイベント残り8件 / governing plan sync）
+
+- Owner決定（2026-12-17）「季節ものと変数の多い8件を月1件のランダムイベントへ追加。良い／悪いを半々、悪いものは行動か金額で回避・軽減、季節を守る、損得を言葉で見せる」を、main `1d732be`（PR #289 マージ後）からDraft PRで実装（未マージ、PR #290・#280は取り込まない）。
+- 1000シード検証で合格4件維持（0〜2999の3群）。flutter test全件合格。仕様外で決めた点（季節の月、出やすさの重み、倒産の確率と計上月、営業担当テストの基準変更など）は `docs/reports/SES_RANDOM-EVENTS-8_Result.md`。
 
 ### 2026-12-17（Owner決定 — スキルシートの「盛り」判断と小さい修正6点 / governing plan sync）
 

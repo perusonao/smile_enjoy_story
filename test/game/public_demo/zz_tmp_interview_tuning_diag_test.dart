@@ -23,6 +23,7 @@ typedef _Variant = ({
   int teamLow,
 });
 
+// ignore: unused_element
 const _current = (
   name: 'current',
   traitsOn: true,
@@ -135,16 +136,18 @@ String _rep(_Variant v) {
 void main() {
   test('TEMP interview tuning diagnostics', () async {
     final variants = <_Variant>[
-      _v('base(old)', traitsOn: false, teamHigh: 0, teamLow: 0),
-      _current,
-      _v('techOnly', socHighCap: 0, socHighNoGap: 0, socLowAlone: 0,
-          socLowAttend: 0, sat: 0, att: 0, teamHigh: 0, teamLow: 0),
-      _v('socOnly', tech: 0, sat: 0, att: 0, teamHigh: 0, teamLow: 0),
-      _v('penaltyOnly', tech: 0, socHighCap: 0, socHighNoGap: 0,
-          socLowAlone: 0, socLowAttend: 0, teamHigh: 0, teamLow: 0),
-      _v('teamOnly', traitsOn: false),
-      _v('pen5', sat: 5, att: 5),
-      _v('soft', tech: 3, socLowAlone: 3, socLowAttend: 1, sat: 5, att: 5),
+      _v('g1', tech: 3, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('g2', tech: 2, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('g3', tech: 3, socHighCap: 4.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('g4', tech: 3, socHighCap: 5.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('g5', tech: 3, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 4.0, socLowAttend: 2.0, sat: 5, att: 5),
+      _v('g6', tech: 4, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('g7', tech: 2, socHighCap: 4.0, socHighNoGap: 1.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('g8', tech: 3, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 7, att: 7),
+      _v('g9', tech: 6, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('g10', tech: 3, socHighCap: 6.0, socHighNoGap: 3.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('g11', tech: 2, socHighCap: 3.0, socHighNoGap: 1.0, socLowAlone: 2.0, socLowAttend: 1.0, sat: 5, att: 5),
+      _v('g12', tech: 4, socHighCap: 5.0, socHighNoGap: 2.0, socLowAlone: 3.0, socLowAttend: 1.0, sat: 8, att: 8),
     ];
     final jobs = <Future<String>>[
       for (final v in variants) ...[

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_game.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
@@ -156,7 +157,7 @@ void main() {
   });
 
   group('一本道（同席・本人だけ・取り下げ）', () {
-    test('本人だけで受けると行動を使わず、通りやすさは同席より低い', () {
+    test('本人だけで受けると行動を使わず、通りやすさは詰まる質問の分だけ下がる', () {
       final (:game, :projectId) = april(4);
       final proposed = PublicDemoSalesDecisions.propose(
         game,
@@ -164,7 +165,17 @@ void main() {
         projectId: projectId,
       ).aggregate;
       final fit = proposed.proposedOfferFitFor('eng-01')!;
-      expect(fit.aloneStepRate, lessThan(fit.stepRate));
+      final alonePlan = proposed.interviewPlanFor(
+        'eng-01',
+        partner: true,
+        attended: false,
+      )!;
+      expect(
+        alonePlan.baseRate,
+        fit.stepRate -
+            PublicDemoInterviewPlan.aloneWeakPenalty *
+                alonePlan.strong.where((s) => !s).length,
+      );
       final before = proposed.state.salesRemaining;
       final alone = PublicDemoSalesDecisions.attend(
         proposed,
@@ -221,10 +232,7 @@ void main() {
       expect(restored.isPaddedProposal('eng-01', projectId), isTrue);
       expect(restored.toJson().toString(), json.toString());
       // 盛っていないセーブには鍵を書かない.
-      expect(
-        game.toJson().toString().contains('paddedSkillSheets'),
-        isFalse,
-      );
+      expect(game.toJson().toString().contains('paddedSkillSheets'), isFalse);
     });
 
     test('盛った提案の面談は、型の上でも上位会社面談で行動を1使う', () {

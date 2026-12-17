@@ -166,6 +166,11 @@ class PublicDemoInterviewPlan {
   /// からの差）.
   static const int preferAloneBonus = 4;
 
+  /// 本人だけで受けるとき、詰まる質問1問ごとに下がる分（補足がないため）.
+  /// 2026-12-17: 一律の減点（見込み−18）をやめ、その人が詰まる質問の数で
+  /// 決める。詰まる質問がない人は、同席しなくても下がらない.
+  static const int aloneWeakPenalty = 5;
+
   /// 期待値の調整は1回まで。2回目からは、受注すると単価が1段下がる.
   static const int freeAdjustments = 1;
 
@@ -216,16 +221,6 @@ class PublicDemoInterviewPlan {
   }) {
     final aloneSuited = prefersAloneFor(traits);
     final withPresident = partner && attended;
-    final int base;
-    if (!partner) {
-      base = fit.clientStepRate;
-    } else if (withPresident) {
-      base = aloneSuited
-          ? fit.stepRate - preferAloneAttendPenalty
-          : fit.stepRate;
-    } else {
-      base = aloneSuited ? fit.stepRate + preferAloneBonus : fit.aloneStepRate;
-    }
     final step = partner ? 'partner' : 'client';
     // 合否の運は、これまでの面談（[PublicDemoClientBook.rollStep]）と同じ.
     final roll = PublicDemoRng.random(
@@ -260,6 +255,20 @@ class PublicDemoInterviewPlan {
             PublicDemoTraitBand.medium => random.nextInt(100) < 50,
           },
     ];
+    final int base;
+    if (!partner) {
+      // 客先面談は社長が同席できない場。上位会社面談に同席したかどうかで
+      // 変わらない.
+      base = fit.clientStepRate;
+    } else if (withPresident) {
+      base = aloneSuited
+          ? fit.stepRate - preferAloneAttendPenalty
+          : fit.stepRate;
+    } else {
+      base = aloneSuited
+          ? fit.stepRate + preferAloneBonus
+          : fit.stepRate - aloneWeakPenalty * strong.where((s) => !s).length;
+    }
     return PublicDemoInterviewPlan(
       engineerName: engineerName,
       partner: partner,

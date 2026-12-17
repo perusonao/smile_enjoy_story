@@ -235,20 +235,6 @@ class PublicDemoOfferFit {
   int get clientStepRate =>
       (sqrt(clientChance / 100) * 100).round().clamp(5, 95);
 
-  /// 上位会社面談に同席しない（本人だけで受ける）ときの合格率（%）.
-  /// 社長の後押しがないぶん、客先面談と同じ見込みからさらに下がる.
-  int get aloneStepRate =>
-      (sqrt((clientChance - aloneChancePenalty).clamp(5, 95) / 100) * 100)
-          .round()
-          .clamp(5, 95);
-
-  /// 同席しないときに見込みから引く分（%）.
-  static const int aloneChancePenalty = 18;
-
-  /// 同席しないで上位会社面談・客先面談を続けて通る見込み（%）.
-  int get aloneChance =>
-      (aloneStepRate * clientStepRate / 100).round().clamp(5, 95);
-
   /// 結果で開示する「何が効いたか」（1行）.
   String keyFactorLine({required bool passed, String repName = '営業担当'}) {
     final factor = passed

@@ -242,11 +242,65 @@ void main() {
         alone.play(alone.autoMoves).effectiveRate,
         greaterThan(withPresident.play(withPresident.bestMoves).effectiveRate),
       );
-      // ふつうの人（佐藤 健）は同席した方が通りやすい.
+      // ふつうの人（佐藤 健）は、詰まる質問がある分だけ同席した方が通りやすい.
       final sato = build(PublicDemoEmployeeTraits.sato, true);
       final satoAlone = build(PublicDemoEmployeeTraits.sato, false);
       expect(sato.prefersAlone, isFalse);
-      expect(sato.baseRate, greaterThan(satoAlone.baseRate));
+      expect(
+        sato.baseRate - satoAlone.baseRate,
+        PublicDemoInterviewPlan.aloneWeakPenalty *
+            satoAlone.strong.where((s) => !s).length,
+      );
+    });
+
+    test('本人だけで受けても一律には下がらない（詰まる質問の数だけ下がる）', () {
+      var noWeak = 0;
+      for (var seed = 0; seed < 200; seed++) {
+        final (:game, projectId: _) = proposed(seed);
+        final fit = game.proposedOfferFitFor('eng-01')!;
+        final alone = game.interviewPlanFor(
+          'eng-01',
+          partner: true,
+          attended: false,
+        )!;
+        final attended = game.interviewPlanFor('eng-01', partner: true)!;
+        expect(alone.prefersAlone, isFalse);
+        final weak = alone.strong.where((s) => !s).length;
+        // 同じ質問が出て、下がるのは詰まる質問の分だけ.
+        expect(alone.strong, attended.strong);
+        expect(
+          alone.baseRate,
+          (fit.stepRate - PublicDemoInterviewPlan.aloneWeakPenalty * weak)
+              .clamp(1, 99),
+        );
+        if (weak == 0) {
+          noWeak++;
+          // 詰まる質問がなければ、同席しても本人だけでも通りやすさは同じ
+          // （同席は行動を使うだけ）.
+          expect(
+            alone.play(alone.autoMoves).effectiveRate,
+            attended.play(attended.bestMoves).effectiveRate,
+          );
+        }
+      }
+      expect(noWeak, greaterThan(0));
+    });
+
+    test('客先面談は、上位会社面談に同席したかどうかで変わらない', () {
+      for (var seed = 0; seed < 200; seed++) {
+        final (:game, projectId: _) = proposed(seed);
+        final fit = game.proposedOfferFitFor('eng-01')!;
+        final clientPlan = game.interviewPlanFor('eng-01', partner: false)!;
+        final clientPlanAlone = game.interviewPlanFor(
+          'eng-01',
+          partner: false,
+          attended: false,
+        )!;
+        expect(clientPlan.baseRate, fit.clientStepRate);
+        expect(clientPlanAlone.baseRate, clientPlan.baseRate);
+        expect(clientPlanAlone.roll, clientPlan.roll);
+        expect(clientPlan.attended, isFalse);
+      }
     });
 
     test('同席しないと、結果に「同席していれば補足できた場面」が出る', () {

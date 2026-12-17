@@ -802,7 +802,21 @@ class PublicDemoSalesDecisions {
     final String reason;
     if (fit != null) {
       chance = chanceWithPadding(fit, fit.chance);
-      aloneChance = chanceWithPadding(fit, fit.aloneChance);
+      // 本人だけの見込みは、その人が詰まる質問の数で決まる（一律に下げない）.
+      final alonePlan = aggregate.interviewPlanFor(
+        id,
+        partner: true,
+        attended: false,
+      );
+      aloneChance = chanceWithPadding(
+        fit,
+        alonePlan == null
+            ? fit.chance
+            : (alonePlan.baseRate * fit.clientStepRate / 100).round().clamp(
+                5,
+                95,
+              ),
+      );
       reason = fit.padded
           ? '${fit.conditionLine}・盛った分を突っ込まれることも'
           : fit.conditionLine;

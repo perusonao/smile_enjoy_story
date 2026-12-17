@@ -14,9 +14,8 @@ enum PublicDemoTeamProjectKind {
   final String label;
   final String key;
 
-  static PublicDemoTeamProjectKind? fromName(Object? name) => values
-      .where((value) => value.name == name)
-      .firstOrNull;
+  static PublicDemoTeamProjectKind? fromName(Object? name) =>
+      values.where((value) => value.name == name).firstOrNull;
 }
 
 /// One thing that happened at a month's close or by a management command —
@@ -42,9 +41,8 @@ enum PublicDemoManagementEventKind {
   /// 再設計 第4段階: the company's reputation moved at a close.
   reputation;
 
-  static PublicDemoManagementEventKind? fromName(Object? name) => values
-      .where((value) => value.name == name)
-      .firstOrNull;
+  static PublicDemoManagementEventKind? fromName(Object? name) =>
+      values.where((value) => value.name == name).firstOrNull;
 }
 
 class PublicDemoManagementEvent {
@@ -213,6 +211,8 @@ class PublicDemoManagementState {
     this.eventCash = const {},
     this.salaryPremiums = const {},
     this.clientBookValue,
+    this.receivableShares = const {},
+    this.monthPlans = const {},
   });
 
   static const initial = PublicDemoManagementState();
@@ -282,6 +282,17 @@ class PublicDemoManagementState {
   /// 序盤の選択肢を絞る（2026-12-16）: 取引先の帳簿（`null` は4月の初期状態）.
   final PublicDemoClientBook? clientBookValue;
 
+  /// お金の見込み統一（2026-12-17）: engineer id → their part of
+  /// [PublicDemoState.pendingRevenue] (the billing of the month just
+  /// closed, paid in at the next close). Written at every close; ids are
+  /// only the engineers the close billed by name.
+  final Map<String, int> receivableShares;
+
+  /// お金の見込み統一（2026-12-17）: the money outlook each month started
+  /// with, as `'<month>:<item>'` → yen (see `PublicDemoMoneyPlan`). The
+  /// month-end result compares it with what actually happened.
+  final Map<String, int> monthPlans;
+
   PublicDemoClientBook get clientBook =>
       clientBookValue ?? PublicDemoClientBook.initial;
 
@@ -336,6 +347,8 @@ class PublicDemoManagementState {
     Map<String, int>? eventCash,
     Map<String, int>? salaryPremiums,
     PublicDemoClientBook? clientBook,
+    Map<String, int>? receivableShares,
+    Map<String, int>? monthPlans,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -348,9 +361,7 @@ class PublicDemoManagementState {
     teamProposalMonths: Map.unmodifiable(
       teamProposalMonths ?? this.teamProposalMonths,
     ),
-    wonTeamProjects: List.unmodifiable(
-      wonTeamProjects ?? this.wonTeamProjects,
-    ),
+    wonTeamProjects: List.unmodifiable(wonTeamProjects ?? this.wonTeamProjects),
     pendingTeamContract: clearPendingTeamContract
         ? null
         : (pendingTeamContract ?? this.pendingTeamContract),
@@ -366,6 +377,10 @@ class PublicDemoManagementState {
     eventCash: Map.unmodifiable(eventCash ?? this.eventCash),
     salaryPremiums: Map.unmodifiable(salaryPremiums ?? this.salaryPremiums),
     clientBookValue: clientBook ?? clientBookValue,
+    receivableShares: Map.unmodifiable(
+      receivableShares ?? this.receivableShares,
+    ),
+    monthPlans: Map.unmodifiable(monthPlans ?? this.monthPlans),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -397,7 +412,9 @@ class PublicDemoManagementState {
       randomEventChoices.isEmpty &&
       eventCash.isEmpty &&
       salaryPremiums.isEmpty &&
-      clientBookValue == null;
+      clientBookValue == null &&
+      receivableShares.isEmpty &&
+      monthPlans.isEmpty;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -430,6 +447,9 @@ class PublicDemoManagementState {
     if (salaryPremiums.isNotEmpty) 'salaryPremiums': salaryPremiums,
     // 2026-12-16: same rule — only when present.
     if (clientBookValue != null) 'clientBook': clientBookValue!.toJson(),
+    // お金の見込み統一（2026-12-17）: same rule — only when present.
+    if (receivableShares.isNotEmpty) 'receivableShares': receivableShares,
+    if (monthPlans.isNotEmpty) 'monthPlans': monthPlans,
   };
 
   factory PublicDemoManagementState.fromJson(Map<String, dynamic> json) {
@@ -565,6 +585,8 @@ class PublicDemoManagementState {
         ),
         _ => throw const FormatException('Invalid client book'),
       },
+      receivableShares: Map.unmodifiable(intMap(json['receivableShares'])),
+      monthPlans: Map.unmodifiable(intMap(json['monthPlans'])),
     );
   }
 }

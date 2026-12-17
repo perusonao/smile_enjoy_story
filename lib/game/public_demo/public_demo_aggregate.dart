@@ -34,6 +34,9 @@ import 'public_demo_contract.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_salary.dart';
+import 'public_demo_salary_finance.dart';
+import 'public_demo_money_outlook.dart';
+import 'public_demo_monthly_cash_flow.dart';
 import 'public_demo_sales_rep.dart';
 import 'public_demo_satisfaction.dart';
 import 'public_demo_team_project.dart';
@@ -45,6 +48,7 @@ import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 
 part 'public_demo_aggregate_management.dart';
 part 'public_demo_aggregate_client_book.dart';
+part 'public_demo_aggregate_money.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
 /// FIX3/FIX4): atomically owns both finance/monthly-close facts ([state])
@@ -1899,12 +1903,16 @@ class PublicDemoAggregate {
     final grown = _closeGrowth(const {});
     return _afterAprilClose(
       _copyWith(
-        state: PublicDemoMonthlyClose.closeApril(
-          state: grown.state,
-          monthlyExpenses: monthlyExpenses,
-          assignedRates: billingRates,
-          orderedEngineers: workflow.orderedEngineerCount,
-        ).state,
+        state: _withReceivableShares(
+          PublicDemoMonthlyClose.closeApril(
+            state: grown.state,
+            monthlyExpenses: monthlyExpenses,
+            assignedRates: billingRates,
+            orderedEngineers: workflow.orderedEngineerCount,
+          ).state,
+          billedState: grown.state,
+          billedWorkflow: workflow,
+        ),
         workflow: grown.workflow.assignOrderedForMay(),
       ),
     );
@@ -1973,21 +1981,24 @@ class PublicDemoAggregate {
           .toSet(),
       workflow: nextWorkflow,
     );
-    final closedState = PublicDemoMonthlyClose.closeMay(
-      state: grown.state,
-      workflow: grown.workflow,
-      monthlyExpenses: expenses,
-      assignedRates: billingRates,
-      acceptedHires: hires,
-      hiredWithOrders: ordered,
-    ).state;
+    final closedState = _withReceivableShares(
+      PublicDemoMonthlyClose.closeMay(
+        state: grown.state,
+        workflow: grown.workflow,
+        monthlyExpenses: expenses,
+        assignedRates: billingRates,
+        acceptedHires: hires,
+        hiredWithOrders: ordered,
+      ).state,
+      billedState: state,
+      billedWorkflow: workflow,
+    );
     // 序盤の選択肢を絞る（2026-12-16）: 4月に落ちた人も5月に提案し直して
     // 受注できる。その人の契約の行は [assignOrderedForMay] が作るので、
     // 配属数もその行に合わせる（6月の配属数＝契約の行の数）.
     final assignedInJune = grown.workflow.assignedEngineerIds(month: 6).length;
     final countedState =
-        closedState.month == 6 &&
-            closedState.engineersAssigned < assignedInJune
+        closedState.month == 6 && closedState.engineersAssigned < assignedInJune
         ? closedState.copyWith(
             engineersAssigned: assignedInJune,
             engineersWaiting: closedState.engineerCount - assignedInJune,
@@ -2034,19 +2045,23 @@ class PublicDemoAggregate {
       grown.workflow,
       joined.newlyJoined,
     );
-    final closedState = PublicDemoMonthlyClose.closeJune(
-      state: billed.state,
-      monthlyExpenses: expenses,
-      assignedRates: billed.rates,
-      // [advanceToJuly] (via this facade) overwrites engineersAssigned
-      // outright from this param — it never sees state.recordNewJoins's
-      // own additive engineersAssigned above — so a newly joined
-      // juneOrdered hire's assignment must be folded in here too, on top
-      // of the caller's own (pre-join) continuation-decision count, or
-      // they would be counted as waiting for this one month despite
-      // already having a real assignment on [joined.workflow.assignments].
-      assignedInJuly: assignedInJuly + joined.newlyJoinedWithOrders,
-    ).state;
+    final closedState = _withReceivableShares(
+      PublicDemoMonthlyClose.closeJune(
+        state: billed.state,
+        monthlyExpenses: expenses,
+        assignedRates: billed.rates,
+        // [advanceToJuly] (via this facade) overwrites engineersAssigned
+        // outright from this param — it never sees state.recordNewJoins's
+        // own additive engineersAssigned above — so a newly joined
+        // juneOrdered hire's assignment must be folded in here too, on top
+        // of the caller's own (pre-join) continuation-decision count, or
+        // they would be counted as waiting for this one month despite
+        // already having a real assignment on [joined.workflow.assignments].
+        assignedInJuly: assignedInJuly + joined.newlyJoinedWithOrders,
+      ).state,
+      billedState: billed.state,
+      billedWorkflow: billed.workflow,
+    );
     return _afterClose(
       _copyWith(
         state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
@@ -2103,12 +2118,16 @@ class PublicDemoAggregate {
       grown.workflow,
       joined.newlyJoined,
     );
-    final closedState = PublicDemoMonthlyClose.closeJuly(
-      state: billed.state,
-      monthlyExpenses: expenses,
-      assignedRates: billed.rates,
-      applicants: workflow.joinedApplicants,
-    ).state;
+    final closedState = _withReceivableShares(
+      PublicDemoMonthlyClose.closeJuly(
+        state: billed.state,
+        monthlyExpenses: expenses,
+        assignedRates: billed.rates,
+        applicants: workflow.joinedApplicants,
+      ).state,
+      billedState: billed.state,
+      billedWorkflow: billed.workflow,
+    );
     return _afterClose(
       _copyWith(
         state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
@@ -2147,11 +2166,15 @@ class PublicDemoAggregate {
       grown.workflow,
       joined.newlyJoined,
     );
-    final closedState = PublicDemoMonthlyClose.closeOrdinaryMonth(
-      state: billed.state,
-      monthlyExpenses: expenses,
-      assignedRates: billed.rates,
-    ).state;
+    final closedState = _withReceivableShares(
+      PublicDemoMonthlyClose.closeOrdinaryMonth(
+        state: billed.state,
+        monthlyExpenses: expenses,
+        assignedRates: billed.rates,
+      ).state,
+      billedState: billed.state,
+      billedWorkflow: billed.workflow,
+    );
     return _afterClose(
       _copyWith(
         state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),

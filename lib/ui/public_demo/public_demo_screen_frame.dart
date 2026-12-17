@@ -497,53 +497,35 @@ extension _SFrameTabs on _S {
       unawaited(_openDecision(decision));
     }
 
-    final columns = employees.length <= 4
-        ? 1
-        : employees.length <= 8
-        ? 2
-        : 3;
-    final shownEmployees = employees.take(columns * 4).toList();
-    final shownCandidates = candidates
-        .take(PublicDemoCardMetrics.candidateLimit)
-        .toList();
-    final hiddenCandidates = candidates
-        .skip(PublicDemoCardMetrics.candidateLimit)
-        .toList();
+    // レイアウトレビュー（2026-12-17）: 1人1行、待機中を上に。10人まで
+    // スクロールなしに並べる（それ以上は「ほかN名」）.
+    final shownEmployees = PublicDemoEmployeeRow.sorted(
+      employees,
+    ).take(_maxEmployeeRows).toList();
+    // 人数が多いと候補者はカードではなく1行（押すと一覧）にたたむ.
+    final candidateCards = employees.length > 6
+        ? 0
+        : PublicDemoCardMetrics.candidateLimit;
+    final shownCandidates = candidates.take(candidateCards).toList();
+    final hiddenCandidates = candidates.skip(candidateCards).toList();
+    final office = _game.officeStage;
     return Column(
       key: const Key('public-demo-people-top'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stage3SectionTitle('社員', trailing: '${employees.length}名'),
-        if (columns == 1)
-          for (final data in shownEmployees) ...[
-            PublicDemoEmployeeCard(
-              data: data,
-              onTap: () => tapEmployee(data.engineerId),
-            ),
-            const SizedBox(height: 6),
-          ]
-        else
-          for (var row = 0; row * columns < shownEmployees.length; row++) ...[
-            Row(
-              children: [
-                for (var col = 0; col < columns; col++) ...[
-                  if (col > 0) const SizedBox(width: 6),
-                  Expanded(
-                    child: row * columns + col < shownEmployees.length
-                        ? PublicDemoEmployeeCard(
-                            data: shownEmployees[row * columns + col],
-                            compact: true,
-                            onTap: () => tapEmployee(
-                              shownEmployees[row * columns + col].engineerId,
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 6),
-          ],
+        _stage3SectionTitle(
+          '社員',
+          trailing:
+              '${employees.length}名・${office.label} '
+              '${_game.officeHeadcount}/${office.capacity}人',
+        ),
+        for (final data in shownEmployees) ...[
+          PublicDemoEmployeeRow(
+            data: data,
+            onTap: () => tapEmployee(data.engineerId),
+          ),
+          const SizedBox(height: 4),
+        ],
         if (employees.length > shownEmployees.length)
           Text(
             'ほか${employees.length - shownEmployees.length}名',
@@ -578,7 +560,9 @@ extension _SFrameTabs on _S {
                   ]),
                 ),
                 child: Text(
-                  'ほか${hiddenCandidates.length}名',
+                  shownCandidates.isEmpty
+                      ? '候補者を見る（${hiddenCandidates.length}名）'
+                      : 'ほか${hiddenCandidates.length}名',
                   style: const TextStyle(fontSize: 13),
                 ),
               ),
@@ -682,6 +666,9 @@ extension _SFrameTabs on _S {
       ],
     );
   }
+
+  /// 社員タブに1行ずつ並べる上限（360×800 でスクロールしない数）.
+  static const int _maxEmployeeRows = 10;
 
   /// 営業タブに並べる案件カードの上限（360×800 でスクロールしない数）.
   static const int _maxProjectCards = 4;

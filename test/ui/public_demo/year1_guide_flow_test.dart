@@ -21,6 +21,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_opening_context_screen.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
@@ -200,6 +201,49 @@ PublicDemoAggregate? _sceneWhere(
   PublicDemoStrategyBot.run(seed, policy, onMonthStart: look, onStep: look);
   return found;
 }
+
+/// 人数の多い盤面を作るための、採用を止めない方針（office_chibi_test と同じ）.
+const _hireEveryMonth = PublicDemoStrategyPolicy(
+  kind: PublicDemoStrategyKind.growthWithLoan,
+  recruitMonths: {4, 5, 6, 7, 8, 9, 10, 11, 12, 13},
+  selectiveHiring: false,
+  minQualityForHire: 0,
+  maxSalaryForHire: 900000,
+  cashBufferForDiscretionarySpend: 0,
+  trainWaitingEngineers: false,
+  releaseDeclinedAssignments: true,
+  takeFoundingLoan: true,
+  ignoreCashBufferForRecruitment: true,
+  renewalStyle: PublicDemoRenewalStyle.aggressive,
+  officeMoveReserveMonths: 0,
+  salesRepHireMonth: 5,
+);
+
+/// タブ3枚を確かめる盤面（名前・シード・方針・場面）.
+final _tabScenes =
+    <
+      (
+        String,
+        int,
+        PublicDemoStrategyPolicy,
+        bool Function(PublicDemoAggregate),
+      )
+    >[
+      (
+        'april',
+        3,
+        PublicDemoStrategyPolicy.growthWithLoan,
+        (a) => a.state.month == 4,
+      ),
+      (
+        'late',
+        3,
+        PublicDemoStrategyPolicy.growthWithLoan,
+        (a) => a.state.month >= 14,
+      ),
+      // 社員10人以上（採用を止めない方針）.
+      ('many', 16, _hireEveryMonth, (a) => a.workflow.engineers.length >= 10),
+    ];
 
 bool _monthReady(WidgetTester tester) {
   final button = tester.widget<FilledButton>(
@@ -426,6 +470,57 @@ void main() {
     expect(find.byKey(const Key('public-demo-guide-bubble')), findsOneWidget);
     expect(_text(tester, 'public-demo-mission-title'), '創業融資を決める');
   });
+
+  for (final (name, seed, policy, pick) in _tabScenes) {
+    testWidgets('タブ3枚: 上部は共通、360×800でスクロールなし ($name)', (tester) async {
+      if (_shots) await tester.runAsync(_loadFont);
+      final scene = _sceneWhere(pick, seed: seed, policy: policy)!;
+      await _pump(tester, scene);
+      // 上部: 「4月（1/12か月目）」と評判の目標.
+      expect(
+        _text(tester, 'public-demo-top-bar-month-progress'),
+        '${scene.state.month - 3}/12か月目',
+      );
+      expect(
+        find.byKey(const Key('public-demo-reputation-goal')),
+        findsOneWidget,
+      );
+      for (final tab in [
+        PublicDemoTab.employees,
+        PublicDemoTab.sales,
+        PublicDemoTab.accounting,
+      ]) {
+        await _tab(tester, tab);
+        _expectFrame(tester, '${name}_${tab.name}');
+        if (tab == PublicDemoTab.employees) {
+          // 1人1行、10人まで並び、待機中が上.
+          final rows = find.byType(PublicDemoEmployeeRow);
+          final shown = scene.workflow.engineers.length.clamp(0, 10);
+          expect(rows, findsNWidgets(shown));
+          final data = [
+            for (final e in rows.evaluate())
+              (e.widget as PublicDemoEmployeeRow).data,
+          ];
+          final firstWorking = data.indexWhere((d) => d.working);
+          if (firstWorking >= 0) {
+            expect(
+              data.skip(firstWorking).every((d) => d.working),
+              isTrue,
+              reason: '待機中は稼働中より上',
+            );
+          }
+          expect(find.textContaining(scene.officeStage.label), findsWidgets);
+        }
+        if (tab == PublicDemoTab.accounting) {
+          expect(
+            find.byKey(const Key('public-demo-accounting-office')),
+            findsOneWidget,
+          );
+        }
+        await _shot(tester, '10_${name}_${tab.name}');
+      }
+    });
+  }
 
   group('ガイドの既定', () {
     test('初回はオン、オフにしたら覚える', () async {

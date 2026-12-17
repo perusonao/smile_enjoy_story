@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_cash_forecast.dart';
 import '../../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../../game/public_demo/public_demo_money_outlook.dart';
+import '../../../game/public_demo/public_demo_office.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_state.dart';
 import 'public_demo_face.dart';
@@ -18,6 +19,10 @@ class PublicDemoAccountingMetrics {
   const PublicDemoAccountingMetrics._();
 
   static const double chartMaxHeight = 150;
+
+  /// 余りを埋めるときのグラフの最小の高さ（オフィスの欄を入れても
+  /// 360×800 でスクロールしない高さ）.
+  static const double chartMinFillHeight = 88;
 }
 
 class PublicDemoCashPoint {
@@ -34,7 +39,11 @@ class PublicDemoAccountingDisplay {
     required this.value,
     required this.summaryMonth,
     this.outlook,
+    this.office,
   });
+
+  /// レイアウトレビュー: ほかの画面にないオフィス段階の条件（null なら出さない）.
+  final PublicDemoAccountingOffice? office;
 
   /// Past month-end cash (solid), then the outlook (dotted).
   final List<PublicDemoCashPoint> points;
@@ -80,6 +89,14 @@ class PublicDemoAccountingDisplay {
       points: points,
       outlook: outlook,
       summaryMonth: state.month,
+      office: PublicDemoAccountingOffice(
+        stage: aggregate.officeStage,
+        headcount: aggregate.officeHeadcount,
+        nextMoveCost: switch (aggregate.officeStage.next) {
+          final next? => aggregate.officeMoveCostTo(next),
+          null => null,
+        },
+      ),
       value: PublicDemoEnterpriseValue.evaluate(
         state: state,
         workflow: aggregate.workflow,
@@ -87,6 +104,35 @@ class PublicDemoAccountingDisplay {
       ),
     );
   }
+}
+
+/// 会計タブのオフィスの行: 今の段階・人数・家賃と、次の段階の条件.
+class PublicDemoAccountingOffice {
+  const PublicDemoAccountingOffice({
+    required this.stage,
+    required this.headcount,
+    this.nextMoveCost,
+  });
+
+  final PublicDemoOfficeStage stage;
+  final int headcount;
+
+  /// 次の段階へ移るときに払うお金（今の敷金を引いた額）.
+  final int? nextMoveCost;
+
+  /// 「ワンルーム 3/5人・家賃8万円/月」.
+  String get currentLine =>
+      '${stage.label} $headcount/${stage.capacity}人・'
+      '家賃${publicDemoManYen(stage.monthlyRent)}/月';
+
+  /// 「次は小さなオフィス：8人まで・家賃18万円・移転44万円」.
+  String get nextLine => switch ((stage.next, nextMoveCost)) {
+    (final next?, final cost?) =>
+      '${headcount >= stage.capacity ? '満員。' : ''}'
+          '次は${next.label}：${next.capacity}人まで・家賃'
+          '${publicDemoManYen(next.monthlyRent)}・移転${publicDemoManYen(cost)}',
+    _ => 'いちばん広いオフィスです',
+  };
 }
 
 class PublicDemoCashChart extends StatelessWidget {
@@ -120,7 +166,7 @@ class PublicDemoCashChart extends StatelessWidget {
         ? ConstrainedBox(
             key: const Key('public-demo-cash-chart'),
             constraints: const BoxConstraints(
-              minHeight: PublicDemoAccountingMetrics.chartMaxHeight,
+              minHeight: PublicDemoAccountingMetrics.chartMinFillHeight,
             ),
             child: paint,
           )
@@ -402,6 +448,47 @@ class PublicDemoAccountingSummary extends StatelessWidget {
               label('${publicDemoMonthLabel(display.summaryMonth)}の見込みはありません'),
           ],
         ),
+        if (display.office case final office?) ...[
+          const SizedBox(height: 8),
+          box(
+            key: const Key('public-demo-accounting-office'),
+            children: [
+              Row(
+                children: [
+                  label('オフィス'),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      office.currentLine,
+                      key: const Key('public-demo-accounting-office-current'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  office.nextLine,
+                  key: const Key('public-demo-accounting-office-next'),
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: office.headcount >= office.stage.capacity
+                        ? const Color(0xFFE65100)
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 8),
         box(
           key: const Key('public-demo-accounting-value-breakdown'),

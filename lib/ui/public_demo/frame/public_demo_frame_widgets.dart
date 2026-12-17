@@ -110,13 +110,33 @@ class PublicDemoTopBar extends StatelessWidget {
         style: const TextStyle(color: Colors.white),
         child: Row(
           children: [
-            Text(
-              display.monthLabel,
-              key: const Key('public-demo-top-bar-month'),
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
+            // レイアウトレビュー: 「4月（1/12か月目）」。月の下に小さく.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    display.monthLabel,
+                    key: const Key('public-demo-top-bar-month'),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      height: 1.1,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  if (display.monthProgressLabel case final progress?)
+                    Text(
+                      progress,
+                      key: const Key('public-demo-top-bar-month-progress'),
+                      style: const TextStyle(
+                        fontSize: 9,
+                        height: 1.1,
+                        color: Colors.white,
+                      ),
+                    ),
+                ],
               ),
             ),
             const SizedBox(width: 12),
@@ -628,6 +648,9 @@ class PublicDemoReputationBadgeData {
 
   final int value;
 
+  /// 目標の評判（「良い」の下限）.
+  static const int goal = 65;
+
   /// 良い／ふつう／下がり気味／悪い.
   final String label;
 
@@ -668,6 +691,14 @@ class PublicDemoReputationBadge extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text('評判', style: TextStyle(fontSize: 10, height: 1.1)),
+            // レイアウトレビュー: 目標つき（「良い」になる65）.
+            Text(
+              data.value >= PublicDemoReputationBadgeData.goal
+                  ? ' 目標達成'
+                  : ' 目標${PublicDemoReputationBadgeData.goal}',
+              key: const Key('public-demo-reputation-goal'),
+              style: TextStyle(fontSize: 9, height: 1.1, color: data.color),
+            ),
             if (showInfo) ...[
               const SizedBox(width: 2),
               Icon(

@@ -35,6 +35,7 @@ import '../../game/public_demo/public_demo_raise.dart';
 import '../../game/public_demo/public_demo_reputation.dart';
 import '../../game/public_demo/public_demo_summer_bonus_plan.dart';
 import '../../game/public_demo/public_demo_workflow_state.dart';
+import '../../game/persistence/public_demo_guide_store.dart';
 import '../../game/persistence/public_demo_opening_marker.dart';
 import '../../game/persistence/public_demo_save_service.dart';
 import '../../presentation/home/models/home_office_stage_display.dart';
@@ -49,6 +50,8 @@ import 'frame/public_demo_decisions.dart';
 import 'frame/public_demo_office_decisions.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_frame_widgets.dart';
+import 'frame/public_demo_guide.dart';
+import 'frame/public_demo_guide_widgets.dart';
 import 'frame/public_demo_home_view.dart';
 import 'frame/public_demo_money_sheet.dart';
 import 'frame/public_demo_sales_decisions.dart';
@@ -218,7 +221,13 @@ class PublicDemo01PlaceholderScreen extends StatefulWidget {
     this.saveService = const PublicDemoSaveService(),
     this.openingMarker = const PublicDemoOpeningMarker(),
     this.debugSeed,
+    this.guideStore,
   });
+
+  /// 1年目のガイドの設定（オン/オフと初めての判断の案内）. null なら
+  /// 何も保存しない既定（ガイドはオフ）で、既存のテストの画面はそのまま。
+  /// `main.dart` は [PublicDemoGuideStore.persistent] を渡す.
+  final PublicDemoGuideStore? guideStore;
 
   final BuildInfo? buildInfo;
   final PublicDemoSaveService saveService;
@@ -330,6 +339,14 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   /// [_publicDemoTestControlsCard]'s doc for why it moved here at all.
   bool _isDevMenuExpanded = false;
 
+  /// 1年目のガイド（Owner決定 2026-12-17）: オン/オフ・出し終えた初めての
+  /// 判断・直前に見送られた面談の理由（画面だけの状態）.
+  late final PublicDemoGuideStore _guideStore =
+      widget.guideStore ?? PublicDemoGuideStore();
+  bool _guideEnabled = false;
+  Set<String> _guideSeenTips = {};
+  String? _guideFailureLine;
+
   @override
   void initState() {
     super.initState();
@@ -364,12 +381,15 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     final showOpening = await _resolveShowOpening(
       hasRestoredSave: restored != null,
     );
+    final guide = await _guideStore.load();
     if (!mounted) return;
     setState(() {
       _game =
           restored ?? PublicDemoAggregate.initial(runSeed: widget.debugSeed);
       _isRestoring = false;
       _showOpening = showOpening;
+      _guideEnabled = guide.enabled;
+      _guideSeenTips = guide.seenTips;
     });
   }
 
@@ -421,6 +441,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   void _commitAggregate(PublicDemoAggregate next) {
     if (identical(next, _game)) return;
     setState(() => _game = next);
+    // 1年目のガイド: 1年をやり終えたら、次の周回はガイドをオフで始める.
+    if (next.state.fiscalYearCompleted) {
+      unawaited(_guideStore.markFirstYearDone());
+    }
     final captured = next;
     unawaited(
       _enqueuePersistence<void>(() => widget.saveService.save(captured)),
@@ -733,6 +757,8 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
             ),
         ],
         onStart: _acknowledgeOpeningContext,
+        guideEnabled: _guideEnabled,
+        onGuideChanged: _setGuideEnabled,
       );
     }
     _rememberPortraitNames();

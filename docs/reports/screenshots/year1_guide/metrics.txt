@@ -1,0 +1,5 @@
+april_home_guide: top=54 band=56 center=580 bottom=48 nav=62 scroll=0
+april_sales_guide: top=54 band=56 center=580 bottom=48 nav=62 scroll=0
+april_after_sato: top=54 band=56 center=580 bottom=48 nav=62 scroll=0
+may_loan: top=54 band=56 center=580 bottom=48 nav=62 scroll=0
+april_done: top=54 band=56 center=580 bottom=48 nav=62 scroll=0

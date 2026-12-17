@@ -10,6 +10,7 @@ import 'app/game_scope.dart';
 import 'app/nav_scope.dart';
 import 'app/public_demo_session_marker.dart';
 import 'game/game.dart';
+import 'game/persistence/public_demo_guide_store.dart';
 import 'game/persistence/public_demo_opening_marker.dart';
 import 'game/persistence/public_demo_save_service.dart';
 import 'game/persistence/save_service.dart';
@@ -67,6 +68,10 @@ void main() {
       openingMarker: launchParams['e2e'] == '1'
           ? const PublicDemoOpeningMarker()
           : const PublicDemoOpeningMarker.persistent(),
+      // 1年目のガイド: E2E（?e2e=1）はガイドなしの画面のまま確かめる.
+      guideStore: launchParams['e2e'] == '1'
+          ? PublicDemoGuideStore()
+          : PublicDemoGuideStore.persistent(),
     ),
   );
 }
@@ -77,7 +82,12 @@ class SesApp extends StatelessWidget {
     required this.controller,
     this.experience = AppExperience.development,
     this.openingMarker = const PublicDemoOpeningMarker.persistent(),
-  });
+    PublicDemoGuideStore? guideStore,
+  }) : guideStore = guideStore ?? PublicDemoGuideStore();
+
+  /// 1年目のガイドの設定（オン/オフ）. 既定は保存しない（ガイドはオフ）で、
+  /// 本番の入口 `main()` だけが [PublicDemoGuideStore.persistent] を渡す.
+  final PublicDemoGuideStore guideStore;
 
   final GameController controller;
   final AppExperience experience;
@@ -104,6 +114,7 @@ class SesApp extends StatelessWidget {
           home: _GameRoot(
             experience: experience,
             openingMarker: openingMarker,
+            guideStore: guideStore,
           ),
         ),
       ),
@@ -128,10 +139,15 @@ class SesApp extends StatelessWidget {
 /// check (`PublicDemo01PlaceholderScreen._restoreAggregate`, exercised by
 /// every real playthrough this session ran).
 class _GameRoot extends StatefulWidget {
-  const _GameRoot({required this.experience, required this.openingMarker});
+  const _GameRoot({
+    required this.experience,
+    required this.openingMarker,
+    required this.guideStore,
+  });
 
   final AppExperience experience;
   final PublicDemoOpeningMarker openingMarker;
+  final PublicDemoGuideStore guideStore;
 
   @override
   State<_GameRoot> createState() => _GameRootState();
@@ -205,6 +221,7 @@ class _GameRootState extends State<_GameRoot> {
           return PhoneFrame(
             child: PublicDemo01PlaceholderScreen(
               openingMarker: widget.openingMarker,
+              guideStore: widget.guideStore,
             ),
           );
         }

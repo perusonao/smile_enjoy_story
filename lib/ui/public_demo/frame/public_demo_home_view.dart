@@ -16,6 +16,8 @@ import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_guide.dart';
+import 'public_demo_guide_widgets.dart';
 import 'public_demo_office_chibi.dart';
 import 'public_demo_portraits.dart';
 
@@ -88,6 +90,9 @@ class PublicDemoHighlight {
     );
     return month < first ? first : null;
   }
+
+  /// 1年目のガイド: 予告に使う山場の名前.
+  static String nextTitle(PublicDemoStoryEventKind kind) => _nextTitle(kind);
 
   static String _nextTitle(PublicDemoStoryEventKind kind) =>
       kind.month == PublicDemoStoryEventKind.poaching.month
@@ -443,10 +448,28 @@ class PublicDemoNextActionCard extends StatelessWidget {
     super.key,
     required this.data,
     required this.onPressed,
+    this.missionTitle,
+    this.missionDone = false,
+    this.steps = const [],
+    this.stepIndex = 0,
+    this.glow = false,
   });
 
   final PublicDemoNextActionData data;
   final VoidCallback onPressed;
+
+  /// 1年目のガイド: 「4月：佐藤を案件に入れる」（決まった題がない月は null）.
+  final String? missionTitle;
+
+  /// 今月のミッションが済み、カードが「次にできること」を出している.
+  final bool missionDone;
+
+  /// ミッションの進み具合（「提案・面談・参画」）と、済んだ数.
+  final List<String> steps;
+  final int stepIndex;
+
+  /// ガイドがこのカードのボタンを光らせている.
+  final bool glow;
 
   @override
   Widget build(BuildContext context) {
@@ -539,16 +562,44 @@ class PublicDemoNextActionCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Text(
-                      '今月のミッション',
+                    if (missionDone) ...[
+                      const Icon(
+                        Icons.check_circle,
+                        size: 14,
+                        color: PublicDemoFacePalette.working,
+                      ),
+                      const SizedBox(width: 3),
+                    ],
+                    Text(
+                      missionDone ? 'ミッション達成・次にできること' : '今月のミッション',
+                      key: const Key('public-demo-mission-label'),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: PublicDemoNextActionCard.orange,
+                        color: missionDone
+                            ? PublicDemoFacePalette.working
+                            : PublicDemoNextActionCard.orange,
                       ),
                     ),
+                    if (missionTitle != null && !missionDone) ...[
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          // 「4月：」は上部バーの月と同じなので、カードでは省く.
+                          missionTitle!.replaceFirst(RegExp(r'^\d+月：'), ''),
+                          key: const Key('public-demo-mission-title'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
                     if (data.fitSymbol != null) ...[
-                      const Spacer(),
+                      if (missionTitle == null || missionDone) const Spacer(),
+                      const SizedBox(width: 4),
                       Container(
                         key: const Key('public-demo-next-action-fit'),
                         padding: const EdgeInsets.symmetric(
@@ -628,22 +679,30 @@ class PublicDemoNextActionCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (steps.isNotEmpty && !missionDone) ...[
+                  const SizedBox(height: 4),
+                  PublicDemoMissionProgress(steps: steps, index: stepIndex),
+                ],
                 const SizedBox(height: 8),
-                SizedBox(
-                  height: 46,
-                  child: FilledButton(
-                    key: const Key('public-demo-next-action-button'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: PublicDemoNextActionCard.orange,
-                    ),
-                    onPressed: onPressed,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        decision.buttonLabel,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
+                PublicDemoGuideGlow(
+                  active: glow,
+                  radius: 23,
+                  child: SizedBox(
+                    height: 46,
+                    child: FilledButton(
+                      key: const Key('public-demo-next-action-button'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: PublicDemoNextActionCard.orange,
+                      ),
+                      onPressed: onPressed,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          decision.buttonLabel,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
@@ -658,6 +717,60 @@ class PublicDemoNextActionCard extends StatelessWidget {
   }
 
   static const Color orange = Color(0xFFEF6C00);
+}
+
+/// 今月のミッションの進み具合（「提案 › 面談 › 参画」、済んだものに印）.
+class PublicDemoMissionProgress extends StatelessWidget {
+  const PublicDemoMissionProgress({
+    super.key,
+    required this.steps,
+    required this.index,
+  });
+
+  final List<String> steps;
+
+  /// 済んだ数（steps.length なら全部済み）.
+  final int index;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'ミッションの進み具合 ${index.clamp(0, steps.length)}/${steps.length}',
+    excludeSemantics: true,
+    child: Row(
+      key: const Key('public-demo-mission-progress'),
+      children: [
+        for (final (i, step) in steps.indexed) ...[
+          if (i > 0)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Icon(Icons.chevron_right, size: 14, color: Colors.black38),
+            ),
+          Icon(
+            i < index
+                ? Icons.check_circle
+                : i == index
+                ? Icons.radio_button_checked
+                : Icons.radio_button_unchecked,
+            size: 14,
+            color: i < index
+                ? PublicDemoFacePalette.working
+                : i == index
+                ? PublicDemoNextActionCard.orange
+                : Colors.black38,
+          ),
+          const SizedBox(width: 2),
+          Text(
+            step,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: i == index ? FontWeight.w800 : FontWeight.w500,
+              color: i <= index ? Colors.black87 : Colors.black45,
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 /// ホームのオフィスの机に座る人（Owner決定 2026-12-17: ちびキャラ）.
@@ -760,9 +873,23 @@ class PublicDemoHomeView extends StatelessWidget {
     this.onOpenPeople,
     this.onOpenPerson,
     this.onOpenOffice,
+    this.mission,
+    this.monthReady = true,
+    this.glowNext = false,
+    this.glowMonth = false,
   });
 
   final PublicDemoNextActionData? next;
+
+  /// 1年目のガイド: 今月のミッション（題と進み具合）.
+  final PublicDemoMonthMission? mission;
+
+  /// 今月のミッションが済んだ（月を進めるボタンを青くする）.
+  final bool monthReady;
+
+  /// ガイドが光らせるボタン.
+  final bool glowNext;
+  final bool glowMonth;
 
   /// 今月のミッション以外の判断待ち.
   final int otherCount;
@@ -831,7 +958,17 @@ class PublicDemoHomeView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           if (next case final next?)
-            PublicDemoNextActionCard(data: next, onPressed: onNext)
+            PublicDemoNextActionCard(
+              data: next,
+              onPressed: onNext,
+              missionTitle: mission?.title,
+              missionDone: mission?.done ?? false,
+              steps: mission?.decision?.id == next.decision.id
+                  ? mission!.steps
+                  : const [],
+              stepIndex: mission?.stepIndex ?? 0,
+              glow: glowNext,
+            )
           else
             Container(
               key: const Key('public-demo-next-action-none'),
@@ -943,30 +1080,42 @@ class PublicDemoHomeView extends StatelessWidget {
                   ),
                 ),
               ),
-            SizedBox(
-              height: PublicDemoHomeMetrics.monthButtonHeight,
-              child: FilledButton(
-                key: const Key('public-demo-monthly-primary-cta'),
-                onPressed: onAdvanceMonth,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        '月を進める',
-                        style: TextStyle(
-                          fontSize: PublicDemoFrameMetrics.bodyFont,
+            PublicDemoGuideGlow(
+              active: glowMonth,
+              radius: 28,
+              child: SizedBox(
+                height: PublicDemoHomeMetrics.monthButtonHeight,
+                child: FilledButton(
+                  key: const Key('public-demo-monthly-primary-cta'),
+                  onPressed: onAdvanceMonth,
+                  // レビュー反映: ミッションが済むまでは控えめ（白地に青枠）.
+                  style: monthReady
+                      ? null
+                      : FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: scheme.primary,
+                          side: BorderSide(color: scheme.primary, width: 1.5),
                         ),
-                      ),
-                      Text(
-                        monthLabel!,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          '月を進める',
+                          style: TextStyle(
+                            fontSize: PublicDemoFrameMetrics.bodyFont,
+                          ),
                         ),
-                      ),
-                    ],
+                        Text(
+                          monthLabel!,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

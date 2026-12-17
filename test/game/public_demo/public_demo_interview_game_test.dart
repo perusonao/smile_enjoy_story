@@ -1,0 +1,368 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_employee_traits.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_game.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_skill_sheet_padding.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
+
+/// 面談ミニゲーム（2026-12-17 Owner指示）.
+void main() {
+  const support = PublicDemoInterviewMove.support;
+  const adjust = PublicDemoInterviewMove.adjust;
+  const leave = PublicDemoInterviewMove.leave;
+
+  PublicDemoSalesStage stageOf(PublicDemoAggregate a, String id) =>
+      a.workflow.engineers.firstWhere((e) => e.id == id).stage;
+
+  /// 4月、佐藤 健を出せる案件に（盛らずに）提案したところ.
+  ({PublicDemoAggregate game, String projectId}) proposed(int seed) {
+    final start = PublicDemoAggregate.initial(runSeed: seed);
+    final project = start
+        .projectCandidatesForMonth(4)
+        .firstWhere((p) => start.proposalBlockReason('eng-01', p.id) == null);
+    final game = PublicDemoSalesDecisions.propose(
+      start,
+      engineerId: 'eng-01',
+      projectId: project.id,
+    ).aggregate;
+    return (game: game, projectId: project.id);
+  }
+
+  const allMoves = PublicDemoInterviewMove.values;
+  final combos = [
+    for (final a in allMoves)
+      for (final b in allMoves)
+        for (final c in allMoves) [a, b, c],
+  ];
+
+  group('3問の流れ', () {
+    test('上位会社面談は経歴・人柄、客先面談は現場寄りの質問を3問', () {
+      final (:game, projectId: _) = proposed(3);
+      final partner = game.interviewPlanFor('eng-01', partner: true)!;
+      final client = game.interviewPlanFor('eng-01', partner: false)!;
+      expect(partner.questions, hasLength(3));
+      expect(client.questions, hasLength(3));
+      const partnerIds = {'career', 'team', 'learn', 'pitch', 'term'};
+      const clientIds = {'trouble', 'review', 'infra', 'deadline', 'standup'};
+      expect(
+        partner.questions.map((q) => q.id).toSet(),
+        everyElement(isIn(partnerIds)),
+      );
+      expect(
+        client.questions.map((q) => q.id).toSet(),
+        everyElement(isIn(clientIds)),
+      );
+      expect(partner.interviewerLabel, '上位会社の担当');
+      expect(client.interviewerLabel, '客先の現場リーダー');
+      expect(client.attended, isFalse, reason: '客先面談は同席できない');
+    });
+
+    test('1問ごとに質問→振る舞い→社員の答え→担当の一言が出る', () {
+      final (:game, projectId: _) = proposed(5);
+      final plan = game.interviewPlanFor('eng-01', partner: true)!;
+      final run = plan.play([support]);
+      expect(run.turns, hasLength(1));
+      expect(run.passed, isNull, reason: '3問目まで合否は出ない');
+      final turn = run.turns.single;
+      expect(turn.presidentLine, isNotNull);
+      expect(turn.answer, isNotEmpty);
+      expect(turn.reaction, isNotEmpty);
+      expect(plan.play([support, leave, leave]).passed, isNotNull);
+    });
+
+    test('詰まった答えに担当が喜ぶことはなく、よい答えにがっかりすることもない', () {
+      for (var seed = 0; seed < 60; seed++) {
+        final (:game, projectId: _) = proposed(seed);
+        for (final attended in [true, false]) {
+          final plan = game.interviewPlanFor(
+            'eng-01',
+            partner: true,
+            attended: attended,
+          )!;
+          for (final moves in attended ? combos : [plan.autoMoves]) {
+            for (final turn in plan.play(moves).turns) {
+              final bad =
+                  turn.answer == turn.question.weakAnswer ||
+                  turn.answer.startsWith('はい…社長');
+              if (bad) {
+                expect(turn.mood, isNot(PublicDemoInterviewMood.pleased));
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('最終の手応えが合否ライン以上なら合格、未満なら見送り', () {
+      for (var seed = 0; seed < 60; seed++) {
+        final (:game, projectId: _) = proposed(seed);
+        final plan = game.interviewPlanFor('eng-01', partner: true)!;
+        for (final moves in combos) {
+          final run = plan.play(moves);
+          expect(
+            run.gauge >= PublicDemoInterviewPlan.passLine,
+            run.passed,
+            reason: 'seed $seed $moves gauge ${run.gauge}',
+          );
+          expect(run.turns.last.gaugeAfter, run.gauge);
+        }
+      }
+    });
+
+    test('よい振る舞いなら、これまでの見込みと同じ確率で通る', () {
+      for (var seed = 0; seed < 80; seed++) {
+        final (:game, :projectId) = proposed(seed);
+        final plan = game.interviewPlanFor('eng-01', partner: true)!;
+        final fit = game.offerFitFor('eng-01', projectId)!;
+        final old = PublicDemoClientBook.rollStep(
+          runSeed: seed,
+          month: 4,
+          engineerId: 'eng-01',
+          projectId: projectId,
+          step: 'partner',
+          rate: fit.stepRate,
+        );
+        final weak = plan.strong.where((s) => !s).length;
+        if (weak == 3) continue; // 3問とも詰まると、どう振る舞っても少し下がる
+        expect(plan.play(plan.bestMoves).passed, old, reason: 'seed $seed');
+      }
+    });
+  });
+
+  group('同席は必ず有利にはならない', () {
+    test('答えられる質問に補足すると下がり、補足しすぎはさらに下がる', () {
+      for (var seed = 0; seed < 40; seed++) {
+        final (:game, projectId: _) = proposed(seed);
+        final plan = game.interviewPlanFor('eng-01', partner: true)!;
+        final best = plan.play(plan.bestMoves).effectiveRate;
+        final allSupport = plan.play([support, support, support]);
+        expect(allSupport.effectiveRate, lessThan(best), reason: 'seed $seed');
+        expect(
+          allSupport.turns
+              .skip(1)
+              .every((t) => t.mood == PublicDemoInterviewMood.doubtful),
+          isTrue,
+          reason: '2回目からの補足は「ご本人に伺っています」',
+        );
+      }
+    });
+
+    test('詰まる質問を本人に任せきると下がる', () {
+      for (var seed = 0; seed < 40; seed++) {
+        final (:game, projectId: _) = proposed(seed);
+        final plan = game.interviewPlanFor('eng-01', partner: true)!;
+        if (plan.strong.every((s) => s)) continue;
+        expect(
+          plan.play([leave, leave, leave]).effectiveRate,
+          lessThan(plan.play(plan.bestMoves).effectiveRate),
+        );
+      }
+    });
+
+    test('期待値の調整は1回まで。2回目からは単価が1段下がる', () {
+      final (:game, projectId: _) = proposed(7);
+      final plan = game.interviewPlanFor('eng-01', partner: true)!;
+      expect(plan.play([adjust, leave, leave]).rateLowered, isFalse);
+      expect(plan.play([adjust, adjust, leave]).rateLowered, isTrue);
+    });
+
+    test('期待値を下げすぎて受注すると、契約の単価が5万円下がる', () {
+      for (var seed = 0; seed < 80; seed++) {
+        final (:game, :projectId) = proposed(seed);
+        final plan = game.interviewPlanFor('eng-01', partner: true)!;
+        final lowered = PublicDemoSalesDecisions.attend(
+          game,
+          'eng-01',
+          moves: [adjust, adjust, adjust],
+        );
+        final normal = PublicDemoSalesDecisions.attend(
+          game,
+          'eng-01',
+          moves: plan.bestMoves,
+        );
+        if (lowered.outcome?.success != true ||
+            normal.outcome?.success != true) {
+          continue;
+        }
+        expect(
+          lowered.aggregate.clientBook.isRateLowered('eng-01', projectId),
+          isTrue,
+        );
+        int rateOf(PublicDemoAggregate a) => a
+            .closeApril(
+              monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+            )
+            .workflow
+            .assignments
+            .firstWhere((r) => r.engineerId == 'eng-01')
+            .monthlyRate!;
+        expect(
+          rateOf(normal.aggregate) - rateOf(lowered.aggregate),
+          PublicDemoSkillSheetPadding.rateBump,
+        );
+        return;
+      }
+      fail('期待値を下げて受注する seed が見つからない');
+    });
+
+    test('本人だけで受ける方が向いている人は、同席しない方が伸びる', () {
+      final (:game, :projectId) = proposed(2);
+      final fit = game.offerFitFor('eng-01', projectId)!;
+      const talker = PublicDemoEmployeeTraits(
+        bands: {
+          PublicDemoTrait.sociability: PublicDemoTraitBand.high,
+          PublicDemoTrait.proposal: PublicDemoTraitBand.high,
+          PublicDemoTrait.negotiation: PublicDemoTraitBand.medium,
+        },
+      );
+      PublicDemoInterviewPlan build(
+        PublicDemoEmployeeTraits traits,
+        bool attended,
+      ) => PublicDemoInterviewPlan.build(
+        runSeed: 2,
+        month: 4,
+        engineerId: 'eng-01',
+        engineerName: '佐藤 健',
+        projectId: projectId,
+        fit: fit,
+        traits: traits,
+        partner: true,
+        attended: attended,
+        probed: false,
+      );
+      final withPresident = build(talker, true);
+      final alone = build(talker, false);
+      expect(withPresident.prefersAlone, isTrue);
+      expect(alone.baseRate, greaterThan(withPresident.baseRate));
+      expect(
+        alone.play(alone.autoMoves).effectiveRate,
+        greaterThan(withPresident.play(withPresident.bestMoves).effectiveRate),
+      );
+      // ふつうの人（佐藤 健）は同席した方が通りやすい.
+      final sato = build(PublicDemoEmployeeTraits.sato, true);
+      final satoAlone = build(PublicDemoEmployeeTraits.sato, false);
+      expect(sato.prefersAlone, isFalse);
+      expect(sato.baseRate, greaterThan(satoAlone.baseRate));
+    });
+
+    test('同席しないと、結果に「同席していれば補足できた場面」が出る', () {
+      for (var seed = 0; seed < 40; seed++) {
+        final (:game, projectId: _) = proposed(seed);
+        final alone = game.interviewPlanFor(
+          'eng-01',
+          partner: true,
+          attended: false,
+        )!;
+        final run = alone.play(alone.autoMoves);
+        final firstWeak = alone.strong.indexOf(false);
+        expect(
+          run.missedSupport,
+          firstWeak < 0 ? isNull : same(alone.questions[firstWeak]),
+        );
+        final attended = game.interviewPlanFor('eng-01', partner: true)!;
+        expect(attended.play(attended.bestMoves).missedSupport, isNull);
+      }
+    });
+
+    test('同席は行動1、本人だけなら行動を使わない', () {
+      final (:game, projectId: _) = proposed(1);
+      final before = game.state.salesRemaining;
+      final withPresident = PublicDemoSalesDecisions.attend(game, 'eng-01');
+      final alone = PublicDemoSalesDecisions.attend(
+        game,
+        'eng-01',
+        attended: false,
+      );
+      expect(withPresident.aggregate.state.salesRemaining, before - 1);
+      expect(alone.aggregate.state.salesRemaining, before);
+    });
+  });
+
+  test('画面で先に組み立てた客先面談の結果は、実際の合否と同じ', () {
+    for (var seed = 0; seed < 120; seed++) {
+      final (:game, projectId: _) = proposed(seed);
+      for (final attended in [true, false]) {
+        final partner = game.interviewPlanFor(
+          'eng-01',
+          partner: true,
+          attended: attended,
+        )!;
+        final client = game.interviewPlanFor('eng-01', partner: false)!;
+        final moves = partner.bestMoves;
+        final result = PublicDemoSalesDecisions.attend(
+          game,
+          'eng-01',
+          attended: attended,
+          moves: moves,
+        );
+        final partnerPassed = partner.play(moves).passed!;
+        final expected = partnerPassed && client.play(client.autoMoves).passed!;
+        expect(result.outcome?.success, expected, reason: 'seed $seed');
+        if (!partnerPassed) {
+          expect(
+            stageOf(result.aggregate, 'eng-01'),
+            isNot(PublicDemoSalesStage.partnerInterviewPassed),
+          );
+        }
+      }
+    }
+  });
+
+  test('期待値を下げすぎた印はセーブに残り、前のセーブも読める', () {
+    final book = PublicDemoClientBook.initial.withLoweredRate(
+      'eng-01',
+      'project-4-11',
+    );
+    final again = PublicDemoClientBook.fromJson(book.toJson());
+    expect(again.isRateLowered('eng-01', 'project-4-11'), isTrue);
+    final old = PublicDemoClientBook.fromJson(
+      PublicDemoClientBook.initial.toJson(),
+    );
+    expect(old.loweredRates, isEmpty);
+    expect(
+      PublicDemoClientBook.initial.toJson().containsKey('loweredRates'),
+      isFalse,
+    );
+  });
+
+  test('盛った経歴を突っ込まれると、どう振る舞っても1問目で大きく下がり見送り', () {
+    for (var seed = 0; seed < 200; seed++) {
+      final start = PublicDemoAggregate.initial(runSeed: seed);
+      final project = start
+          .projectCandidatesForMonth(4)
+          .firstWhere((p) => start.proposalBlockReason('eng-01', p.id) == null);
+      final game = PublicDemoSalesDecisions.propose(
+        start,
+        engineerId: 'eng-01',
+        projectId: project.id,
+        padded: true,
+      ).aggregate;
+      if (!game.paddingProbedFor('eng-01', project.id)) continue;
+      final plan = game.interviewPlanFor('eng-01', partner: true)!;
+      expect(plan.questions.first.id, 'probe');
+      for (final moves in combos) {
+        final run = plan.play(moves);
+        expect(run.passed, isFalse);
+        expect(run.turns.first.mood, PublicDemoInterviewMood.doubtful);
+      }
+      final result = PublicDemoSalesDecisions.attend(game, 'eng-01');
+      expect(result.outcome?.success, isFalse);
+      expect(
+        game
+            .recordEngineerInterviewResult(
+              engineerId: 'eng-01',
+              type: PublicDemoInterviewType.partner,
+            )
+            .clientBook
+            .loweredRates,
+        isEmpty,
+      );
+      return;
+    }
+    fail('突っ込まれる seed が見つからない');
+  });
+}

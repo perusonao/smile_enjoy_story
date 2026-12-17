@@ -45,6 +45,9 @@ Future<void> main(List<String> args) async {
   // スキルシートの「盛り」（2026-12-17）: `pad` で、主な4方針を「いつも
   // 盛る」「足りないときだけ盛る」でも回す（盛りっぱなしが得でないかを見る）.
   final withPadding = args.length > 2 && args[2] == 'pad';
+  // 面談ミニゲーム（2026-12-17）: `attend` で、主な4方針を同席の仕方を
+  // 変えて回す（いつも同席が一番得にならないかを見る）.
+  final withAttend = args.length > 2 && args[2] == 'attend';
   final policies = [
     ...PublicDemoStrategyPolicy.redesign,
     if (withPadding)
@@ -54,6 +57,14 @@ Future<void> main(List<String> args) async {
           PublicDemoPaddingStyle.whenShort,
         ])
           base.withPadding(style),
+    if (withAttend)
+      for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+        for (final style in [
+          PublicDemoAttendStyle.smart,
+          PublicDemoAttendStyle.never,
+          PublicDemoAttendStyle.overSupport,
+        ])
+          base.withAttendStyle(style),
     if (withoutOneOnOne)
       for (final base in PublicDemoStrategyPolicy.redesign)
         if (base.useOneOnOne) base.withOneOnOne(false),

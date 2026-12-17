@@ -238,12 +238,9 @@ class PublicDemoOfferFit {
   /// 上位会社面談に同席しない（本人だけで受ける）ときの合格率（%）.
   /// 社長の後押しがないぶん、客先面談と同じ見込みからさらに下がる.
   int get aloneStepRate =>
-      (sqrt(
-                    (clientChance - aloneChancePenalty).clamp(5, 95) / 100,
-                  ) *
-                  100)
-              .round()
-              .clamp(5, 95);
+      (sqrt((clientChance - aloneChancePenalty).clamp(5, 95) / 100) * 100)
+          .round()
+          .clamp(5, 95);
 
   /// 同席しないときに見込みから引く分（%）.
   static const int aloneChancePenalty = 18;
@@ -320,6 +317,7 @@ class PublicDemoClientBook {
     this.trainingLanguages = const {},
     this.appliedMonths = const {},
     this.paddedSkillSheets = const {},
+    this.loweredRates = const {},
   });
 
   static const PublicDemoClientBook initial = PublicDemoClientBook();
@@ -397,6 +395,24 @@ class PublicDemoClientBook {
   bool isPadded(String engineerId, String projectId) =>
       paddedSkillSheets[engineerId] == projectId;
 
+  /// 面談ミニゲーム（2026-12-17）: 期待値を下げすぎた社員 → その案件.
+  /// 受注すると単価が1段（5万円）下がる。契約が終わるか、見送られると消える.
+  final Map<String, String> loweredRates;
+
+  /// [engineerId] が [projectId] で期待値を下げすぎたか.
+  bool isRateLowered(String engineerId, String projectId) =>
+      loweredRates[engineerId] == projectId;
+
+  /// [engineerId] の「期待値を下げすぎた」印を付ける（null なら外す）.
+  PublicDemoClientBook withLoweredRate(String engineerId, String? projectId) {
+    if (projectId == null && !loweredRates.containsKey(engineerId)) {
+      return this;
+    }
+    final next = {...loweredRates}..remove(engineerId);
+    if (projectId != null) next[engineerId] = projectId;
+    return copyWith(loweredRates: next);
+  }
+
   /// [engineerId] の盛りの印を付ける（[projectId] が null なら外す）.
   PublicDemoClientBook withPadding(String engineerId, String? projectId) {
     final next = {...paddedSkillSheets}..remove(engineerId);
@@ -426,7 +442,8 @@ class PublicDemoClientBook {
       idleMonths.isEmpty &&
       trainingLanguages.isEmpty &&
       appliedMonths.isEmpty &&
-      paddedSkillSheets.isEmpty;
+      paddedSkillSheets.isEmpty &&
+      loweredRates.isEmpty;
 
   bool hasOrdered(String engineerId) => orderedEngineerIds.contains(engineerId);
 
@@ -460,6 +477,7 @@ class PublicDemoClientBook {
     Map<String, String>? trainingLanguages,
     Map<String, int>? appliedMonths,
     Map<String, String>? paddedSkillSheets,
+    Map<String, String>? loweredRates,
   }) => PublicDemoClientBook(
     trust: Map.unmodifiable(trust ?? this.trust),
     clientTypes: Map.unmodifiable(clientTypes ?? this.clientTypes),
@@ -477,6 +495,7 @@ class PublicDemoClientBook {
     paddedSkillSheets: Map.unmodifiable(
       paddedSkillSheets ?? this.paddedSkillSheets,
     ),
+    loweredRates: Map.unmodifiable(loweredRates ?? this.loweredRates),
   );
 
   /// 参画（受注）: その取引先は顔なじみになる（信頼ならそのまま）.
@@ -825,6 +844,7 @@ class PublicDemoClientBook {
     if (trainingLanguages.isNotEmpty) 'trainingLanguages': trainingLanguages,
     if (appliedMonths.isNotEmpty) 'appliedMonths': appliedMonths,
     if (paddedSkillSheets.isNotEmpty) 'paddedSkillSheets': paddedSkillSheets,
+    if (loweredRates.isNotEmpty) 'loweredRates': loweredRates,
   };
 
   factory PublicDemoClientBook.fromJson(Map<String, dynamic> json) {
@@ -884,6 +904,11 @@ class PublicDemoClientBook {
         paddedRaw.entries.any((e) => e.key is! String || e.value is! String)) {
       throw const FormatException('Invalid padded skill sheets');
     }
+    final loweredRaw = json['loweredRates'] ?? const {};
+    if (loweredRaw is! Map ||
+        loweredRaw.entries.any((e) => e.key is! String || e.value is! String)) {
+      throw const FormatException('Invalid lowered rates');
+    }
     return PublicDemoClientBook(
       trust: Map.unmodifiable(trust),
       clientTypes: Map.unmodifiable(types),
@@ -899,6 +924,7 @@ class PublicDemoClientBook {
       trainingLanguages: Map.unmodifiable(languagesRaw.cast<String, String>()),
       appliedMonths: Map.unmodifiable(intMap(json['appliedMonths'])),
       paddedSkillSheets: Map.unmodifiable(paddedRaw.cast<String, String>()),
+      loweredRates: Map.unmodifiable(loweredRaw.cast<String, String>()),
     );
   }
 }

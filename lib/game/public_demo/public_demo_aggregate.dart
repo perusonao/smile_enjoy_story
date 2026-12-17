@@ -11,6 +11,7 @@ import 'public_demo_engineer_runtime.dart';
 import 'public_demo_fiscal_close_id.dart';
 import 'public_demo_founder_follow_up.dart';
 import 'public_demo_interview.dart';
+import 'public_demo_interview_game.dart';
 import 'public_demo_internal_training_transaction.dart';
 import 'public_demo_matching_proposal.dart';
 import 'public_demo_monthly_close.dart';
@@ -221,14 +222,11 @@ class PublicDemoAggregate {
     if (proposalBlockReason(engineerId, projectId) != null) return this;
     // スキルシートの「盛り」（2026-12-17）: 帳簿の案件だけで選べる.
     final pad = padded && PublicDemoClientBook.isBookProjectId(projectId);
-    final book = state.management.clientBook.withPadding(
-      engineerId,
-      pad ? projectId : null,
-    );
+    final book = state.management.clientBook
+        .withPadding(engineerId, pad ? projectId : null)
+        .withLoweredRate(engineerId, null);
     return _copyWith(
-      state: state.withManagement(
-        state.management.copyWith(clientBook: book),
-      ),
+      state: state.withManagement(state.management.copyWith(clientBook: book)),
       workflow: workflow.withMatchingProposal(
         engineerId: engineerId,
         projectId: projectId,
@@ -1273,6 +1271,7 @@ class PublicDemoAggregate {
     required String engineerId,
     required PublicDemoInterviewType type,
     bool attended = true,
+    List<PublicDemoInterviewMove>? moves,
   }) {
     final engineer = workflow.engineers
         .where((candidate) => candidate.id == engineerId)
@@ -1301,6 +1300,7 @@ class PublicDemoAggregate {
         projectId: proposedId,
         fit: fit,
         attended: attended,
+        moves: moves,
       );
     }
 

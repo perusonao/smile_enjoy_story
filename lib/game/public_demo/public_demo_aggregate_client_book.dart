@@ -181,7 +181,8 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     for (final engineer in workflow.engineers) {
       if (engineer.stage != PublicDemoSalesStage.introduced) continue;
       final projectId = workflow.matchingProposalFor(engineer.id)?.projectId;
-      if (projectId == null || !PublicDemoClientBook.isBookProjectId(projectId)) {
+      if (projectId == null ||
+          !PublicDemoClientBook.isBookProjectId(projectId)) {
         continue;
       }
       next = next.withdrawProposal(engineer.id);
@@ -196,42 +197,67 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     return offerFitFor(engineerId, projectId);
   }
 
-  /// 帳簿の案件で面談する（上位会社＝行動1、客先＝行動なし）.
+  /// 面談ミニゲーム（2026-12-17）: 提案中の帳簿の案件の面談を組み立てる.
+  /// [partner] が false なら客先面談（同席できない）。帳簿の案件でなければ
+  /// null.
+  PublicDemoInterviewPlan? interviewPlanFor(
+    String engineerId, {
+    required bool partner,
+    bool attended = true,
+  }) {
+    final projectId = workflow.matchingProposalFor(engineerId)?.projectId;
+    if (projectId == null) return null;
+    final fit = offerFitFor(engineerId, projectId);
+    if (fit == null) return null;
+    final name =
+        workflow.engineers.where((e) => e.id == engineerId).firstOrNull?.name ??
+        engineerId;
+    return PublicDemoInterviewPlan.build(
+      runSeed: runSeed,
+      month: state.month,
+      engineerId: engineerId,
+      engineerName: name,
+      projectId: projectId,
+      fit: fit,
+      traits: traitsOf(engineerId),
+      partner: partner,
+      attended: attended,
+      probed: partner && paddingProbedFor(engineerId, projectId),
+    );
+  }
+
+  /// 帳簿の案件で面談する（上位会社＝同席なら行動1、客先＝行動なし）.
+  /// 面談ミニゲーム（2026-12-17）: 3問の振る舞い [moves] で合否が決まる
+  /// （null なら一番よい振る舞い。同席しなければ本人がそのまま答える）.
   PublicDemoAggregate _recordBookInterview({
     required PublicDemoEngineerSales engineer,
     required PublicDemoInterviewType type,
     required String projectId,
     required PublicDemoOfferFit fit,
     bool attended = true,
+    List<PublicDemoInterviewMove>? moves,
   }) {
     final partner = type == PublicDemoInterviewType.partner;
-    // 2026-12-17: 上位会社面談に同席しないと、本人だけで受ける（行動なし、
-    // 見込みは下がる）.
     final withPresident = partner && attended;
-    final rate = !partner
-        ? fit.clientStepRate
-        : withPresident
-        ? fit.stepRate
-        : fit.aloneStepRate;
-    // スキルシートの「盛り」: 上位会社面談で経歴を突っ込まれたら見送り.
-    final probed = partner && paddingProbedFor(engineer.id, projectId);
-    final passed =
-        !probed &&
-        PublicDemoClientBook.rollStep(
-          runSeed: runSeed,
-          month: state.month,
-          engineerId: engineer.id,
-          projectId: projectId,
-          step: partner ? 'partner' : 'client',
-          rate: rate,
-        );
+    final plan = interviewPlanFor(
+      engineer.id,
+      partner: partner,
+      attended: withPresident,
+    )!;
+    final best = plan.bestMoves;
+    final chosen = [
+      ...?moves?.take(plan.questions.length),
+      for (var i = moves?.length ?? 0; i < plan.questions.length; i++) best[i],
+    ];
+    final run = plan.play(chosen);
+    final passed = run.passed!;
     var next = _copyWith(
       state: withPresident ? state.useSalesSlot() : state,
       workflow: workflow.applyBookInterviewResult(
         engineerId: engineer.id,
         type: type,
         passed: passed,
-        score: rate,
+        score: run.effectiveRate,
         projectId: projectId,
       ),
     );
@@ -245,7 +271,12 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
               projectId: projectId,
               month: state.month,
             )
-            .withPadding(engineer.id, null),
+            .withPadding(engineer.id, null)
+            .withLoweredRate(engineer.id, null),
+      );
+    } else if (run.rateLowered) {
+      next = next._withBook(
+        next.clientBook.withLoweredRate(engineer.id, projectId),
       );
     }
     return next;

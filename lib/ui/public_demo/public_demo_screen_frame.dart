@@ -116,8 +116,7 @@ extension _SFrame on _S {
       return 'オレンジの枠の案件を押すと、その案件に提案できます';
     }
     // 2026-12-17: 面談の同席は営業タブの上のボタンからも決められる.
-    if (_selectedTabIndex == _S._salesTabIndex &&
-        _salesBandGlows(hint)) {
+    if (_selectedTabIndex == _S._salesTabIndex && _salesBandGlows(hint)) {
       return PublicDemoGuide.attendText;
     }
     return 'ホームに戻ると、次に押すボタンが光っています';
@@ -211,6 +210,17 @@ extension _SFrame on _S {
       );
       return;
     }
+    // 面談ミニゲーム（2026-12-17）: 帳簿の案件の面談は、3問のミニゲームで
+    // 合否まで進む（同席なら振る舞いを選び、同席しなければ自動で見せる）.
+    if (decision.kind == PublicDemoDecisionKind.attendInterview &&
+        (choice == 'attend' || choice == 'alone') &&
+        decision.engineerId != null &&
+        await _playInterviewGame(
+          decision.engineerId!,
+          attended: choice == 'attend',
+        )) {
+      return;
+    }
     final before = _game;
     final result = PublicDemoDecisions.apply(_game, decision, choice);
     if (PublicDemoDecisions.dismisses(decision, choice) &&
@@ -294,6 +304,57 @@ extension _SFrame on _S {
       engineerId,
     );
     if (attend != null && mounted) await _openDecision(attend);
+  }
+
+  /// 面談ミニゲームを開き、終わったら結果を反映する. 帳簿の案件の面談で
+  /// なければ（またはまだ上位会社面談の前でなければ）false を返し、これまで
+  /// どおりに進める.
+  Future<bool> _playInterviewGame(
+    String engineerId, {
+    required bool attended,
+  }) async {
+    final stage = workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull
+        ?.stage;
+    if (stage != PublicDemoSalesStage.introduced) return false;
+    if (attended && _game.state.salesRemaining <= 0) return false;
+    final partner = _game.interviewPlanFor(
+      engineerId,
+      partner: true,
+      attended: attended,
+    );
+    final client = _game.interviewPlanFor(engineerId, partner: false);
+    if (partner == null || client == null) return false;
+    PublicDemoDecisionResult? result;
+    final before = _game;
+    await showPublicDemoInterviewGame(
+      context,
+      engineerId: engineerId,
+      partner: partner,
+      client: client,
+      onPartnerFinished: (moves) {
+        result = PublicDemoSalesDecisions.attend(
+          before,
+          engineerId,
+          attended: attended,
+          moves: moves,
+        );
+        return result?.outcome;
+      },
+    );
+    final applied = result;
+    if (!mounted || applied == null) return true;
+    if (identical(applied.aggregate, before)) return true;
+    _commitAggregate(applied.aggregate);
+    final outcome = applied.outcome;
+    // 1年目のガイド: 見送られた面談の理由を吹き出しで1行だけ繰り返す.
+    _setState(
+      () => _guideFailureLine = outcome == null || outcome.success
+          ? null
+          : outcome.line,
+    );
+    return true;
   }
 
   Future<void> _openOtherDecisions(

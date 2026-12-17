@@ -318,7 +318,9 @@ void main() {
     expect(find.text('そのまま出す'), findsOneWidget);
     expect(find.text('少し盛る（経験+1年）'), findsOneWidget);
     await _shot(tester, '04_sheet_skill_sheet');
-    await tester.tap(find.byKey(const Key('public-demo-decision-option-honest')));
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-honest')),
+    );
     await tester.pumpAndSettle();
 
     // 続けて、上位会社面談に同席するか（同席は行動1／本人だけ／取り下げ）.
@@ -337,11 +339,34 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 上位会社面談と客先面談は自動で進み、合否まで出る.
-    expect(find.byKey(const Key('public-demo-outcome-sheet')), findsOneWidget);
+    // 2026-12-17: 同席すると面談ミニゲーム（3問）。上位会社面談で振る舞いを
+    // 選び、客先面談は自動で進んで、合否まで出る.
+    expect(find.byKey(const Key('public-demo-interview-game')), findsOneWidget);
+    final result = find.byKey(const Key('public-demo-interview-result'));
+    for (var step = 0; step < 40 && result.evaluate().isEmpty; step++) {
+      if (find
+          .byKey(const Key('public-demo-interview-move-support'))
+          .evaluate()
+          .isNotEmpty) {
+        final confident = find.byIcon(Icons.thumb_up).evaluate().isNotEmpty;
+        await tester.tap(
+          find.byKey(
+            Key(
+              confident
+                  ? 'public-demo-interview-move-leave'
+                  : 'public-demo-interview-move-support',
+            ),
+          ),
+        );
+      } else {
+        await tester.tap(find.byKey(const Key('public-demo-interview-next')));
+      }
+      await tester.pumpAndSettle();
+    }
+    expect(result, findsOneWidget);
     expect(_textOf(tester, 'public-demo-outcome-title'), '受注！');
     await _shot(tester, '07_outcome');
-    await tester.tap(find.byKey(const Key('public-demo-outcome-close')));
+    await tester.tap(find.byKey(const Key('public-demo-interview-close')));
     await tester.pumpAndSettle();
 
     // 連動: 行動が1減り、稼ぐ力の帯の顔が「受注・稼働待ち」、社員カードと

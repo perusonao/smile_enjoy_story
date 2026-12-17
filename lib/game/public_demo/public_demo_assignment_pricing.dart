@@ -148,8 +148,15 @@ class PublicDemoAssignmentPricing {
           assignment.engineerId,
           projectId!,
         );
+        // 面談ミニゲーム（2026-12-17）: 期待値を下げすぎたら1段下がる.
+        final lowered = state.management.clientBook.isRateLowered(
+          assignment.engineerId,
+          projectId,
+        );
         final contractRate =
-            offerRate + (padded ? PublicDemoSkillSheetPadding.rateBump : 0);
+            offerRate +
+            (padded ? PublicDemoSkillSheetPadding.rateBump : 0) -
+            (lowered ? PublicDemoSkillSheetPadding.rateBump : 0);
         // 単価が入る帯で契約する（帳簿の案件の単価は、どれかの帯の中にある）.
         final bookTier = PublicDemoPriceTier.singlePersonTiers.lastWhere(
           (t) => contractRate >= t.minRate,

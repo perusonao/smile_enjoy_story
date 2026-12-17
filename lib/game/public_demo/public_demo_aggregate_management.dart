@@ -410,8 +410,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       memberIds: memberIds,
     );
     final proposalBonus = PublicDemoInterviewFactors.teamProposalBonus([
-      for (final id in memberIds)
-        traitsOf(id).bandOf(PublicDemoTrait.proposal),
+      for (final id in memberIds) traitsOf(id).bandOf(PublicDemoTrait.proposal),
     ]);
     final keyFactor = accepted && proposalBonus > 0
         ? '・効いたこと：メンバーの提案力'
@@ -856,6 +855,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       for (final id in endedIds) {
         if (m.clientBook.paddedSkillSheets.containsKey(id)) {
           m = m.copyWith(clientBook: m.clientBook.withPadding(id, null));
+        }
+        if (m.clientBook.loweredRates.containsKey(id)) {
+          m = m.copyWith(clientBook: m.clientBook.withLoweredRate(id, null));
         }
       }
       if (ended.isNotEmpty) {

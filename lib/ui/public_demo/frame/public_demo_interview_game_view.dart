@@ -1,0 +1,737 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../../game/public_demo/public_demo_interview_game.dart';
+import 'public_demo_decisions.dart';
+import 'public_demo_face.dart';
+import 'public_demo_frame_widgets.dart';
+
+/// 面談ミニゲームの画面（Owner決定 2026-12-17）.
+///
+/// 顔が主役: 相手の担当（質問する人）と社員（答える人）を大きな顔で並べ、
+/// 吹き出しで質問と答えを見せる。数字は手応えの1つだけ、大きく出す.
+/// 同席していれば、下の大きなボタンで振る舞いを選ぶ。同席していない面談
+/// （本人だけの上位会社面談、客先面談）は、質問と答えが自動で進む.
+///
+/// [onPartnerFinished] は上位会社面談の3問目のあとに一度だけ呼ばれ、
+/// 面談の結果（合否まで進めた結果）を返す.
+Future<void> showPublicDemoInterviewGame(
+  BuildContext context, {
+  required String engineerId,
+  required PublicDemoInterviewPlan partner,
+  required PublicDemoInterviewPlan client,
+  required PublicDemoDecisionOutcome? Function(
+    List<PublicDemoInterviewMove> partnerMoves,
+  )
+  onPartnerFinished,
+}) => showGeneralDialog<void>(
+  context: context,
+  barrierDismissible: false,
+  barrierColor: Colors.black54,
+  pageBuilder: (dialogContext, _, _) => PublicDemoInterviewGameView(
+    engineerId: engineerId,
+    partner: partner,
+    client: client,
+    onPartnerFinished: onPartnerFinished,
+  ),
+);
+
+/// 面談ミニゲームの画面本体.
+class PublicDemoInterviewGameView extends StatefulWidget {
+  const PublicDemoInterviewGameView({
+    super.key,
+    required this.engineerId,
+    required this.partner,
+    required this.client,
+    required this.onPartnerFinished,
+  });
+
+  final String engineerId;
+  final PublicDemoInterviewPlan partner;
+  final PublicDemoInterviewPlan client;
+  final PublicDemoDecisionOutcome? Function(List<PublicDemoInterviewMove>)
+  onPartnerFinished;
+
+  /// 自動で進む面談の、1場面の長さ.
+  static const Duration autoStep = Duration(milliseconds: 1400);
+
+  /// 手応えの色: 合否ライン以上は緑、未満は橙.
+  static const Color passColor = Color(0xFF2E7D32);
+  static const Color belowColor = Color(0xFFEF6C00);
+
+  @override
+  State<PublicDemoInterviewGameView> createState() =>
+      _PublicDemoInterviewGameViewState();
+}
+
+enum _Phase { asking, answered, result }
+
+class _PublicDemoInterviewGameViewState
+    extends State<PublicDemoInterviewGameView> {
+  /// 0 = 上位会社面談, 1 = 客先面談.
+  int _stage = 0;
+  int _index = 0;
+  _Phase _phase = _Phase.asking;
+  final List<PublicDemoInterviewMove> _partnerMoves = [];
+  PublicDemoDecisionOutcome? _outcome;
+  PublicDemoInterviewRun? _partnerRun;
+  Timer? _timer;
+
+  PublicDemoInterviewPlan get _plan =>
+      _stage == 0 ? widget.partner : widget.client;
+
+  bool get _interactive => _stage == 0 && widget.partner.attended;
+
+  PublicDemoInterviewRun get _run => _stage == 0
+      ? widget.partner.play(_partnerMoves)
+      : widget.client.play(
+          widget.client.autoMoves.take(_answeredCount).toList(),
+        );
+
+  int get _answeredCount => _phase == _Phase.asking ? _index : _index + 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleAuto();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleAuto() {
+    _timer?.cancel();
+    if (_phase == _Phase.result) return;
+    if (_interactive && _phase == _Phase.asking) return;
+    // 同席した面談は、答えのあと「次へ」を押すまで待つ.
+    if (_interactive) return;
+    _timer = Timer(PublicDemoInterviewGameView.autoStep, _advance);
+  }
+
+  void _choose(PublicDemoInterviewMove move) {
+    if (_phase != _Phase.asking || !_interactive) return;
+    setState(() {
+      _partnerMoves.add(move);
+      _phase = _Phase.answered;
+    });
+  }
+
+  void _advance() {
+    if (!mounted) return;
+    _timer?.cancel();
+    setState(() {
+      if (_phase == _Phase.asking) {
+        if (_stage == 0 && !_interactive) {
+          _partnerMoves.add(PublicDemoInterviewMove.leave);
+        }
+        _phase = _Phase.answered;
+        return;
+      }
+      if (_phase != _Phase.answered) return;
+      if (_index + 1 < _plan.questions.length) {
+        _index++;
+        _phase = _Phase.asking;
+        return;
+      }
+      if (_stage == 0) {
+        final run = widget.partner.play(_partnerMoves);
+        _partnerRun = run;
+        _outcome = widget.onPartnerFinished(List.unmodifiable(_partnerMoves));
+        if (run.passed == true && _outcome != null) {
+          _stage = 1;
+          _index = 0;
+          _phase = _Phase.asking;
+          return;
+        }
+      }
+      _phase = _Phase.result;
+    });
+    _scheduleAuto();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: _phase == _Phase.result,
+      child: Dialog.fullscreen(
+        key: const Key('public-demo-interview-game'),
+        backgroundColor: const Color(0xFFFFF8EE),
+        child: SafeArea(
+          child: _phase == _Phase.result ? _buildResult() : _buildRound(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRound() {
+    final plan = _plan;
+    final run = _run;
+    final turn = _phase == _Phase.answered && run.turns.length > _index
+        ? run.turns[_index]
+        : null;
+    final question = plan.questions[_index];
+    final strong = plan.strong[_index];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Header(
+            title: plan.partner ? '上位会社面談' : '客先面談',
+            withPresident: plan.attended,
+            index: _index,
+            total: plan.questions.length,
+          ),
+          const SizedBox(height: 8),
+          _Gauge(value: turn?.gaugeAfter ?? run.gauge),
+          const Spacer(),
+          _Speaker(
+            key: const Key('public-demo-interview-asker'),
+            personId: plan.interviewerId,
+            name: plan.interviewerLabel,
+            mouth: switch (turn?.mood) {
+              PublicDemoInterviewMood.pleased => PublicDemoMouth.smile,
+              PublicDemoInterviewMood.doubtful => PublicDemoMouth.frown,
+              _ => PublicDemoMouth.flat,
+            },
+            bubbleColor: const Color(0xFFE3F2FD),
+            text: question.text,
+            textKey: const Key('public-demo-interview-question'),
+            reply: turn?.reaction,
+            replyKey: const Key('public-demo-interview-reaction'),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 58,
+            child: turn?.presidentLine == null
+                ? null
+                : _PresidentLine(text: turn!.presidentLine!),
+          ),
+          const SizedBox(height: 10),
+          _Speaker(
+            key: const Key('public-demo-interview-answerer'),
+            personId: widget.engineerId,
+            name: plan.engineerName,
+            mouth: turn == null
+                ? (strong ? PublicDemoMouth.smile : PublicDemoMouth.flat)
+                : turn.delta >= 0
+                ? PublicDemoMouth.smile
+                : PublicDemoMouth.frown,
+            bubbleColor: Colors.white,
+            text: turn?.answer,
+            textKey: const Key('public-demo-interview-answer'),
+            hint: turn == null && _interactive ? strong : null,
+            rightSide: true,
+          ),
+          const Spacer(flex: 2),
+          if (_phase == _Phase.asking && _interactive)
+            for (final move in PublicDemoInterviewMove.values) ...[
+              _MoveButton(move: move, onTap: () => _choose(move)),
+              const SizedBox(height: 8),
+            ]
+          else
+            _BigButton(
+              key: const Key('public-demo-interview-next'),
+              label: _phase == _Phase.asking
+                  ? '答えを聞く'
+                  : _index + 1 < plan.questions.length
+                  ? '次の質問へ'
+                  : '結果を見る',
+              color: const Color(0xFFFF8F00),
+              onTap: _advance,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResult() {
+    final outcome = _outcome;
+    final partnerRun = _partnerRun ?? widget.partner.play(_partnerMoves);
+    final success = outcome?.success ?? (partnerRun.passed ?? false);
+    final missed = partnerRun.missedSupport;
+    final color = success
+        ? PublicDemoInterviewGameView.passColor
+        : PublicDemoFrameColors.danger;
+    return Padding(
+      key: const Key('public-demo-interview-result'),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Spacer(),
+          Center(
+            child: PublicDemoFace(
+              personId: widget.engineerId,
+              size: 120,
+              mouth: success ? PublicDemoMouth.smile : PublicDemoMouth.frown,
+              showMoodBand: true,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            success ? '合格！' : '見送り',
+            key: const Key('public-demo-interview-verdict'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 40,
+              fontWeight: FontWeight.w900,
+              color: color,
+            ),
+          ),
+          if (outcome != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              outcome.title,
+              key: const Key('public-demo-outcome-title'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              outcome.line,
+              key: const Key('public-demo-outcome-line'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14, color: Colors.black87),
+            ),
+          ],
+          if (success && partnerRun.rateLowered) ...[
+            const SizedBox(height: 10),
+            const _NoteLine(
+              key: Key('public-demo-interview-rate-lowered'),
+              icon: Icons.trending_down,
+              color: PublicDemoInterviewGameView.belowColor,
+              text: '期待値を下げすぎたので、単価が1段下がった',
+            ),
+          ],
+          if (missed != null) ...[
+            const SizedBox(height: 10),
+            _NoteLine(
+              key: const Key('public-demo-interview-missed'),
+              icon: Icons.record_voice_over,
+              color: const Color(0xFF1565C0),
+              text: '同席していれば補足できた場面：「${missed.text}」',
+            ),
+          ],
+          const Spacer(),
+          _BigButton(
+            key: const Key('public-demo-interview-close'),
+            label: '閉じる',
+            color: const Color(0xFFFF8F00),
+            onTap: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.title,
+    required this.withPresident,
+    required this.index,
+    required this.total,
+  });
+
+  final String title;
+  final bool withPresident;
+  final int index;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(
+          title,
+          key: const Key('public-demo-interview-title'),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: withPresident
+                ? const Color(0xFFFFE0B2)
+                : const Color(0xFFE0E0E0),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            withPresident ? '同席中' : '本人だけ',
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+          ),
+        ),
+        const Spacer(),
+        for (var i = 0; i < total; i++)
+          Container(
+            width: 14,
+            height: 14,
+            margin: const EdgeInsets.only(left: 6),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: i <= index
+                  ? const Color(0xFFFF8F00)
+                  : const Color(0xFFFFE0B2),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// 手応えゲージ（合否ラインで色が変わる）.
+class _Gauge extends StatelessWidget {
+  const _Gauge({required this.value});
+
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    const line = PublicDemoInterviewPlan.passLine;
+    final above = value >= line;
+    final color = above
+        ? PublicDemoInterviewGameView.passColor
+        : PublicDemoInterviewGameView.belowColor;
+    return Semantics(
+      label: '手応え $value（合格ライン $line）',
+      child: Row(
+        children: [
+          const Text(
+            '手応え',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SizedBox(
+              height: 26,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEEEEEE),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      AnimatedContainer(
+                        key: const Key('public-demo-interview-gauge'),
+                        duration: const Duration(milliseconds: 400),
+                        width: width * value.clamp(0, 100) / 100,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      Positioned(
+                        left: width * line / 100 - 1.5,
+                        top: -4,
+                        bottom: -4,
+                        child: Container(
+                          key: const Key('public-demo-interview-pass-line'),
+                          width: 3,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 44,
+            child: Text(
+              '$value',
+              key: const Key('public-demo-interview-gauge-value'),
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w900,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 大きな顔と吹き出し（質問する人・答える人）.
+class _Speaker extends StatelessWidget {
+  const _Speaker({
+    super.key,
+    required this.personId,
+    required this.name,
+    required this.mouth,
+    required this.bubbleColor,
+    required this.text,
+    required this.textKey,
+    this.reply,
+    this.replyKey,
+    this.hint,
+    this.rightSide = false,
+  });
+
+  final String personId;
+  final String name;
+  final PublicDemoMouth mouth;
+  final Color bubbleColor;
+  final String? text;
+  final Key textKey;
+  final String? reply;
+  final Key? replyKey;
+
+  /// 答える前の顔つき（true＝自信あり、false＝詰まりそう）.
+  final bool? hint;
+  final bool rightSide;
+
+  @override
+  Widget build(BuildContext context) {
+    final face = Column(
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            PublicDemoFace(
+              personId: personId,
+              size: 100,
+              mouth: mouth,
+              showMoodBand: true,
+            ),
+            if (hint case final confident?)
+              Positioned(
+                right: -6,
+                top: -4,
+                child: Container(
+                  key: const Key('public-demo-interview-hint'),
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: confident
+                          ? PublicDemoInterviewGameView.passColor
+                          : PublicDemoInterviewGameView.belowColor,
+                      width: 2,
+                    ),
+                  ),
+                  child: Icon(
+                    confident ? Icons.thumb_up : Icons.help,
+                    size: 20,
+                    color: confident
+                        ? PublicDemoInterviewGameView.passColor
+                        : PublicDemoInterviewGameView.belowColor,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        SizedBox(
+          width: 104,
+          child: Text(
+            name,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, color: Colors.black54),
+          ),
+        ),
+      ],
+    );
+    final bubbles = Expanded(
+      child: Column(
+        crossAxisAlignment: rightSide
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
+        children: [
+          _Bubble(
+            color: bubbleColor,
+            child: Text(
+              text ?? '…',
+              key: textKey,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                height: 1.3,
+              ),
+            ),
+          ),
+          if (reply case final line?) ...[
+            const SizedBox(height: 4),
+            _Bubble(
+              color: const Color(0xFFFFF3E0),
+              child: Text(
+                line,
+                key: replyKey,
+                style: const TextStyle(fontSize: 14, height: 1.3),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: rightSide
+          ? [bubbles, const SizedBox(width: 8), face]
+          : [face, const SizedBox(width: 8), bubbles],
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.color, required this.child});
+
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: Colors.black12),
+    ),
+    child: child,
+  );
+}
+
+/// 社長（営業）のひとこと.
+class _PresidentLine extends StatelessWidget {
+  const _PresidentLine({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    key: const Key('public-demo-interview-president'),
+    children: [
+      const PublicDemoFace(personId: 'president', size: 40),
+      const SizedBox(width: 6),
+      Expanded(
+        child: _Bubble(
+          color: const Color(0xFFFFE0B2),
+          child: Text(
+            '社長：$text',
+            style: const TextStyle(fontSize: 13, height: 1.3),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _MoveButton extends StatelessWidget {
+  const _MoveButton({required this.move, required this.onTap});
+
+  final PublicDemoInterviewMove move;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color) = switch (move) {
+      PublicDemoInterviewMove.support => (
+        Icons.campaign,
+        const Color(0xFF1565C0),
+      ),
+      PublicDemoInterviewMove.adjust => (Icons.tune, const Color(0xFF6A1B9A)),
+      PublicDemoInterviewMove.leave => (
+        Icons.front_hand,
+        const Color(0xFF2E7D32),
+      ),
+    };
+    return _BigButton(
+      key: Key('public-demo-interview-move-${move.name}'),
+      label: move.label,
+      icon: icon,
+      color: color,
+      onTap: onTap,
+    );
+  }
+}
+
+class _BigButton extends StatelessWidget {
+  const _BigButton({
+    super.key,
+    required this.label,
+    required this.color,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 54,
+    child: FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: color,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      onPressed: onTap,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (icon case final icon?) ...[
+            Icon(icon, size: 24),
+            const SizedBox(width: 8),
+          ],
+          Text(
+            label,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _NoteLine extends StatelessWidget {
+  const _NoteLine({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.text,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, size: 20, color: color),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 13, color: color, height: 1.3),
+          ),
+        ),
+      ],
+    ),
+  );
+}

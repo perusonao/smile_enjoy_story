@@ -124,6 +124,13 @@ List<double> _scrolls(WidgetTester tester) => [
 Future<void> _shot(WidgetTester tester, String name) async {
   await tester.pump();
   await tester.pumpAndSettle();
+  if (_shots) {
+    // 顔の絵を読み込んでから撮る.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+  }
   final scroll = _scrolls(tester);
   final sheet = find.byWidgetPredicate(
     (w) =>
@@ -156,6 +163,93 @@ Future<void> _shot(WidgetTester tester, String name) async {
   });
   final dir = Directory(_outDir)..createSync(recursive: true);
   File('${dir.path}/$name.png').writeAsBytesSync(bytes!);
+}
+
+/// 面談ミニゲームを最後まで進める（同席なら、顔つきを見て振る舞いを選ぶ）.
+Future<void> _playInterview(
+  WidgetTester tester, {
+  required String shotPrefix,
+  bool auto = false,
+  bool expectClient = false,
+}) async {
+  final result = find.byKey(const Key('public-demo-interview-result'));
+  var shotQuestion = false;
+  var shotAnswer = false;
+  var shotClient = false;
+  for (var step = 0; step < 40 && result.evaluate().isEmpty; step++) {
+    final support = find.byKey(const Key('public-demo-interview-move-support'));
+    if (support.evaluate().isNotEmpty) {
+      if (!shotQuestion) {
+        await _shot(tester, '${shotPrefix}a_interview_question');
+        shotQuestion = true;
+      }
+      final confident = find.byIcon(Icons.thumb_up).evaluate().isNotEmpty;
+      await tester.tap(
+        find.byKey(
+          Key(
+            confident
+                ? 'public-demo-interview-move-leave'
+                : 'public-demo-interview-move-support',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (!shotAnswer) {
+        await _shot(tester, '${shotPrefix}b_interview_answer');
+        shotAnswer = true;
+      }
+      continue;
+    }
+    if (!shotClient &&
+        find.text('客先面談').evaluate().isNotEmpty &&
+        find
+            .byKey(const Key('public-demo-interview-answer'))
+            .evaluate()
+            .isNotEmpty) {
+      await _shot(tester, '${shotPrefix}c_interview_client');
+      shotClient = true;
+    }
+    if (auto) {
+      await tester.pump(const Duration(milliseconds: 1500));
+    } else {
+      await tester.tap(find.byKey(const Key('public-demo-interview-next')));
+    }
+    await tester.pumpAndSettle();
+  }
+  expect(result, findsOneWidget);
+  expect(
+    find.byKey(const Key('public-demo-interview-verdict')),
+    findsOneWidget,
+  );
+  await _shot(tester, '${shotPrefix}d_interview_result');
+  await tester.tap(find.byKey(const Key('public-demo-interview-close')));
+  await tester.pumpAndSettle();
+  expect(find.byKey(const Key('public-demo-interview-game')), findsNothing);
+}
+
+/// 4月、最初の案件に佐藤 健を（盛らずに）出し、同席の判断シートを開く.
+Future<void> _proposeHonestly(WidgetTester tester, int seed) async {
+  await _pump(tester, PublicDemoAggregate.initial(runSeed: seed));
+  await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find
+        .byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith(
+                'public-demo-project-card-',
+              ),
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.byKey(const Key('public-demo-decision-option-propose:eng-01')),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('public-demo-decision-option-honest')));
+  await tester.pumpAndSettle();
 }
 
 String _text(WidgetTester tester, String key) {
@@ -209,9 +303,7 @@ void main() {
     File('$_outDir/metrics.txt').writeAsStringSync('${_metrics.join('\n')}\n');
   });
 
-  testWidgets('提案 → スキルシート → 本当にやりますか → 同席 → 合否（360×800）', (
-    tester,
-  ) async {
+  testWidgets('提案 → スキルシート → 本当にやりますか → 同席 → 合否（360×800）', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     await _pump(tester, PublicDemoAggregate.initial(runSeed: 4));
     await _shot(tester, '01_home');
@@ -281,12 +373,54 @@ void main() {
     );
     expect(find.text('今月は同席しない'), findsNothing);
     await _shot(tester, '06_sheet_attend');
+    // 同席シート: よい点と悪い点を1行ずつ.
+    expect(
+      _text(tester, 'public-demo-decision-merit-attend'),
+      '補足できて手応えを上げられる',
+    );
+    expect(
+      _text(tester, 'public-demo-decision-demerit-attend'),
+      '行動を1回使う。補足しすぎると本人が答えられないと見られる',
+    );
     await tester.tap(
       find.byKey(const Key('public-demo-decision-option-attend')),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('public-demo-outcome-sheet')), findsOneWidget);
-    await _shot(tester, '07_outcome');
+    await _playInterview(tester, shotPrefix: '07');
+  });
+
+  testWidgets('面談ミニゲーム: 同席せず本人だけで受ける（自動で進む）', (tester) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    await _proposeHonestly(tester, 10);
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-alone')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('public-demo-interview-game')), findsOneWidget);
+    expect(_text(tester, 'public-demo-interview-title'), '上位会社面談');
+    // 同席していないので、振る舞いのボタンは出ない（自動で進む）.
+    expect(
+      find.byKey(const Key('public-demo-interview-move-support')),
+      findsNothing,
+    );
+    await _shot(tester, '07e_alone_question');
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      find.byKey(const Key('public-demo-interview-answer')),
+      findsOneWidget,
+    );
+    await _playInterview(tester, shotPrefix: '07f', auto: true);
+  });
+
+  testWidgets('面談ミニゲーム: 同席して振る舞いを選び、客先面談まで進む', (tester) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    await _proposeHonestly(tester, 21);
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-attend')),
+    );
+    await tester.pumpAndSettle();
+    await _playInterview(tester, shotPrefix: '07g', expectClient: true);
   });
 
   testWidgets('案内2/8: 営業タブの「上位会社面談に同席」が光り、文は同席の案内', (tester) async {

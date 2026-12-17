@@ -9,6 +9,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.
 import 'package:smile_enjoy_story/game/public_demo/public_demo_fiscal_close_id.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_game.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recovery.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
@@ -386,6 +387,19 @@ class PublicDemoStrategyBot {
                   padded: offer.padded,
                 )
                 .introduceProject(engineer.id);
+          case PublicDemoSalesStage.introduced
+              when _interviewsAlone(current, engineer.id, policy):
+            current = current.recordEngineerInterviewResult(
+              engineerId: engineer.id,
+              type: PublicDemoInterviewType.partner,
+              attended: false,
+            );
+            final aloneStage = current.workflow.engineers
+                .firstWhere((candidate) => candidate.id == engineer.id)
+                .stage;
+            _tally.recordPartner(
+              passed: aloneStage == PublicDemoSalesStage.partnerInterviewPassed,
+            );
           case PublicDemoSalesStage.partnerInterviewPassed:
             current = current.recordEngineerInterviewResult(
               engineerId: engineer.id,
@@ -568,6 +582,22 @@ class PublicDemoStrategyBot {
     return aggregate.startProspecting(type);
   }
 
+  /// 面談ミニゲーム（2026-12-17）: [engineerId] の上位会社面談を本人だけで
+  /// 受けさせるか（帳簿の案件だけ）.
+  static bool _interviewsAlone(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    final plan = aggregate.interviewPlanFor(engineerId, partner: true);
+    if (plan == null) return false;
+    return switch (policy.attendStyle) {
+      PublicDemoAttendStyle.never => true,
+      PublicDemoAttendStyle.smart => plan.prefersAlone,
+      _ => false,
+    };
+  }
+
   static PublicDemoAggregate _spendOneSlot(
     PublicDemoAggregate aggregate,
     Set<String> exhaustedThisMonth,
@@ -576,9 +606,19 @@ class PublicDemoStrategyBot {
     for (final engineer in aggregate.workflow.engineers) {
       if (engineer.stage == PublicDemoSalesStage.introduced &&
           !exhaustedThisMonth.contains(engineer.id)) {
+        final plan = aggregate.interviewPlanFor(engineer.id, partner: true);
         final next = aggregate.recordEngineerInterviewResult(
           engineerId: engineer.id,
           type: PublicDemoInterviewType.partner,
+          attended: !_interviewsAlone(aggregate, engineer.id, policy),
+          moves:
+              plan != null &&
+                  policy.attendStyle == PublicDemoAttendStyle.overSupport
+              ? [
+                  for (final _ in plan.questions)
+                    PublicDemoInterviewMove.support,
+                ]
+              : null,
         );
         final resultStage = next.workflow.engineers
             .firstWhere((candidate) => candidate.id == engineer.id)
@@ -935,6 +975,24 @@ enum PublicDemoRenewalStyle {
   always,
 }
 
+/// 面談ミニゲーム（2026-12-17）: 戦略ボットが上位会社面談にどう臨むか.
+enum PublicDemoAttendStyle {
+  /// いつも同席し、よい振る舞いを選ぶ（これまでどおり）.
+  always('いつも同席'),
+
+  /// 本人だけで受ける方が向いている人は同席しない.
+  smart('向いている人は本人だけ'),
+
+  /// 同席しない（行動を使わない）.
+  never('同席しない'),
+
+  /// いつも同席し、毎回補足する（補足しすぎ）.
+  overSupport('同席して補足しすぎ');
+
+  const PublicDemoAttendStyle(this.label);
+  final String label;
+}
+
 /// スキルシートの「盛り」（2026-12-17）: 戦略ボットが経験を盛るか.
 enum PublicDemoPaddingStyle {
   /// 盛らない（これまでどおり）.
@@ -974,7 +1032,39 @@ class PublicDemoStrategyPolicy {
     this.ignoreRandomEvents = false,
     this.officeMoveReserveMonths = 2,
     this.padding = PublicDemoPaddingStyle.never,
+    this.attendStyle = PublicDemoAttendStyle.always,
   });
+
+  /// 面談ミニゲーム（2026-12-17）: 上位会社面談に同席するか、どう振る舞うか.
+  final PublicDemoAttendStyle attendStyle;
+
+  /// This policy with a different [attendStyle] (検証用).
+  PublicDemoStrategyPolicy withAttendStyle(PublicDemoAttendStyle style) =>
+      PublicDemoStrategyPolicy(
+        kind: kind,
+        recruitMonths: recruitMonths,
+        selectiveHiring: selectiveHiring,
+        minQualityForHire: minQualityForHire,
+        maxSalaryForHire: maxSalaryForHire,
+        cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+        trainWaitingEngineers: trainWaitingEngineers,
+        releaseDeclinedAssignments: releaseDeclinedAssignments,
+        ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+        takeFoundingLoan: takeFoundingLoan,
+        maxTotalHires: maxTotalHires,
+        minExperienceMonthsForHire: minExperienceMonthsForHire,
+        renewalStyle: renewalStyle,
+        useOneOnOne: useOneOnOne,
+        oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+        pursueTeamProjects: pursueTeamProjects,
+        salesRepHireMonth: salesRepHireMonth,
+        maxIdleForOffer: maxIdleForOffer,
+        ignoreRandomEvents: ignoreRandomEvents,
+        officeMoveReserveMonths: officeMoveReserveMonths,
+        padding: padding,
+        attendStyle: style,
+        label: '$name(${style.label})',
+      );
 
   /// スキルシートの「盛り」（2026-12-17）: いつ経験を1年盛って出すか.
   final PublicDemoPaddingStyle padding;
@@ -1002,6 +1092,7 @@ class PublicDemoStrategyPolicy {
         maxIdleForOffer: maxIdleForOffer,
         ignoreRandomEvents: ignoreRandomEvents,
         officeMoveReserveMonths: officeMoveReserveMonths,
+        attendStyle: attendStyle,
         padding: style,
         label: '$name(${style.label})',
       );
@@ -1113,9 +1204,9 @@ class PublicDemoStrategyPolicy {
         maxIdleForOffer: maxIdleForOffer,
         ignoreRandomEvents: ignoreRandomEvents,
         officeMoveReserveMonths: officeMoveReserveMonths,
+        attendStyle: attendStyle,
         padding: padding,
-        label:
-            label ?? (month == null ? kind.name : '${kind.name}+営業$month月〜'),
+        label: label ?? (month == null ? kind.name : '${kind.name}+営業$month月〜'),
       );
 
   /// 再設計 第1段階: a selective policy's résumé bar on IT experience

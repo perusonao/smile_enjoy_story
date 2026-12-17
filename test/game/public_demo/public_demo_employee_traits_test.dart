@@ -292,7 +292,8 @@ void main() {
     PublicDemoOfferFit fitWith(PublicDemoInterviewTraitInput traits) {
       final a = PublicDemoAggregate.initial();
       return PublicDemoClientBook.fitFor(
-        runtime: a.state.runtimeForOrNull('eng-02')!,
+        // 佐藤（Java 3年）を Java 4年の案件に: 不足1年で、見込みが端に張りつかない.
+        runtime: a.state.runtimeForOrNull('eng-01')!,
         humanity: 60,
         clientId: PublicDemoClientBook.firstClientId,
         kind: PublicDemoOfferKind.firstStrict,
@@ -370,7 +371,7 @@ void main() {
 
     test('the experience gap is the main cause in the one-line result', () {
       final fit = fitWith(base);
-      expect(fit.shortMonths, greaterThan(0), reason: 'Suzuki on the strict job');
+      expect(fit.shortMonths, greaterThan(0), reason: 'Sato on the strict job');
       expect(
         fit.hurt.first,
         PublicDemoInterviewKeyFactor.experienceShort,

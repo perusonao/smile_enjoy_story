@@ -149,9 +149,10 @@ class PublicDemoAssignmentPricing {
         pricing[assignment.engineerId] = (
           bookTier,
           offerRate +
-              (state.management.salesRepActiveIn(state.month)
-                  ? PublicDemoSalesRep.newContractPremium
-                  : 0),
+              PublicDemoSalesRep.newContractPremiumIn(
+                state,
+                month: state.month,
+              ),
         );
         continue;
       }
@@ -172,7 +173,10 @@ class PublicDemoAssignmentPricing {
           contractIdentity: '$identity:salesRep',
         );
         if (second > rate) rate = second;
-        rate += PublicDemoSalesRep.newContractPremium;
+        rate += PublicDemoSalesRep.newContractPremiumIn(
+          state,
+          month: state.month,
+        );
       }
       pricing[assignment.engineerId] = (tier, rate);
     }

@@ -200,7 +200,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
               ? '${tier.headcount}名（Lv${tier.requiredLevel}のリーダーを含む）がそろっていない'
               : blockers.isEmpty
               ? '${members.map(_nameOf).join('・')}で提案できる'
-                    '（受注見込み${PublicDemoTeamProject.chanceFor(state: state, kind: kind)}%）'
+                    '（受注見込み${PublicDemoTeamProject.chanceFor(state: state, kind: kind, memberIds: members)}%）'
               : blockers.join('、');
           return Row(
             children: [
@@ -227,7 +227,20 @@ class PublicDemoManagementPanel extends StatelessWidget {
   Widget _salesRep() {
     final state = aggregate.state;
     final hiredMonth = aggregate.management.salesRepHiredMonth;
-    final text = hiredMonth == null
+    final transferName = aggregate.transferredSalesName;
+    final transferMonth = transferName == null
+        ? null
+        : aggregate.management.salesTransfers.entries
+              .where(
+                (entry) => !aggregate.management.departures.any(
+                  (d) => d.engineerId == entry.key,
+                ),
+              )
+              .first
+              .value;
+    final text = transferMonth != null && hiredMonth == null
+        ? '${publicDemoMonthLabel(transferMonth)}に$transferNameを営業へ配置転換済み'
+        : hiredMonth == null
         ? '1名まで。月給${formatYen(PublicDemoSalesRep.monthlySalary)}、'
               '入社した翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}、'
               '新規契約の単価と更新交渉が有利になる'

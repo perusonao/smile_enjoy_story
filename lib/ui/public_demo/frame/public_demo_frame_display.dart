@@ -158,6 +158,9 @@ class PublicDemoFrameDisplay {
   /// または入社前の受注を持ったまま待機段階で入った人（次の契約を断られて
   /// 抜けた人は含めない）。
   static bool isWorking(PublicDemoAggregate aggregate, String engineerId) {
+    // 社員パラメータと配置転換（2026-12-16）: 営業へ配置転換した社員は
+    // 営業として働いている（待機に数えず、案件にも出さない）.
+    if (isInSales(aggregate, engineerId)) return true;
     final workflow = aggregate.workflow;
     if (!workflow
         .assignedEngineerIds(month: aggregate.state.month)
@@ -175,6 +178,18 @@ class PublicDemoFrameDisplay {
         .firstOrNull;
     return assignment != null &&
         assignment.nextOrderStatus != PublicDemoNextOrderStatus.notOffered;
+  }
+
+  /// 営業へ配置転換した社員か.
+  static bool isInSales(PublicDemoAggregate aggregate, String engineerId) =>
+      aggregate.management.isTransferredToSales(engineerId);
+
+  /// 社員カード・進行中の行に出す「営業」の言い方.
+  static String salesPlaceOf(PublicDemoAggregate aggregate, String engineerId) {
+    final month = aggregate.management.salesTransfers[engineerId];
+    return month != null && month >= aggregate.state.month
+        ? '営業へ配置転換（来月から）'
+        : '営業';
   }
 
   /// Every engineer on the roster, in roster order, danger first so a face

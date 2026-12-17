@@ -143,6 +143,7 @@ extension _SFrame on _S {
         title: outcome.title,
         line: outcome.line,
         personId: outcome.personId,
+        detail: outcome.detail,
       );
       return;
     }
@@ -180,6 +181,7 @@ extension _SFrame on _S {
         title: outcome.title,
         line: outcome.line,
         personId: outcome.personId,
+        detail: outcome.detail,
       );
     }
   }

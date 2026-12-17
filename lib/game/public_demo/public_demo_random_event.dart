@@ -264,6 +264,7 @@ class PublicDemoRandomEvent {
       for (final engineer in workflow.engineers)
         if (!billing.contains(engineer.id) &&
             !pendingMembers.contains(engineer.id) &&
+            !state.management.isTransferredToSales(engineer.id) &&
             engineer.stage != PublicDemoSalesStage.ordered)
           engineer.id,
     ];

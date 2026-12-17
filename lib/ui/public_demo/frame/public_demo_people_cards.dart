@@ -46,7 +46,11 @@ class PublicDemoEmployeeCardData {
     required this.mood,
     required this.place,
     required this.ring,
+    this.inSales = false,
   });
+
+  /// 社員パラメータと配置転換: 営業へ配置転換した（人件費は営業の費用）.
+  final bool inSales;
 
   final String engineerId;
   final String name;
@@ -96,7 +100,11 @@ class PublicDemoEmployeeCardData {
               engineerId: engineer.id,
               name: engineer.name,
               working: working,
-              rate: working ? assignment?.monthlyRate : null,
+              rate:
+                  working &&
+                      !PublicDemoFrameDisplay.isInSales(aggregate, engineer.id)
+                  ? assignment?.monthlyRate
+                  : null,
               laborCost: PublicDemoFrameDisplay.laborCostOf(
                 aggregate,
                 engineer.id,
@@ -104,7 +112,11 @@ class PublicDemoEmployeeCardData {
               satisfaction: sat,
               mood: mood,
               ring: face?.ring ?? PublicDemoFaceRing.waiting,
-              place: working && assignment != null
+              inSales: PublicDemoFrameDisplay.isInSales(aggregate, engineer.id),
+              place:
+                  PublicDemoFrameDisplay.isInSales(aggregate, engineer.id)
+                  ? PublicDemoFrameDisplay.salesPlaceOf(aggregate, engineer.id)
+                  : working && assignment != null
                   ? assignment.projectName
                   : face?.state == PublicDemoFaceState.pending
                   ? '参画決定・来月から稼働'
@@ -247,7 +259,11 @@ class PublicDemoEmployeeCard extends StatelessWidget {
                     children: [
                       moneyText,
                       Text(
-                        earning ? '粗利/月' : '待機/月',
+                        earning
+                            ? '粗利/月'
+                            : data.inSales
+                            ? '人件費/月'
+                            : '待機/月',
                         style: TextStyle(
                           fontSize: 10,
                           color: scheme.onSurfaceVariant,
@@ -1092,7 +1108,10 @@ enum PublicDemoSalesPhase {
             personId: engineer.id,
             name: engineer.name,
             phase: working,
-            projectTitle: assignment?.projectName,
+            projectTitle:
+                PublicDemoFrameDisplay.isInSales(aggregate, engineer.id)
+                ? PublicDemoFrameDisplay.salesPlaceOf(aggregate, engineer.id)
+                : assignment?.projectName,
           ),
         );
         continue;

@@ -157,6 +157,10 @@ class PublicDemoSatisfaction {
           reasons.add('単価に不満');
         }
       }
+    } else if (state.management.isTransferredToSales(engineerId)) {
+      // 社員パラメータと配置転換（2026-12-16）: 営業として働いている人は
+      // 待機の減りがない.
+      reasons.add('営業として働いている');
     } else if (state.trainingSelections.containsKey(engineerId)) {
       delta += trainingDelta;
       reasons.add('研修中');

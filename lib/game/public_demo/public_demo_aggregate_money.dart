@@ -168,7 +168,8 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       flow,
       eventCash: before.eventCashFor(month),
       officeMoveCash: PublicDemoOffice.moveCashFor(before, month),
-      salesRepLabor: before.salesRepActiveIn(month)
+      // 配置転換した社員の給与はもとのまま（ここに足さない）.
+      salesRepLabor: before.hiredSalesRepActiveIn(month)
           ? PublicDemoSalesRep.monthlyLaborCost
           : 0,
       departureLabor: departureLabor,

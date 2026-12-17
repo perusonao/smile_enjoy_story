@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../domain/domain.dart';
+import 'public_demo_employee_traits.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_rng.dart';
 
@@ -186,7 +187,23 @@ class PublicDemoOfferFit {
     required this.holdsLanguage,
     required this.requiredYears,
     required this.chance,
-  });
+    int? partnerChance,
+    int? clientChance,
+    this.helped = const [],
+    this.hurt = const [],
+  }) : partnerChance = partnerChance ?? chance,
+       clientChance = clientChance ?? chance;
+
+  /// 社員パラメータ（2026-12-16）: 上位会社面談（社長が同席する）と客先面談
+  /// （同席できない）の見込み（%）。社交性が低い人は、同席で一部補える.
+  final int partnerChance;
+  final int clientChance;
+
+  /// 通ったときに「何が効いたか」の候補（効いた順）.
+  final List<PublicDemoInterviewKeyFactor> helped;
+
+  /// 落ちたときに「何が響いたか」の候補（響いた順）.
+  final List<PublicDemoInterviewKeyFactor> hurt;
 
   final ProgrammingLanguage language;
 
@@ -207,7 +224,30 @@ class PublicDemoOfferFit {
 
   /// 上位会社面談・客先面談それぞれの合格率（%）。二つ続けて通る確率が
   /// [chance] になる.
-  int get stepRate => (sqrt(chance / 100) * 100).round().clamp(5, 95);
+  int get stepRate => (sqrt(partnerChance / 100) * 100).round().clamp(5, 95);
+
+  /// 客先面談の合格率（%）。社長が同席できないぶん、社交性が低いと下がる.
+  int get clientStepRate =>
+      (sqrt(clientChance / 100) * 100).round().clamp(5, 95);
+
+  /// 結果で開示する「何が効いたか」（1行）.
+  String keyFactorLine({required bool passed, String repName = '営業担当'}) {
+    final factor = passed
+        ? (helped.isEmpty
+              ? (shortMonths > 0
+                    ? PublicDemoInterviewKeyFactor.passedDespiteGap
+                    : PublicDemoInterviewKeyFactor.experienceEnough)
+              : helped.first)
+        : (hurt.isEmpty
+              ? (shortMonths > 0
+                    ? PublicDemoInterviewKeyFactor.experienceShort
+                    : PublicDemoInterviewKeyFactor.otherCandidate)
+              : hurt.first);
+    return factor.line(
+      languageLabel: PublicDemoClientBook.languageLabel(language),
+      repName: repName,
+    );
+  }
 
   /// 「Java 3年（求める経験4年）」.
   String get conditionLine {
@@ -217,8 +257,20 @@ class PublicDemoOfferFit {
     return '$have（求める経験$requiredYears年）';
   }
 
-  /// 落ちたときの理由（1行）.
+  /// 落ちたときの理由（1行）。何が一番響いたかを言う（経験の差が主因）.
   String get failureReason {
+    switch (hurt.firstOrNull) {
+      case PublicDemoInterviewKeyFactor.lowSatisfaction:
+        return '本人の気持ちが沈んでいて覇気がなく、見送られた';
+      case PublicDemoInterviewKeyFactor.attendanceIssue:
+        return '最近の遅刻・欠勤が先方に伝わり、見送られた';
+      case PublicDemoInterviewKeyFactor.sociabilityHurt:
+        return '受け答えが硬く、見送られた';
+      case PublicDemoInterviewKeyFactor.techShort:
+        return '経験年数ほど腕が伸びておらず、見送られた';
+      default:
+        break;
+    }
     if (!holdsLanguage) {
       return '${PublicDemoClientBook.languageLabel(language)}の経験がなく、見送られた';
     }
@@ -550,6 +602,7 @@ class PublicDemoClientBook {
     required PublicDemoClientTrust trust,
     int salesRepBonus = 0,
     int officeUpperBandBonus = 0,
+    PublicDemoInterviewTraitInput? traits,
   }) {
     final language = languageFor(clientId, kind);
     final skill = runtime.languageSkills[language];
@@ -557,7 +610,12 @@ class PublicDemoClientBook {
     final relevant = holds
         ? skill.actualExperienceMonths
         : runtime.totalItExperienceMonths ~/ 3;
-    final years = relevant / 12;
+    // 社員パラメータ（2026-12-16）: 案件の種類の技術力で、見られる経験が
+    // 動く（表示する経験年数と不足はこれまでどおり [relevant] のまま）.
+    final shift = traits == null
+        ? 0
+        : PublicDemoInterviewFactors.techShiftMonths(traits.tech);
+    final years = max(0, relevant + shift) / 12;
     final gap = kind.requiredYears - years;
     var chance = kind.baseChance.toDouble();
     if (gap > 0) {
@@ -565,17 +623,102 @@ class PublicDemoClientBook {
     } else {
       chance += 4 * min(-gap, 2);
     }
-    chance += (humanity - 60) / 4;
     chance += trust.chanceBonus;
     chance += salesRepBonus;
     // オフィス4段階: 広いオフィスほど客先の信頼が上がり、上位帯に入りやすい.
     if (kind.isUpperBand) chance += officeUpperBandBonus;
+    final helped = <(PublicDemoInterviewKeyFactor, double)>[];
+    final hurt = <(PublicDemoInterviewKeyFactor, double)>[];
+    // 表示している経験（技術力で動かす前）が条件に届いているか.
+    final shownEnough = relevant >= kind.requiredYears * 12;
+    if (gap <= 0) {
+      helped.add((
+        shownEnough
+            ? PublicDemoInterviewKeyFactor.experienceEnough
+            : PublicDemoInterviewKeyFactor.techCovered,
+        6,
+      ));
+    } else {
+      hurt.add((
+        !holds
+            ? PublicDemoInterviewKeyFactor.noLanguage
+            : shownEnough
+            ? PublicDemoInterviewKeyFactor.techShort
+            : PublicDemoInterviewKeyFactor.experienceShort,
+        16 * gap,
+      ));
+    }
+    if (salesRepBonus > 0) {
+      helped.add((
+        PublicDemoInterviewKeyFactor.salesRepNegotiation,
+        salesRepBonus.toDouble(),
+      ));
+    }
+    var partner = chance;
+    var client = chance;
+    if (traits == null) {
+      final person = (humanity - 60) / 4;
+      partner += person;
+      client += person;
+    } else {
+      final alone = PublicDemoInterviewFactors.sociabilityBonus(
+        traits.sociability,
+        gapYears: gap,
+        attending: false,
+      );
+      final attended = PublicDemoInterviewFactors.sociabilityBonus(
+        traits.sociability,
+        gapYears: gap,
+        attending: true,
+      );
+      partner += attended;
+      client += alone;
+      if (alone > 0) {
+        helped.add((
+          gap > 0
+              ? PublicDemoInterviewKeyFactor.sociabilityCovered
+              : PublicDemoInterviewKeyFactor.sociabilityGood,
+          alone,
+        ));
+      } else if (alone < 0) {
+        hurt.add((PublicDemoInterviewKeyFactor.sociabilityHurt, -alone));
+        helped.add((
+          PublicDemoInterviewKeyFactor.attendanceCovered,
+          attended - alone,
+        ));
+      }
+      if (traits.lowSatisfaction) {
+        const penalty = PublicDemoInterviewFactors.lowSatisfactionPenalty;
+        partner -= penalty;
+        client -= penalty;
+        hurt.add((PublicDemoInterviewKeyFactor.lowSatisfaction, penalty + 0.0));
+      }
+      if (traits.attendanceIssue) {
+        const penalty = PublicDemoInterviewFactors.attendancePenalty;
+        partner -= penalty;
+        client -= penalty;
+        hurt.add((PublicDemoInterviewKeyFactor.attendanceIssue, penalty + 0.0));
+      }
+    }
+    final partnerChance = partner.round().clamp(5, 95);
+    final clientChance = client.round().clamp(5, 95);
+    List<PublicDemoInterviewKeyFactor> ordered(
+      List<(PublicDemoInterviewKeyFactor, double)> list,
+    ) {
+      final sorted = [...list]..sort((a, b) => b.$2.compareTo(a.$2));
+      return List.unmodifiable(sorted.map((e) => e.$1));
+    }
+
     return PublicDemoOfferFit(
       language: language,
       relevantMonths: relevant,
       holdsLanguage: holds,
       requiredYears: kind.requiredYears,
-      chance: chance.round().clamp(5, 95),
+      chance: sqrt(partnerChance * clientChance).round().clamp(5, 95),
+      partnerChance: partnerChance,
+      clientChance: clientChance,
+      helped: ordered(helped),
+      hurt: ordered(hurt),
     );
   }
 

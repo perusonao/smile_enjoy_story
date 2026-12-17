@@ -16,6 +16,8 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
 
   /// 佐藤が一度参画するまでは、佐藤以外は案件に出せない.
   bool canProposeEngineer(String engineerId) {
+    // 営業へ配置転換した社員は案件に出さない.
+    if (state.management.isTransferredToSales(engineerId)) return false;
     if (engineerId == PublicDemoClientBook.firstEngineerId) return true;
     final firstPresent = workflow.engineers.any(
       (e) => e.id == PublicDemoClientBook.firstEngineerId,
@@ -83,6 +85,9 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
 
   /// [engineerId] を [projectId] に出せない理由（出せるなら null）.
   String? proposalBlockReason(String engineerId, String projectId) {
+    if (state.management.isTransferredToSales(engineerId)) {
+      return '営業として働いている';
+    }
     if (!canProposeEngineer(engineerId)) {
       return '佐藤健が参画すると提案できる';
     }
@@ -121,10 +126,13 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
           clientBook.trustOf(parsed.clientId) ??
           PublicDemoClientTrust.firstDeal,
       // 営業担当がいる月は、通りやすさが少し上がる（リード/チーム案件と同じ）.
-      salesRepBonus: state.management.salesRepActiveIn(state.month)
-          ? PublicDemoSalesRep.proposalBonus
-          : 0,
+      salesRepBonus: PublicDemoSalesRep.proposalBonusIn(
+        state,
+        month: state.month,
+      ),
       officeUpperBandBonus: officeStage.upperBandChanceBonus,
+      // 社員パラメータ（2026-12-16）: 技術力・社交性・満足度・勤怠が効く.
+      traits: interviewTraitsFor(engineerId, projectId),
     );
   }
 
@@ -149,7 +157,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       engineerId: engineer.id,
       projectId: projectId,
       step: partner ? 'partner' : 'client',
-      rate: fit.stepRate,
+      rate: partner ? fit.stepRate : fit.clientStepRate,
     );
     var next = _copyWith(
       state: partner ? state.useSalesSlot() : state,
@@ -157,10 +165,12 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         engineerId: engineer.id,
         type: type,
         passed: passed,
-        score: fit.stepRate,
+        score: partner ? fit.stepRate : fit.clientStepRate,
         projectId: projectId,
       ),
     );
+    // 社員パラメータ（2026-12-16）: 面談同席で社交性と提案力が分かる.
+    if (partner) next = next._revealOnAttendance(engineer.id);
     if (!passed) {
       next = next._withBook(
         next.clientBook.withFailure(
@@ -175,8 +185,15 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
 
   /// 面談ミニゲームの合否を帳簿の見込みで決めるときの基準（帳簿の案件で
   /// なければ null で、これまでどおり）.
-  int? _bookStepRateFor(String engineerId, String projectId) =>
-      offerFitFor(engineerId, projectId)?.stepRate;
+  int? _bookStepRateFor(
+    String engineerId,
+    String projectId, {
+    required bool partner,
+  }) {
+    final fit = offerFitFor(engineerId, projectId);
+    if (fit == null) return null;
+    return partner ? fit.stepRate : fit.clientStepRate;
+  }
 
   /// 面談ミニゲームで落ちたとき、帳簿に残す.
   PublicDemoAggregate _rememberFailureIfAny(
@@ -378,7 +395,9 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     final busy = <String>[];
     for (final engineer in workflow.engineers) {
       if (assignedInClosedMonth.contains(engineer.id) ||
-          engineer.stage == PublicDemoSalesStage.ordered) {
+          engineer.stage == PublicDemoSalesStage.ordered ||
+          // 営業へ配置転換した社員は待機に数えない.
+          state.management.isTransferredToSales(engineer.id)) {
         busy.add(engineer.id);
       } else {
         idle.add(engineer.id);

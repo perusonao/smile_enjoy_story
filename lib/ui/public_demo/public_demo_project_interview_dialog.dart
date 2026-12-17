@@ -197,6 +197,13 @@ class _PublicDemoProjectInterviewDialogState
                       session: session,
                       failureReasons: _aggregate
                           .projectInterviewFailureReasonsFor(widget.engineerId),
+                      // 社員パラメータ（2026-12-16）: 何が効いたか（1行）.
+                      passKeyFactor: _isPartner
+                          ? null
+                          : _aggregate.interviewKeyFactorLineFor(
+                              widget.engineerId,
+                              passed: true,
+                            ),
                       onContinue: () => Navigator.of(context).pop(),
                     )
                   : _QuestionPhase(
@@ -499,6 +506,7 @@ class _ResultPhase extends StatelessWidget {
     required this.passContinuation,
     required this.session,
     required this.failureReasons,
+    this.passKeyFactor,
     required this.onContinue,
   });
 
@@ -509,6 +517,9 @@ class _ResultPhase extends StatelessWidget {
   final String passContinuation;
   final ClientInterviewSession session;
   final List<String> failureReasons;
+
+  /// 合格したときに出す「何が効いたか」（null なら出さない）.
+  final String? passKeyFactor;
   final VoidCallback onContinue;
 
   @override
@@ -560,6 +571,14 @@ class _ResultPhase extends StatelessWidget {
                 const SizedBox(height: 10),
                 if (passed) ...[
                   Text(passContinuation, style: const TextStyle(fontSize: 13)),
+                  if (passKeyFactor case final factor?) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      factor,
+                      key: Key('$keyPrefix-key-factor'),
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                  ],
                   const SizedBox(height: 6),
                   Text(
                     '月額 ${formatYen(candidate.monthlyRate)} ・ ${candidate.clientName}',

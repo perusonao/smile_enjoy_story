@@ -24,8 +24,8 @@ void main() {
       expect(state.monthOpeningCash, state.cash);
     });
 
-    test('normal one-hire route reaches fiscal completion with a positive '
-        'March cash buffer', () {
+    test('normal one-hire route with no management decisions now ends '
+        'March just short of cash (office rent)', () {
       // This is the reasonable PLAYTEST-BALANCE-1A route, not a
       // survival-optimized scenario: one founder wins an initial order,
       // one May applicant is hired at the requested salary and also wins an
@@ -156,24 +156,30 @@ void main() {
         aggregate.state.management.departures.map((d) => d.engineerId),
         ['eng-02'],
       );
+      //
+      // オフィス4段階（Owner決定 2026-12-16）: 固定費5万円がワンルームの家賃
+      // 8万円に置き換わり、月3万円（年36万円）重くなった. 経営判断を何も
+      // しないこの道筋は、3月末に4.5万円足りず年度の資金不足で終わる.
+      // 契約更新や1on1をする戦略ボットの完走は1000シード検証で確かめる.
       expect(monthlyCashCheckpoints, {
         'April': 3100000,
-        'May': 2075000,
-        'June': 1464500,
-        'July': 1584000,
-        'August': 1703500,
-        'September': 1823000,
-        'October': 1942500,
-        'November': 2062000,
-        'December': 2181500,
-        'January': 2301000,
-        'February': 1308000,
-        'March': 315000,
+        'May': 2015000,
+        'June': 1374500,
+        'July': 1464000,
+        'August': 1553500,
+        'September': 1643000,
+        'October': 1732500,
+        'November': 1822000,
+        'December': 1911500,
+        'January': 2001000,
+        'February': 978000,
+        'March': -45000,
       });
-      expect(aggregate.state.cash, greaterThan(0));
-      expect(aggregate.state.cash, 315000);
-      expect(aggregate.state.fiscalYearCompleted, isTrue);
-      expect(aggregate.state.financialStatus, PublicDemoFinancialStatus.normal);
+      expect(aggregate.state.cash, -45000);
+      expect(
+        aggregate.state.financialStatus,
+        PublicDemoFinancialStatus.marchCashShortageFailure,
+      );
     });
   });
 }

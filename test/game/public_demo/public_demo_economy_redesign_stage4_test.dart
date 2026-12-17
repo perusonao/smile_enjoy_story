@@ -162,6 +162,9 @@ void main() {
         )) {
           final event = aggregate.currentRandomEvent;
           if (event?.kind != PublicDemoRandomEventKind.extraLoan) continue;
+          // 資金が足りないあいだは借りられない（既存の規則）. オフィス家賃で
+          // 盤面が変わったので、借りられる月を選ぶ.
+          if (aggregate.state.isFinanciallyRestricted) continue;
           final borrowed = aggregate.chooseRandomEventOption('borrow');
           expect(
             borrowed.state.cash,

@@ -23,6 +23,7 @@ import 'dart:isolate';
 
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_office.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
 
@@ -95,6 +96,9 @@ String _summarize(
   final terminalMonths = <int, int>{};
   var warnings = 0, departures = 0, founderDepartures = 0, oneOnOnes = 0;
   var renewals = 0, teamWins = 0, leadWins = 0;
+  // オフィス4段階: 移転の回数と年度末の段階.
+  var officeMoves = 0;
+  final finalStages = <PublicDemoOfficeStage, int>{};
   final titles = {
     for (final t in sThresholds) t: <String, int>{},
   };
@@ -126,6 +130,12 @@ String _summarize(
       }
     }
     reputationSum += management.reputation;
+    officeMoves += management.officeMoves.length;
+    final stage = PublicDemoOffice.stageIn(
+      management,
+      r.finalAggregate.state.month,
+    );
+    finalStages[stage] = (finalStages[stage] ?? 0) + 1;
     for (final v in management.eventCash.values) {
       eventCashSum += v;
     }
@@ -187,6 +197,10 @@ String _summarize(
     '（うち創業メンバー ${per(founderDepartures)}） / 1on1 ${per(oneOnOnes)}'
     ' / 契約更新判定 ${per(renewals)} / リード受注 ${pct(leadWins, count)}'
     ' / チーム受注 ${pct(teamWins, count)}',
+  );
+  b.writeln(
+    'オフィス移転 1回あたり ${per(officeMoves)} / 年度末の段階: '
+    '${[for (final st in PublicDemoOfficeStage.values) '${st.label} ${pct(finalStages[st] ?? 0, count)}'].join(' / ')}',
   );
   if (eventCounts.isNotEmpty) {
     final total = eventCounts.values.fold<int>(0, (a, b) => a + b);

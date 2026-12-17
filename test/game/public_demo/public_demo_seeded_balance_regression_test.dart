@@ -73,7 +73,8 @@ void main() {
       aggregate = aggregate.closeMay(week: 9, monthlyExpenses: expenses); // 6
       aggregate = aggregate.closeJune(assignedInJuly: 0, monthlyExpenses: expenses); // 7
       aggregate = aggregate.closeJuly(monthlyExpenses: expenses); // 8
-      expect(aggregate.state.cash, 350000);
+      // オフィス家賃8万円（月3万円増）で4回の締め分だけ少ない.
+      expect(aggregate.state.cash, 230000);
       expect(aggregate.state.financialStatus, PublicDemoFinancialStatus.normal);
 
       aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: expenses); // August, month 9
@@ -314,7 +315,7 @@ void main() {
       // Matches the already-locked runSeed-46 fixture value in
       // public_demo_balance_regression_test.dart — same hire, same salary
       // (labor cost = salary x 1.15, redesign stage 1).
-      expect(juneExpenses, 1280500);
+      expect(juneExpenses, 1310500);
     });
 
     test('two May hires: both are included in the recomputed expenses', () {
@@ -493,7 +494,7 @@ void main() {
         // Labor cost x 1.15 (redesign stage 1) lowers both checkpoints.
         // 序盤の選択肢を絞る（2026-12-16）: 4月の研修は出さないため、
         // 4月末の現金は研修費の分だけ多い.
-        expect(result.cashByMonth[4], 3087500, reason: 'seed $seed month 4');
+        expect(result.cashByMonth[4], 3057500, reason: 'seed $seed month 4');
         expect(result.cashByMonth[5], 2075000, reason: 'seed $seed month 5');
       }
     });

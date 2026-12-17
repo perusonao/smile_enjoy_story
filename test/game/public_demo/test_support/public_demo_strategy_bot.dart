@@ -389,7 +389,7 @@ class PublicDemoStrategyBot {
               );
               if (offer.accepted) {
                 // オフィス4段階: いっぱいなら、移転できるときだけ移転して採る.
-                current = _makeRoom(current);
+                current = _makeRoom(current, policy);
                 current = current.acceptOffer(
                   applicantId: applicant.id,
                   offer: offer,
@@ -516,10 +516,23 @@ class PublicDemoStrategyBot {
   /// オフィス4段階: the office is full — move to the next stage when the
   /// move is allowed now (an action left and the cash for it), the way a
   /// player makes room before hiring one more person.
-  static PublicDemoAggregate _makeRoom(PublicDemoAggregate aggregate) {
+  /// オフィス4段階: いっぱいなら、ひとつ上の段階へ移る. 規律のある方針は
+  /// 移転後も「来月の支払い＋余裕資金」が残るときだけ移る. 「判断ミス多め」
+  /// （[PublicDemoStrategyPolicy.ignoreCashBufferForRecruitment]）は払える
+  /// かぎり移る.
+  static PublicDemoAggregate _makeRoom(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
     final next = aggregate.officeStage.next;
     if (!aggregate.officeIsFull || next == null) return aggregate;
     if (aggregate.officeMoveBlockers(next).isNotEmpty) return aggregate;
+    if (!policy.ignoreCashBufferForRecruitment) {
+      final reserve = _monthlyExpensesFor(aggregate) +
+          policy.cashBufferForDiscretionarySpend;
+      final after = aggregate.state.cash - aggregate.officeMoveCostTo(next);
+      if (after < reserve) return aggregate;
+    }
     return aggregate.moveOffice(next);
   }
 
@@ -535,7 +548,7 @@ class PublicDemoStrategyBot {
     if (current.state.isCloseBlocked) return current;
 
     if (policy.salesRepHireMonth == month) {
-      current = _makeRoom(current).hireSalesRep();
+      current = _makeRoom(current, policy).hireSalesRep();
     }
 
     // 再設計 第4段階: this month's random event.

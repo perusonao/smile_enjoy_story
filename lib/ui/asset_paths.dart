@@ -13,6 +13,7 @@ class AssetPaths {
   static const String _navigatorDir = 'assets/images/navigator';
   static const String _portraitsDir = 'assets/images/portraits';
   static const String _scenesDir = 'assets/images/scenes';
+  static const String _officeDir = 'assets/images/office';
 
   static const String salesMale = '$_charactersDir/sales_male.jpg';
   static const String salesFemale = '$_charactersDir/sales_female.jpg';
@@ -160,6 +161,46 @@ class AssetPaths {
     'yearEnd': '$_scenesDir/scene_yearEnd.webp',
   };
 
+  /// ホームのオフィスのちびキャラ（Owner決定 2026-12-17）: 机に座る2頭身の
+  /// 全身（机・椅子・モニターごと切り抜いた透過の絵、高さ288px）. 顔の絵
+  /// （[candidatePortraits] など）から引く. ホームのオフィスだけで使い、
+  /// 社員カード・ミッション・履歴書などの小さい表示は顔の絵のまま.
+  static const String officeChibiSatoKen = '$_officeDir/chibi_sato_ken.webp';
+  static const String officeChibiSuzukiAoi =
+      '$_officeDir/chibi_suzuki_aoi.webp';
+  static const String officeChibiHiyori = '$_officeDir/chibi_hiyori.webp';
+
+  /// 営業担当（早川 誠）. 素材の絵がないため、佐藤 健の絵の髪を茶色、
+  /// シャツを紺の上着に塗り替え、モニターを売上のグラフにした（同じ画風で補う）.
+  static const String officeChibiHayakawaMakoto =
+      '$_officeDir/chibi_hayakawa_makoto.webp';
+
+  /// 候補者12型のちびキャラ（[candidatePortraits] と同じ鍵）.
+  static const Map<String, String> officeChibiCandidates = {
+    'boaster': '$_officeDir/chibi_boaster.webp',
+    'craftsman': '$_officeDir/chibi_craftsman.webp',
+    'certHunter': '$_officeDir/chibi_certHunter.webp',
+    'returner': '$_officeDir/chibi_returner.webp',
+    'rateSeeker': '$_officeDir/chibi_rateSeeker.webp',
+    'veteranLead': '$_officeDir/chibi_veteranLead.webp',
+    'jobHopper': '$_officeDir/chibi_jobHopper.webp',
+    'rookie': '$_officeDir/chibi_rookie.webp',
+    'fixedHours': '$_officeDir/chibi_fixedHours.webp',
+    'freelancer': '$_officeDir/chibi_freelancer.webp',
+    'infraConvert': '$_officeDir/chibi_infraConvert.webp',
+    'mentor': '$_officeDir/chibi_mentor.webp',
+  };
+
+  /// 顔の絵 → ちびキャラ. 同じ人はいつも同じ組み合わせになる.
+  static final Map<String, String> officeChibiByPortrait = {
+    portraitSatoKen: officeChibiSatoKen,
+    portraitSuzukiAoi: officeChibiSuzukiAoi,
+    portraitHayakawaMakoto: officeChibiHayakawaMakoto,
+    navigatorNormal: officeChibiHiyori,
+    for (final entry in candidatePortraits.entries)
+      entry.value: officeChibiCandidates[entry.key]!,
+  };
+
   static final List<String> all = [
     salesMale,
     salesFemale,
@@ -192,5 +233,10 @@ class AssetPaths {
     ...candidatePortraits.values,
     ...clientPortraits.values,
     ...storyScenes.values,
+    officeChibiSatoKen,
+    officeChibiSuzukiAoi,
+    officeChibiHiyori,
+    officeChibiHayakawaMakoto,
+    ...officeChibiCandidates.values,
   ];
 }

@@ -86,6 +86,8 @@ flutter:
     # ART-25: アニメ風AI生成の人物（社員・候補者・客先・営業）と山場の場面.
     - assets/images/portraits/
     - assets/images/scenes/
+    # ホームのオフィスのちびキャラ（Owner決定 2026-12-17）.
+    - assets/images/office/
 
   # Bundled locally so Japanese UI text renders correctly without depending
   # on a runtime fetch of a CJK fallback font from a CDN (which fails in

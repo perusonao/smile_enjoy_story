@@ -688,13 +688,13 @@ class PublicDemoClientBook {
         ));
       }
       if (traits.lowSatisfaction) {
-        final penalty = PublicDemoInterviewFactors.lowSatisfactionPenalty;
+        const penalty = PublicDemoInterviewFactors.lowSatisfactionPenalty;
         partner -= penalty;
         client -= penalty;
         hurt.add((PublicDemoInterviewKeyFactor.lowSatisfaction, penalty + 0.0));
       }
       if (traits.attendanceIssue) {
-        final penalty = PublicDemoInterviewFactors.attendancePenalty;
+        const penalty = PublicDemoInterviewFactors.attendancePenalty;
         partner -= penalty;
         client -= penalty;
         hurt.add((PublicDemoInterviewKeyFactor.attendanceIssue, penalty + 0.0));

@@ -132,9 +132,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       ),
       officeUpperBandBonus: officeStage.upperBandChanceBonus,
       // 社員パラメータ（2026-12-16）: 技術力・社交性・満足度・勤怠が効く.
-      traits: PublicDemoInterviewTuning.traitsOn
-          ? interviewTraitsFor(engineerId, projectId)
-          : null,
+      traits: interviewTraitsFor(engineerId, projectId),
     );
   }
 

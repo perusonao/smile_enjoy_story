@@ -367,9 +367,9 @@ class PublicDemoInterviewFactors {
 
   /// 技術力の帯で、見られる経験がどれだけ動くか（月）.
   static int techShiftMonths(PublicDemoTraitBand band) => switch (band) {
-    PublicDemoTraitBand.high => PublicDemoInterviewTuning.tech,
+    PublicDemoTraitBand.high => 3,
     PublicDemoTraitBand.medium => 0,
-    PublicDemoTraitBand.low => -PublicDemoInterviewTuning.tech,
+    PublicDemoTraitBand.low => -3,
   };
 
   static double sociabilityBonus(
@@ -377,23 +377,14 @@ class PublicDemoInterviewFactors {
     required double gapYears,
     required bool attending,
   }) => switch (band) {
-    PublicDemoTraitBand.high =>
-      gapYears > 0
-          ? min(
-              PublicDemoInterviewTuning.socHighCap * gapYears,
-              PublicDemoInterviewTuning.socHighCap,
-            )
-          : PublicDemoInterviewTuning.socHighNoGap,
+    PublicDemoTraitBand.high => gapYears > 0 ? min(4.0 * gapYears, 4.0) : 1.0,
     PublicDemoTraitBand.medium => 0.0,
-    PublicDemoTraitBand.low =>
-      attending
-          ? -PublicDemoInterviewTuning.socLowAttend
-          : -PublicDemoInterviewTuning.socLowAlone,
+    PublicDemoTraitBand.low => attending ? -1.0 : -3.0,
   };
 
-  static int get lowSatisfactionPenalty => PublicDemoInterviewTuning.sat;
+  static const int lowSatisfactionPenalty = 8;
   static const int lowSatisfactionThreshold = 30;
-  static int get attendancePenalty => PublicDemoInterviewTuning.att;
+  static const int attendancePenalty = 8;
 
   /// 勤怠問題が面談に響く月数（起きた月の翌月から）.
   static const int attendanceIssueMonths = 2;
@@ -423,9 +414,9 @@ class PublicDemoInterviewFactors {
       (total, band) =>
           total +
           switch (band) {
-            PublicDemoTraitBand.high => PublicDemoInterviewTuning.teamHigh,
+            PublicDemoTraitBand.high => 6,
             PublicDemoTraitBand.medium => 0,
-            PublicDemoTraitBand.low => -PublicDemoInterviewTuning.teamLow,
+            PublicDemoTraitBand.low => -4,
           },
     );
     return (sum / list.length).round();
@@ -488,18 +479,3 @@ enum PublicDemoInterviewKeyFactor {
       };
 }
 
-/// TEMPORARY (diagnostics only; removed before the PR leaves draft):
-/// knobs to compare interview tunings over many seeds in one CI run.
-class PublicDemoInterviewTuning {
-  PublicDemoInterviewTuning._();
-  static bool traitsOn = true;
-  static int tech = 4;
-  static double socHighCap = 5.0;
-  static double socHighNoGap = 2.0;
-  static double socLowAlone = 5.0;
-  static double socLowAttend = 2.0;
-  static int sat = 10;
-  static int att = 10;
-  static int teamHigh = 6;
-  static int teamLow = 4;
-}

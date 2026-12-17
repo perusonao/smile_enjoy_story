@@ -307,29 +307,38 @@ void main() {
       }
     });
 
+    // 社員パラメータ（Owner決定 2026-12-16、2026-12-17 Owner確認）: シードごとの
+    // 比較では、破綻は完走したどの結果よりも悪いと数える. 成長＋融資が完走して
+    // 企業価値がマイナスで終わる年（シード315: 待機2人と借入が残る）も、破綻より
+    // は良い結果とみなす. 合計の比較は、これまでどおり破綻を0と数える.
     test('Poor decisions never outperforms Growth + founding loan on any '
         'required seed in year-end enterprise value (a bankruptcy counts '
-        'as 0), and strictly underperforms it in total — the same '
-        'recruiting aggressiveness without training, cash discipline or '
-        'the loan is a worse decision, not merely a different one', () {
+        'as worse than any completed year), and strictly underperforms it '
+        'in total (a bankruptcy counts as 0) — the same recruiting '
+        'aggressiveness without training, cash discipline or the loan is a '
+        'worse decision, not merely a different one', () {
       var poorTotal = 0;
       var growthTotal = 0;
       for (final seed in requiredSeeds) {
-        final poor = valueOrZero(
-          PublicDemoStrategyBot.run(
-            seed,
-            PublicDemoStrategyPolicy.poorDecisions,
-          ),
+        final poor = PublicDemoStrategyBot.run(
+          seed,
+          PublicDemoStrategyPolicy.poorDecisions,
         );
-        final growth = valueOrZero(
-          PublicDemoStrategyBot.run(
-            seed,
-            PublicDemoStrategyPolicy.growthWithLoan,
-          ),
+        final growth = PublicDemoStrategyBot.run(
+          seed,
+          PublicDemoStrategyPolicy.growthWithLoan,
         );
-        poorTotal += poor;
-        growthTotal += growth;
-        expect(poor, lessThanOrEqualTo(growth), reason: 'seed $seed');
+        poorTotal += valueOrZero(poor);
+        growthTotal += valueOrZero(growth);
+        final poorValue = poor.yearEndValue?.value;
+        if (poorValue == null) continue; // 破綻: 何にも勝たない.
+        final growthValue = growth.yearEndValue?.value;
+        expect(growthValue, isNotNull, reason: 'seed $seed');
+        expect(
+          poorValue,
+          lessThanOrEqualTo(growthValue!),
+          reason: 'seed $seed',
+        );
       }
       expect(poorTotal, lessThan(growthTotal));
     });

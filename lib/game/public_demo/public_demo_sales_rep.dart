@@ -1,3 +1,4 @@
+import 'public_demo_employee_traits.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_state.dart';
 
@@ -49,10 +50,57 @@ class PublicDemoSalesRep {
       baseSalesCapacity +
       (state.management.salesRepActiveIn(month) ? addedSalesCapacity : 0);
 
+  /// 社員パラメータと配置転換（2026-12-16）: [month] に動いている営業の人の
+  /// 交渉力（雇った営業担当は中＝これまでの効きのまま、配置転換した社員は
+  /// その人の交渉力）.
+  static PublicDemoTraitBand negotiationIn(
+    PublicDemoState state, {
+    required int month,
+  }) {
+    final transferId = state.management.activeTransferIdIn(month);
+    final traits = transferId == null
+        ? PublicDemoEmployeeTraits.hiredSalesRep
+        : PublicDemoEmployeeTraits.of(
+            runSeed: state.runSeed,
+            engineerId: transferId,
+          );
+    return traits.bandOf(PublicDemoTrait.negotiation);
+  }
+
+  /// 案件面談・リード／チーム案件に営業が足す分（いなければ0）.
+  static int proposalBonusIn(PublicDemoState state, {required int month}) =>
+      state.management.salesRepActiveIn(month)
+      ? PublicDemoInterviewFactors.salesRepProposalBonus(
+          negotiationIn(state, month: month),
+        )
+      : 0;
+
+  /// 単価交渉（+5万円）に営業が足す分（いなければ0）.
+  static int negotiationBonusIn(PublicDemoState state, {required int month}) =>
+      state.management.salesRepActiveIn(month)
+      ? PublicDemoInterviewFactors.salesRepNegotiationBonus(
+          negotiationIn(state, month: month),
+        )
+      : 0;
+
+  /// 新しい契約の単価に営業が上乗せする分（いなければ0。中＝これまでの3万円）.
+  static int newContractPremiumIn(
+    PublicDemoState state, {
+    required int month,
+  }) {
+    if (!state.management.salesRepActiveIn(month)) return 0;
+    return switch (negotiationIn(state, month: month)) {
+      PublicDemoTraitBand.high => 40000,
+      PublicDemoTraitBand.medium => newContractPremium,
+      PublicDemoTraitBand.low => 20000,
+    };
+  }
+
+  /// 営業の人を一人雇える（配置転換した社員がいる間は雇えない）.
   static bool canHire(PublicDemoState state) =>
       !state.isCloseBlocked &&
       !state.isFinanciallyRestricted &&
-      state.management.salesRepHiredMonth == null &&
+      !state.management.hasSalesStaff &&
       state.month >= firstHireMonth &&
       state.month <= lastHireMonth;
 }

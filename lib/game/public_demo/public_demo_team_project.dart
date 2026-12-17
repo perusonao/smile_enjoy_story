@@ -1,4 +1,5 @@
 import 'public_demo_contract.dart';
+import 'public_demo_employee_traits.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_price_tier.dart';
@@ -68,6 +69,8 @@ class PublicDemoTeamProject {
         .where((candidate) => candidate.id == engineerId)
         .firstOrNull;
     if (engineer == null) return false;
+    // 営業へ配置転換した社員は案件に出ない.
+    if (state.management.isTransferredToSales(engineerId)) return false;
     final runtime = state.runtimeForOrNull(engineerId);
     if (runtime == null ||
         runtime.actualCapability <
@@ -188,19 +191,29 @@ class PublicDemoTeamProject {
   }
 
   /// Chance (0–100) the client accepts.
+  ///
+  /// 社員パラメータ（2026-12-16）: 営業の効きはその人の交渉力で変わり、
+  /// [memberIds] の提案力（平均）が効く（リード／チーム案件）.
   static int chanceFor({
     required PublicDemoState state,
     required PublicDemoTeamProjectKind kind,
+    List<String> memberIds = const [],
   }) =>
       (baseChanceFor(kind) +
-              (state.management.salesRepActiveIn(state.month)
-                  ? PublicDemoSalesRep.proposalBonus
-                  : 0))
+              PublicDemoSalesRep.proposalBonusIn(state, month: state.month) +
+              PublicDemoInterviewFactors.teamProposalBonus([
+                for (final id in memberIds)
+                  PublicDemoEmployeeTraits.of(
+                    runSeed: state.runSeed,
+                    engineerId: id,
+                  ).bandOf(PublicDemoTrait.proposal),
+              ]))
           .clamp(0, 95);
 
   static bool rollsAccepted({
     required PublicDemoState state,
     required PublicDemoTeamProjectKind kind,
+    List<String> memberIds = const [],
   }) {
     final attempt = state.management.teamProposalMonths[kind.key]?.length ?? 0;
     final roll = PublicDemoRng.random(
@@ -209,6 +222,6 @@ class PublicDemoTeamProject {
       namespace: PublicDemoRngNamespace.teamProject,
       identifier: '${kind.name}:$attempt',
     ).nextInt(100);
-    return roll < chanceFor(state: state, kind: kind);
+    return roll < chanceFor(state: state, kind: kind, memberIds: memberIds);
   }
 }

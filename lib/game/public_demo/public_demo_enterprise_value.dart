@@ -98,6 +98,8 @@ class PublicDemoEnterpriseValue {
     };
     var waitingMonthlyCost = 0;
     for (final id in rosterIds) {
+      // 営業へ配置転換した社員は、雇った営業担当と同じく待機に数えない.
+      if (state.management.isTransferredToSales(id)) continue;
       if (!billing.contains(id)) waitingMonthlyCost += laborCostOf(id);
     }
 

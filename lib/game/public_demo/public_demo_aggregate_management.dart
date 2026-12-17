@@ -118,7 +118,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               ),
             ),
       ),
-    );
+      // 社員パラメータ（2026-12-16）: 1on1で忍耐力・向上心・本音が分かる.
+    )._revealOnOneOnOne(engineerId);
   }
 
   /// 再設計 第3段階: the 山場 decision of this month's peak
@@ -338,7 +339,17 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     final accepted = PublicDemoTeamProject.rollsAccepted(
       state: state,
       kind: kind,
+      memberIds: memberIds,
     );
+    final proposalBonus = PublicDemoInterviewFactors.teamProposalBonus([
+      for (final id in memberIds)
+        traitsOf(id).bandOf(PublicDemoTrait.proposal),
+    ]);
+    final keyFactor = accepted && proposalBonus > 0
+        ? '・効いたこと：メンバーの提案力'
+        : !accepted && proposalBonus < 0
+        ? '・響いたこと：メンバーの提案の弱さ'
+        : '';
     final slotted = state.useSalesSlot();
     var next = management.copyWith(
       teamProposalMonths: {
@@ -368,7 +379,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             PublicDemoManagementEvent(
               month: state.month,
               kind: PublicDemoManagementEventKind.teamProjectWon,
-              text: '${kind.label}を受注（$names、来月から6か月）',
+              text: '${kind.label}を受注（$names、来月から6か月$keyFactor）',
             ),
           );
     } else {
@@ -376,7 +387,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         PublicDemoManagementEvent(
           month: state.month,
           kind: PublicDemoManagementEventKind.teamProjectRejected,
-          text: '${kind.label}の提案は見送られた（$names）',
+          text: '${kind.label}の提案は見送られた（$names$keyFactor）',
         ),
       );
     }
@@ -387,7 +398,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// rep's labor cost once they work here, minus the labor cost of a
   /// founder who already left (their salary sits in the baseline).
   int managementExpenseAdjustmentFor(int month) {
-    var adjustment = management.salesRepActiveIn(month)
+    // 配置転換した社員の給与はもとのまま（雇った営業担当だけ足す）.
+    var adjustment = management.hiredSalesRepActiveIn(month)
         ? PublicDemoSalesRep.monthlyLaborCost
         : 0;
     // 第4段階: money the month's random event settles at this close.
@@ -443,12 +455,21 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   static bool _salesRepJoinsAfter(PublicDemoManagementState m, int month) =>
       m.salesRepActiveIn(month + 1) && !m.salesRepActiveIn(month);
 
-  static PublicDemoManagementEvent _salesRepJoinedEvent(int month) =>
-      PublicDemoManagementEvent(
-        month: month,
-        kind: PublicDemoManagementEventKind.salesRepJoined,
-        text: '営業担当が入社した（今月の行動+${PublicDemoSalesRep.addedSalesCapacity}）',
-      );
+  PublicDemoManagementEvent _salesRepJoinedEvent(
+    PublicDemoManagementState m,
+    int month,
+  ) {
+    final transferId = m.activeTransferIdIn(month + 1);
+    return PublicDemoManagementEvent(
+      month: month,
+      kind: PublicDemoManagementEventKind.salesRepJoined,
+      engineerId: transferId,
+      text: transferId == null
+          ? '営業担当が入社した（今月の行動+${PublicDemoSalesRep.addedSalesCapacity}）'
+          : '${_engineerName(transferId)}が営業として動き始めた'
+                '（今月の行動+${PublicDemoSalesRep.addedSalesCapacity}）',
+    );
+  }
 
   /// プレイ検証の指摘1: April's close runs before [_afterClose] applies
   /// (satisfaction starts in May), so a rep hired in April never added
@@ -473,6 +494,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             month: state.month,
           ),
         )
+        ._afterTraitClose(before: this, closedMonth: state.month)
         ._withMonthPlan();
   }
 
@@ -492,7 +514,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           )
           .withManagement(
             m.copyWith(
-              events: [...m.events, _salesRepJoinedEvent(state.month)],
+              events: [...m.events, _salesRepJoinedEvent(m, state.month)],
             ),
           ),
       workflow: closed.workflow,
@@ -622,9 +644,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ),
         choice: choice,
         satisfaction: sat,
-        salesRepBonus: m.salesRepActiveIn(month)
-            ? PublicDemoSalesRep.negotiationBonus
-            : 0,
+        // 社員パラメータ（2026-12-16）: 単価交渉の効きは営業の交渉力で変わる.
+        salesRepBonus: PublicDemoSalesRep.negotiationBonusIn(
+          state,
+          month: month,
+        ),
       );
       final name = assignment.engineerName;
       if (outcome.continues) {
@@ -921,13 +945,27 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       );
     }
 
-    // 5. The sales rep starts working.
-    if (!yearEnd && _salesRepJoinsAfter(m, month)) {
-      nextState = nextState.copyWith(
-        salesCapacity:
-            nextState.salesCapacity + PublicDemoSalesRep.addedSalesCapacity,
-      );
-      events.add(_salesRepJoinedEvent(month));
+    // 5. The sales rep starts working (a hired rep, or an engineer moved to
+    //    sales this month). 社員パラメータ（2026-12-16）: 営業へ配置転換した
+    //    社員が辞めたら、行動+2もなくなる.
+    final afterDepartures = m.copyWith(departures: departures);
+    if (!yearEnd) {
+      final activeNow = m.salesRepActiveIn(month);
+      final activeNext = afterDepartures.salesRepActiveIn(month + 1);
+      if (!activeNow && activeNext) {
+        nextState = nextState.copyWith(
+          salesCapacity:
+              nextState.salesCapacity + PublicDemoSalesRep.addedSalesCapacity,
+        );
+        events.add(_salesRepJoinedEvent(afterDepartures, month));
+      } else if (activeNow && !activeNext) {
+        nextState = nextState.copyWith(
+          salesCapacity: max(
+            PublicDemoSalesRep.baseSalesCapacity,
+            nextState.salesCapacity - PublicDemoSalesRep.addedSalesCapacity,
+          ),
+        );
+      }
     }
 
     // 第4段階: the company's reputation.

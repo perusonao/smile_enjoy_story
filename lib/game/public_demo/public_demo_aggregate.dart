@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import '../../domain/models/career_history_entry.dart';
 import '../../domain/models/project.dart';
 import '../../domain/models/sales_profile.dart' show Industry;
@@ -32,6 +34,8 @@ import 'public_demo_client_book.dart';
 import '../../domain/generation/sample_clients.dart' show sampleClients;
 import '../../domain/models/programming_language.dart';
 import 'public_demo_contract.dart';
+import 'public_demo_employee_traits.dart';
+import 'public_demo_rng.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_salary.dart';
@@ -51,6 +55,7 @@ part 'public_demo_aggregate_management.dart';
 part 'public_demo_aggregate_client_book.dart';
 part 'public_demo_aggregate_money.dart';
 part 'public_demo_aggregate_office.dart';
+part 'public_demo_aggregate_traits.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
 /// FIX3/FIX4): atomically owns both finance/monthly-close facts ([state])
@@ -763,7 +768,12 @@ class PublicDemoAggregate {
     }
     final nextWorkflow = workflow.recordInterviewCompletion(applicantId, proof);
     return PublicDemoInterviewCompletionResult._(
-      aggregate: _copyWith(state: slotResult.state, workflow: nextWorkflow),
+      // 社員パラメータ（2026-12-16）: 採用面接で技術力の一部と社交性が
+      // うっすら分かる.
+      aggregate: _copyWith(
+        state: slotResult.state,
+        workflow: nextWorkflow,
+      )._revealOnRecruitmentInterview(applicantId),
       status: PublicDemoInterviewCompletionStatus.completed,
     );
   }
@@ -1398,7 +1408,7 @@ class PublicDemoAggregate {
         currentMonth: state.month,
         runtime: runtime,
         project: candidate.project,
-        baseRate: _bookStepRateFor(engineerId, candidate.id),
+        baseRate: _bookStepRateFor(engineerId, candidate.id, partner: false),
       ),
     )._rememberFailureIfAny(engineerId, candidate.id);
   }
@@ -1448,7 +1458,11 @@ class PublicDemoAggregate {
       // no new slot spent.
       return this;
     }
-    return _copyWith(state: state.useSalesSlot(), workflow: nextWorkflow);
+    // 社員パラメータ（2026-12-16）: 面談同席で社交性と提案力が分かる.
+    return _copyWith(
+      state: state.useSalesSlot(),
+      workflow: nextWorkflow,
+    )._revealOnAttendance(engineerId);
   }
 
   /// Issue #245 Phase B2 (Partner Interview Gameplay): concludes
@@ -1467,7 +1481,7 @@ class PublicDemoAggregate {
         currentMonth: state.month,
         runtime: runtime,
         project: candidate.project,
-        baseRate: _bookStepRateFor(engineerId, candidate.id),
+        baseRate: _bookStepRateFor(engineerId, candidate.id, partner: true),
       ),
     )._rememberFailureIfAny(engineerId, candidate.id);
   }

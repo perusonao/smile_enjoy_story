@@ -1,5 +1,6 @@
 import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
+import 'public_demo_employee_traits.dart';
 import 'public_demo_random_event.dart';
 import 'public_demo_reputation.dart';
 
@@ -42,7 +43,16 @@ enum PublicDemoManagementEventKind {
   reputation,
 
   /// オフィス4段階: the company moved to a bigger office.
-  officeMove;
+  officeMove,
+
+  /// 社員パラメータと配置転換（2026-12-16）: 健康・勤怠・素行の問題.
+  employeeProblem,
+
+  /// 社員パラメータと配置転換: 社員のパラメータが分かった.
+  traitRevealed,
+
+  /// 社員パラメータと配置転換: エンジニアから営業へ配置転換した.
+  salesTransfer;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -217,6 +227,9 @@ class PublicDemoManagementState {
     this.receivableShares = const {},
     this.monthPlans = const {},
     this.officeMoves = const {},
+    this.traitKnowledge = const {},
+    this.salesTransfers = const {},
+    this.attendanceIssueMonths = const {},
   });
 
   static const initial = PublicDemoManagementState();
@@ -301,6 +314,69 @@ class PublicDemoManagementState {
   /// 移転先の段階（`PublicDemoOfficeStage.level`）。空ならワンルームのまま.
   final Map<String, int> officeMoves;
 
+  /// 社員パラメータと配置転換（Owner決定 2026-12-16）: 社員 id → その人に
+  /// ついて分かったパラメータ。値そのものはセーブせず (runSeed, id) から
+  /// 決まる（[PublicDemoEmployeeTraits.of]）.
+  final Map<String, PublicDemoTraitKnowledge> traitKnowledge;
+
+  /// 社員パラメータと配置転換: 営業へ配置転換した社員 id → 転換した月
+  /// （翌月から営業担当として行動+2）.
+  final Map<String, int> salesTransfers;
+
+  /// 社員パラメータと配置転換: 社員 id → 最後に勤怠の問題が起きた月
+  /// （翌月から2か月、案件面談に響く）.
+  final Map<String, int> attendanceIssueMonths;
+
+  PublicDemoTraitKnowledge knowledgeOf(String engineerId) =>
+      traitKnowledge[engineerId] ?? PublicDemoTraitKnowledge.none;
+
+  /// [engineerId] の分かったことを [update] で書き換える.
+  PublicDemoManagementState withKnowledge(
+    String engineerId,
+    PublicDemoTraitKnowledge Function(PublicDemoTraitKnowledge) update,
+  ) {
+    final next = update(knowledgeOf(engineerId));
+    if (next.isEmpty) return this;
+    return copyWith(traitKnowledge: {...traitKnowledge, engineerId: next});
+  }
+
+  bool isTransferredToSales(String engineerId) =>
+      salesTransfers.containsKey(engineerId);
+
+  /// 営業へ配置転換した社員（去った人を除く）が [month] に営業として動くか.
+  bool transferActiveIn(int month) => salesTransfers.entries.any(
+    (entry) =>
+        month > entry.value &&
+        !departures.any((d) => d.engineerId == entry.key),
+  );
+
+  /// [month] に営業として動いている、配置転換した社員の id.
+  String? activeTransferIdIn(int month) {
+    for (final entry in salesTransfers.entries) {
+      if (month > entry.value &&
+          !departures.any((d) => d.engineerId == entry.key)) {
+        return entry.key;
+      }
+    }
+    return null;
+  }
+
+  /// 営業の人（雇った営業担当か、配置転換した社員）がいる、またはもう決まっている.
+  bool get hasSalesStaff =>
+      salesRepHiredMonth != null ||
+      salesTransfers.keys.any(
+        (id) => !departures.any((d) => d.engineerId == id),
+      );
+
+  /// 勤怠の問題が起きた月の翌月から [PublicDemoInterviewFactors
+  /// .attendanceIssueMonths] か月、案件面談に響く.
+  bool attendanceIssueAffects(String engineerId, int month) {
+    final issued = attendanceIssueMonths[engineerId];
+    return issued != null &&
+        month > issued &&
+        month <= issued + PublicDemoInterviewFactors.attendanceIssueMonths;
+  }
+
   PublicDemoClientBook get clientBook =>
       clientBookValue ?? PublicDemoClientBook.initial;
 
@@ -323,7 +399,14 @@ class PublicDemoManagementState {
 
   bool isWarned(String engineerId) => warningMonths.containsKey(engineerId);
 
+  /// 営業担当（雇った人か、配置転換した社員）が [month] に動いているか.
+  /// 行動+2・面談・単価交渉の効きに使う。給与の計算は
+  /// [hiredSalesRepActiveIn]（配置転換した社員の給与はもとのまま）.
   bool salesRepActiveIn(int month) =>
+      hiredSalesRepActiveIn(month) || transferActiveIn(month);
+
+  /// 雇った営業担当（早川）が [month] に動いているか.
+  bool hiredSalesRepActiveIn(int month) =>
       salesRepHiredMonth != null && month > salesRepHiredMonth!;
 
   bool proposedIn(PublicDemoTeamProjectKind kind, int month) =>
@@ -358,6 +441,9 @@ class PublicDemoManagementState {
     Map<String, int>? receivableShares,
     Map<String, int>? monthPlans,
     Map<String, int>? officeMoves,
+    Map<String, PublicDemoTraitKnowledge>? traitKnowledge,
+    Map<String, int>? salesTransfers,
+    Map<String, int>? attendanceIssueMonths,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -391,6 +477,11 @@ class PublicDemoManagementState {
     ),
     monthPlans: Map.unmodifiable(monthPlans ?? this.monthPlans),
     officeMoves: Map.unmodifiable(officeMoves ?? this.officeMoves),
+    traitKnowledge: Map.unmodifiable(traitKnowledge ?? this.traitKnowledge),
+    salesTransfers: Map.unmodifiable(salesTransfers ?? this.salesTransfers),
+    attendanceIssueMonths: Map.unmodifiable(
+      attendanceIssueMonths ?? this.attendanceIssueMonths,
+    ),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -425,7 +516,10 @@ class PublicDemoManagementState {
       clientBookValue == null &&
       receivableShares.isEmpty &&
       monthPlans.isEmpty &&
-      officeMoves.isEmpty;
+      officeMoves.isEmpty &&
+      traitKnowledge.isEmpty &&
+      salesTransfers.isEmpty &&
+      attendanceIssueMonths.isEmpty;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -463,6 +557,15 @@ class PublicDemoManagementState {
     if (monthPlans.isNotEmpty) 'monthPlans': monthPlans,
     // オフィス4段階（2026-12-16）: same rule — only when present.
     if (officeMoves.isNotEmpty) 'officeMoves': officeMoves,
+    // 社員パラメータと配置転換（2026-12-16）: same rule — only when present.
+    if (traitKnowledge.isNotEmpty)
+      'traitKnowledge': {
+        for (final entry in traitKnowledge.entries)
+          entry.key: entry.value.toJson(),
+      },
+    if (salesTransfers.isNotEmpty) 'salesTransfers': salesTransfers,
+    if (attendanceIssueMonths.isNotEmpty)
+      'attendanceIssueMonths': attendanceIssueMonths,
   };
 
   factory PublicDemoManagementState.fromJson(Map<String, dynamic> json) {
@@ -601,6 +704,24 @@ class PublicDemoManagementState {
       receivableShares: Map.unmodifiable(intMap(json['receivableShares'])),
       monthPlans: Map.unmodifiable(intMap(json['monthPlans'])),
       officeMoves: Map.unmodifiable(intMap(json['officeMoves'])),
+      traitKnowledge: switch (json['traitKnowledge']) {
+        null => const {},
+        final Map raw => Map.unmodifiable({
+          for (final entry in raw.entries)
+            (entry.key is String
+                ? entry.key as String
+                : throw const FormatException(
+                    'Invalid trait knowledge id',
+                  )): PublicDemoTraitKnowledge.fromJson(
+              entry.value,
+            ),
+        }),
+        _ => throw const FormatException('Invalid trait knowledge'),
+      },
+      salesTransfers: Map.unmodifiable(intMap(json['salesTransfers'])),
+      attendanceIssueMonths: Map.unmodifiable(
+        intMap(json['attendanceIssueMonths']),
+      ),
     );
   }
 }

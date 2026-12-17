@@ -156,12 +156,16 @@ class PublicDemoDecisionOutcome {
     required this.title,
     required this.line,
     this.personId,
+    this.detail,
   });
 
   final bool success;
   final String title;
   final String line;
   final String? personId;
+
+  /// 社員パラメータ（2026-12-16）: 「何が効いたか」など、結果の補足1行.
+  final String? detail;
 }
 
 class PublicDemoDecisionResult {
@@ -193,10 +197,15 @@ class PublicDemoDecisions {
 
   /// 判断シートの営業の吹き出しの名前。営業担当を採用している間だけ出す
   /// （未採用の間はひよりの意見だけ。Owner実プレイ指摘）.
-  static String? salesVoiceNameFor(PublicDemoAggregate aggregate) =>
-      aggregate.management.salesRepActiveIn(aggregate.state.month)
-      ? '営業・早川'
-      : null;
+  static String? salesVoiceNameFor(PublicDemoAggregate aggregate) {
+    final management = aggregate.management;
+    if (!management.salesRepActiveIn(aggregate.state.month)) return null;
+    // 配置転換した社員が営業のときは、その人の名前（姓）.
+    final transferId = management.activeTransferIdIn(aggregate.state.month);
+    if (transferId == null) return '営業・早川';
+    final name = aggregate.salesStaffName;
+    return '営業・${name.split(' ').first}';
+  }
 
   /// Every unresolved decision this month, most important first.
   /// [dismissed] holds ids the player passed on this month.
@@ -566,7 +575,11 @@ class PublicDemoDecisions {
     );
     final blockers = aggregate.teamProjectBlockers(kind, members ?? const []);
     final tier = PublicDemoTeamProject.tierFor(kind);
-    final chance = PublicDemoTeamProject.chanceFor(state: state, kind: kind);
+    final chance = PublicDemoTeamProject.chanceFor(
+      state: state,
+      kind: kind,
+      memberIds: members ?? const [],
+    );
     final repActive = aggregate.management.salesRepActiveIn(state.month);
     final disabled = members == null
         ? '${tier.headcount}名（Lv${tier.requiredLevel}のリーダーを含む）がそろっていない'

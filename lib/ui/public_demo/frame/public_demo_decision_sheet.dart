@@ -89,7 +89,16 @@ class PublicDemoDecisionSpec {
     this.ifNothing,
     this.ifNothingBad = true,
     this.sceneAsset,
+    this.facts = const [],
+    this.factsNote,
   }) : assert(options.length >= 1 && options.length <= maxOptions);
+
+  /// 社員パラメータ（2026-12-16）: 分かったことを短い札で並べる
+  /// （「社交性 高・誰とでも打ち解ける」）。空なら出さない.
+  final List<String> facts;
+
+  /// 札の下の一行（「まだ分からない：あと7項目」）。null なら出さない.
+  final String? factsNote;
 
   /// ART-25: 山場の場面の絵（シートの上に細い帯で出す）. null なら出さない.
   final String? sceneAsset;
@@ -107,6 +116,8 @@ class PublicDemoDecisionSpec {
     ifNothing: ifNothing,
     ifNothingBad: ifNothingBad,
     sceneAsset: asset,
+    facts: facts,
+    factsNote: factsNote,
   );
 
   /// 再設計 第4段階: どれも選ばなかった場合（ランダムイベント）。null なら
@@ -218,6 +229,44 @@ class PublicDemoDecisionSheet extends StatelessWidget {
             key: const Key('public-demo-decision-situation'),
             style: const TextStyle(fontSize: 12, color: Colors.black54),
           ),
+          if (spec.facts.isNotEmpty || spec.factsNote != null)
+            Padding(
+              key: const Key('public-demo-decision-facts'),
+              padding: const EdgeInsets.only(top: 4),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 3,
+                children: [
+                  for (final fact in spec.facts)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2F2F2),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        fact,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
+                  if (spec.factsNote case final note?)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 1),
+                      child: Text(
+                        note,
+                        key: const Key('public-demo-decision-facts-note'),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.black45,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           if (spec.ifNothing case final ifNothing?)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -541,6 +590,7 @@ Future<void> showPublicDemoOutcomeSheet(
   required String title,
   required String line,
   String? personId,
+  String? detail,
 }) => showModalBottomSheet<void>(
   context: context,
   showDragHandle: true,
@@ -581,6 +631,16 @@ Future<void> showPublicDemoOutcomeSheet(
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 14),
           ),
+          // 社員パラメータ（2026-12-16）: 何が効いたか（1行）.
+          if (detail != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              detail,
+              key: const Key('public-demo-outcome-detail'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+          ],
           const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,

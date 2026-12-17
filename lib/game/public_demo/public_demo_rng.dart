@@ -37,6 +37,10 @@ enum PublicDemoRngNamespace {
 
   /// 序盤の選択肢を絞る（2026-12-16）: 取引先の案件の単価と面談の合否.
   clientBook,
+
+  /// 社員パラメータと配置転換（2026-12-16）: 社員パラメータ11種の値と、
+  /// 健康・勤怠・素行の問題が起きるかどうか.
+  employeeTraits,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

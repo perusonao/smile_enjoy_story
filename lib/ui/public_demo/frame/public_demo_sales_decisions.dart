@@ -1,6 +1,7 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_employee_traits.dart';
 import '../../../game/public_demo/public_demo_engineer_runtime.dart';
 import '../../../game/public_demo/public_demo_fiscal_close_id.dart';
 import '../../../game/public_demo/public_demo_founder_follow_up.dart';
@@ -1271,6 +1272,43 @@ class PublicDemoSalesDecisions {
     );
   }
 
+  /// 社員パラメータ（2026-12-16）: 分かったパラメータの札（数字は出さない）。
+  /// うっすらは「高そう」。分からないものは並べず、数だけ出す.
+  static ({List<String> facts, String? note}) traitFacts(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+  ) {
+    final traits = aggregate.traitsOf(engineerId);
+    final known = aggregate.traitKnowledgeOf(engineerId);
+    final facts = <String>[];
+    for (final trait in PublicDemoTrait.displayOrder) {
+      final clarity = known.clarityOf(trait);
+      if (clarity == null) continue;
+      final band = traits.bandOf(trait);
+      facts.add(
+        clarity == PublicDemoTraitClarity.faint
+            ? '${trait.label} ${band.label}そう'
+            : '${trait.label} ${band.label}・${PublicDemoTraitWords.phrase(trait, band)}',
+      );
+    }
+    if (known.knowsFeelings) {
+      facts.add(
+        '本音・${PublicDemoTraitWords.feelings(traits.dislikesEngineering)}',
+      );
+    }
+    final unknown =
+        PublicDemoTrait.values.where((t) => known.clarityOf(t) == null).length +
+        (known.knowsFeelings ? 0 : 1);
+    return (
+      facts: facts,
+      note: unknown == 0
+          ? null
+          : facts.isEmpty
+          ? '人柄や技術力はまだ分からない（面談・参画・1on1で分かる）'
+          : 'まだ分からない：あと$unknown項目',
+    );
+  }
+
   static PublicDemoDecisionSpec _employeeSpec(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
@@ -1278,27 +1316,43 @@ class PublicDemoSalesDecisions {
     final id = decision.engineerId!;
     final name = _nameOf(aggregate, id);
     final sat = aggregate.satisfactionByEngineerId[id] ?? 50;
+    final inSales = PublicDemoFrameDisplay.isInSales(aggregate, id);
     final working = PublicDemoFrameDisplay.isWorking(aggregate, id);
     final canTalk = PublicDemoSatisfaction.canHoldOneOnOne(
       state: aggregate.state,
       workflow: aggregate.workflow,
       engineerId: id,
     );
-    final trainable = canTrain(aggregate, id);
+    final trainable = !inSales && canTrain(aggregate, id);
     final language = PublicDemoClientBook.languageLabel(
       aggregate.trainingLanguageFor(id),
     );
+    final facts = traitFacts(aggregate, id);
+    final suggested = !inSales && aggregate.salesTransferSuggested(id);
+    final known = aggregate.traitKnowledgeOf(id);
+    final wanted = known.knowsFeelings && aggregate.wantsSalesTransfer(id);
+    final transferBlock = aggregate.salesTransferBlockReason(id);
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: name,
       situation:
-          '満足度$sat・${working
+          '満足度$sat・${inSales
+              ? PublicDemoFrameDisplay.salesPlaceOf(aggregate, id)
+              : working
               ? '参画中'
               : PublicDemoFrameDisplay.of(aggregate).faces.any((f) => f.engineerId == id && f.state == PublicDemoFaceState.pending)
               ? '参画決定・来月から稼働'
               : '待機中'}',
-      hiyoriOpinion: '話を聞くと気持ちが上向きます。',
-      salesOpinion: '研修で経験が埋まれば、条件の厳しい案件も通りやすくなります。',
+      facts: facts.facts,
+      factsNote: facts.note,
+      hiyoriOpinion: suggested
+          ? (wanted
+                ? '本人は営業をやりたがっています。給与はそのままです。'
+                : '本音をまだ聞いていません。望まない転換は退職につながります。')
+          : '話を聞くと気持ちが上向きます。',
+      salesOpinion: suggested
+          ? '営業に回れば、行動が月${PublicDemoSalesRep.addedSalesCapacity}回増えます。'
+          : '研修で経験が埋まれば、条件の厳しい案件も通りやすくなります。',
       salesVoiceName: _voice(aggregate),
       options: [
         PublicDemoDecisionOption(
@@ -1309,6 +1363,8 @@ class PublicDemoSalesDecisions {
           ifDeclined: '経験は今のまま',
           disabledReason: trainable
               ? null
+              : inSales
+              ? '営業として働いている'
               : working
               ? '参画中は研修できない'
               : aggregate.state.trainingSelections.containsKey(id)
@@ -1321,18 +1377,57 @@ class PublicDemoSalesDecisions {
           id: 'talk',
           label: '1on1で話す',
           cost: '行動1',
-          outcome: '月末に満足度が上がる',
+          outcome: known.knowsFeelings
+              ? '月末に満足度が上がる'
+              : '月末に満足度が上がる・忍耐力と向上心、本音が分かる',
           ifDeclined: '満足度は今の流れのまま',
           disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
         ),
-        const PublicDemoDecisionOption(
-          id: _skip,
-          label: '今は何もしない',
-          cost: 'なし',
-          outcome: '研修も1on1もしない',
-          ifDeclined: '研修か1on1',
-        ),
+        if (suggested)
+          PublicDemoDecisionOption(
+            id: 'transfer',
+            label: '営業へ配置転換',
+            cost: '行動1',
+            outcome: wanted
+                ? '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}・給与そのまま・本人の希望'
+                : known.knowsFeelings
+                ? '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}・本人は望んでいない（退職の予兆）'
+                : '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}・望まなければ退職の予兆',
+            ifDeclined: 'エンジニアのまま',
+            disabledReason: transferBlock,
+          )
+        else
+          const PublicDemoDecisionOption(
+            id: _skip,
+            label: '今は何もしない',
+            cost: 'なし',
+            outcome: '研修も1on1もしない',
+            ifDeclined: '研修か1on1',
+          ),
       ],
+    );
+  }
+
+  /// 1on1の結果: 分かったこと（忍耐力・向上心・本音）を1行で.
+  static PublicDemoDecisionOutcome oneOnOneOutcome(
+    PublicDemoAggregate after,
+    String engineerId,
+  ) {
+    final traits = after.traitsOf(engineerId);
+    String part(PublicDemoTrait trait) {
+      final band = traits.bandOf(trait);
+      return '${trait.label} ${band.label}（${PublicDemoTraitWords.phrase(trait, band)}）';
+    }
+
+    final dislikes = traits.dislikesEngineering;
+    return PublicDemoDecisionOutcome(
+      success: true,
+      title: '1on1で話した',
+      line: '${part(PublicDemoTrait.patience)}・${part(PublicDemoTrait.ambition)}',
+      detail: dislikes
+          ? '本音：${PublicDemoTraitWords.feelings(true)}。営業への配置転換を考えられる'
+          : '本音：${PublicDemoTraitWords.feelings(false)}',
+      personId: engineerId,
     );
   }
 
@@ -1472,7 +1567,33 @@ class PublicDemoSalesDecisions {
           return PublicDemoDecisionResult(aggregate.selectInternalTraining(id));
         }
         if (optionId == 'talk') {
-          return PublicDemoDecisionResult(aggregate.holdOneOnOne(id));
+          final next = aggregate.holdOneOnOne(id);
+          if (identical(next, aggregate)) {
+            return PublicDemoDecisionResult(aggregate);
+          }
+          return PublicDemoDecisionResult(
+            next,
+            PublicDemoDecisionFollowUp.none,
+            oneOnOneOutcome(next, id),
+          );
+        }
+        if (optionId == 'transfer') {
+          final next = aggregate.transferToSales(id);
+          if (identical(next, aggregate)) {
+            return PublicDemoDecisionResult(aggregate);
+          }
+          final wanted = aggregate.wantsSalesTransfer(id);
+          return PublicDemoDecisionResult(
+            next,
+            PublicDemoDecisionFollowUp.none,
+            PublicDemoDecisionOutcome(
+              success: wanted,
+              title: '営業へ配置転換',
+              line: '来月から営業として行動+${PublicDemoSalesRep.addedSalesCapacity}。給与はそのまま',
+              detail: wanted ? '本人の希望どおりで、満足度が上がった' : '本人は望んでいない。満足度が大きく下がり、退職の予兆が出た',
+              personId: id,
+            ),
+          );
         }
         return PublicDemoDecisionResult(aggregate);
       default:
@@ -1602,6 +1723,11 @@ class PublicDemoSalesDecisions {
         .firstOrNull
         ?.stage;
     project ??= proposedProjectTitle(aggregate, engineerId);
+    // 社員パラメータ（2026-12-16）: 受注の結果に「何が効いたか」を1行出す.
+    final keyFactor = aggregate.interviewKeyFactorLineFor(
+      engineerId,
+      passed: true,
+    );
     if (stageOf() == PublicDemoSalesStage.clientInterviewPassed) {
       current = current.recordOrder(engineerId);
     }
@@ -1624,6 +1750,7 @@ class PublicDemoSalesDecisions {
             ? '${project ?? '案件'}で今月から稼働${rate == null ? '' : '（単価${publicDemoManYen(rate)}）'}'
             : '${project ?? '案件'}で来月から稼働',
         personId: engineerId,
+        detail: keyFactor,
       ),
     );
   }

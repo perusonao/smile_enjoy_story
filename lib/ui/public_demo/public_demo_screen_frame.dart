@@ -260,7 +260,7 @@ extension _SFrame on _S {
     final display = _frameDisplay;
     final lines = _hiyoriLines;
     final caution =
-        (display.nextMonthEndCash ?? display.cash) < 0 ||
+        (display.monthEndCash ?? display.cash) < 0 ||
         display.faces.any((f) => f.state == PublicDemoFaceState.danger);
     return Column(
       children: [
@@ -273,6 +273,12 @@ extension _SFrame on _S {
             display: display,
             onSettings: _openSettings,
             settingsOpen: _selectedTabIndex == _S._menuTabIndex,
+            onMoney: switch (display.outlook) {
+              final outlook? => () => unawaited(
+                showPublicDemoMoneySheet(c, outlook),
+              ),
+              null => null,
+            },
           ),
         ),
         PublicDemoEarningBand(

@@ -79,23 +79,27 @@ class PublicDemoFaceFrame extends StatelessWidget {
   );
 }
 
-/// 上部バー: 月・現金と来月末見込み・今月の行動 and the ⚙ entry (the former
-/// メニュー tab).
+/// 上部バー: 月・現金と月末見込み・今月の行動 and the ⚙ entry (the former
+/// メニュー tab). お金の見込み統一: the cash pill opens the 内訳シート.
 class PublicDemoTopBar extends StatelessWidget {
   const PublicDemoTopBar({
     super.key,
     required this.display,
     required this.onSettings,
     this.settingsOpen = false,
+    this.onMoney,
   });
 
   final PublicDemoFrameDisplay display;
   final VoidCallback onSettings;
   final bool settingsOpen;
 
+  /// 現金ピルを押したとき（内訳シートを開く）.
+  final VoidCallback? onMoney;
+
   @override
   Widget build(BuildContext context) {
-    final delta = display.nextMonthEndDelta;
+    final delta = display.monthEndDelta;
     final scheme = Theme.of(context).colorScheme;
     return Container(
       key: const Key('public-demo-top-bar'),
@@ -118,37 +122,59 @@ class PublicDemoTopBar extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               // 文字を大きくする設定でも高さ54に収まるよう縮める。
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '現金 ${publicDemoManYen(display.cash)}',
-                      key: const Key('public-demo-top-bar-cash'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: display.cash < 0
-                            ? const Color(0xFFFFCDD2)
-                            : Colors.white,
+              child: InkWell(
+                key: const Key('public-demo-top-bar-money'),
+                onTap: onMoney,
+                borderRadius: BorderRadius.circular(8),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '現金 ${publicDemoManYen(display.cash)}',
+                        key: const Key('public-demo-top-bar-cash'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: display.cash < 0
+                              ? const Color(0xFFFFCDD2)
+                              : Colors.white,
+                        ),
                       ),
-                    ),
-                    Text(
-                      delta == null
-                          ? '来月末の見込みなし'
-                          : '来月末 ${publicDemoManYen(display.nextMonthEndCash!)}'
-                                '（${delta >= 0 ? '▲' : '▼'}${publicDemoManYen(delta.abs())}）',
-                      key: const Key('public-demo-top-bar-forecast'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: Colors.white),
-                    ),
-                  ],
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            delta == null
+                                ? '月末の見込みなし'
+                                : '${display.monthEndLabel} '
+                                      '${publicDemoManYen(display.monthEndCash!)}'
+                                      '（${delta >= 0 ? '▲' : '▼'}'
+                                      '${publicDemoManYen(delta.abs())}）',
+                            key: const Key('public-demo-top-bar-forecast'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.white,
+                            ),
+                          ),
+                          // 押すと内訳シートが開く印.
+                          if (onMoney != null)
+                            const Icon(
+                              Icons.chevron_right,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

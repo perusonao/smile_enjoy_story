@@ -1,8 +1,8 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
-import '../../../game/public_demo/public_demo_cash_forecast.dart';
 import '../../../game/public_demo/public_demo_enterprise_value.dart';
+import '../../../game/public_demo/public_demo_money_outlook.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_salary.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
@@ -13,8 +13,8 @@ import 'public_demo_face.dart';
 /// Pure projections of the aggregate — the frame never computes a number of
 /// its own. The 稼ぐ力 is the enterprise value's own 参画粗利 (単価 − 人件費 of
 /// every billing engineer, [PublicDemoEnterpriseValueBreakdown
-/// .monthlyGrossProfit]); the 来月末見込み is the cash forecast's next close
-/// ([PublicDemoCashForecast]).
+/// .monthlyGrossProfit]); the 月末の見込み is the money outlook, a trial run
+/// of this month's own close ([PublicDemoMoneyCommands.moneyOutlook]).
 
 /// A face in the 稼ぐ力帯: 稼働 (colour), 待機 (grey) or 危険 (red: a
 /// departure warning, or satisfaction under the warning line).
@@ -86,11 +86,12 @@ class PublicDemoFrameDisplay {
   const PublicDemoFrameDisplay({
     required this.monthLabel,
     required this.cash,
-    required this.nextMonthEndCash,
+    required this.monthEndCash,
     required this.turnsRemaining,
     required this.turnCapacity,
     required this.earningPower,
     required this.faces,
+    this.outlook,
   });
 
   /// Max faces the band draws before "+n".
@@ -99,9 +100,18 @@ class PublicDemoFrameDisplay {
   final String monthLabel;
   final int cash;
 
-  /// Projected cash at the next month-end close (null once no close is
-  /// ahead: the year is complete or the run has ended).
-  final int? nextMonthEndCash;
+  /// Projected cash at this month's close (null once no close is ahead:
+  /// the year is complete or the run has ended). お金の見込み統一: it used to
+  /// be labelled 来月末 though it was always this month's close.
+  final int? monthEndCash;
+
+  /// This month's money outlook behind [monthEndCash] (the 内訳シート).
+  final PublicDemoMoneyOutlook? outlook;
+
+  /// 「9月末」: the month [monthEndCash] is for.
+  String get monthEndLabel => outlook == null
+      ? '$monthLabel末'
+      : '${publicDemoMonthLabel(outlook!.monthNumber)}末';
   final int turnsRemaining;
   final int turnCapacity;
 
@@ -109,8 +119,7 @@ class PublicDemoFrameDisplay {
   final int earningPower;
   final List<PublicDemoFaceDisplay> faces;
 
-  int? get nextMonthEndDelta =>
-      nextMonthEndCash == null ? null : nextMonthEndCash! - cash;
+  int? get monthEndDelta => monthEndCash == null ? null : monthEndCash! - cash;
 
   List<PublicDemoFaceDisplay> get visibleFaces =>
       faces.length <= maxFaces ? faces : faces.sublist(0, maxFaces);
@@ -127,11 +136,7 @@ class PublicDemoFrameDisplay {
   static PublicDemoFrameDisplay of(PublicDemoAggregate aggregate) {
     final state = aggregate.state;
     final workflow = aggregate.workflow;
-    final forecast = PublicDemoCashForecast.forecast(
-      state: state,
-      workflow: workflow,
-      monthsAhead: 1,
-    );
+    final outlook = aggregate.moneyOutlook;
     final value = PublicDemoEnterpriseValue.evaluate(
       state: state,
       workflow: workflow,
@@ -140,9 +145,8 @@ class PublicDemoFrameDisplay {
     return PublicDemoFrameDisplay(
       monthLabel: publicDemoMonthLabel(state.month),
       cash: state.cash,
-      nextMonthEndCash: forecast.months.isEmpty
-          ? null
-          : forecast.months.first.closingCash,
+      monthEndCash: outlook?.closingCash,
+      outlook: outlook,
       turnsRemaining: state.salesRemaining,
       turnCapacity: state.salesCapacity,
       earningPower: value.monthlyGrossProfit,

@@ -256,7 +256,7 @@ extension _SMonthFlow on _S {
     );
     if (!mounted) return;
     final closedMonth = s.month;
-    _commitAggregate(_game.closeApril(monthlyExpenses: _S.expense));
+    _commitAggregate(_game.closeApril(monthlyExpenses: _game.monthEndExpenses));
     await _maybeShowMonthlyReport(closedMonth);
     _resetMonthScroll();
   }
@@ -502,7 +502,9 @@ extension _SMonthFlow on _S {
     // this widget to supply; both are derived entirely from the
     // aggregate's own authoritative facts.
     final closedMonth = s.month;
-    _commitAggregate(_game.closeMay(week: 9, monthlyExpenses: _S.expense));
+    _commitAggregate(
+      _game.closeMay(week: 9, monthlyExpenses: _game.monthEndExpenses),
+    );
     await _maybeShowMonthlyReport(closedMonth);
     _resetMonthScroll();
   }
@@ -571,22 +573,13 @@ extension _SMonthFlow on _S {
     // to await this check, mirroring `closeOrdinaryMonth()`'s ordering — its
     // own commit/reset logic below is otherwise unchanged.
     if (!await _confirmMonthCloseIfRecommendedOutstanding()) return;
-    final assigned = workflow.assignments
-        .where(
-          (a) =>
-              a.nextOrderStatus == PublicDemoNextOrderStatus.accepted ||
-              a.replacementStage == PublicDemoReplacementStage.ordered,
-        )
-        .length;
-    final joinedHires = workflow.applicants.where(accepted);
+    // お金の見込み統一: the same expenses and continuation count the money
+    // outlook's trial close uses ([PublicDemoMoneyCommands]).
     final closedMonth = s.month;
     _commitAggregate(
       _game.closeJune(
-        assignedInJuly: assigned,
-        monthlyExpenses: PublicDemoSalaryFinance.monthlyExpenses(
-          baselineExpenses: _S.expense,
-          hires: joinedHires,
-        ),
+        assignedInJuly: _game.juneAssignedInJuly,
+        monthlyExpenses: _game.monthEndExpenses,
       ),
     );
     await _maybeShowMonthlyReport(closedMonth);
@@ -654,11 +647,7 @@ extension _SMonthFlow on _S {
     );
   }
 
-  int get _julyMonthlyExpenses => PublicDemoSalaryFinance.monthlyExpenses(
-    baselineExpenses: _S.expense,
-    hires: workflow.joinedApplicants,
-    month: 7,
-  );
+  int get _julyMonthlyExpenses => _game.monthEndExpenses;
 
   /// The outstanding actions the Month Guard should warn about for the
   /// current month-close attempt (Issue #119), built from the SAME
@@ -815,11 +804,7 @@ extension _SMonthFlow on _S {
     _resetMonthScroll();
   }
 
-  int get _ordinaryMonthlyExpenses => PublicDemoSalaryFinance.monthlyExpenses(
-    baselineExpenses: _S.expense,
-    hires: workflow.joinedApplicants,
-    month: s.month,
-  );
+  int get _ordinaryMonthlyExpenses => _game.monthEndExpenses;
 
   /// Closes any ordinary month from August through March (12MONTH-3). It
   /// mirrors [june]/[july]'s shape (grow, then close) but delegates to the

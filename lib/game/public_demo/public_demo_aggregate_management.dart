@@ -454,10 +454,14 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     if (identical(closed, this) || managed.state.financialStatus.isTerminal) {
       return managed;
     }
-    return managed._closeClientBook(
-      closedMonth: state.month,
-      assignedInClosedMonth: workflow.assignedEngineerIds(month: state.month),
-    );
+    return managed
+        ._closeClientBook(
+          closedMonth: state.month,
+          assignedInClosedMonth: workflow.assignedEngineerIds(
+            month: state.month,
+          ),
+        )
+        ._withMonthPlan();
   }
 
   PublicDemoAggregate _afterAprilCloseManagement(PublicDemoAggregate closed) {

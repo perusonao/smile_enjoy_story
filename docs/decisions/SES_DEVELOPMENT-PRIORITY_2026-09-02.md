@@ -35,6 +35,22 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-17）— お金の見込み統一
+
+Owner決定（2026-12-17）。初見テストプレイ（4〜9月）で最大の指摘「お金の見込みと結果が合わない」への対応。実施はDraft PR #284（ブランチ `claude/money-outlook-unify`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_MONEY-OUTLOOK_Result.md`。
+
+1. 見込み計算を1か所に統一し、ホーム・内訳シート・会計タブで同じ数字と内訳（入金・人件費・家賃・その他）を出す。
+2. 入金は翌月のまま、「今月入るお金」と「来月入るお金」を分け、誰の分がいくらか分かる形にする。
+3. ホーム上部の現金ピルを押すと内訳シートが開く。
+4. 会計タブは同じ内訳をグラフと大きな数字で表示する。
+5. 月末の経営結果は見込み／実績／差の内訳と、ずれた理由1行を示す。
+6. 「黒字／赤字」の表示は現金の増減と矛盾しない形にする。
+7. 数字は大きく・ラベルは小さく・説明文は原則1行まで。360×800でスクロールなし。
+
+検証条件（Owner指定）: flutter test全件、analyze指摘なし、1000シード経済検証で合格4件維持、360×800確認、CI成功。Draft PRで作成しマージしない。仕様外で決めた点はPR本文に明記する。
+
+---
+
 ## Owner決定（2026-12-16）— 序盤の選択肢を絞る
 
 Owner決定（2026-12-16、すべて確定）。序盤（4月〜）に出す選択肢を絞り、1つずつ開いていく形にする。実施はDraft PR（ブランチ `claude/early-choices-narrow`、未マージ）、結果は `docs/reports/SES_EARLY-CHOICES_Result.md`。
@@ -258,6 +274,12 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Fresh-Audit.md` / `docs/design/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Implementation-Plan.md` / `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-PHASE1_Result.md` — Public Demo Mission System（初心者オンボーディング）系列の監査・設計・各Phaseの実施結果。上記AI Replay Audit系列と同様、本文書の「Current execution order」「Prioritized backlog」には含めず、各Phase完了時にUpdate historyへ記録する。
 
 ## Update history
+
+### 2026-12-17（Owner決定 — お金の見込み統一 / governing plan sync）
+
+- Owner決定7項目を本文書の「Owner決定（2026-12-17）」節に記録した。main `7baa734`（PR #283 マージ後）からDraft PR #284で実装（未マージ、PR #280は取り込まない）。
+- 見込みは月末の締めを試しに回して作る方式に一本化し、ホーム上部の現金ピル→内訳シート、会計タブ、月末結果（見込み／実績／差・ずれた理由1行）が同じ数字を出す。黒字／赤字は借入れを除いた現金の増減どおり。
+- ゲームのお金の動きは変えていない（1000シード検証はmainの出力と完全一致、合格4件維持）。仕様外で決めた点は `docs/reports/SES_MONEY-OUTLOOK_Result.md`。
 
 ### 2026-12-16（Owner決定 — 序盤の選択肢を絞る / governing plan sync）
 

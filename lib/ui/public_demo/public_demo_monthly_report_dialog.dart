@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../game/public_demo/public_demo_money_outlook.dart';
 import '../../game/public_demo/public_demo_month_label.dart';
 import '../../presentation/home/models/home_navigator_display.dart';
 import 'frame/public_demo_face.dart';
@@ -50,6 +51,79 @@ class _HiyoriPortrait extends StatelessWidget {
                 ),
               ),
       ),
+    );
+  }
+}
+
+/// お金の見込み統一（2026-12-17）: 見込み／実績／差 of the four money lines
+/// and the month-end cash, in 万円. A gap that leaves less cash is red.
+class _PlanTable extends StatelessWidget {
+  const _PlanTable({required this.money});
+
+  final PublicDemoMoneyResult money;
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = money.plan;
+    final actual = money.actual;
+    final scheme = Theme.of(context).colorScheme;
+    final head = TextStyle(fontSize: 11, color: scheme.onSurfaceVariant);
+    const value = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
+    Widget cell(String text, TextStyle style) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Text(text, maxLines: 1, style: style),
+      ),
+    );
+    // [cashSign] is +1 where more is better for the cash (入金・現金).
+    TableRow row(String label, int? planned, int done, int cashSign) {
+      final gap = planned == null ? null : done - planned;
+      final hurts = gap != null && gap * cashSign <= -10000;
+      return TableRow(
+        children: [
+          Text(label, style: const TextStyle(fontSize: 13)),
+          cell(planned == null ? '—' : publicDemoManYen(planned), value),
+          cell(publicDemoManYen(done), value),
+          cell(
+            gap == null || gap.abs() < 10000
+                ? '±0'
+                : publicDemoManYen(gap, signed: true),
+            value.copyWith(
+              color: hurts ? PublicDemoFacePalette.danger : scheme.onSurface,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Table(
+      key: const Key('public-demo-monthly-report-plan-table'),
+      columnWidths: const {
+        0: FlexColumnWidth(1.1),
+        1: FlexColumnWidth(1.3),
+        2: FlexColumnWidth(1.3),
+        3: FlexColumnWidth(1.2),
+      },
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      children: [
+        TableRow(
+          children: [
+            const SizedBox.shrink(),
+            cell('見込み', head),
+            cell('実績', head),
+            cell('差', head),
+          ],
+        ),
+        row('入金', plan?.received, actual.received, 1),
+        row('人件費', plan?.labor, actual.labor, -1),
+        row('家賃', plan?.rent, actual.rent, -1),
+        row('その他', plan?.otherSpent, actual.otherSpent, -1),
+        if ((plan?.borrowed ?? 0) != 0 || actual.borrowed != 0)
+          row('借入れ', plan?.borrowed, actual.borrowed, 1),
+        row('月末現金', plan?.closingCash, actual.closingCash, 1),
+      ],
     );
   }
 }
@@ -115,11 +189,9 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
         ],
       ),
     );
-    final largest = [
-      data.revenue,
-      data.totalExpenses,
-      1,
-    ].reduce((a, b) => a > b ? a : b);
+    final received = data.receivedThisMonth;
+    final paidOut = data.paidOutThisMonth;
+    final largest = [received, paidOut, 1].reduce((a, b) => a > b ? a : b);
     Widget bar(String label, int value, Color color, Key key) => Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Row(
@@ -156,23 +228,54 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              '${publicDemoMonthLabel(data.closedMonth)}の経営結果',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${publicDemoMonthLabel(data.closedMonth)}の経営結果',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                // お金の見込み統一: 黒字／赤字 follows the cash.
+                Container(
+                  key: const Key('public-demo-monthly-report-result-label'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: data.isSurplus
+                        ? PublicDemoFacePalette.working
+                        : PublicDemoFacePalette.danger,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    data.isSurplus ? '黒字' : '赤字',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 figure(
-                  '売上',
-                  publicDemoManYen(data.revenue),
+                  '入金',
+                  publicDemoManYen(received),
                   PublicDemoFacePalette.working,
                   const Key('public-demo-monthly-report-revenue'),
                 ),
                 figure(
-                  '支出',
-                  publicDemoManYen(data.totalExpenses),
+                  '出金',
+                  publicDemoManYen(paidOut),
                   PublicDemoFacePalette.danger,
                   const Key('public-demo-monthly-report-expenses'),
                 ),
@@ -191,17 +294,42 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             bar(
-              '売上',
-              data.revenue,
+              '入金',
+              received,
               PublicDemoFacePalette.working,
               const Key('public-demo-monthly-report-revenue-bar'),
             ),
             bar(
-              '支出',
-              data.totalExpenses,
+              '出金',
+              paidOut,
               PublicDemoFacePalette.danger,
               const Key('public-demo-monthly-report-expenses-bar'),
             ),
+            if (data.revenue > 0) ...[
+              const SizedBox(height: 4),
+              Text(
+                '今月の売上${publicDemoManYen(data.revenue)}は来月入金されます',
+                key: const Key('public-demo-monthly-report-billed'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              ),
+            ],
+            if (data.money case final money?) ...[
+              const SizedBox(height: 8),
+              _PlanTable(money: money),
+              const SizedBox(height: 4),
+              Text(
+                money.reasonLine,
+                key: const Key('public-demo-monthly-report-reason'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,

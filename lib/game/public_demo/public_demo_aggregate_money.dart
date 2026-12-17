@@ -1,0 +1,243 @@
+part of 'public_demo_aggregate.dart';
+
+/// お金の見込み統一（2026-12-17）: the one place the money outlook comes from.
+///
+/// The outlook for the month being played is a trial run of that month's
+/// real close ([closeMonthAsPlayed], exactly what the 月末 button commits),
+/// read back from the cash-flow record that close writes. Nothing here has
+/// a money formula of its own, so the home, the 内訳シート, the 会計 tab and
+/// the month-end result always agree, and the outlook equals the result
+/// whenever the player does nothing more before the close.
+
+/// Trial closes in progress: a trial never keeps its own month plan, and
+/// never starts another trial.
+int _moneyTrialDepth = 0;
+
+class _OutlookBox {
+  const _OutlookBox(this.outlook);
+  final PublicDemoMoneyOutlook? outlook;
+}
+
+/// Aggregates are immutable, so the outlook is worked out once per
+/// aggregate however many widgets read it.
+final Expando<_OutlookBox> _outlookCache = Expando('moneyOutlook');
+
+extension PublicDemoMoneyCommands on PublicDemoAggregate {
+  /// The `monthlyExpenses` the 月末 button passes for this month's close
+  /// (unchanged from the screen's own former per-month formulas).
+  int get monthEndExpenses {
+    final baseline = PublicDemoSalary.baselineMonthlyExpenses;
+    return switch (state.month) {
+      4 || 5 => baseline,
+      // June charges the hires accepted this month too (as it always has).
+      6 => PublicDemoSalaryFinance.monthlyExpenses(
+        baselineExpenses: baseline,
+        hires: workflow.applicants.where(_acceptedBeforeJoining),
+      ),
+      _ => PublicDemoSalaryFinance.monthlyExpenses(
+        baselineExpenses: baseline,
+        hires: workflow.joinedApplicants,
+        month: state.month,
+      ),
+    };
+  }
+
+  static bool _acceptedBeforeJoining(PublicDemoApplicant applicant) => const {
+    PublicDemoApplicantStage.offerAccepted,
+    PublicDemoApplicantStage.preEntrySkillSheet,
+    PublicDemoApplicantStage.preEntrySelling,
+    PublicDemoApplicantStage.preEntryIntroduced,
+    PublicDemoApplicantStage.preEntryPartnerPassed,
+    PublicDemoApplicantStage.preEntryPartnerFailed,
+    PublicDemoApplicantStage.preEntryClientPassed,
+    PublicDemoApplicantStage.preEntryClientFailed,
+    PublicDemoApplicantStage.juneOrdered,
+  }.contains(applicant.stage);
+
+  /// June's continuation count the 月末 button passes ([closeJune]).
+  int get juneAssignedInJuly => workflow.assignments
+      .where(
+        (a) =>
+            a.nextOrderStatus == PublicDemoNextOrderStatus.accepted ||
+            a.replacementStage == PublicDemoReplacementStage.ordered,
+      )
+      .length;
+
+  /// Closes this month exactly the way the 月末 button does (without the
+  /// screen's dialogs). Returns `this` when no close can run.
+  PublicDemoAggregate closeMonthAsPlayed() => switch (state.month) {
+    4 => closeApril(monthlyExpenses: monthEndExpenses),
+    5 => closeMay(week: 9, monthlyExpenses: monthEndExpenses),
+    6 => closeJune(
+      assignedInJuly: juneAssignedInJuly,
+      monthlyExpenses: monthEndExpenses,
+    ),
+    7 => closeJuly(monthlyExpenses: monthEndExpenses),
+    _ => closeOrdinaryMonth(monthlyExpenses: monthEndExpenses),
+  };
+
+  /// The money outlook of the month being played, or `null` once no close
+  /// is ahead (the year is complete or the run has ended).
+  PublicDemoMoneyOutlook? get moneyOutlook {
+    final cached = _outlookCache[this];
+    if (cached != null) return cached.outlook;
+    final outlook = _trialOutlook();
+    _outlookCache[this] = _OutlookBox(outlook);
+    return outlook;
+  }
+
+  PublicDemoMoneyOutlook? _trialOutlook() {
+    if (state.isCloseBlocked) return null;
+    _moneyTrialDepth++;
+    try {
+      var closed = closeMonthAsPlayed();
+      // July with a paid bonus the cash cannot cover: the close refuses it,
+      // so show the month as it would close without the bonus.
+      if (identical(closed, this) && state.month == 7) {
+        closed = PublicDemoAggregate._(
+          state: state.copyWith(
+            summerBonusSelection: PublicDemoSummerBonusPlan.none,
+          ),
+          workflow: workflow,
+        ).closeMonthAsPlayed();
+      }
+      final flow = closed.state.latestMonthlyCashFlow;
+      if (identical(closed, this) ||
+          flow == null ||
+          flow.month != state.month) {
+        return null;
+      }
+      return PublicDemoMoneyOutlook(
+        cashNow: state.cash,
+        month: _moneyMonthOf(
+          flow,
+          before: state.management,
+          names: this,
+          billedShares: closed._sharesOf(closed.management.receivableShares),
+        ),
+      );
+    } finally {
+      _moneyTrialDepth--;
+    }
+  }
+
+  /// The plan [month] started with: kept at the previous close, or for
+  /// April the outlook of a new game with this run's seed.
+  PublicDemoMoneyPlan? moneyPlanFor(int month) {
+    final kept = PublicDemoMoneyPlan.fromEntries(management.monthPlans, month);
+    if (kept != null || month != 4) return kept;
+    final start = PublicDemoAggregate.initial(runSeed: state.runSeed);
+    final outlook = start.moneyOutlook;
+    return outlook == null ? null : PublicDemoMoneyPlan.of(outlook.month);
+  }
+
+  /// 月末の経営結果 of the month just closed (見込み／実績／差), or `null`
+  /// before the first close.
+  PublicDemoMoneyResult? get latestMoneyResult {
+    final flow = state.latestMonthlyCashFlow;
+    if (flow == null) return null;
+    return PublicDemoMoneyResult(
+      plan: moneyPlanFor(flow.month),
+      actual: _moneyMonthOf(
+        flow,
+        before: management,
+        names: this,
+        billedShares: _sharesOf(management.receivableShares),
+        withReceivedShares: false,
+      ),
+    );
+  }
+
+  PublicDemoMoneyMonth _moneyMonthOf(
+    PublicDemoMonthlyCashFlow flow, {
+    required PublicDemoManagementState before,
+    required PublicDemoAggregate names,
+    required List<PublicDemoMoneyShare> billedShares,
+    bool withReceivedShares = true,
+  }) {
+    final month = flow.month;
+    var departureLabor = 0;
+    for (final departure in before.departures) {
+      if (departure.month == month - 1) {
+        departureLabor += PublicDemoSalary.laborCostFor(
+          departure.monthlySalary,
+        );
+      }
+    }
+    return PublicDemoMoneyMonth.fromFlow(
+      flow,
+      eventCash: before.eventCashFor(month),
+      salesRepLabor: before.salesRepActiveIn(month)
+          ? PublicDemoSalesRep.monthlyLaborCost
+          : 0,
+      departureLabor: departureLabor,
+      receivedShares: withReceivedShares
+          ? names._sharesOf(before.receivableShares)
+          : const [],
+      billedShares: billedShares,
+    );
+  }
+
+  List<PublicDemoMoneyShare> _sharesOf(Map<String, int> shares) => [
+    for (final entry in shares.entries)
+      PublicDemoMoneyShare(
+        engineerId: entry.key,
+        name: _moneyNameOf(entry.key),
+        amount: entry.value,
+      ),
+  ];
+
+  String _moneyNameOf(String engineerId) =>
+      workflow.engineers.where((e) => e.id == engineerId).firstOrNull?.name ??
+      workflow.applicants.where((a) => a.id == engineerId).firstOrNull?.name ??
+      management.departures
+          .where((d) => d.engineerId == engineerId)
+          .firstOrNull
+          ?.name ??
+      engineerId;
+
+  /// [closed] with whose billing its new [PublicDemoState.pendingRevenue]
+  /// is ([PublicDemoAssignmentPricing.assignedBillings] of the state the
+  /// close billed from).
+  PublicDemoState _withReceivableShares(
+    PublicDemoState closed, {
+    required PublicDemoState billedState,
+    required PublicDemoWorkflowState billedWorkflow,
+  }) {
+    if (closed.month == billedState.month && !closed.fiscalYearCompleted) {
+      return closed;
+    }
+    final shares = <String, int>{};
+    for (final billing in PublicDemoAssignmentPricing.assignedBillings(
+      state: billedState,
+      workflow: billedWorkflow,
+    )) {
+      final id = billing.engineerId;
+      if (id == null || billing.rate <= 0) continue;
+      shares[id] = (shares[id] ?? 0) + billing.rate;
+    }
+    final m = closed.management;
+    if (shares.isEmpty && m.receivableShares.isEmpty) return closed;
+    return closed.withManagement(m.copyWith(receivableShares: shares));
+  }
+
+  /// After a real close: keeps the new month's opening outlook so its
+  /// month-end result can compare against it. Money-neutral.
+  PublicDemoAggregate _withMonthPlan() {
+    if (_moneyTrialDepth > 0 || state.isCloseBlocked) return this;
+    final outlook = moneyOutlook;
+    if (outlook == null) return this;
+    final m = management;
+    return PublicDemoAggregate._(
+      state: state.withManagement(
+        m.copyWith(
+          monthPlans: {
+            ...m.monthPlans,
+            ...PublicDemoMoneyPlan.of(outlook.month).toEntries(),
+          },
+        ),
+      ),
+      workflow: workflow,
+    );
+  }
+}

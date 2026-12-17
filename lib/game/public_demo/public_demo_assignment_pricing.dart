@@ -190,6 +190,19 @@ class PublicDemoAssignmentPricing {
   static List<int> assignedRates({
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
+  }) => [
+    for (final billing in assignedBillings(state: state, workflow: workflow))
+      billing.rate,
+  ];
+
+  /// お金の見込み統一（2026-12-17）: [assignedRates] with the engineer each
+  /// rate belongs to, in the same order and reconciled to the same counter
+  /// ([PublicDemoState.engineersAssigned]). Padding rows (the counter
+  /// billing more engineers than the roster names) have no engineer.
+  /// [assignedRates] is built from this, so the two never disagree.
+  static List<PublicDemoBilling> assignedBillings({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
   }) {
     final count = state.engineersAssigned < 0 ? 0 : state.engineersAssigned;
     final ids = workflow.assignedEngineerIds(month: state.month);
@@ -198,19 +211,32 @@ class PublicDemoAssignmentPricing {
     // the remaining assignment rows' own contract rates come next, before
     // the unpriced fallback: a priced contract is never billed at the
     // fallback just because its next-order answer is still open.
-    final rates = <int>[
+    final billings = <PublicDemoBilling>[
       for (final assignment in workflow.assignments)
         if (ids.contains(assignment.engineerId))
-          assignment.monthlyRate ?? unpricedAssignmentRate,
+          PublicDemoBilling(
+            assignment.engineerId,
+            assignment.monthlyRate ?? unpricedAssignmentRate,
+          ),
       for (final assignment in workflow.assignments)
         if (!ids.contains(assignment.engineerId) &&
             assignment.monthlyRate != null)
-          assignment.monthlyRate!,
+          PublicDemoBilling(assignment.engineerId, assignment.monthlyRate!),
     ];
-    if (rates.length > count) return rates.sublist(0, count);
+    if (billings.length > count) return billings.sublist(0, count);
     return [
-      ...rates,
-      for (var i = rates.length; i < count; i++) unpricedAssignmentRate,
+      ...billings,
+      for (var i = billings.length; i < count; i++)
+        PublicDemoBilling(null, unpricedAssignmentRate),
     ];
   }
+}
+
+/// One engineer's monthly billing ([PublicDemoAssignmentPricing
+/// .assignedBillings]); [engineerId] is `null` for a padding row.
+class PublicDemoBilling {
+  const PublicDemoBilling(this.engineerId, this.rate);
+
+  final String? engineerId;
+  final int rate;
 }

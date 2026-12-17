@@ -1,0 +1,428 @@
+import 'public_demo_monthly_cash_flow.dart';
+
+/// お金の見込み統一（2026-12-17）: one month's money in the four groups the
+/// player sees everywhere — 入金・人件費・家賃・その他.
+///
+/// Built only from a [PublicDemoMonthlyCashFlow] the real monthly close
+/// wrote ([PublicDemoMoneyMonth.fromFlow]). The outlook for the month being
+/// played is the same record from a trial run of that month's close
+/// (`PublicDemoMoneyCommands.moneyOutlook`), so the home, the 内訳シート,
+/// the 会計 tab and the month-end result can never show different numbers
+/// for the same month.
+
+/// Who a part of the money is (a person's monthly billing).
+class PublicDemoMoneyShare {
+  const PublicDemoMoneyShare({
+    required this.engineerId,
+    required this.name,
+    required this.amount,
+  });
+
+  /// `null` for billing the close counted without a named engineer.
+  final String? engineerId;
+  final String name;
+  final int amount;
+}
+
+/// What a line of その他 is.
+enum PublicDemoMoneyItemKind {
+  /// 夏の賞与.
+  bonus('賞与'),
+
+  /// 研修費 (paid when chosen, during the month).
+  training('研修'),
+
+  /// 求人費 (paid when chosen, during the month).
+  recruitment('求人'),
+
+  /// 出来事の精算 (a random event's money, settled at the close).
+  event('出来事'),
+
+  /// 借入れの返済.
+  loanRepaid('返済'),
+
+  /// 創業融資の入金 (May).
+  foundingLoan('融資'),
+
+  /// 銀行の追加融資など、締めの記録に行がない入出金.
+  extraLoan('借入れ');
+
+  const PublicDemoMoneyItemKind(this.label);
+  final String label;
+
+  /// Money that moves the moment the player chooses it (during the
+  /// month), not at the close.
+  bool get settlesInMonth => switch (this) {
+    training || recruitment || foundingLoan || extraLoan => true,
+    bonus || event || loanRepaid => false,
+  };
+}
+
+/// One line of その他. [amount] is money going out (negative = coming in).
+class PublicDemoMoneyItem {
+  const PublicDemoMoneyItem(this.kind, this.amount);
+
+  final PublicDemoMoneyItemKind kind;
+  final int amount;
+}
+
+/// A whole month, from the month's opening cash to its month-end cash.
+///
+/// openingCash + received − labor − rent − other == closingCash, always.
+class PublicDemoMoneyMonth {
+  const PublicDemoMoneyMonth({
+    required this.month,
+    required this.openingCash,
+    required this.received,
+    required this.receivedShares,
+    required this.labor,
+    required this.salesRepLabor,
+    required this.departureLabor,
+    required this.rent,
+    required this.otherItems,
+    required this.billed,
+    required this.billedShares,
+    required this.closingCash,
+  });
+
+  /// [flow] is the close's own record. [eventCash] is the random-event
+  /// money that close settled (it rides inside the record's salary line),
+  /// [salesRepLabor]/[departureLabor] the parts of 人件費 that are not the
+  /// staff's own pay. [receivedShares]/[billedShares] say whose billing
+  /// [PublicDemoMonthlyCashFlow.cashReceived]/[PublicDemoMonthlyCashFlow
+  /// .revenue] is; any part they do not name is added as one unnamed line.
+  factory PublicDemoMoneyMonth.fromFlow(
+    PublicDemoMonthlyCashFlow flow, {
+    required int eventCash,
+    int salesRepLabor = 0,
+    int departureLabor = 0,
+    List<PublicDemoMoneyShare> receivedShares = const [],
+    List<PublicDemoMoneyShare> billedShares = const [],
+  }) {
+    final labor = flow.salaryPaid - eventCash;
+    final items = <PublicDemoMoneyItem>[
+      if (flow.bonusPaid != 0)
+        PublicDemoMoneyItem(PublicDemoMoneyItemKind.bonus, flow.bonusPaid),
+      if (flow.trainingCost != 0)
+        PublicDemoMoneyItem(
+          PublicDemoMoneyItemKind.training,
+          flow.trainingCost,
+        ),
+      if (flow.recruitmentCost != 0)
+        PublicDemoMoneyItem(
+          PublicDemoMoneyItemKind.recruitment,
+          flow.recruitmentCost,
+        ),
+      if (eventCash != 0)
+        PublicDemoMoneyItem(PublicDemoMoneyItemKind.event, eventCash),
+      if (flow.loanRepaid != 0)
+        PublicDemoMoneyItem(
+          PublicDemoMoneyItemKind.loanRepaid,
+          flow.loanRepaid,
+        ),
+      if (flow.loanReceived != 0)
+        PublicDemoMoneyItem(
+          PublicDemoMoneyItemKind.foundingLoan,
+          -flow.loanReceived,
+        ),
+    ];
+    final explained =
+        flow.openingCash +
+        flow.cashReceived -
+        labor -
+        flow.fixedCostsPaid -
+        items.fold<int>(0, (sum, item) => sum + item.amount);
+    // The bank's extra loan (a random event) is paid in during the month
+    // but the close's record has no line for it: whatever the record does
+    // not explain is shown, never hidden.
+    final unexplained = flow.closingCash - explained;
+    if (unexplained != 0) {
+      items.add(
+        PublicDemoMoneyItem(PublicDemoMoneyItemKind.extraLoan, -unexplained),
+      );
+    }
+    return PublicDemoMoneyMonth(
+      month: flow.month,
+      openingCash: flow.openingCash,
+      received: flow.cashReceived,
+      receivedShares: _reconciled(receivedShares, flow.cashReceived),
+      labor: labor,
+      salesRepLabor: salesRepLabor,
+      departureLabor: departureLabor,
+      rent: flow.fixedCostsPaid,
+      otherItems: List.unmodifiable(items),
+      billed: flow.revenue,
+      billedShares: _reconciled(billedShares, flow.revenue),
+      closingCash: flow.closingCash,
+    );
+  }
+
+  static List<PublicDemoMoneyShare> _reconciled(
+    List<PublicDemoMoneyShare> shares,
+    int total,
+  ) {
+    final named = shares.where((share) => share.amount != 0).toList();
+    final rest = total - named.fold<int>(0, (sum, s) => sum + s.amount);
+    return List.unmodifiable([
+      ...named..sort((a, b) => b.amount.compareTo(a.amount)),
+      if (rest != 0)
+        PublicDemoMoneyShare(engineerId: null, name: 'その他', amount: rest),
+    ]);
+  }
+
+  /// The internal month number (4-15).
+  final int month;
+  final int openingCash;
+
+  /// 入金: last month's billing, paid in at this month's close.
+  final int received;
+  final List<PublicDemoMoneyShare> receivedShares;
+
+  /// 人件費: everyone's pay ×1.15, the sales rep, and the month after a
+  /// departure.
+  final int labor;
+  final int salesRepLabor;
+  final int departureLabor;
+
+  /// 家賃（家賃・光熱費などの固定費）.
+  final int rent;
+
+  /// その他: 賞与・研修・求人・出来事・返済, and loans coming in (negative).
+  final List<PublicDemoMoneyItem> otherItems;
+
+  /// This month's billing — paid in at next month's close (来月入るお金).
+  final int billed;
+  final List<PublicDemoMoneyShare> billedShares;
+  final int closingCash;
+
+  int get other => otherItems.fold(0, (sum, item) => sum + item.amount);
+
+  /// Borrowed money that came in this month (融資・借入れ), as a positive
+  /// amount.
+  int get borrowed =>
+      -(amountOf(PublicDemoMoneyItemKind.foundingLoan) +
+          amountOf(PublicDemoMoneyItemKind.extraLoan));
+
+  /// その他 without the borrowed money: what was spent on 賞与・研修・求人・
+  /// 出来事・返済.
+  int get otherSpent => other + borrowed;
+
+  /// Everything paid out this month (人件費・家賃・その他), never counting
+  /// borrowed money as a negative payment.
+  int get paidOut => labor + rent + otherSpent;
+
+  /// 現金の増減（月初→月末）, borrowed money included.
+  int get cashChange => closingCash - openingCash;
+
+  /// 現金の増減 from the business itself: [cashChange] without the
+  /// borrowed money (入金 − 出金).
+  int get operatingChange => cashChange - borrowed;
+
+  bool get cashIncreased => cashChange >= 0;
+
+  /// 黒字 when the business's own cash grew (or stayed) this month, 赤字
+  /// when it shrank. Borrowed money is shown on its own line, so a month
+  /// carried by a loan reads 赤字 with the loan beside it, and no month
+  /// reads 黒字 while its cash went down.
+  bool get isSurplus => operatingChange >= 0;
+
+  String get resultLabel => isSurplus ? '黒字' : '赤字';
+
+  int amountOf(PublicDemoMoneyItemKind kind) => otherItems
+      .where((item) => item.kind == kind)
+      .fold(0, (sum, item) => sum + item.amount);
+
+  /// 売上（今月の請求）と現金の増減の向きが違う月（売上は翌月入金なので起きる）.
+  bool get billingDisagreesWithCash => (billed - paidOut >= 0) != isSurplus;
+}
+
+/// The month being played, as of now: the same [PublicDemoMoneyMonth] the
+/// month's close will record if nothing else is done, split into what has
+/// already moved this month and what the close still moves.
+class PublicDemoMoneyOutlook {
+  const PublicDemoMoneyOutlook({required this.cashNow, required this.month});
+
+  final int cashNow;
+  final PublicDemoMoneyMonth month;
+
+  int get monthNumber => month.month;
+
+  /// 月末の現金の見込み.
+  int get closingCash => month.closingCash;
+
+  /// 今から月末までの増減.
+  int get changeFromNow => closingCash - cashNow;
+
+  /// 今月入るお金（月末の締めで入る、先月分の売上）.
+  int get incomeThisMonth => month.received;
+  List<PublicDemoMoneyShare> get incomeThisMonthShares => month.receivedShares;
+
+  /// 来月入るお金（今月の売上、来月の締めで入る）.
+  int get incomeNextMonth => month.billed;
+  List<PublicDemoMoneyShare> get incomeNextMonthShares => month.billedShares;
+
+  int get labor => month.labor;
+  int get rent => month.rent;
+
+  /// その他のうち、月末の締めで動くもの（賞与・出来事・返済）.
+  List<PublicDemoMoneyItem> get otherAtClose => [
+    for (final item in month.otherItems)
+      if (!item.kind.settlesInMonth) item,
+  ];
+
+  int get otherAtCloseTotal =>
+      otherAtClose.fold(0, (sum, item) => sum + item.amount);
+
+  /// 今月すでに動いたお金（研修・求人・借入れ）. Already inside [cashNow].
+  List<PublicDemoMoneyItem> get settledThisMonth => [
+    for (final item in month.otherItems)
+      if (item.kind.settlesInMonth) item,
+  ];
+
+  /// 月末の締めで出ていくお金の合計.
+  int get paidOutAtClose => labor + rent + otherAtCloseTotal;
+}
+
+/// The outlook a month started with, kept so the month-end result can show
+/// 見込み／実績／差. Stored flat in `PublicDemoManagementState.monthPlans`.
+class PublicDemoMoneyPlan {
+  const PublicDemoMoneyPlan({
+    required this.month,
+    required this.openingCash,
+    required this.received,
+    required this.labor,
+    required this.rent,
+    required this.other,
+    required this.closingCash,
+    this.items = const {},
+  });
+
+  factory PublicDemoMoneyPlan.of(PublicDemoMoneyMonth m) => PublicDemoMoneyPlan(
+    month: m.month,
+    openingCash: m.openingCash,
+    received: m.received,
+    labor: m.labor,
+    rent: m.rent,
+    other: m.other,
+    closingCash: m.closingCash,
+    items: {
+      for (final kind in PublicDemoMoneyItemKind.values)
+        if (m.amountOf(kind) != 0) kind: m.amountOf(kind),
+    },
+  );
+
+  final int month;
+  final int openingCash;
+  final int received;
+  final int labor;
+  final int rent;
+  final int other;
+  final int closingCash;
+  final Map<PublicDemoMoneyItemKind, int> items;
+
+  int itemOf(PublicDemoMoneyItemKind kind) => items[kind] ?? 0;
+
+  /// Borrowed money the plan expected (positive).
+  int get borrowed =>
+      -(itemOf(PublicDemoMoneyItemKind.foundingLoan) +
+          itemOf(PublicDemoMoneyItemKind.extraLoan));
+
+  /// その他 without the borrowed money.
+  int get otherSpent => other + borrowed;
+
+  static const _keys = [
+    'opening',
+    'received',
+    'labor',
+    'rent',
+    'other',
+    'closing',
+  ];
+
+  Map<String, int> toEntries() => {
+    '$month:opening': openingCash,
+    '$month:received': received,
+    '$month:labor': labor,
+    '$month:rent': rent,
+    '$month:other': other,
+    '$month:closing': closingCash,
+    for (final entry in items.entries) '$month:${entry.key.name}': entry.value,
+  };
+
+  /// The plan stored for [month] in [entries], or `null`.
+  static PublicDemoMoneyPlan? fromEntries(Map<String, int> entries, int month) {
+    int? read(String key) => entries['$month:$key'];
+    if (_keys.any((key) => read(key) == null)) return null;
+    return PublicDemoMoneyPlan(
+      month: month,
+      openingCash: read('opening')!,
+      received: read('received')!,
+      labor: read('labor')!,
+      rent: read('rent')!,
+      other: read('other')!,
+      closingCash: read('closing')!,
+      items: {
+        for (final kind in PublicDemoMoneyItemKind.values)
+          if (read(kind.name) != null) kind: read(kind.name)!,
+      },
+    );
+  }
+}
+
+/// 月末の経営結果: 見込み（月初）／実績／差, and the one-line reason.
+class PublicDemoMoneyResult {
+  const PublicDemoMoneyResult({required this.plan, required this.actual});
+
+  /// The outlook the month started with (`null` if none was kept).
+  final PublicDemoMoneyPlan? plan;
+  final PublicDemoMoneyMonth actual;
+
+  /// Below this, a gap is called 見込みどおり (端数).
+  static const int noiseYen = 10000;
+
+  int? get closingGap =>
+      plan == null ? null : actual.closingCash - plan!.closingCash;
+
+  int? get receivedGap =>
+      plan == null ? null : actual.received - plan!.received;
+  int? get laborGap => plan == null ? null : actual.labor - plan!.labor;
+  int? get rentGap => plan == null ? null : actual.rent - plan!.rent;
+  int? get otherGap =>
+      plan == null ? null : actual.otherSpent - plan!.otherSpent;
+
+  /// ずれた理由（1行）.
+  String get reasonLine {
+    final p = plan;
+    if (p == null) return '月初の見込みがない月です';
+    final gap = actual.closingCash - p.closingCash;
+    if (gap.abs() < noiseYen) return '見込みどおりでした';
+    // Each cause and its effect on month-end cash (+ = more cash).
+    final causes = <(int, String)>[
+      (actual.received - p.received, '入金'),
+      (-(actual.labor - p.labor), '人件費'),
+      (-(actual.rent - p.rent), '家賃'),
+      for (final kind in PublicDemoMoneyItemKind.values)
+        (-(actual.amountOf(kind) - p.itemOf(kind)), kind.label),
+    ]..sort((a, b) => b.$1.abs().compareTo(a.$1.abs()));
+    final top = causes.first;
+    final effect = top.$1;
+    final amount = publicDemoMoneyManYen(effect.abs());
+    final cause = switch (top.$2) {
+      '入金' => '入金が見込みより$amount${effect > 0 ? '多かった' : '少なかった'}',
+      '人件費' => '人件費が$amount${effect < 0 ? '増えた（入社・退職など）' : '減った'}',
+      '借入れ' || '融資' => '借入れ$amountが${effect > 0 ? '入った' : '減った'}',
+      '出来事' => '出来事の精算で$amount${effect < 0 ? '出た' : '入った'}',
+      final label => '$label$amountを${effect < 0 ? '使った' : '使わなかった'}',
+    };
+    return 'ずれの主な理由：$cause';
+  }
+}
+
+/// 万円表記（四捨五入, 1万未満は「1万未満」ではなく0万にしない）.
+String publicDemoMoneyManYen(int yen) {
+  final negative = yen < 0;
+  final abs = yen.abs();
+  final man = (abs / 10000).round();
+  final text = man == 0 && abs > 0 ? '1万円未満' : '$man万円';
+  return negative ? '−$text' : text;
+}

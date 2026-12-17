@@ -216,11 +216,12 @@ void main() {
       expect(flow.openingCash, 3000000);
       expect(flow.cashReceived, 0);
       // Redesign stage 1: the salary line is labor cost (salary x 1.15),
-      // so the 750,000 payroll costs 862,500 and the baseline is 912,500.
+      // so the 750,000 payroll costs 862,500. オフィス4段階: the fixed cost
+      // is the one-room rent of 80,000, so the baseline is 942,500.
       expect(flow.salaryPaid, 862500);
-      expect(flow.fixedCostsPaid, 50000);
-      expect(flow.closingCash, 2087500);
-      expect(result.state.cash, 2087500);
+      expect(flow.fixedCostsPaid, 80000);
+      expect(flow.closingCash, 2057500);
+      expect(result.state.cash, 2057500);
     });
   });
 

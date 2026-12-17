@@ -1237,16 +1237,22 @@ class PublicDemoOfficePicture extends StatelessWidget {
     required double faceSize,
   }) {
     final desk = Container(
+      width: faceSize * 1.4,
       height: math.max(5, faceSize / 5),
-      margin: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         color: occupied ? const Color(0xFF8D6E63) : const Color(0xFFBCAAA4),
         borderRadius: BorderRadius.circular(2),
       ),
     );
+    // 小さな画面でもはみ出さないよう、机ごとに縮めて収める.
+    Widget fit(Widget child) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.bottomCenter,
+      child: child,
+    );
     if (face == null) {
-      return Column(
-        mainAxisAlignment: MainAxisAlignment.end,
+      return fit(Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           if (occupied)
             Icon(
@@ -1257,15 +1263,15 @@ class PublicDemoOfficePicture extends StatelessWidget {
           desk,
           SizedBox(height: faceSize < 26 ? 2 : 4),
         ],
-      );
+      ));
     }
     final waiting = waitingIds.contains(face.engineerId);
     final nameSize = faceSize >= 32 ? 11.0 : 9.0;
     return GestureDetector(
       key: Key('public-demo-office-face-${face.engineerId}'),
       onTap: onOpenPerson == null ? null : () => onOpenPerson!(face.engineerId),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
+      child: fit(Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Stack(
             clipBehavior: Clip.none,
@@ -1298,7 +1304,7 @@ class PublicDemoOfficePicture extends StatelessWidget {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

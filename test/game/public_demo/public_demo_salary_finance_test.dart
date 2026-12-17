@@ -57,8 +57,8 @@ void main() {
         baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
         hires: [hireAt(320000)],
       ),
-      // 再設計第1段階: 基準912,500＋320,000×1.15。
-      1280500,
+      // 再設計第1段階＋オフィス家賃8万円: 基準942,500＋320,000×1.15。
+      1310500,
     );
   });
 
@@ -68,7 +68,7 @@ void main() {
         baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
         hires: [hireAt(280000)],
       ),
-      1234500,
+      1264500,
     );
   });
 
@@ -78,7 +78,7 @@ void main() {
         baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
         hires: [hireAt(360000)],
       ),
-      1326500,
+      1356500,
     );
   });
 }

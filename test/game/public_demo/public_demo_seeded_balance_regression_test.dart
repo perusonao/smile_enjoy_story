@@ -58,7 +58,7 @@ void main() {
     });
 
     // Economy redesign stage 1 (Owner decision 2026-12-15): labor cost is
-    // salary x 1.15, so the zero-revenue baseline burn is 912,500/month
+    // salary x 1.15, so the zero-revenue baseline burn is 942,500/month after office rent
     // (was 800,000) and the runway shortens by one month. This is the
     // intended cost of the new economy, not a regression; the founding
     // loan (May, 3,000,000) is the new lever that extends it.
@@ -364,8 +364,8 @@ void main() {
                     sum + PublicDemoSalary.laborCostFor(a.acceptedMonthlySalary!),
               );
       expect(juneExpenses, expectedTotal);
-      // 912,500 baseline + (320,000 + 410,000) x 1.15
-      expect(juneExpenses, 1752000);
+      // 942,500 baseline (office rent 80,000) + (320,000 + 410,000) x 1.15
+      expect(juneExpenses, 1782000);
     });
 
     test('an applicant whose offer is never accepted contributes nothing '

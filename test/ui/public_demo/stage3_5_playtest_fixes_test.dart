@@ -78,7 +78,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('中央はオフィスの絵で、社員の顔と状態（待機など）を下に並べる', (tester) async {
+    testWidgets('中央はオフィスの絵で、机に社員の顔（状態は顔の縁の色）を並べる', (tester) async {
       // 序盤の選択肢を絞る（Owner決定 2026-12-16）: ホームはオフィスの絵が主役.
       await _pump(tester);
       expect(
@@ -93,7 +93,13 @@ void main() {
         find.byKey(const Key('public-demo-office-face-eng-02')),
         findsOneWidget,
       );
-      expect(find.text('待機'), findsWidgets);
+      // オフィス4段階（Owner決定 2026-12-16）: 名札は姓だけ、状態は顔の縁の色.
+      expect(find.text('佐藤'), findsWidgets);
+      expect(find.text('待機'), findsNothing);
+      expect(
+        find.byKey(const Key('public-demo-office-stage')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
   });

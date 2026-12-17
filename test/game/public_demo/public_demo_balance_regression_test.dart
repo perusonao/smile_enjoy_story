@@ -93,9 +93,9 @@ void main() {
         baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
         hires: [hire],
       );
-      // Redesign stage 1: labor cost is salary x 1.15 (912,500 baseline +
-      // the hire's 320,500 x 1.15).
-      expect(monthlyExpenses, 1280500);
+      // Redesign stage 1: labor cost is salary x 1.15 (942,500 baseline
+      // with the 80,000 one-room rent + the hire's 320,000 x 1.15).
+      expect(monthlyExpenses, 1310500);
 
       // CORE-GAMEPLAY Phase 4.5: recruiting the May hire above now costs the
       // real engineer-medium fee (¥100,000, `PublicDemoRecruitmentMedium

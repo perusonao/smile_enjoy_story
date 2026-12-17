@@ -169,7 +169,7 @@ void main() {
       // FINANCE-FAILURE-1A+1B: this playthrough deliberately never renews
       // Sato's assignment past June (see the class doc above) and never
       // orders a second engineer, so Revenue (0-500,000/month) never covers
-      // the founding team's fixed 912,500/month labor cost+overhead — a real
+      // the founding team's fixed 942,500/month (incl. office rent 80,000) labor cost+overhead — a real
       // structural deficit, not a bug. Under the pre-FINANCE-FAILURE
       // contract that deficit accumulated as unlimited free debt all the
       // way to a false fiscal "success"; the approved contract instead

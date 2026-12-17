@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_portraits.dart';
 
 /// 再設計 第3段階「見た目と物語」: 判断シート.
 ///
@@ -312,8 +313,8 @@ class PublicDemoDecisionSheet extends StatelessWidget {
               speaker: voice,
               text: spec.salesOpinion,
               color: PublicDemoFrameColors.sales,
-              face: const PublicDemoFace(
-                personId: 'sales-rep',
+              face: PublicDemoFace(
+                personId: PublicDemoPortraits.salesVoicePersonId,
                 ring: PublicDemoFaceRing.staff,
                 size: 30,
               ),

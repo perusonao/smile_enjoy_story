@@ -175,16 +175,18 @@ void main() {
         'growth',
         (a) =>
             a.state.month >= 7 &&
+            // 2026-12-17: 面談しなかった提案は月末に取り下げるため、
+            // 月の初めに「提案中」の人はいない。営業中の人で確かめる.
             a.workflow.engineers.any(
               (e) =>
-                  e.stage == PublicDemoSalesStage.introduced &&
+                  e.stage == PublicDemoSalesStage.selling &&
                   !a.workflow.assignments.any((r) => r.engineerId == e.id),
             ),
       );
       final json = mutableJson(aggregate);
       final idle = engineersOf(json).firstWhere(
         (e) =>
-            e['stage'] == 'introduced' &&
+            e['stage'] == 'selling' &&
             !aggregate.workflow.assignments.any((r) => r.engineerId == e['id']),
       );
       idle['stage'] = 'ordered';

@@ -201,8 +201,6 @@ class PublicDemoDecisions {
     final management = aggregate.management;
     if (!management.salesRepActiveIn(aggregate.state.month)) return null;
     // 配置転換した社員が営業のときは、その人の名前（姓）.
-    final transferId = management.activeTransferIdIn(aggregate.state.month);
-    if (transferId == null) return '営業・早川';
     final name = aggregate.salesStaffName;
     return '営業・${name.split(' ').first}';
   }

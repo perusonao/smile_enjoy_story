@@ -11,6 +11,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_satisfaction.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 
+import 'test_support/public_demo_sales_rep_test_helpers.dart';
 import 'test_support/public_demo_strategy_bot.dart';
 
 /// 再設計 第2段階「判断の密度」: contract terms and renewals, satisfaction →
@@ -261,7 +262,8 @@ void main() {
     test('the base is 3 手番; a hired rep joins next month and adds 2', () {
       final april = PublicDemoAggregate.initial();
       expect(april.state.salesCapacity, PublicDemoSalesRep.baseSalesCapacity);
-      final hired = april.hireSalesRep();
+      // 以前のセーブ: 4月に雇った営業担当（いまは応募者からしか雇えない）.
+      final hired = withSalesRepHired(april);
       expect(hired.management.salesRepHiredMonth, 4);
       final may = closeToMay(hired);
       expect(
@@ -273,7 +275,7 @@ void main() {
 
     test('プレイ検証の指摘1: a rep hired in April really gives May 5 手番 '
         '(April close used to skip the join step and leave 3/3)', () {
-      final may = closeToMay(PublicDemoAggregate.initial().hireSalesRep());
+      final may = closeToMay(withSalesRepHired(PublicDemoAggregate.initial()));
       const expected =
           PublicDemoSalesRep.baseSalesCapacity +
           PublicDemoSalesRep.addedSalesCapacity;
@@ -290,7 +292,7 @@ void main() {
     test('プレイ検証の指摘1: a save made while the bug held (rep active, '
         'capacity still 3) loads with the rep +2 restored', () {
       const codec = PublicDemoSaveCodec();
-      final may = closeToMay(PublicDemoAggregate.initial().hireSalesRep());
+      final may = closeToMay(withSalesRepHired(PublicDemoAggregate.initial()));
       final envelope = codec.toJson(may);
       final aggregate = (envelope['aggregate'] as Map).cast<String, dynamic>();
       final state = (aggregate['state'] as Map).cast<String, dynamic>();
@@ -314,13 +316,20 @@ void main() {
       expect(loaded.state.salesUsed, 1);
     });
 
-    test('only one rep can be hired', () {
-      final once = PublicDemoAggregate.initial().hireSalesRep();
-      expect(identical(once.hireSalesRep(), once), isTrue);
+    test('only one rep can be hired: with a rep, an interviewed applicant '
+        'cannot be offered the job', () {
+      final once = withSalesApplicant(
+        withSalesRepHired(PublicDemoAggregate.initial()),
+        interviewed: true,
+      );
+      expect(once.canOfferSalesApplicant, isFalse);
+      expect(identical(once.offerSalesApplicant(), once), isTrue);
     });
 
     test('the rep is paid from the month after hiring', () {
-      final hired = closeToMay(PublicDemoAggregate.initial().hireSalesRep());
+      final hired = closeToMay(
+        withSalesRepHired(PublicDemoAggregate.initial()),
+      );
       expect(hired.managementExpenseAdjustmentFor(4), 0);
       expect(
         hired.managementExpenseAdjustmentFor(5),
@@ -328,12 +337,14 @@ void main() {
       );
     });
 
+    // 2026-12-17: 営業担当は応募者からしか雇えない（求人が開く5月から、
+    // 応募が来た月に面接して採用を提示する）.
     test('hiring a rep is not a trap for a growth company: over 40 seeds '
-        'Growth + founding loan with a rep hired in August ends the year '
-        'worth more on average than without one', () {
+        'Growth + founding loan hiring the first sales applicant from May '
+        'ends the year worth more on average than without one', () {
       var without = 0;
       var withRep = 0;
-      final repPolicy = PublicDemoStrategyPolicy.growthWithLoan.withSalesRep(8);
+      final repPolicy = PublicDemoStrategyPolicy.growthWithLoan.withSalesRep(5);
       for (var seed = 0; seed < 40; seed++) {
         without +=
             PublicDemoStrategyBot.run(
@@ -426,7 +437,10 @@ void main() {
       final json = r.finalAggregate.toJson();
       final restored = PublicDemoAggregate.fromJson(json);
       expect(restored.toJson().toString(), json.toString());
-      expect(restored.management.salesRepHiredMonth, 6);
+      expect(
+        restored.management.salesRepHiredMonth,
+        r.finalAggregate.management.salesRepHiredMonth,
+      );
     });
 
     test('Owner決定（手番の正本）: a save on the old fixed 4 sales slots '

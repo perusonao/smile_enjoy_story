@@ -14,7 +14,9 @@ import 'public_demo_state.dart';
 class PublicDemoSalesRep {
   const PublicDemoSalesRep._();
 
-  /// Owner実プレイ指摘: 採用を決める前に顔と名前を出す（営業担当は1名だけ）.
+  /// 以前のセーブで雇った営業担当の名前（名前を残していないセーブ用）.
+  /// 2026-12-17から、早川 誠は営業の応募者の一人として来る
+  /// ([PublicDemoSalesApplicant]).
   static const String candidateName = '早川 誠';
 
   /// 顔の色を決める人のID（判断シート・営業の吹き出しで同じ顔になる）.
@@ -32,8 +34,9 @@ class PublicDemoSalesRep {
   static int get monthlyLaborCost =>
       PublicDemoSalary.laborCostFor(monthlySalary);
 
-  /// First and last internal month a rep can be hired in.
-  static const int firstHireMonth = 4;
+  /// First and last internal month a rep can be hired in. 2026-12-17:
+  /// 初月（4月）は雇えない。募集が開いてから、応募者として来た人を雇う.
+  static const int firstHireMonth = 5;
   static const int lastHireMonth = 12;
 
   /// Percentage points a rep adds to a +5万円 renewal negotiation.

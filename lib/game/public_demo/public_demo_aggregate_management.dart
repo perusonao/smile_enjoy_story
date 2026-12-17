@@ -9,7 +9,8 @@ part of 'public_demo_aggregate.dart';
 ///   [holdOneOnOne] to hold someone back.
 /// - 9月リード案件／10月チーム案件 ([PublicDemoTeamProject]):
 ///   [proposeTeamProject].
-/// - 営業担当 ([PublicDemoSalesRep]): [hireSalesRep].
+/// - 営業担当 ([PublicDemoSalesRep]): 応募者との面接と採用の提示
+///   ([interviewSalesApplicant]・[offerSalesApplicant]).
 ///
 /// Every month-end close ([PublicDemoAggregate.closeMay] onward) ends with
 /// [_afterClose], which applies the closed month's management facts and
@@ -296,26 +297,93 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     return _copyWith(state: next.withManagement(m), workflow: nextWorkflow);
   }
 
-  /// Hires the sales rep (1名まで). They join next month: +2 手番 from then
-  /// on, and their labor cost is added to every close from then on.
-  PublicDemoAggregate hireSalesRep() {
-    if (!PublicDemoSalesRep.canHire(state)) return this;
-    // オフィス4段階: 営業担当も人数に数える.
-    if (officeIsFull) return this;
+  /// 営業担当の応募者と面接する（行動1）. 面接が済むと採用を提示できる.
+  PublicDemoAggregate interviewSalesApplicant() {
+    final applicant = management.salesApplicant;
+    if (applicant == null || applicant.interviewed) return this;
+    if (state.isCloseBlocked || state.salesRemaining <= 0) return this;
+    return _copyWith(
+      state: state.useSalesSlot().withManagement(
+        management.copyWith(salesApplicant: applicant.markInterviewed()),
+      ),
+    );
+  }
+
+  /// 営業担当の応募者を見送る（人件費は増えない）.
+  PublicDemoAggregate declineSalesApplicant() {
+    if (management.salesApplicant == null) return this;
     return _copyWith(
       state: state.withManagement(
-        management
-            .copyWith(salesRepHiredMonth: state.month)
+        management.copyWith(clearSalesApplicant: true),
+      ),
+    );
+  }
+
+  /// 営業担当の応募者に採用を提示できるか（面接済み・1名まで・オフィスに空き）.
+  bool get canOfferSalesApplicant =>
+      (management.salesApplicant?.interviewed ?? false) &&
+      PublicDemoSalesRep.canHire(state) &&
+      !officeIsFull;
+
+  /// 採用を提示して入社を決めてくれる確率（%）. 評判が低いと下がる.
+  int get salesOfferChance {
+    final low =
+        PublicDemoReputation.enabled &&
+        management.reputation < PublicDemoReputation.fewerApplicantsBelow;
+    return PublicDemoSalesApplicant.baseOfferChance -
+        (low ? PublicDemoSalesApplicant.lowReputationPenalty : 0);
+  }
+
+  /// 営業担当の応募者に採用を提示する（成功率 [salesOfferChance]）.
+  /// 受ければ翌月入社（行動+2、人件費はその月から）. 断られれば応募者はいなくなる.
+  PublicDemoAggregate offerSalesApplicant() {
+    final applicant = management.salesApplicant;
+    if (applicant == null || !canOfferSalesApplicant) return this;
+    final accepted = PublicDemoSalesApplicant.accepts(
+      runSeed: state.runSeed,
+      month: state.month,
+      applicantId: applicant.id,
+      chance: salesOfferChance,
+    );
+    final cleared = management.copyWith(clearSalesApplicant: true);
+    if (!accepted) {
+      return _copyWith(
+        state: state.withManagement(
+          cleared.withEvent(
+            PublicDemoManagementEvent(
+              month: state.month,
+              kind: PublicDemoManagementEventKind.salesOfferDeclined,
+              text: '営業の応募者（${applicant.name}）に入社を断られた',
+            ),
+          ),
+        ),
+      );
+    }
+    return _copyWith(
+      state: state.withManagement(
+        cleared
+            .copyWith(
+              salesRepHiredMonth: state.month,
+              salesRepName: applicant.name,
+            )
             .withEvent(
               PublicDemoManagementEvent(
                 month: state.month,
                 kind: PublicDemoManagementEventKind.salesRepHired,
-                text: '営業担当の採用を決めた（来月入社）',
+                text: '営業担当（${applicant.name}）の採用が決まった（来月入社）',
               ),
             ),
       ),
     );
   }
+
+  /// 雇った営業担当の名前（以前のセーブは [PublicDemoSalesRep.candidateName]）.
+  String get salesRepName =>
+      management.salesRepName ?? PublicDemoSalesRep.candidateName;
+
+  /// 雇った営業担当の顔の絵を決めるID（早川 誠は 'sales-rep'）.
+  String get salesRepPersonId =>
+      PublicDemoSalesApplicant.personIdFor(salesRepName);
 
   /// Why [kind] can't be proposed with [memberIds] now (empty = it can).
   List<String> teamProjectBlockers(
@@ -488,6 +556,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       return managed;
     }
     return managed
+        // 2026-12-17: 面談前の提案は、提案中のまま来月へ持ち越さない.
+        ._withdrawUnheardProposals()
         ._closeClientBook(
           closedMonth: state.month,
           assignedInClosedMonth: workflow.assignedEngineerIds(
@@ -560,6 +630,26 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       );
       deltas[engineer.id] = (deltas[engineer.id] ?? 0) + change.delta;
     }
+    // スキルシートの「盛り」（2026-12-17）: 盛って参画した人は、経歴と
+    // 実力の差に気をもんで、毎月満足度が下がる.
+    final paddedWorking = <String>{
+      for (final assignment in workflow.assignments)
+        if (assignment.projectId != null &&
+            m.clientBook.isPadded(
+              assignment.engineerId,
+              assignment.projectId!,
+            ) &&
+            workflow
+                .assignedEngineerIds(month: month)
+                .contains(assignment.engineerId))
+          assignment.engineerId,
+    };
+    for (final id in paddedWorking) {
+      if (!nextWorkflow.engineers.any((e) => e.id == id)) continue;
+      deltas[id] =
+          (deltas[id] ?? 0) -
+          PublicDemoSkillSheetPadding.monthlySatisfactionPenalty;
+    }
     // A newly joined archetype candidate brings their own morale.
     for (final engineer in nextWorkflow.engineers) {
       if (workflow.engineers.any((e) => e.id == engineer.id)) continue;
@@ -630,6 +720,43 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       final sat = satisfaction[assignment.engineerId] ?? 50;
       relationDeltas[assignment.engineerId] =
           PublicDemoContract.monthlyRelationDeltaFor(sat);
+      // スキルシートの「盛り」（2026-12-17）: 盛ったことがばれたら、契約は
+      // この月で終わり、評判が下がり、取引先との関係は初取引に戻る.
+      if (!yearEnd &&
+          paddedWorking.contains(assignment.engineerId) &&
+          PublicDemoSkillSheetPadding.rollExposure(
+            runSeed: state.runSeed,
+            month: month,
+            engineerId: assignment.engineerId,
+          )) {
+        endedIds.add(assignment.engineerId);
+        eventReputation -= PublicDemoSkillSheetPadding.exposureReputation;
+        final clientId = PublicDemoAssignmentPricing.clientIdFor(
+          state,
+          assignment,
+        );
+        if (clientId != null && m.clientBook.trustOf(clientId) != null) {
+          m = m.copyWith(
+            clientBook: m.clientBook.copyWith(
+              trust: {
+                ...m.clientBook.trust,
+                clientId: PublicDemoClientTrust.firstDeal,
+              },
+            ),
+          );
+        }
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.paddingExposed,
+            engineerId: assignment.engineerId,
+            text:
+                '${assignment.engineerName}（${assignment.projectName}）: '
+                '盛った経歴がばれて、契約は今月で終了',
+          ),
+        );
+        continue;
+      }
       if (yearEnd || assignment.contractEndMonth != month) continue;
       final choice =
           m.renewalChoices[assignment.engineerId] ??
@@ -725,6 +852,12 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         endedIds: endedIds,
         rateDeltas: rateDeltas,
       );
+      // 契約が終わった人の盛りの印は外す.
+      for (final id in endedIds) {
+        if (m.clientBook.paddedSkillSheets.containsKey(id)) {
+          m = m.copyWith(clientBook: m.clientBook.withPadding(id, null));
+        }
+      }
       if (ended.isNotEmpty) {
         rosterChanged = true;
         nextState = nextState.copyWith(

@@ -1275,6 +1275,39 @@ class PublicDemoWorkflowState {
     );
   }
 
+  /// 提案の取り下げ（2026-12-17）: 提案中（`introduced`、まだ面談前）の
+  /// [engineerId] を営業中に戻し、その提案と、面談前のままの候補を消す.
+  /// 面談が一度でも進んだ提案や、提案中でない人には何もしない.
+  PublicDemoWorkflowState withdrawProposal(String engineerId) {
+    final engineer = engineers
+        .where((candidate) => candidate.id == engineerId)
+        .firstOrNull;
+    if (engineer == null || engineer.stage != PublicDemoSalesStage.introduced) {
+      return this;
+    }
+    final projectId = matchingProposalFor(engineerId)?.projectId;
+    return _copyWith(
+      engineers: [
+        for (final e in engineers)
+          if (e.id == engineerId)
+            e.copyWith(stage: PublicDemoSalesStage.selling)
+          else
+            e,
+      ],
+      matchingProposals: [
+        for (final proposal in matchingProposals)
+          if (proposal.engineerId != engineerId) proposal,
+      ],
+      offerCandidates: [
+        for (final candidate in offerCandidates)
+          if (!(candidate.engineerId == engineerId &&
+              candidate.projectId == projectId &&
+              candidate.stage == PublicDemoOfferCandidateStage.proposed))
+            candidate,
+      ],
+    );
+  }
+
   PublicDemoWorkflowState _transitionEngineerStage(
     String engineerId, {
     required Set<PublicDemoSalesStage> from,

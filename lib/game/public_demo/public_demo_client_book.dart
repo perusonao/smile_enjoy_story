@@ -4,6 +4,7 @@ import '../../domain/domain.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_rng.dart';
+import 'public_demo_skill_sheet_padding.dart';
 
 /// 序盤の選択肢を絞る（Owner決定 2026-12-16）: 取引先との関係.
 ///
@@ -191,8 +192,12 @@ class PublicDemoOfferFit {
     int? clientChance,
     this.helped = const [],
     this.hurt = const [],
+    this.padded = false,
   }) : partnerChance = partnerChance ?? chance,
        clientChance = clientChance ?? chance;
+
+  /// スキルシートの「盛り」（2026-12-17）: 経験を1年盛って出しているか.
+  final bool padded;
 
   /// 社員パラメータ（2026-12-16）: 上位会社面談（社長が同席する）と客先面談
   /// （同席できない）の見込み（%）。社交性が低い人は、同席で一部補える.
@@ -230,6 +235,23 @@ class PublicDemoOfferFit {
   int get clientStepRate =>
       (sqrt(clientChance / 100) * 100).round().clamp(5, 95);
 
+  /// 上位会社面談に同席しない（本人だけで受ける）ときの合格率（%）.
+  /// 社長の後押しがないぶん、客先面談と同じ見込みからさらに下がる.
+  int get aloneStepRate =>
+      (sqrt(
+                    (clientChance - aloneChancePenalty).clamp(5, 95) / 100,
+                  ) *
+                  100)
+              .round()
+              .clamp(5, 95);
+
+  /// 同席しないときに見込みから引く分（%）.
+  static const int aloneChancePenalty = 18;
+
+  /// 同席しないで上位会社面談・客先面談を続けて通る見込み（%）.
+  int get aloneChance =>
+      (aloneStepRate * clientStepRate / 100).round().clamp(5, 95);
+
   /// 結果で開示する「何が効いたか」（1行）.
   String keyFactorLine({required bool passed, String repName = '営業担当'}) {
     final factor = passed
@@ -249,7 +271,7 @@ class PublicDemoOfferFit {
     );
   }
 
-  /// 「Java 3年（求める経験4年）」.
+  /// 「Java 3年（求める経験4年）」. 盛っていれば盛った後の年数.
   String get conditionLine {
     final have = holdsLanguage
         ? '${PublicDemoClientBook.languageLabel(language)} ${PublicDemoClientBook.yearsLabel(relevantMonths)}'
@@ -297,6 +319,7 @@ class PublicDemoClientBook {
     this.idleMonths = const {},
     this.trainingLanguages = const {},
     this.appliedMonths = const {},
+    this.paddedSkillSheets = const {},
   });
 
   static const PublicDemoClientBook initial = PublicDemoClientBook();
@@ -365,6 +388,22 @@ class PublicDemoClientBook {
   /// 応募者 → 応募した月（翌月末で他社に決まる）.
   final Map<String, int> appliedMonths;
 
+  /// スキルシートの「盛り」（2026-12-17）: 経験を1年盛って出した社員 →
+  /// その案件. 提案中から参画中まで残り、契約が終わるか、盛らずに出し直すと
+  /// 消える.
+  final Map<String, String> paddedSkillSheets;
+
+  /// [engineerId] が [projectId] に盛ったスキルシートで出ているか.
+  bool isPadded(String engineerId, String projectId) =>
+      paddedSkillSheets[engineerId] == projectId;
+
+  /// [engineerId] の盛りの印を付ける（[projectId] が null なら外す）.
+  PublicDemoClientBook withPadding(String engineerId, String? projectId) {
+    final next = {...paddedSkillSheets}..remove(engineerId);
+    if (projectId != null) next[engineerId] = projectId;
+    return copyWith(paddedSkillSheets: next);
+  }
+
   /// 応募した月（記録がなければ id `recruitment-<月>-…` から読む）.
   int? appliedMonthOf(String applicantId) {
     final recorded = appliedMonths[applicantId];
@@ -386,7 +425,8 @@ class PublicDemoClientBook {
       lastFailMonth.isEmpty &&
       idleMonths.isEmpty &&
       trainingLanguages.isEmpty &&
-      appliedMonths.isEmpty;
+      appliedMonths.isEmpty &&
+      paddedSkillSheets.isEmpty;
 
   bool hasOrdered(String engineerId) => orderedEngineerIds.contains(engineerId);
 
@@ -419,6 +459,7 @@ class PublicDemoClientBook {
     Map<String, int>? idleMonths,
     Map<String, String>? trainingLanguages,
     Map<String, int>? appliedMonths,
+    Map<String, String>? paddedSkillSheets,
   }) => PublicDemoClientBook(
     trust: Map.unmodifiable(trust ?? this.trust),
     clientTypes: Map.unmodifiable(clientTypes ?? this.clientTypes),
@@ -433,6 +474,9 @@ class PublicDemoClientBook {
       trainingLanguages ?? this.trainingLanguages,
     ),
     appliedMonths: Map.unmodifiable(appliedMonths ?? this.appliedMonths),
+    paddedSkillSheets: Map.unmodifiable(
+      paddedSkillSheets ?? this.paddedSkillSheets,
+    ),
   );
 
   /// 参画（受注）: その取引先は顔なじみになる（信頼ならそのまま）.
@@ -603,13 +647,18 @@ class PublicDemoClientBook {
     int salesRepBonus = 0,
     int officeUpperBandBonus = 0,
     PublicDemoInterviewTraitInput? traits,
+    bool padded = false,
   }) {
     final language = languageFor(clientId, kind);
     final skill = runtime.languageSkills[language];
-    final holds = skill != null && skill.actualExperienceMonths > 0;
-    final relevant = holds
-        ? skill.actualExperienceMonths
-        : runtime.totalItExperienceMonths ~/ 3;
+    final actuallyHolds = skill != null && skill.actualExperienceMonths > 0;
+    // スキルシートの「盛り」（2026-12-17）: 見せる経験を1年足す.
+    final holds = actuallyHolds || padded;
+    final relevant =
+        (actuallyHolds
+            ? skill.actualExperienceMonths
+            : runtime.totalItExperienceMonths ~/ 3) +
+        (padded ? PublicDemoSkillSheetPadding.paddedMonths : 0);
     // 社員パラメータ（2026-12-16）: 案件の種類の技術力で、見られる経験が
     // 動く（表示する経験年数と不足はこれまでどおり [relevant] のまま）.
     final shift = traits == null
@@ -714,6 +763,7 @@ class PublicDemoClientBook {
       relevantMonths: relevant,
       holdsLanguage: holds,
       requiredYears: kind.requiredYears,
+      padded: padded,
       chance: sqrt(partnerChance * clientChance).round().clamp(5, 95),
       partnerChance: partnerChance,
       clientChance: clientChance,
@@ -774,6 +824,7 @@ class PublicDemoClientBook {
     if (idleMonths.isNotEmpty) 'idleMonths': idleMonths,
     if (trainingLanguages.isNotEmpty) 'trainingLanguages': trainingLanguages,
     if (appliedMonths.isNotEmpty) 'appliedMonths': appliedMonths,
+    if (paddedSkillSheets.isNotEmpty) 'paddedSkillSheets': paddedSkillSheets,
   };
 
   factory PublicDemoClientBook.fromJson(Map<String, dynamic> json) {
@@ -828,6 +879,11 @@ class PublicDemoClientBook {
         )) {
       throw const FormatException('Invalid training languages');
     }
+    final paddedRaw = json['paddedSkillSheets'] ?? const {};
+    if (paddedRaw is! Map ||
+        paddedRaw.entries.any((e) => e.key is! String || e.value is! String)) {
+      throw const FormatException('Invalid padded skill sheets');
+    }
     return PublicDemoClientBook(
       trust: Map.unmodifiable(trust),
       clientTypes: Map.unmodifiable(types),
@@ -842,6 +898,7 @@ class PublicDemoClientBook {
       idleMonths: Map.unmodifiable(intMap(json['idleMonths'])),
       trainingLanguages: Map.unmodifiable(languagesRaw.cast<String, String>()),
       appliedMonths: Map.unmodifiable(intMap(json['appliedMonths'])),
+      paddedSkillSheets: Map.unmodifiable(paddedRaw.cast<String, String>()),
     );
   }
 }

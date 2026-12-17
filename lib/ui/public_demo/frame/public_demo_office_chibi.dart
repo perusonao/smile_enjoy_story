@@ -215,10 +215,14 @@ class PublicDemoOfficeRoomPainter extends CustomPainter {
   const PublicDemoOfficeRoomPainter({
     required this.stage,
     required this.wallHeight,
+    this.windows = true,
   });
 
   final PublicDemoOfficeStage stage;
   final double wallHeight;
+
+  /// 窓を描くか. 部屋の外側（左右）は壁と床だけを描き、部屋とつなげる.
+  final bool windows;
 
   static const Color wall = Color(0xFFF7EFE2);
   static const Color floor = Color(0xFFEBD3AC);
@@ -231,7 +235,7 @@ class PublicDemoOfficeRoomPainter extends CustomPainter {
     final h = size.height;
     canvas.drawRect(Rect.fromLTWH(0, 0, w, wallHeight), Paint()..color = wall);
     // 窓（段階の数だけ）.
-    final windows = stage.level;
+    final windows = this.windows ? stage.level : 0;
     final gap = w * 0.05;
     final windowWidth = math.min(w * 0.34, (w - gap * (windows + 1)) / windows);
     final totalWidth = windowWidth * windows + gap * (windows - 1);
@@ -293,5 +297,7 @@ class PublicDemoOfficeRoomPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(PublicDemoOfficeRoomPainter oldDelegate) =>
-      oldDelegate.stage != stage || oldDelegate.wallHeight != wallHeight;
+      oldDelegate.stage != stage ||
+      oldDelegate.wallHeight != wallHeight ||
+      oldDelegate.windows != windows;
 }

@@ -17,14 +17,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:smile_enjoy_story/game/engine/client_interview_engine.dart';
-import 'package:smile_enjoy_story/game/models/models.dart'
-    show ClientInterviewFollowUp;
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart'
-    show PublicDemoSalesStage, publicDemoInitialEngineers;
+    show publicDemoInitialEngineers;
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_opening_context_screen.dart';
@@ -34,19 +31,15 @@ import 'package:smile_enjoy_story/ui/theme.dart';
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 import 'public_demo_tab_test_helpers.dart';
 
-/// 画面が最後に保存した盤面（面談で合格する答え方を先に調べるのに使う）.
-PublicDemoAggregate? _lastSaved;
-
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
   final PublicDemoAggregate _aggregate;
 
   @override
-  Future<PublicDemoAggregate?> load() async => _lastSaved = _aggregate;
+  Future<PublicDemoAggregate?> load() async => _aggregate;
 
   @override
-  Future<void> save(PublicDemoAggregate aggregate) async =>
-      _lastSaved = aggregate;
+  Future<void> save(PublicDemoAggregate aggregate) async {}
 
   @override
   Future<bool> clear() async => true;
@@ -201,91 +194,6 @@ String _hiyori(WidgetTester tester) {
   ].join();
 }
 
-/// 面談の場面の画像は実時間でしか読み込まれないので、その間を待つ.
-Future<void> _settleAfterPossiblePrecache(WidgetTester tester) async {
-  for (var i = 0; i < 10; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 150)),
-    );
-    await tester.pump();
-  }
-  await tester.pumpAndSettle();
-}
-
-/// [game] から面談を始めたとき、合格になる補足の選び方（質問ごと）.
-/// 結果は盤面と選び方で決まる（乱数はシード固定）ので、先に純粋関数で探す.
-List<ClientInterviewFollowUp> _passingFollowUps(
-  PublicDemoAggregate game,
-  String engineerId, {
-  required bool partner,
-}) {
-  final started = partner
-      ? game.startPartnerInterview(engineerId)
-      : game.startProjectInterview(engineerId);
-  final questions = started.projectInterviewSessionFor(engineerId)!.questions;
-  final passStage = partner
-      ? PublicDemoSalesStage.partnerInterviewPassed
-      : PublicDemoSalesStage.clientInterviewPassed;
-  List<ClientInterviewFollowUp>? search(
-    PublicDemoAggregate current,
-    List<ClientInterviewFollowUp> picks,
-  ) {
-    if (picks.length == questions.length) {
-      final done = partner
-          ? current.concludePartnerInterview(engineerId)
-          : current.concludeProjectInterview(engineerId);
-      final stage = done.workflow.engineers
-          .firstWhere((e) => e.id == engineerId)
-          .stage;
-      return stage == passStage ? picks : null;
-    }
-    for (final choice in ClientInterviewEngine.choices(
-      questions[picks.length],
-    )) {
-      final found = search(
-        current.chooseProjectInterviewFollowUp(
-          engineerId,
-          picks.length,
-          choice,
-        ),
-        [...picks, choice],
-      );
-      if (found != null) return found;
-    }
-    return null;
-  }
-
-  final picks = search(started, const []);
-  expect(picks, isNotNull, reason: '合格できる答え方がない');
-  return picks!;
-}
-
-/// 面談ミニゲームを [picks] の順に答えて閉じる（どちらの面談でも同じ）.
-/// 結果（合格／不合格）を返す.
-Future<String> _playInterview(
-  WidgetTester tester,
-  List<ClientInterviewFollowUp> picks,
-) async {
-  for (final pick in picks) {
-    final choice = find.byWidgetPredicate(
-      (widget) =>
-          widget is OutlinedButton &&
-          widget.key is ValueKey<String> &&
-          RegExp(
-            '^public-demo-(partner|project)-interview-follow-${pick.name}\$',
-          ).hasMatch((widget.key! as ValueKey<String>).value),
-    );
-    await tester.ensureVisible(choice.first);
-    await tester.pumpAndSettle();
-    await tester.tap(choice.first);
-    await tester.pumpAndSettle();
-  }
-  final result = find.text('合格').evaluate().isNotEmpty ? '合格' : '不合格';
-  await tester.tap(find.text('続ける'));
-  await tester.pumpAndSettle();
-  return result;
-}
-
 PublicDemoAggregate _botMonth(int seed, int month) {
   PublicDemoAggregate? captured;
   PublicDemoStrategyBot.run(
@@ -343,7 +251,9 @@ void main() {
 
   testWidgets('第3.5段階: 次にやること → 案件 → 提案 → 面談同席 → 結果', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
-    await _pump(tester, PublicDemoAggregate.initial(runSeed: 7));
+    // 2026-12-17: 面談は一本道で自動に合否まで進む。4月の2件とも受注できる
+    // seed 4 で、受注までの連動を確かめる.
+    await _pump(tester, PublicDemoAggregate.initial(runSeed: 4));
 
     // ホーム: 次にやること1件（待機中の佐藤 健を案件に入れる）.
     expect(find.byKey(const Key('public-demo-next-action')), findsOneWidget);
@@ -399,66 +309,35 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 進行中: 人ごとの行で「提案中」、一番上の次アクション「次：上位会社面談に同席する」.
+    // 2026-12-17: 提案〜面談〜合否は一本道。まずスキルシートの出し方
+    // （そのまま出す／少し盛る）を決める.
     expect(
-      find.byKey(const Key('public-demo-sales-phase-proposing-eng-01')),
+      find.byKey(const Key('public-demo-decision-sheet-skill-sheet-eng-01')),
       findsOneWidget,
     );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('public-demo-sales-next-action')),
-        matching: find.text('次：上位会社面談に同席する'),
-      ),
-      findsOneWidget,
-    );
-    await _shot(tester, '04_sales_proposing');
-
-    // ホームの次にやることも連動する.
-    await _tab(tester, PublicDemoTab.home);
-    expect(_textOf(tester, 'public-demo-next-action-title'), '次：上位会社面談に同席する');
-    await _shot(tester, '05_home_attend');
-
-    // 上位会社面談の判断シート → 同席すると面談ミニゲームへ（シートだけで
-    // 受注は決まらない）.
-    await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
+    expect(find.text('そのまま出す'), findsOneWidget);
+    expect(find.text('少し盛る（経験+1年）'), findsOneWidget);
+    await _shot(tester, '04_sheet_skill_sheet');
+    await tester.tap(find.byKey(const Key('public-demo-decision-option-honest')));
     await tester.pumpAndSettle();
+
+    // 続けて、上位会社面談に同席するか（同席は行動1／本人だけ／取り下げ）.
+    // 「今月は同席しない」で来月へ持ち越す選択はない.
     expect(
       find.byKey(const Key('public-demo-decision-sheet-attend-eng-01')),
       findsOneWidget,
     );
-    expect(find.text('今月は同席しない'), findsOneWidget);
+    expect(find.text('同席して面談に臨む'), findsOneWidget);
+    expect(find.text('同席せず本人だけで受ける'), findsOneWidget);
+    expect(find.text('提案を取り下げる'), findsOneWidget);
+    expect(find.text('今月は同席しない'), findsNothing);
     await _shot(tester, '06_sheet_attend');
-    final partnerPicks = _passingFollowUps(
-      _lastSaved!,
-      'eng-01',
-      partner: true,
-    );
     await tester.tap(
       find.byKey(const Key('public-demo-decision-option-attend')),
     );
-    await _settleAfterPossiblePrecache(tester);
-    expect(find.text('上位会社面談'), findsWidgets);
-    expect(await _playInterview(tester, partnerPicks), '合格');
-    expect(find.byKey(const Key('public-demo-outcome-sheet')), findsNothing);
-    expect(
-      find.byKey(const Key('public-demo-sales-phase-clientInterview-eng-01')),
-      findsNothing, // ホームにいるので営業タブの行は出ていない.
-    );
-
-    // 客先面談（行動なし）→ ミニゲーム → 受注！.
-    expect(_textOf(tester, 'public-demo-next-action-title'), '次：客先面談に同席する');
-    final clientPicks = _passingFollowUps(
-      _lastSaved!,
-      'eng-01',
-      partner: false,
-    );
-    await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const Key('public-demo-decision-option-attend')),
-    );
-    await _settleAfterPossiblePrecache(tester);
-    expect(await _playInterview(tester, clientPicks), '合格');
+
+    // 上位会社面談と客先面談は自動で進み、合否まで出る.
     expect(find.byKey(const Key('public-demo-outcome-sheet')), findsOneWidget);
     expect(_textOf(tester, 'public-demo-outcome-title'), '受注！');
     await _shot(tester, '07_outcome');

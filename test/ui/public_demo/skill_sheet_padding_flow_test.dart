@@ -1,0 +1,355 @@
+// スキルシートの「盛り」判断と小さい修正6点（2026-12-17 Owner指示）の
+// 画面の流れと 360×800 の実測.
+//
+// 1. 案件の判断シート → スキルシート（そのまま出す／少し盛る）→ ひよりの
+//    「本当にやりますか？」→ 面談の同席（同席／本人だけ／取り下げ）→ 合否.
+//    どの判断シートも 360×800 でスクロールなし.
+// 2. 案内 2/8: ホームでも営業タブでも「オレンジのボタンを押すと、面談の
+//    同席を決められます」。営業タブでは「上位会社面談に同席」のボタンが光る.
+// 3. 営業担当の応募者（面接するか → 採用の提示）の判断シート.
+// 4. オフィスの絵は横幅いっぱい（両端の灰色帯なし）.
+//
+// 撮影は SES_PADDING_SCREENSHOTS=1 のときだけ（docs/reports/screenshots/
+// skill_sheet_padding/ に PNG と metrics.txt を書く）。日本語の字形は端末の
+// IPA ゴシック.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:smile_enjoy_story/game/persistence/public_demo_guide_store.dart';
+import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_guide.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_office_chibi.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
+import 'package:smile_enjoy_story/ui/theme.dart';
+
+import '../../game/public_demo/test_support/public_demo_sales_rep_test_helpers.dart';
+import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
+import 'public_demo_tab_test_helpers.dart';
+
+class _FixedSaveService extends PublicDemoSaveService {
+  _FixedSaveService(this._aggregate);
+  final PublicDemoAggregate _aggregate;
+
+  @override
+  Future<PublicDemoAggregate?> load() async => _aggregate;
+
+  @override
+  Future<void> save(PublicDemoAggregate aggregate) async {}
+
+  @override
+  Future<bool> clear() async => true;
+}
+
+final _boundaryKey = GlobalKey();
+const _size = Size(360, 800);
+const _fontPaths = [
+  '/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf',
+  '/usr/share/fonts/truetype/fonts-japanese-gothic.ttf',
+];
+const _outDir = 'docs/reports/screenshots/skill_sheet_padding';
+
+bool get _shots => Platform.environment['SES_PADDING_SCREENSHOTS'] == '1';
+
+Future<bool> _loadFont() async {
+  final path = _fontPaths.where((p) => File(p).existsSync()).firstOrNull;
+  if (path == null) return false;
+  final bytes = File(path).readAsBytesSync();
+  for (final family in [SesTheme.fontFamily, 'Roboto']) {
+    final loader = FontLoader(family)
+      ..addFont(Future.value(ByteData.view(bytes.buffer)));
+    await loader.load();
+  }
+  final root = Platform.environment['FLUTTER_ROOT'] ?? '/home/user/sdk/flutter';
+  final icons = File(
+    '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  );
+  if (icons.existsSync()) {
+    final loader = FontLoader('MaterialIcons')
+      ..addFont(Future.value(ByteData.view(icons.readAsBytesSync().buffer)));
+    await loader.load();
+  }
+  return true;
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  PublicDemoAggregate game, {
+  bool guide = false,
+}) async {
+  tester.view.physicalSize = _size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  PublicDemo01PlaceholderScreen.legacyTabDetailsForTesting = false;
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: SesTheme.build(),
+      builder: (context, child) =>
+          RepaintBoundary(key: _boundaryKey, child: child),
+      home: PublicDemo01PlaceholderScreen(
+        key: UniqueKey(),
+        saveService: _FixedSaveService(game),
+        guideStore: PublicDemoGuideStore(enabledByDefault: guide),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tab(WidgetTester tester, PublicDemoTab tab) async {
+  await tester.tap(find.byKey(tab.navKey));
+  await tester.pumpAndSettle();
+}
+
+final _metrics = <String>[];
+
+/// 縦に動くスクロールの最大量（0 ならスクロールなし）.
+List<double> _scrolls(WidgetTester tester) => [
+  for (final element in find.byType(Scrollable).evaluate())
+    if ((element as StatefulElement).state case final ScrollableState s
+        when s.position.axis == Axis.vertical &&
+            s.position.hasContentDimensions)
+      s.position.maxScrollExtent,
+];
+
+Future<void> _shot(WidgetTester tester, String name) async {
+  await tester.pump();
+  await tester.pumpAndSettle();
+  final scroll = _scrolls(tester);
+  final sheet = find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith(
+          'public-demo-decision-sheet-',
+        ),
+  );
+  final sheetHeight = sheet.evaluate().isEmpty
+      ? null
+      : tester.getSize(sheet.first).height;
+  _metrics.add(
+    '$name: sheet=${sheetHeight?.toStringAsFixed(0) ?? '-'}'
+    ' scroll=${scroll.map((s) => s.toStringAsFixed(0)).join(',')}'
+    ' noScroll=${scroll.every((s) => s == 0) ? 'OK' : 'NG'}',
+  );
+  expect(scroll.every((s) => s == 0), isTrue, reason: '$name $scroll');
+  if (sheetHeight != null) {
+    expect(sheetHeight, lessThanOrEqualTo(_size.height), reason: name);
+  }
+  if (!_shots) return;
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(_boundaryKey),
+  );
+  final bytes = await tester.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final image = await boundary.toImage(pixelRatio: 2.0);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    return data!.buffer.asUint8List();
+  });
+  final dir = Directory(_outDir)..createSync(recursive: true);
+  File('${dir.path}/$name.png').writeAsBytesSync(bytes!);
+}
+
+String _text(WidgetTester tester, String key) {
+  final widget = tester.widget<Text>(find.byKey(Key(key)));
+  return widget.data ?? widget.textSpan!.toPlainText();
+}
+
+/// [decision] の判断シートを、プレイヤーと同じ道で開く.
+Future<void> _open(
+  WidgetTester tester,
+  PublicDemoAggregate game,
+  String decisionId,
+) async {
+  final listed = [
+    for (final d in PublicDemoDecisions.of(game))
+      if (d.listed) d,
+  ];
+  if (listed.first.id == decisionId) {
+    await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
+  } else {
+    await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('public-demo-decision-row-$decisionId')));
+  }
+  await tester.pumpAndSettle();
+}
+
+/// 募集が開いていて、営業の人がまだいない月（戦略ボットの盤面）.
+PublicDemoAggregate _openBoard() {
+  PublicDemoAggregate? found;
+  PublicDemoStrategyBot.run(
+    0,
+    PublicDemoStrategyPolicy.standard,
+    onMonthStart: (a) {
+      if (found == null &&
+          PublicDemoSalesRep.canHire(a.state) &&
+          !a.management.hasSalesStaff &&
+          a.management.salesApplicant == null &&
+          a.state.salesRemaining > 0) {
+        found = a;
+      }
+    },
+  );
+  return found!;
+}
+
+void main() {
+  tearDownAll(() {
+    if (!_shots) return;
+    Directory(_outDir).createSync(recursive: true);
+    File('$_outDir/metrics.txt').writeAsStringSync('${_metrics.join('\n')}\n');
+  });
+
+  testWidgets('提案 → スキルシート → 本当にやりますか → 同席 → 合否（360×800）', (
+    tester,
+  ) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    await _pump(tester, PublicDemoAggregate.initial(runSeed: 4));
+    await _shot(tester, '01_home');
+    // オフィスの絵: 部屋の外も壁と床で塗る（両端の灰色帯なし）.
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is CustomPaint &&
+            w.painter is PublicDemoOfficeRoomPainter &&
+            !(w.painter! as PublicDemoOfficeRoomPainter).windows,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Material && w.color == const Color(0xFFB0BEC5),
+      ),
+      findsNothing,
+    );
+
+    await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '02_sales');
+    final card = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith(
+            'public-demo-project-card-',
+          ),
+    );
+    await tester.tap(card.first);
+    await tester.pumpAndSettle();
+    // 見送りの説明（修正4）.
+    expect(find.text('今月は出さない。行動もお金もかかりません'), findsOneWidget);
+    expect(find.textContaining('行動を他に回せる'), findsNothing);
+    await _shot(tester, '03_sheet_project');
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-propose:eng-01')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('public-demo-decision-sheet-skill-sheet-eng-01')),
+      findsOneWidget,
+    );
+    await _shot(tester, '04_sheet_skill_sheet');
+    await tester.tap(find.byKey(const Key('public-demo-decision-option-pad')));
+    await tester.pumpAndSettle();
+
+    // ひよりが止めに入る.
+    expect(
+      find.byKey(
+        const Key('public-demo-decision-sheet-padding-confirm-eng-01'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('本当にやりますか？'), findsOneWidget);
+    expect(find.text('やめて、そのまま出す'), findsOneWidget);
+    expect(find.text('盛って出す'), findsOneWidget);
+    await _shot(tester, '05_sheet_padding_confirm');
+    await tester.tap(find.byKey(const Key('public-demo-decision-option-pad')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('public-demo-decision-sheet-attend-eng-01')),
+      findsOneWidget,
+    );
+    expect(find.text('今月は同席しない'), findsNothing);
+    await _shot(tester, '06_sheet_attend');
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-attend')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('public-demo-outcome-sheet')), findsOneWidget);
+    await _shot(tester, '07_outcome');
+  });
+
+  testWidgets('案内2/8: 営業タブの「上位会社面談に同席」が光り、文は同席の案内', (tester) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    final april = PublicDemoAggregate.initial(runSeed: 4);
+    final project = april
+        .projectCandidatesForMonth(4)
+        .firstWhere((p) => april.proposalBlockReason('eng-01', p.id) == null);
+    final proposed = PublicDemoSalesDecisions.propose(
+      april,
+      engineerId: 'eng-01',
+      projectId: project.id,
+    ).aggregate;
+    await _pump(tester, proposed, guide: true);
+    expect(find.text('案内 2/8'), findsOneWidget);
+    expect(_text(tester, 'public-demo-guide-text'), PublicDemoGuide.attendText);
+    await _shot(tester, '08_guide_2_home');
+
+    await _tab(tester, PublicDemoTab.sales);
+    expect(_text(tester, 'public-demo-guide-text'), PublicDemoGuide.attendText);
+    expect(find.textContaining('ホームに戻ると'), findsNothing);
+    // 帯の右のオレンジのボタン（「上位会社面談に同席」）が光る.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('public-demo-sales-next-action')),
+        matching: find.byKey(const Key('public-demo-guide-glow')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      _text(tester, 'public-demo-sales-next-action-title'),
+      contains('面談'),
+    );
+    // 光は1重だけ.
+    expect(find.byKey(const Key('public-demo-guide-glow')), findsOneWidget);
+    await _shot(tester, '09_guide_2_sales');
+  });
+
+  testWidgets('営業の応募者: 面接するか → 採用の提示（成功率つき）', (tester) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    final board = withSalesApplicant(_openBoard(), name: '小野 美咲');
+    await _pump(tester, board);
+    await _open(tester, board, 'sales-candidate');
+    expect(
+      find.byKey(const Key('public-demo-decision-sheet-sales-candidate')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('小野 美咲'), findsWidgets);
+    await _shot(tester, '10_sheet_sales_candidate');
+
+    final interviewed = withSalesApplicant(
+      _openBoard(),
+      name: '小野 美咲',
+      interviewed: true,
+    );
+    await _pump(tester, interviewed);
+    await _open(tester, interviewed, 'sales-hire');
+    expect(
+      find.byKey(const Key('public-demo-decision-sheet-sales-hire')),
+      findsOneWidget,
+    );
+    expect(find.text('小野 美咲に採用を提示する'), findsOneWidget);
+    expect(find.textContaining('70%'), findsWidgets);
+    await _shot(tester, '11_sheet_sales_hire');
+  });
+}

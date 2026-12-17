@@ -16,6 +16,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_finance.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_offer.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_skill_sheet_padding.dart';
 
 /// Issue #223 (FIRST-FUN-YEAR Seeded Balance Fix) Fresh Audit harness: a
 /// generalization of [PublicDemoSeededPlaythroughBot]
@@ -376,10 +377,14 @@ class PublicDemoStrategyBot {
             // 序盤の選択肢（2026-12-16）: the player picks one of this
             // month's offers for the engineer — the best expected value
             // among the ones still open to them — and only then introduces.
-            final offerId = _bestOfferFor(current, engineer.id);
-            if (offerId == null) break;
+            final offer = _bestOfferFor(current, engineer.id, policy);
+            if (offer == null) break;
             current = current
-                .proposeMatch(engineerId: engineer.id, projectId: offerId)
+                .proposeMatch(
+                  engineerId: engineer.id,
+                  projectId: offer.projectId,
+                  padded: offer.padded,
+                )
                 .introduceProject(engineer.id);
           case PublicDemoSalesStage.partnerInterviewPassed:
             current = current.recordEngineerInterviewResult(
@@ -508,11 +513,12 @@ class PublicDemoStrategyBot {
   /// open to them (not blocked), highest chance × monthly rate. `null`
   /// when nothing is open (the founder gate, a same-month rejection on
   /// every offer, every seat taken).
-  static String? _bestOfferFor(
+  static ({String projectId, bool padded})? _bestOfferFor(
     PublicDemoAggregate aggregate,
     String engineerId,
+    PublicDemoStrategyPolicy policy,
   ) {
-    String? best;
+    ({String projectId, bool padded})? best;
     var bestValue = -1.0;
     for (final project in aggregate.projectCandidatesForMonth(
       aggregate.state.month,
@@ -520,12 +526,31 @@ class PublicDemoStrategyBot {
       if (aggregate.proposalBlockReason(engineerId, project.id) != null) {
         continue;
       }
-      final fit = aggregate.offerFitFor(engineerId, project.id);
-      if (fit == null) continue;
-      final value = fit.chance * project.monthlyRate.toDouble();
+      final honest = aggregate.offerFitFor(
+        engineerId,
+        project.id,
+        padded: false,
+      );
+      if (honest == null) continue;
+      // スキルシートの「盛り」: 方針どおりに盛るかを決め、盛るなら盛った
+      // 見込みと単価で比べる（突っ込まれる・ばれるリスクは見ない＝盛りっぱなし）.
+      final pad =
+          PublicDemoClientBook.isBookProjectId(project.id) &&
+          switch (policy.padding) {
+            PublicDemoPaddingStyle.never => false,
+            PublicDemoPaddingStyle.always => true,
+            PublicDemoPaddingStyle.whenShort => honest.shortMonths > 0,
+          };
+      final fit = pad
+          ? aggregate.offerFitFor(engineerId, project.id, padded: true)!
+          : honest;
+      final rate =
+          project.monthlyRate +
+          (pad ? PublicDemoSkillSheetPadding.rateBump : 0);
+      final value = fit.chance * rate.toDouble();
       if (value > bestValue) {
         bestValue = value;
-        best = project.id;
+        best = (projectId: project.id, padded: pad);
       }
     }
     return best;
@@ -639,8 +664,19 @@ class PublicDemoStrategyBot {
     final month = current.state.month;
     if (current.state.isCloseBlocked) return current;
 
-    if (policy.salesRepHireMonth == month) {
-      current = _makeRoom(current, policy).hireSalesRep();
+    // 営業担当の応募者（2026-12-17）: [salesRepHireMonth] 以降に営業の
+    // 応募が来ていれば、面接（行動1）して採用を提示する.
+    final repFrom = policy.salesRepHireMonth;
+    if (repFrom != null && month >= repFrom) {
+      final applicant = current.management.salesApplicant;
+      if (applicant != null &&
+          !applicant.interviewed &&
+          current.state.salesRemaining > 0) {
+        current = current.interviewSalesApplicant();
+      }
+      if (current.management.salesApplicant?.interviewed ?? false) {
+        current = _makeRoom(current, policy).offerSalesApplicant();
+      }
     }
 
     // 再設計 第4段階: this month's random event.
@@ -899,6 +935,21 @@ enum PublicDemoRenewalStyle {
   always,
 }
 
+/// スキルシートの「盛り」（2026-12-17）: 戦略ボットが経験を盛るか.
+enum PublicDemoPaddingStyle {
+  /// 盛らない（これまでどおり）.
+  never('盛らない'),
+
+  /// いつも盛る（盛りっぱなし）.
+  always('いつも盛る'),
+
+  /// 経験が条件に足りないときだけ盛る.
+  whenShort('足りないときだけ盛る');
+
+  const PublicDemoPaddingStyle(this.label);
+  final String label;
+}
+
 class PublicDemoStrategyPolicy {
   const PublicDemoStrategyPolicy({
     required this.kind,
@@ -922,7 +973,38 @@ class PublicDemoStrategyPolicy {
     this.maxIdleForOffer,
     this.ignoreRandomEvents = false,
     this.officeMoveReserveMonths = 2,
+    this.padding = PublicDemoPaddingStyle.never,
   });
+
+  /// スキルシートの「盛り」（2026-12-17）: いつ経験を1年盛って出すか.
+  final PublicDemoPaddingStyle padding;
+
+  /// This policy with a different [padding] (検証用).
+  PublicDemoStrategyPolicy withPadding(PublicDemoPaddingStyle style) =>
+      PublicDemoStrategyPolicy(
+        kind: kind,
+        recruitMonths: recruitMonths,
+        selectiveHiring: selectiveHiring,
+        minQualityForHire: minQualityForHire,
+        maxSalaryForHire: maxSalaryForHire,
+        cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+        trainWaitingEngineers: trainWaitingEngineers,
+        releaseDeclinedAssignments: releaseDeclinedAssignments,
+        ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+        takeFoundingLoan: takeFoundingLoan,
+        maxTotalHires: maxTotalHires,
+        minExperienceMonthsForHire: minExperienceMonthsForHire,
+        renewalStyle: renewalStyle,
+        useOneOnOne: useOneOnOne,
+        oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+        pursueTeamProjects: pursueTeamProjects,
+        salesRepHireMonth: salesRepHireMonth,
+        maxIdleForOffer: maxIdleForOffer,
+        ignoreRandomEvents: ignoreRandomEvents,
+        officeMoveReserveMonths: officeMoveReserveMonths,
+        padding: style,
+        label: '$name(${style.label})',
+      );
 
   /// オフィス4段階: 移転のあとに残しておく支払いの月数（規律のある方針だけ）.
   final int officeMoveReserveMonths;
@@ -950,6 +1032,7 @@ class PublicDemoStrategyPolicy {
         maxIdleForOffer: maxIdleForOffer,
         ignoreRandomEvents: ignoreRandomEvents,
         officeMoveReserveMonths: months,
+        padding: padding,
         label: '$name(移転の余裕$monthsか月)',
       );
 
@@ -1004,6 +1087,7 @@ class PublicDemoStrategyPolicy {
     maxIdleForOffer: maxIdleForOffer,
     ignoreRandomEvents: ignoreRandomEvents,
     officeMoveReserveMonths: officeMoveReserveMonths,
+    padding: padding,
     label: '$name${use ? '' : '(1on1なし)'}',
   );
 
@@ -1029,7 +1113,9 @@ class PublicDemoStrategyPolicy {
         maxIdleForOffer: maxIdleForOffer,
         ignoreRandomEvents: ignoreRandomEvents,
         officeMoveReserveMonths: officeMoveReserveMonths,
-        label: label ?? (month == null ? kind.name : '${kind.name}+営業$month月'),
+        padding: padding,
+        label:
+            label ?? (month == null ? kind.name : '${kind.name}+営業$month月〜'),
       );
 
   /// 再設計 第1段階: a selective policy's résumé bar on IT experience
@@ -1168,8 +1254,10 @@ class PublicDemoStrategyPolicy {
 
   static const all = [conservative, balanced, growth, poorDecisions];
 
-  /// 再設計 第2段階: the months the 営業あり variants hire the sales rep in.
-  static const salesRepHireMonths = [4, 5, 6, 8];
+  /// 再設計 第2段階: the months the 営業あり variants start hiring the
+  /// sales rep from (2026-12-17: the first sales applicant that comes after
+  /// that month; April is no longer possible).
+  static const salesRepHireMonths = [5, 6, 8];
 
   /// 再設計 第1段階のシード検証で比べる戦略: 慎重・標準・成長＋融資・
   /// 判断ミス多め（合格条件の4戦略）に、対照として融資なし成長と

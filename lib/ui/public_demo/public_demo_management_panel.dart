@@ -225,7 +225,6 @@ class PublicDemoManagementPanel extends StatelessWidget {
   }
 
   Widget _salesRep() {
-    final state = aggregate.state;
     final hiredMonth = aggregate.management.salesRepHiredMonth;
     final transferName = aggregate.transferredSalesName;
     final transferMonth = transferName == null
@@ -243,23 +242,12 @@ class PublicDemoManagementPanel extends StatelessWidget {
         : hiredMonth == null
         ? '1名まで。月給${formatYen(PublicDemoSalesRep.monthlySalary)}、'
               '入社した翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}、'
-              '新規契約の単価と更新交渉が有利になる'
-              '（${publicDemoMonthLabel(PublicDemoSalesRep.firstHireMonth)}〜'
-              '${publicDemoMonthLabel(PublicDemoSalesRep.lastHireMonth)}に採用可）'
-        : '${publicDemoMonthLabel(hiredMonth)}に採用済み';
+              '新規契約の単価と更新交渉が有利になる。'
+              '募集が開いた後、求人を出すと営業の応募が来ることがある'
+              '（面接→採用の提示。${publicDemoMonthLabel(PublicDemoSalesRep.lastHireMonth)}まで）'
+        : '${publicDemoMonthLabel(hiredMonth)}に${aggregate.salesRepName}を採用済み';
     return _block('営業担当', [
-      Row(
-        children: [
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12))),
-          TextButton(
-            key: const Key('public-demo-hire-sales-rep'),
-            onPressed: PublicDemoSalesRep.canHire(state)
-                ? () => _apply(aggregate.hireSalesRep())
-                : null,
-            child: const Text('採用'),
-          ),
-        ],
-      ),
+      Text(text, style: const TextStyle(fontSize: 12)),
     ]);
   }
 

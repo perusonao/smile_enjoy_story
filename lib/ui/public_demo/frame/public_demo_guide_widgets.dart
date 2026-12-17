@@ -130,15 +130,12 @@ class PublicDemoGuideGlow extends StatelessWidget {
     if (!active) return child;
     return Container(
       key: const Key('public-demo-guide-glow'),
+      // 2026-12-17: 光は外側の1重だけ（縁の線を重ねると二重の縁に見えた）.
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         boxShadow: const [
-          BoxShadow(color: Color(0xE6FFB300), blurRadius: 12, spreadRadius: 3),
+          BoxShadow(color: Color(0xF2FFB300), blurRadius: 10, spreadRadius: 3),
         ],
-      ),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: const Color(0xFFFFD54F), width: 2.5),
       ),
       child: child,
     );

@@ -1054,6 +1054,10 @@ class PublicDemoSalesDecisions {
     final accepted = offer?.accepted ?? false;
     final room = resume?.salaryRoom ?? 0;
     final lowered = salary - room;
+    // オフィス4段階: 人数が最大を超える採用はできない.
+    final full = aggregate.officeIsFull
+        ? 'オフィスがいっぱい（${aggregate.officeHeadcount}/${aggregate.officeStage.capacity}人）。先に移転が必要'
+        : null;
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${applicant?.name ?? ''}を採用するか',
@@ -1075,7 +1079,7 @@ class PublicDemoSalesDecisions {
           // PR #275再検証: 成功率の円は成否のある判断だけに出す.
           outcome: '来月入社。営業に出せる',
           ifDeclined: '人件費は増えない',
-          disabledReason: accepted ? null : 'この条件では入社しない',
+          disabledReason: full ?? (accepted ? null : 'この条件では入社しない'),
         ),
         if (room > 0)
           PublicDemoDecisionOption(
@@ -1085,6 +1089,7 @@ class PublicDemoSalesDecisions {
                 '人件費 月${publicDemoManYen(PublicDemoSalary.laborCostFor(lowered))}',
             outcome: '来月入社。満足度は少し低めから始まる',
             ifDeclined: '希望どおりで採るか見送る',
+            disabledReason: full,
           ),
         const PublicDemoDecisionOption(
           id: 'decline',
@@ -1249,6 +1254,10 @@ class PublicDemoSalesDecisions {
           cost: '人件費 月$labor',
           outcome: '月給$salary固定（歩合なし）。翌月から今月の行動が$base→${base + added}回',
           ifDeclined: '行動は月$base回のまま',
+          // オフィス4段階: 営業担当も人数に数える.
+          disabledReason: aggregate.officeIsFull
+              ? 'オフィスがいっぱい（${aggregate.officeHeadcount}/${aggregate.officeStage.capacity}人）。先に移転が必要'
+              : null,
         ),
         const PublicDemoDecisionOption(
           id: _skip,

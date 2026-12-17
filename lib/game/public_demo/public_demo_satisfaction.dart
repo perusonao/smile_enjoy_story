@@ -1,5 +1,6 @@
 import 'public_demo_assignment.dart';
 import 'public_demo_management_state.dart';
+import 'public_demo_office.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_state.dart';
@@ -92,11 +93,16 @@ class PublicDemoSatisfaction {
     required PublicDemoWorkflowState workflow,
   }) {
     final base = baseByEngineerId(workflow);
+    // オフィス4段階: 広いオフィスほど満足度の下限が上がる.
+    final floor = PublicDemoOffice.stageIn(
+      state.management,
+      state.month,
+    ).satisfactionFloor;
     return {
       for (final entry in base.entries)
         entry.key:
             (entry.value + state.management.satisfactionDeltaFor(entry.key))
-                .clamp(0, 100),
+                .clamp(floor, 100),
     };
   }
 

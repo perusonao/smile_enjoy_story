@@ -2,6 +2,7 @@ import 'public_demo_founding_loan.dart';
 import 'public_demo_monthly_cash_flow.dart';
 import 'public_demo_recruitment.dart';
 import 'public_demo_revenue_payment.dart';
+import 'public_demo_office.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_state.dart';
 import 'public_demo_summer_bonus_payment.dart';
@@ -397,13 +398,13 @@ class PublicDemoMonthlyClose {
     month: closedMonth,
     openingCash: openingCash,
     cashReceived: revenueResult.revenueReceived,
-    // Every real caller's monthlyExpenses is payroll plus exactly
-    // PublicDemoSalary.otherMonthlyFixedCost (FIX1 P2: the whole amount was
-    // previously shown to the player as "給与", misclassifying the fixed
-    // cost as payroll). Subtracting that known constant splits the two
-    // without recomputing payroll from employee data.
-    salaryPaid: monthlyExpenses - PublicDemoSalary.otherMonthlyFixedCost,
-    fixedCostsPaid: PublicDemoSalary.otherMonthlyFixedCost,
+    // Every real caller's monthlyExpenses is payroll plus exactly the
+    // month's office rent (FIX1 P2: the whole amount was previously shown
+    // to the player as "給与", misclassifying the fixed cost as payroll).
+    // オフィス4段階: the rent is the office the company uses this month
+    // (PublicDemoSalary.otherMonthlyFixedCost until the first move).
+    salaryPaid: monthlyExpenses - PublicDemoOffice.rentFor(next.management, closedMonth),
+    fixedCostsPaid: PublicDemoOffice.rentFor(next.management, closedMonth),
     bonusPaid: bonusPaid,
     trainingCost: trainingCost,
     recruitmentCost: recruitmentCost,

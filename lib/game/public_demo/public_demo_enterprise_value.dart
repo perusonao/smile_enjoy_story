@@ -1,3 +1,4 @@
+import 'public_demo_office.dart';
 import 'public_demo_reputation.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_recruitment_medium.dart';
@@ -11,7 +12,9 @@ import 'public_demo_workflow_state.dart';
 ///
 /// 企業価値 = 純資金 + 参画粗利 × 6 × 定着係数 − 待機コスト
 ///
-/// * 純資金 = 現金 + 売掛金 − 借入残 ([PublicDemoState.foundingLoanBalance]).
+/// * 純資金 = 現金 + 売掛金 − 借入残 ([PublicDemoState.foundingLoanBalance])
+///   ＋ オフィスの敷金（オフィス4段階 2026-12-16 Owner決定: 敷金は資産として
+///   数える）.
 /// * 参画粗利 = 稼働中の各契約の（単価 − 人件費）の月額合計. 人件費 =
 ///   給与 × 1.15 ([PublicDemoSalary.laborCostFor]).
 /// * 待機コスト = 待機中エンジニアの人件費の月額合計 × 6. The Owner formula
@@ -109,8 +112,15 @@ class PublicDemoEnterpriseValue {
         : morale.fold<int>(0, (sum, value) => sum + value) / morale.length;
     final coefficient = retentionCoefficientFor(averageSatisfaction);
 
+    // オフィス4段階: 預けている敷金は戻ってくるお金なので資産に数える。
+    // 移転した月の締めが済むまでは、まだ前のオフィスの敷金.
+    final deposit = PublicDemoOffice.depositHeld(
+      state.management,
+      month: state.month,
+      monthClosed: state.fiscalYearCompleted,
+    );
     final netCash =
-        state.cash + state.pendingRevenue - state.foundingLoanBalance;
+        state.cash + state.pendingRevenue - state.foundingLoanBalance + deposit;
     final earningPower = (grossProfit * earningPowerMonths * coefficient)
         .round();
     final waitingCost = waitingMonthlyCost * earningPowerMonths;
@@ -119,6 +129,7 @@ class PublicDemoEnterpriseValue {
       cash: state.cash,
       pendingRevenue: state.pendingRevenue,
       loanBalance: state.foundingLoanBalance,
+      officeDeposit: deposit,
       monthlyGrossProfit: grossProfit,
       monthlyWaitingCost: waitingMonthlyCost,
       averageSatisfaction: averageSatisfaction,
@@ -134,6 +145,7 @@ class PublicDemoEnterpriseValueBreakdown {
     required this.cash,
     required this.pendingRevenue,
     required this.loanBalance,
+    this.officeDeposit = 0,
     required this.monthlyGrossProfit,
     required this.monthlyWaitingCost,
     required this.averageSatisfaction,
@@ -145,6 +157,9 @@ class PublicDemoEnterpriseValueBreakdown {
   final int cash;
   final int pendingRevenue;
   final int loanBalance;
+
+  /// オフィスの敷金（資産。オフィス4段階）.
+  final int officeDeposit;
 
   /// 参画粗利（月額）.
   final int monthlyGrossProfit;
@@ -160,7 +175,7 @@ class PublicDemoEnterpriseValueBreakdown {
   /// 企業価値（円）.
   final int value;
 
-  int get netCash => cash + pendingRevenue - loanBalance;
+  int get netCash => cash + pendingRevenue - loanBalance + officeDeposit;
 
   /// 参画粗利 × 6 × 定着係数.
   int get earningPower =>

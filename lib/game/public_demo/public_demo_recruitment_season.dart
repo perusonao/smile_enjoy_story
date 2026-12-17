@@ -40,13 +40,16 @@ class PublicDemoRecruitmentSeason {
     required int runSeed,
     required PublicDemoRecruitmentMedium medium,
     required int month,
+    int rollBonus = 0,
   }) {
-    final roll = PublicDemoRng.random(
+    // オフィス4段階: 広いオフィスほど応募が増える（[rollBonus] を足す）.
+    final rolled = PublicDemoRng.random(
       runSeed: runSeed,
       month: month,
       namespace: PublicDemoRngNamespace.recruitmentCandidate,
       identifier: 'applicant-count:${medium.name}',
     ).nextInt(100);
+    final roll = rolled + rollBonus > 99 ? 99 : rolled + rollBonus;
     if (medium == PublicDemoRecruitmentMedium.free) {
       return roll < 30 ? 0 : (roll < 80 ? 1 : 2);
     }

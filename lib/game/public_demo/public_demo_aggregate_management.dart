@@ -299,6 +299,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// on, and their labor cost is added to every close from then on.
   PublicDemoAggregate hireSalesRep() {
     if (!PublicDemoSalesRep.canHire(state)) return this;
+    // オフィス4段階: 営業担当も人数に数える.
+    if (officeIsFull) return this;
     return _copyWith(
       state: state.withManagement(
         management
@@ -390,6 +392,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         : 0;
     // 第4段階: money the month's random event settles at this close.
     adjustment += management.eventCashFor(month);
+    adjustment += officeExpenseAdjustmentFor(month);
     for (final departure in management.departures) {
       final labor = PublicDemoSalary.laborCostFor(departure.monthlySalary);
       if (departure.wasFounder && departure.month < month) {
@@ -403,6 +406,15 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     }
     return adjustment;
   }
+
+  /// オフィス4段階: what the office adds to a close of [month] over the
+  /// baseline's [PublicDemoSalary.otherMonthlyFixedCost] — the difference
+  /// in rent after a move, plus the move's own money in the move month
+  /// (移転費用 − 戻る敷金).
+  int officeExpenseAdjustmentFor(int month) =>
+      PublicDemoOffice.rentFor(management, month) -
+      PublicDemoSalary.otherMonthlyFixedCost +
+      PublicDemoOffice.moveCashFor(management, month);
 
   String _engineerName(String engineerId) =>
       workflow.engineers

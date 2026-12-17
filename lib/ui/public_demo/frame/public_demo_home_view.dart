@@ -384,6 +384,7 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.prospect => Icons.travel_explore,
     PublicDemoDecisionKind.summerBonus => Icons.card_giftcard,
     PublicDemoDecisionKind.salesRep => Icons.badge,
+    PublicDemoDecisionKind.officeMove => Icons.apartment,
     PublicDemoDecisionKind.continuation => Icons.event_repeat,
     PublicDemoDecisionKind.trainIdle => Icons.school,
     _ => Icons.work,

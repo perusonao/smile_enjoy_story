@@ -12,6 +12,7 @@ import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_team_project.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_frame_display.dart';
+import 'public_demo_office_decisions.dart';
 import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
 import 'public_demo_portraits.dart';
@@ -49,6 +50,9 @@ enum PublicDemoDecisionKind {
   prospect,
   summerBonus,
   salesRep,
+
+  /// オフィス4段階: オフィスの移転（いっぱいのとき判断待ちに並ぶ）.
+  officeMove,
   raise,
   founderFollowUp,
 
@@ -83,6 +87,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.prospect => '新規開拓',
     PublicDemoDecisionKind.summerBonus => '夏の賞与',
     PublicDemoDecisionKind.salesRep => '営業担当の採用',
+    PublicDemoDecisionKind.officeMove => 'オフィスの移転',
     PublicDemoDecisionKind.raise => '昇給の相談',
     PublicDemoDecisionKind.founderFollowUp => 'フォロー面談',
     PublicDemoDecisionKind.monthTask => '未対応のタスク',
@@ -307,6 +312,11 @@ class PublicDemoDecisions {
 
     items.addAll(PublicDemoSalesDecisions.pending(aggregate));
 
+    // オフィス4段階: いっぱいなら移転の判断.
+    if (PublicDemoOfficeDecisions.pending(aggregate) case final move?) {
+      items.add(move);
+    }
+
     final open = [
       for (final item in items)
         if (!dismissed.contains(item.id)) item,
@@ -379,6 +389,8 @@ class PublicDemoDecisions {
     PublicDemoPendingDecision decision,
   ) => decision.kind == PublicDemoDecisionKind.randomEvent
       ? PublicDemoRandomEventDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.officeMove
+      ? PublicDemoOfficeDecisions.specFor(aggregate, decision)
       : PublicDemoSalesDecisions.specFor(aggregate, decision) ??
             _managementSpec(aggregate, decision);
 
@@ -780,6 +792,9 @@ class PublicDemoDecisions {
   ) {
     if (decision.kind == PublicDemoDecisionKind.randomEvent) {
       return PublicDemoRandomEventDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.officeMove) {
+      return PublicDemoOfficeDecisions.apply(aggregate, optionId);
     }
     switch (decision.kind) {
       case PublicDemoDecisionKind.story:

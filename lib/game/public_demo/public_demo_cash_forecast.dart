@@ -1,6 +1,7 @@
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_founding_loan.dart';
 import 'public_demo_revenue.dart';
+import 'public_demo_office.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_salary_finance.dart';
 import 'public_demo_state.dart';
@@ -133,7 +134,11 @@ class PublicDemoCashForecast {
           baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
           hires: applicants,
           month: closedMonth,
-        );
+        ) +
+            // オフィス4段階: rent after a move (and the move's own money).
+            PublicDemoOffice.rentFor(state.management, closedMonth) -
+            PublicDemoSalary.otherMonthlyFixedCost +
+            PublicDemoOffice.moveCashFor(state.management, closedMonth);
         final bonusPaid = closedMonth == 7 && !bonusSettled
             ? PublicDemoSummerBonusPayment.calculateSummerBonus(
                 plan: state.summerBonusSelection,

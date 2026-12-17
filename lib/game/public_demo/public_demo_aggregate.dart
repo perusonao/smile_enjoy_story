@@ -12,6 +12,7 @@ import 'public_demo_interview.dart';
 import 'public_demo_internal_training_transaction.dart';
 import 'public_demo_matching_proposal.dart';
 import 'public_demo_monthly_close.dart';
+import 'public_demo_office.dart';
 import 'public_demo_offer_candidate.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_project_interview.dart';
@@ -49,6 +50,7 @@ import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 part 'public_demo_aggregate_management.dart';
 part 'public_demo_aggregate_client_book.dart';
 part 'public_demo_aggregate_money.dart';
+part 'public_demo_aggregate_office.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
 /// FIX3/FIX4): atomically owns both finance/monthly-close facts ([state])
@@ -1091,6 +1093,13 @@ class PublicDemoAggregate {
     required PublicDemoFiscalCloseId fiscalCloseId,
   }) {
     if (state.isFinanciallyRestricted) return this;
+    // オフィス4段階: 人数が最大を超える採用はできない.
+    final alreadyCounted = workflow.applicants.any(
+      (a) =>
+          a.id == applicantId &&
+          (a.hasJoined || PublicDemoOffice.isCommitted(a)),
+    );
+    if (!alreadyCounted && officeIsFull) return this;
     return _copyWith(
       workflow: workflow.acceptOffer(
         applicantId: applicantId,
@@ -1906,7 +1915,7 @@ class PublicDemoAggregate {
         state: _withReceivableShares(
           PublicDemoMonthlyClose.closeApril(
             state: grown.state,
-            monthlyExpenses: monthlyExpenses,
+            monthlyExpenses: monthlyExpenses + officeExpenseAdjustmentFor(4),
             assignedRates: billingRates,
             orderedEngineers: workflow.orderedEngineerCount,
           ).state,
@@ -2479,6 +2488,10 @@ class PublicDemoRecruitmentCalculation {
             runSeed: state.runSeed,
             medium: medium,
             month: state.month,
+            rollBonus: PublicDemoOffice.stageIn(
+              state.management,
+              state.month,
+            ).applicantRollBonus,
           )
         : PublicDemoRecruitmentSeason.applicantCountFor(medium, state.month);
     final applicants = generator(

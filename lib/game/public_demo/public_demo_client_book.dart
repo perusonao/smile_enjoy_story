@@ -103,6 +103,13 @@ enum PublicDemoOfferKind {
 
   static PublicDemoOfferKind? fromCode(int code) =>
       values.where((value) => value.code == code).firstOrNull;
+
+  /// 上位帯（単価の高い案件）。オフィス4段階のグレード効果（客先からの信頼）
+  /// で通りやすくなる.
+  bool get isUpperBand => switch (this) {
+    firstStrict || trustedPremium || prospectPremium => true,
+    firstEasy || familiarExtra || prospectEasy || prospectTeam => false,
+  };
 }
 
 /// 進行中の新規開拓.
@@ -542,6 +549,7 @@ class PublicDemoClientBook {
     required PublicDemoOfferKind kind,
     required PublicDemoClientTrust trust,
     int salesRepBonus = 0,
+    int officeUpperBandBonus = 0,
   }) {
     final language = languageFor(clientId, kind);
     final skill = runtime.languageSkills[language];
@@ -560,6 +568,8 @@ class PublicDemoClientBook {
     chance += (humanity - 60) / 4;
     chance += trust.chanceBonus;
     chance += salesRepBonus;
+    // オフィス4段階: 広いオフィスほど客先の信頼が上がり、上位帯に入りやすい.
+    if (kind.isUpperBand) chance += officeUpperBandBonus;
     return PublicDemoOfferFit(
       language: language,
       relevantMonths: relevant,

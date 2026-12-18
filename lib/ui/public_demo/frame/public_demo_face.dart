@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'public_demo_images.dart';
 import 'public_demo_portraits.dart';
 
 /// 第3.5段階（モックv3）: 顔が主役。
@@ -188,11 +189,14 @@ class _PortraitFace extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.all(ringWidth / 2),
               child: ClipOval(
-                child: Image.asset(
-                  asset,
+                child: Image(
+                  image: PublicDemoImages.face(
+                    asset,
+                    size: size,
+                    devicePixelRatio: dpr,
+                  ),
                   fit: BoxFit.cover,
                   alignment: Alignment.topCenter,
-                  cacheWidth: math.max(32, (size * dpr).round()),
                   gaplessPlayback: true,
                   errorBuilder: (_, _, _) => fallback,
                 ),

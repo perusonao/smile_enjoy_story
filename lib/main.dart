@@ -15,6 +15,7 @@ import 'game/persistence/public_demo_opening_marker.dart';
 import 'game/persistence/public_demo_save_service.dart';
 import 'game/persistence/save_service.dart';
 import 'ui/main_shell.dart';
+import 'ui/public_demo/frame/public_demo_images.dart';
 import 'ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'ui/prologue/prologue_screen.dart';
 import 'ui/result/game_over_screen.dart';
@@ -219,9 +220,11 @@ class _GameRootState extends State<_GameRoot> {
           // [PublicDemo01PlaceholderScreen] directly instead keeps its inert
           // default, unaffected by this.
           return PhoneFrame(
-            child: PublicDemo01PlaceholderScreen(
-              openingMarker: widget.openingMarker,
-              guideStore: widget.guideStore,
+            child: PublicDemoImageWarmUp(
+              child: PublicDemo01PlaceholderScreen(
+                openingMarker: widget.openingMarker,
+                guideStore: widget.guideStore,
+              ),
             ),
           );
         }

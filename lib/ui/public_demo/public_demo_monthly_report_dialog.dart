@@ -5,6 +5,7 @@ import '../../game/public_demo/public_demo_month_label.dart';
 import '../../presentation/home/models/home_navigator_display.dart';
 import 'frame/public_demo_face.dart';
 import 'frame/public_demo_frame_display.dart' show publicDemoManYen;
+import 'frame/public_demo_images.dart';
 import 'public_demo_monthly_report_display_data.dart';
 
 /// Opens the month-end result as a bottom sheet (プレイ検証の指摘5: 判断シート
@@ -41,8 +42,13 @@ class _HiyoriPortrait extends StatelessWidget {
       child: ClipOval(
         child: path == null
             ? Icon(Icons.person, size: 22, color: scheme.onSurfaceVariant)
-            : Image.asset(
-                path,
+            : Image(
+                image: PublicDemoImages.face(
+                  path,
+                  size: 40,
+                  devicePixelRatio:
+                      MediaQuery.maybeDevicePixelRatioOf(context) ?? 2,
+                ),
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => Icon(
                   Icons.person,

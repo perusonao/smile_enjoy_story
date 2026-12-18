@@ -22,3 +22,14 @@ archetypes). `chibi_hayakawa_makoto.webp` (sales rep 早川) has no source art
 and was made by recoloring the 佐藤 sprite (brown hair, navy jacket, sales
 chart on the monitor). Each file is ≤24KB WebP, height 288px, transparent
 background. Face portraits stay in `portraits/` for small displays.
+
+## File format (画像の描画を速く 2026-12-19)
+
+The JPEG crops (characters/events/locations) were re-encoded as WebP at the
+same pixel size by `tool/image_assets/optimize_image_assets.py convert-jpg`
+(lowest quality whose result is indistinguishable from the old JPEG:
+luma SSIM ≥ 0.985 and PSNR ≥ 38 dB). `events/first_assignment.jpg` is a
+truncated JPEG that does not decode, so it was left as it is. The WebP files
+that were already WebP were not re-encoded. `python3
+tool/image_assets/optimize_image_assets.py report` lists every image with
+its size.

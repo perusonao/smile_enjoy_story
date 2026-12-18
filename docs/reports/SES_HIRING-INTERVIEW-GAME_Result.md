@@ -66,7 +66,7 @@
 ### テスト・静的検査・表示
 
 - `flutter analyze`: 問題なし。
-- `flutter test`: 結果は PR 本文に記載（最終確認の値）。
+- `flutter test`: `flutter test` 全体 2992 件すべて合格（EXIT 0）。
 - 新規 `test/game/public_demo/public_demo_hiring_interview_test.dart`（28件）: 聞き方の相性、手応え・表情・分かること、成功率と本当の承諾判定の一致、見立ての外れ、行動1（最初の1問だけ）、記録・セーブ往復（コーデック経由）、途中保存、main の既存セーブ10件が1バイトも変わらず読み書きできること、営業の応募者。
 - 新規 `test/ui/public_demo/hiring_interview_flow_test.dart`（4件）: 360×800 で、履歴書→3問（質問・反応）→まとめ→提示→結果がすべて中でスクロールせず、ボタンが画面に収まり、はみ出しもない。聞き方を間違えた場合・途中で閉じて再開・営業の応募者も同じ。
 

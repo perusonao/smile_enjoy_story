@@ -15,20 +15,20 @@ class AssetPaths {
   static const String _scenesDir = 'assets/images/scenes';
   static const String _officeDir = 'assets/images/office';
 
-  static const String salesMale = '$_charactersDir/sales_male.jpg';
-  static const String salesFemale = '$_charactersDir/sales_female.jpg';
+  static const String salesMale = '$_charactersDir/sales_male.webp';
+  static const String salesFemale = '$_charactersDir/sales_female.webp';
   static const String clientContactPerson =
-      '$_charactersDir/client_contact_person.jpg';
-  static const String recruiter = '$_charactersDir/recruiter.jpg';
-  static const String engineerJunior = '$_charactersDir/engineer_junior.jpg';
+      '$_charactersDir/client_contact_person.webp';
+  static const String recruiter = '$_charactersDir/recruiter.webp';
+  static const String engineerJunior = '$_charactersDir/engineer_junior.webp';
   static const String engineerMidlevel =
-      '$_charactersDir/engineer_midlevel.jpg';
-  static const String engineerVeteran = '$_charactersDir/engineer_veteran.jpg';
+      '$_charactersDir/engineer_midlevel.webp';
+  static const String engineerVeteran = '$_charactersDir/engineer_veteran.webp';
   static const String applicantEngineer =
-      '$_charactersDir/applicant_engineer.jpg';
+      '$_charactersDir/applicant_engineer.webp';
 
   static const String eventCompanyManagement =
-      '$_eventsDir/company_management.jpg';
+      '$_eventsDir/company_management.webp';
 
   /// The two-businessmen handshake photo. FIRST-FUN-QUARTER-VISUAL-POLISH:
   /// no longer referenced by any interview screen — every 上位会社面談/
@@ -40,11 +40,12 @@ class AssetPaths {
   /// step). Kept as its own named constant since it is still a distinct,
   /// valid piece of art in the catalogue, independent of which event(s)
   /// reference it.
-  static const String eventClientInterview = '$_eventsDir/client_interview.jpg';
-  static const String eventClientContact = '$_eventsDir/client_contact.jpg';
+  static const String eventClientInterview =
+      '$_eventsDir/client_interview.webp';
+  static const String eventClientContact = '$_eventsDir/client_contact.webp';
   static const String eventRecruitmentApplication =
-      '$_eventsDir/recruitment_application.jpg';
-  static const String eventSystemIncident = '$_eventsDir/system_incident.jpg';
+      '$_eventsDir/recruitment_application.webp';
+  static const String eventSystemIncident = '$_eventsDir/system_incident.webp';
 
   /// FIRST-FUN-QUARTER-VISUAL-POLISH P1-B: the original `order_decision.jpg`
   /// this constant pointed to is corrupt on disk (a truncated JPEG missing
@@ -61,17 +62,21 @@ class AssetPaths {
   /// constant's own doc for why it was free to reuse) rather than
   /// fabricating a new placeholder image; the broken source file has been
   /// deleted from `assets/images/events/`.
-  static const String eventOrderDecision = '$_eventsDir/client_interview.jpg';
+  static const String eventOrderDecision = '$_eventsDir/client_interview.webp';
+
+  /// 画像の描画を速く（2026-12-19）: ほかの JPEG は同じ大きさの WebP に
+  /// 置き換えたが、この1枚は JPEG として壊れていて（途中で切れている）読み
+  /// 直せないため、見た目を変えないよう手を付けていない.
   static const String eventFirstAssignment = '$_eventsDir/first_assignment.jpg';
 
-  static const String locationOfficeDay = '$_locationsDir/office_day.jpg';
+  static const String locationOfficeDay = '$_locationsDir/office_day.webp';
 
   /// FIRST-FUN-QUARTER-VISUAL-POLISH P1-A: 上位会社面談 (the formal
   /// negotiation with the prime/partner company one pipeline stage before
   /// the end client) — a boardroom conference table, distinct from
   /// [locationCafeMeeting]'s more relaxed client-facing setting below.
-  static const String locationMeetingRoom = '$_locationsDir/meeting_room.jpg';
-  static const String locationOfficeNight = '$_locationsDir/office_night.jpg';
+  static const String locationMeetingRoom = '$_locationsDir/meeting_room.webp';
+  static const String locationOfficeNight = '$_locationsDir/office_night.webp';
 
   /// FIRST-FUN-QUARTER-VISUAL-POLISH P1-A: 客先面談 (the interview with the
   /// actual end client) — previously indistinguishable from 上位会社面談,
@@ -81,7 +86,7 @@ class AssetPaths {
   /// `PublicDemoProjectInterviewDialog`) now picks between this and
   /// [locationMeetingRoom] by `PublicDemoInterviewType`, so the two events
   /// read as visually distinct at a glance.
-  static const String locationCafeMeeting = '$_locationsDir/cafe_meeting.jpg';
+  static const String locationCafeMeeting = '$_locationsDir/cafe_meeting.webp';
 
   /// HOME-COMPACT-1B.3 — a dedicated wide-aspect office banner for the
   /// compact "社員の様子" summary (`HomeOfficeStageSection`), replacing
@@ -91,7 +96,7 @@ class AssetPaths {
   /// this catalogue's existing small-file convention. No text is baked into
   /// the image — every label the section shows is drawn by Flutter on top.
   static const String locationOfficeDayHomeBanner =
-      '$_locationsDir/office_day_home_banner.jpg';
+      '$_locationsDir/office_day_home_banner.webp';
 
   /// NAVIGATOR-1A — 佐倉 ひより's normal-expression portrait, cropped from
   /// the character reference for use at small circular sizes. Resolved

@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import '../../asset_paths.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
+import 'public_demo_images.dart';
 
 /// 再設計 第3段階「見た目と物語」: the resident frame (360×800 基準).
 ///
@@ -507,11 +508,14 @@ class PublicDemoHiyoriFace extends StatelessWidget {
       child: SizedBox(
         width: size,
         height: size,
-        child: Image.asset(
-          assetFor(current),
+        child: Image(
+          image: PublicDemoImages.face(
+            assetFor(current),
+            size: size,
+            devicePixelRatio: dpr,
+          ),
           fit: BoxFit.cover,
           alignment: Alignment.topCenter,
-          cacheWidth: (size * dpr).round().clamp(32, 512),
           gaplessPlayback: true,
           errorBuilder: (_, _, _) => PublicDemoFace(
             personId: 'hiyori-fallback',

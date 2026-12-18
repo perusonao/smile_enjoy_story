@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_office.dart';
 import 'public_demo_frame_display.dart';
+import 'public_demo_images.dart';
 
 /// ホームのオフィスにいる人の種類（社員以外は総務・営業担当・入社前）.
 enum PublicDemoOfficeMemberKind { engineer, generalAffairs, salesRep, joining }
@@ -73,12 +74,15 @@ class PublicDemoOutlinedChibi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ratio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
-    final cacheHeight = math.max(1, (height * ratio).round());
-    Image image({Color? tint}) => Image.asset(
+    final provider = PublicDemoImages.chibi(
       asset,
       height: height,
+      devicePixelRatio: ratio,
+    );
+    Image image({Color? tint}) => Image(
+      image: provider,
+      height: height,
       fit: BoxFit.contain,
-      cacheHeight: cacheHeight,
       color: tint,
       colorBlendMode: tint == null ? null : BlendMode.srcIn,
       filterQuality: FilterQuality.medium,

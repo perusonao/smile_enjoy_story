@@ -64,6 +64,14 @@ class PublicDemoRandomEventDecisions {
         PublicDemoRandomEventKind.earlyEnd => '契約終了',
         PublicDemoRandomEventKind.taxAdvice => '+30万円',
         PublicDemoRandomEventKind.extraLoan => '+200万円',
+        PublicDemoRandomEventKind.summerHeat => '満足度−6',
+        PublicDemoRandomEventKind.yearEndParty => '全員の満足度+5',
+        PublicDemoRandomEventKind.fiscalRush => '+30万円',
+        PublicDemoRandomEventKind.clientReorg => '関係−8',
+        PublicDemoRandomEventKind.lifeEvent => '満足度+8',
+        PublicDemoRandomEventKind.certPassed => '単価+2万円',
+        PublicDemoRandomEventKind.clientBankruptcy => '−30万円',
+        PublicDemoRandomEventKind.poachDrive => '満足度−6',
       };
 
   /// 状況の1行.
@@ -88,7 +96,35 @@ class PublicDemoRandomEventDecisions {
         '$clientが「来月の期限で終えたい」と言ってきた。${_name(aggregate, event.clientEngineerId)}が待機になる',
       PublicDemoRandomEventKind.taxAdvice => '税理士が決算の節税を手伝うと言ってきた',
       PublicDemoRandomEventKind.extraLoan => '銀行が200万円の追加融資を案内してきた',
+      PublicDemoRandomEventKind.summerHeat =>
+        '猛暑が続き、出社の案件に通う${_people(aggregate, event)}がばてている',
+      PublicDemoRandomEventKind.yearEndParty =>
+        '年の瀬。${event.memberIds.length}人で忘年会を開こうという声が出ている',
+      PublicDemoRandomEventKind.fiscalRush =>
+        event.targetId == null
+            ? '年度末で、取引先が「今月中に片付けたい仕事がある」と言ってきた'
+            : '年度末で、取引先が「今月中に片付けたい仕事がある」と言ってきた。待機の$nameを出せる',
+      PublicDemoRandomEventKind.clientReorg =>
+        '$clientで組織変更があり、担当者が替わった。${_name(aggregate, event.clientEngineerId)}の評価を知らない人だ',
+      PublicDemoRandomEventKind.lifeEvent =>
+        '$nameから「${event.month.isEven ? '結婚します' : '子どもが生まれます'}」と報告があった',
+      PublicDemoRandomEventKind.certPassed => '$nameが自分で勉強した資格試験に合格した',
+      PublicDemoRandomEventKind.clientBankruptcy =>
+        '$clientの資金繰りが危ないという噂。${_name(aggregate, event.clientEngineerId)}が入っている',
+      PublicDemoRandomEventKind.poachDrive =>
+        '競合が人集めを強めている。${_people(aggregate, event)}に声がかかっている',
     };
+  }
+
+  /// 「佐藤さんたち3人」のように、出来事に関わる人を短く.
+  static String _people(
+    PublicDemoAggregate aggregate,
+    PublicDemoRandomEventInstance event,
+  ) {
+    final ids = event.memberIds;
+    if (ids.isEmpty) return '人';
+    final first = _name(aggregate, ids.first);
+    return ids.length == 1 ? first : '$firstたち${ids.length}人';
   }
 
   static (String hiyori, String sales) _opinions(
@@ -137,6 +173,38 @@ class PublicDemoRandomEventDecisions {
         '借りると返済が続きます。現金が足りているなら見送りましょう。',
         '手元の現金があれば採用を続けられます。借りておきましょう。',
       ),
+      PublicDemoRandomEventKind.summerHeat => (
+        '夏バテは放っておくと満足度に響きます。手当で守りましょう。',
+        '客先に相談すれば、お金をかけずに済みます。',
+      ),
+      PublicDemoRandomEventKind.yearEndParty => (
+        'みんなをねぎらう良い機会です。社員だけで楽しみましょう。',
+        '客先も呼べば来年の更新に効きます。行動1つの価値はあります。',
+      ),
+      PublicDemoRandomEventKind.fiscalRush => (
+        '待機の人がいるなら、残業より待機の人に頼みましょう。',
+        '年度末の作業代は確実に入ります。受けない手はありません。',
+      ),
+      PublicDemoRandomEventKind.clientReorg => (
+        '何もしないと、次の更新で苦労します。早めに手を打ちましょう。',
+        '顔を出せば、前よりいい関係になれるかもしれません。',
+      ),
+      PublicDemoRandomEventKind.lifeEvent => (
+        '$nameさん、おめでとうございます！休みの相談に乗ってあげたいです。',
+        'お祝い金なら行動を使いません。営業は続けられます。',
+      ),
+      PublicDemoRandomEventKind.certPassed => (
+        'まずはお祝いしましょう。本人のやる気が上がります。',
+        '資格は単価交渉の材料です。今のうちに客先に伝えましょう。',
+      ),
+      PublicDemoRandomEventKind.clientBankruptcy => (
+        '倒れる見込みは4割です。保険に入っておけばお金は守れます。',
+        '前倒しを頼めば、倒れても契約を引き継いでもらえます。頼んでみましょう。',
+      ),
+      PublicDemoRandomEventKind.poachDrive => (
+        'みんなの話を聞きましょう。声をかけるだけで違います。',
+        '行動は営業に使いたいです。寸志で済ませましょう。',
+      ),
     };
   }
 
@@ -162,9 +230,7 @@ class PublicDemoRandomEventDecisions {
   ) {
     final event = aggregate.currentRandomEvent!;
     final declined = PublicDemoRandomEvent.ifDeclinedFor(event.kind);
-    final noTurn = aggregate.state.salesRemaining > 0
-        ? null
-        : '今月の行動が残っていません';
+    final noTurn = aggregate.state.salesRemaining > 0 ? null : '今月の行動が残っていません';
     final (hiyori, sales) = _opinions(aggregate, event);
     final options = aggregate.randomEventOptions;
     return PublicDemoDecisionSpec(
@@ -174,7 +240,14 @@ class PublicDemoRandomEventDecisions {
       hiyoriOpinion: hiyori,
       salesOpinion: sales,
       salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(aggregate),
-      ifNothing: declined == '何も起きない' ? 'この話は流れる（損はない）' : '月末に$declined',
+      ifNothing: switch (PublicDemoRandomEvent.ifDeclinedMeaningFor(
+        event.kind,
+      )) {
+        final meaning? when declined == '何も起きない' => meaning,
+        final meaning? => '月末に$meaning（$declined）',
+        null when declined == '何も起きない' => 'この話は流れる（損はない）',
+        null => '月末に$declined',
+      },
       ifNothingBad: declined != '何も起きない',
       options: [
         for (final option in options.take(
@@ -184,9 +257,11 @@ class PublicDemoRandomEventDecisions {
             id: option.id,
             label: option.label,
             cost: _costLabel(option),
-            outcome: option.failOutcome == null
+            outcome: option.failOutcome == null || option.demerit != null
                 ? option.outcome
                 : '${option.outcome}。だめなら${option.failOutcome}',
+            merit: option.merit,
+            demerit: option.demerit,
             chance: option.chance == null ? null : _chanceOf(option.chance!),
             chanceNote: option.chancePercent == null
                 ? null
@@ -245,6 +320,7 @@ class PublicDemoRandomEventDecisions {
             : '${event.kind.title}：うまくいった',
         line: line,
         personId: event.targetId,
+        detail: failed ? option.failDetail : option.resultDetail,
       ),
     );
   }

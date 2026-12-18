@@ -209,6 +209,32 @@ PublicDemoAggregate _eventBoard(PublicDemoRandomEventKind kind) {
   throw StateError('no ${kind.name}');
 }
 
+/// The first month (standard, then growth + loan; seed order) whose random event is
+/// [kind] and whose cash is not short (資金不足の画面が出ない月).
+PublicDemoAggregate _calmEventBoard(PublicDemoRandomEventKind kind) {
+  for (final policy in [
+    PublicDemoStrategyPolicy.standard,
+    PublicDemoStrategyPolicy.growthWithLoan,
+  ]) {
+    for (var seed = 0; seed < 300; seed++) {
+      PublicDemoAggregate? captured;
+      PublicDemoStrategyBot.run(
+        seed,
+        policy,
+        onMonthStart: (aggregate) {
+          if (aggregate.currentRandomEvent?.kind == kind &&
+              aggregate.state.cash > 0 &&
+              !aggregate.state.isFinanciallyRestricted) {
+            captured ??= aggregate;
+          }
+        },
+      );
+      if (captured != null) return captured!;
+    }
+  }
+  throw StateError('no ${kind.name}');
+}
+
 /// ホームの今月のミッションか「ほかの判断」の一覧から、題名が [title] の
 /// 判断を開く（序盤の選択肢を絞る: 山場カードは出さない）.
 Future<void> _openTitled(WidgetTester tester, String title) async {
@@ -304,7 +330,8 @@ void main() {
 
   testWidgets('残り修正: 「ほかの判断待ち」シートが最後まで開く', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
-    await _pump(tester, _botMonth(3, 11));
+    // ランダムイベント残り8件の追加で抽選が変わり、seed 3 から seed 1 に移した.
+    await _pump(tester, _botMonth(1, 11));
     final count = int.parse(_textOf(tester, 'public-demo-decisions-count')!);
     expect(count, greaterThan(10));
     await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
@@ -340,6 +367,58 @@ void main() {
     await _shot(tester, '08_pending_list_expanded');
     // ignore: avoid_print
     print('pending list: $count件 opened=$opened expanded=$expanded');
+  });
+
+  // ランダムイベント残り8件（2026-12-17）: どの出来事も 360×800 で判断シートが
+  // スクロールなしに収まり、選択肢ごとに「良いこと／困ること」を言葉で出し、
+  // 選んだあとに結果の説明が出る.
+  testWidgets('残り8件: 判断シートが 360×800 に収まり、損得と結果を言葉で出す', (tester) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    final added = [
+      for (final kind in PublicDemoRandomEventKind.values)
+        if (kind.index >= PublicDemoRandomEvent.firstAddedKindIndex) kind,
+    ];
+    for (final kind in added) {
+      final game = _calmEventBoard(kind);
+      // 前の出来事の結果シートを閉じてから開き直す.
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, game);
+      await _openTitled(tester, kind.title);
+      final row = _measure(tester, '9_${kind.name}_sheet');
+      expect(row.noScroll, isTrue, reason: '$row');
+      final options = game.randomEventOptions;
+      for (final option in options) {
+        // どの選択肢も画面の中（下端 800 まで）に出ている.
+        final button = find.byKey(
+          Key('public-demo-decision-option-${option.id}'),
+        );
+        expect(button, findsOneWidget, reason: option.id);
+        expect(
+          tester.getRect(button).bottom,
+          lessThanOrEqualTo(_size.height),
+          reason: '${kind.name}/${option.id}',
+        );
+        for (final part in ['merit', 'demerit']) {
+          expect(
+            find.byKey(Key('public-demo-decision-$part-${option.id}')),
+            findsOneWidget,
+            reason: '${kind.name}/${option.id}/$part',
+          );
+        }
+      }
+      await _shot(tester, '9_${kind.name}_sheet');
+      final enabled = options.firstWhere((o) => o.disabledReason == null);
+      await tester.tap(
+        find.byKey(Key('public-demo-decision-option-${enabled.id}')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('public-demo-outcome-detail')),
+        findsOneWidget,
+        reason: '${kind.name}/${enabled.id}',
+      );
+      await _shot(tester, '9_${kind.name}_outcome');
+    }
   });
 
   testWidgets('第4段階: 360×800 で4タブともスクロールなし（イベントの月）', (tester) async {

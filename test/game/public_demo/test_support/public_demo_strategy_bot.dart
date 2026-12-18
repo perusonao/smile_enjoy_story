@@ -830,6 +830,10 @@ class PublicDemoStrategyBot {
   /// event (`null` = leave it). A policy without 1on1s spends nothing on
   /// people (引き抜き・体調・資格 are left alone) — that is what the 1on1
   /// comparison measures.
+  /// 残り8件の出来事にお金を出してよい現金の下限（1か月の固定費を少し超える額）.
+  /// これを割る月は、行動で済む手か、何もしないを選ぶ.
+  static const int _goodEventCashFloor = 1500000;
+
   static String? _randomEventChoice(
     PublicDemoAggregate aggregate,
     PublicDemoStrategyPolicy policy,
@@ -842,10 +846,16 @@ class PublicDemoStrategyBot {
         if (option.disabledReason == null) option.id: option,
     };
     final turns = state.salesRemaining > 0;
+    // 待機の人がいない月の行動（営業に回さなくてよい行動）.
+    final freeTurn = turns && state.engineersWaiting <= 0;
     bool affordable(String id) =>
         options.containsKey(id) &&
         state.cash - (options[id]!.cost) >=
             policy.cashBufferForDiscretionarySpend;
+    // 残り8件: お金を出すのは、現金に余裕がある月だけ.
+    bool spareCash(String id) =>
+        affordable(id) &&
+        state.cash - options[id]!.cost >= _goodEventCashFloor;
     final relation =
         aggregate.workflow.assignments
             .where((a) => a.engineerId == event.clientEngineerId)
@@ -858,7 +868,7 @@ class PublicDemoStrategyBot {
       case PublicDemoRandomEventKind.poachRumor:
         if (!peopleCare) return null;
         if (turns) return 'talk';
-        return affordable('allowance') ? 'allowance' : null;
+        return spareCash('allowance') ? 'allowance' : null;
       case PublicDemoRandomEventKind.referral:
         final hiring =
             policy.recruitMonths.isNotEmpty &&
@@ -888,6 +898,42 @@ class PublicDemoStrategyBot {
         return affordable('advisor') ? 'advisor' : null;
       case PublicDemoRandomEventKind.extraLoan:
         return state.cash < 500000 ? 'borrow' : null;
+      // 残り8件（2026-12-17）. 待機の人がいる月は、行動を営業に回す
+      // （お金で済む手があればそちらを選ぶ）.
+      case PublicDemoRandomEventKind.summerHeat:
+        if (!peopleCare) return null;
+        if (freeTurn && relation >= 60) return 'consult';
+        return affordable('allowance') ? 'allowance' : null;
+      case PublicDemoRandomEventKind.yearEndParty:
+        if (!peopleCare) return null;
+        return spareCash('companyPaid') ? 'companyPaid' : null;
+      case PublicDemoRandomEventKind.fiscalRush:
+        if (turns && options.containsKey('sendWaiting')) return 'sendWaiting';
+        final workerSat =
+            aggregate.satisfactionByEngineerId[event.clientEngineerId] ?? 50;
+        return options.containsKey('overtime') && workerSat >= 55
+            ? 'overtime'
+            : null;
+      case PublicDemoRandomEventKind.clientReorg:
+        if (freeTurn && relation >= 50) return 'greet';
+        if (spareCash('handover')) return 'handover';
+        return turns ? 'greet' : null;
+      case PublicDemoRandomEventKind.lifeEvent:
+        if (!peopleCare) return null;
+        if (spareCash('gift')) return 'gift';
+        return freeTurn ? 'leave' : null;
+      case PublicDemoRandomEventKind.certPassed:
+        if (freeTurn && options.containsKey('raise')) return 'raise';
+        return peopleCare && spareCash('bonus') ? 'bonus' : null;
+      case PublicDemoRandomEventKind.clientBankruptcy:
+        if (freeTurn && relation >= 60) return 'prepay';
+        if (spareCash('insurance')) return 'insurance';
+        return turns ? 'prepay' : null;
+      case PublicDemoRandomEventKind.poachDrive:
+        if (!peopleCare) return null;
+        if (freeTurn) return 'talkAll';
+        if (spareCash('bonusAll')) return 'bonusAll';
+        return turns ? 'talkAll' : null;
     }
   }
 

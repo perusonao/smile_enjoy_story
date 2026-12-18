@@ -339,13 +339,17 @@ void main() {
 
     // 2026-12-17: 営業担当は応募者からしか雇えない（求人が開く5月から、
     // 応募が来た月に面接して採用を提示する）.
-    test('hiring a rep is not a trap for a growth company: over 40 seeds '
+    // ランダムイベント残り8件の追加（2026-12-17）: もとは40シードで
+    // 「雇うほうが上」を見ていたが、main でも3000シードでは差がほぼ0
+    // （シード群ごとに±3%ほど揺れる）とわかったため、300シードの平均で
+    // 「雇っても3%を超えて下がらない＝罠ではない」を見る形にした.
+    test('hiring a rep is not a trap for a growth company: over 300 seeds '
         'Growth + founding loan hiring the first sales applicant from May '
-        'ends the year worth more on average than without one', () {
+        'ends the year within 3% of not hiring one on average', () {
       var without = 0;
       var withRep = 0;
       final repPolicy = PublicDemoStrategyPolicy.growthWithLoan.withSalesRep(5);
-      for (var seed = 0; seed < 40; seed++) {
+      for (var seed = 0; seed < 300; seed++) {
         without +=
             PublicDemoStrategyBot.run(
               seed,
@@ -355,7 +359,7 @@ void main() {
         withRep +=
             PublicDemoStrategyBot.run(seed, repPolicy).yearEndValue?.value ?? 0;
       }
-      expect(withRep, greaterThan(without));
+      expect(withRep, greaterThanOrEqualTo(without * 0.97));
     });
   });
 

@@ -303,8 +303,9 @@ void main() {
 
     testWidgets('10人（駅前オフィス・営業担当あり）', (tester) async {
       // 2026-12-17: 営業担当は応募者から採るため、営業のいる10人の月は
-      // seed 2 の2月（内部11月）.
-      final game = _botMonth(2, _hireEveryMonth, 11);
+      // seed 49 の2月（内部11月）. ランダムイベント残り8件の追加で
+      // 抽選が変わり、seed 2 から seed 49 に移した.
+      final game = _botMonth(49, _hireEveryMonth, 11);
       expect(game.officeHeadcount, 10);
       expect(game.officeStage, PublicDemoOfficeStage.stationOffice);
       expect(game.management.salesRepHiredMonth, isNotNull);
@@ -326,7 +327,9 @@ void main() {
     });
 
     testWidgets('14人（ビル1フロア）', (tester) async {
-      final game = _botMonth(16, _hireEveryMonth, 14);
+      // ランダムイベント残り8件の追加で抽選が変わり、14人の月は
+      // seed 169 の1月（内部13月）になった.
+      final game = _botMonth(169, _hireEveryMonth, 13);
       expect(game.officeHeadcount, 14);
       expect(game.officeStage, PublicDemoOfficeStage.buildingFloor);
       await _pump(tester, game);

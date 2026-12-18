@@ -71,7 +71,10 @@ enum PublicDemoManagementEventKind {
   returnDay,
 
   /// BP人材（2026-12-18）: 協力会社の人材の受注・見送り・契約終了.
-  partnerStaff;
+  partnerStaff,
+
+  /// 福利厚生パッケージ（2026-12-18）: 福利厚生の段階を変えた.
+  welfareChange;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -258,6 +261,8 @@ class PublicDemoManagementState {
     this.secondStaffHiredMonth,
     this.partnerContracts = const [],
     this.partnerAttempts = const [],
+    this.welfareChanges = const {},
+    this.welfareCosts = const {},
   });
 
   static const initial = PublicDemoManagementState();
@@ -308,6 +313,15 @@ class PublicDemoManagementState {
 
   /// BP人材（2026-12-18）: 受注した協力会社の人材の契約（終わったものも残す）.
   final List<PublicDemoPartnerContract> partnerContracts;
+
+  /// 福利厚生パッケージ（2026-12-18）: 段階を変えた月 → 変えた後の段階
+  /// （1〜3）。ないあいだは基本.
+  final Map<String, int> welfareChanges;
+
+  /// 福利厚生パッケージ: 締めで払った福利厚生の費用（月 → 円。0の月は残さない）.
+  final Map<String, int> welfareCosts;
+
+  int welfareCostPaidIn(int month) => welfareCosts['$month'] ?? 0;
 
   /// BP人材: 今月のBPの提案（締めで消す）.
   final List<PublicDemoPartnerAttempt> partnerAttempts;
@@ -561,6 +575,8 @@ class PublicDemoManagementState {
     int? secondStaffHiredMonth,
     List<PublicDemoPartnerContract>? partnerContracts,
     List<PublicDemoPartnerAttempt>? partnerAttempts,
+    Map<String, int>? welfareChanges,
+    Map<String, int>? welfareCosts,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -614,6 +630,8 @@ class PublicDemoManagementState {
       partnerContracts ?? this.partnerContracts,
     ),
     partnerAttempts: List.unmodifiable(partnerAttempts ?? this.partnerAttempts),
+    welfareChanges: Map.unmodifiable(welfareChanges ?? this.welfareChanges),
+    welfareCosts: Map.unmodifiable(welfareCosts ?? this.welfareCosts),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -660,7 +678,9 @@ class PublicDemoManagementState {
       secondStaffKind == null &&
       secondStaffHiredMonth == null &&
       partnerContracts.isEmpty &&
-      partnerAttempts.isEmpty;
+      partnerAttempts.isEmpty &&
+      welfareChanges.isEmpty &&
+      welfareCosts.isEmpty;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -723,7 +743,23 @@ class PublicDemoManagementState {
       'partnerContracts': [for (final c in partnerContracts) c.toJson()],
     if (partnerAttempts.isNotEmpty)
       'partnerAttempts': [for (final a in partnerAttempts) a.toJson()],
+    // 福利厚生パッケージ（2026-12-18）: same rule — only when present, so a
+    // save that never changed the package stays byte-identical.
+    if (welfareChanges.isNotEmpty) 'welfareChanges': welfareChanges,
+    if (welfareCosts.isNotEmpty) 'welfareCosts': welfareCosts,
   };
+
+  /// 福利厚生パッケージ: 変えた月が数字で、段階が1〜3のときだけ読む.
+  static Map<String, int> _validWelfareChanges(Map<String, int> raw) {
+    for (final entry in raw.entries) {
+      if (int.tryParse(entry.key) == null ||
+          entry.value < 1 ||
+          entry.value > 3) {
+        throw const FormatException('Invalid welfare change');
+      }
+    }
+    return raw;
+  }
 
   factory PublicDemoManagementState.fromJson(Map<String, dynamic> json) {
     Map<String, int> intMap(Object? raw) {
@@ -943,6 +979,10 @@ class PublicDemoManagementState {
         ),
         _ => throw const FormatException('Invalid partner attempts'),
       },
+      welfareChanges: Map.unmodifiable(
+        _validWelfareChanges(intMap(json['welfareChanges'])),
+      ),
+      welfareCosts: Map.unmodifiable(intMap(json['welfareCosts'])),
     );
   }
 }

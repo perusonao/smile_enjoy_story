@@ -49,6 +49,7 @@ import '../widgets/labels.dart';
 import 'frame/public_demo_decision_sheet.dart';
 import 'frame/public_demo_decisions.dart';
 import 'frame/public_demo_office_decisions.dart';
+import '../../game/public_demo/public_demo_welfare.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_frame_widgets.dart';
 import 'frame/public_demo_guide.dart';

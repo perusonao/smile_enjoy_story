@@ -5,6 +5,7 @@ import 'public_demo_price_tier.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_sales_rep.dart';
 import 'public_demo_state.dart';
+import 'public_demo_welfare.dart';
 import 'public_demo_workflow_state.dart';
 
 /// 再設計 第2段階「判断の密度」: 参画者満足度.
@@ -123,14 +124,21 @@ class PublicDemoSatisfaction {
   }) {
     final base = baseByEngineerId(workflow);
     // オフィス4段階: 広いオフィスほど満足度の下限が上がる.
-    final floor = PublicDemoOffice.stageIn(
-      state.management,
-      state.month,
-    ).satisfactionFloor;
+    // 福利厚生パッケージ（2026-12-18）: 下限に福利厚生の分を重ねる。段階を
+    // 下げた直後は、みんなの満足度が一時的に下がる.
+    final floor =
+        PublicDemoOffice.stageIn(
+          state.management,
+          state.month,
+        ).satisfactionFloor +
+        PublicDemoWelfare.floorBonusIn(state.management, state.month);
+    final dip = PublicDemoWelfare.cutDipIn(state.management, state.month);
     return {
       for (final entry in base.entries)
         entry.key:
-            (entry.value + state.management.satisfactionDeltaFor(entry.key))
+            (entry.value +
+                    state.management.satisfactionDeltaFor(entry.key) -
+                    dip)
                 .clamp(floor, 100),
     };
   }

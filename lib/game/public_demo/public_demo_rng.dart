@@ -44,6 +44,9 @@ enum PublicDemoRngNamespace {
 
   /// BP人材（2026-12-18）: 協力会社から紹介される候補と、その面談の合否.
   partnerStaff,
+
+  /// 福利厚生パッケージ（2026-12-18）: 手厚いときに退職予兆が出るか.
+  welfare,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

@@ -1,5 +1,6 @@
 import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
+import 'public_demo_contract_talks.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_play_mode.dart';
@@ -74,7 +75,19 @@ enum PublicDemoManagementEventKind {
   partnerStaff,
 
   /// 福利厚生パッケージ（2026-12-18）: 福利厚生の段階を変えた.
-  welfareChange;
+  welfareChange,
+
+  /// 撤退・契約終了・相談（2026-12-18）: 社員からの相談と、その答え.
+  consultation,
+
+  /// 撤退・契約終了・相談: 契約の途中で現場から引き上げた.
+  withdrawal,
+
+  /// 撤退・契約終了・相談: 即日退職・退職代行.
+  suddenQuit,
+
+  /// 撤退・契約終了・相談: 代わりの人を当てたか、契約が終わったか.
+  vacancy;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -263,6 +276,7 @@ class PublicDemoManagementState {
     this.partnerAttempts = const [],
     this.welfareChanges = const {},
     this.welfareCosts = const {},
+    this.contractTalksValue,
   });
 
   static const initial = PublicDemoManagementState();
@@ -322,6 +336,12 @@ class PublicDemoManagementState {
   final Map<String, int> welfareCosts;
 
   int welfareCostPaidIn(int month) => welfareCosts['$month'] ?? 0;
+
+  /// 撤退・契約終了・相談（2026-12-18）: null は何もない（セーブに書かない）.
+  final PublicDemoContractTalks? contractTalksValue;
+
+  PublicDemoContractTalks get contractTalks =>
+      contractTalksValue ?? PublicDemoContractTalks.empty;
 
   /// BP人材: 今月のBPの提案（締めで消す）.
   final List<PublicDemoPartnerAttempt> partnerAttempts;
@@ -577,6 +597,7 @@ class PublicDemoManagementState {
     List<PublicDemoPartnerAttempt>? partnerAttempts,
     Map<String, int>? welfareChanges,
     Map<String, int>? welfareCosts,
+    PublicDemoContractTalks? contractTalks,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -632,6 +653,9 @@ class PublicDemoManagementState {
     partnerAttempts: List.unmodifiable(partnerAttempts ?? this.partnerAttempts),
     welfareChanges: Map.unmodifiable(welfareChanges ?? this.welfareChanges),
     welfareCosts: Map.unmodifiable(welfareCosts ?? this.welfareCosts),
+    contractTalksValue: contractTalks == null
+        ? contractTalksValue
+        : (contractTalks.isEmpty ? null : contractTalks),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -680,7 +704,8 @@ class PublicDemoManagementState {
       partnerContracts.isEmpty &&
       partnerAttempts.isEmpty &&
       welfareChanges.isEmpty &&
-      welfareCosts.isEmpty;
+      welfareCosts.isEmpty &&
+      contractTalksValue == null;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -747,6 +772,9 @@ class PublicDemoManagementState {
     // save that never changed the package stays byte-identical.
     if (welfareChanges.isNotEmpty) 'welfareChanges': welfareChanges,
     if (welfareCosts.isNotEmpty) 'welfareCosts': welfareCosts,
+    // 撤退・契約終了・相談（2026-12-18）: same rule — only when present.
+    if (contractTalksValue != null)
+      'contractTalks': contractTalksValue!.toJson(),
   };
 
   /// 福利厚生パッケージ: 変えた月が数字で、段階が1〜3のときだけ読む.
@@ -983,6 +1011,14 @@ class PublicDemoManagementState {
         _validWelfareChanges(intMap(json['welfareChanges'])),
       ),
       welfareCosts: Map.unmodifiable(intMap(json['welfareCosts'])),
+      contractTalksValue: switch (json['contractTalks']) {
+        null => null,
+        final Map raw => () {
+          final talks = PublicDemoContractTalks.fromJson(raw);
+          return talks.isEmpty ? null : talks;
+        }(),
+        _ => throw const FormatException('Invalid contract talks'),
+      },
     );
   }
 }

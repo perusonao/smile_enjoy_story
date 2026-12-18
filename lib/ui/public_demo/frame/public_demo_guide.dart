@@ -51,6 +51,8 @@ class PublicDemoGuide {
     PublicDemoDecisionKind.partnerStaff: '協力会社から人材の紹介です。オレンジのボタンで案件に出すか選べます',
     PublicDemoDecisionKind.welfare: '福利厚生を見直せる月です。オレンジのボタンで段階を選べます',
     PublicDemoDecisionKind.randomEvent: '急な出来事です。オレンジのボタンで対応を選べます',
+    PublicDemoDecisionKind.consultation: '社員から相談です。オレンジのボタンで話を聞けます',
+    PublicDemoDecisionKind.vacancy: '急に人が辞めて現場に穴が空きました。オレンジのボタンで代わりを当てられます',
     PublicDemoDecisionKind.replacement: '交代の相談です。オレンジのボタンで答えを選べます',
     PublicDemoDecisionKind.teamProposal: 'そろった人でチーム案件に提案できます。オレンジのボタンからどうぞ',
     PublicDemoDecisionKind.story: '今月の山場です。オレンジのボタンで判断します',

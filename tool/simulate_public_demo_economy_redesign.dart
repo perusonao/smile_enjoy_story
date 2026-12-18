@@ -458,6 +458,8 @@ String _summarize(
   var warnings = 0, departures = 0, founderDepartures = 0, oneOnOnes = 0;
   var renewals = 0, teamWins = 0, leadWins = 0;
   var paddingExposed = 0;
+  // 撤退・契約終了・相談（2026-12-18）: 相談・即日退職・空いた現場.
+  var consultations = 0, suddenQuits = 0, vacancies = 0, bottomOuts = 0;
   // BP人材: 決まった契約の数と、締めた粗利の合計.
   var partnerWins = 0;
   // オフィス4段階: 移転の回数と年度末の段階.
@@ -482,6 +484,17 @@ String _summarize(
           renewals++;
         case PublicDemoManagementEventKind.paddingExposed:
           paddingExposed++;
+        case PublicDemoManagementEventKind.consultation
+            when e.text.contains('相談があった'):
+          consultations++;
+        case PublicDemoManagementEventKind.suddenQuit:
+          suddenQuits++;
+        case PublicDemoManagementEventKind.vacancy
+            when e.text.contains('穴が空いた'):
+          vacancies++;
+        case PublicDemoManagementEventKind.vacancy
+            when e.text.contains('底を割った'):
+          bottomOuts++;
         default:
           break;
       }
@@ -565,6 +578,10 @@ String _summarize(
     ' / 契約更新判定 ${per(renewals)} / リード受注 ${pct(leadWins, count)}'
     ' / チーム受注 ${pct(teamWins, count)}'
     '${paddingExposed == 0 ? '' : ' / 盛りがばれた ${per(paddingExposed)}'}',
+  );
+  b.writeln(
+    '相談 ${per(consultations)} / 即日退職 ${per(suddenQuits)}'
+    ' / 空いた現場 ${per(vacancies)} / 信頼が底を割った ${per(bottomOuts)}',
   );
   if (partnerWins > 0) {
     b.writeln('BPの受注 1回あたり ${per(partnerWins)}件');

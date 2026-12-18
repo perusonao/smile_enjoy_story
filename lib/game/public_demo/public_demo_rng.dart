@@ -50,6 +50,9 @@ enum PublicDemoRngNamespace {
 
   /// 単価交渉（2026-12-18）: 面談合格直後の交渉の結果.
   rateNegotiation,
+
+  /// 撤退・契約終了・相談（2026-12-18）: 相談が出るか、即日退職が起きるか.
+  contractTalks,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

@@ -37,6 +37,8 @@ import 'public_demo_client_book.dart';
 import '../../domain/generation/sample_clients.dart' show sampleClients;
 import '../../domain/models/programming_language.dart';
 import 'public_demo_contract.dart';
+import 'public_demo_contract_talks.dart';
+import 'public_demo_month_label.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_management_state.dart';
@@ -67,6 +69,7 @@ part 'public_demo_aggregate_traits.dart';
 part 'public_demo_aggregate_return_day.dart';
 part 'public_demo_aggregate_partner.dart';
 part 'public_demo_aggregate_welfare.dart';
+part 'public_demo_aggregate_contract_talks.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
 /// FIX3/FIX4): atomically owns both finance/monthly-close facts ([state])

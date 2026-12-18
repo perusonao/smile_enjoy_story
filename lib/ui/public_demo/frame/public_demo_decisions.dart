@@ -16,6 +16,7 @@ import 'public_demo_partner_decisions.dart';
 import 'public_demo_welfare_decisions.dart';
 import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
+import 'public_demo_talk_decisions.dart';
 import 'public_demo_portraits.dart';
 
 /// 再設計 第3段階「見た目と物語」: 判断待ち.
@@ -64,6 +65,13 @@ enum PublicDemoDecisionKind {
 
   /// 福利厚生パッケージ（2026-12-18）: 2年目以降の4月・10月の見直し.
   welfare,
+
+  /// 撤退・契約終了・相談（Owner決定 2026-12-18）: 社員からの「現場を
+  /// 抜けたい」「会社を辞めたい」相談.
+  consultation,
+
+  /// 同: 即日退職で空いた現場に代わりを当てるか.
+  vacancy,
   raise,
   founderFollowUp,
 
@@ -102,6 +110,8 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.officeMove => 'オフィスの移転',
     PublicDemoDecisionKind.partnerStaff => 'BPの紹介',
     PublicDemoDecisionKind.welfare => '福利厚生の見直し',
+    PublicDemoDecisionKind.consultation => '社員の相談',
+    PublicDemoDecisionKind.vacancy => '代わりの人',
     PublicDemoDecisionKind.raise => '昇給の相談',
     PublicDemoDecisionKind.founderFollowUp => 'フォロー面談',
     PublicDemoDecisionKind.monthTask => '未対応のタスク',
@@ -255,6 +265,14 @@ class PublicDemoDecisions {
       items.add(event);
     }
 
+    // 撤退・契約終了・相談（Owner決定 2026-12-18）: 相談と空いた現場.
+    final talks = PublicDemoTalkDecisions.pending(aggregate);
+    items.addAll(talks);
+    final consulting = {
+      for (final item in talks)
+        if (item.engineerId != null) item.engineerId!,
+    };
+
     // 退職予兆 (and anyone below the warning line): 1on1.
     final satisfaction = aggregate.satisfactionByEngineerId;
     final atRisk = [
@@ -263,7 +281,8 @@ class PublicDemoDecisions {
             (management.isWarned(engineer.id) ||
                 satisfaction[engineer.id]! <
                     PublicDemoSatisfaction.warningThreshold) &&
-            !management.hadOneOnOne(engineer.id, month))
+            !management.hadOneOnOne(engineer.id, month) &&
+            !consulting.contains(engineer.id))
           engineer.id,
     ]..sort((a, b) => satisfaction[a]!.compareTo(satisfaction[b]!));
     for (final id in atRisk) {
@@ -285,7 +304,8 @@ class PublicDemoDecisions {
 
     // 契約更新.
     for (final assignment in aggregate.contractsEndingThisMonth) {
-      if (management.renewalChoices.containsKey(assignment.engineerId)) {
+      if (management.renewalChoices.containsKey(assignment.engineerId) ||
+          aggregate.isNonRenewal(assignment.engineerId)) {
         continue;
       }
       items.add(
@@ -426,6 +446,9 @@ class PublicDemoDecisions {
       ? PublicDemoPartnerDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.welfare
       ? PublicDemoWelfareDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.consultation ||
+            decision.kind == PublicDemoDecisionKind.vacancy
+      ? PublicDemoTalkDecisions.specFor(aggregate, decision)
       : PublicDemoSalesDecisions.specFor(aggregate, decision) ??
             _managementSpec(aggregate, decision);
 
@@ -842,6 +865,10 @@ class PublicDemoDecisions {
     }
     if (decision.kind == PublicDemoDecisionKind.welfare) {
       return PublicDemoWelfareDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.consultation ||
+        decision.kind == PublicDemoDecisionKind.vacancy) {
+      return PublicDemoTalkDecisions.apply(aggregate, decision, optionId);
     }
     switch (decision.kind) {
       case PublicDemoDecisionKind.story:

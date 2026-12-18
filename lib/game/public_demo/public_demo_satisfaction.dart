@@ -187,7 +187,14 @@ class PublicDemoSatisfaction {
         reasons.add('案件で力を発揮');
       }
       if (_isRateSeeker(engineerId) && assignment != null) {
-        final salary = _salaryOf(engineerId, workflow, month) ?? 0;
+        final salary =
+            salaryWithRaiseOf(
+              state: state,
+              workflow: workflow,
+              engineerId: engineerId,
+              month: month,
+            ) ??
+            0;
         final rate = assignment.monthlyRate ?? 0;
         if (rate < salary * 2) {
           delta += rateSeekerUnderpaidDelta;
@@ -205,7 +212,12 @@ class PublicDemoSatisfaction {
       delta += waitingDeltaFor(runtime?.hidden.retention ?? 3);
       reasons.add('待機が続いている');
     }
-    final salary = _salaryOf(engineerId, workflow, month);
+    final salary = salaryWithRaiseOf(
+      state: state,
+      workflow: workflow,
+      engineerId: engineerId,
+      month: month,
+    );
     if (salary != null &&
         salary <
             marketSalaryFor(
@@ -235,6 +247,21 @@ class PublicDemoSatisfaction {
 
   static bool _isRateSeeker(String engineerId) =>
       engineerId == 'archetype-rateSeeker';
+
+  /// 撤退・契約終了・相談（2026-12-18）: 単価のわりに給料が安いと感じる人か.
+  static bool isRateSeeker(String engineerId) => _isRateSeeker(engineerId);
+
+  /// 撤退・契約終了・相談（2026-12-18）: 給与に引き留めの昇給を足したもの.
+  static int? salaryWithRaiseOf({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+    required String engineerId,
+    required int month,
+  }) {
+    final base = _salaryOf(engineerId, workflow, month);
+    if (base == null) return null;
+    return base + state.management.contractTalks.raiseIn(engineerId, month);
+  }
 
   static int? _salaryOf(
     String engineerId,

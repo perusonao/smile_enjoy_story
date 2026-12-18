@@ -25,6 +25,7 @@ Linux は Flutter の既定どおりアイコンファイルを持たないた�
 
 ```
 python3 tool/app_icon/generate_app_icons.py master assets/branding/source/app_icon_redesign_B_2026-12-18.webp
+python3 tool/app_icon/generate_app_icons.py small
 python3 tool/app_icon/generate_app_icons.py platforms
 ```
 
@@ -66,3 +67,28 @@ Pillow と numpy が必要。元画像（Owner 提供の webp）は
 - 既存セーブ: アイコン変更はセーブ処理・Dart コードに触れていない。セーブ互換テストは `flutter test` に含まれる
 - 360×800: アプリ内でアイコンは表示されない（lib からの参照なし）。360×800 の画面テストは `flutter test` に含まれる
 - CI: PR の CI 結果を参照
+
+## 6. 追補: 16px・20px 用の簡略版（Owner決定 2026-12-18、PR #298 のあと）
+
+16px と 20px では元の絵が読めないため、ひよりの顔と S.E.S. に絞った簡略版を作った。
+
+- `assets/branding/app_icon_small_master.png`（512×512）を新規追加。
+  マスターからひよりの顔（髪のまわりまで）と S.E.S. の文字を切り出し、
+  上に顔、下に横幅いっぱいの S.E.S. を並べた。背景は同じ紺 `#03163E`。
+  3人のうち左右の2人、mile/njoy/tory、アーチ、ビルは省いた。
+- 簡略版を使うファイル: macOS `app_icon_16.png`、iOS `Icon-App-20x20@1x.png`、
+  Windows `app_icon.ico` の 16px と 20px。ほかのサイズは変えていない（再生成してもバイト単位で同じ）。
+- プレビュー: `docs/reports/screenshots/SES_APP-ICON-B_small_preview.jpg`
+
+### 仕様外で決めたこと
+
+1. **顔は上、S.E.S. は下に並べ直した。** 元の配置のまま切り抜くと S.E.S. の端が欠けるか、文字が小さすぎて読めないため。
+2. **簡略版を使うのは 16px と 20px だけ。** Owner の指示どおり。24px 以上は元の絵のまま。
+   macOS の 16pt@2x（32px）と Web の favicon（32px）も元の絵のまま。
+3. **顔の上端は髪の一部が切れる。** 顔を大きく見せることを優先した。
+
+### 読みやすさ
+
+- 20px: ひよりの顔（目と口）と S.E.S. の文字が読める。
+- 16px: 顔は目と口まで分かる。S.E.S. は文字の形がかろうじて分かる程度。
+- 24px（元の絵）: S.E.S. は読めるが、顔は輪郭が分かる程度。

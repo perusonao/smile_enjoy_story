@@ -7,13 +7,20 @@ Two steps:
              -> assets/branding/app_icon_master.png (1024x1024, full-bleed
              square: the white margin and the gold frame are cropped off,
              and the navy background is extended into the four corners).
+  small      assets/branding/app_icon_master.png
+             -> assets/branding/app_icon_small_master.png (512x512): the
+             simplified artwork for 16px and 20px icons, Hiyori's face on top
+             and the S.E.S. letters across the bottom, both enlarged so they
+             stay readable when squeezed into a few pixels.
   platforms  assets/branding/app_icon_master.png -> every platform icon
-             (iOS, Android legacy + adaptive, Web/PWA, macOS, Windows).
+             (iOS, Android legacy + adaptive, Web/PWA, macOS, Windows);
+             sizes of SMALL_MAX_PX and below come from the small master.
 
 Usage (from the repository root, Pillow + numpy required):
 
   python3 tool/app_icon/generate_app_icons.py master \
       assets/branding/source/app_icon_redesign_B_2026-12-18.webp
+  python3 tool/app_icon/generate_app_icons.py small
   python3 tool/app_icon/generate_app_icons.py platforms
 """
 from __future__ import annotations
@@ -27,6 +34,14 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 MASTER = ROOT / "assets/branding/app_icon_master.png"
+SMALL_MASTER = ROOT / "assets/branding/app_icon_small_master.png"
+# Icons this many pixels wide or smaller use SMALL_MASTER (Owner decision
+# 2026-12-18: a simplified version for 16px and 20px).
+SMALL_MAX_PX = 20
+
+# Boxes on the 1024px master for the small artwork.
+SMALL_FACE_BOX = (334, 150, 719, 540)  # Hiyori's face and the hair around it
+SMALL_SES_BOX = (150, 668, 904, 909)  # the S.E.S. letters
 
 # Inner navy panel of the 1600x1600 Owner artwork, just inside the gold
 # frame's dark outline (measured on the 2026-12-18 redesign B image).
@@ -103,7 +118,49 @@ def build_master(src: Path) -> None:
     print(f"wrote {MASTER.relative_to(ROOT)} (repainted {filled} corner px)")
 
 
+_SMALL_CACHE: list[Image.Image] = []
+
+
+def _small_master() -> Image.Image:
+    if not _SMALL_CACHE:
+        _SMALL_CACHE.append(Image.open(SMALL_MASTER).convert("RGB"))
+    return _SMALL_CACHE[0]
+
+
+def _feather_mask(size: tuple[int, int], frac: float) -> Image.Image:
+    """Alpha that fades the outer `frac` of each side to transparent."""
+    w, h = size
+
+    def ramp(n: int) -> np.ndarray:
+        i = np.arange(n, dtype=np.float64) + 0.5
+        e = np.clip(np.minimum(i, n - i) / max(1.0, n * frac), 0.0, 1.0)
+        return e * e * (3 - 2 * e)
+
+    return Image.fromarray(np.uint8(np.outer(ramp(h), ramp(w)) * 255 + 0.5), "L")
+
+
+def build_small() -> None:
+    master = Image.open(MASTER).convert("RGB")
+    n = 512
+    canvas = Image.new("RGB", (n, n), ICON_BG)
+    ses = master.crop(SMALL_SES_BOX)
+    ses_h = round(n * ses.size[1] / ses.size[0])
+    face = master.crop(SMALL_FACE_BOX)
+    # The face overlaps the top 15% of the letters' strip, where the strip
+    # is still fading in, so the two read as one picture.
+    face_h = n - ses_h + round(ses_h * 0.15)
+    face_w = round(face_h * face.size[0] / face.size[1])
+    face = face.resize((face_w, face_h), Image.LANCZOS)
+    canvas.paste(face, ((n - face_w) // 2, 0), _feather_mask(face.size, 0.12))
+    ses = ses.resize((n, ses_h), Image.LANCZOS)
+    canvas.paste(ses, (0, n - ses_h), _feather_mask(ses.size, 0.04))
+    canvas.save(SMALL_MASTER, optimize=True)
+    print(f"wrote {SMALL_MASTER.relative_to(ROOT)}")
+
+
 def _square(master: Image.Image, size: int) -> Image.Image:
+    if size <= SMALL_MAX_PX and master is not _small_master():
+        master = _small_master()
     img = master.resize((size, size), Image.LANCZOS)
     if size <= 64:
         # Light sharpening keeps Hiyori's eyes and the S.E.S. letters crisp
@@ -193,6 +250,9 @@ def build_platforms() -> None:
 def main(argv: list[str]) -> int:
     if len(argv) >= 2 and argv[1] == "master" and len(argv) == 3:
         build_master(Path(argv[2]))
+        return 0
+    if len(argv) == 2 and argv[1] == "small":
+        build_small()
         return 0
     if len(argv) == 2 and argv[1] == "platforms":
         build_platforms()

@@ -502,6 +502,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         : 0;
     // 製品版 調整4: 2人目（営業2人目／マネージャー）の人件費.
     adjustment += PublicDemoSecondStaff.laborCostIn(state, month);
+    // BP人材（2026-12-18）: 協力会社への支払い（その月の締めで払う）.
+    adjustment += PublicDemoPartnerStaff.paymentIn(management, month);
     // 第4段階: money the month's random event settles at this close.
     adjustment += management.eventCashFor(month);
     adjustment += officeExpenseAdjustmentFor(month);
@@ -599,6 +601,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           ),
         )
         ._afterTraitClose(before: this, closedMonth: state.month)
+        ._afterPartnerClose(closedMonth: state.month)
         ._withMonthPlan();
   }
 

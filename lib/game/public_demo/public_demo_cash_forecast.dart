@@ -2,6 +2,7 @@ import 'public_demo_assignment_pricing.dart';
 import 'public_demo_founding_loan.dart';
 import 'public_demo_revenue.dart';
 import 'public_demo_office.dart';
+import 'public_demo_partner_staff.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_salary_finance.dart';
 import 'public_demo_state.dart';
@@ -130,10 +131,13 @@ class PublicDemoCashForecast {
         final closedMonth = state.month + step;
         final openingCash = cash;
         final cashReceived = pendingRevenue;
-        final revenueRecognized = PublicDemoRevenue.monthlyRevenue(
-          assignedCount: assignedCount,
-          rates: assignedRates,
-        );
+        final revenueRecognized =
+            PublicDemoRevenue.monthlyRevenue(
+              assignedCount: assignedCount,
+              rates: assignedRates,
+            ) +
+            // BP人材（2026-12-18）: 受注済みのBPの契約は確定した売上.
+            PublicDemoPartnerStaff.billingIn(state.management, closedMonth);
         final monthlyExpenses =
             PublicDemoSalaryFinance.monthlyExpenses(
               baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
@@ -143,7 +147,9 @@ class PublicDemoCashForecast {
             // オフィス4段階: rent after a move (and the move's own money).
             PublicDemoOffice.rentFor(state.management, closedMonth) -
             PublicDemoSalary.otherMonthlyFixedCost +
-            PublicDemoOffice.moveCashFor(state.management, closedMonth);
+            PublicDemoOffice.moveCashFor(state.management, closedMonth) +
+            // BP人材: 協力会社への支払い.
+            PublicDemoPartnerStaff.paymentIn(state.management, closedMonth);
         final bonusPaid = closedMonth == 7 && !bonusSettled
             ? PublicDemoSummerBonusPayment.calculateSummerBonus(
                 plan: state.summerBonusSelection,

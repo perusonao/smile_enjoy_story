@@ -13,6 +13,7 @@ import '../../../game/public_demo/public_demo_team_project.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_office_decisions.dart';
+import 'public_demo_partner_decisions.dart';
 import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
 import 'public_demo_portraits.dart';
@@ -53,6 +54,9 @@ enum PublicDemoDecisionKind {
 
   /// オフィス4段階: オフィスの移転（いっぱいのとき判断待ちに並ぶ）.
   officeMove,
+
+  /// BP人材（2026-12-18）: 協力会社の人材を案件に出す.
+  partnerStaff,
   raise,
   founderFollowUp,
 
@@ -88,6 +92,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.summerBonus => '夏の賞与',
     PublicDemoDecisionKind.salesRep => '営業担当の採用',
     PublicDemoDecisionKind.officeMove => 'オフィスの移転',
+    PublicDemoDecisionKind.partnerStaff => 'BPの紹介',
     PublicDemoDecisionKind.raise => '昇給の相談',
     PublicDemoDecisionKind.founderFollowUp => 'フォロー面談',
     PublicDemoDecisionKind.monthTask => '未対応のタスク',
@@ -324,6 +329,11 @@ class PublicDemoDecisions {
       items.add(move);
     }
 
+    // BP人材（2026-12-18）: 協力会社からの紹介.
+    if (PublicDemoPartnerDecisions.pending(aggregate) case final partner?) {
+      items.add(partner);
+    }
+
     final open = [
       for (final item in items)
         if (!dismissed.contains(item.id)) item,
@@ -398,6 +408,8 @@ class PublicDemoDecisions {
       ? PublicDemoRandomEventDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.officeMove
       ? PublicDemoOfficeDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.partnerStaff
+      ? PublicDemoPartnerDecisions.specFor(aggregate, decision)
       : PublicDemoSalesDecisions.specFor(aggregate, decision) ??
             _managementSpec(aggregate, decision);
 
@@ -806,6 +818,9 @@ class PublicDemoDecisions {
     }
     if (decision.kind == PublicDemoDecisionKind.officeMove) {
       return PublicDemoOfficeDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.partnerStaff) {
+      return PublicDemoPartnerDecisions.apply(aggregate, optionId);
     }
     switch (decision.kind) {
       case PublicDemoDecisionKind.story:

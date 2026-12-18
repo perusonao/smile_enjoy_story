@@ -122,6 +122,7 @@ class PublicDemoState {
         : null,
     recruitmentMediumUsedMonth: _normalizedRecruitmentMediaMonth(
       recruitmentMediumUsedMonth,
+      playMode.runEndMonth,
     ),
     pendingRevenue: _normalizedPendingRevenue(pendingRevenue),
     fiscalYearCompleted: fiscalYearCompleted,
@@ -445,8 +446,14 @@ class PublicDemoState {
   /// 再設計 第2段階: 採用の通年化 — open April–February
   /// ([PublicDemoRecruitmentSeason]); the Sales tab's applicant flow serves
   /// every month now.
-  static int? _normalizedRecruitmentMediaMonth(int? month) =>
-      month != null && PublicDemoRecruitmentSeason.isOpen(month) ? month : null;
+  /// 製品版3モード: 求人の窓は年ごと（暦の4〜2月）に開く. その周回の最後の
+  /// 月 [lastMonth] より先は開かない（体験版は今までどおり4〜2月だけ）.
+  static int? _normalizedRecruitmentMediaMonth(int? month, int lastMonth) =>
+      month != null &&
+          month <= lastMonth &&
+          PublicDemoRecruitmentSeason.isOpen(month)
+      ? month
+      : null;
 
   static Map<String, PublicDemoGrowthSource> _trainingSelectionsOnly(
     Map<String, PublicDemoGrowthSource> selections,
@@ -462,7 +469,7 @@ class PublicDemoState {
   int get salesRemaining => salesCapacity - salesUsed;
 
   bool canUseRecruitmentMediaInMonth(int month) =>
-      _normalizedRecruitmentMediaMonth(month) != null &&
+      _normalizedRecruitmentMediaMonth(month, runEndMonth) != null &&
       recruitmentMediumUsedMonth != month;
 
   /// Whether [month] is inside the recruiting window at all — unlike
@@ -479,7 +486,7 @@ class PublicDemoState {
   /// to the button's own `used` state, computed separately (see
   /// `_RecruitmentMediaCard`), exactly as it already was before this fix.
   bool isRecruitmentMediaWindowMonth(int month) =>
-      _normalizedRecruitmentMediaMonth(month) != null;
+      _normalizedRecruitmentMediaMonth(month, runEndMonth) != null;
 
   /// Records only the company-wide monthly usage guard. It deliberately does
   /// not select a medium, charge cash, or generate applicants.

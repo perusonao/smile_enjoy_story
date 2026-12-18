@@ -41,10 +41,14 @@ void main() {
           (750000, 900000, 3, 1),
           (800000, 900000, 4, 2),
           (850000, 950000, 4, 3),
+          // 製品版3モード 調整1（Owner決定 2026-12-18）: 直契約・プライム帯.
+          (950000, 1100000, 4, 1),
         ],
       );
       expect(PublicDemoPriceTier.lead.availableFromMonth, 9);
       expect(PublicDemoPriceTier.team.availableFromMonth, 10);
+      // 2年目の4月から（1年目の体験版には出ない）.
+      expect(PublicDemoPriceTier.prime.availableFromMonth, 16);
     });
 
     test('Lv comes from capability: <70 Lv1, 70s Lv2, 80s Lv3, 90+ Lv4', () {

@@ -165,7 +165,8 @@ class PublicDemoTeamProject {
     return reasons;
   }
 
-  static String _label(int month) => '${month > 12 ? month - 12 : month}月';
+  static String _label(int month) =>
+      '${PublicDemoCalendar.calendarMonth(month)}月';
 
   /// The strongest available team for [kind] (a Lv4 leader plus the next
   /// highest Lv), or `null` when no Lv4 is available. What the UI offers

@@ -1,3 +1,4 @@
+import 'public_demo_play_mode.dart';
 import 'public_demo_price_tier.dart';
 
 enum PublicDemoNextOrderStatus { undecided, offered, accepted, notOffered }
@@ -319,17 +320,6 @@ class PublicDemoAssignment {
     if (priceTierRaw != null && priceTier == null) {
       throw const FormatException('Invalid assignment priceTier');
     }
-    final monthlyRateRaw = json['monthlyRate'];
-    if (monthlyRateRaw != null &&
-        (monthlyRateRaw is! int ||
-            priceTier == null ||
-            monthlyRateRaw < priceTier.minRate - maxEventRateCutTotal ||
-            monthlyRateRaw > priceTier.maxRate + maxNegotiatedRaiseTotal)) {
-      throw const FormatException('Invalid assignment monthlyRate');
-    }
-    if ((priceTier == null) != (monthlyRateRaw == null)) {
-      throw const FormatException('Invalid assignment pricing');
-    }
     // Additive (再設計 第2段階): absent on any save written before stage 2.
     // The three term fields are all present or all absent.
     final endRaw = json['contractEndMonth'];
@@ -340,13 +330,31 @@ class PublicDemoAssignment {
     if (termFields.any((v) => v != null) &&
         (termFields.any((v) => v is! int) ||
             (endRaw as int) < 4 ||
-            endRaw > 30 ||
+            endRaw > _maxContractEndMonth ||
             ![3, 6].contains(termRaw) ||
             (relationRaw as int) < 0 ||
             relationRaw > 100)) {
       throw const FormatException('Invalid assignment contract');
     }
-    if (renewalRaw is! int || renewalRaw < 0 || renewalRaw > 12) {
+    // 製品版3モード: 上の2つの上限は1年分. 年をまたいで続く契約は、終わる
+    // 月の年（何年目か）の分だけ広げる（体験版の1年目の契約は1倍のまま）.
+    final rateYears = endRaw is int && endRaw >= 4
+        ? PublicDemoCalendar.yearOf(endRaw)
+        : 1;
+    final monthlyRateRaw = json['monthlyRate'];
+    if (monthlyRateRaw != null &&
+        (monthlyRateRaw is! int ||
+            priceTier == null ||
+            monthlyRateRaw <
+                priceTier.minRate - maxEventRateCutTotal * rateYears ||
+            monthlyRateRaw >
+                priceTier.maxRate + maxNegotiatedRaiseTotal * rateYears)) {
+      throw const FormatException('Invalid assignment monthlyRate');
+    }
+    if ((priceTier == null) != (monthlyRateRaw == null)) {
+      throw const FormatException('Invalid assignment pricing');
+    }
+    if (renewalRaw is! int || renewalRaw < 0 || renewalRaw > _maxRenewals) {
       throw const FormatException('Invalid assignment renewalCount');
     }
     return PublicDemoAssignment(
@@ -397,6 +405,17 @@ class PublicDemoAssignment {
   /// 製品版3モード: 年をまたいで更新が続く契約もあるので、一番長いプレイ
   /// （破産まで、10年）の月数を上限にする.
   static const int _maxMonthsCredited = 12 * 10;
+
+  /// 製品版3モード: 契約の終わる月は、一番長いプレイの最後の月から
+  /// 6か月先まで（体験版の上限30は1年目だけの値だった）.
+  static final int _maxContractEndMonth =
+      PublicDemoCalendar.lastMonthOfYear(
+        PublicDemoPlayMode.untilBankruptcyMaxYears,
+      ) +
+      6;
+
+  /// 製品版3モード: 更新回数の上限（3か月契約を10年続けても収まる数）.
+  static const int _maxRenewals = 4 * 10;
 
   /// Assignment fallback for any ordered employee, including a post-join hire.
   /// [projectId] (CORE-GAMEPLAY Phase 7A) is the real, genuine Phase 6

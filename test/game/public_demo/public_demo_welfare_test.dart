@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_cash_forecast.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_money_outlook.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_office.dart';
@@ -62,6 +63,32 @@ PublicDemoAggregate _withWelfareChanges(
 
 PublicDemoManagementState _withChanges(Map<String, int> changes) =>
     const PublicDemoManagementState().copyWith(welfareChanges: changes);
+
+/// [game] を締めたときの「福利厚生」の内訳（見込み・実績）と記録.
+({int outlook, int result, int recorded, int cash}) _closedWelfare(
+  PublicDemoAggregate game,
+) {
+  int welfareOf(Iterable<PublicDemoMoneyItem> items) => items
+      .where((i) => i.kind == PublicDemoMoneyItemKind.welfare)
+      .fold(0, (sum, i) => sum + i.amount);
+  final month = game.state.month;
+  final closed = game.closeMonthAsPlayed();
+  expect(closed.state.month, isNot(month), reason: '締められる盤面');
+  return (
+    outlook: welfareOf(game.moneyOutlook!.month.otherItems),
+    result: welfareOf(closed.latestMoneyResult!.actual.otherItems),
+    recorded: closed.management.welfareCostPaidIn(month),
+    cash: closed.state.cash,
+  );
+}
+
+/// [game] の締めの見込み（会計の資金予測）の今月の費用.
+int _forecastExpenses(PublicDemoAggregate game) =>
+    PublicDemoCashForecast.forecast(
+      state: game.state,
+      workflow: game.workflow,
+      monthsAhead: 1,
+    ).months.single.monthlyExpenses;
 
 void main() {
   group('段階', () {
@@ -419,6 +446,127 @@ void main() {
         expect(m.welfareChanges, isEmpty, reason: policy.name);
         expect(m.welfareCosts, isEmpty, reason: policy.name);
       }
+    });
+  });
+
+  group('4月の締め（PR #294 レビュー指摘）', () {
+    test('2年目の4月：充実・手厚いは現金と記録の両方に1か月分が入る', () {
+      final april = _mainYear2April();
+      final engineers = april.workflow.engineers.length;
+      expect(engineers, greaterThan(0));
+      final basic = _closedWelfare(april);
+      for (final package in [
+        PublicDemoWelfarePackage.fulfilling,
+        PublicDemoWelfarePackage.generous,
+      ]) {
+        final changed = april.changeWelfare(package);
+        final cost = package.monthlyCostPerPerson * engineers;
+        final got = _closedWelfare(changed);
+        expect(basic.cash - got.cash, cost, reason: package.label);
+        expect(got.recorded, cost, reason: package.label);
+        expect(got.result, cost, reason: package.label);
+        // お金の見込み（月末の見込み・資金予測）とも同じ額.
+        expect(got.outlook, cost, reason: package.label);
+        expect(
+          _forecastExpenses(changed) - _forecastExpenses(april),
+          cost,
+          reason: package.label,
+        );
+      }
+    });
+
+    test('基本の4月は費用0・記録なしで、これまでどおり', () {
+      final april = _mainYear2April();
+      final basic = _closedWelfare(april);
+      expect(basic.recorded, 0);
+      expect(basic.result, 0);
+      expect(basic.outlook, 0);
+      final closed = april.closeMonthAsPlayed();
+      expect(closed.management.welfareCosts, isEmpty);
+      expect(closed.management.toJson().containsKey('welfareCosts'), isFalse);
+
+      // 1年目の4月（最初の締め）も、基本なので何も残さない.
+      final first = PublicDemoAggregate.initial(runSeed: 7);
+      expect(first.state.month, 4);
+      final firstClosed = _closedWelfare(first);
+      expect(firstClosed.recorded, 0);
+      expect(firstClosed.result, 0);
+      expect(firstClosed.outlook, 0);
+      expect(first.closeMonthAsPlayed().management.welfareCosts, isEmpty);
+    });
+
+    test('最初の4月の締めも、その月に有効な段階の費用を払って残す', () {
+      // 1年目は基本で固定なので、ふつうに遊ぶと起きない。4月の締めだけ
+      // 福利厚生の費用を飛ばしていた道を、書き換えたセーブで確かめる.
+      final first = PublicDemoAggregate.initial(runSeed: 7);
+      final engineers = first.workflow.engineers.length;
+      expect(engineers, greaterThan(0));
+      final basic = _closedWelfare(first);
+      // 最初の盤面のセーブは書き換えると読めないので、盤面から直接作る.
+      final json =
+          (jsonDecode(_codec.encode(first)) as Map)['aggregate'] as Map;
+      final state = (json['state'] as Map).cast<String, dynamic>();
+      state['management'] = {
+        ...((state['management'] as Map?) ?? const {}),
+        'welfareChanges': {'4': 3},
+      };
+      json['state'] = state;
+      final generous = PublicDemoAggregate.fromJson(
+        json.cast<String, dynamic>(),
+      );
+      expect(generous.welfarePackage, PublicDemoWelfarePackage.generous);
+      final cost = 40000 * engineers;
+      final got = _closedWelfare(generous);
+      expect(basic.cash - got.cash, cost);
+      expect(got.recorded, cost);
+      expect(got.result, cost);
+      expect(got.outlook, cost);
+      expect(_forecastExpenses(generous) - _forecastExpenses(first), cost);
+    });
+
+    test('4月・10月に変えた直後の月も、二重にも抜けにもならない', () {
+      final april = _mainYear2April();
+      final engineers = april.workflow.engineers.length;
+      final changed = april.changeWelfare(PublicDemoWelfarePackage.generous);
+      final may = changed.closeMonthAsPlayed();
+      final june = may.closeMonthAsPlayed();
+      expect(may.state.month, 17);
+      expect(june.state.month, 18);
+      expect(june.management.welfareCosts, {
+        '16': 40000 * engineers,
+        '17': 40000 * may.workflow.engineers.length,
+      });
+
+      // 10月に手厚いから充実へ下げる：10月は下げた後の費用を1回だけ.
+      final october = _withWelfareChanges(_year2Start(3, 22), {'16': 3});
+      final people = october.workflow.engineers.length;
+      expect(people, greaterThan(0));
+      final kept = _closedWelfare(october);
+      final lowered = october.changeWelfare(
+        PublicDemoWelfarePackage.fulfilling,
+      );
+      final got = _closedWelfare(lowered);
+      expect(kept.recorded, 40000 * people);
+      expect(got.recorded, 15000 * people);
+      expect(got.result, 15000 * people);
+      expect(got.outlook, 15000 * people);
+      expect(got.cash - kept.cash, (40000 - 15000) * people);
+      expect(lowered.closeMonthAsPlayed().management.welfareCosts.keys, ['22']);
+    });
+
+    test('4月に払ったあとのセーブを読んでも、続く締めで重ならない', () {
+      final april = _mainYear2April();
+      final closed = april
+          .changeWelfare(PublicDemoWelfarePackage.fulfilling)
+          .closeMonthAsPlayed();
+      final restored = _codec.decode(_codec.encode(closed))!;
+      expect(restored.management.welfareCosts, closed.management.welfareCosts);
+      final next = restored.closeMonthAsPlayed();
+      expect(next.management.welfareCosts.keys, ['16', '17']);
+      expect(
+        next.management.welfareCostPaidIn(16),
+        closed.management.welfareCostPaidIn(16),
+      );
     });
   });
 }

@@ -610,6 +610,54 @@ extension _SFrameTabs on _S {
           .firstOrNull;
 
   /// 社員タブ: 社員カード（顔・粗利の大きな数字）と候補者カード（最大2件）.
+  /// BP人材（2026-12-18）: 働いている・来月から働く協力会社の人材.
+  /// 社員ではないので、満足度の顔は出さない. 3人まで、それより多ければ
+  /// 「ほかN名」.
+  List<Widget> _partnerRows() {
+    final contracts = [
+      ..._game.activePartnerContracts,
+      ..._game.upcomingPartnerContracts,
+    ];
+    if (contracts.isEmpty) return const [];
+    const shownMax = 3;
+    final scheme = Theme.of(context).colorScheme;
+    return [
+      const SizedBox(height: 4),
+      _stage3SectionTitle('協力会社（BP）', trailing: '${contracts.length}名'),
+      for (final c in contracts.take(shownMax))
+        Padding(
+          key: Key('public-demo-partner-row-${c.candidateId}'),
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Row(
+            children: [
+              Icon(Icons.handshake_outlined, size: 18, color: scheme.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '${c.name}（${c.companyName}）・${c.projectName}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                c.startMonth > s.month
+                    ? '${publicDemoMonthLabel(c.startMonth)}から'
+                    : '粗利${c.gross ~/ 10000}万・${publicDemoMonthLabel(c.endMonth)}まで',
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      if (contracts.length > shownMax)
+        Text(
+          'ほか${contracts.length - shownMax}名',
+          style: const TextStyle(fontSize: 12),
+        ),
+    ];
+  }
+
   Widget _peopleTopSection() {
     final employees = PublicDemoEmployeeCardData.ofAll(_game);
     final candidates = PublicDemoCandidateCardData.ofAll(_game);
@@ -657,6 +705,7 @@ extension _SFrameTabs on _S {
             'ほか${employees.length - shownEmployees.length}名',
             style: const TextStyle(fontSize: 12),
           ),
+        ..._partnerRows(),
         if (candidates.isNotEmpty) ...[
           const SizedBox(height: 4),
           _stage3SectionTitle('候補者', trailing: '${candidates.length}名'),

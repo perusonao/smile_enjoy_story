@@ -171,7 +171,7 @@ class PublicDemoFrameDisplay {
       outlook: outlook,
       turnsRemaining: state.salesRemaining,
       turnCapacity: state.salesCapacity,
-      earningPower: value.monthlyGrossProfit,
+      earningPower: value.monthlyGrossProfit + value.monthlyPartnerGross,
       faces: facesOf(aggregate),
     );
   }

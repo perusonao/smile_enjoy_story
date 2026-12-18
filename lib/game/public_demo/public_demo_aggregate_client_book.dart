@@ -27,19 +27,24 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   }
 
   /// [projectId] に今入っている（提案中〜参画の）人数.
-  int seatsTaken(String projectId) => workflow.engineers
-      .where(
-        (e) =>
-            workflow.matchingProposalFor(e.id)?.projectId == projectId &&
-            switch (e.stage) {
-              PublicDemoSalesStage.introduced ||
-              PublicDemoSalesStage.partnerInterviewPassed ||
-              PublicDemoSalesStage.clientInterviewPassed ||
-              PublicDemoSalesStage.ordered => true,
-              _ => false,
-            },
-      )
-      .length;
+  int seatsTaken(String projectId) =>
+      workflow.engineers
+          .where(
+            (e) =>
+                workflow.matchingProposalFor(e.id)?.projectId == projectId &&
+                switch (e.stage) {
+                  PublicDemoSalesStage.introduced ||
+                  PublicDemoSalesStage.partnerInterviewPassed ||
+                  PublicDemoSalesStage.clientInterviewPassed ||
+                  PublicDemoSalesStage.ordered => true,
+                  _ => false,
+                },
+          )
+          .length +
+      // BP人材（2026-12-18）: 受注したBPも枠を使う.
+      state.management.partnerContracts
+          .where((c) => c.projectId == projectId)
+          .length;
 
   int seatsLeft(String projectId) {
     final parsed = PublicDemoClientBook.parseId(projectId);
@@ -73,6 +78,13 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         _ => false,
       };
       if (inProgress) ids.add(engineer.id);
+    }
+    // BP人材（2026-12-18）: 受注してから契約が終わるまで、BPもその会社の
+    // 受け入れ人数に数える.
+    for (final contract in state.management.partnerContracts) {
+      if (contract.clientId == clientId && contract.holdsSeatIn(state.month)) {
+        ids.add('partner:${contract.candidateId}');
+      }
     }
     if (excluding != null) ids.remove(excluding);
     return ids;

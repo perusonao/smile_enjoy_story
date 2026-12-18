@@ -28,6 +28,12 @@
 // each product mode (2年・3年・目的達成3種・破産まで) and prints, per mode and
 // strategy, how many finished, the average final enterprise value, the
 // final titles, and the year the run ended in.
+//
+// BP人材（2026-12-18）: `bp` runs the four main strategies with partner
+// staff used with spare actions and always first, and prints, per strategy,
+// which BP style gave the highest enterprise value seed by seed, in the
+// 1-year run and in the 2-year mode (where BP unlocks in year 2)
+// (BPを常に出すのが最適にならないかを見る).
 // ignore_for_file: avoid_print
 import 'dart:isolate';
 
@@ -66,6 +72,8 @@ Future<void> main(List<String> args) async {
   final withAttend = args.length > 2 && args[2] == 'attend';
   // 帰社日（2026-12-17）: `return` で、主な4方針を帰社日の方針ごとに回す.
   final withReturnDay = args.length > 2 && args[2] == 'return';
+  // BP人材（2026-12-18）: `bp` で、主な4方針をBPの出し方ごとに回す.
+  final withPartner = args.length > 2 && args[2] == 'bp';
   final policies = [
     ...PublicDemoStrategyPolicy.redesign,
     if (withPadding)
@@ -87,6 +95,10 @@ Future<void> main(List<String> args) async {
       for (final base in PublicDemoStrategyPolicy.redesign.take(4))
         for (final style in PublicDemoReturnDayStyle.values.skip(1))
           base.withReturnDay(style),
+    if (withPartner)
+      for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+        for (final style in PublicDemoPartnerStyle.values.skip(1))
+          base.withPartner(style),
     if (withoutOneOnOne)
       for (final base in PublicDemoStrategyPolicy.redesign)
         if (base.useOneOnOne) base.withOneOnOne(false),
@@ -118,6 +130,25 @@ Future<void> main(List<String> args) async {
   for (final line in summaries) {
     print(line);
   }
+  if (withPartner) {
+    final shares = await Future.wait([
+      for (final playMode in [null, PublicDemoPlayMode.fixedYears(2)])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _partnerBestShare(
+              base,
+              seedCount,
+              seedOffset,
+              playMode: playMode,
+            ),
+          ),
+    ]);
+    print('');
+    print('=== BP人材: シードごとに一番よかった出し方（企業価値、未完走=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+  }
   if (withReturnDay) {
     final shares = await Future.wait([
       for (final base in PublicDemoStrategyPolicy.redesign.take(4))
@@ -129,6 +160,56 @@ Future<void> main(List<String> args) async {
       print(line);
     }
   }
+}
+
+/// BP人材（2026-12-18）: [base] をBPの出し方それぞれで回し、シードごとに
+/// 企業価値（未完走=0）が一番高かった出し方を数える（同じ値は「同点」）.
+/// [playMode] を渡すと製品版のモードで回す.
+String _partnerBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset, {
+  PublicDemoPlayMode? playMode,
+}) {
+  final wins = <String, int>{};
+  final sums = <PublicDemoPartnerStyle, int>{};
+  var bpUsed = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoPartnerStyle, int>{};
+    for (final style in PublicDemoPartnerStyle.values) {
+      final r = PublicDemoStrategyBot.run(
+        offset + i,
+        base.withPartner(style),
+        playMode: playMode ?? PublicDemoPlayMode.trial,
+      );
+      final aggregate = r.finalAggregate;
+      final finished = playMode == null
+          ? r.yearEndValue != null
+          : !aggregate.state.financialStatus.isTerminal;
+      values[style] = finished
+          ? (playMode == null
+                ? r.yearEndValue!.value
+                : aggregate.enterpriseValue.value)
+          : 0;
+      sums[style] = (sums[style] ?? 0) + values[style]!;
+      if (style == PublicDemoPartnerStyle.always &&
+          aggregate.state.management.partnerContracts.isNotEmpty) {
+        bpUsed++;
+      }
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  return '${base.name}${playMode == null ? '' : '［${playMode.label}］'}: '
+      '${[for (final style in PublicDemoPartnerStyle.values) '${style.label} ${pct(wins[style.label] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}'
+      '（いつもBP優先でBPが決まった回 ${pct(bpUsed)}）\n'
+      '  平均企業価値: ${[for (final style in PublicDemoPartnerStyle.values) '${style.label} ${((sums[style] ?? 0) / count / 10000).round()}万'].join(' / ')}';
 }
 
 /// 帰社日（2026-12-17）: [base] を4つの方針それぞれで回し、シードごとに
@@ -187,6 +268,8 @@ String _summarize(
   var warnings = 0, departures = 0, founderDepartures = 0, oneOnOnes = 0;
   var renewals = 0, teamWins = 0, leadWins = 0;
   var paddingExposed = 0;
+  // BP人材: 決まった契約の数と、締めた粗利の合計.
+  var partnerWins = 0;
   // オフィス4段階: 移転の回数と年度末の段階.
   var officeMoves = 0;
   final finalStages = <PublicDemoOfficeStage, int>{};
@@ -221,6 +304,7 @@ String _summarize(
       }
     }
     reputationSum += management.reputation;
+    partnerWins += management.partnerContracts.length;
     officeMoves += management.officeMoves.length;
     final stage = PublicDemoOffice.stageIn(
       management,
@@ -292,6 +376,9 @@ String _summarize(
     ' / チーム受注 ${pct(teamWins, count)}'
     '${paddingExposed == 0 ? '' : ' / 盛りがばれた ${per(paddingExposed)}'}',
   );
+  if (partnerWins > 0) {
+    b.writeln('BPの受注 1回あたり ${per(partnerWins)}件');
+  }
   b.writeln(
     'オフィス移転 1回あたり ${per(officeMoves)} / 年度末の段階: '
     '${[for (final st in PublicDemoOfficeStage.values) '${st.label} ${pct(finalStages[st] ?? 0, count)}'].join(' / ')}',

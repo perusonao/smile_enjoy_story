@@ -1,5 +1,6 @@
 import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
+import 'public_demo_partner_staff.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_play_mode.dart';
 import 'public_demo_random_event.dart';
@@ -67,7 +68,10 @@ enum PublicDemoManagementEventKind {
   salesOfferDeclined,
 
   /// 帰社日（2026-12-17）: その月の帰社日の結果.
-  returnDay;
+  returnDay,
+
+  /// BP人材（2026-12-18）: 協力会社の人材の受注・見送り・契約終了.
+  partnerStaff;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -252,6 +256,8 @@ class PublicDemoManagementState {
     this.returnDayCosts = const {},
     this.secondStaffKind,
     this.secondStaffHiredMonth,
+    this.partnerContracts = const [],
+    this.partnerAttempts = const [],
   });
 
   static const initial = PublicDemoManagementState();
@@ -299,6 +305,12 @@ class PublicDemoManagementState {
 
   /// 2人目を雇った月（翌月から働く）.
   final int? secondStaffHiredMonth;
+
+  /// BP人材（2026-12-18）: 受注した協力会社の人材の契約（終わったものも残す）.
+  final List<PublicDemoPartnerContract> partnerContracts;
+
+  /// BP人材: 今月のBPの提案（締めで消す）.
+  final List<PublicDemoPartnerAttempt> partnerAttempts;
 
   /// 2人目が [month] に働いているか.
   bool secondStaffActiveIn(int month) =>
@@ -547,6 +559,8 @@ class PublicDemoManagementState {
     Map<String, int>? returnDayCosts,
     PublicDemoSecondStaffKind? secondStaffKind,
     int? secondStaffHiredMonth,
+    List<PublicDemoPartnerContract>? partnerContracts,
+    List<PublicDemoPartnerAttempt>? partnerAttempts,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -596,6 +610,10 @@ class PublicDemoManagementState {
     returnDayCosts: Map.unmodifiable(returnDayCosts ?? this.returnDayCosts),
     secondStaffKind: secondStaffKind ?? this.secondStaffKind,
     secondStaffHiredMonth: secondStaffHiredMonth ?? this.secondStaffHiredMonth,
+    partnerContracts: List.unmodifiable(
+      partnerContracts ?? this.partnerContracts,
+    ),
+    partnerAttempts: List.unmodifiable(partnerAttempts ?? this.partnerAttempts),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -640,7 +658,9 @@ class PublicDemoManagementState {
       returnDayChoices.isEmpty &&
       returnDayCosts.isEmpty &&
       secondStaffKind == null &&
-      secondStaffHiredMonth == null;
+      secondStaffHiredMonth == null &&
+      partnerContracts.isEmpty &&
+      partnerAttempts.isEmpty;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -698,6 +718,11 @@ class PublicDemoManagementState {
     if (secondStaffKind != null) 'secondStaffKind': secondStaffKind!.name,
     if (secondStaffHiredMonth != null)
       'secondStaffHiredMonth': secondStaffHiredMonth,
+    // BP人材（2026-12-18）: same rule — only when present.
+    if (partnerContracts.isNotEmpty)
+      'partnerContracts': [for (final c in partnerContracts) c.toJson()],
+    if (partnerAttempts.isNotEmpty)
+      'partnerAttempts': [for (final a in partnerAttempts) a.toJson()],
   };
 
   factory PublicDemoManagementState.fromJson(Map<String, dynamic> json) {
@@ -903,6 +928,20 @@ class PublicDemoManagementState {
         null => null,
         final int month when month >= 4 => month,
         _ => throw const FormatException('Invalid second staff month'),
+      },
+      partnerContracts: switch (json['partnerContracts']) {
+        null => const [],
+        final List raw => List.unmodifiable(
+          raw.map(PublicDemoPartnerContract.fromJson),
+        ),
+        _ => throw const FormatException('Invalid partner contracts'),
+      },
+      partnerAttempts: switch (json['partnerAttempts']) {
+        null => const [],
+        final List raw => List.unmodifiable(
+          raw.map(PublicDemoPartnerAttempt.fromJson),
+        ),
+        _ => throw const FormatException('Invalid partner attempts'),
       },
     );
   }

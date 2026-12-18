@@ -1,4 +1,5 @@
 import 'public_demo_office.dart';
+import 'public_demo_partner_staff.dart';
 import 'public_demo_reputation.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_recruitment_medium.dart';
@@ -128,6 +129,14 @@ class PublicDemoEnterpriseValue {
         .round();
     final waitingCost = waitingMonthlyCost * earningPowerMonths;
     final departureLoss = departureCount * departureLossPerPerson;
+    // BP人材（2026-12-18）: BPの粗利は、契約の残り（最大6か月）だけ数える.
+    // 退職がないので定着係数はかけない.
+    final partnerEarningPower = PublicDemoPartnerStaff.earningPower(
+      state.management,
+      month: state.month,
+      monthClosed: state.fiscalYearCompleted,
+      horizon: earningPowerMonths,
+    );
     return PublicDemoEnterpriseValueBreakdown(
       cash: state.cash,
       pendingRevenue: state.pendingRevenue,
@@ -138,7 +147,17 @@ class PublicDemoEnterpriseValue {
       averageSatisfaction: averageSatisfaction,
       retentionCoefficient: coefficient,
       departureCount: departureCount,
-      value: netCash + earningPower - waitingCost - departureLoss,
+      partnerEarningPower: partnerEarningPower,
+      monthlyPartnerGross: PublicDemoPartnerStaff.grossIn(
+        state.management,
+        state.month,
+      ),
+      value:
+          netCash +
+          earningPower +
+          partnerEarningPower -
+          waitingCost -
+          departureLoss,
       // 製品版3モード 調整5: 称号の線は年数で変わる.
       year: year ?? PublicDemoCalendar.yearOf(state.month),
     );
@@ -156,6 +175,8 @@ class PublicDemoEnterpriseValueBreakdown {
     required this.averageSatisfaction,
     required this.retentionCoefficient,
     this.departureCount = 0,
+    this.partnerEarningPower = 0,
+    this.monthlyPartnerGross = 0,
     required this.value,
     this.year = 1,
   });
@@ -181,17 +202,26 @@ class PublicDemoEnterpriseValueBreakdown {
   /// 年度中の退職者数（第3段階）.
   final int departureCount;
 
+  /// BP人材（2026-12-18）: BPの稼ぐ力（契約の残り月、最大6か月 × 粗利）.
+  final int partnerEarningPower;
+
+  /// BP人材: 今月働いているBPの粗利（月額）.
+  final int monthlyPartnerGross;
+
   /// 企業価値（円）.
   final int value;
 
   int get netCash => cash + pendingRevenue - loanBalance + officeDeposit;
 
-  /// 参画粗利 × 6 × 定着係数.
-  int get earningPower =>
+  /// 参画粗利 × 6 × 定着係数（自社社員の分）.
+  int get ownEarningPower =>
       (monthlyGrossProfit *
               PublicDemoEnterpriseValue.earningPowerMonths *
               retentionCoefficient)
           .round();
+
+  /// 稼ぐ力: 自社社員の分 ＋ BPの分（BP人材 2026-12-18）.
+  int get earningPower => ownEarningPower + partnerEarningPower;
 
   /// 待機コスト（6か月分）.
   int get waitingCost =>

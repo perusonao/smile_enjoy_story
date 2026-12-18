@@ -352,6 +352,10 @@ class PublicDemoStrategyBot {
   ) {
     var current = aggregate;
     final exhaustedThisMonth = <String>{};
+    // BP人材（2026-12-18）: いつもBP優先なら、自社の営業より先に出す.
+    if (policy.partnerStyle == PublicDemoPartnerStyle.always) {
+      current = _proposePartners(current);
+    }
     while (true) {
       final afterFree = _advanceFreeSteps(current, policy, exhaustedThisMonth);
       final progressedFree = !identical(afterFree, current);
@@ -372,8 +376,36 @@ class PublicDemoStrategyBot {
       current = prospected;
       _onStep?.call(current);
     }
+    // BP人材（2026-12-18）: 余った行動でBPを出す.
+    if (policy.partnerStyle == PublicDemoPartnerStyle.spare) {
+      current = _proposePartners(current);
+    }
     return current;
   }
+
+  /// BP人材（2026-12-18）: 紹介された協力会社の人を、見込みのある案件へ
+  /// 出せるだけ出す（受かりそうな人から。見込みが低い、支払いに資金が
+  /// 足りないときは出さない）.
+  static PublicDemoAggregate _proposePartners(PublicDemoAggregate aggregate) {
+    var current = aggregate;
+    while (true) {
+      PublicDemoPartnerPlan? best;
+      for (final candidate in current.partnerCandidates) {
+        if (current.partnerBlockReason(candidate.id) != null) continue;
+        final plan = current.bestPartnerPlanFor(candidate);
+        if (plan == null || plan.chance < _minPartnerChance) continue;
+        if (current.state.cash < plan.payment * 2) continue;
+        if (best == null || plan.expectedGross > best.expectedGross) {
+          best = plan;
+        }
+      }
+      if (best == null) return current;
+      current = current.proposePartner(best.candidate.id, best.projectId);
+      _onStep?.call(current);
+    }
+  }
+
+  static const _minPartnerChance = 30;
 
   static PublicDemoAggregate _advanceFreeSteps(
     PublicDemoAggregate aggregate,
@@ -1092,6 +1124,21 @@ enum PublicDemoReturnDayStyle {
   final String label;
 }
 
+/// BP人材（2026-12-18）: 戦略ボットが協力会社の人を出すか.
+enum PublicDemoPartnerStyle {
+  /// 出さない（これまでどおり）.
+  none('BPなし'),
+
+  /// 自社の営業と新規開拓のあと、余った行動で出す.
+  spare('余った行動でBP'),
+
+  /// 毎月まずBPを出してから自社の営業をする.
+  always('いつもBP優先');
+
+  const PublicDemoPartnerStyle(this.label);
+  final String label;
+}
+
 enum PublicDemoAttendStyle {
   /// いつも同席し、よい振る舞いを選ぶ（これまでどおり）.
   always('いつも同席'),
@@ -1150,7 +1197,41 @@ class PublicDemoStrategyPolicy {
     this.padding = PublicDemoPaddingStyle.never,
     this.attendStyle = PublicDemoAttendStyle.always,
     this.returnDay = PublicDemoReturnDayStyle.none,
+    this.partnerStyle = PublicDemoPartnerStyle.none,
   });
+
+  /// BP人材（2026-12-18）: 協力会社の人を出すか.
+  final PublicDemoPartnerStyle partnerStyle;
+
+  /// This policy with a different [partnerStyle] (検証用).
+  PublicDemoStrategyPolicy withPartner(PublicDemoPartnerStyle style) =>
+      PublicDemoStrategyPolicy(
+        kind: kind,
+        recruitMonths: recruitMonths,
+        selectiveHiring: selectiveHiring,
+        minQualityForHire: minQualityForHire,
+        maxSalaryForHire: maxSalaryForHire,
+        cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+        trainWaitingEngineers: trainWaitingEngineers,
+        releaseDeclinedAssignments: releaseDeclinedAssignments,
+        ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+        takeFoundingLoan: takeFoundingLoan,
+        maxTotalHires: maxTotalHires,
+        minExperienceMonthsForHire: minExperienceMonthsForHire,
+        renewalStyle: renewalStyle,
+        useOneOnOne: useOneOnOne,
+        oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+        pursueTeamProjects: pursueTeamProjects,
+        salesRepHireMonth: salesRepHireMonth,
+        maxIdleForOffer: maxIdleForOffer,
+        ignoreRandomEvents: ignoreRandomEvents,
+        officeMoveReserveMonths: officeMoveReserveMonths,
+        padding: padding,
+        attendStyle: attendStyle,
+        returnDay: returnDay,
+        partnerStyle: style,
+        label: '$name(${style.label})',
+      );
 
   /// 帰社日（2026-12-17）: 毎月どの方針を選ぶか（none は一度も決めない）.
   final PublicDemoReturnDayStyle returnDay;

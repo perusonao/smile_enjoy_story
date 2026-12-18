@@ -172,6 +172,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       eventCash: before.eventCashFor(month),
       officeMoveCash: PublicDemoOffice.moveCashFor(before, month),
       returnDayCash: returnDayCash,
+      partnerPaid: PublicDemoPartnerStaff.paymentIn(before, month),
       // 配置転換した社員の給与はもとのまま（ここに足さない）.
       salesRepLabor:
           (before.hiredSalesRepActiveIn(month)
@@ -200,6 +201,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
   ];
 
   String _moneyNameOf(String engineerId) =>
+      _partnerNameOf(engineerId) ??
       workflow.engineers.where((e) => e.id == engineerId).firstOrNull?.name ??
       workflow.applicants.where((a) => a.id == engineerId).firstOrNull?.name ??
       management.departures
@@ -207,6 +209,16 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
           .firstOrNull
           ?.name ??
       engineerId;
+
+  /// BP人材（2026-12-18）: 売掛金の内訳の BP の行（`partner:<候補id>`）の名前.
+  String? _partnerNameOf(String id) {
+    if (!id.startsWith('partner:')) return null;
+    final candidateId = id.substring('partner:'.length);
+    final contract = management.partnerContracts
+        .where((c) => c.candidateId == candidateId)
+        .firstOrNull;
+    return contract == null ? null : '${contract.name}（BP）';
+  }
 
   /// [closed] with whose billing its new [PublicDemoState.pendingRevenue]
   /// is ([PublicDemoAssignmentPricing.assignedBillings] of the state the
@@ -227,6 +239,13 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       final id = billing.engineerId;
       if (id == null || billing.rate <= 0) continue;
       shares[id] = (shares[id] ?? 0) + billing.rate;
+    }
+    // BP人材（2026-12-18）: 働いていたBPの請求も、その人の行で残す.
+    for (final contract in PublicDemoPartnerStaff.activeIn(
+      billedState.management,
+      billedState.month,
+    )) {
+      shares['partner:${contract.candidateId}'] = contract.rate;
     }
     final m = closed.management;
     if (shares.isEmpty && m.receivableShares.isEmpty) return closed;

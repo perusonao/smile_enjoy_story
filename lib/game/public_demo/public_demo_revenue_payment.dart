@@ -1,3 +1,4 @@
+import 'public_demo_partner_staff.dart';
 import 'public_demo_revenue.dart';
 import 'public_demo_state.dart';
 
@@ -36,10 +37,13 @@ class PublicDemoRevenuePayment {
     // price; [assignedRates] comes from [PublicDemoAssignmentPricing
     // .assignedRates]. Without it (a caller with no roster) the unpriced
     // fallback applies.
-    final revenueRecognized = PublicDemoRevenue.monthlyRevenue(
-      assignedCount: state.engineersAssigned,
-      rates: assignedRates,
-    );
+    final revenueRecognized =
+        PublicDemoRevenue.monthlyRevenue(
+          assignedCount: state.engineersAssigned,
+          rates: assignedRates,
+        ) +
+        // BP人材（2026-12-18）: 働いているBPの単価も、その月に請求する.
+        PublicDemoPartnerStaff.billingIn(state.management, state.month);
     return PublicDemoRevenuePaymentResult._(
       state: state.copyWith(
         cash: state.cash + revenueReceived,

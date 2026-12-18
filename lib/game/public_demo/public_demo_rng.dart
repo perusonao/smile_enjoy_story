@@ -41,6 +41,9 @@ enum PublicDemoRngNamespace {
   /// 社員パラメータと配置転換（2026-12-16）: 社員パラメータ11種の値と、
   /// 健康・勤怠・素行の問題が起きるかどうか.
   employeeTraits,
+
+  /// BP人材（2026-12-18）: 協力会社から紹介される候補と、その面談の合否.
+  partnerStaff,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

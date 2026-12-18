@@ -74,7 +74,10 @@ enum PublicDemoOfferKind {
   trustedPremium(4, '新規開発の中心メンバー', 3, 680000, 750000, 62, 1, false),
   prospectEasy(5, 'テストと運用', 1, 450000, 490000, 80, 1, false),
   prospectPremium(6, '新サービスの立ち上げ', 4, 660000, 750000, 48, 1, false),
-  prospectTeam(7, '大きな開発チーム', 2, 520000, 550000, 66, 2, false);
+  prospectTeam(7, '大きな開発チーム', 2, 520000, 550000, 66, 2, false),
+
+  /// 製品版 調整1: 直契約のプライム案件（95〜110万円、Lv4の人だけ）.
+  directPrime(8, '直契約のプライム案件', 4, 950000, 1100000, 58, 1, false);
 
   const PublicDemoOfferKind(
     this.code,
@@ -109,7 +112,7 @@ enum PublicDemoOfferKind {
   /// 上位帯（単価の高い案件）。オフィス4段階のグレード効果（客先からの信頼）
   /// で通りやすくなる.
   bool get isUpperBand => switch (this) {
-    firstStrict || trustedPremium || prospectPremium => true,
+    firstStrict || trustedPremium || prospectPremium || directPrime => true,
     firstEasy || familiarExtra || prospectEasy || prospectTeam => false,
   };
 }
@@ -331,8 +334,15 @@ class PublicDemoClientBook {
     'client-bright-solutions',
   ];
 
+  /// 製品版 調整1: 直契約の相手（帳簿の取引先には入らない）.
+  static const String directClientId = 'client-direct-prime';
+
+  /// 直契約の案件 id の下2桁（取引先の十の位は使わない9）.
+  static const int directSlot = 98;
+
   static const Map<String, (ProgrammingLanguage, ProgrammingLanguage)>
   clientLanguages = {
+    directClientId: (ProgrammingLanguage.java, ProgrammingLanguage.typescript),
     'client-axis-soft': (
       ProgrammingLanguage.java,
       ProgrammingLanguage.javascript,
@@ -489,6 +499,12 @@ class PublicDemoClientBook {
     required String engineerId,
     required String clientId,
   }) {
+    // 直契約の相手は帳簿の取引先ではない（関係は持たない）.
+    if (clientId == directClientId) {
+      return orderedEngineerIds.contains(engineerId)
+          ? this
+          : copyWith(orderedEngineerIds: [...orderedEngineerIds, engineerId]);
+    }
     final current = trust[clientId];
     return copyWith(
       trust: {
@@ -586,7 +602,9 @@ class PublicDemoClientBook {
   ];
 
   static String idFor(int month, String clientId, PublicDemoOfferKind kind) =>
-      'project-$month-${(clientOrder.indexOf(clientId) + 1) * 10 + kind.code}';
+      kind == PublicDemoOfferKind.directPrime
+      ? 'project-$month-$directSlot'
+      : 'project-$month-${(clientOrder.indexOf(clientId) + 1) * 10 + kind.code}';
 
   /// `project-<月>-<十の位=取引先><一の位=種類>` を読む（帳簿の案件でなければ null）.
   static ({int month, String clientId, PublicDemoOfferKind kind})? parseId(
@@ -597,6 +615,13 @@ class PublicDemoClientBook {
     final month = int.tryParse(parts[1]);
     final slot = int.tryParse(parts[2]);
     if (month == null || slot == null || slot < 11 || slot > 99) return null;
+    if (slot == directSlot) {
+      return (
+        month: month,
+        clientId: directClientId,
+        kind: PublicDemoOfferKind.directPrime,
+      );
+    }
     final clientIndex = slot ~/ 10 - 1;
     final kind = PublicDemoOfferKind.fromCode(slot % 10);
     if (clientIndex < 0 || clientIndex >= clientOrder.length || kind == null) {

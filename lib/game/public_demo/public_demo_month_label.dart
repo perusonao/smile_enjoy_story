@@ -1,3 +1,5 @@
+import 'public_demo_play_mode.dart';
+
 /// Converts a Public Demo internal month number into its Japanese calendar
 /// label.
 ///
@@ -8,6 +10,6 @@
 /// back to a calendar month for display — callers must never show the raw
 /// 13/14/15 value directly.
 String publicDemoMonthLabel(int month) {
-  final calendarMonth = month > 12 ? month - 12 : month;
-  return '$calendarMonth月';
+  // 製品版3モード: 2年目以降（16〜）も暦の月に直す.
+  return '${PublicDemoCalendar.calendarMonth(month)}月';
 }

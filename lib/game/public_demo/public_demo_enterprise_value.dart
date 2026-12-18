@@ -71,6 +71,7 @@ class PublicDemoEnterpriseValue {
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
     int departureCount = 0,
+    int? year,
   }) {
     final applicants = workflow.joinedApplicants.toList(growable: false);
     int laborCostOf(String engineerId) => PublicDemoSalary.laborCostFor(
@@ -138,6 +139,8 @@ class PublicDemoEnterpriseValue {
       retentionCoefficient: coefficient,
       departureCount: departureCount,
       value: netCash + earningPower - waitingCost - departureLoss,
+      // 製品版3モード 調整5: 称号の線は年数で変わる.
+      year: year ?? PublicDemoCalendar.yearOf(state.month),
     );
   }
 }
@@ -154,7 +157,11 @@ class PublicDemoEnterpriseValueBreakdown {
     required this.retentionCoefficient,
     this.departureCount = 0,
     required this.value,
+    this.year = 1,
   });
+
+  /// 何年目の評価か（称号の線を決める）.
+  final int year;
 
   final int cash;
   final int pendingRevenue;
@@ -194,7 +201,8 @@ class PublicDemoEnterpriseValueBreakdown {
   int get departureLoss =>
       departureCount * PublicDemoEnterpriseValue.departureLossPerPerson;
 
-  PublicDemoCompanyTitle get title => PublicDemoCompanyTitle.forValue(value);
+  PublicDemoCompanyTitle get title =>
+      PublicDemoCompanyTitle.forYearValue(value, year: year);
 }
 
 /// 年度末の称号.
@@ -216,6 +224,37 @@ enum PublicDemoCompanyTitle {
   static const int aThreshold = 12000000;
   static const int bThreshold = 9000000;
   static const int cThreshold = 6000000;
+
+  /// 製品版3モード 調整5（Owner決定 2026-12-18）: 年数別の S の下限.
+  /// 1年目 1,500万円 / 2年目 3,500万円 / 3年目 6,500万円. A・B・C は1年目と
+  /// 同じ割合（S の8割・6割・4割）. 4年目より先（破産までモード）は1年ごとに
+  /// S を3,000万円ずつ上げる（仕様外の決定）.
+  static int sThresholdForYear(int year) {
+    if (year <= 1) return sThreshold;
+    if (year == 2) return 35000000;
+    return 65000000 + (year - 3) * 30000000;
+  }
+
+  static PublicDemoCompanyTitle forYearValue(int value, {required int year}) {
+    if (year <= 1) return forValue(value);
+    final top = sThresholdForYear(year);
+    if (value >= top) return s;
+    if (value >= top * 8 ~/ 10) return a;
+    if (value >= top * 6 ~/ 10) return b;
+    if (value >= top * 4 ~/ 10) return c;
+    return d;
+  }
+
+  /// 目的達成モードの称号（仕様外の決定）: 目標に届いた年数で決める.
+  /// 2年以内 S / 3年 A / 4年 B / 5年 C / 届かなければ D.
+  static PublicDemoCompanyTitle forGoalYears(int? yearsTaken) =>
+      switch (yearsTaken) {
+        null => d,
+        <= 2 => s,
+        3 => a,
+        4 => b,
+        _ => c,
+      };
 
   static PublicDemoCompanyTitle forValue(
     int value, {

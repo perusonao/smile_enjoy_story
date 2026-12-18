@@ -133,7 +133,7 @@ extension _SStatusCards on _S {
   /// training card is unconditionally reachable every month from May
   /// through March (`s.month >= 5`), independently of `ec(i)`.
   bool _fieldSalesActionReachableThisMonth(PublicDemoEngineerSales engineer) {
-    return s.month >= 4 && s.month <= 14;
+    return s.month >= 4 && s.month < s.runEndMonth;
   }
 
   String applicantStatus(PublicDemoApplicant a) => switch (a.stage) {

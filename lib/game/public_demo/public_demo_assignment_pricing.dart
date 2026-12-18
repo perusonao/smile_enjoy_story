@@ -158,10 +158,14 @@ class PublicDemoAssignmentPricing {
             (padded ? PublicDemoSkillSheetPadding.rateBump : 0) -
             (lowered ? PublicDemoSkillSheetPadding.rateBump : 0);
         // 単価が入る帯で契約する（帳簿の案件の単価は、どれかの帯の中にある）.
-        final bookTier = PublicDemoPriceTier.singlePersonTiers.lastWhere(
-          (t) => contractRate >= t.minRate,
-          orElse: () => PublicDemoPriceTier.entry,
-        );
+        final bookTier =
+            PublicDemoClientBook.parseId(projectId)?.kind ==
+                PublicDemoOfferKind.directPrime
+            ? PublicDemoPriceTier.prime
+            : PublicDemoPriceTier.singlePersonTiers.lastWhere(
+                (t) => contractRate >= t.minRate,
+                orElse: () => PublicDemoPriceTier.entry,
+              );
         pricing[assignment.engineerId] = (
           bookTier,
           contractRate +

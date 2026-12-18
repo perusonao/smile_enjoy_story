@@ -173,9 +173,15 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       officeMoveCash: PublicDemoOffice.moveCashFor(before, month),
       returnDayCash: returnDayCash,
       // 配置転換した社員の給与はもとのまま（ここに足さない）.
-      salesRepLabor: before.hiredSalesRepActiveIn(month)
-          ? PublicDemoSalesRep.monthlyLaborCost
-          : 0,
+      salesRepLabor:
+          (before.hiredSalesRepActiveIn(month)
+              ? PublicDemoSalesRep.monthlyLaborCost
+              : 0) +
+          (before.secondStaffActiveIn(month) && before.secondStaffKind != null
+              ? PublicDemoSecondStaff.monthlyLaborCostFor(
+                  before.secondStaffKind!,
+                )
+              : 0),
       departureLabor: departureLabor,
       receivedShares: withReceivedShares
           ? names._sharesOf(before.receivableShares)

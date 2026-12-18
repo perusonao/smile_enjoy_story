@@ -23,12 +23,19 @@
 // 再設計 第4段階: `stage4` runs every strategy (and its 1on1なし variant)
 // twice — with the random events and reputation, and without them — and
 // prints the random-event and reputation tallies.
+//
+// 製品版3モード（2026-12-18）: `modes` runs the four main strategies through
+// each product mode (2年・3年・目的達成3種・破産まで) and prints, per mode and
+// strategy, how many finished, the average final enterprise value, the
+// final titles, and the year the run ended in.
 // ignore_for_file: avoid_print
 import 'dart:isolate';
 
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_office.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode_result.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
 
@@ -40,6 +47,10 @@ Future<void> main(List<String> args) async {
   final seedCount = args.isNotEmpty ? int.parse(args[0]) : 1000;
   final seedOffset = args.length > 1 ? int.parse(args[1]) : 0;
   print('seeds $seedOffset..${seedOffset + seedCount - 1} (n=$seedCount)');
+  if (args.length > 2 && args[2] == 'modes') {
+    _reportModes(seedCount, seedOffset);
+    return;
+  }
   // 再設計 第2段階: with `rep` as the third argument, also run every
   // strategy with the sales rep hired (営業あり) in each candidate month.
   final withRep = args.length > 2 && args[2] == 'rep';
@@ -304,4 +315,54 @@ String _summarize(
     b.writeln('称号（S≥${man(t)}）: ${dist(titles[t]!)}');
   }
   return b.toString();
+}
+
+/// 製品版3モード: 遊び方ごとの結果（`modes`）.
+void _reportModes(int seedCount, int seedOffset) {
+  final modes = [
+    PublicDemoPlayMode.fixedYears(2),
+    PublicDemoPlayMode.fixedYears(3),
+    for (final goal in PublicDemoGoalLevel.values)
+      PublicDemoPlayMode.goal(goal),
+    PublicDemoPlayMode.untilBankruptcy(),
+  ];
+  const policies = [
+    PublicDemoStrategyPolicy.conservative,
+    PublicDemoStrategyPolicy.standard,
+    PublicDemoStrategyPolicy.growthWithLoan,
+    PublicDemoStrategyPolicy.poorDecisions,
+  ];
+  for (final mode in modes) {
+    print('');
+    print('== ${mode.label} ==');
+    for (final policy in policies) {
+      var finished = 0;
+      var valueSum = 0;
+      var yearSum = 0;
+      final titles = <String, int>{};
+      for (var seed = seedOffset; seed < seedOffset + seedCount; seed++) {
+        final result = PublicDemoStrategyBot.run(seed, policy, playMode: mode);
+        final aggregate = result.finalAggregate;
+        final state = aggregate.state;
+        final value = aggregate.enterpriseValue.value;
+        if (!state.financialStatus.isTerminal) {
+          finished++;
+          valueSum += value;
+        }
+        yearSum += state.year;
+        final title = PublicDemoPlayModeResult.finalTitle(state, value).label;
+        titles[title] = (titles[title] ?? 0) + 1;
+      }
+      String pct(int n) => '${(n * 100 / seedCount).toStringAsFixed(1)}%';
+      final order = ['S', 'A', 'B', 'C', 'D'];
+      final titleLine = [
+        for (final t in order) '$t ${pct(titles[t] ?? 0)}',
+      ].join(' ');
+      print(
+        '${policy.name.padRight(16)} 完走 ${pct(finished)}  '
+        '完走平均 ${finished == 0 ? 0 : valueSum ~/ finished ~/ 10000}万  '
+        '平均終了年 ${(yearSum / seedCount).toStringAsFixed(2)}  $titleLine',
+      );
+    }
+  }
 }

@@ -723,7 +723,7 @@ extension _SEmployeesTab on _S {
       // every engineer runtime's training card unconditionally —
       // rendering it a second time here would duplicate that same card's
       // key.
-      if (s.month >= 7 && s.month <= 14)
+      if (s.month >= 7 && s.month < s.runEndMonth)
         for (var i = 0; i < workflow.engineers.length; i++)
           if (!workflow
               .assignedEngineerIds(month: s.month)

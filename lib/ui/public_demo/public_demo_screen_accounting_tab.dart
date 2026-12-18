@@ -228,7 +228,7 @@ extension _SAccountingTab on _S {
     final value = PublicDemoEnterpriseValue.evaluate(
       state: s,
       workflow: workflow,
-      departureCount: _game.management.departures.length,
+      departureCount: _game.management.departuresInYearOf(_game.state.month),
     );
     final isFinal = s.fiscalYearCompleted;
     return Padding(
@@ -539,7 +539,9 @@ extension _SAccountingTab on _S {
               enterpriseValue: PublicDemoEnterpriseValue.evaluate(
                 state: s,
                 workflow: workflow,
-                departureCount: _game.management.departures.length,
+                departureCount: _game.management.departuresInYearOf(
+                  _game.state.month,
+                ),
               ),
               isReplaying: _isRestarting,
               onReplay: _confirmRestartFromApril,

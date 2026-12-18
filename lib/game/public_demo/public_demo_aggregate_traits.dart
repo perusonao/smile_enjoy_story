@@ -188,14 +188,15 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
     if (sickId != null && onRoster.contains(sickId)) {
       m = m.withKnowledge(
         sickId,
-        (known) =>
-            known.reveal([PublicDemoTrait.health], PublicDemoTraitClarity.clear),
+        (known) => known.reveal([
+          PublicDemoTrait.health,
+        ], PublicDemoTraitClarity.clear),
       );
     }
 
     // 健康・勤怠・素行の問題（低い人ほど起きやすい）.
     if (closedMonth >= PublicDemoSatisfaction.firstEffectiveMonth &&
-        closedMonth < PublicDemoContract.fiscalYearLastMonth) {
+        closedMonth < state.runEndMonth) {
       final attendanceIssues = {...m.attendanceIssueMonths};
       for (final id in onRoster) {
         final traits = traitsOf(id);
@@ -288,7 +289,8 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
     );
     return stagnant &&
         known.clarityOf(PublicDemoTrait.sociability) != null &&
-        traits.bandOf(PublicDemoTrait.sociability) == PublicDemoTraitBand.high &&
+        traits.bandOf(PublicDemoTrait.sociability) ==
+            PublicDemoTraitBand.high &&
         traits.bandOf(PublicDemoTrait.negotiation) == PublicDemoTraitBand.high;
   }
 
@@ -302,7 +304,7 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
     if (!salesTransferSuggested(engineerId)) return '営業に向いているかまだ分からない';
     if (management.hasSalesStaff) return '営業の人はもういる（1名まで）';
     if (state.month < PublicDemoSatisfaction.firstEffectiveMonth ||
-        state.month >= PublicDemoContract.fiscalYearLastMonth ||
+        state.month >= state.runEndMonth ||
         state.isCloseBlocked) {
       return '今は配置転換できない';
     }
@@ -311,8 +313,7 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
         workflow.assignments.any(
           (a) =>
               a.engineerId == engineerId &&
-              (a.contractEndMonth ?? PublicDemoContract.fiscalYearLastMonth) >=
-                  state.month,
+              (a.contractEndMonth ?? state.runEndMonth) >= state.month,
         ) ||
         switch (engineer.stage) {
           PublicDemoSalesStage.introduced ||
@@ -371,7 +372,9 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
         workflow: workflow,
       )[engineerId];
       next = next
-          .copyWith(warningMonths: {...next.warningMonths, engineerId: state.month})
+          .copyWith(
+            warningMonths: {...next.warningMonths, engineerId: state.month},
+          )
           .withEvent(
             PublicDemoManagementEvent(
               month: state.month,
@@ -383,8 +386,6 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
             ),
           );
     }
-    return _copyWith(
-      state: state.useSalesSlot().withManagement(next),
-    );
+    return _copyWith(state: state.useSalesSlot().withManagement(next));
   }
 }

@@ -7,6 +7,7 @@ import '../../../game/public_demo/public_demo_cash_forecast.dart';
 import '../../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../../game/public_demo/public_demo_money_outlook.dart';
 import '../../../game/public_demo/public_demo_office.dart';
+import '../../../game/public_demo/public_demo_play_mode_result.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_state.dart';
 import 'public_demo_face.dart';
@@ -40,7 +41,11 @@ class PublicDemoAccountingDisplay {
     required this.summaryMonth,
     this.outlook,
     this.office,
+    this.modeLine,
   });
+
+  /// 製品版3モード: 遊び方の進み・結果の1行（体験版は null）.
+  final String? modeLine;
 
   /// レイアウトレビュー: ほかの画面にないオフィス段階の条件（null なら出さない）.
   final PublicDemoAccountingOffice? office;
@@ -70,21 +75,38 @@ class PublicDemoAccountingDisplay {
     final shift = outlook == null || first == null
         ? 0
         : outlook.closingCash - first.closingCash;
+    // 製品版3モード: 2年目からは今の年度（前の3月末〜この3月）だけを描く.
+    final offset = PublicDemoCalendar.monthsPerYear * (state.year - 1);
+    bool inYear(int month) => month >= offset + 3 && month <= offset + 15;
     final points = <PublicDemoCashPoint>[
       // 期首（4月の始まり）.
-      PublicDemoCashPoint(3, PublicDemoState.aprilStart().cash, future: false),
+      if (offset == 0)
+        PublicDemoCashPoint(3, PublicDemoState.aprilStart().cash, future: false),
       for (final entry
           in history.entries.toList()
             ..sort((a, b) => int.parse(a.key).compareTo(int.parse(b.key))))
-        PublicDemoCashPoint(int.parse(entry.key), entry.value, future: false),
+        if (inYear(int.parse(entry.key)))
+          PublicDemoCashPoint(
+            int.parse(entry.key) - offset,
+            entry.value,
+            future: false,
+          ),
       if (outlook != null)
         for (final month in forecast.months)
-          PublicDemoCashPoint(
-            month.month,
-            month.closingCash + shift,
-            future: true,
-          ),
+          if (inYear(month.month))
+            PublicDemoCashPoint(
+              month.month - offset,
+              month.closingCash + shift,
+              future: true,
+            ),
     ];
+    final value = PublicDemoEnterpriseValue.evaluate(
+      state: state,
+      workflow: aggregate.workflow,
+      departureCount: aggregate.management.departuresInYearOf(
+        aggregate.state.month,
+      ),
+    );
     return PublicDemoAccountingDisplay(
       points: points,
       outlook: outlook,
@@ -97,11 +119,10 @@ class PublicDemoAccountingDisplay {
           null => null,
         },
       ),
-      value: PublicDemoEnterpriseValue.evaluate(
-        state: state,
-        workflow: aggregate.workflow,
-        departureCount: aggregate.management.departures.length,
-      ),
+      value: value,
+      modeLine:
+          PublicDemoPlayModeResult.finalLine(state, value.value) ??
+          PublicDemoPlayModeResult.progressLine(state, value.value),
     );
   }
 }
@@ -529,6 +550,21 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                 ),
               ],
             ),
+            if (display.modeLine case final line?)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  line,
+                  key: const Key('public-demo-accounting-mode-line'),
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
             const SizedBox(height: 4),
             // 積み上げ棒: 上段が足す分（純資金・稼ぐ力）、下段が引く分
             // （待機コスト・退職の損失）。同じ縮尺で並べる。

@@ -19,6 +19,7 @@ import '../../game/public_demo/public_demo_month_label.dart';
 import '../../game/public_demo/public_demo_monthly_close.dart';
 import '../../game/public_demo/public_demo_monthly_growth.dart';
 import '../../game/public_demo/public_demo_monthly_report_snapshot.dart';
+import '../../game/public_demo/public_demo_play_mode_result.dart';
 import '../../game/public_demo/public_demo_project_generator.dart';
 import '../../game/public_demo/public_demo_recovery.dart';
 import '../../game/public_demo/public_demo_recruitment.dart';
@@ -57,6 +58,7 @@ import 'frame/public_demo_home_view.dart';
 import 'frame/public_demo_money_sheet.dart';
 import 'frame/public_demo_sales_decisions.dart';
 import 'frame/public_demo_accounting_view.dart';
+import 'public_demo_mode_select_screen.dart';
 import 'frame/public_demo_people_cards.dart';
 import 'frame/public_demo_reputation_sheet.dart';
 import 'frame/public_demo_return_day_view.dart';
@@ -224,7 +226,13 @@ class PublicDemo01PlaceholderScreen extends StatefulWidget {
     this.openingMarker = const PublicDemoOpeningMarker(),
     this.debugSeed,
     this.guideStore,
+    this.modeSelect,
   });
+
+  /// 製品版3モード: 新しく始めるとき遊び方を選ぶ画面を出すか. null なら
+  /// 製品版ビルド（[PublicDemoGuideStore.productBuild]）のときだけ出す.
+  /// 体験版（公開デモ）は出さず、今までどおり1年目から始まる.
+  final bool? modeSelect;
 
   /// 1年目のガイドの設定（オン/オフと初めての判断の案内）. null なら
   /// 何も保存しない既定（ガイドはオフ）で、既存のテストの画面はそのまま。
@@ -325,6 +333,12 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   /// path can disagree about what "not yet seen" means.
   bool _showOpening = false;
 
+  /// 製品版3モード: 遊び方の選択を出している間 true.
+  bool _showModeSelect = false;
+
+  bool get _modeSelectEnabled =>
+      widget.modeSelect ?? PublicDemoGuideStore.productBuild;
+
   /// Codex P2-2 fix (PR #214): true from the moment [_openProjectInterview]
   /// is entered until its dialog route (however it ends — a genuine
   /// pass/fail commit, the player dismissing it, or this widget being
@@ -390,6 +404,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
           restored ?? PublicDemoAggregate.initial(runSeed: widget.debugSeed);
       _isRestoring = false;
       _showOpening = showOpening;
+      _showModeSelect = restored == null && _modeSelectEnabled;
       _guideEnabled = guide.enabled;
       _guideSeenTips = guide.seenTips;
     });
@@ -407,6 +422,18 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   /// (`public_demo_opening_context_screen.dart`'s own top-of-file doc) —
   /// SkillSheet confirmation is now reached only via April Mission #1, not
   /// a pre-management choice.
+  /// 製品版3モード: 選んだ遊び方で新しい周回を始める（1年目の中身は同じ）.
+  void _selectPlayMode(PublicDemoPlayMode mode) {
+    if (!mounted) return;
+    setState(() {
+      _game = PublicDemoAggregate.start(
+        runSeed: widget.debugSeed,
+        playMode: mode,
+      );
+      _showModeSelect = false;
+    });
+  }
+
   void _acknowledgeOpeningContext() {
     if (!mounted) return;
     setState(() => _showOpening = false);
@@ -514,6 +541,16 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       isFiscalYearCompleted: s.fiscalYearCompleted,
       isFinanciallyTerminal: s.isFinanciallyTerminal,
       nextActionHeadline: nextActionHeadline,
+      // 製品版3モード: 年度末の結果1行と、遊び方の最後の月.
+      runEndMonth: s.runEndMonth,
+      yearEndSummary:
+          PublicDemoPlayModeResult.yearEndLine(s, closedMonth) ??
+          (closedMonth == s.runEndMonth || s.isFinanciallyTerminal
+              ? PublicDemoPlayModeResult.finalLine(
+                  s,
+                  _game.enterpriseValue.value,
+                )
+              : null),
       // お金の見込み統一: 見込み／実績／差 of the month just closed.
       money: switch (_game.latestMoneyResult) {
         final money? when money.actual.month == closedMonth => money,
@@ -637,21 +674,38 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         enabled: true,
         onPressed: () => unawaited(july()),
       ),
-      >= 8 && <= 14 => PublicDemoMonthlyPrimaryCtaModel(
-        // 公開版4〜9月検証: 4〜7月と同じく「N月を終了してM月へ」に揃える.
-        label:
-            '${publicDemoMonthLabel(s.month)}を終了して'
-            '${publicDemoMonthLabel(s.month + 1)}へ',
-        description: '今月の収支を確定し、翌月へ進みます。',
+      final month when month == s.runEndMonth => PublicDemoMonthlyPrimaryCtaModel(
+        label: s.playMode.isProduct
+            ? '3月を終了して${s.year}年目を完了'
+            : '3月を終了して第1期を完了',
+        description: s.playMode.isGoal
+            ? '年度末の企業価値が目標に届けば達成です。'
+            : s.playMode.isProduct
+            ? '最後の年の収支を確定します。'
+            : '今期最後の収支を確定します。',
         enabled: true,
         onPressed: () => unawaited(closeOrdinaryMonth()),
       ),
-      15 => PublicDemoMonthlyPrimaryCtaModel(
-        label: '3月を終了して第1期を完了',
-        description: '今期最後の収支を確定します。',
-        enabled: true,
-        onPressed: () => unawaited(closeOrdinaryMonth()),
-      ),
+      // 製品版3モード: 年度の途中の3月は締めて次の年の4月へ.
+      final month when PublicDemoCalendar.isFiscalYearEnd(month) =>
+        PublicDemoMonthlyPrimaryCtaModel(
+          label: '3月を終了して${s.year + 1}年目へ',
+          description: s.playMode.isGoal
+              ? '年度末の企業価値が目標に届けば、ここで達成です。'
+              : '1年の結果を確かめ、次の年へ進みます。',
+          enabled: true,
+          onPressed: () => unawaited(closeOrdinaryMonth()),
+        ),
+      final month when month >= 8 && month < s.runEndMonth =>
+        PublicDemoMonthlyPrimaryCtaModel(
+          // 公開版4〜9月検証: 4〜7月と同じく「N月を終了してM月へ」に揃える.
+          label:
+              '${publicDemoMonthLabel(s.month)}を終了して'
+              '${publicDemoMonthLabel(s.month + 1)}へ',
+          description: '今月の収支を確定し、翌月へ進みます。',
+          enabled: true,
+          onPressed: () => unawaited(closeOrdinaryMonth()),
+        ),
       _ => null,
     };
   }
@@ -746,6 +800,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     // [_isRestoring] (both are only ever set together, in
     // [_restoreAggregate]/[_restartGame]), so this never races the restore
     // spinner above.
+    if (_showModeSelect) {
+      return PublicDemoModeSelectScreen(onSelect: _selectPlayMode);
+    }
     if (_showOpening) {
       return PublicDemoOpeningContextScreen(
         startingCash: PublicDemoState.aprilStart().cash,

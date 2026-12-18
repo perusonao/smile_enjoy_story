@@ -1,6 +1,5 @@
 import 'public_demo_assignment.dart';
 import 'public_demo_candidate_archetype.dart';
-import 'public_demo_contract.dart';
 import 'public_demo_return_day.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_sales.dart';
@@ -258,7 +257,11 @@ class PublicDemoRandomEvent {
     required int reputation,
   }) {
     final month = state.month;
-    if (!enabled || !eventMonths.contains(month)) return null;
+    // 製品版3モード: 出来事のある月は暦の月で読む（2年目以降も同じ季節に）.
+    if (!enabled ||
+        !eventMonths.contains(PublicDemoCalendar.monthOfYear(month))) {
+      return null;
+    }
     final random = PublicDemoRng.random(
       runSeed: state.runSeed,
       month: month,
@@ -402,7 +405,10 @@ class PublicDemoRandomEvent {
     );
 
     final season = seasonOf(kind);
-    if (season != null && !season.contains(month)) return null;
+    if (season != null &&
+        !season.contains(PublicDemoCalendar.monthOfYear(month))) {
+      return null;
+    }
     // 契約が来月以降も続く稼働中の人（組織変更・倒産リスク・合格発表）.
     final continuing = [
       for (final id in working)
@@ -421,7 +427,9 @@ class PublicDemoRandomEvent {
         ]);
         return target == null ? null : make(target: target);
       case PublicDemoRandomEventKind.referral:
-        if (reputation < 50 || month > 12) return null;
+        if (reputation < 50 || PublicDemoCalendar.monthOfYear(month) > 12) {
+          return null;
+        }
         final met = state.management.metArchetypes;
         final open = [
           for (final archetype in PublicDemoCandidateArchetype.all)
@@ -451,7 +459,7 @@ class PublicDemoRandomEvent {
         ]);
         return client == null ? null : make(client: client);
       case PublicDemoRandomEventKind.staffRequest:
-        if (waiting.isEmpty || month >= 14) return null;
+        if (waiting.isEmpty || month >= state.runEndMonth - 1) return null;
         final client = pick([
           for (final id in working)
             if ((assignmentOf(id)?.clientRelation ?? 0) >= 55) id,
@@ -474,17 +482,18 @@ class PublicDemoRandomEvent {
             if (assignmentOf(id) case final a?
                 when a.contractEndMonth == month + 1 &&
                     (a.clientRelation ?? 0) < 70 &&
-                    month + 1 < PublicDemoContract.fiscalYearLastMonth)
+                    month + 1 < state.runEndMonth)
               id,
         ]);
         return client == null ? null : make(client: client);
       case PublicDemoRandomEventKind.taxAdvice:
-        if (month < 9 || month > 14 || state.cash < 1500000) return null;
+        final inYear = PublicDemoCalendar.monthOfYear(month);
+        if (inYear < 9 || inYear > 14 || state.cash < 1500000) return null;
         return make();
       case PublicDemoRandomEventKind.extraLoan:
         if (!state.foundingLoanTaken ||
-            month < 8 ||
-            month > 13 ||
+            PublicDemoCalendar.monthOfYear(month) < 8 ||
+            PublicDemoCalendar.monthOfYear(month) > 13 ||
             state.cash >= 2500000) {
           return null;
         }
@@ -545,7 +554,7 @@ class PublicDemoRandomEvent {
           client: continuing.contains(target) ? target : null,
         );
       case PublicDemoRandomEventKind.clientBankruptcy:
-        if (month >= PublicDemoContract.fiscalYearLastMonth) return null;
+        if (month >= state.runEndMonth) return null;
         // 稼働中の契約が1件だけの会社には出さない（唯一の売上が消えて
         // 立て直せなくなる詰みを避ける）.
         if (continuing.length < 2) return null;
@@ -1246,13 +1255,13 @@ class PublicDemoRandomEvent {
         return PublicDemoRandomEventEffect(
           cashAtClose: 120000,
           laterCash: success ? -taxRefund : -120000,
-          laterCashMonth: PublicDemoContract.fiscalYearLastMonth,
+          laterCashMonth: PublicDemoCalendar.fiscalYearEndOf(event.month),
           text: success ? '税理士に頼んだ（3月に30万円戻る）' : '税理士に頼んだ（3月に12万円戻る）',
         );
       case (PublicDemoRandomEventKind.taxAdvice, 'diy'):
         return PublicDemoRandomEventEffect(
           laterCash: success ? -taxSmallRefund : 0,
-          laterCashMonth: PublicDemoContract.fiscalYearLastMonth,
+          laterCashMonth: PublicDemoCalendar.fiscalYearEndOf(event.month),
           text: success ? '自分で手続きした（3月に15万円戻る）' : '自分で調べたが、戻りはなかった',
         );
       case (PublicDemoRandomEventKind.summerHeat, 'allowance'):
@@ -1377,6 +1386,67 @@ class PublicDemoRandomEvent {
   }
 
   static String _man(int yen) => '${(yen / 10000).round()}万円';
+
+  /// 製品版「破産まで」調整3: 2年目からイベントのお金の出入りを年ごとに
+  /// 大きくする（2年目125%、3年目150%…）. ほかの遊び方と1年目は100%.
+  static const int moneyScaleStepPercent = 25;
+
+  static int moneyScalePercentFor(PublicDemoState state) =>
+      state.playMode.isUntilBankruptcy && state.year >= 2
+      ? 100 + moneyScaleStepPercent * (state.year - 1)
+      : 100;
+
+  static int _scale(int yen, int percent) =>
+      percent == 100 ? yen : (yen * percent / 100).round();
+
+  /// [option] with its cost scaled for [percent].
+  static PublicDemoRandomEventOption scaledOption(
+    PublicDemoRandomEventOption option,
+    int percent,
+  ) => percent == 100 || option.cost == 0
+      ? option
+      : PublicDemoRandomEventOption(
+          id: option.id,
+          label: option.label,
+          outcome: option.outcome,
+          cost: _scale(option.cost, percent),
+          usesTurn: option.usesTurn,
+          chancePercent: option.chancePercent,
+          chanceReason: option.chanceReason,
+          failOutcome: option.failOutcome,
+          disabledReason: option.disabledReason,
+          merit: option.merit,
+          demerit: option.demerit,
+          resultDetail: option.resultDetail,
+          failDetail: option.failDetail,
+        );
+
+  /// [effect] with its money scaled for [percent] (the loan principal stays).
+  static PublicDemoRandomEventEffect scaledEffect(
+    PublicDemoRandomEventEffect effect,
+    int percent,
+  ) =>
+      percent == 100 ||
+          (effect.cashAtClose == 0 &&
+              effect.laterCash == 0 &&
+              effect.lossAfterClose == 0)
+      ? effect
+      : PublicDemoRandomEventEffect(
+          satisfaction: effect.satisfaction,
+          reputation: effect.reputation,
+          relation: effect.relation,
+          rate: effect.rate,
+          endContract: effect.endContract,
+          extendContract: effect.extendContract,
+          cashAtClose: _scale(effect.cashAtClose, percent),
+          laterCash: _scale(effect.laterCash, percent),
+          laterCashMonth: effect.laterCashMonth,
+          loan: effect.loan,
+          startStaffContract: effect.startStaffContract,
+          addsReferral: effect.addsReferral,
+          lossAfterClose: _scale(effect.lossAfterClose, percent),
+          text: '${effect.text}（金額は$percent%）',
+        );
 }
 
 /// 公開版4〜9月検証: 「関係62」のような数字だけの表示を言葉にする.

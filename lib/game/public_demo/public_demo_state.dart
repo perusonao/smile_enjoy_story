@@ -14,6 +14,9 @@ import 'public_demo_recruitment_season.dart';
 import 'public_demo_sales_rep.dart';
 import 'public_demo_monthly_cash_flow.dart';
 import 'public_demo_monthly_growth.dart';
+import 'public_demo_play_mode.dart';
+
+export 'public_demo_play_mode.dart';
 import 'public_demo_recruitment.dart';
 import 'public_demo_summer_bonus_plan.dart';
 import 'public_demo_summer_bonus_payment.dart';
@@ -79,6 +82,7 @@ class PublicDemoState {
     bool foundingLoanTaken = false,
     int foundingLoanBalance = 0,
     PublicDemoManagementState management = PublicDemoManagementState.initial,
+    PublicDemoPlayMode playMode = PublicDemoPlayMode.trial,
   }) => PublicDemoState._(
     month: month,
     cash: cash,
@@ -118,6 +122,7 @@ class PublicDemoState {
         : null,
     recruitmentMediumUsedMonth: _normalizedRecruitmentMediaMonth(
       recruitmentMediumUsedMonth,
+      playMode.runEndMonth,
     ),
     pendingRevenue: _normalizedPendingRevenue(pendingRevenue),
     fiscalYearCompleted: fiscalYearCompleted,
@@ -134,6 +139,7 @@ class PublicDemoState {
         ? foundingLoanBalance
         : 0,
     management: management,
+    playMode: playMode,
   );
 
   const PublicDemoState._({
@@ -167,7 +173,26 @@ class PublicDemoState {
     required this.foundingLoanTaken,
     required this.foundingLoanBalance,
     required this.management,
+    required this.playMode,
   });
+
+  /// 製品版3モード: 遊び方（体験版・年数・目的達成・破産まで）.
+  final PublicDemoPlayMode playMode;
+
+  /// このプレイの最後の月（体験版は3月=15）.
+  int get runEndMonth => playMode.runEndMonth;
+
+  /// 何年目か.
+  int get year => PublicDemoCalendar.yearOf(month);
+
+  /// 今の月が年度の3月で、まだプレイが続くか（年の変わり目）.
+  bool get isIntermediateYearEnd =>
+      PublicDemoCalendar.isFiscalYearEnd(month) && month < runEndMonth;
+
+  /// Returns this state with [playMode] replaced (start screen and the
+  /// fiscal-year-end close only).
+  PublicDemoState withPlayMode(PublicDemoPlayMode playMode) =>
+      _copyWith(playMode: playMode);
 
   /// 再設計 第2段階「判断の密度」: satisfaction changes, departure warnings,
   /// 1on1s, renewal choices, departures, the sales rep and lead/team
@@ -421,8 +446,14 @@ class PublicDemoState {
   /// 再設計 第2段階: 採用の通年化 — open April–February
   /// ([PublicDemoRecruitmentSeason]); the Sales tab's applicant flow serves
   /// every month now.
-  static int? _normalizedRecruitmentMediaMonth(int? month) =>
-      month != null && PublicDemoRecruitmentSeason.isOpen(month) ? month : null;
+  /// 製品版3モード: 求人の窓は年ごと（暦の4〜2月）に開く. その周回の最後の
+  /// 月 [lastMonth] より先は開かない（体験版は今までどおり4〜2月だけ）.
+  static int? _normalizedRecruitmentMediaMonth(int? month, int lastMonth) =>
+      month != null &&
+          month <= lastMonth &&
+          PublicDemoRecruitmentSeason.isOpen(month)
+      ? month
+      : null;
 
   static Map<String, PublicDemoGrowthSource> _trainingSelectionsOnly(
     Map<String, PublicDemoGrowthSource> selections,
@@ -438,7 +469,7 @@ class PublicDemoState {
   int get salesRemaining => salesCapacity - salesUsed;
 
   bool canUseRecruitmentMediaInMonth(int month) =>
-      _normalizedRecruitmentMediaMonth(month) != null &&
+      _normalizedRecruitmentMediaMonth(month, runEndMonth) != null &&
       recruitmentMediumUsedMonth != month;
 
   /// Whether [month] is inside the recruiting window at all — unlike
@@ -455,7 +486,7 @@ class PublicDemoState {
   /// to the button's own `used` state, computed separately (see
   /// `_RecruitmentMediaCard`), exactly as it already was before this fix.
   bool isRecruitmentMediaWindowMonth(int month) =>
-      _normalizedRecruitmentMediaMonth(month) != null;
+      _normalizedRecruitmentMediaMonth(month, runEndMonth) != null;
 
   /// Records only the company-wide monthly usage guard. It deliberately does
   /// not select a medium, charge cash, or generate applicants.
@@ -700,7 +731,9 @@ class PublicDemoState {
   /// forward unchanged because Public Demo 0.1 has no per-month
   /// assignment-renewal UI beyond June's.
   PublicDemoState advanceToNextOrdinaryMonth({required int monthlyExpenses}) {
-    if (month < 8 || month > 14 || isCloseBlocked) return this;
+    // 製品版3モード: 年の変わり目の3月も、この締めで翌年の4月へ進む
+    // （体験版は runEndMonth=15 なので今までどおり8〜14月だけ）.
+    if (month < 8 || month >= runEndMonth || isCloseBlocked) return this;
     final repayment = foundingLoanRepaymentDue;
     final nextCash = cash - monthlyExpenses - repayment;
     return _copyWith(
@@ -734,7 +767,7 @@ class PublicDemoState {
   /// did. Calling this again once already completed (by either outcome) is
   /// a no-op, matching every other idempotent close guard in this class.
   PublicDemoState completeFiscalYear({required int monthlyExpenses}) {
-    if (month != 15 || isCloseBlocked) return this;
+    if (month != runEndMonth || isCloseBlocked) return this;
     final repayment = foundingLoanRepaymentDue;
     final nextCash = cash - monthlyExpenses - repayment;
     final nextStatus = PublicDemoFinancialStatus.afterClose(
@@ -1087,6 +1120,7 @@ class PublicDemoState {
     bool? foundingLoanTaken,
     int? foundingLoanBalance,
     PublicDemoManagementState? management,
+    PublicDemoPlayMode? playMode,
   }) => PublicDemoState(
     month: month ?? this.month,
     cash: cash ?? this.cash,
@@ -1124,6 +1158,7 @@ class PublicDemoState {
     foundingLoanTaken: foundingLoanTaken ?? this.foundingLoanTaken,
     foundingLoanBalance: foundingLoanBalance ?? this.foundingLoanBalance,
     management: management ?? this.management,
+    playMode: playMode ?? this.playMode,
     // Always this.runSeed, never a parameter: every ordinary transition
     // reaches [PublicDemoState] construction only through here, so this is
     // what actually guarantees runSeed survives unchanged across every
@@ -1173,6 +1208,8 @@ class PublicDemoState {
     // 再設計 第2段階: emitted only once something stage 2 tracks happened,
     // so a save without it round-trips byte-for-byte.
     if (!management.isInitial) 'management': management.toJson(),
+    // 製品版3モード: 体験版（古いセーブを含む）は書かない.
+    if (playMode.isProduct) 'playMode': playMode.toJson(),
   };
   factory PublicDemoState.fromJson(Map<String, dynamic> json) =>
       _withConvertedLegacySalesCapacity(PublicDemoState._decodeJson(json));
@@ -1299,6 +1336,7 @@ class PublicDemoState {
             (json['management'] as Map).cast<String, dynamic>(),
           )
         : PublicDemoManagementState.initial,
+    playMode: PublicDemoPlayMode.fromJson(json['playMode']),
   );
 
   /// SEEDED-RNG-REUSE-1: a save persisted before [runSeed] existed carries

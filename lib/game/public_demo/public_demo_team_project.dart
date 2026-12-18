@@ -35,6 +35,9 @@ class PublicDemoTeamProject {
   /// March).
   static const int lastProposalMonth = 13;
 
+  /// 製品版3モード: プレイの最後の月の2か月前まで（体験版は1月=13）.
+  static int lastProposalMonthFor(int runEndMonth) => runEndMonth - 2;
+
   static const int termMonths = PublicDemoContract.stableTermMonths;
 
   /// Base chance (0–100) the client accepts a proposal.
@@ -88,7 +91,7 @@ class PublicDemoTeamProject {
         .where((a) => a.engineerId == engineerId)
         .firstOrNull;
     return assignment?.contractEndMonth == state.month &&
-        state.month < PublicDemoContract.fiscalYearLastMonth;
+        state.month < state.runEndMonth;
   }
 
   static int levelOf(PublicDemoState state, String engineerId) {
@@ -127,14 +130,20 @@ class PublicDemoTeamProject {
     if (state.month < tier.availableFromMonth) {
       reasons.add('${_label(tier.availableFromMonth)}から');
     }
-    if (state.month > lastProposalMonth) reasons.add('提案期限（1月）を過ぎた');
+    if (state.month > lastProposalMonthFor(state.runEndMonth)) {
+      reasons.add('提案期限（1月）を過ぎた');
+    }
     if (management.hasWon(kind)) reasons.add('今年度はすでに受注済み');
     if (management.pendingTeamContract != null) reasons.add('開始待ちの案件がある');
     if (management.proposedIn(kind, state.month)) reasons.add('今月は提案済み');
     if (state.salesRemaining <= 0) reasons.add('今月の行動が残っていない');
     if (memberIds.toSet().length != memberIds.length) reasons.add('同じ人が重複');
     for (final id in memberIds) {
-      if (!isAvailableMember(state: state, workflow: workflow, engineerId: id)) {
+      if (!isAvailableMember(
+        state: state,
+        workflow: workflow,
+        engineerId: id,
+      )) {
         reasons.add('参画できないメンバーがいる');
         break;
       }
@@ -156,7 +165,8 @@ class PublicDemoTeamProject {
     return reasons;
   }
 
-  static String _label(int month) => '${month > 12 ? month - 12 : month}月';
+  static String _label(int month) =>
+      '${PublicDemoCalendar.calendarMonth(month)}月';
 
   /// The strongest available team for [kind] (a Lv4 leader plus the next
   /// highest Lv), or `null` when no Lv4 is available. What the UI offers

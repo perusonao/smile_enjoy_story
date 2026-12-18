@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Must match ICON_BG in tool/app_icon/generate_app_icons.py. -->
+    <color name="ic_launcher_background">#03163E</color>
+</resources>

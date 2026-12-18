@@ -41,7 +41,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// default is 同条件で更新).
   PublicDemoRenewalChoice renewalChoiceFor(String engineerId) =>
       management.renewalChoices[engineerId] ??
-      PublicDemoRenewalChoice.renewSame;
+      // 撤退・契約終了・相談（2026-12-18）: 「契約を延長しない」を選んで
+      // あれば、最後の月は「契約を終える」.
+      (management.contractTalks.nonRenewals.contains(engineerId)
+          ? PublicDemoRenewalChoice.end
+          : PublicDemoRenewalChoice.renewSame);
 
   /// 単価交渉（2026-12-18）: 更新の交渉の成功率に効く、取引先との関係
   /// （初取引・顔なじみ・信頼）と盛り.
@@ -137,10 +141,12 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     PublicDemoRenewalChoice choice,
   ) {
     final current = renewalChoiceFor(engineerId);
+    final talks = management.contractTalks;
+    final flagged = talks.nonRenewals.contains(engineerId);
     if (!contractsEndingThisMonth.any((a) => a.engineerId == engineerId) ||
         _isPendingTeamMember(engineerId) ||
         current == choice &&
-            management.renewalChoices.containsKey(engineerId)) {
+            (management.renewalChoices.containsKey(engineerId) || flagged)) {
       return this;
     }
     const negotiate = PublicDemoRenewalChoice.negotiateRaise;
@@ -160,6 +166,13 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       state: slotted.withManagement(
         management.copyWith(
           renewalChoices: {...management.renewalChoices, engineerId: choice},
+          // 撤退・契約終了・相談（2026-12-18）: 最後の月に答えを選び直したら、
+          // 「契約を延長しない」はその答えに置き換わる.
+          contractTalks: flagged
+              ? talks.copyWith(
+                  nonRenewals: {...talks.nonRenewals}..remove(engineerId),
+                )
+              : null,
         ),
       ),
     );
@@ -594,6 +607,14 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     adjustment += welfareCostFor(month);
     // 帰社日（2026-12-17）: 来た人の交通費・会場費.
     adjustment += _returnDayCashFor(month);
+    // 撤退・契約終了・相談（2026-12-18）: 引き留めの昇給（人件費）.
+    final talks = management.contractTalks;
+    for (final id in talks.raises.keys) {
+      final raise = talks.raiseIn(id, month);
+      if (raise > 0 && workflow.engineers.any((e) => e.id == id)) {
+        adjustment += PublicDemoSalary.laborCostFor(raise);
+      }
+    }
     for (final departure in management.departures) {
       final labor = PublicDemoSalary.laborCostFor(departure.monthlySalary);
       if (departure.wasFounder && departure.month < month) {
@@ -857,6 +878,71 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       }
     }
 
+    // 撤退・契約終了・相談（2026-12-18）: 今月の相談の答えが出る.
+    var talks = m.contractTalks;
+    final forcedWarnings = <String>{};
+    final acceptedResignations = <String>{};
+    final pullOuts = <String>{...talks.withdrawals};
+    final reassigned = <String>{};
+    final strain = {...talks.strainMonths};
+    if (!yearEnd) {
+      for (final c in talks.consultations) {
+        if (c.month != month) continue;
+        final id = c.engineerId;
+        if (!nextWorkflow.engineers.any((e) => e.id == id)) continue;
+        final name = _engineerName(id);
+        var delta = 0;
+        String? text;
+        final remedy = c.remedy;
+        if (remedy != null) {
+          final matched = remedy == c.reason.remedy;
+          delta = matched
+              ? PublicDemoContractTalks.matchedRemedyDelta
+              : PublicDemoContractTalks.otherRemedyDelta;
+          strain.remove(id);
+          if (remedy == PublicDemoRetentionRemedy.reassign) reassigned.add(id);
+          text = matched
+              ? '$nameは納得して残ることにした（${remedy.label}・満足度+$delta）'
+              : '$nameはひとまず残ることにした（${remedy.label}・満足度+$delta）';
+        } else {
+          switch (c.response) {
+            case PublicDemoConsultationResponse.keepGoing:
+              delta = PublicDemoContractTalks.pressedDelta;
+              forcedWarnings.add(id);
+              strain[id] = month;
+              text = '$nameにそのまま続けるよう伝えた（満足度$delta）';
+            case PublicDemoConsultationResponse.acceptResignation:
+              acceptedResignations.add(id);
+            case PublicDemoConsultationResponse.pullOut:
+              delta = PublicDemoContractTalks.pulledOutDelta;
+              pullOuts.add(id);
+              text = '$nameを現場から引き上げる（満足度+$delta）';
+            case null:
+              if (c.heard) {
+                delta = PublicDemoContractTalks.heardOnlyDelta;
+                text = '$nameは話を聞いてもらえて少し落ち着いた（満足度+$delta）';
+              } else {
+                delta = PublicDemoContractTalks.pressedDelta;
+                forcedWarnings.add(id);
+                strain[id] = month;
+                text = '$nameの「${c.kind.label}」に答えなかった（満足度$delta）';
+              }
+          }
+        }
+        if (delta != 0) deltas[id] = (deltas[id] ?? 0) + delta;
+        if (text != null) {
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.consultation,
+              engineerId: id,
+              text: text,
+            ),
+          );
+        }
+      }
+    }
+
     m = m.copyWith(satisfactionDeltas: deltas);
     nextState = nextState.withManagement(m);
     var satisfaction = PublicDemoSatisfaction.byEngineerId(
@@ -918,7 +1004,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       if (yearEnd || assignment.contractEndMonth != month) continue;
       final choice =
           m.renewalChoices[assignment.engineerId] ??
-          PublicDemoRenewalChoice.renewSame;
+          // 撤退・契約終了・相談（2026-12-18）: 「契約を延長しない」.
+          (talks.nonRenewals.contains(assignment.engineerId)
+              ? PublicDemoRenewalChoice.end
+              : PublicDemoRenewalChoice.renewSame);
       final outcome = PublicDemoContract.resolve(
         runSeed: state.runSeed,
         month: month,
@@ -968,6 +1057,172 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ),
       );
     }
+    // 撤退・契約終了・相談（2026-12-18）: 途中撤退・現場変更と、先月の
+    // 即日退職で空いた現場.
+    final filledVacancies = <PublicDemoVacancy>[];
+    final vacancyClients = <String>{};
+    if (!yearEnd) {
+      String? clientKeyOf(PublicDemoAssignment a) =>
+          PublicDemoAssignmentPricing.clientIdFor(state, a) ??
+          'project:${a.projectName}';
+      void shakeColleagues(PublicDemoAssignment leaving, int penalty) {
+        final key = clientKeyOf(leaving);
+        for (final other in nextWorkflow.assignments) {
+          if (other.engineerId == leaving.engineerId ||
+              !other.hasContractTerm ||
+              !billedIds.contains(other.engineerId) ||
+              endedIds.contains(other.engineerId) ||
+              clientKeyOf(other) != key) {
+            continue;
+          }
+          relationDeltas[other.engineerId] =
+              (relationDeltas[other.engineerId] ?? 0) - penalty;
+        }
+      }
+
+      for (final assignment in [...nextWorkflow.assignments]) {
+        final id = assignment.engineerId;
+        final withdrawing = pullOuts.contains(id);
+        if ((!withdrawing && !reassigned.contains(id)) ||
+            !assignment.hasContractTerm ||
+            !billedIds.contains(id) ||
+            endedIds.contains(id) ||
+            renewals.containsKey(id)) {
+          continue;
+        }
+        endedIds.add(id);
+        if (withdrawing) {
+          eventReputation -= PublicDemoContractTalks.withdrawalReputation;
+          shakeColleagues(
+            assignment,
+            PublicDemoContractTalks.withdrawalColleagueRelation,
+          );
+          // 信頼していた取引先は顔なじみに戻る（それより下には下げない）.
+          final clientId = PublicDemoAssignmentPricing.clientIdFor(
+            state,
+            assignment,
+          );
+          if (clientId != null &&
+              m.clientBook.trustOf(clientId) == PublicDemoClientTrust.trusted) {
+            m = m.copyWith(
+              clientBook: m.clientBook.copyWith(
+                trust: {
+                  ...m.clientBook.trust,
+                  clientId: PublicDemoClientTrust.familiar,
+                },
+              ),
+            );
+          }
+        } else {
+          shakeColleagues(
+            assignment,
+            PublicDemoContractTalks.reassignColleagueRelation,
+          );
+        }
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.withdrawal,
+            engineerId: id,
+            text: withdrawing
+                ? '${assignment.engineerName}を${assignment.projectName}から途中で引き上げた'
+                      '（評判−${PublicDemoContractTalks.withdrawalReputation}・'
+                      '同じ取引先の関係が下がる）'
+                : '${assignment.engineerName}は${assignment.projectName}を抜け、来月から待機',
+          ),
+        );
+      }
+
+      for (final vacancy in talks.vacancies) {
+        if (vacancy.month != month) continue;
+        final filled = vacancy.fill != null;
+        if (filled) filledVacancies.add(vacancy);
+        final clientId = vacancy.clientId;
+        if (clientId != null) vacancyClients.add(clientId);
+        final before = clientId == null ? null : m.clientBook.trustOf(clientId);
+        if (clientId == null || before == null) {
+          if (!filled) {
+            events.add(
+              PublicDemoManagementEvent(
+                month: month,
+                kind: PublicDemoManagementEventKind.vacancy,
+                text: '${vacancy.projectName}に代わりを当てられず、契約は終わった',
+              ),
+            );
+          }
+          continue;
+        }
+        // 当てれば1段、当てられなければ2段下がる. 底（初取引）を割ったら、
+        // その取引先の参画メンバー全員の契約が終わる.
+        final dropped = before.index - (filled ? 1 : 2);
+        final after = PublicDemoClientTrust.values[dropped < 0 ? 0 : dropped];
+        m = m.copyWith(
+          clientBook: m.clientBook.copyWith(
+            trust: {...m.clientBook.trust, clientId: after},
+          ),
+        );
+        if (dropped < 0 && !filled) {
+          final members = [
+            for (final a in nextWorkflow.assignments)
+              if (a.hasContractTerm &&
+                  billedIds.contains(a.engineerId) &&
+                  !endedIds.contains(a.engineerId) &&
+                  PublicDemoAssignmentPricing.clientIdFor(state, a) == clientId)
+                a,
+          ];
+          for (final a in members) {
+            endedIds.add(a.engineerId);
+            renewals.remove(a.engineerId);
+          }
+          final partners = <PublicDemoPartnerContract>[];
+          var partnersEnded = 0;
+          for (final c in m.partnerContracts) {
+            if (c.clientId != clientId || c.endMonth <= month) {
+              partners.add(c);
+              continue;
+            }
+            partnersEnded++;
+            if (c.startMonth > month) continue;
+            partners.add(
+              PublicDemoPartnerContract(
+                candidateId: c.candidateId,
+                name: c.name,
+                companyName: c.companyName,
+                projectId: c.projectId,
+                projectName: c.projectName,
+                clientId: c.clientId,
+                rate: c.rate,
+                payment: c.payment,
+                startMonth: c.startMonth,
+                endMonth: month,
+              ),
+            );
+          }
+          m = m.copyWith(partnerContracts: partners);
+          final count = members.length + partnersEnded;
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.vacancy,
+              text:
+                  '${vacancy.projectName}に代わりを当てられず、取引先の信頼が底を割った。'
+                  '${count == 0 ? '契約は終わった' : 'ほかの$count人の契約も今月で終わる'}',
+            ),
+          );
+        } else {
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.vacancy,
+              text: filled
+                  ? '${vacancy.projectName}の穴は埋めたが、取引先の信頼 ${before.label}→${after.label}'
+                  : '${vacancy.projectName}に代わりを当てられず契約は終わった。取引先の信頼 ${before.label}→${after.label}',
+            ),
+          );
+        }
+      }
+    }
+
     // 序盤の選択肢を絞る（2026-12-16）: 契約が更新された取引先は「信頼」に.
     for (final engineerId in renewals.keys) {
       final assignment = nextWorkflow.assignments
@@ -976,7 +1231,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       final clientId = assignment == null
           ? null
           : PublicDemoAssignmentPricing.clientIdFor(state, assignment);
-      if (clientId != null && m.clientBook.trustOf(clientId) != null) {
+      if (clientId != null &&
+          m.clientBook.trustOf(clientId) != null &&
+          // 撤退・契約終了・相談: 穴が空いた取引先は、更新があっても戻らない.
+          !vacancyClients.contains(clientId)) {
         m = m.copyWith(clientBook: m.clientBook.withRenewal(clientId));
       }
     }
@@ -1062,12 +1320,166 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     final warnings = {...m.warningMonths};
     final departures = [...m.departures];
     final departedIds = <String>{};
+    final newVacancies = <PublicDemoVacancy>[];
+    final colleagueShakes = <String, int>{};
+    void depart(
+      PublicDemoEngineerSales engineer,
+      String text, {
+      PublicDemoManagementEventKind kind =
+          PublicDemoManagementEventKind.departure,
+    }) {
+      final id = engineer.id;
+      departures.add(
+        PublicDemoDeparture(
+          engineerId: id,
+          name: engineer.name,
+          month: month,
+          monthlySalary:
+              PublicDemoSalary.currentMonthlySalaryFor(
+                id,
+                applicants: nextWorkflow.joinedApplicants,
+                month: month,
+              ) ??
+              0,
+          wasFounder: PublicDemoSatisfaction.isFounder(id),
+        ),
+      );
+      warnings.remove(id);
+      departedIds.add(id);
+      events.add(
+        PublicDemoManagementEvent(
+          month: month,
+          kind: kind,
+          engineerId: id,
+          text: text,
+        ),
+      );
+    }
+
     if (!yearEnd) {
+      // 撤退・契約終了・相談（2026-12-18）: 退職を受け入れた人（1年の上限に
+      // かかわらず、本人の希望どおり辞める）.
+      for (final engineer in [...nextWorkflow.engineers]) {
+        if (!acceptedResignations.contains(engineer.id)) continue;
+        depart(engineer, '${engineer.name}の退職を受け入れた');
+      }
       for (final engineer in [...nextWorkflow.engineers]) {
         final id = engineer.id;
+        if (departedIds.contains(id)) continue;
         final sat = satisfaction[id] ?? 50;
         final warnedAt = warnings[id];
+        // 撤退・契約終了・相談: 即日退職・退職代行. 相談を放っておいた・
+        // 無理に続けさせた人か、予兆が出たまま満足度が極端に下がった人だけ.
+        final strained =
+            talks.strainedIn(id, month) &&
+            sat < PublicDemoContractTalks.suddenQuitStrainThreshold;
+        final extreme =
+            warnedAt != null &&
+            warnedAt < month &&
+            sat < PublicDemoContractTalks.suddenQuitExtremeThreshold;
+        // 創業メンバーは即日退職しない（会社を一緒に立ち上げた人が退職代行で
+        // 消えるのは理不尽なため。通常の退職予兆からの退職はこれまでどおり）.
+        if ((strained || extreme) &&
+            !PublicDemoSatisfaction.isFounder(id) &&
+            !PublicDemoSatisfaction.departureCapReached(
+              state: state,
+              departures: departures,
+              month: month,
+            ) &&
+            PublicDemoContractTalks.rollSuddenQuit(
+              runSeed: state.runSeed,
+              month: month,
+              engineerId: id,
+            )) {
+          final agency = PublicDemoContractTalks.viaAgency(
+            runSeed: state.runSeed,
+            month: month,
+            engineerId: id,
+          );
+          final site = nextWorkflow.assignments
+              .where(
+                (a) =>
+                    a.engineerId == id &&
+                    a.hasContractTerm &&
+                    billedIds.contains(id) &&
+                    !endedIds.contains(id) &&
+                    a.contractEndMonth! > month,
+              )
+              .firstOrNull;
+          depart(
+            engineer,
+            agency
+                ? '退職代行から連絡：${engineer.name}は今日で退職（満足度$sat）'
+                : '${engineer.name}が今日で辞めると言って出社しなくなった（満足度$sat）',
+            kind: PublicDemoManagementEventKind.suddenQuit,
+          );
+          if (site != null) {
+            final clientId = PublicDemoAssignmentPricing.clientIdFor(
+              state,
+              site,
+            );
+            final key = clientId ?? 'project:${site.projectName}';
+            for (final other in nextWorkflow.assignments) {
+              if (other.engineerId == id ||
+                  !other.hasContractTerm ||
+                  !billedIds.contains(other.engineerId) ||
+                  endedIds.contains(other.engineerId) ||
+                  (PublicDemoAssignmentPricing.clientIdFor(state, other) ??
+                          'project:${other.projectName}') !=
+                      key) {
+                continue;
+              }
+              colleagueShakes[other.engineerId] =
+                  (colleagueShakes[other.engineerId] ?? 0) -
+                  PublicDemoContractTalks.withdrawalColleagueRelation;
+            }
+            if (month + 1 < state.runEndMonth) {
+              newVacancies.add(
+                PublicDemoVacancy(
+                  key: id,
+                  month: month + 1,
+                  quitterName: engineer.name,
+                  projectName: site.projectName,
+                  rate: site.monthlyRate ?? 0,
+                  endMonth: site.contractEndMonth!,
+                  termMonths: site.contractTermMonths ?? 3,
+                  clientRelation: site.clientRelation ?? 50,
+                  clientId: clientId,
+                  projectId: site.projectId,
+                  tier: site.priceTier,
+                ),
+              );
+              events.add(
+                PublicDemoManagementEvent(
+                  month: month,
+                  kind: PublicDemoManagementEventKind.vacancy,
+                  engineerId: id,
+                  text:
+                      '${site.projectName}に穴が空いた。来月中に代わりを当てないと'
+                      '契約が終わり、取引先の信頼が大きく下がる',
+                ),
+              );
+            }
+          }
+          continue;
+        }
         if (warnedAt == null) {
+          if (forcedWarnings.contains(id) &&
+              sat >= PublicDemoSatisfaction.warningThreshold) {
+            // 相談を放っておいた・続けるよう伝えた → 退職予兆.
+            warnings[id] = month;
+            events.add(
+              PublicDemoManagementEvent(
+                month: month,
+                kind: PublicDemoManagementEventKind.departureWarning,
+                engineerId: id,
+                text:
+                    '${engineer.name}に退職の予兆（満足度$sat）。'
+                    '${PublicDemoSatisfaction.graceMonths}か月以内に持ち直さないと退職',
+              ),
+            );
+            continue;
+          }
           if (sat < PublicDemoSatisfaction.warningThreshold &&
               // 福利厚生パッケージ（2026-12-18）: 手厚いと退職予兆は半分.
               (!PublicDemoWelfare.packageIn(m, month).halvesDepartureWarnings ||
@@ -1110,32 +1522,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         )) {
           continue;
         }
-        final founder = PublicDemoSatisfaction.isFounder(id);
-        departures.add(
-          PublicDemoDeparture(
-            engineerId: id,
-            name: engineer.name,
-            month: month,
-            monthlySalary:
-                PublicDemoSalary.currentMonthlySalaryFor(
-                  id,
-                  applicants: nextWorkflow.joinedApplicants,
-                  month: month,
-                ) ??
-                0,
-            wasFounder: founder,
-          ),
-        );
-        warnings.remove(id);
-        departedIds.add(id);
-        events.add(
-          PublicDemoManagementEvent(
-            month: month,
-            kind: PublicDemoManagementEventKind.departure,
-            engineerId: id,
-            text: '${engineer.name}が退職した（満足度$sat）',
-          ),
-        );
+        depart(engineer, '${engineer.name}が退職した（満足度$sat）');
       }
     }
     for (final id in departedIds) {
@@ -1154,6 +1541,16 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             PublicDemoSatisfaction.colleagueDepartureDelta;
       }
       rosterChanged = true;
+    }
+    // 撤退・契約終了・相談（2026-12-18）: 即日退職で、同じ取引先にいる
+    // 仲間の客先との関係が下がる.
+    if (colleagueShakes.isNotEmpty) {
+      nextWorkflow = nextWorkflow.applyContractChanges(
+        relationDeltas: {
+          for (final entry in colleagueShakes.entries)
+            if (!departedIds.contains(entry.key)) entry.key: entry.value,
+        },
+      );
     }
 
     // 4. An accepted lead/team project starts next month.
@@ -1251,6 +1648,111 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       }
     }
 
+    // 撤退・契約終了・相談（2026-12-18）: 空いた現場に当てた人は来月から.
+    for (final vacancy in filledVacancies) {
+      final start = month + 1;
+      final endMonth = max(
+        vacancy.endMonth,
+        month + PublicDemoContractTalks.replacementMinimumMonths,
+      );
+      final relation =
+          (vacancy.clientRelation -
+                  PublicDemoContractTalks.replacementRelationPenalty)
+              .clamp(0, 100);
+      final staffId = vacancy.staffId;
+      if (staffId != null) {
+        final available =
+            nextWorkflow.engineers.any((e) => e.id == staffId) &&
+            !nextWorkflow.assignments.any((a) => a.engineerId == staffId) &&
+            !(pending?.memberIds.contains(staffId) ?? false);
+        if (!available) {
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.vacancy,
+              engineerId: staffId,
+              text: '${_engineerName(staffId)}は${vacancy.projectName}に入れなかった',
+            ),
+          );
+          continue;
+        }
+        nextWorkflow = nextWorkflow.startTeamContract(
+          memberIds: [staffId],
+          projectName: vacancy.projectName,
+          projectId: vacancy.projectId,
+          tier: vacancy.tier ?? PublicDemoPriceTier.entry,
+          rates: {staffId: vacancy.rate},
+          endMonth: endMonth,
+          termMonths: vacancy.termMonths,
+          clientRelation: relation,
+        );
+        nextState = nextState.copyWith(
+          trainingSelections: {
+            for (final entry in nextState.trainingSelections.entries)
+              if (entry.key != staffId) entry.key: entry.value,
+          },
+        );
+        rosterChanged = true;
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.vacancy,
+            engineerId: staffId,
+            text:
+                '${_engineerName(staffId)}が${publicDemoMonthLabel(start)}から'
+                '${vacancy.projectName}に入る',
+          ),
+        );
+        continue;
+      }
+      final projectId = vacancy.projectId;
+      final clientId = vacancy.clientId;
+      final parsed = projectId == null
+          ? null
+          : PublicDemoClientBook.parseId(projectId);
+      if (vacancy.partnerId == null || parsed == null || clientId == null) {
+        continue;
+      }
+      final partner = PublicDemoPartnerStaff.replacementCandidateFor(
+        runSeed: state.runSeed,
+        month: vacancy.month,
+        key: vacancy.key,
+        language: PublicDemoClientBook.languageFor(
+          parsed.clientId,
+          parsed.kind,
+        ),
+      );
+      m = m.copyWith(
+        partnerContracts: [
+          ...m.partnerContracts,
+          PublicDemoPartnerContract(
+            candidateId: partner.id,
+            name: partner.name,
+            companyName: partner.companyName,
+            projectId: projectId!,
+            projectName: vacancy.projectName,
+            clientId: clientId,
+            rate: vacancy.rate,
+            payment: PublicDemoPartnerStaff.paymentFor(
+              vacancy.rate,
+              partner.sharePercent,
+            ),
+            startMonth: start,
+            endMonth: endMonth,
+          ),
+        ],
+      );
+      events.add(
+        PublicDemoManagementEvent(
+          month: month,
+          kind: PublicDemoManagementEventKind.vacancy,
+          text:
+              'BPの${partner.name}が${publicDemoMonthLabel(start)}から'
+              '${vacancy.projectName}に入る',
+        ),
+      );
+    }
+
     if (rosterChanged) {
       final assigned = nextWorkflow
           .assignedEngineerIds(month: nextState.month)
@@ -1283,6 +1785,22 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         );
       }
     }
+
+    // 撤退・契約終了・相談（2026-12-18）: 来月の相談と、相談まわりの片付け.
+    talks = _closeContractTalks(
+      talks: talks,
+      month: month,
+      yearEnd: yearEnd,
+      strain: strain,
+      departedIds: departedIds,
+      newVacancies: newVacancies,
+      nextState: nextState.withManagement(
+        m.copyWith(satisfactionDeltas: deltas),
+      ),
+      nextWorkflow: nextWorkflow,
+      pending: pending,
+      events: events,
+    );
 
     // 第4段階: the company's reputation.
     var reputation = m.reputationValue;
@@ -1318,6 +1836,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       warningMonths: warnings,
       departures: departures,
       renewalChoices: const {},
+      contractTalks: talks,
       pendingTeamContract: pending,
       clearPendingTeamContract: pending == null,
       events: [...m.events, ...events],

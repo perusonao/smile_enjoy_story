@@ -28,7 +28,14 @@ void main() {
   group('inside the Recovery window', () {
     for (final month in [7, 8, 9, 10, 11, 12, 13, 14]) {
       test('recoverAssignment succeeds at internal month $month', () {
-        var aggregate = publicDemoAggregateAtMonth(month);
+        // 撤退・契約終了・相談（Owner決定 2026-12-18）: この道筋は経営判断を
+        // 何もしないので、満足度の下がった佐藤の「会社を辞めたい」相談も
+        // 放置され、時計で決まる seed の約16%で佐藤が12月末に退職する.
+        // 佐藤が残る seed に固定する.
+        var aggregate = publicDemoAggregateAtMonth(
+          month,
+          runSeed: publicDemoRenewalsHoldRunSeed,
+        );
         aggregate = publicDemoAdvanceEngineerToOrdered(aggregate, 'eng-01');
 
         final after = aggregate.recoverAssignment('eng-01');

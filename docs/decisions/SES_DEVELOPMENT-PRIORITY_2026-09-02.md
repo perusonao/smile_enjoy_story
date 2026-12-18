@@ -35,6 +35,20 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-18）— 撤退・契約終了・相談イベント
+
+Owner決定（2026-12-18）。参画中の社員の契約を自分で終わらせる手段と、満足度が下がった社員からの相談を判断待ちに出す。実施はDraft PR（ブランチ `claude/withdrawal-consultation`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_WITHDRAWAL-CONSULTATION_Result.md`。
+
+1. **契約を延長しない**：参画中の社員カードから選べ、契約満了で終了し待機に戻る。
+2. **途中撤退**：取引先との関係・会社の評判が下がる。
+3. **相談**：満足度が低い人や案件が合わない人から「現場を抜けたい」「会社を辞めたい」相談が判断待ちに出る。
+4. **対応**：「話を聞く（行動1）」で理由が分かり、現場変更・研修・昇給で引き留める。「そのまま続けるよう伝える」は満足度低下・退職予兆、「退職を受け入れる」は退職。相談の放置・無理な継続は退職予兆へつながる。
+5. **即日退職・退職代行（追加設計）**：相談の放置や満足度の極端な低下で発生し、参画中なら取引先の信頼度が大きく下がる。代替要員の確保（行動を使って待機社員やBPを当てる）で低下を抑えられ、当てられないと契約終了。信頼度が底まで落ちるとその取引先の参画メンバー全員が契約終了。頻度は低く、相談の段階で防げる形にし、防げない理不尽な即日退職にはしない。
+
+検証条件（Owner指定）: CI成功、flutter test全件、analyze指摘なし、1000シード経済検証で合格4件維持、既存セーブが読めること、360×800。Draft PRで作成しマージしない。仕様外で決めた点はPR本文に明記する。
+
+---
+
 ## Owner決定（2026-12-17）— ホームのオフィスのちびキャラ
 
 Owner決定（2026-12-17）。社員は顔アイコンではなくデフォルメしたキャラクター（2頭身ちびキャラ、机に座る全身）にする。実施はDraft PR #287（ブランチ `claude/office-chibi`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_OFFICE-CHIBI_Result.md`。
@@ -316,6 +330,7 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_FIRST-FUN-QUARTER_*_Result.md` — 4月〜7月のPublic Demo core loop（HOME/採用/面談/営業）に対するAI Replay Audit系列（AI Replay Audit #1〜#3、PR #260〜#264）の実施結果と証拠。CORE-GAMEPLAYと同様、この系列も各Auditのresult reportチェーンで追跡し、本文書の「Current execution order」「Prioritized backlog」には含めない。2026-09-13 Update historyのエントリまで、この系列の完了はいずれも本文書へ同期されていなかった（Codex Broad Review, PR #264指摘）——同エントリ以降は各Audit完了時にここへも記録する。
 - `docs/reports/SES_ECONOMY-REDESIGN_Stage1_Result.md` — Owner決定（2026-12-15）による経済構造の再設計・第1段階の実施結果とシード検証の証拠。段階の正本は本文書の「Owner決定（2026-12-15）」節。
 - `docs/reports/SES_YEAR1-GUIDE_START-SCREEN_Result.md` — Owner決定（2026-12-17）「1年目のガイド（吹き出し＋光るボタン）と開始画面」の実施結果、360×800の盤面、仕様外で決めた点。
+- `docs/reports/SES_WITHDRAWAL-CONSULTATION_Result.md` — Owner決定（2026-12-18）「撤退・契約終了・相談イベント」の実施結果、1000シード検証、360×800の判断シート、仕様外で決めた点。
 - `docs/reports/SES_RANDOM-EVENTS-8_Result.md` — Owner決定（2026-12-17）「ランダムイベント残り8件」の実施結果、1000シード検証、360×800の実測、仕様外で決めた点。
 - `docs/reports/SES_SKILL-SHEET-PADDING_Result.md` — Owner決定（2026-12-17）「スキルシートの『盛り』判断と小さい修正6点」の実施結果、1000シード検証、360×800の実測、仕様外で決めた点。
 - `docs/reports/SES_OFFICE-CHIBI_Result.md` — Owner決定（2026-12-17）「ホームのオフィスのちびキャラ」の実施結果、360×800の盤面、仕様外で決めた点。
@@ -325,6 +340,12 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Fresh-Audit.md` / `docs/design/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Implementation-Plan.md` / `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-PHASE1_Result.md` — Public Demo Mission System（初心者オンボーディング）系列の監査・設計・各Phaseの実施結果。上記AI Replay Audit系列と同様、本文書の「Current execution order」「Prioritized backlog」には含めず、各Phase完了時にUpdate historyへ記録する。
 
 ## Update history
+
+### 2026-12-18（Owner決定 — 撤退・契約終了・相談イベント / governing plan sync）
+
+- Owner決定（2026-12-18）「契約を延長しない・途中撤退・社員からの相談（話を聞く／続けさせる／退職を受け入れる）」と追加設計「即日退職・退職代行と代替要員、信頼度の底割れ」を、main `4a6c259`（PR #295 マージ後）からDraft PRで実装（未マージ、PR #280は取り込まない）。
+- 1000シード検証で合格4件維持（0〜2999の3群）。flutter test全件合格。main `4a6c259` のセーブがそのまま読める。仕様外で決めた点（相談が出る線と確率、引き留めの効き、即日退職の条件、信頼度の下げ幅など）は `docs/reports/SES_WITHDRAWAL-CONSULTATION_Result.md`。
+- PR #295（単価交渉）は結果報告を残していないため、その内容はこの文書に記録していない。
 
 ### 2026-12-18（PR #291 の競合解消 — 帰社日・勤務形態のマージ後 / governing plan sync）
 

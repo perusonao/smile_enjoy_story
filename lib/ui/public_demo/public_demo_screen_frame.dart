@@ -717,7 +717,10 @@ extension _SFrameTabs on _S {
     final candidates = PublicDemoCandidateCardData.ofAll(_game);
     final warned = {
       for (final d in _pendingDecisions)
-        if (d.kind == PublicDemoDecisionKind.departureWarning) d.engineerId: d,
+        // 相談（2026-12-18）がある人は、社員カードからも相談を開く.
+        if (d.kind == PublicDemoDecisionKind.departureWarning ||
+            d.kind == PublicDemoDecisionKind.consultation)
+          d.engineerId: d,
     };
     void tapEmployee(String id) {
       final decision =

@@ -123,6 +123,35 @@ class PublicDemoPartnerStaff {
     );
   }
 
+  /// 撤退・契約終了・相談（2026-12-18）: 即日退職で空いた現場に、協力会社
+  /// が出せる代わりの人（[key] は空いた現場ごとに1人）.
+  static PublicDemoPartnerCandidate replacementCandidateFor({
+    required int runSeed,
+    required int month,
+    required String key,
+    required ProgrammingLanguage language,
+  }) {
+    final random = PublicDemoRng.random(
+      runSeed: runSeed,
+      month: month,
+      namespace: PublicDemoRngNamespace.contractTalks,
+      identifier: 'replacement:$key',
+    );
+    final years = 3 + random.nextInt(5); // 3〜7年
+    final name =
+        '${_familyNames[random.nextInt(_familyNames.length)]} '
+        '${_givenNames[random.nextInt(_givenNames.length)]}';
+    final company = _companies[random.nextInt(_companies.length)];
+    return PublicDemoPartnerCandidate(
+      id: 'bp-$month-r-$key',
+      name: name,
+      companyName: company,
+      language: language,
+      experienceYears: years,
+      sharePercent: baseSharePercent + years,
+    );
+  }
+
   /// 単価 [rate] のうち協力会社へ払う額（1万円単位で切り上げ）.
   static int paymentFor(int rate, int sharePercent) {
     final raw = rate * sharePercent / 100;

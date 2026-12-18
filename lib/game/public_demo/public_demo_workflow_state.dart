@@ -1631,6 +1631,7 @@ class PublicDemoWorkflowState {
     required int endMonth,
     required int termMonths,
     required int clientRelation,
+    String? projectId,
   }) {
     final members = memberIds.toSet();
     final newRows = [
@@ -1640,6 +1641,7 @@ class PublicDemoWorkflowState {
             engineerId: engineer.id,
             engineerName: engineer.name,
             projectName: projectName,
+            projectId: projectId,
             deliveryPressure: 55,
             budgetHealth: 80,
             humanity: engineer.interviewProfile.humanity,

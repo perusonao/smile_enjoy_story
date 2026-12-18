@@ -2,6 +2,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_contract.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_contract_talks.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_team_project.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
@@ -807,6 +808,20 @@ class PublicDemoStrategyBot {
       if (choice != null) current = current.chooseRandomEventOption(choice);
     }
 
+    // 撤退・契約終了・相談（2026-12-18）: 人を大事にする方針は、相談の話を
+    // 聞いて理由に合う手で引き留め、即日退職で空いた現場に代わりを当てる.
+    // 1on1をしない方針（判断ミス多めなど）は、そのまま続けるよう伝える.
+    current = _answerConsultations(current, policy);
+    if (policy.useOneOnOne) {
+      for (final vacancy in current.openVacancies) {
+        if (current.vacancyBlockReason(vacancy) != null) continue;
+        final staffed = current.fillVacancyWithStaff(vacancy.key);
+        current = identical(staffed, current)
+            ? current.fillVacancyWithPartner(vacancy.key)
+            : staffed;
+      }
+    }
+
     if (policy.pursueTeamProjects) {
       // The bigger team project first: a Lv4 leader is the scarce piece.
       for (final kind in PublicDemoTeamProjectKind.values.reversed) {
@@ -863,6 +878,41 @@ class PublicDemoStrategyBot {
           assignment.engineerId,
           PublicDemoRenewalChoice.negotiateRaise,
         );
+      }
+    }
+    return current;
+  }
+
+  /// 撤退・契約終了・相談（2026-12-18）: 今月来ている相談への答え.
+  static PublicDemoAggregate _answerConsultations(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    var current = aggregate;
+    for (final consultation in current.openConsultations) {
+      final id = consultation.engineerId;
+      if (!policy.useOneOnOne) {
+        current = current.respondToConsultation(
+          id,
+          PublicDemoConsultationResponse.keepGoing,
+        );
+        continue;
+      }
+      current = current.listenToConsultation(id);
+      if (!(current.consultationOf(id)?.heard ?? false)) continue;
+      // 現場を変えると売上が止まるので、稼働中の人は研修か昇給で引き留める
+      // （理由に合う手より満足度の上がりは小さい）.
+      final matched = consultation.reason.remedy;
+      final order = [
+        if (matched != PublicDemoRetentionRemedy.reassign) matched,
+        PublicDemoRetentionRemedy.training,
+        PublicDemoRetentionRemedy.raise,
+      ];
+      for (final remedy in order) {
+        if (current.remedyBlockReason(id, remedy) == null) {
+          current = current.retainWith(id, remedy);
+          break;
+        }
       }
     }
     return current;

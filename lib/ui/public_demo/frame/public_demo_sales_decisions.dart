@@ -1,6 +1,8 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_contract_talks.dart';
+import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_management_state.dart'
     show PublicDemoSecondStaffKind;
 import '../../../game/public_demo/public_demo_employee_traits.dart';
@@ -1682,57 +1684,125 @@ class PublicDemoSalesDecisions {
           : '研修で経験が埋まれば、条件の厳しい案件も通りやすくなります。',
       salesVoiceName: _voice(aggregate),
       options: [
-        PublicDemoDecisionOption(
-          id: 'train',
-          label: '社内研修',
-          cost: publicDemoManYen(PublicDemoInternalTrainingTransaction.cost),
-          outcome: '$languageの経験不足を1年分埋める・満足度が少し上がる',
-          ifDeclined: '経験は今のまま',
-          disabledReason: trainable
-              ? null
-              : inSales
-              ? '営業として働いている'
-              : working
-              ? '参画中は研修できない'
-              : aggregate.state.trainingSelections.containsKey(id)
-              ? '今月はもう研修に出した'
-              : !aggregate.trainingUnlockedFor(id)
-              ? '面談で落ちたときか、待機が2か月続くと開く'
-              : '今月は研修できない',
-        ),
-        PublicDemoDecisionOption(
-          id: 'talk',
-          label: '1on1で話す',
-          cost: '行動1',
-          outcome: known.knowsFeelings
-              ? '月末に満足度が上がる'
-              : '月末に満足度が上がる・忍耐力と向上心、本音が分かる',
-          ifDeclined: '満足度は今の流れのまま',
-          disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
-        ),
-        if (suggested)
+        // 撤退・契約終了・相談（2026-12-18）: 参画中の人は、研修と配置転換の
+        // 代わりに「契約を延長しない」「途中で撤退する」を出す.
+        if (working && !inSales) ...[
+          _talkOption(aggregate, id, canTalk, known.knowsFeelings),
+          ..._contractOptions(aggregate, id),
+        ] else ...[
           PublicDemoDecisionOption(
-            id: 'transfer',
-            label: '営業へ配置転換',
-            cost: '行動1',
-            outcome: wanted
-                ? '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}・給与そのまま・本人の希望'
-                : known.knowsFeelings
-                ? '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}・本人は望んでいない（退職の予兆）'
-                : '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}・望まなければ退職の予兆',
-            ifDeclined: 'エンジニアのまま',
-            disabledReason: transferBlock,
-          )
-        else
-          const PublicDemoDecisionOption(
-            id: _skip,
-            label: '今は何もしない',
-            cost: 'なし',
-            outcome: '研修も1on1もしない',
-            ifDeclined: '研修か1on1',
+            id: 'train',
+            label: '社内研修',
+            cost: publicDemoManYen(PublicDemoInternalTrainingTransaction.cost),
+            outcome: '$languageの経験不足を1年分埋める・満足度が少し上がる',
+            ifDeclined: '経験は今のまま',
+            disabledReason: trainable
+                ? null
+                : inSales
+                ? '営業として働いている'
+                : working
+                ? '参画中は研修できない'
+                : aggregate.state.trainingSelections.containsKey(id)
+                ? '今月はもう研修に出した'
+                : !aggregate.trainingUnlockedFor(id)
+                ? '面談で落ちたときか、待機が2か月続くと開く'
+                : '今月は研修できない',
           ),
+          PublicDemoDecisionOption(
+            id: 'talk',
+            label: '1on1で話す',
+            cost: '行動1',
+            outcome: known.knowsFeelings
+                ? '月末に満足度が上がる'
+                : '月末に満足度が上がる・忍耐力と向上心、本音が分かる',
+            ifDeclined: '満足度は今の流れのまま',
+            disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
+          ),
+          if (suggested)
+            PublicDemoDecisionOption(
+              id: 'transfer',
+              label: '営業へ配置転換',
+              cost: '行動1',
+              outcome: wanted
+                  ? '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}・給与そのまま・本人の希望'
+                  : known.knowsFeelings
+                  ? '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}・本人は望んでいない（退職の予兆）'
+                  : '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}・望まなければ退職の予兆',
+              ifDeclined: 'エンジニアのまま',
+              disabledReason: transferBlock,
+            )
+          else
+            const PublicDemoDecisionOption(
+              id: _skip,
+              label: '今は何もしない',
+              cost: 'なし',
+              outcome: '研修も1on1もしない',
+              ifDeclined: '研修か1on1',
+            ),
+        ],
       ],
     );
+  }
+
+  static PublicDemoDecisionOption _talkOption(
+    PublicDemoAggregate aggregate,
+    String id,
+    bool canTalk,
+    bool knowsFeelings,
+  ) => PublicDemoDecisionOption(
+    id: 'talk',
+    label: '1on1で話す',
+    cost: '行動1',
+    outcome: knowsFeelings ? '月末に満足度が上がる' : '月末に満足度が上がる・忍耐力と向上心、本音が分かる',
+    ifDeclined: '満足度は今の流れのまま',
+    disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
+  );
+
+  /// 撤退・契約終了・相談（2026-12-18）: 参画中の社員の契約の選択肢.
+  static List<PublicDemoDecisionOption> _contractOptions(
+    PublicDemoAggregate aggregate,
+    String id,
+  ) {
+    final contract = aggregate.workingContractOf(id);
+    final end = contract?.contractEndMonth;
+    final endLabel = end == null ? '' : publicDemoMonthLabel(end);
+    return [
+      if (aggregate.isNonRenewal(id))
+        PublicDemoDecisionOption(
+          id: 'keepRenewal',
+          label: '「延長しない」を取り消す',
+          cost: 'なし',
+          outcome: '$endLabel末の更新はふつうに判断する',
+          ifDeclined: '$endLabel末で契約を終えて待機に戻る',
+        )
+      else
+        PublicDemoDecisionOption(
+          id: 'nonRenewal',
+          label: '契約を延長しない',
+          cost: 'なし',
+          outcome: '$endLabel末の満了で終わり、待機に戻る（評判は下がらない）',
+          ifDeclined: '期限の月に更新するか決める',
+          disabledReason: aggregate.nonRenewalBlockReason(id),
+        ),
+      if (aggregate.isWithdrawing(id))
+        const PublicDemoDecisionOption(
+          id: 'keepWorking',
+          label: '撤退を取り消す',
+          cost: 'なし',
+          outcome: '今の現場で働き続ける',
+          ifDeclined: '今月末で現場から引き上げる',
+        )
+      else
+        PublicDemoDecisionOption(
+          id: 'withdraw',
+          label: '途中で撤退する',
+          cost:
+              '評判−${PublicDemoContractTalks.withdrawalReputation}・同じ取引先の関係−${PublicDemoContractTalks.withdrawalColleagueRelation}',
+          outcome: '今月末で引き上げ、来月は待機。信頼の取引先は顔なじみに戻る',
+          ifDeclined: '契約の期限まで働く',
+          disabledReason: aggregate.withdrawalBlockReason(id),
+        ),
+    ];
   }
 
   /// 1on1の結果: 分かったこと（忍耐力・向上心・本音）を1行で.
@@ -1975,6 +2045,17 @@ class PublicDemoSalesDecisions {
             next,
             PublicDemoDecisionFollowUp.none,
             oneOnOneOutcome(next, id),
+          );
+        }
+        // 撤退・契約終了・相談（2026-12-18）.
+        if (optionId == 'nonRenewal' || optionId == 'keepRenewal') {
+          return PublicDemoDecisionResult(
+            aggregate.setNonRenewal(id, on: optionId == 'nonRenewal'),
+          );
+        }
+        if (optionId == 'withdraw' || optionId == 'keepWorking') {
+          return PublicDemoDecisionResult(
+            aggregate.setWithdrawal(id, on: optionId == 'withdraw'),
           );
         }
         if (optionId == 'transfer') {

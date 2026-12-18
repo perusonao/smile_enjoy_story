@@ -127,6 +127,7 @@ extension _SFrame on _S {
     const salesKinds = {
       PublicDemoDecisionKind.startWork,
       PublicDemoDecisionKind.attendInterview,
+      PublicDemoDecisionKind.rateOffer,
       PublicDemoDecisionKind.preEntrySales,
       PublicDemoDecisionKind.continuation,
       PublicDemoDecisionKind.replacement,
@@ -254,6 +255,10 @@ extension _SFrame on _S {
         personId: outcome.personId,
         detail: outcome.detail,
       );
+      if (decision.kind == PublicDemoDecisionKind.attendInterview &&
+          decision.engineerId != null) {
+        await _openRateOfferIfAny(decision.engineerId!);
+      }
       return;
     }
     final option = spec.options.where((o) => o.id == choice).firstOrNull;
@@ -367,7 +372,20 @@ extension _SFrame on _S {
           ? null
           : outcome.line,
     );
+    await _openRateOfferIfAny(engineerId);
     return true;
+  }
+
+  /// 単価交渉（Owner決定 2026-12-18）: 客先面談に合格した直後に「提示単価の
+  /// まま受ける／単価を交渉する」を開く. 閉じたら判断待ちに残る（決めないまま
+  /// 月を締めたら、提示単価のまま受ける）.
+  Future<void> _openRateOfferIfAny(String engineerId) async {
+    if (!mounted) return;
+    final decision = PublicDemoSalesDecisions.rateOfferDecisionFor(
+      _game,
+      engineerId,
+    );
+    if (decision != null) await _openDecision(decision);
   }
 
   Future<void> _openOtherDecisions(

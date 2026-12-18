@@ -3,6 +3,7 @@ import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_project_generator.dart';
+import 'public_demo_rate_negotiation.dart';
 import 'public_demo_sales_rep.dart';
 import 'public_demo_skill_sheet_padding.dart';
 import 'public_demo_state.dart';
@@ -108,13 +109,78 @@ class PublicDemoAssignmentPricing {
             '${assignment.engineerId}:'
             '${assignment.projectId ?? assignment.projectName}',
       );
+      // 単価交渉（2026-12-18）: 面談直後の交渉が通らなかった契約は、
+      // 客先との関係が少し低いところから始まる.
+      final projectId = assignment.projectId;
+      final failedNegotiation =
+          projectId != null &&
+          state.management.clientBook.isNegotiationFailed(
+            assignment.engineerId,
+            projectId,
+          );
+      final relation =
+          PublicDemoContract.initialRelationFor(assignment, term) -
+          (failedNegotiation
+              ? PublicDemoRateNegotiation.newContractFailRelationPenalty
+              : 0);
       terms[assignment.engineerId] = (
         start + term - 1,
         term,
-        PublicDemoContract.initialRelationFor(assignment, term),
+        relation < 0 ? 0 : relation,
       );
     }
     return workflow.withContractTerms(terms);
+  }
+
+  /// 帳簿の案件の契約単価（帳簿の案件でなければ null）: 案件の単価に、
+  /// 盛り（+1段）・期待値の下げすぎ（−1段）・営業担当の上乗せを足したもの.
+  /// [withNegotiation] が true なら、面談直後の単価交渉が通った分も足す
+  /// （単価帯の上限+5万円まで）. 受注の前に「提示単価」を見せるときは false.
+  static (PublicDemoPriceTier, int)? bookContractPrice({
+    required PublicDemoState state,
+    required String engineerId,
+    required String? projectId,
+    bool withNegotiation = true,
+  }) {
+    if (projectId == null || !PublicDemoClientBook.isBookProjectId(projectId)) {
+      return null;
+    }
+    final offerRate = PublicDemoSeededProjectGenerator.regenerate(
+      runSeed: state.runSeed,
+      projectId: projectId,
+    )?.monthlyRate;
+    if (offerRate == null) return null;
+    final book = state.management.clientBook;
+    // スキルシートの「盛り」（2026-12-17）: 盛って出した人は単価帯が
+    // 1段（5万円）上がる.
+    final padded = book.isPadded(engineerId, projectId);
+    // 面談ミニゲーム（2026-12-17）: 期待値を下げすぎたら1段下がる.
+    final lowered = book.isRateLowered(engineerId, projectId);
+    final contractRate =
+        offerRate +
+        (padded ? PublicDemoSkillSheetPadding.rateBump : 0) -
+        (lowered ? PublicDemoSkillSheetPadding.rateBump : 0);
+    // 単価が入る帯で契約する（帳簿の案件の単価は、どれかの帯の中にある）.
+    final bookTier =
+        PublicDemoClientBook.parseId(projectId)?.kind ==
+            PublicDemoOfferKind.directPrime
+        ? PublicDemoPriceTier.prime
+        : PublicDemoPriceTier.singlePersonTiers.lastWhere(
+            (t) => contractRate >= t.minRate,
+            orElse: () => PublicDemoPriceTier.entry,
+          );
+    final offered =
+        contractRate +
+        PublicDemoSalesRep.newContractPremiumIn(state, month: state.month);
+    // 単価交渉（2026-12-18）: 面談合格の直後に交渉が通っていれば+5万円.
+    final negotiated =
+        withNegotiation && book.isRateNegotiated(engineerId, projectId);
+    return (
+      bookTier,
+      negotiated
+          ? PublicDemoRateNegotiation.raisedRate(rate: offered, tier: bookTier)
+          : offered,
+    );
   }
 
   static PublicDemoWorkflowState _priceOnly({
@@ -133,47 +199,13 @@ class PublicDemoAssignmentPricing {
           '${assignment.projectId ?? assignment.projectName}';
       // 序盤の選択肢を絞る（2026-12-16）: 取引先の帳簿の案件は、その案件の
       // 単価で契約する（営業担当の上乗せは同じ）.
-      final projectId = assignment.projectId;
-      final offerRate =
-          projectId != null && PublicDemoClientBook.isBookProjectId(projectId)
-          ? PublicDemoSeededProjectGenerator.regenerate(
-              runSeed: state.runSeed,
-              projectId: projectId,
-            )?.monthlyRate
-          : null;
-      if (offerRate != null) {
-        // スキルシートの「盛り」（2026-12-17）: 盛って出した人は単価帯が
-        // 1段（5万円）上がる.
-        final padded = state.management.clientBook.isPadded(
-          assignment.engineerId,
-          projectId!,
-        );
-        // 面談ミニゲーム（2026-12-17）: 期待値を下げすぎたら1段下がる.
-        final lowered = state.management.clientBook.isRateLowered(
-          assignment.engineerId,
-          projectId,
-        );
-        final contractRate =
-            offerRate +
-            (padded ? PublicDemoSkillSheetPadding.rateBump : 0) -
-            (lowered ? PublicDemoSkillSheetPadding.rateBump : 0);
-        // 単価が入る帯で契約する（帳簿の案件の単価は、どれかの帯の中にある）.
-        final bookTier =
-            PublicDemoClientBook.parseId(projectId)?.kind ==
-                PublicDemoOfferKind.directPrime
-            ? PublicDemoPriceTier.prime
-            : PublicDemoPriceTier.singlePersonTiers.lastWhere(
-                (t) => contractRate >= t.minRate,
-                orElse: () => PublicDemoPriceTier.entry,
-              );
-        pricing[assignment.engineerId] = (
-          bookTier,
-          contractRate +
-              PublicDemoSalesRep.newContractPremiumIn(
-                state,
-                month: state.month,
-              ),
-        );
+      final book = bookContractPrice(
+        state: state,
+        engineerId: assignment.engineerId,
+        projectId: assignment.projectId,
+      );
+      if (book != null) {
+        pricing[assignment.engineerId] = book;
         continue;
       }
       var rate = PublicDemoPriceTierRate.draw(

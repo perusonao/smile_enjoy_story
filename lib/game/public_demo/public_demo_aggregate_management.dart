@@ -43,6 +43,84 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       management.renewalChoices[engineerId] ??
       PublicDemoRenewalChoice.renewSame;
 
+  /// 単価交渉（2026-12-18）: 更新の交渉の成功率に効く、取引先との関係
+  /// （初取引・顔なじみ・信頼）と盛り.
+  ({PublicDemoClientTrust? trust, int trustBonus, bool padded})
+  renewalNegotiationFactorsFor(
+    PublicDemoAssignment assignment, {
+    PublicDemoClientBook? book,
+  }) {
+    final clientBook = book ?? management.clientBook;
+    final projectId = assignment.projectId;
+    final clientId = projectId == null
+        ? null
+        : PublicDemoClientBook.parseId(projectId)?.clientId ??
+              PublicDemoAssignmentPricing.clientIdFor(state, assignment);
+    final trust = clientId == null ? null : clientBook.trustOf(clientId);
+    return (
+      trust: trust,
+      trustBonus: PublicDemoRateNegotiation.renewalTrustBonusFor(trust),
+      padded:
+          projectId != null &&
+          clientBook.isPadded(assignment.engineerId, projectId),
+    );
+  }
+
+  /// 単価交渉（2026-12-18）: 今月末に期限の [assignment] を「単価交渉して
+  /// 更新」にしたときの、交渉が通る見込み（%）と理由（判断シートに出す）.
+  ({int chance, String reason}) renewalNegotiationOutlookFor(
+    PublicDemoAssignment assignment,
+  ) {
+    final relation = assignment.clientRelation ?? 50;
+    final sat = satisfactionByEngineerId[assignment.engineerId] ?? 50;
+    final repBonus = PublicDemoSalesRep.negotiationBonusIn(
+      state,
+      month: state.month,
+    );
+    final factors = renewalNegotiationFactorsFor(assignment);
+    return (
+      chance: PublicDemoContract.negotiateChance(
+        clientRelation: relation,
+        satisfaction: sat,
+        salesRepBonus: repBonus,
+        trustBonus: factors.trustBonus,
+        padded: factors.padded,
+      ),
+      reason: PublicDemoRateNegotiation.reasonLine(
+        trust: factors.trust,
+        salesRep: repBonus > 0,
+        padded: factors.padded,
+        relationLabel: publicDemoRelationLabel(relation),
+        satisfaction: sat,
+      ),
+    );
+  }
+
+  /// 単価交渉（2026-12-18）: 「単価交渉して更新」が通ったときの単価.
+  int renewalRaisedRateFor(PublicDemoAssignment assignment) =>
+      (assignment.monthlyRate ?? 0) + _renewalRaiseFor(assignment);
+
+  /// 単価交渉（2026-12-18）: [assignment] の更新の交渉が通ったときに上がる分
+  /// （単価帯の上限+5万円まで。単価のない契約は+5万円）.
+  int _renewalRaiseFor(PublicDemoAssignment assignment) {
+    final tier = assignment.priceTier;
+    final rate = assignment.monthlyRate;
+    if (tier == null || rate == null) return PublicDemoContract.negotiatedRaise;
+    return PublicDemoRateNegotiation.raiseFor(rate: rate, tier: tier);
+  }
+
+  /// 単価交渉（2026-12-18）: 更新の交渉ができない理由（できるなら null）.
+  String? renewalNegotiationBlockReason(PublicDemoAssignment assignment) {
+    final tier = assignment.priceTier;
+    final rate = assignment.monthlyRate;
+    if (tier != null &&
+        rate != null &&
+        !PublicDemoRateNegotiation.hasRoom(rate: rate, tier: tier)) {
+      return '単価が上限（${PublicDemoRateNegotiation.ceilingFor(tier) ~/ 10000}万円）';
+    }
+    return null;
+  }
+
   bool _isPendingTeamMember(String engineerId) =>
       management.pendingTeamContract?.memberIds.contains(engineerId) ?? false;
 
@@ -69,6 +147,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     var slotted = state;
     if (choice == negotiate && current != negotiate) {
       if (state.salesRemaining <= 0) return this;
+      // 単価交渉（2026-12-18）: 単価帯の上限+5万円に届いていたら交渉しない.
+      final ending = contractsEndingThisMonth
+          .where((a) => a.engineerId == engineerId)
+          .first;
+      if (renewalNegotiationBlockReason(ending) != null) return this;
       slotted = state.useSalesSlot();
     } else if (current == negotiate && choice != negotiate) {
       slotted = state.copyWith(salesUsed: state.salesUsed - 1);
@@ -851,12 +934,22 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           state,
           month: month,
         ),
+        // 単価交渉（2026-12-18）: 取引先との関係と盛りでも変わる.
+        trustBonus: renewalNegotiationFactorsFor(
+          assignment,
+          book: m.clientBook,
+        ).trustBonus,
+        padded: renewalNegotiationFactorsFor(
+          assignment,
+          book: m.clientBook,
+        ).padded,
       );
       final name = assignment.engineerName;
       if (outcome.continues) {
+        // 単価交渉（2026-12-18）: 上げられるのは単価帯の上限+5万円まで.
         renewals[assignment.engineerId] =
             outcome == PublicDemoRenewalOutcome.raised
-            ? PublicDemoContract.negotiatedRaise
+            ? _renewalRaiseFor(assignment)
             : 0;
         if (outcome == PublicDemoRenewalOutcome.negotiationFailedButRenewed) {
           relationDeltas[assignment.engineerId] =
@@ -935,6 +1028,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         if (m.clientBook.loweredRates.containsKey(id)) {
           m = m.copyWith(clientBook: m.clientBook.withLoweredRate(id, null));
         }
+        m = m.copyWith(clientBook: m.clientBook.withNegotiation(id, null));
       }
       if (ended.isNotEmpty) {
         rosterChanged = true;

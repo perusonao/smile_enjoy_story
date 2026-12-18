@@ -233,7 +233,9 @@ void main() {
         13: (reachedMarch: true, terminal: null, finalCash: 3894000),
         666: (reachedMarch: true, terminal: null, finalCash: 3332000),
         315: (reachedMarch: true, terminal: null, finalCash: 660000),
-        2147483000: (reachedMarch: true, terminal: null, finalCash: 4105000),
+        // 単価交渉（2026-12-18）: 更新の交渉が取引先の信頼度で通りやすく
+        // なった（信頼+5）ため、このシードの更新交渉が1回通って+10万円.
+        2147483000: (reachedMarch: true, terminal: null, finalCash: 4205000),
       },
     };
 

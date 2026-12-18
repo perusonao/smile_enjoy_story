@@ -346,15 +346,20 @@ void main() {
     test('hiring a rep is not a trap for a growth company: over 300 seeds '
         'Growth + founding loan hiring the first sales applicant from May '
         'ends the year within 3% of not hiring one on average', () {
+      // 単価交渉（2026-12-18）: 更新の単価交渉に上限（単価帯の上限+5万円）が
+      // ついたので、営業担当の値打ちは「交渉が通りやすい」ことになった。
+      // 交渉をまったく使わない比較では営業担当が損に見えるため、どちらも
+      // 「状況を見て交渉する」プレイヤーで比べる.
       var without = 0;
       var withRep = 0;
-      final repPolicy = PublicDemoStrategyPolicy.growthWithLoan.withSalesRep(5);
+      final noRepPolicy = PublicDemoStrategyPolicy.growthWithLoan
+          .withNegotiation(rate: PublicDemoRateStyle.smart);
+      final repPolicy = PublicDemoStrategyPolicy.growthWithLoan
+          .withSalesRep(5)
+          .withNegotiation(rate: PublicDemoRateStyle.smart);
       for (var seed = 0; seed < 300; seed++) {
         without +=
-            PublicDemoStrategyBot.run(
-              seed,
-              PublicDemoStrategyPolicy.growthWithLoan,
-            ).yearEndValue?.value ??
+            PublicDemoStrategyBot.run(seed, noRepPolicy).yearEndValue?.value ??
             0;
         withRep +=
             PublicDemoStrategyBot.run(seed, repPolicy).yearEndValue?.value ?? 0;

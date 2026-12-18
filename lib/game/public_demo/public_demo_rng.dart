@@ -47,6 +47,9 @@ enum PublicDemoRngNamespace {
 
   /// 福利厚生パッケージ（2026-12-18）: 手厚いときに退職予兆が出るか.
   welfare,
+
+  /// 単価交渉（2026-12-18）: 面談合格直後の交渉の結果.
+  rateNegotiation,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

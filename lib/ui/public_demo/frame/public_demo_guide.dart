@@ -437,6 +437,7 @@ class PublicDemoMonthMission {
                 d.engineerId == PublicDemoGuide.satoId &&
                 (d.kind == PublicDemoDecisionKind.placeIdle ||
                     d.kind == PublicDemoDecisionKind.attendInterview ||
+                    d.kind == PublicDemoDecisionKind.rateOffer ||
                     d.kind == PublicDemoDecisionKind.startWork),
           )
           .firstOrNull;

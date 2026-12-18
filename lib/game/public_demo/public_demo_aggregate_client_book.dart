@@ -213,10 +213,134 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       workflow: next,
       state: state.withManagement(
         state.management.copyWith(
-          clientBook: clientBook.withPadding(engineerId, null),
+          clientBook: clientBook
+              .withPadding(engineerId, null)
+              .withNegotiation(engineerId, null),
         ),
       ),
     );
+  }
+
+  /// 単価交渉（Owner決定 2026-12-18）: 客先面談に合格した人の、提示単価と
+  /// 交渉の見込み（帳簿の案件で、まだ受けていないときだけ。ほかは null）.
+  PublicDemoNewContractOffer? newContractOfferFor(String engineerId) {
+    final engineer = workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull;
+    if (engineer == null ||
+        engineer.stage != PublicDemoSalesStage.clientInterviewPassed) {
+      return null;
+    }
+    final projectId = workflow.matchingProposalFor(engineerId)?.projectId;
+    final clientId = projectId == null
+        ? null
+        : PublicDemoClientBook.parseId(projectId)?.clientId;
+    if (projectId == null || clientId == null) return null;
+    // 本当に客先面談に合格した案件だけ（セーブを書き換えた主張では出さない）.
+    final candidate = workflow.offerCandidateFor(engineerId, projectId);
+    if (candidate == null ||
+        candidate.stage !=
+            PublicDemoOfferCandidateStage.clientInterviewPassed ||
+        !candidate.hasGenuineInterviewRecord) {
+      return null;
+    }
+    final price = PublicDemoAssignmentPricing.bookContractPrice(
+      state: state,
+      engineerId: engineerId,
+      projectId: projectId,
+      withNegotiation: false,
+    );
+    if (price == null) return null;
+    final (tier, offered) = price;
+    final trust = clientBook.trustOf(clientId);
+    final padded = clientBook.isPadded(engineerId, projectId);
+    final repBonus = PublicDemoSalesRep.negotiationBonusIn(
+      state,
+      month: state.month,
+    );
+    final String? block;
+    if (clientBook.hasNegotiated(engineerId, projectId)) {
+      block = 'この案件ではもう交渉した';
+    } else if (!PublicDemoRateNegotiation.hasRoom(rate: offered, tier: tier)) {
+      block = '単価が上限（${PublicDemoRateNegotiation.ceilingFor(tier) ~/ 10000}万円）';
+    } else if (state.isCloseBlocked || state.salesRemaining <= 0) {
+      block = '今月の行動が残っていません';
+    } else {
+      block = null;
+    }
+    return PublicDemoNewContractOffer(
+      engineerId: engineerId,
+      projectId: projectId,
+      tier: tier,
+      offeredRate: offered,
+      raisedRate: PublicDemoRateNegotiation.raisedRate(
+        rate: offered,
+        tier: tier,
+      ),
+      chance: PublicDemoRateNegotiation.newContractChance(
+        trust: trust ?? PublicDemoClientTrust.firstDeal,
+        salesRepBonus: repBonus,
+        padded: padded,
+      ),
+      reason: PublicDemoRateNegotiation.reasonLine(
+        trust: trust ?? PublicDemoClientTrust.firstDeal,
+        salesRep: repBonus > 0,
+        padded: padded,
+      ),
+      blockReason: block,
+    );
+  }
+
+  /// 単価交渉（2026-12-18）: 提示単価のまま受ける（行動なし）.
+  PublicDemoAggregate acceptNewContractOffer(String engineerId) =>
+      recordOrder(engineerId);
+
+  /// 単価交渉（2026-12-18）: 単価を交渉して受ける（行動1）. 通れば単価が
+  /// +5万円（単価帯の上限+5万円まで）、だめなら単価はそのままで、この契約の
+  /// 客先との関係が少し下がる. どちらでも受注は決まる. 交渉できなければ
+  /// [this].
+  PublicDemoAggregate negotiateNewContractRate(String engineerId) {
+    final offer = newContractOfferFor(engineerId);
+    if (offer == null || !offer.canNegotiate) return this;
+    final won = PublicDemoRateNegotiation.rollNewContract(
+      runSeed: runSeed,
+      month: state.month,
+      engineerId: engineerId,
+      projectId: offer.projectId,
+      chance: offer.chance,
+    );
+    return _copyWith(
+      state: state.useSalesSlot().withManagement(
+        state.management.copyWith(
+          clientBook: clientBook.withNegotiation(
+            engineerId,
+            offer.projectId,
+            won: won,
+          ),
+        ),
+      ),
+    ).recordOrder(engineerId);
+  }
+
+  /// 単価交渉（2026-12-18）: 決めないまま月を締めたら、提示単価のまま受ける
+  /// （客先面談に合格したまま来月へ持ち越さない）.
+  PublicDemoAggregate _acceptUndecidedOffers() {
+    var next = this;
+    for (final engineer in workflow.engineers) {
+      if (engineer.stage != PublicDemoSalesStage.clientInterviewPassed) {
+        continue;
+      }
+      if (newContractOfferFor(engineer.id) == null) continue;
+      // 複数の内定を比べている途中なら、どれを受けるかはプレイヤーが決める.
+      final passed = workflow.offerCandidates.where(
+        (c) =>
+            c.engineerId == engineer.id &&
+            c.stage == PublicDemoOfferCandidateStage.clientInterviewPassed,
+      );
+      if (passed.length > 1) continue;
+      next = next.recordOrder(engineer.id);
+    }
+    return next;
   }
 
   /// 締めのときに、まだ面談前の提案（帳簿の案件）を取り下げる. 提案中の
@@ -317,7 +441,8 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
               month: state.month,
             )
             .withPadding(engineer.id, null)
-            .withLoweredRate(engineer.id, null),
+            .withLoweredRate(engineer.id, null)
+            .withNegotiation(engineer.id, null),
       );
     } else if (run.rateLowered) {
       next = next._withBook(

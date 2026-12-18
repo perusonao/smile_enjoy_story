@@ -277,6 +277,7 @@ class PublicDemoManagementState {
     this.welfareChanges = const {},
     this.welfareCosts = const {},
     this.contractTalksValue,
+    this.hiringInterviews = const {},
   });
 
   static const initial = PublicDemoManagementState();
@@ -434,6 +435,12 @@ class PublicDemoManagementState {
 
   /// 帰社日: 締めで払った交通費・会場費（月の文字列のキー → 円）.
   final Map<String, int> returnDayCosts;
+
+  /// 採用面談ミニゲーム（Owner決定 2026-12-18）: 応募者 id → 3問それぞれで
+  /// 選んだ聞き方（「012」のように0〜2を3つ）. 分かったことと手応えは、ここ
+  /// から毎回同じ結果が決まる（セーブには聞き方だけを残す）。この記録がない
+  /// 面談済みの人（前のセーブ）は、従来どおり面談で全部分かった扱い.
+  final Map<String, String> hiringInterviews;
 
   /// [month] の帰社日の方針（その月までに最後に決めたもの）。一度も
   /// 決めていなければ null（帰社日はまだ開いていない。前のセーブと同じ）.
@@ -598,6 +605,7 @@ class PublicDemoManagementState {
     Map<String, int>? welfareChanges,
     Map<String, int>? welfareCosts,
     PublicDemoContractTalks? contractTalks,
+    Map<String, String>? hiringInterviews,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -656,6 +664,9 @@ class PublicDemoManagementState {
     contractTalksValue: contractTalks == null
         ? contractTalksValue
         : (contractTalks.isEmpty ? null : contractTalks),
+    hiringInterviews: Map.unmodifiable(
+      hiringInterviews ?? this.hiringInterviews,
+    ),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -705,7 +716,8 @@ class PublicDemoManagementState {
       partnerAttempts.isEmpty &&
       welfareChanges.isEmpty &&
       welfareCosts.isEmpty &&
-      contractTalksValue == null;
+      contractTalksValue == null &&
+      hiringInterviews.isEmpty;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -775,6 +787,8 @@ class PublicDemoManagementState {
     // 撤退・契約終了・相談（2026-12-18）: same rule — only when present.
     if (contractTalksValue != null)
       'contractTalks': contractTalksValue!.toJson(),
+    // 採用面談ミニゲーム（2026-12-18）: same rule — only when present.
+    if (hiringInterviews.isNotEmpty) 'hiringInterviews': hiringInterviews,
   };
 
   /// 福利厚生パッケージ: 変えた月が数字で、段階が1〜3のときだけ読む.
@@ -888,6 +902,25 @@ class PublicDemoManagementState {
             value is! String ||
             PublicDemoReturnDayPolicy.fromName(value) == null) {
           throw const FormatException('Invalid return day choice');
+        }
+        result[key] = value;
+      }
+      return result;
+    }
+
+    Map<String, String> hiringInterviewsOf(Object? raw) {
+      if (raw == null) return const {};
+      if (raw is! Map) {
+        throw const FormatException('Invalid hiring interviews');
+      }
+      final result = <String, String>{};
+      for (final entry in raw.entries) {
+        final key = entry.key;
+        final value = entry.value;
+        if (key is! String ||
+            value is! String ||
+            !RegExp(r'^[0-2]{1,3}$').hasMatch(value)) {
+          throw const FormatException('Invalid hiring interview');
         }
         result[key] = value;
       }
@@ -1019,6 +1052,9 @@ class PublicDemoManagementState {
         }(),
         _ => throw const FormatException('Invalid contract talks'),
       },
+      hiringInterviews: Map.unmodifiable(
+        hiringInterviewsOf(json['hiringInterviews']),
+      ),
     );
   }
 }

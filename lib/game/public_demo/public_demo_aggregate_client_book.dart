@@ -611,6 +611,53 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     final summary = applicant.resumeSummary;
     final slash = summary.lastIndexOf(' / ');
     final interviewed = applicant.hasBeenInterviewed;
+    // 採用面談ミニゲーム（2026-12-18）: 記録がある人は、聞き方で分かった
+    // ことだけを出す（記録のない面談済みの人は、従来どおり全部分かる）.
+    final run = interviewed ? hiringRunFor(applicantId) : null;
+    if (run != null) {
+      final character = run.clarityOf(PublicDemoHiringTopic.character);
+      final salary = run.clarityOf(PublicDemoHiringTopic.salary);
+      final clear = salary == PublicDemoHiringClarity.clear;
+      return PublicDemoApplicantResume(
+        applicantId: applicant.id,
+        name: applicant.name,
+        careerMonths: applicant.experienceMonths,
+        language: runtime.primaryLanguage,
+        languageMonths: skill?.displayedExperienceMonths ?? 0,
+        requestedMonthlySalary: applicant.requestedMonthlySalary,
+        selfPr: slash < 0 ? summary : summary.substring(slash + 3),
+        interviewed: interviewed,
+        impression: switch (character) {
+          PublicDemoHiringClarity.none => null,
+          PublicDemoHiringClarity.faint =>
+            applicant.interviewScore >= 75
+                ? '明るそうな人'
+                : applicant.interviewScore >= 60
+                ? '落ち着いていそうな人'
+                : '口数が少なそうな人',
+          PublicDemoHiringClarity.clear =>
+            applicant.interviewScore >= 75
+                ? '受け答えが明るく、客先でも好かれそう'
+                : applicant.interviewScore >= 60
+                ? '真面目で落ち着いている'
+                : '口数が少なく、客先の面談は練習が要りそう',
+        },
+        salaryRoom: clear
+            ? PublicDemoHiringInterview.salaryRoomOf(
+                run.subject,
+                run.rapportStep,
+              )
+            : null,
+        acceptsRequested:
+            !clear ||
+            PublicDemoHiringInterview.scoreAt(run.subject, 0, run.rapportStep) >=
+                PublicDemoHiringInterview.acceptScore,
+        salaryHint: salary == PublicDemoHiringClarity.faint
+            ? PublicDemoHiringInterview.salaryLine(run, salary)
+                  ?.replaceFirst('給与 ', '')
+            : null,
+      );
+    }
     var room = 0;
     if (interviewed) {
       for (final step in const [30000, 20000, 10000]) {

@@ -40,6 +40,7 @@ import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';
 import 'public_demo_month_label.dart';
 import 'public_demo_employee_traits.dart';
+import 'public_demo_hiring_interview.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_price_tier.dart';
@@ -70,6 +71,7 @@ part 'public_demo_aggregate_return_day.dart';
 part 'public_demo_aggregate_partner.dart';
 part 'public_demo_aggregate_welfare.dart';
 part 'public_demo_aggregate_contract_talks.dart';
+part 'public_demo_aggregate_hiring.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
 /// FIX3/FIX4): atomically owns both finance/monthly-close facts ([state])
@@ -771,7 +773,10 @@ class PublicDemoAggregate {
   /// — consuming it and minting the applicant's
   /// [PublicDemoInterviewRecord] together, atomically, or changing nothing
   /// at all.
-  PublicDemoInterviewCompletionResult completeInterview(String applicantId) {
+  PublicDemoInterviewCompletionResult completeInterview(
+    String applicantId, {
+    bool revealTraits = true,
+  }) {
     final applicant = workflow.applicants
         .where((candidate) => candidate.id == applicantId)
         .firstOrNull;
@@ -817,10 +822,14 @@ class PublicDemoAggregate {
     return PublicDemoInterviewCompletionResult._(
       // 社員パラメータ（2026-12-16）: 採用面接で技術力の一部と社交性が
       // うっすら分かる.
-      aggregate: _copyWith(
-        state: slotResult.state,
-        workflow: nextWorkflow,
-      )._revealOnRecruitmentInterview(applicantId),
+      // 採用面談ミニゲーム（2026-12-18）: ミニゲームでは聞き方しだいで分かる
+      // ので、ここでは自動で明かさない（[revealTraits] が false）.
+      aggregate: revealTraits
+          ? _copyWith(
+              state: slotResult.state,
+              workflow: nextWorkflow,
+            )._revealOnRecruitmentInterview(applicantId)
+          : _copyWith(state: slotResult.state, workflow: nextWorkflow),
       status: PublicDemoInterviewCompletionStatus.completed,
     );
   }
@@ -1221,6 +1230,8 @@ class PublicDemoAggregate {
     required PublicDemoFiscalCloseId fiscalCloseId,
   }) {
     if (state.isFinanciallyRestricted) return this;
+    // 採用面談ミニゲーム（2026-12-18）: 3問が終わるまで提示できない.
+    if (hiringInterviewPending(applicantId)) return this;
     // オフィス4段階: 人数が最大を超える採用はできない.
     final alreadyCounted = workflow.applicants.any(
       (a) =>

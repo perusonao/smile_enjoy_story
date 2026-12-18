@@ -370,6 +370,9 @@ extension _SRecommendedActions on _S {
           );
         }
       case PublicDemoApplicantStage.interviewed:
+        // 採用面談ミニゲーム（2026-12-18）: 聞き方の記録がある人の面談と採否は
+        // 判断待ちのミニゲームで進める（従来の面談ダイアログは使わない）.
+        if (_game.hasHiringInterview(a.id)) break;
         if (_interviewDecidedHired(a.id)) {
           if ((_finalInterviewEvaluation(a) ?? 0) >= 60) {
             emit(

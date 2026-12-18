@@ -431,17 +431,23 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// 営業担当の応募者に採用を提示できるか（面接済み・1名まで・オフィスに空き）.
   bool get canOfferSalesApplicant =>
       (management.salesApplicant?.interviewed ?? false) &&
+      !hiringInterviewPending(management.salesApplicant!.id) &&
       PublicDemoSalesRep.canHire(state) &&
       !officeIsFull;
 
   /// 採用を提示して入社を決めてくれる確率（%）. 評判が低いと下がる.
-  int get salesOfferChance {
-    final low =
-        PublicDemoReputation.enabled &&
-        management.reputation < PublicDemoReputation.fewerApplicantsBelow;
-    return PublicDemoSalesApplicant.baseOfferChance -
-        (low ? PublicDemoSalesApplicant.lowReputationPenalty : 0);
-  }
+  int get salesOfferChance =>
+      (_salesBaseOfferChance + _salesHiringPercentDelta).clamp(5, 95);
+
+  bool get _salesLowReputation =>
+      PublicDemoReputation.enabled &&
+      management.reputation < PublicDemoReputation.fewerApplicantsBelow;
+
+  /// 面談の聞き方の補正を含まない入社確率（面談の記録がない人は、これが
+  /// そのまま [salesOfferChance]）.
+  int get _salesBaseOfferChance =>
+      PublicDemoSalesApplicant.baseOfferChance -
+      (_salesLowReputation ? PublicDemoSalesApplicant.lowReputationPenalty : 0);
 
   /// 営業担当の応募者に採用を提示する（成功率 [salesOfferChance]）.
   /// 受ければ翌月入社（行動+2、人件費はその月から）. 断られれば応募者はいなくなる.

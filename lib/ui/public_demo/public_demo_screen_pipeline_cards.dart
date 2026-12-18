@@ -561,7 +561,14 @@ extension _SPipelineCards on _S {
                     : null,
                 child: const Text('合格・給与提示'),
               ),
-            ] else
+            ] else if (_game.hasHiringInterview(a.id))
+              // 採用面談ミニゲーム（2026-12-18）: 判断待ちの「採用面談」から
+              // 続ける・採否を決める（従来の面談ダイアログは使わない）.
+              const Text(
+                '面談の続き・採否は、ホームの判断待ちから',
+                style: TextStyle(fontSize: 11.5, color: Colors.black54),
+              )
+            else
               FilledButton(
                 key: ValueKey('public-demo-interview-open-${a.id}'),
                 onPressed: () => _openInterview(a.id),

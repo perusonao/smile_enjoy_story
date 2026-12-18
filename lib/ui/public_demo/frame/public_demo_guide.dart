@@ -49,6 +49,7 @@ class PublicDemoGuide {
     PublicDemoDecisionKind.summerBonus: '夏の賞与は、オレンジのボタンで額を選べます',
     PublicDemoDecisionKind.officeMove: 'オフィスが満員です。オレンジのボタンで移転先を選べます',
     PublicDemoDecisionKind.partnerStaff: '協力会社から人材の紹介です。オレンジのボタンで案件に出すか選べます',
+    PublicDemoDecisionKind.welfare: '福利厚生を見直せる月です。オレンジのボタンで段階を選べます',
     PublicDemoDecisionKind.randomEvent: '急な出来事です。オレンジのボタンで対応を選べます',
     PublicDemoDecisionKind.replacement: '交代の相談です。オレンジのボタンで答えを選べます',
     PublicDemoDecisionKind.teamProposal: 'そろった人でチーム案件に提案できます。オレンジのボタンからどうぞ',
@@ -415,6 +416,7 @@ class PublicDemoMonthMission {
     PublicDemoDecisionKind.recruit,
     PublicDemoDecisionKind.officeMove,
     PublicDemoDecisionKind.partnerStaff,
+    PublicDemoDecisionKind.welfare,
     PublicDemoDecisionKind.trainIdle,
     PublicDemoDecisionKind.teamProposal,
   };

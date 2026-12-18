@@ -34,6 +34,13 @@
 // which BP style gave the highest enterprise value seed by seed, in the
 // 1-year run and in the 2-year mode (where BP unlocks in year 2)
 // (BPを常に出すのが最適にならないかを見る).
+//
+// 福利厚生パッケージ（2026-12-18）: `welfare` runs the four main strategies
+// with each welfare package held from year 2 (基本・充実・手厚い) in the
+// 2-year and 3-year modes, and prints, per strategy and mode, which package
+// gave the highest final enterprise value seed by seed, the average value,
+// how many runs went bankrupt, and the departures
+// (手厚いが常に得にも損にもならないかを見る).
 // ignore_for_file: avoid_print
 import 'dart:isolate';
 
@@ -44,6 +51,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode_result.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_welfare.dart';
 
 import '../test/game/public_demo/test_support/public_demo_strategy_bot.dart';
 
@@ -55,6 +63,25 @@ Future<void> main(List<String> args) async {
   print('seeds $seedOffset..${seedOffset + seedCount - 1} (n=$seedCount)');
   if (args.length > 2 && args[2] == 'modes') {
     _reportModes(seedCount, seedOffset);
+    return;
+  }
+  // 福利厚生パッケージ（2026-12-18）: `welfare` は製品版の2年・3年だけを回す.
+  if (args.length > 2 && args[2] == 'welfare') {
+    final shares = await Future.wait([
+      for (final playMode in [
+        PublicDemoPlayMode.fixedYears(2),
+        PublicDemoPlayMode.fixedYears(3),
+      ])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _welfareBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== 福利厚生: シードごとに一番よかった段階（最後の企業価値、破産=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
     return;
   }
   // 再設計 第2段階: with `rep` as the third argument, also run every
@@ -160,6 +187,73 @@ Future<void> main(List<String> args) async {
       print(line);
     }
   }
+}
+
+/// 福利厚生パッケージ（2026-12-18）: [base] を2年目からの段階それぞれで
+/// 回し、シードごとに最後の企業価値（破産=0）が一番高かった段階を数える
+/// （同じ値は「同点」）.
+String _welfareBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  final wins = <String, int>{};
+  final sums = <PublicDemoWelfarePackage, int>{};
+  final bankrupt = <PublicDemoWelfarePackage, int>{};
+  final departures = <PublicDemoWelfarePackage, int>{};
+  final warnings = <PublicDemoWelfarePackage, int>{};
+  final hires = <PublicDemoWelfarePackage, int>{};
+  var generousBeatsBasic = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoWelfarePackage, int>{};
+    for (final package in PublicDemoWelfarePackage.values) {
+      final r = PublicDemoStrategyBot.run(
+        offset + i,
+        base.withWelfare(package),
+        playMode: playMode,
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      values[package] = terminal ? 0 : aggregate.enterpriseValue.value;
+      sums[package] = (sums[package] ?? 0) + values[package]!;
+      if (terminal) bankrupt[package] = (bankrupt[package] ?? 0) + 1;
+      final m = aggregate.state.management;
+      departures[package] = (departures[package] ?? 0) + m.departures.length;
+      warnings[package] =
+          (warnings[package] ?? 0) +
+          m.events
+              .where(
+                (e) => e.kind == PublicDemoManagementEventKind.departureWarning,
+              )
+              .length;
+      hires[package] =
+          (hires[package] ?? 0) +
+          aggregate.workflow.applicants.where((a) => a.hasJoined).length;
+    }
+    if (values[PublicDemoWelfarePackage.generous]! >
+        values[PublicDemoWelfarePackage.basic]!) {
+      generousBeatsBasic++;
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  String avg(int a) => (a / count).toStringAsFixed(2);
+  const all = PublicDemoWelfarePackage.values;
+  return '${base.name}［${playMode.label}］: '
+      '${[for (final p in all) '${p.label} ${pct(wins[p.label] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}'
+      '（手厚い＞基本 ${pct(generousBeatsBasic)}）\n'
+      '  平均企業価値: ${[for (final p in all) '${p.label} ${((sums[p] ?? 0) / count / 10000).round()}万'].join(' / ')}\n'
+      '  破産: ${[for (final p in all) '${p.label} ${pct(bankrupt[p] ?? 0)}'].join(' / ')}'
+      ' ／ 退職予兆/回: ${[for (final p in all) '${p.label} ${avg(warnings[p] ?? 0)}'].join(' / ')}'
+      ' ／ 退職/回: ${[for (final p in all) '${p.label} ${avg(departures[p] ?? 0)}'].join(' / ')}'
+      ' ／ 入社/回: ${[for (final p in all) '${p.label} ${avg(hires[p] ?? 0)}'].join(' / ')}';
 }
 
 /// BP人材（2026-12-18）: [base] をBPの出し方それぞれで回し、シードごとに

@@ -7,6 +7,7 @@ import 'public_demo_salary.dart';
 import 'public_demo_salary_finance.dart';
 import 'public_demo_state.dart';
 import 'public_demo_summer_bonus_payment.dart';
+import 'public_demo_welfare.dart';
 import 'public_demo_workflow_state.dart';
 
 /// Pure, confirmed-information-only cash forecast for Public Demo 0.1
@@ -149,7 +150,13 @@ class PublicDemoCashForecast {
             PublicDemoSalary.otherMonthlyFixedCost +
             PublicDemoOffice.moveCashFor(state.management, closedMonth) +
             // BP人材: 協力会社への支払い.
-            PublicDemoPartnerStaff.paymentIn(state.management, closedMonth);
+            PublicDemoPartnerStaff.paymentIn(state.management, closedMonth) +
+            // 福利厚生パッケージ: 1人あたりの費用（今の人数で見込む）.
+            PublicDemoWelfare.costFor(
+              state.management,
+              closedMonth,
+              headcount: workflow.engineers.length,
+            );
         final bonusPaid = closedMonth == 7 && !bonusSettled
             ? PublicDemoSummerBonusPayment.calculateSummerBonus(
                 plan: state.summerBonusSelection,

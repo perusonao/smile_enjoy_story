@@ -658,6 +658,42 @@ extension _SFrameTabs on _S {
     ];
   }
 
+  /// 福利厚生パッケージ（2026-12-18）: 2年目以降、今の段階と次に見直せる月.
+  List<Widget> _welfareRows() {
+    if (s.year < PublicDemoWelfare.firstChangeYear) return const [];
+    final package = _game.welfarePackage;
+    final cost = _game.welfareCostFor(s.month);
+    final next = PublicDemoWelfare.nextChangeMonthFrom(
+      _game.canReviewWelfare ? s.month + 1 : s.month,
+    );
+    final scheme = Theme.of(context).colorScheme;
+    return [
+      const SizedBox(height: 4),
+      Row(
+        key: const Key('public-demo-welfare-row'),
+        children: [
+          Icon(Icons.volunteer_activism, size: 18, color: scheme.primary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '福利厚生：${package.label}'
+              '${cost == 0 ? '' : '（月${publicDemoManYen(cost)}）'}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+          Text(
+            _game.canReviewWelfare
+                ? '今月見直せる'
+                : '次の見直し ${publicDemoMonthLabel(next)}',
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    ];
+  }
+
   Widget _peopleTopSection() {
     final employees = PublicDemoEmployeeCardData.ofAll(_game);
     final candidates = PublicDemoCandidateCardData.ofAll(_game);
@@ -706,6 +742,7 @@ extension _SFrameTabs on _S {
             style: const TextStyle(fontSize: 12),
           ),
         ..._partnerRows(),
+        ..._welfareRows(),
         if (candidates.isNotEmpty) ...[
           const SizedBox(height: 4),
           _stage3SectionTitle('候補者', trailing: '${candidates.length}名'),

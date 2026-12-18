@@ -55,6 +55,7 @@ import 'public_demo_return_day.dart';
 import 'public_demo_recruitment_season.dart';
 import 'public_demo_sales_applicant.dart';
 import 'public_demo_skill_sheet_padding.dart';
+import 'public_demo_welfare.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 
 part 'public_demo_aggregate_management.dart';
@@ -64,6 +65,7 @@ part 'public_demo_aggregate_office.dart';
 part 'public_demo_aggregate_traits.dart';
 part 'public_demo_aggregate_return_day.dart';
 part 'public_demo_aggregate_partner.dart';
+part 'public_demo_aggregate_welfare.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
 /// FIX3/FIX4): atomically owns both finance/monthly-close facts ([state])
@@ -1053,6 +1055,41 @@ class PublicDemoAggregate {
             salaryPremiums: {
               ...nextState.management.salaryPremiums,
               for (final applicant in generated) applicant.id: premium,
+            },
+          ),
+        );
+      }
+    }
+    // 福利厚生パッケージ（2026-12-18）: 手厚いと、応募者の希望給与が5％
+    // 下がる（評判の上乗せと同じく salaryPremiums に足して残す）.
+    if (candidateGenerator == null) {
+      final package = PublicDemoWelfare.packageIn(
+        nextState.management,
+        state.month,
+      );
+      if (package.requestedSalaryCutPercent > 0) {
+        final cuts = {
+          for (final applicant in generated)
+            applicant.id: PublicDemoWelfare.requestedSalaryCut(
+              applicant.requestedMonthlySalary,
+              package,
+            ),
+        };
+        generated = List.unmodifiable([
+          for (final applicant in generated)
+            applicant.copyWith(
+              requestedMonthlySalary:
+                  applicant.requestedMonthlySalary - cuts[applicant.id]!,
+            ),
+        ]);
+        final premiums = nextState.management.salaryPremiums;
+        nextState = nextState.withManagement(
+          nextState.management.copyWith(
+            salaryPremiums: {
+              ...premiums,
+              for (final entry in cuts.entries)
+                if (entry.value != 0)
+                  entry.key: (premiums[entry.key] ?? 0) - entry.value,
             },
           ),
         );
@@ -2634,6 +2671,10 @@ class PublicDemoRecruitmentCalculation {
               state.management,
               state.month,
             ).applicantRollBonus,
+            extraApplicants: PublicDemoWelfare.packageIn(
+              state.management,
+              state.month,
+            ).extraApplicants,
           )
         : PublicDemoRecruitmentSeason.applicantCountFor(medium, state.month);
     final applicants = generator(

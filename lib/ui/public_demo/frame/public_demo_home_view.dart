@@ -395,6 +395,7 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.salesRep => Icons.badge,
     PublicDemoDecisionKind.officeMove => Icons.apartment,
     PublicDemoDecisionKind.partnerStaff => Icons.handshake,
+    PublicDemoDecisionKind.welfare => Icons.volunteer_activism,
     PublicDemoDecisionKind.continuation => Icons.event_repeat,
     PublicDemoDecisionKind.trainIdle => Icons.school,
     _ => Icons.work,

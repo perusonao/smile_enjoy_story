@@ -48,6 +48,23 @@ class PublicDemoRecruitmentSeason {
     required PublicDemoRecruitmentMedium medium,
     required int month,
     int rollBonus = 0,
+    int extraApplicants = 0,
+  }) {
+    return _seededBaseCount(
+          runSeed: runSeed,
+          medium: medium,
+          month: month,
+          rollBonus: rollBonus,
+        ) +
+        // 福利厚生パッケージ（2026-12-18）: 充実+1・手厚い+2.
+        extraApplicants;
+  }
+
+  static int _seededBaseCount({
+    required int runSeed,
+    required PublicDemoRecruitmentMedium medium,
+    required int month,
+    required int rollBonus,
   }) {
     // オフィス4段階: 広いオフィスほど応募が増える（[rollBonus] を足す）.
     final rolled = PublicDemoRng.random(

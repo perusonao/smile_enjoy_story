@@ -507,6 +507,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     // 第4段階: money the month's random event settles at this close.
     adjustment += management.eventCashFor(month);
     adjustment += officeExpenseAdjustmentFor(month);
+    // 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
+    adjustment += welfareCostFor(month);
     // 帰社日（2026-12-17）: 来た人の交通費・会場費.
     adjustment += _returnDayCashFor(month);
     for (final departure in management.departures) {
@@ -636,7 +638,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   PublicDemoAggregate _afterClose(PublicDemoAggregate closed) =>
       _afterBookClose(
         closed,
-        _afterCloseManagement(_withReturnDayCost(closed)),
+        _afterCloseManagement(_withWelfareCost(_withReturnDayCost(closed))),
       );
 
   PublicDemoAggregate _afterCloseManagement(PublicDemoAggregate closed) {
@@ -972,7 +974,14 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         final sat = satisfaction[id] ?? 50;
         final warnedAt = warnings[id];
         if (warnedAt == null) {
-          if (sat < PublicDemoSatisfaction.warningThreshold) {
+          if (sat < PublicDemoSatisfaction.warningThreshold &&
+              // 福利厚生パッケージ（2026-12-18）: 手厚いと退職予兆は半分.
+              (!PublicDemoWelfare.packageIn(m, month).halvesDepartureWarnings ||
+                  PublicDemoWelfare.warningRaisedUnderGenerous(
+                    runSeed: state.runSeed,
+                    month: month,
+                    engineerId: id,
+                  ))) {
             warnings[id] = month;
             events.add(
               PublicDemoManagementEvent(

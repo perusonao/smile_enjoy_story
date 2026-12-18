@@ -20,6 +20,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_finance.da
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_offer.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_skill_sheet_padding.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_welfare.dart';
 
 /// Issue #223 (FIRST-FUN-YEAR Seeded Balance Fix) Fresh Audit harness: a
 /// generalization of [PublicDemoSeededPlaythroughBot]
@@ -352,6 +353,13 @@ class PublicDemoStrategyBot {
   ) {
     var current = aggregate;
     final exhaustedThisMonth = <String>{};
+    // 福利厚生パッケージ（2026-12-18）: 見直せる月に、決めた段階へ変える.
+    if (current.canReviewWelfare &&
+        current.welfarePackage != policy.welfare &&
+        current.welfareChangeBlockers(policy.welfare).isEmpty) {
+      current = current.changeWelfare(policy.welfare);
+      _onStep?.call(current);
+    }
     // BP人材（2026-12-18）: いつもBP優先なら、自社の営業より先に出す.
     if (policy.partnerStyle == PublicDemoPartnerStyle.always) {
       current = _proposePartners(current);
@@ -1198,7 +1206,42 @@ class PublicDemoStrategyPolicy {
     this.attendStyle = PublicDemoAttendStyle.always,
     this.returnDay = PublicDemoReturnDayStyle.none,
     this.partnerStyle = PublicDemoPartnerStyle.none,
+    this.welfare = PublicDemoWelfarePackage.basic,
   });
+
+  /// 福利厚生パッケージ（2026-12-18）: 2年目以降、見直せる月にこの段階にする.
+  final PublicDemoWelfarePackage welfare;
+
+  /// This policy with a different [welfare] (検証用).
+  PublicDemoStrategyPolicy withWelfare(PublicDemoWelfarePackage package) =>
+      PublicDemoStrategyPolicy(
+        kind: kind,
+        recruitMonths: recruitMonths,
+        selectiveHiring: selectiveHiring,
+        minQualityForHire: minQualityForHire,
+        maxSalaryForHire: maxSalaryForHire,
+        cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+        trainWaitingEngineers: trainWaitingEngineers,
+        releaseDeclinedAssignments: releaseDeclinedAssignments,
+        ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+        takeFoundingLoan: takeFoundingLoan,
+        maxTotalHires: maxTotalHires,
+        minExperienceMonthsForHire: minExperienceMonthsForHire,
+        renewalStyle: renewalStyle,
+        useOneOnOne: useOneOnOne,
+        oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+        pursueTeamProjects: pursueTeamProjects,
+        salesRepHireMonth: salesRepHireMonth,
+        maxIdleForOffer: maxIdleForOffer,
+        ignoreRandomEvents: ignoreRandomEvents,
+        officeMoveReserveMonths: officeMoveReserveMonths,
+        padding: padding,
+        attendStyle: attendStyle,
+        returnDay: returnDay,
+        partnerStyle: partnerStyle,
+        welfare: package,
+        label: '$name(福利厚生${package.label})',
+      );
 
   /// BP人材（2026-12-18）: 協力会社の人を出すか.
   final PublicDemoPartnerStyle partnerStyle;
@@ -1230,6 +1273,7 @@ class PublicDemoStrategyPolicy {
         attendStyle: attendStyle,
         returnDay: returnDay,
         partnerStyle: style,
+        welfare: welfare,
         label: '$name(${style.label})',
       );
 

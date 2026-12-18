@@ -14,6 +14,7 @@ import 'public_demo_decision_sheet.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_office_decisions.dart';
 import 'public_demo_partner_decisions.dart';
+import 'public_demo_welfare_decisions.dart';
 import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
 import 'public_demo_portraits.dart';
@@ -57,6 +58,9 @@ enum PublicDemoDecisionKind {
 
   /// BP人材（2026-12-18）: 協力会社の人材を案件に出す.
   partnerStaff,
+
+  /// 福利厚生パッケージ（2026-12-18）: 2年目以降の4月・10月の見直し.
+  welfare,
   raise,
   founderFollowUp,
 
@@ -93,6 +97,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.salesRep => '営業担当の採用',
     PublicDemoDecisionKind.officeMove => 'オフィスの移転',
     PublicDemoDecisionKind.partnerStaff => 'BPの紹介',
+    PublicDemoDecisionKind.welfare => '福利厚生の見直し',
     PublicDemoDecisionKind.raise => '昇給の相談',
     PublicDemoDecisionKind.founderFollowUp => 'フォロー面談',
     PublicDemoDecisionKind.monthTask => '未対応のタスク',
@@ -334,6 +339,11 @@ class PublicDemoDecisions {
       items.add(partner);
     }
 
+    // 福利厚生パッケージ（2026-12-18）: 2年目以降の4月・10月.
+    if (PublicDemoWelfareDecisions.pending(aggregate) case final welfare?) {
+      items.add(welfare);
+    }
+
     final open = [
       for (final item in items)
         if (!dismissed.contains(item.id)) item,
@@ -410,6 +420,8 @@ class PublicDemoDecisions {
       ? PublicDemoOfficeDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.partnerStaff
       ? PublicDemoPartnerDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.welfare
+      ? PublicDemoWelfareDecisions.specFor(aggregate, decision)
       : PublicDemoSalesDecisions.specFor(aggregate, decision) ??
             _managementSpec(aggregate, decision);
 
@@ -821,6 +833,9 @@ class PublicDemoDecisions {
     }
     if (decision.kind == PublicDemoDecisionKind.partnerStaff) {
       return PublicDemoPartnerDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.welfare) {
+      return PublicDemoWelfareDecisions.apply(aggregate, optionId);
     }
     switch (decision.kind) {
       case PublicDemoDecisionKind.story:

@@ -139,7 +139,7 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
 
   final PublicDemoMonthlyReportDisplayData data;
 
-  bool get _isYearEndClose => data.closedMonth == 15;
+  bool get _isYearEndClose => data.closedMonth == data.runEndMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -327,6 +327,26 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+            if (data.yearEndSummary case final summary?) ...[
+              const SizedBox(height: 8),
+              Container(
+                key: const Key('public-demo-monthly-report-year-end-summary'),
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  summary,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onPrimaryContainer,
+                  ),
                 ),
               ),
             ],

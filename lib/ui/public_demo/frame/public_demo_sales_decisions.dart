@@ -1,6 +1,8 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_management_state.dart'
+    show PublicDemoSecondStaffKind;
 import '../../../game/public_demo/public_demo_employee_traits.dart';
 import '../../../game/public_demo/public_demo_engineer_runtime.dart';
 import '../../../game/public_demo/public_demo_fiscal_close_id.dart';
@@ -590,6 +592,23 @@ class PublicDemoSalesDecisions {
       }
     }
 
+    // 製品版3モード 調整4（Owner決定 2026-12-18）: 2年目から、営業2人目か
+    // マネージャーのどちらか1名を雇える（どちらも行動+2）.
+    if (PublicDemoSecondStaff.canHire(state)) {
+      items.add(
+        PublicDemoPendingDecision(
+          id: secondStaffDecisionId,
+          kind: PublicDemoDecisionKind.salesRep,
+          title: '営業2人目かマネージャーを雇うか',
+          detail: 'どちらも翌月から行動+${PublicDemoSecondStaff.addedSalesCapacity}',
+          costLabel:
+              '人件費 月${publicDemoManYen(PublicDemoSecondStaff.monthlyLaborCostFor(PublicDemoSecondStaffKind.sales))}〜',
+          importance: 48,
+          buttonLabel: '雇うか決める',
+        ),
+      );
+    }
+
     // 昇給の相談と、創業メンバーとの話（会話の窓）.
     for (final applicant in workflow.joinedApplicants) {
       if (!applicant.canRequestRaiseIn(month)) continue;
@@ -709,7 +728,10 @@ class PublicDemoSalesDecisions {
     PublicDemoDecisionKind.recruit => _recruitSpec(aggregate, decision),
     PublicDemoDecisionKind.prospect => _prospectSpec(aggregate, decision),
     PublicDemoDecisionKind.summerBonus => _bonusSpec(aggregate, decision),
-    PublicDemoDecisionKind.salesRep => _salesRepSpec(aggregate, decision),
+    PublicDemoDecisionKind.salesRep =>
+      decision.id == secondStaffDecisionId
+          ? _secondStaffSpec(aggregate, decision)
+          : _salesRepSpec(aggregate, decision),
     PublicDemoDecisionKind.employee ||
     PublicDemoDecisionKind.trainIdle => _employeeSpec(aggregate, decision),
     _ => null,
@@ -1449,6 +1471,47 @@ class PublicDemoSalesDecisions {
     );
   }
 
+  /// 製品版3モード 調整4: 2人目（営業2人目／マネージャー）の判断の id.
+  static const String secondStaffDecisionId = 'second-staff';
+
+  static PublicDemoDecisionSpec _secondStaffSpec(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) {
+    const added = PublicDemoSecondStaff.addedSalesCapacity;
+    final full = aggregate.officeIsFull
+        ? 'オフィスがいっぱい（${aggregate.officeHeadcount}/${aggregate.officeStage.capacity}人）。先に移転が必要'
+        : null;
+    final blocker = PublicDemoSecondStaff.blockerFor(aggregate.state) ?? full;
+    String labor(PublicDemoSecondStaffKind kind) =>
+        publicDemoManYen(PublicDemoSecondStaff.monthlyLaborCostFor(kind));
+    return PublicDemoDecisionSpec(
+      id: decision.id,
+      title: '営業2人目かマネージャーを雇うか',
+      situation: [
+        'どちらか1名だけ。案件には出ない',
+        '営業2人目：行動+$added',
+        'マネージャー：行動+$added、全員の満足度が毎月+${PublicDemoSecondStaff.managerSatisfactionDelta}',
+      ].join('\n'),
+      hiyoriOpinion: 'マネージャーは高いけれど、人が辞めにくくなります。',
+      salesOpinion: '行動が増えれば、大きい案件も回せます。',
+      salesVoiceName: _voice(aggregate),
+      options: [
+        for (final kind in PublicDemoSecondStaffKind.values)
+          PublicDemoDecisionOption(
+            id: 'second:${kind.name}',
+            label: '${kind.label}を雇う',
+            cost: '人件費 月${labor(kind)}',
+            outcome: kind == PublicDemoSecondStaffKind.manager
+                ? '来月から行動+$added、満足度が毎月+${PublicDemoSecondStaff.managerSatisfactionDelta}'
+                : '来月から行動+$added',
+            ifDeclined: '行動は今のまま',
+            disabledReason: blocker,
+          ),
+      ],
+    );
+  }
+
   static PublicDemoDecisionSpec _salesRepSpec(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
@@ -1823,6 +1886,25 @@ class PublicDemoSalesDecisions {
         if (plan == null) return PublicDemoDecisionResult(aggregate);
         return PublicDemoDecisionResult(
           aggregate.confirmSummerBonusDecision(plan),
+        );
+      case PublicDemoDecisionKind.salesRep
+          when decision.id == secondStaffDecisionId:
+        final kind = PublicDemoSecondStaffKind.values
+            .where((k) => 'second:${k.name}' == optionId)
+            .firstOrNull;
+        if (kind == null) return PublicDemoDecisionResult(aggregate);
+        final next = aggregate.hireSecondStaff(kind);
+        if (identical(next, aggregate)) {
+          return PublicDemoDecisionResult(aggregate);
+        }
+        return PublicDemoDecisionResult(
+          next,
+          PublicDemoDecisionFollowUp.none,
+          PublicDemoDecisionOutcome(
+            success: true,
+            title: '採用決定',
+            line: '${kind.label}が来月から入る（行動+${PublicDemoSecondStaff.addedSalesCapacity}）',
+          ),
         );
       case PublicDemoDecisionKind.salesRep:
         final applicant = aggregate.management.salesApplicant;

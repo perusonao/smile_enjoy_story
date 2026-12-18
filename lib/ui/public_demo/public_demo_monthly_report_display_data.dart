@@ -54,7 +54,15 @@ class PublicDemoMonthlyReportDisplayData {
     required this.isFinanciallyTerminal,
     required this.nextActionHeadline,
     this.money,
+    this.runEndMonth = 15,
+    this.yearEndSummary,
   });
+
+  /// 製品版3モード: 遊び方の最後の月（体験版は3月＝15）.
+  final int runEndMonth;
+
+  /// 製品版3モード: 年度末の結果1行（体験版と年度末でない月は null）.
+  final String? yearEndSummary;
 
   /// お金の見込み統一（2026-12-17）: 見込み／実績／差 and the reason line of
   /// the month just closed ([PublicDemoMoneyCommands.latestMoneyResult]),
@@ -174,6 +182,8 @@ class PublicDemoMonthlyReportDisplayData {
     required bool isFinanciallyTerminal,
     required String? nextActionHeadline,
     PublicDemoMoneyResult? money,
+    int runEndMonth = 15,
+    String? yearEndSummary,
   }) {
     final flow = snapshot.cashFlow!;
     final nameById = {
@@ -204,6 +214,8 @@ class PublicDemoMonthlyReportDisplayData {
       isFinanciallyTerminal: isFinanciallyTerminal,
       nextActionHeadline: nextActionHeadline,
       money: money,
+      runEndMonth: runEndMonth,
+      yearEndSummary: yearEndSummary,
     );
   }
 }

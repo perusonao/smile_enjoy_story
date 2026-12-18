@@ -775,6 +775,7 @@ extension _SCommands on _S {
       // from the Menu tab's test-only restart control.
       _selectedTabIndex = _S._homeTabIndex;
       _showOpening = showOpening;
+      _showModeSelect = _modeSelectEnabled;
       _hiyoriExpanded = false;
       _tabDetails = false;
       _dismissedDecisionKeys.clear();

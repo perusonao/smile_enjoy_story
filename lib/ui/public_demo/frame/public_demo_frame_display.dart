@@ -4,6 +4,7 @@ import '../../../game/public_demo/public_demo_sales.dart';
 import '../../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../../game/public_demo/public_demo_money_outlook.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
+import '../../../game/public_demo/public_demo_play_mode.dart';
 import '../../../game/public_demo/public_demo_salary.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import 'public_demo_face.dart';
@@ -93,14 +94,21 @@ class PublicDemoFrameDisplay {
     required this.faces,
     this.outlook,
     this.monthNumber,
+    this.yearNumber,
   });
+
+  /// 製品版3モード: 何年目か（体験版は null で、今までどおり年を出さない）.
+  final int? yearNumber;
 
   /// 年度の何か月目か（4月＝1〜3月＝12）。範囲外なら null.
   final int? monthNumber;
 
   /// 「1/12か月目」（上部バーの月の下）.
-  String? get monthProgressLabel =>
-      monthNumber == null ? null : '$monthNumber/12か月目';
+  String? get monthProgressLabel => monthNumber == null
+      ? null
+      : yearNumber == null
+      ? '$monthNumber/12か月目'
+      : '$yearNumber年目・$monthNumber/12か月目';
 
   /// Max faces the band draws before "+n".
   static const int maxFaces = 8;
@@ -154,9 +162,10 @@ class PublicDemoFrameDisplay {
     );
     return PublicDemoFrameDisplay(
       monthLabel: publicDemoMonthLabel(state.month),
-      monthNumber: state.month >= 4 && state.month <= 15
-          ? state.month - 3
+      monthNumber: state.month >= 4 && state.month <= state.runEndMonth
+          ? PublicDemoCalendar.monthOfYear(state.month) - 3
           : null,
+      yearNumber: state.playMode.isProduct ? state.year : null,
       cash: state.cash,
       monthEndCash: outlook?.closingCash,
       outlook: outlook,

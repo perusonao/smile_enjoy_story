@@ -212,7 +212,7 @@ extension _SRecommendedActions on _S {
     // window — including the `案件へ復帰` Recovery button once an engineer
     // reaches `ordered` — was ever visible to the recommended-action
     // authority at all, regardless of cash shortage.
-    if (s.month >= 7 && s.month <= 14) {
+    if (s.month >= 7 && s.month < s.runEndMonth) {
       for (final e in workflow.engineers) {
         if (workflow.assignedEngineerIds(month: s.month).contains(e.id)) {
           continue;

@@ -33,6 +33,7 @@ import '../../../game/public_demo/public_demo_summer_bonus_plan.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_frame_display.dart';
+import 'public_demo_person_profile.dart';
 
 /// 第3.5段階（モックv2の遷移）: 営業・採用・6月継続・夏の賞与・営業担当の判断。
 ///
@@ -1656,7 +1657,6 @@ class PublicDemoSalesDecisions {
     final language = PublicDemoClientBook.languageLabel(
       aggregate.trainingLanguageFor(id),
     );
-    final facts = traitFacts(aggregate, id);
     final suggested = !inSales && aggregate.salesTransferSuggested(id);
     final known = aggregate.traitKnowledgeOf(id);
     final wanted = known.knowsFeelings && aggregate.wantsSalesTransfer(id);
@@ -1672,8 +1672,10 @@ class PublicDemoSalesDecisions {
               : PublicDemoFrameDisplay.of(aggregate).faces.any((f) => f.engineerId == id && f.state == PublicDemoFaceState.pending)
               ? '参画決定・来月から稼働'
               : '待機中'}',
-      facts: facts.facts,
-      factsNote: facts.note,
+      // 社員詳細（Owner決定 2026-12-18）: 札の代わりにパラメータ欄と
+      // スキルシート欄をタブで出す.
+      profile: PublicDemoPersonProfile.ofEmployee(aggregate, id),
+      profileActionsLabel: working && !inSales ? '1on1・契約' : '研修・1on1',
       hiyoriOpinion: suggested
           ? (wanted
                 ? '本人は営業をやりたがっています。給与はそのままです。'

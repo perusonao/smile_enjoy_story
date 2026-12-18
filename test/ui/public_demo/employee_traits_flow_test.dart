@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_person_profile.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
@@ -117,14 +118,43 @@ void main() {
     expect(card, findsOneWidget);
     await tester.tap(card);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('public-demo-decision-facts')), findsOneWidget);
-    expect(find.textContaining('社交性 '), findsOneWidget);
-    expect(find.textContaining('運用・保守 '), findsOneWidget);
-    expect(find.textContaining('本音・'), findsOneWidget);
+    // 社員詳細（Owner決定 2026-12-18）: 研修・1on1 の選択肢は残し、
+    // 「パラメータ」「スキルシート」欄をタブで切り替える.
+    expect(find.byKey(const Key('public-demo-profile-panel')), findsOneWidget);
     expect(
-      find.byKey(const Key('public-demo-decision-facts-note')),
+      find.byKey(const Key('public-demo-decision-option-talk')),
       findsOneWidget,
     );
+    expect(_scrollExtents(tester).every((s) => s == 0), isTrue);
+    await tester.tap(find.byKey(const Key('public-demo-profile-tab-params')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('public-demo-profile-params')), findsOneWidget);
+    expect(_scrollExtents(tester).every((s) => s == 0), isTrue, reason: '欄');
+    final rows = PublicDemoPersonProfile.paramRows(game, id);
+    final social = rows.firstWhere((r) => r.label == '社交性');
+    expect(['高', '中', '低'], contains(social.mark));
+    expect(find.text(social.line), findsOneWidget);
+    final ops = rows.firstWhere((r) => r.label == '運用・保守');
+    expect(ops.mark, endsWith('？'), reason: 'うっすら分かったもの');
+    expect(rows.any((r) => r.label == '本音' && r.known), isTrue);
+    // 未判明は「？」と分かる条件.
+    final unknown = rows.where((r) => !r.known).toList();
+    expect(unknown, isNotEmpty);
+    for (final row in unknown) {
+      expect(row.mark, '？');
+      expect(row.line, endsWith('分かる'));
+      expect(find.text(row.line), findsOneWidget);
+    }
+    // 分かったものの一言に数字の「力」は出さない.
+    for (final row in rows.where((r) => r.known && !r.faint)) {
+      expect(RegExp(r'[0-9]').hasMatch(row.line), isFalse, reason: row.line);
+    }
+    await tester.tap(find.byKey(const Key('public-demo-profile-tab-sheet')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('public-demo-sheet-career')), findsOneWidget);
+    expect(find.byKey(const Key('public-demo-sheet-skills')), findsOneWidget);
+    expect(find.byKey(const Key('public-demo-sheet-padding')), findsOneWidget);
+    expect(_scrollExtents(tester).every((s) => s == 0), isTrue, reason: 'シート');
     // 数字の「力」は出さない.
     final facts = PublicDemoSalesDecisions.traitFacts(game, id);
     for (final fact in facts.facts) {

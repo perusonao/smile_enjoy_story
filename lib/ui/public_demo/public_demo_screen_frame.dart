@@ -107,19 +107,88 @@ extension _SFrame on _S {
     return listed.firstOrNull;
   }
 
-  /// 吹き出しの文（ホーム以外のタブでは、そのタブで押すものを案内する）.
-  String _guideTextFor(PublicDemoGuideHint hint) {
-    if (_selectedTabIndex == _S._homeTabIndex) return hint.text;
-    if (_selectedTabIndex == _S._salesTabIndex &&
-        _highlightProjectId != null &&
-        (hint.step == 1 || hint.step == 4 || hint.step == 3)) {
-      return 'オレンジの枠の案件を押すと、その案件に提案できます';
+  /// 1年目のガイド（2026-12-18 作り直し）: 今いるタブで、吹き出しが指す
+  /// ボタンと文. そのタブに押すものがなければ null（吹き出しを出さない。
+  /// 別のタブへ戻らせる文は使わない）.
+  _GuideFocus? _guideFocus(PublicDemoGuideHint? hint) {
+    if (hint == null || _hiyoriExpanded || _tabDetails) return null;
+    final decision = hint.decisionId == null
+        ? null
+        : _pendingDecisions.where((d) => d.id == hint.decisionId).firstOrNull;
+    String nameOf(String? id) =>
+        id == null ? '' : PublicDemoGuide.surnameOf(_game, id);
+    switch (_selectedTabIndex) {
+      case _S._homeTabIndex:
+        switch (hint.target) {
+          case PublicDemoGuideTarget.month:
+            return _GuideFocus(hint.text, _GuideSpot.homeMonth);
+          case PublicDemoGuideTarget.none:
+            return _GuideFocus(hint.text, _GuideSpot.none);
+          case PublicDemoGuideTarget.mission:
+            final card = _homeCardDecision(
+              _listedDecisions,
+              _monthMission,
+              hint,
+            );
+            if (decision == null || card?.id != decision.id) return null;
+            return _GuideFocus(hint.text, _GuideSpot.homeNext);
+        }
+      case _S._salesTabIndex:
+        if (decision == null) return null;
+        // 2026-12-17: 面談の同席などは営業タブの上の帯からも決められる.
+        if (_salesNextDecision?.id == decision.id) {
+          return _GuideFocus(hint.text, _GuideSpot.salesBand);
+        }
+        if (decision.kind == PublicDemoDecisionKind.placeIdle) {
+          final projectId = _highlightProjectId ?? decision.projectId;
+          if (projectId == null ||
+              !_salesProjectCards().shown.any(
+                (p) => p.projectId == projectId,
+              )) {
+            return null;
+          }
+          final name = nameOf(decision.engineerId);
+          final lead = hint.text.startsWith('見送り：')
+              ? '${hint.text.split('。').first}。'
+              : '';
+          return _GuideFocus(
+            '$lead$nameさんをこの案件に提案するなら、この案件を押してください',
+            _GuideSpot.salesProject,
+            projectId,
+          );
+        }
+        return null;
+      case _S._employeesTabIndex:
+        if (decision == null) return null;
+        switch (decision.kind) {
+          case PublicDemoDecisionKind.candidateInterview ||
+              PublicDemoDecisionKind.hireDecision:
+            final id = decision.applicantId;
+            if (id == null || !_shownCandidateIds().contains(id)) return null;
+            return _GuideFocus(hint.text, _GuideSpot.candidate, id);
+          case PublicDemoDecisionKind.trainIdle ||
+              PublicDemoDecisionKind.departureWarning ||
+              PublicDemoDecisionKind.consultation:
+            final id = decision.engineerId;
+            if (id == null || !_shownEmployeeIds().contains(id)) return null;
+            final name = nameOf(id);
+            return _GuideFocus(
+              switch (decision.kind) {
+                PublicDemoDecisionKind.trainIdle =>
+                  '$nameさんを研修に出すなら、ここを押してください',
+                PublicDemoDecisionKind.consultation =>
+                  '$nameさんの相談を聞くなら、ここを押してください',
+                _ => '$nameさんと1on1で話すなら、ここを押してください',
+              },
+              _GuideSpot.employee,
+              id,
+            );
+          default:
+            return null;
+        }
+      default:
+        return null;
     }
-    // 2026-12-17: 面談の同席は営業タブの上のボタンからも決められる.
-    if (_selectedTabIndex == _S._salesTabIndex && _salesBandGlows(hint)) {
-      return PublicDemoGuide.attendText;
-    }
-    return 'ホームに戻ると、次に押すボタンが光っています';
   }
 
   /// 営業タブの一番上に出す「次にやること」.
@@ -135,18 +204,6 @@ extension _SFrame on _S {
     return _pendingDecisions
         .where((d) => salesKinds.contains(d.kind))
         .firstOrNull;
-  }
-
-  /// 1年目のガイドが面談の同席を案内していて、それが営業タブの一番上の
-  /// ボタンなら光らせる（2026-12-17）.
-  bool _salesBandGlows(PublicDemoGuideHint? hint) {
-    if (hint == null || hint.target != PublicDemoGuideTarget.mission) {
-      return false;
-    }
-    final next = _salesNextDecision;
-    return next != null &&
-        next.kind == PublicDemoDecisionKind.attendInterview &&
-        hint.decisionId == next.id;
   }
 
   void _openSettings() {
@@ -413,11 +470,8 @@ extension _SFrame on _S {
       next: next == null ? null : PublicDemoNextActionData.of(_game, next),
       mission: mission,
       monthReady: mission.buttonReady,
-      glowNext:
-          hint != null &&
-          hint.target == PublicDemoGuideTarget.mission &&
-          hint.decisionId == next?.id,
-      glowMonth: hint != null && hint.target == PublicDemoGuideTarget.month,
+      glowNext: _guideFocus(hint)?.spot == _GuideSpot.homeNext,
+      glowMonth: _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
       otherCount: others.length,
       onNext: () => unawaited(_openDecision(next!)),
       onOpenOthers: () => unawaited(_openOtherDecisions(others)),
@@ -484,6 +538,8 @@ extension _SFrame on _S {
   Widget _buildFrameBody(BuildContext c, Widget tabBody) {
     final display = _frameDisplay;
     final lines = _hiyoriLines;
+    final guideHint = _guideHint;
+    final focus = _guideFocus(guideHint);
     final caution =
         (display.monthEndCash ?? display.cash) < 0 ||
         display.faces.any((f) => f.state == PublicDemoFaceState.danger);
@@ -535,7 +591,24 @@ extension _SFrame on _S {
           child: Stack(
             key: const Key('public-demo-frame-center'),
             children: [
-              Positioned.fill(child: tabBody),
+              Positioned.fill(
+                child: PublicDemoGuideAnchorScope(
+                  anchors: _guideAnchors,
+                  child: tabBody,
+                ),
+              ),
+              // 1年目のガイド（2026-12-18 作り直し）: 押すボタンのそばに
+              // ひよりの大きな吹き出しと矢印.
+              if (guideHint != null && focus != null)
+                Positioned.fill(
+                  child: PublicDemoGuideCallout(
+                    hint: guideHint,
+                    text: focus.text,
+                    anchors: _guideAnchors,
+                    pointing: focus.spot != _GuideSpot.none,
+                    onClose: () => _setGuideEnabled(false),
+                  ),
+                ),
               if (_hiyoriExpanded)
                 Positioned(
                   left: 0,
@@ -549,25 +622,18 @@ extension _SFrame on _S {
             ],
           ),
         ),
-        if (_guideHint case final hint?)
-          PublicDemoGuideBubble(
-            hint: hint,
-            text: _guideTextFor(hint),
-            onClose: () => _setGuideEnabled(false),
-          )
-        else
-          PublicDemoHiyoriLine(
-            message: lines.first,
-            expanded: _hiyoriExpanded,
-            onToggle: _toggleHiyori,
-            caution: caution,
-            // ART-25: 今月やることが済んだら喜び（困り顔の条件が優先）.
-            mood: caution
-                ? null
-                : _pendingDecisions.any((d) => d.listed)
-                ? null
-                : PublicDemoHiyoriMood.joy,
-          ),
+        PublicDemoHiyoriLine(
+          message: lines.first,
+          expanded: _hiyoriExpanded,
+          onToggle: _toggleHiyori,
+          caution: caution,
+          // ART-25: 今月やることが済んだら喜び（困り顔の条件が優先）.
+          mood: caution
+              ? null
+              : _pendingDecisions.any((d) => d.listed)
+              ? null
+              : PublicDemoHiyoriMood.joy,
+        ),
       ],
     );
   }
@@ -626,6 +692,25 @@ extension _SFrameTabs on _S {
                     d.kind == PublicDemoDecisionKind.hireDecision),
           )
           .firstOrNull;
+
+  /// 候補者カードを押したとき: 履歴書シート（Owner決定 2026-12-18）.
+  /// シートの「面接する」は、一覧の「面接する」と同じ判断シートを開く.
+  Future<void> _openResume(String applicantId) async {
+    final data = PublicDemoResumeData.of(_game, applicantId);
+    if (data == null) return;
+    final decision = _candidateDecisionFor(applicantId);
+    final picked = await showPublicDemoResumeSheet(
+      context,
+      data: data,
+      disabledReason: decision != null
+          ? null
+          : _game.state.salesRemaining <= 0
+          ? '今月の行動が残っていません'
+          : '今は面接できません',
+    );
+    if (!picked || !mounted || decision == null) return;
+    await _openDecision(decision);
+  }
 
   /// 社員タブ: 社員カード（顔・粗利の大きな数字）と候補者カード（最大2件）.
   /// BP人材（2026-12-18）: 働いている・来月から働く協力会社の人材.
@@ -712,9 +797,33 @@ extension _SFrameTabs on _S {
     ];
   }
 
+  /// 社員タブに並ぶ社員の行（待機中が上、10人まで）.
+  List<PublicDemoEmployeeCardData> _shownEmployees() =>
+      PublicDemoEmployeeRow.sorted(
+        PublicDemoEmployeeCardData.ofAll(_game),
+      ).take(_maxEmployeeRows).toList();
+
+  Set<String> _shownEmployeeIds() => {
+    for (final e in _shownEmployees()) e.engineerId,
+  };
+
+  /// 社員タブにカードで並ぶ候補者の数（人数が多いと1行にたたむ）.
+  int _candidateCardCount() =>
+      PublicDemoEmployeeCardData.ofAll(_game).length > 6
+      ? 0
+      : PublicDemoCardMetrics.candidateLimit;
+
+  Set<String> _shownCandidateIds() => {
+    for (final c in PublicDemoCandidateCardData.ofAll(
+      _game,
+    ).take(_candidateCardCount()))
+      c.applicantId,
+  };
+
   Widget _peopleTopSection() {
     final employees = PublicDemoEmployeeCardData.ofAll(_game);
     final candidates = PublicDemoCandidateCardData.ofAll(_game);
+    final focus = _guideFocus(_guideHint);
     final warned = {
       for (final d in _pendingDecisions)
         // 相談（2026-12-18）がある人は、社員カードからも相談を開く.
@@ -730,13 +839,9 @@ extension _SFrameTabs on _S {
 
     // レイアウトレビュー（2026-12-17）: 1人1行、待機中を上に。10人まで
     // スクロールなしに並べる（それ以上は「ほかN名」）.
-    final shownEmployees = PublicDemoEmployeeRow.sorted(
-      employees,
-    ).take(_maxEmployeeRows).toList();
+    final shownEmployees = _shownEmployees();
     // 人数が多いと候補者はカードではなく1行（押すと一覧）にたたむ.
-    final candidateCards = employees.length > 6
-        ? 0
-        : PublicDemoCardMetrics.candidateLimit;
+    final candidateCards = _candidateCardCount();
     final shownCandidates = candidates.take(candidateCards).toList();
     final hiddenCandidates = candidates.skip(candidateCards).toList();
     final office = _game.officeStage;
@@ -751,9 +856,13 @@ extension _SFrameTabs on _S {
               '${_game.officeHeadcount}/${office.capacity}人',
         ),
         for (final data in shownEmployees) ...[
-          PublicDemoEmployeeRow(
-            data: data,
-            onTap: () => tapEmployee(data.engineerId),
+          PublicDemoGuideGlow(
+            active: focus?.glows(_GuideSpot.employee, data.engineerId) ?? false,
+            radius: 10,
+            child: PublicDemoEmployeeRow(
+              data: data,
+              onTap: () => tapEmployee(data.engineerId),
+            ),
           ),
           const SizedBox(height: 4),
         ],
@@ -774,6 +883,9 @@ extension _SFrameTabs on _S {
                 final decision? => () => unawaited(_openDecision(decision)),
                 null => null,
               },
+              onOpen: () => unawaited(_openResume(data.applicantId)),
+              glow:
+                  focus?.glows(_GuideSpot.candidate, data.applicantId) ?? false,
             ),
             const SizedBox(height: 6),
           ],
@@ -807,19 +919,33 @@ extension _SFrameTabs on _S {
 
   /// 営業タブ: パイプライン（提案中›面談›結果待ち）＋次アクションの帯＋
   /// 今月の案件カード（タップで判断シート）.
-  Widget _salesTopSection() {
-    final rows = PublicDemoSalesPhase.of(_game);
-    // 序盤の選択肢を絞る（2026-12-16）: 取引先が増えると案件も増えるので、
-    // 今出せる案件を先に並べ、カードは4件まで（5件以上なら3件＋「ほかの案件」）.
+  /// 営業タブの案件カード: 序盤の選択肢を絞る（2026-12-16）: 取引先が
+  /// 増えると案件も増えるので、今出せる案件を先に並べ、カードは4件まで
+  /// （5件以上なら3件＋「ほかの案件」）.
+  ({
+    List<PublicDemoProjectCardData> all,
+    List<PublicDemoProjectCardData> shown,
+    List<PublicDemoProjectCardData> hidden,
+  })
+  _salesProjectCards() {
     final month = PublicDemoProjectCardData.ofMonth(_game);
     final all = [
       ...month.where((p) => p.staffable),
       ...month.where((p) => !p.staffable),
     ];
-    final projects = all.length <= _maxProjectCards
+    final shown = all.length <= _maxProjectCards
         ? all
         : all.take(_maxProjectCards - 1).toList();
-    final hidden = all.skip(projects.length).toList();
+    return (all: all, shown: shown, hidden: all.skip(shown.length).toList());
+  }
+
+  Widget _salesTopSection() {
+    final rows = PublicDemoSalesPhase.of(_game);
+    final cards = _salesProjectCards();
+    final all = cards.all;
+    final projects = cards.shown;
+    final hidden = cards.hidden;
+    final focus = _guideFocus(_guideHint);
     void openProject(PublicDemoProjectCardData data) => unawaited(
       _openDecision(
         PublicDemoSalesDecisions.projectDecision(_game, data.projectId),
@@ -839,7 +965,7 @@ extension _SFrameTabs on _S {
             title: next.title,
             personId: next.personId,
             buttonLabel: next.buttonLabel,
-            glow: _salesBandGlows(_guideHint),
+            glow: focus?.spot == _GuideSpot.salesBand,
             onTap: () => unawaited(_openDecision(next)),
           ),
           const SizedBox(height: 6),
@@ -868,10 +994,15 @@ extension _SFrameTabs on _S {
         for (final (index, data) in projects.indexed) ...[
           // 案件どうしの間だけ空ける（最後の下は空けない）.
           if (index > 0) const SizedBox(height: 5),
-          PublicDemoProjectCard(
-            data: data,
-            highlighted: data.projectId == highlightId,
-            onTap: () => openProject(data),
+          PublicDemoGuideGlow(
+            active:
+                focus?.glows(_GuideSpot.salesProject, data.projectId) ?? false,
+            radius: 12,
+            child: PublicDemoProjectCard(
+              data: data,
+              highlighted: data.projectId == highlightId,
+              onTap: () => openProject(data),
+            ),
           ),
         ],
         if (hidden.isNotEmpty) ...[
@@ -940,4 +1071,38 @@ extension _SFrameTabs on _S {
       label: const Text('カード表示に戻る', style: TextStyle(fontSize: 13)),
     ),
   );
+}
+
+/// 1年目のガイドの吹き出しが指す場所（タブごと）.
+enum _GuideSpot {
+  /// ホームの今月のミッションのボタン.
+  homeNext,
+
+  /// ホームの月を進めるボタン.
+  homeMonth,
+
+  /// 営業タブの一番上の「次にやること」の帯.
+  salesBand,
+
+  /// 営業タブの案件カード（[_GuideFocus.id] は案件）.
+  salesProject,
+
+  /// 社員タブの候補者の「面接する」ボタン（[_GuideFocus.id] は候補者）.
+  candidate,
+
+  /// 社員タブの社員の行（[_GuideFocus.id] は社員）.
+  employee,
+
+  /// 指すボタンはない（画面の下に吹き出しだけ）.
+  none,
+}
+
+class _GuideFocus {
+  const _GuideFocus(this.text, this.spot, [this.id]);
+
+  final String text;
+  final _GuideSpot spot;
+  final String? id;
+
+  bool glows(_GuideSpot at, String id) => spot == at && this.id == id;
 }

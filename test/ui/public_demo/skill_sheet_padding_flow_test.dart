@@ -4,8 +4,9 @@
 // 1. 案件の判断シート → スキルシート（そのまま出す／少し盛る）→ ひよりの
 //    「本当にやりますか？」→ 面談の同席（同席／本人だけ／取り下げ）→ 合否.
 //    どの判断シートも 360×800 でスクロールなし.
-// 2. 案内 2/8: ホームでも営業タブでも「オレンジのボタンを押すと、面談の
-//    同席を決められます」。営業タブでは「上位会社面談に同席」のボタンが光る.
+// 2. 案内 2/8: ホームでも営業タブでも「佐藤さんの面談に同席するなら、この
+//    ボタンを押してください」。営業タブでは「上位会社面談に同席」のボタンが
+//    光り、吹き出しの矢印がそのボタンを指す（2026-12-18）.
 // 3. 営業担当の応募者（面接するか → 採用の提示）の判断シート.
 // 4. オフィスの絵は横幅いっぱい（両端の灰色帯なし）.
 //
@@ -437,11 +438,19 @@ void main() {
     ).aggregate;
     await _pump(tester, proposed, guide: true);
     expect(find.text('案内 2/8'), findsOneWidget);
-    expect(_text(tester, 'public-demo-guide-text'), PublicDemoGuide.attendText);
+    expect(
+      _text(tester, 'public-demo-guide-text'),
+      PublicDemoGuide.attendTextFor('佐藤'),
+    );
+    expect(find.byKey(const Key('public-demo-guide-arrow')), findsOneWidget);
     await _shot(tester, '08_guide_2_home');
 
     await _tab(tester, PublicDemoTab.sales);
-    expect(_text(tester, 'public-demo-guide-text'), PublicDemoGuide.attendText);
+    expect(
+      _text(tester, 'public-demo-guide-text'),
+      PublicDemoGuide.attendTextFor('佐藤'),
+    );
+    expect(find.byKey(const Key('public-demo-guide-arrow')), findsOneWidget);
     expect(find.textContaining('ホームに戻ると'), findsNothing);
     // 帯の右のオレンジのボタン（「上位会社面談に同席」）が光る.
     expect(

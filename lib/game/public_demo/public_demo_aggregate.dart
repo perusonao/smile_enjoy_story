@@ -2048,18 +2048,25 @@ class PublicDemoAggregate {
     }
     final grown = _closeGrowth(const {});
     return _afterAprilClose(
-      _copyWith(
-        state: _withReceivableShares(
-          PublicDemoMonthlyClose.closeApril(
-            state: grown.state,
-            monthlyExpenses: monthlyExpenses + officeExpenseAdjustmentFor(4),
-            assignedRates: billingRates,
-            orderedEngineers: workflow.orderedEngineerCount,
-          ).state,
-          billedState: grown.state,
-          billedWorkflow: workflow,
+      // 福利厚生パッケージ（PR #294 レビュー指摘）: 4月の締めも、その月に
+      // 有効な段階の費用を払って welfareCosts に残す（ほかの締めと同じ）.
+      _withWelfareCost(
+        _copyWith(
+          state: _withReceivableShares(
+            PublicDemoMonthlyClose.closeApril(
+              state: grown.state,
+              monthlyExpenses:
+                  monthlyExpenses +
+                  officeExpenseAdjustmentFor(4) +
+                  welfareCostFor(4),
+              assignedRates: billingRates,
+              orderedEngineers: workflow.orderedEngineerCount,
+            ).state,
+            billedState: grown.state,
+            billedWorkflow: workflow,
+          ),
+          workflow: grown.workflow.assignOrderedForMay(),
         ),
-        workflow: grown.workflow.assignOrderedForMay(),
       ),
     );
   }

@@ -15,6 +15,7 @@ import '../../../game/public_demo/public_demo_recovery.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_recruitment_medium.dart';
 import '../../../game/public_demo/public_demo_recruitment_season.dart';
+import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_salary.dart';
 import '../../../game/public_demo/public_demo_salary_finance.dart';
 import '../../../game/public_demo/public_demo_salary_offer.dart';
@@ -200,8 +201,10 @@ class PublicDemoSalesDecisions {
     final trust = parsed == null
         ? null
         : aggregate.clientBook.trustOf(parsed.clientId);
+    // 帰社日（2026-12-17）: 勤務形態（出社／ハイブリッド／リモート）も添える.
     return '${project.clientName}${trust == null ? '' : '（${trust.label}）'}'
-        '・単価${PublicDemoProjectBands.rateBandFor(project.monthlyRate)}';
+        '・単価${PublicDemoProjectBands.rateBandFor(project.monthlyRate)}'
+        '・${PublicDemoWorkStyle.of(project.project.remotePolicy).label}';
   }
 
   static PublicDemoChance chanceOfScore(int score) => score >= 70
@@ -856,6 +859,11 @@ class PublicDemoSalesDecisions {
     // ひよりが本人に任せるよう勧める.
     final knowledge = aggregate.traitKnowledgeOf(id);
     final traits = aggregate.traitsOf(id);
+    // 面談形式（2026-12-17）: オンラインは補足が伝わりにくく、対面は表情ごと
+    // 伝わりやすい.
+    final format = aggregate
+        .interviewPlanFor(id, partner: true, attended: true)
+        ?.format;
     final knownAlone =
         fit != null &&
         [
@@ -874,7 +882,8 @@ class PublicDemoSalesDecisions {
       id: decision.id,
       title: '$nameの上位会社面談に同席するか',
       situation:
-          '提案中${project == null ? '' : '：$project'}。'
+          '提案中${project == null ? '' : '：$project'}'
+          '${format == null ? '' : '（${format.label}）'}。'
           '上位会社面談→客先面談に合格で受注',
       hiyoriOpinion: fit?.padded == true
           ? '盛って出しています。突っ込まれないよう、同席して支えましょう。'
@@ -893,8 +902,12 @@ class PublicDemoSalesDecisions {
           label: '同席して面談に臨む',
           cost: '行動1',
           outcome: '3問の面談で、補足するか本人に任せるかを選ぶ',
-          merit: '補足できて手応えを上げられる',
-          demerit: '行動を1回使う。補足しすぎると本人が答えられないと見られる',
+          merit: format == PublicDemoInterviewFormat.inPerson
+              ? format!.attendNote
+              : '補足できて手応えを上げられる',
+          demerit: format == PublicDemoInterviewFormat.online
+              ? '${format!.attendNote}。行動を1回使う'
+              : '行動を1回使う。補足しすぎると本人が答えられないと見られる',
           chance: chance,
           chanceReason: reason,
           ifDeclined: '同席なしで受けるか、取り下げる',

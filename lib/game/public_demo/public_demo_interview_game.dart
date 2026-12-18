@@ -1,5 +1,6 @@
 import 'public_demo_client_book.dart';
 import 'public_demo_employee_traits.dart';
+import 'public_demo_return_day.dart';
 import 'public_demo_rng.dart';
 
 /// 面談ミニゲーム（Owner決定 2026-12-17）: 3問を繰り返す.
@@ -131,6 +132,7 @@ class PublicDemoInterviewPlan {
     required this.probed,
     required this.prefersAlone,
     this.interviewerId = clientInterviewerId,
+    this.format = PublicDemoInterviewFormat.inPerson,
   });
 
   /// 客先の現場リーダー（絵のない顔で、口の形で表情を見せる）.
@@ -138,6 +140,10 @@ class PublicDemoInterviewPlan {
 
   /// 質問する人（上位会社面談は取引先の担当の顔、客先面談は現場リーダー）.
   final String interviewerId;
+
+  /// 帰社日（2026-12-17）: 面談の形式（案件の勤務形態で決まる）。上位会社
+  /// 面談では、同席の補足の効き方と、本人だけのときの表情の伝わり方が変わる.
+  final PublicDemoInterviewFormat format;
 
   String get interviewerLabel => partner ? '上位会社の担当' : '客先の現場リーダー';
 
@@ -218,8 +224,15 @@ class PublicDemoInterviewPlan {
     required bool partner,
     required bool attended,
     required bool probed,
+    PublicDemoInterviewFormat? format,
   }) {
     final aloneSuited = prefersAloneFor(traits);
+    final shape =
+        format ??
+        PublicDemoInterviewFormat.forProject(
+          runSeed: runSeed,
+          projectId: projectId,
+        );
     final withPresident = partner && attended;
     final step = partner ? 'partner' : 'client';
     // 合否の運は、これまでの面談（[PublicDemoClientBook.rollStep]）と同じ.
@@ -265,9 +278,12 @@ class PublicDemoInterviewPlan {
           ? fit.stepRate - preferAloneAttendPenalty
           : fit.stepRate;
     } else {
-      base = aloneSuited
-          ? fit.stepRate + preferAloneBonus
-          : fit.stepRate - aloneWeakPenalty * strong.where((s) => !s).length;
+      base =
+          (aloneSuited
+              ? fit.stepRate + preferAloneBonus
+              : fit.stepRate -
+                    aloneWeakPenalty * strong.where((s) => !s).length) +
+          shape.aloneAdjustment(traits.bandOf(PublicDemoTrait.sociability));
     }
     return PublicDemoInterviewPlan(
       engineerName: engineerName,
@@ -279,6 +295,7 @@ class PublicDemoInterviewPlan {
       roll: roll,
       probed: partner && probed,
       prefersAlone: aloneSuited,
+      format: shape,
       interviewerId: partner
           ? PublicDemoClientBook.parseId(projectId)?.clientId ??
                 clientInterviewerId
@@ -337,6 +354,9 @@ class PublicDemoInterviewPlan {
         switch (move) {
           case PublicDemoInterviewMove.support:
             if (isStrong) choice -= strongSupportPenalty;
+            // 帰社日（2026-12-17）: 補足はオンラインだと伝わりにくく、
+            // 対面だと表情ごと伝わる（上位会社面談だけ）.
+            if (partner) choice += format.supportEffect;
             if (supports > 0) {
               choice -= overSupportPenalty;
               overSupport = true;

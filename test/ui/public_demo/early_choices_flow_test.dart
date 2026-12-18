@@ -358,7 +358,9 @@ void main() {
       (g) => PublicDemoSalesDecisions.idleEngineers(
         g,
       ).any((e) => PublicDemoSalesDecisions.canTrain(g, e.id)),
-      seed: 0,
+      // 帰社日・面談形式（2026-12-17）: seed 0 では対面面談で落ちる人が
+      // いなくなったので、5月に研修が開く seed 1 で見る.
+      seed: 1,
     );
     expect(scene, isNotNull);
     final engineer = PublicDemoSalesDecisions.idleEngineers(

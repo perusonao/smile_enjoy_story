@@ -41,6 +41,9 @@ enum PublicDemoMoneyItemKind {
   /// オフィスの移転費用（敷金＋礼金＋引っ越し−戻る敷金、締めで払う）.
   office('移転'),
 
+  /// 帰社日（2026-12-17）: 来た人の交通費・会場費.
+  returnDay('帰社日'),
+
   /// 借入れの返済.
   loanRepaid('返済'),
 
@@ -57,7 +60,7 @@ enum PublicDemoMoneyItemKind {
   /// month), not at the close.
   bool get settlesInMonth => switch (this) {
     training || recruitment || foundingLoan || extraLoan => true,
-    bonus || event || office || loanRepaid => false,
+    bonus || event || office || returnDay || loanRepaid => false,
   };
 }
 
@@ -98,12 +101,13 @@ class PublicDemoMoneyMonth {
     PublicDemoMonthlyCashFlow flow, {
     required int eventCash,
     int officeMoveCash = 0,
+    int returnDayCash = 0,
     int salesRepLabor = 0,
     int departureLabor = 0,
     List<PublicDemoMoneyShare> receivedShares = const [],
     List<PublicDemoMoneyShare> billedShares = const [],
   }) {
-    final labor = flow.salaryPaid - eventCash - officeMoveCash;
+    final labor = flow.salaryPaid - eventCash - officeMoveCash - returnDayCash;
     final items = <PublicDemoMoneyItem>[
       if (flow.bonusPaid != 0)
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.bonus, flow.bonusPaid),
@@ -121,6 +125,8 @@ class PublicDemoMoneyMonth {
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.event, eventCash),
       if (officeMoveCash != 0)
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.office, officeMoveCash),
+      if (returnDayCash != 0)
+        PublicDemoMoneyItem(PublicDemoMoneyItemKind.returnDay, returnDayCash),
       if (flow.loanRepaid != 0)
         PublicDemoMoneyItem(
           PublicDemoMoneyItemKind.loanRepaid,

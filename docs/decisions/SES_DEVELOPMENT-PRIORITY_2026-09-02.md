@@ -35,6 +35,19 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-18）— 採用面談のミニゲーム化
+
+Owner決定（2026-12-18）。履歴書を見て面接を始めると応募者の顔と質問が出て、聞き方を選ぶたびに手応えゲージと応募者の表情・一言が変わる。実施はDraft PR（ブランチ `claude/eloquent-curie-8qbij3`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_HIRING-INTERVIEW-GAME_Result.md`。
+
+1. **質問は3問**：①技術の確認 ②人柄や働き方 ③給与の希望。それぞれ3つの聞き方から選ぶ。営業の応募者も同じ形（①は営業経験）。
+2. **聞き方の効果**：選んだ聞き方が応募者に合うかで、社交性・向上心などのパラメータと給与交渉の余地が少し分かる。合わないと本音を聞き出せず、情報が少ないまま提示になる。
+3. **採用の提示**：最後に提示へ進み、提示額ごとに成功率（高／中／低）と理由が出る。本音を聞けていない提示は「見立て」と明示する。
+4. **面接は行動1のまま**：行動を使うのは最初の1問に答えたときの1回だけ。途中で閉じても続きから再開できる。
+
+検証条件（Owner指定）: CI成功、flutter test、analyze指摘なし、1000シード経済検証で合格4件維持、既存セーブが読めること、360×800。Draft PRで作成しマージしない。仕様外で決めた点はPR本文に明記する。Flutter導入はOwner許可済み。
+
+---
+
 ## Owner決定（2026-12-18）— 撤退・契約終了・相談イベント
 
 Owner決定（2026-12-18）。参画中の社員の契約を自分で終わらせる手段と、満足度が下がった社員からの相談を判断待ちに出す。実施はDraft PR（ブランチ `claude/withdrawal-consultation`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_WITHDRAWAL-CONSULTATION_Result.md`。
@@ -330,6 +343,7 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_FIRST-FUN-QUARTER_*_Result.md` — 4月〜7月のPublic Demo core loop（HOME/採用/面談/営業）に対するAI Replay Audit系列（AI Replay Audit #1〜#3、PR #260〜#264）の実施結果と証拠。CORE-GAMEPLAYと同様、この系列も各Auditのresult reportチェーンで追跡し、本文書の「Current execution order」「Prioritized backlog」には含めない。2026-09-13 Update historyのエントリまで、この系列の完了はいずれも本文書へ同期されていなかった（Codex Broad Review, PR #264指摘）——同エントリ以降は各Audit完了時にここへも記録する。
 - `docs/reports/SES_ECONOMY-REDESIGN_Stage1_Result.md` — Owner決定（2026-12-15）による経済構造の再設計・第1段階の実施結果とシード検証の証拠。段階の正本は本文書の「Owner決定（2026-12-15）」節。
 - `docs/reports/SES_YEAR1-GUIDE_START-SCREEN_Result.md` — Owner決定（2026-12-17）「1年目のガイド（吹き出し＋光るボタン）と開始画面」の実施結果、360×800の盤面、仕様外で決めた点。
+- `docs/reports/SES_HIRING-INTERVIEW-GAME_Result.md` — Owner決定（2026-12-18）「採用面談のミニゲーム化」の実施結果、1000シード検証、360×800の実測、仕様外で決めた点。
 - `docs/reports/SES_WITHDRAWAL-CONSULTATION_Result.md` — Owner決定（2026-12-18）「撤退・契約終了・相談イベント」の実施結果、1000シード検証、360×800の判断シート、仕様外で決めた点。
 - `docs/reports/SES_RANDOM-EVENTS-8_Result.md` — Owner決定（2026-12-17）「ランダムイベント残り8件」の実施結果、1000シード検証、360×800の実測、仕様外で決めた点。
 - `docs/reports/SES_SKILL-SHEET-PADDING_Result.md` — Owner決定（2026-12-17）「スキルシートの『盛り』判断と小さい修正6点」の実施結果、1000シード検証、360×800の実測、仕様外で決めた点。

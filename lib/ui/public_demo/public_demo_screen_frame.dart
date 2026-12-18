@@ -254,9 +254,22 @@ extension _SFrame on _S {
       }
       return;
     }
+    // 採用面談ミニゲーム（2026-12-18）: 面談が終わった人の採否は、シートでは
+    // なく、提示額ごとの成功率が出るミニゲームの画面で決める.
+    final hiringId = _hiringApplicantId(decision);
+    if (hiringId != null && _game.hiringInterviewComplete(hiringId)) {
+      await _playHiringInterview(hiringId);
+      return;
+    }
     final spec = PublicDemoDecisions.specFor(_game, decision);
     final choice = await showPublicDemoDecisionSheet(context, spec);
     if (!mounted || choice == null) return;
+    // 採用面談ミニゲーム: 「面談する」を選んだら、履歴書のあと3問の面談へ
+    // （面接の行動1は最初の質問に答えたときに使う）.
+    if (hiringId != null && choice == 'interview') {
+      await _playHiringInterview(hiringId);
+      return;
+    }
     // 2026-12-17: 提案〜面談〜合否は一本道. 出す人を選んだら、スキル
     // シートの出し方（盛るか）→ 同席するか、と続けて決め、合否まで進む.
     if (decision.kind == PublicDemoDecisionKind.proposeProject &&
@@ -324,6 +337,35 @@ extension _SFrame on _S {
         context,
       ).showSnackBar(SnackBar(content: Text('「${option.label}」に決めました。')));
     }
+  }
+
+  /// 採用面談ミニゲームで扱う応募者の id（技術者の応募者か、営業の応募者）.
+  /// 採用面談・採否の判断でなければ null.
+  String? _hiringApplicantId(PublicDemoPendingDecision decision) {
+    switch (decision.kind) {
+      case PublicDemoDecisionKind.candidateInterview:
+      case PublicDemoDecisionKind.hireDecision:
+        return decision.applicantId;
+      case PublicDemoDecisionKind.salesRep
+          when decision.id == 'sales-candidate' ||
+              decision.id == 'sales-hire':
+        return _game.management.salesApplicant?.id;
+      default:
+        return null;
+    }
+  }
+
+  /// 採用面談ミニゲーム（Owner決定 2026-12-18）を開く.
+  Future<void> _playHiringInterview(String applicantId) async {
+    if (_game.hiringSubjectFor(applicantId) == null) return;
+    await showPublicDemoHiringInterview(
+      context,
+      applicantId: applicantId,
+      currentGame: () => _game,
+      commit: _commitAggregate,
+    );
+    if (!mounted) return;
+    _setState(() {});
   }
 
   /// 帰社日（2026-12-17）: 帰社日シートで今月の方針を決める（行動は使わない）.

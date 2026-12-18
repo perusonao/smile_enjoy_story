@@ -9,6 +9,7 @@ import '../../../game/public_demo/public_demo_employee_traits.dart';
 import '../../../game/public_demo/public_demo_engineer_runtime.dart';
 import '../../../game/public_demo/public_demo_fiscal_close_id.dart';
 import '../../../game/public_demo/public_demo_founder_follow_up.dart';
+import '../../../game/public_demo/public_demo_hiring_interview.dart';
 import '../../../game/public_demo/public_demo_interview.dart';
 import '../../../game/public_demo/public_demo_interview_game.dart';
 import '../../../game/public_demo/public_demo_internal_training_transaction.dart';
@@ -494,6 +495,23 @@ class PublicDemoSalesDecisions {
     for (final applicant in workflow.applicants) {
       if (applicant.hasJoined) continue;
       switch (applicant.stage) {
+        case PublicDemoApplicantStage.interviewed
+            when aggregate.hiringInterviewPending(applicant.id):
+          // 採用面談ミニゲーム（2026-12-18）: 面接（行動1）は使い済み。
+          // 3問が終わるまで、採否ではなく面談の続きを出す.
+          items.add(
+            PublicDemoPendingDecision(
+              id: 'candidate-${applicant.id}',
+              kind: PublicDemoDecisionKind.candidateInterview,
+              title: '${applicant.name}との面談の続き',
+              detail: '質問はあと${PublicDemoHiringRun.questionCount - (aggregate.hiringChoicesOf(applicant.id)?.length ?? 0)}問',
+              costLabel: 'なし',
+              importance: 20,
+              applicantId: applicant.id,
+              personId: applicant.id,
+              buttonLabel: '面談を続ける',
+            ),
+          );
         case PublicDemoApplicantStage.interviewed:
           items.add(
             PublicDemoPendingDecision(
@@ -569,7 +587,23 @@ class PublicDemoSalesDecisions {
     // 営業担当の応募者（2026-12-17）: 技術者と同じく、面接 → 採用の提示.
     final salesApplicant = aggregate.management.salesApplicant;
     if (salesApplicant != null && PublicDemoSalesRep.canHire(state)) {
-      if (!salesApplicant.interviewed) {
+      if (salesApplicant.interviewed &&
+          aggregate.hiringInterviewPending(salesApplicant.id)) {
+        // 採用面談ミニゲーム（2026-12-18）: 面接は使い済み。続きから.
+        items.add(
+          PublicDemoPendingDecision(
+            id: 'sales-candidate',
+            kind: PublicDemoDecisionKind.salesRep,
+            title: '営業の${salesApplicant.name}との面談の続き',
+            detail:
+                '質問はあと${PublicDemoHiringRun.questionCount - (aggregate.hiringChoicesOf(salesApplicant.id)?.length ?? 0)}問',
+            costLabel: 'なし',
+            importance: 50,
+            buttonLabel: '面談を続ける',
+            personId: salesApplicant.personId,
+          ),
+        );
+      } else if (!salesApplicant.interviewed) {
         if (hasTurn) {
           items.add(
             PublicDemoPendingDecision(
@@ -1246,9 +1280,10 @@ class PublicDemoSalesDecisions {
         .firstOrNull;
     final name = applicant?.name ?? '';
     final resume = aggregate.resumeFor(decision.applicantId ?? '');
+    final pending = aggregate.hiringInterviewPending(decision.applicantId ?? '');
     return PublicDemoDecisionSpec(
       id: decision.id,
-      title: '$nameと面談するか',
+      title: pending ? '$nameとの面談の続き' : '$nameと面談するか',
       situation: resume == null ? '' : resumeLines(resume),
       hiyoriOpinion: '会ってみると、人柄と給与の相談の余地が分かります。',
       salesOpinion: '早く採れば早く稼げます。',
@@ -1256,11 +1291,13 @@ class PublicDemoSalesDecisions {
       options: [
         PublicDemoDecisionOption(
           id: 'interview',
-          label: '面談する',
-          cost: '行動1',
-          outcome: '人柄と、給与をどこまで相談できるかが分かる',
-          ifDeclined: waitLine(aggregate, decision.applicantId ?? ''),
-          disabledReason: _noTurn(aggregate),
+          label: pending ? '面談を続ける' : '面談する',
+          cost: pending ? '行動は使用済み' : '行動1',
+          outcome: pending
+              ? '残りの質問で、人柄と給与の本音を聞く'
+              : '聞き方しだいで、人柄と給与の本音が分かる',
+          ifDeclined: pending ? '採否は決められない' : waitLine(aggregate, decision.applicantId ?? ''),
+          disabledReason: pending ? null : _noTurn(aggregate),
         ),
         const PublicDemoDecisionOption(
           id: 'decline',
@@ -1333,7 +1370,13 @@ class PublicDemoSalesDecisions {
           // PR #275再検証: 成功率の円は成否のある判断だけに出す.
           outcome: '来月入社。営業に出せる',
           ifDeclined: '人件費は増えない',
-          disabledReason: full ?? (accepted ? null : 'この条件では入社しない'),
+          // 採用面談ミニゲーム: 本音を聞けていない人は、断られるかどうかを
+          // 先に教えない（提示して初めて分かる）.
+          disabledReason:
+              full ??
+              (accepted || aggregate.hasHiringInterview(applicant?.id ?? '')
+                  ? null
+                  : 'この条件では入社しない'),
         ),
         if (room > 0)
           PublicDemoDecisionOption(
@@ -1537,10 +1580,14 @@ class PublicDemoSalesDecisions {
       '履歴書：${applicant?.background ?? ''}',
       '案件には出ず、営業だけを担当する（1名まで）',
     ].join('\n');
-    if (applicant == null || !applicant.interviewed) {
+    if (applicant == null ||
+        !applicant.interviewed ||
+        aggregate.hiringInterviewPending(applicant.id)) {
       return PublicDemoDecisionSpec(
         id: decision.id,
-        title: '営業の$nameと面談するか',
+        title: aggregate.hiringInterviewPending(applicant?.id ?? '')
+            ? '営業の$nameとの面談の続き'
+            : '営業の$nameと面談するか',
         situation: situation,
         hiyoriOpinion: '会ってみると、来てくれそうかが分かります。',
         salesOpinion: '行動が増えれば待機を減らせます。',
@@ -1548,12 +1595,18 @@ class PublicDemoSalesDecisions {
         options: [
           PublicDemoDecisionOption(
             id: 'interview',
-            label: '面談する',
+            label: aggregate.hiringInterviewPending(applicant?.id ?? '')
+                ? '面談を続ける'
+                : '面談する',
             personId: applicant?.personId,
-            cost: '行動1',
-            outcome: '次に、採用を提示するか決める',
+            cost: aggregate.hiringInterviewPending(applicant?.id ?? '')
+                ? '行動は使用済み'
+                : '行動1',
+            outcome: '聞き方しだいで本音が分かり、そのうえで採用を提示する',
             ifDeclined: 'この人は応募者のまま待つ',
-            disabledReason: _noTurn(aggregate),
+            disabledReason: aggregate.hiringInterviewPending(applicant?.id ?? '')
+                ? null
+                : _noTurn(aggregate),
           ),
           const PublicDemoDecisionOption(
             id: 'decline',

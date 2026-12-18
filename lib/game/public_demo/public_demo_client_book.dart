@@ -1019,6 +1019,7 @@ class PublicDemoApplicantResume {
     this.impression,
     this.salaryRoom,
     this.acceptsRequested = true,
+    this.salaryHint,
   });
 
   final String applicantId;
@@ -1056,9 +1057,12 @@ class PublicDemoApplicantResume {
 
   String get salaryLine => '希望 月${requestedMonthlySalary ~/ 10000}万円';
 
+  /// 採用面談ミニゲーム: 給与の本音がうっすらしか分からなかったときの一言.
+  final String? salaryHint;
+
   String? get negotiationLine {
     final room = salaryRoom;
-    if (room == null) return null;
+    if (room == null) return salaryHint;
     if (!acceptsRequested) return '希望どおりの給与でも来てくれなさそう';
     if (room <= 0) return '給与は希望どおりでないと難しそう';
     return '月${room ~/ 10000}万円までなら下げても来てくれそう';

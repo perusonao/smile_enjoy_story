@@ -50,6 +50,7 @@ import 'public_demo_satisfaction.dart';
 import 'public_demo_team_project.dart';
 import 'public_demo_story_event.dart';
 import 'public_demo_random_event.dart';
+import 'public_demo_rate_negotiation.dart';
 import 'public_demo_reputation.dart';
 import 'public_demo_return_day.dart';
 import 'public_demo_recruitment_season.dart';
@@ -253,7 +254,8 @@ class PublicDemoAggregate {
     final pad = padded && PublicDemoClientBook.isBookProjectId(projectId);
     final book = state.management.clientBook
         .withPadding(engineerId, pad ? projectId : null)
-        .withLoweredRate(engineerId, null);
+        .withLoweredRate(engineerId, null)
+        .withNegotiation(engineerId, null);
     return _copyWith(
       state: state.withManagement(state.management.copyWith(clientBook: book)),
       workflow: workflow.withMatchingProposal(
@@ -696,6 +698,9 @@ class PublicDemoAggregate {
   /// legacy save's in-flight assignment can be unpriced here), or `this`
   /// itself when nothing needed pricing.
   PublicDemoAggregate _priced() {
+    // 単価交渉（2026-12-18）: 決めないまま締めるなら、提示単価のまま受ける.
+    final accepted = _acceptUndecidedOffers();
+    if (!identical(accepted, this)) return accepted;
     final priced = PublicDemoAssignmentPricing.priceUnpriced(
       state: state,
       workflow: workflow,

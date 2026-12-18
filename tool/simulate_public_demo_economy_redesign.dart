@@ -13,7 +13,7 @@
 // `rep` runs the 営業あり variants.
 //
 // Run with:
-//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return]
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|modes|rate]
 //
 // 帰社日（2026-12-17）: `return` runs the four main strategies with each
 // 帰社日 policy fixed for the year and with the situational choice, and
@@ -41,6 +41,12 @@
 // gave the highest final enterprise value seed by seed, the average value,
 // how many runs went bankrupt, and the departures
 // (手厚いが常に得にも損にもならないかを見る).
+//
+// 単価交渉（2026-12-18）: `rate` runs the four main strategies with the
+// new-contract negotiation style (提示単価で受ける・いつも交渉・状況を見て
+// 交渉) and with every renewal negotiated too, and prints, per strategy,
+// which style gave the highest enterprise value seed by seed, in the 1-year
+// run and in the 2-year mode (交渉常時が最適にならないかを見る).
 // ignore_for_file: avoid_print
 import 'dart:isolate';
 
@@ -101,6 +107,8 @@ Future<void> main(List<String> args) async {
   final withReturnDay = args.length > 2 && args[2] == 'return';
   // BP人材（2026-12-18）: `bp` で、主な4方針をBPの出し方ごとに回す.
   final withPartner = args.length > 2 && args[2] == 'bp';
+  // 単価交渉（2026-12-18）: `rate` で、主な4方針を単価交渉の仕方ごとに回す.
+  final withRate = args.length > 2 && args[2] == 'rate';
   final policies = [
     ...PublicDemoStrategyPolicy.redesign,
     if (withPadding)
@@ -126,6 +134,10 @@ Future<void> main(List<String> args) async {
       for (final base in PublicDemoStrategyPolicy.redesign.take(4))
         for (final style in PublicDemoPartnerStyle.values.skip(1))
           base.withPartner(style),
+    if (withRate)
+      for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+        for (final variant in _rateVariants.skip(1))
+          base.withNegotiation(rate: variant.rate, renewal: variant.renewal),
     if (withoutOneOnOne)
       for (final base in PublicDemoStrategyPolicy.redesign)
         if (base.useOneOnOne) base.withOneOnOne(false),
@@ -172,6 +184,21 @@ Future<void> main(List<String> args) async {
     ]);
     print('');
     print('=== BP人材: シードごとに一番よかった出し方（企業価値、未完走=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+  }
+  if (withRate) {
+    final shares = await Future.wait([
+      for (final playMode in [null, PublicDemoPlayMode.fixedYears(2)])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () =>
+                _rateBestShare(base, seedCount, seedOffset, playMode: playMode),
+          ),
+    ]);
+    print('');
+    print('=== 単価交渉: シードごとに一番よかった交渉の仕方（企業価値、未完走=0） ===');
     for (final line in shares) {
       print(line);
     }
@@ -304,6 +331,75 @@ String _partnerBestShare(
       '${[for (final style in PublicDemoPartnerStyle.values) '${style.label} ${pct(wins[style.label] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}'
       '（いつもBP優先でBPが決まった回 ${pct(bpUsed)}）\n'
       '  平均企業価値: ${[for (final style in PublicDemoPartnerStyle.values) '${style.label} ${((sums[style] ?? 0) / count / 10000).round()}万'].join(' / ')}';
+}
+
+/// 単価交渉（2026-12-18）: 比べる交渉の仕方（最初がこれまでどおり）.
+const _rateVariants =
+    <
+      ({
+        String label,
+        PublicDemoRateStyle rate,
+        PublicDemoRenewalStyle? renewal,
+      })
+    >[
+      (label: '提示単価で受ける', rate: PublicDemoRateStyle.accept, renewal: null),
+      (label: '状況を見て交渉', rate: PublicDemoRateStyle.smart, renewal: null),
+      (label: '面談後いつも交渉', rate: PublicDemoRateStyle.always, renewal: null),
+      (
+        label: '面談後も更新もいつも交渉',
+        rate: PublicDemoRateStyle.always,
+        renewal: PublicDemoRenewalStyle.always,
+      ),
+    ];
+
+/// 単価交渉（2026-12-18）: [base] を交渉の仕方それぞれで回し、シードごとに
+/// 企業価値（未完走=0）が一番高かった仕方を数える（同じ値は「同点」）.
+/// [playMode] を渡すと製品版のモードで回す.
+String _rateBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset, {
+  PublicDemoPlayMode? playMode,
+}) {
+  final wins = <String, int>{};
+  final sums = <String, int>{};
+  var alwaysBeatsAccept = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <String, int>{};
+    for (final variant in _rateVariants) {
+      final r = PublicDemoStrategyBot.run(
+        offset + i,
+        base.withNegotiation(rate: variant.rate, renewal: variant.renewal),
+        playMode: playMode ?? PublicDemoPlayMode.trial,
+      );
+      final aggregate = r.finalAggregate;
+      final finished = playMode == null
+          ? r.yearEndValue != null
+          : !aggregate.state.financialStatus.isTerminal;
+      final value = finished
+          ? (playMode == null
+                ? r.yearEndValue!.value
+                : aggregate.enterpriseValue.value)
+          : 0;
+      values[variant.label] = value;
+      sums[variant.label] = (sums[variant.label] ?? 0) + value;
+    }
+    if (values[_rateVariants[2].label]! > values[_rateVariants[0].label]!) {
+      alwaysBeatsAccept++;
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  return '${base.name}${playMode == null ? '' : '［${playMode.label}］'}: '
+      '${[for (final v in _rateVariants) '${v.label} ${pct(wins[v.label] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}'
+      '（面談後いつも交渉＞提示単価 ${pct(alwaysBeatsAccept)}）\n'
+      '  平均企業価値: ${[for (final v in _rateVariants) '${v.label} ${((sums[v.label] ?? 0) / count / 10000).round()}万'].join(' / ')}';
 }
 
 /// 帰社日（2026-12-17）: [base] を4つの方針それぞれで回し、シードごとに

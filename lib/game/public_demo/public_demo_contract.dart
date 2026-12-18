@@ -1,4 +1,5 @@
 import 'public_demo_assignment.dart';
+import 'public_demo_rate_negotiation.dart';
 import 'public_demo_rng.dart';
 
 /// 再設計 第2段階「判断の密度」: what the player decides when a contract
@@ -18,9 +19,8 @@ enum PublicDemoRenewalChoice {
 
   final String label;
 
-  static PublicDemoRenewalChoice? fromName(Object? name) => values
-      .where((value) => value.name == name)
-      .firstOrNull;
+  static PublicDemoRenewalChoice? fromName(Object? name) =>
+      values.where((value) => value.name == name).firstOrNull;
 }
 
 /// How a contract's renewal turned out at its last month's close.
@@ -55,8 +55,10 @@ class PublicDemoContract {
   /// Share of single-person contracts that are 6-month stable cases.
   static const int stableSharePercent = 30;
 
-  /// The +5万円 a successful renewal negotiation adds to the monthly rate.
-  static const int negotiatedRaise = 50000;
+  /// The +5万円 a successful renewal negotiation adds to the monthly rate
+  /// (単価交渉 2026-12-18: 単価帯の上限+5万円まで、
+  /// [PublicDemoRateNegotiation.raisedRate]).
+  static const int negotiatedRaise = PublicDemoRateNegotiation.raise;
 
   /// Contracts that start before July (April–June orders) start their
   /// first term in July: the June continuation check is their trial
@@ -115,14 +117,25 @@ class PublicDemoContract {
 
   /// Chance (0–100) a +5万円 negotiation succeeds. A sales rep
   /// ([PublicDemoSalesRep.negotiationBonus]) raises it.
+  ///
+  /// 単価交渉（2026-12-18）: 取引先との関係（初取引−5／顔なじみ±0／信頼+5、
+  /// [PublicDemoRateNegotiation.renewalTrustBonusFor]）で変わり、経歴を盛って
+  /// 出した人は通りにくい（[PublicDemoRateNegotiation.renewalPaddedPenalty]）.
   static int negotiateChance({
     required int clientRelation,
     required int satisfaction,
     required int salesRepBonus,
-  }) => (15 + (clientRelation - 55) * 1.0 + (satisfaction - 55) * 0.5 +
-          salesRepBonus)
-      .round()
-      .clamp(5, 80);
+    int trustBonus = 0,
+    bool padded = false,
+  }) =>
+      (15 +
+              (clientRelation - 55) * 1.0 +
+              (satisfaction - 55) * 0.5 +
+              salesRepBonus +
+              trustBonus -
+              (padded ? PublicDemoRateNegotiation.renewalPaddedPenalty : 0))
+          .round()
+          .clamp(5, 80);
 
   /// Percentage points a sales rep adds to a same-terms renewal.
   static const int salesRepRenewalBonus = 10;
@@ -139,6 +152,8 @@ class PublicDemoContract {
     required PublicDemoRenewalChoice choice,
     required int satisfaction,
     required int salesRepBonus,
+    int trustBonus = 0,
+    bool padded = false,
   }) {
     if (choice == PublicDemoRenewalChoice.end) {
       return PublicDemoRenewalOutcome.ended;
@@ -156,12 +171,10 @@ class PublicDemoContract {
     // A sales rep keeps the client relationship warm: same-terms renewals
     // and the fallback after a failed negotiation both get easier.
     final repActive = salesRepBonus > 0;
-    final same = (renewSameChance(
-              clientRelation: relation,
-              satisfaction: satisfaction,
-            ) +
-            (repActive ? salesRepRenewalBonus : 0))
-        .clamp(15, 97);
+    final same =
+        (renewSameChance(clientRelation: relation, satisfaction: satisfaction) +
+                (repActive ? salesRepRenewalBonus : 0))
+            .clamp(15, 97);
     if (choice == PublicDemoRenewalChoice.renewSame) {
       return rng.nextInt(100) < same
           ? PublicDemoRenewalOutcome.renewed
@@ -171,13 +184,14 @@ class PublicDemoContract {
       clientRelation: relation,
       satisfaction: satisfaction,
       salesRepBonus: salesRepBonus,
+      trustBonus: trustBonus,
+      padded: padded,
     );
     if (rng.nextInt(100) < negotiate) return PublicDemoRenewalOutcome.raised;
     final fallback = repActive
         ? same
         : (renewSameChance(
-                    clientRelation:
-                        relation - failedNegotiationRelationPenalty,
+                    clientRelation: relation - failedNegotiationRelationPenalty,
                     satisfaction: satisfaction,
                   ) -
                   afterFailedNegotiationPenalty)

@@ -6,7 +6,6 @@ import '../../../game/public_demo/public_demo_management_state.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_random_event.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
-import '../../../game/public_demo/public_demo_sales_rep.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_team_project.dart';
@@ -40,6 +39,10 @@ enum PublicDemoDecisionKind {
   /// 研修で伸ばす.
   trainIdle,
   attendInterview,
+
+  /// 単価交渉（Owner決定 2026-12-18）: 客先面談の合格直後に、提示単価のまま
+  /// 受けるか、単価を交渉するか.
+  rateOffer,
   startWork,
   preEntrySales,
   continuation,
@@ -85,6 +88,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.proposeProject => '案件への提案',
     PublicDemoDecisionKind.trainIdle => '研修',
     PublicDemoDecisionKind.attendInterview => '面談の同席',
+    PublicDemoDecisionKind.rateOffer => '単価の交渉',
     PublicDemoDecisionKind.startWork => '参画',
     PublicDemoDecisionKind.preEntrySales => '入社前の営業',
     PublicDemoDecisionKind.continuation => '継続の確認',
@@ -534,12 +538,12 @@ class PublicDemoDecisions {
                 ) +
                 (repActive ? PublicDemoContract.salesRepRenewalBonus : 0))
             .clamp(15, 97);
-    final negotiate = PublicDemoContract.negotiateChance(
-      clientRelation: relation,
-      satisfaction: sat,
-      salesRepBonus: repActive ? PublicDemoSalesRep.negotiationBonus : 0,
-    );
+    // 単価交渉（Owner決定 2026-12-18）: 交渉の見込みは、営業担当・取引先との
+    // 関係（初取引・顔なじみ・信頼）・盛りでも変わる.
+    final outlook = aggregate.renewalNegotiationOutlookFor(assignment);
+    final negotiate = outlook.chance;
     final rate = assignment.monthlyRate ?? 0;
+    final raised = aggregate.renewalRaisedRateFor(assignment);
     final reason =
         '客先との関係${publicDemoRelationLabel(relation)}・満足度$sat${repActive ? '・営業担当あり' : ''}';
     return PublicDemoDecisionSpec(
@@ -563,15 +567,17 @@ class PublicDemoDecisions {
         ),
         PublicDemoDecisionOption(
           id: PublicDemoRenewalChoice.negotiateRaise.name,
-          label: '+5万円で交渉',
+          label: '単価交渉して更新',
           cost: '行動1',
           outcome:
-              '通れば単価${publicDemoManYen(rate + PublicDemoContract.negotiatedRaise)}。失敗すると客先との関係が悪くなる（−${PublicDemoContract.failedNegotiationRelationPenalty}）',
+              '通れば単価${publicDemoManYen(raised)}で更新。だめなら同条件で更新か終了で、客先との関係が下がる（−${PublicDemoContract.failedNegotiationRelationPenalty}）',
           chance: PublicDemoChance.ofPercent(negotiate),
           chanceNote: '$negotiate%',
-          chanceReason: reason,
+          chanceReason: outlook.reason,
           ifDeclined: '単価は上がらないが、関係は守れる',
-          disabledReason: _noTurn(aggregate),
+          disabledReason:
+              aggregate.renewalNegotiationBlockReason(assignment) ??
+              _noTurn(aggregate),
         ),
         PublicDemoDecisionOption(
           id: PublicDemoRenewalChoice.end.name,

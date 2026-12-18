@@ -2,7 +2,8 @@
 //
 // 1. 流れ: ホームの「次にやること」→ 営業タブの該当案件（橙の縁）→ 判断シート
 //    （誰を出すか）→ 進行中の「提案中」→「次：上位会社面談に同席する」→ 判断
-//    シート → 面談ミニゲーム → 客先面談（判断シート → ミニゲーム）→ 受注！→
+//    シート → 面談ミニゲーム → 客先面談（判断シート → ミニゲーム）→ 単価の
+//    2択（提示単価のまま受ける）→ 受注！→
 //    進行中は「参画決定」。稼ぐ力の帯・社員カード・ホーム・ひより1行が連動する。
 // 2. 実測: 4タブ（ホーム・社員・営業・会計）が 360×800 でスクロールなし、
 //    上部54/稼ぐ力56/中央580/ひより48/タブ62。
@@ -364,9 +365,22 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(result, findsOneWidget);
-    expect(_textOf(tester, 'public-demo-outcome-title'), '受注！');
+    // 単価交渉（2026-12-18）: 客先面談に合格したら、提示単価のまま受けるか
+    // 単価を交渉するかの2択が開く。ここでは提示単価のまま受けて受注する.
+    expect(_textOf(tester, 'public-demo-outcome-title'), '客先面談も合格！');
     await _shot(tester, '07_outcome');
     await tester.tap(find.byKey(const Key('public-demo-interview-close')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('public-demo-decision-option-negotiate')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-accept')),
+    );
+    await tester.pumpAndSettle();
+    expect(_textOf(tester, 'public-demo-outcome-title'), '受注！');
+    await tester.tap(find.byKey(const Key('public-demo-outcome-close')));
     await tester.pumpAndSettle();
 
     // 連動: 行動が1減り、稼ぐ力の帯の顔が「受注・稼働待ち」、社員カードと

@@ -13,6 +13,7 @@ import '../../../game/public_demo/public_demo_internal_training_transaction.dart
 import '../../../game/public_demo/public_demo_monthly_close.dart';
 import '../../../game/public_demo/public_demo_project_generator.dart';
 import '../../../game/public_demo/public_demo_raise.dart';
+import '../../../game/public_demo/public_demo_rate_negotiation.dart';
 import '../../../game/public_demo/public_demo_recovery.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_recruitment_medium.dart';
@@ -325,6 +326,12 @@ class PublicDemoSalesDecisions {
           buttonLabel: '稼働させる',
         ),
       );
+    }
+
+    // 単価交渉（Owner決定 2026-12-18）: 客先面談に合格した人の単価を決める.
+    for (final engineer in workflow.engineers) {
+      final decision = rateOfferDecisionFor(aggregate, engineer.id);
+      if (decision != null) items.add(decision);
     }
 
     // 提案中 → 上位会社面談（行動1）→ 客先面談（行動なし）.
@@ -713,6 +720,7 @@ class PublicDemoSalesDecisions {
   ) => switch (decision.kind) {
     PublicDemoDecisionKind.proposeProject => _projectSpec(aggregate, decision),
     PublicDemoDecisionKind.attendInterview => _attendSpec(aggregate, decision),
+    PublicDemoDecisionKind.rateOffer => rateOfferSpec(aggregate, decision),
     PublicDemoDecisionKind.startWork => _startSpec(aggregate, decision),
     PublicDemoDecisionKind.preEntrySales => _preEntrySpec(aggregate, decision),
     PublicDemoDecisionKind.continuation => _continuationSpec(
@@ -1787,6 +1795,12 @@ class PublicDemoSalesDecisions {
           decision.engineerId!,
           attended: optionId != 'alone',
         );
+      case PublicDemoDecisionKind.rateOffer:
+        return decideRateOffer(
+          aggregate,
+          decision.engineerId!,
+          negotiate: optionId == 'negotiate',
+        );
       case PublicDemoDecisionKind.startWork:
         return PublicDemoDecisionResult(
           aggregate.recoverAssignment(decision.engineerId!),
@@ -1903,7 +1917,8 @@ class PublicDemoSalesDecisions {
           PublicDemoDecisionOutcome(
             success: true,
             title: '採用決定',
-            line: '${kind.label}が来月から入る（行動+${PublicDemoSecondStaff.addedSalesCapacity}）',
+            line:
+                '${kind.label}が来月から入る（行動+${PublicDemoSecondStaff.addedSalesCapacity}）',
           ),
         );
       case PublicDemoDecisionKind.salesRep:
@@ -2100,7 +2115,135 @@ class PublicDemoSalesDecisions {
         );
       }
     }
+    // 単価交渉（Owner決定 2026-12-18）: 帳簿の案件は、合格の直後に「提示単価
+    // のまま受ける／単価を交渉する」を決めてから受注する.
+    final offer = current.newContractOfferFor(engineerId);
+    if (offer != null) {
+      return PublicDemoDecisionResult(
+        current,
+        PublicDemoDecisionFollowUp.none,
+        PublicDemoDecisionOutcome(
+          success: true,
+          title: '客先面談も合格！',
+          line:
+              '提示単価は${publicDemoManYen(offer.offeredRate)}。'
+              'このまま受けるか、単価を交渉するか決めます',
+          personId: engineerId,
+        ),
+      );
+    }
     return completeOrder(current, engineerId, project: project);
+  }
+
+  /// 単価交渉（Owner決定 2026-12-18）: 客先面談に合格し、単価をまだ決めて
+  /// いない人の判断（いなければ null）.
+  static PublicDemoPendingDecision? rateOfferDecisionFor(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+  ) {
+    final offer = aggregate.newContractOfferFor(engineerId);
+    if (offer == null) return null;
+    final name = _nameOf(aggregate, engineerId);
+    final project = proposedProjectTitle(aggregate, engineerId);
+    return PublicDemoPendingDecision(
+      id: 'rate-offer-$engineerId',
+      kind: PublicDemoDecisionKind.rateOffer,
+      title: '$nameの単価を決める',
+      detail:
+          '客先面談に合格${project == null ? '' : '・$project'}。'
+          '提示単価${publicDemoManYen(offer.offeredRate)}',
+      costLabel: '交渉は行動1',
+      importance: 9,
+      engineerId: engineerId,
+      personId: engineerId,
+      projectId: offer.projectId,
+      buttonLabel: '単価を決める',
+    );
+  }
+
+  /// 単価交渉（Owner決定 2026-12-18）: 「提示単価のまま受ける／単価を交渉
+  /// する」の2択.
+  static PublicDemoDecisionSpec rateOfferSpec(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) {
+    final id = decision.engineerId!;
+    final name = _nameOf(aggregate, id);
+    final offer = aggregate.newContractOfferFor(id)!;
+    final project = proposedProjectTitle(aggregate, id);
+    final offered = publicDemoManYen(offer.offeredRate);
+    final raised = publicDemoManYen(offer.raisedRate);
+    final chance = PublicDemoChance.ofPercent(offer.chance);
+    return PublicDemoDecisionSpec(
+      id: decision.id,
+      title: '$nameの単価をどうするか',
+      situation:
+          '客先面談に合格${project == null ? '' : '：$project'}。'
+          '提示単価は$offered',
+      hiyoriOpinion: switch (chance) {
+        PublicDemoChance.high => '話が通りやすい相手です。交渉してみましょう。',
+        PublicDemoChance.medium => '五分五分です。関係を大事にするなら、そのまま受けましょう。',
+        PublicDemoChance.low => '通りにくそうです。このまま受けましょう。',
+      },
+      salesOpinion: '+5万円は1年で60万円の差です。',
+      salesVoiceName: _voice(aggregate),
+      options: [
+        PublicDemoDecisionOption(
+          id: 'accept',
+          label: '提示単価のまま受ける（$offered）',
+          cost: 'なし',
+          outcome: '単価$offeredで受注。客先との関係はそのまま',
+          ifDeclined: '単価を交渉する',
+        ),
+        PublicDemoDecisionOption(
+          id: 'negotiate',
+          label: '単価を交渉する',
+          cost: '行動1',
+          outcome:
+              '通れば$raisedで受注。だめなら$offeredのままで、'
+              '客先との関係が少し下がる（−${PublicDemoRateNegotiation.newContractFailRelationPenalty}）',
+          chance: chance,
+          chanceNote: '${offer.chance}%',
+          chanceReason: offer.reason,
+          ifDeclined: '単価は上がらないが、関係は下がらない',
+          disabledReason: offer.blockReason,
+        ),
+      ],
+    );
+  }
+
+  /// 単価交渉（Owner決定 2026-12-18）: 2択の結果で受注を決め、稼働まで進める.
+  static PublicDemoDecisionResult decideRateOffer(
+    PublicDemoAggregate aggregate,
+    String engineerId, {
+    required bool negotiate,
+  }) {
+    final offer = aggregate.newContractOfferFor(engineerId);
+    if (offer == null) return PublicDemoDecisionResult(aggregate);
+    final decided = negotiate
+        ? aggregate.negotiateNewContractRate(engineerId)
+        : aggregate.acceptNewContractOffer(engineerId);
+    if (identical(decided, aggregate)) {
+      return PublicDemoDecisionResult(aggregate);
+    }
+    final result = completeOrder(decided, engineerId);
+    final outcome = result.outcome;
+    if (!negotiate || outcome == null) return result;
+    final won = decided.clientBook.isRateNegotiated(
+      engineerId,
+      offer.projectId,
+    );
+    return PublicDemoDecisionResult(
+      result.aggregate,
+      result.followUp,
+      PublicDemoDecisionOutcome(
+        success: true,
+        title: won ? '交渉成立！受注' : '交渉は通らず。受注',
+        line: won ? outcome.line : '${outcome.line}。単価は上がらず、客先との関係が少し下がった',
+        personId: engineerId,
+        detail: outcome.detail,
+      ),
+    );
   }
 
   /// 落ちた理由（1行）と、同じ月にもう1件へ出し直せるか.

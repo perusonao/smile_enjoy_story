@@ -471,7 +471,26 @@ class PublicDemoStrategyBot {
               passed: resultStage == PublicDemoSalesStage.clientInterviewPassed,
             );
           case PublicDemoSalesStage.clientInterviewPassed:
-            current = current.recordOrder(engineer.id);
+            // 単価交渉（2026-12-18）: 帳簿の案件は、方針どおりに提示単価で
+            // 受けるか交渉してから受注する.
+            final offer = current.newContractOfferFor(engineer.id);
+            final negotiate =
+                offer != null &&
+                offer.canNegotiate &&
+                switch (policy.rateStyle) {
+                  PublicDemoRateStyle.accept => false,
+                  PublicDemoRateStyle.always => true,
+                  // 見込みが中以上なら交渉する. 低くても、待機の人がほかに
+                  // いなくて行動が余っていれば交渉する（行動を使い道のない
+                  // ときに回す）.
+                  PublicDemoRateStyle.smart =>
+                    current.state.salesRemaining >= 2 &&
+                        (offer.chance >= 40 ||
+                            current.state.engineersWaiting <= 1),
+                };
+            current = negotiate
+                ? current.negotiateNewContractRate(engineer.id)
+                : current.recordOrder(engineer.id);
           case PublicDemoSalesStage.introduced:
           case PublicDemoSalesStage.ordered:
             break;
@@ -1164,6 +1183,22 @@ enum PublicDemoAttendStyle {
   final String label;
 }
 
+/// 単価交渉（2026-12-18）: 戦略ボットが客先面談の合格直後に単価を交渉するか.
+enum PublicDemoRateStyle {
+  /// 提示単価のまま受ける（これまでどおり）.
+  accept('提示単価で受ける'),
+
+  /// いつも交渉する（交渉常時）.
+  always('いつも交渉'),
+
+  /// 行動に余裕があるときだけ、見込みが中以上か、ほかに待機の人がいない
+  /// ときに交渉する.
+  smart('状況を見て交渉');
+
+  const PublicDemoRateStyle(this.label);
+  final String label;
+}
+
 /// スキルシートの「盛り」（2026-12-17）: 戦略ボットが経験を盛るか.
 enum PublicDemoPaddingStyle {
   /// 盛らない（これまでどおり）.
@@ -1207,7 +1242,48 @@ class PublicDemoStrategyPolicy {
     this.returnDay = PublicDemoReturnDayStyle.none,
     this.partnerStyle = PublicDemoPartnerStyle.none,
     this.welfare = PublicDemoWelfarePackage.basic,
+    this.rateStyle = PublicDemoRateStyle.accept,
   });
+
+  /// 単価交渉（2026-12-18）: 客先面談の合格直後に単価を交渉するか.
+  final PublicDemoRateStyle rateStyle;
+
+  /// This policy with a different [rateStyle] and/or [renewal] style
+  /// (単価交渉の検証用).
+  PublicDemoStrategyPolicy withNegotiation({
+    PublicDemoRateStyle? rate,
+    PublicDemoRenewalStyle? renewal,
+  }) => PublicDemoStrategyPolicy(
+    kind: kind,
+    recruitMonths: recruitMonths,
+    selectiveHiring: selectiveHiring,
+    minQualityForHire: minQualityForHire,
+    maxSalaryForHire: maxSalaryForHire,
+    cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+    trainWaitingEngineers: trainWaitingEngineers,
+    releaseDeclinedAssignments: releaseDeclinedAssignments,
+    ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+    takeFoundingLoan: takeFoundingLoan,
+    maxTotalHires: maxTotalHires,
+    minExperienceMonthsForHire: minExperienceMonthsForHire,
+    renewalStyle: renewal ?? renewalStyle,
+    useOneOnOne: useOneOnOne,
+    oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+    pursueTeamProjects: pursueTeamProjects,
+    salesRepHireMonth: salesRepHireMonth,
+    maxIdleForOffer: maxIdleForOffer,
+    ignoreRandomEvents: ignoreRandomEvents,
+    officeMoveReserveMonths: officeMoveReserveMonths,
+    padding: padding,
+    attendStyle: attendStyle,
+    returnDay: returnDay,
+    partnerStyle: partnerStyle,
+    welfare: welfare,
+    rateStyle: rate ?? rateStyle,
+    label:
+        '$name(${(rate ?? rateStyle).label}'
+        '${renewal == null ? '' : '・更新${renewal.name}'})',
+  );
 
   /// 福利厚生パッケージ（2026-12-18）: 2年目以降、見直せる月にこの段階にする.
   final PublicDemoWelfarePackage welfare;

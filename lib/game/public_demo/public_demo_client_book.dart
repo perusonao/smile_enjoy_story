@@ -307,6 +307,8 @@ class PublicDemoClientBook {
     this.appliedMonths = const {},
     this.paddedSkillSheets = const {},
     this.loweredRates = const {},
+    this.negotiatedRates = const {},
+    this.failedNegotiations = const {},
   });
 
   static const PublicDemoClientBook initial = PublicDemoClientBook();
@@ -399,6 +401,44 @@ class PublicDemoClientBook {
   bool isRateLowered(String engineerId, String projectId) =>
       loweredRates[engineerId] == projectId;
 
+  /// 単価交渉（2026-12-18）: 面談合格の直後に単価交渉が通った社員 → その案件.
+  /// 受注すると単価が+5万円（単価帯の上限+5万円まで）。契約が終わるか、
+  /// 出し直すと消える.
+  final Map<String, String> negotiatedRates;
+
+  /// 単価交渉（2026-12-18）: 面談合格の直後に単価交渉が通らなかった社員 →
+  /// その案件. 契約が始まるとき、客先との関係が少し低い.
+  final Map<String, String> failedNegotiations;
+
+  /// [engineerId] が [projectId] で面談直後の単価交渉をもう済ませたか.
+  bool hasNegotiated(String engineerId, String projectId) =>
+      negotiatedRates[engineerId] == projectId ||
+      failedNegotiations[engineerId] == projectId;
+
+  bool isRateNegotiated(String engineerId, String projectId) =>
+      negotiatedRates[engineerId] == projectId;
+
+  bool isNegotiationFailed(String engineerId, String projectId) =>
+      failedNegotiations[engineerId] == projectId;
+
+  /// [engineerId] の面談直後の交渉の結果を残す（[projectId] が null なら
+  /// 消す）.
+  PublicDemoClientBook withNegotiation(
+    String engineerId,
+    String? projectId, {
+    bool won = false,
+  }) {
+    if (projectId == null &&
+        !negotiatedRates.containsKey(engineerId) &&
+        !failedNegotiations.containsKey(engineerId)) {
+      return this;
+    }
+    final wonNext = {...negotiatedRates}..remove(engineerId);
+    final lostNext = {...failedNegotiations}..remove(engineerId);
+    if (projectId != null) (won ? wonNext : lostNext)[engineerId] = projectId;
+    return copyWith(negotiatedRates: wonNext, failedNegotiations: lostNext);
+  }
+
   /// [engineerId] の「期待値を下げすぎた」印を付ける（null なら外す）.
   PublicDemoClientBook withLoweredRate(String engineerId, String? projectId) {
     if (projectId == null && !loweredRates.containsKey(engineerId)) {
@@ -439,7 +479,9 @@ class PublicDemoClientBook {
       trainingLanguages.isEmpty &&
       appliedMonths.isEmpty &&
       paddedSkillSheets.isEmpty &&
-      loweredRates.isEmpty;
+      loweredRates.isEmpty &&
+      negotiatedRates.isEmpty &&
+      failedNegotiations.isEmpty;
 
   bool hasOrdered(String engineerId) => orderedEngineerIds.contains(engineerId);
 
@@ -474,6 +516,8 @@ class PublicDemoClientBook {
     Map<String, int>? appliedMonths,
     Map<String, String>? paddedSkillSheets,
     Map<String, String>? loweredRates,
+    Map<String, String>? negotiatedRates,
+    Map<String, String>? failedNegotiations,
   }) => PublicDemoClientBook(
     trust: Map.unmodifiable(trust ?? this.trust),
     clientTypes: Map.unmodifiable(clientTypes ?? this.clientTypes),
@@ -492,6 +536,10 @@ class PublicDemoClientBook {
       paddedSkillSheets ?? this.paddedSkillSheets,
     ),
     loweredRates: Map.unmodifiable(loweredRates ?? this.loweredRates),
+    negotiatedRates: Map.unmodifiable(negotiatedRates ?? this.negotiatedRates),
+    failedNegotiations: Map.unmodifiable(
+      failedNegotiations ?? this.failedNegotiations,
+    ),
   );
 
   /// 参画（受注）: その取引先は顔なじみになる（信頼ならそのまま）.
@@ -856,6 +904,8 @@ class PublicDemoClientBook {
     if (appliedMonths.isNotEmpty) 'appliedMonths': appliedMonths,
     if (paddedSkillSheets.isNotEmpty) 'paddedSkillSheets': paddedSkillSheets,
     if (loweredRates.isNotEmpty) 'loweredRates': loweredRates,
+    if (negotiatedRates.isNotEmpty) 'negotiatedRates': negotiatedRates,
+    if (failedNegotiations.isNotEmpty) 'failedNegotiations': failedNegotiations,
   };
 
   factory PublicDemoClientBook.fromJson(Map<String, dynamic> json) {
@@ -920,6 +970,16 @@ class PublicDemoClientBook {
         loweredRaw.entries.any((e) => e.key is! String || e.value is! String)) {
       throw const FormatException('Invalid lowered rates');
     }
+    // 単価交渉（2026-12-18）: これより前のセーブにはない（空のまま）.
+    Map<String, String> stringMap(String key) {
+      final raw = json[key] ?? const {};
+      if (raw is! Map ||
+          raw.entries.any((e) => e.key is! String || e.value is! String)) {
+        throw FormatException('Invalid $key');
+      }
+      return Map.unmodifiable(raw.cast<String, String>());
+    }
+
     return PublicDemoClientBook(
       trust: Map.unmodifiable(trust),
       clientTypes: Map.unmodifiable(types),
@@ -936,6 +996,8 @@ class PublicDemoClientBook {
       appliedMonths: Map.unmodifiable(intMap(json['appliedMonths'])),
       paddedSkillSheets: Map.unmodifiable(paddedRaw.cast<String, String>()),
       loweredRates: Map.unmodifiable(loweredRaw.cast<String, String>()),
+      negotiatedRates: stringMap('negotiatedRates'),
+      failedNegotiations: stringMap('failedNegotiations'),
     );
   }
 }

@@ -224,7 +224,12 @@ void main() {
 
   test('PublicDemoFiscalCloseId rejects a month outside the fiscal year', () {
     expect(() => PublicDemoFiscalCloseId.forMonth(3), throwsArgumentError);
-    expect(() => PublicDemoFiscalCloseId.forMonth(16), throwsArgumentError);
+    expect(
+      () => PublicDemoFiscalCloseId.forMonth(
+        PublicDemoFiscalCloseId.maxInternalMonth + 1,
+      ),
+      throwsArgumentError,
+    );
   });
 
   test(

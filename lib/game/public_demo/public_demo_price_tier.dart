@@ -61,6 +61,17 @@ enum PublicDemoPriceTier {
     requiredLevel: 4,
     headcount: 3,
     availableFromMonth: 10,
+  ),
+
+  /// 製品版 調整1: 直契約のプライム帯（2年目から。エンジニア8名以上かつ
+  /// Lv4が2名いると直契約の案件が出る。出せるのはLv4の人だけ）.
+  prime(
+    label: 'プライム',
+    minRate: 950000,
+    maxRate: 1100000,
+    requiredLevel: 4,
+    headcount: 1,
+    availableFromMonth: 16,
   );
 
   const PublicDemoPriceTier({
@@ -94,6 +105,10 @@ enum PublicDemoPriceTier {
   /// Company engineer headcount that opens the upper tier without a
   /// co-worker already at the same client.
   static const int upperTierCompanyHeadcount = 5;
+
+  /// 製品版 調整1: 直契約（プライム帯）が開くエンジニアの人数と、Lv4の人数.
+  static const int primeTierCompanyHeadcount = 8;
+  static const int primeTierLevel4Count = 2;
 
   /// Rate step inside a band (¥10,000): prices read as "68万", never "68.3万".
   static const int rateStep = 10000;
@@ -195,6 +210,11 @@ class PublicDemoPriceTierEligibility {
     } else {
       if (context.engineerLevel < tier.requiredLevel) {
         blockers.add(PublicDemoPriceTierBlocker.levelTooLow);
+      }
+      if (tier == PublicDemoPriceTier.prime &&
+          context.companyEngineerCount <
+              PublicDemoPriceTier.primeTierCompanyHeadcount) {
+        blockers.add(PublicDemoPriceTierBlocker.needsCoworkerOrHeadcount);
       }
       if (tier == PublicDemoPriceTier.upper &&
           !context.hasCoworkerAtSameClient &&

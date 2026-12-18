@@ -3,6 +3,7 @@ import 'public_demo_management_state.dart';
 import 'public_demo_office.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_salary.dart';
+import 'public_demo_sales_rep.dart';
 import 'public_demo_state.dart';
 import 'public_demo_workflow_state.dart';
 
@@ -35,6 +36,21 @@ class PublicDemoSatisfaction {
   /// At most this many departures in the first fiscal year (Owner決定).
   static const int maxDeparturesPerYear = 1;
 
+  /// 製品版3モード: 退職の上限は年度ごと。「破産まで」は2年目から上限なし
+  /// （調整3）.
+  static bool departureCapReached({
+    required PublicDemoState state,
+    required List<PublicDemoDeparture> departures,
+    required int month,
+  }) {
+    final year = PublicDemoCalendar.yearOf(month);
+    if (state.playMode.isUntilBankruptcy && year >= 2) return false;
+    return departures
+            .where((d) => PublicDemoCalendar.yearOf(d.month) == year)
+            .length >=
+        maxDeparturesPerYear;
+  }
+
   /// First month whose close moves satisfaction (April is the founding
   /// month: nobody has a contract yet, so idling is expected).
   static const int firstEffectiveMonth = 5;
@@ -65,12 +81,25 @@ class PublicDemoSatisfaction {
   static const int rateSeekerUnderpaidDelta = -3;
 
   /// Market monthly salary by Lv; paying below it costs satisfaction.
-  static int marketSalaryFor(int level) => switch (level) {
-    <= 1 => 240000,
-    2 => 300000,
-    3 => 360000,
-    _ => 420000,
-  };
+  static int marketSalaryFor(int level, {int raisePercent = 0}) {
+    final base = switch (level) {
+      <= 1 => 240000,
+      2 => 300000,
+      3 => 360000,
+      _ => 420000,
+    };
+    return raisePercent == 0
+        ? base
+        : (base * (100 + raisePercent) / 100).round();
+  }
+
+  /// 製品版「破産まで」調整3: 2年目から給与の期待（相場）が年に5%ずつ上がる.
+  static const int expectationRaiseStepPercent = 5;
+
+  static int expectationRaisePercentFor(PublicDemoState state) =>
+      state.playMode.isUntilBankruptcy && state.year >= 2
+      ? expectationRaiseStepPercent * (state.year - 1)
+      : 0;
 
   static bool isFounder(String engineerId) =>
       engineerId == 'eng-01' || engineerId == 'eng-02';
@@ -169,7 +198,12 @@ class PublicDemoSatisfaction {
       reasons.add('待機が続いている');
     }
     final salary = _salaryOf(engineerId, workflow, month);
-    if (salary != null && salary < marketSalaryFor(level)) {
+    if (salary != null &&
+        salary <
+            marketSalaryFor(
+              level,
+              raisePercent: expectationRaisePercentFor(state),
+            )) {
       delta += belowMarketSalaryDelta;
       reasons.add('給与が相場より低い');
     }
@@ -182,6 +216,11 @@ class PublicDemoSatisfaction {
     if (summerBonusPaidThisMonth) {
       delta += summerBonusDelta;
       reasons.add('夏季賞与');
+    }
+    // 製品版 調整4: マネージャーが面倒を見ている.
+    if (management.managerActiveIn(month)) {
+      delta += PublicDemoSecondStaff.managerSatisfactionDelta;
+      reasons.add('マネージャーが面倒を見ている');
     }
     return (delta: delta, reasons: reasons);
   }
@@ -203,8 +242,7 @@ class PublicDemoSatisfaction {
   /// coefficient reads this).
   static double averageOf(Map<String, int> satisfaction) => satisfaction.isEmpty
       ? 0
-      : satisfaction.values.fold<int>(0, (a, b) => a + b) /
-            satisfaction.length;
+      : satisfaction.values.fold<int>(0, (a, b) => a + b) / satisfaction.length;
 
   /// Whether a 1on1 with [engineerId] can be held this month: on the
   /// roster, not already held with them this month, the year still open,

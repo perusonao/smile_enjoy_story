@@ -1,5 +1,6 @@
 import '../../domain/domain.dart';
 import 'public_demo_engineer_runtime.dart';
+import 'public_demo_play_mode.dart';
 import 'public_demo_recruitment.dart';
 import 'public_demo_recruitment_medium.dart';
 import 'public_demo_rng.dart';
@@ -73,7 +74,11 @@ class PublicDemoCandidateArchetype {
 
   String get applicantId => '$idPrefix$key';
 
-  bool isOnMarketIn(int month) => month >= firstMonth && month <= lastMonth;
+  /// 製品版3モード: 出てくる時期は暦の月で読む（2年目以降も同じ季節）.
+  bool isOnMarketIn(int month) {
+    final inYear = PublicDemoCalendar.monthOfYear(month);
+    return inYear >= firstMonth && inYear <= lastMonth;
+  }
 
   static const boaster = PublicDemoCandidateArchetype(
     key: 'boaster',
@@ -166,11 +171,7 @@ class PublicDemoCandidateArchetype {
     name: '西村 恵',
     age: 38,
     resumeSummary: 'Java 6年・38歳 / 介護で2年離職、復職希望',
-    skillSheet: [
-      'Java 6年、金融系の開発・保守',
-      '家族の介護で2年間離職。現在は落ち着いている',
-      '希望給与は相場より低め',
-    ],
+    skillSheet: ['Java 6年、金融系の開発・保守', '家族の介護で2年間離職。現在は落ち着いている', '希望給与は相場より低め'],
     interviewNotes: [
       'ブランクの事情を正直に説明',
       '「勘を戻すまで研修の時間がほしい」と希望',
@@ -194,11 +195,7 @@ class PublicDemoCandidateArchetype {
     name: '大野 隆之',
     age: 36,
     resumeSummary: 'Java 9年・36歳 / 単価と評価にこだわり',
-    skillSheet: [
-      'Java 9年、設計〜リリースまで担当',
-      '直近は単価80万円台の案件と記載',
-      '希望給与38万円',
-    ],
+    skillSheet: ['Java 9年、設計〜リリースまで担当', '直近は単価80万円台の案件と記載', '希望給与38万円'],
     interviewNotes: [
       '「私をいくらの単価で出してもらえますか」と逆質問',
       '技術の説明は的確。実力は確か',
@@ -450,6 +447,8 @@ class PublicDemoCandidateArchetype {
 
   static PublicDemoCandidateArchetype? forApplicantId(String applicantId) {
     if (!applicantId.startsWith(idPrefix)) return null;
+    final key = applicantId.substring(idPrefix.length);
+    if (key.startsWith(generatedKeyPrefix)) return generatedFromKey(key);
     return all
         .where((archetype) => archetype.applicantId == applicantId)
         .firstOrNull;
@@ -468,11 +467,20 @@ class PublicDemoCandidateArchetype {
     required int month,
     required PublicDemoRecruitmentMedium medium,
     required Iterable<String> alreadyMet,
+    bool mixGenerated = false,
   }) {
     if (medium != PublicDemoRecruitmentMedium.engineer) return null;
+    if (mixGenerated) {
+      return _appearingWithGenerated(
+        runSeed: runSeed,
+        month: month,
+        alreadyMet: alreadyMet,
+      );
+    }
     final onMarket = [
       for (final archetype in all)
-        if (archetype.isOnMarketIn(month) && !alreadyMet.contains(archetype.key))
+        if (archetype.isOnMarketIn(month) &&
+            !alreadyMet.contains(archetype.key))
           archetype,
     ];
     if (onMarket.isEmpty) return null;
@@ -484,6 +492,146 @@ class PublicDemoCandidateArchetype {
     );
     if (random.nextInt(100) >= appearanceChancePercent) return null;
     return onMarket[random.nextInt(onMarket.length)];
+  }
+
+  // -------------------------------------------------------------------
+  // 製品版3モード 調整2（Owner決定 2026-12-18）: 2年目以降は、名前つき
+  // 候補者の枠に「生成した候補者」を混ぜる. 固定12名は1年目でほぼ出尽くす
+  // ので、その季節に出るタイプ（ひな形）を元に、名前と実力・希望給与・
+  // 経験を少しずつ変えた人を作る. 中身は id だけから作り直せる
+  // （`archetype-gen-<月>-<ひな形>-<番号>`）ので、セーブに足すものはない.
+
+  static const String generatedKeyPrefix = 'gen-';
+
+  /// 生成した候補者が名前つき枠に入る見込み（%）. 残りは固定の候補者
+  /// （まだ会っていない人が市場にいれば）.
+  static const int generatedSharePercent = 60;
+
+  static const _familyNames = [
+    '青木',
+    '石川',
+    '上田',
+    '大野',
+    '小川',
+    '金子',
+    '北村',
+    '工藤',
+    '小松',
+    '坂本',
+    '島田',
+    '杉山',
+    '高木',
+    '千葉',
+    '土屋',
+    '中島',
+    '西田',
+    '野口',
+    '原田',
+    '福田',
+    '藤井',
+    '前田',
+    '宮本',
+    '村上',
+    '山口',
+    '横山',
+  ];
+
+  static const _givenNames = [
+    '亮',
+    '大輔',
+    '拓也',
+    '直樹',
+    '翼',
+    '悠',
+    '彩',
+    '美咲',
+    '真由',
+    '恵',
+    '浩二',
+    '修',
+    '亜希',
+    '千尋',
+    '颯太',
+    '遥',
+    '智子',
+    '健',
+    '圭',
+    '友香',
+  ];
+
+  /// [key]（`gen-<月>-<ひな形>-<番号>`）から作り直す.
+  static PublicDemoCandidateArchetype? generatedFromKey(String key) {
+    final parts = key.split('-');
+    if (parts.length != 4 || '${parts[0]}-' != generatedKeyPrefix) return null;
+    final month = int.tryParse(parts[1]);
+    final variant = int.tryParse(parts[3]);
+    final template = all.where((a) => a.key == parts[2]).firstOrNull;
+    if (month == null || variant == null || template == null) return null;
+    int roll(int salt, int range) =>
+        ((variant * 7919 + month * 104729 + salt * 15485863) & 0x7fffffff) %
+        range;
+    final name =
+        '${_familyNames[roll(1, _familyNames.length)]} '
+        '${_givenNames[roll(2, _givenNames.length)]}';
+    return PublicDemoCandidateArchetype(
+      key: key,
+      label: template.label,
+      name: name,
+      age: template.age,
+      resumeSummary: template.resumeSummary,
+      skillSheet: template.skillSheet,
+      interviewNotes: template.interviewNotes,
+      firstMonth: template.firstMonth,
+      lastMonth: template.lastMonth,
+      experienceMonths: template.experienceMonths,
+      actualCapability: (template.actualCapability + roll(3, 17) - 8).clamp(
+        40,
+        92,
+      ),
+      requestedMonthlySalary:
+          template.requestedMonthlySalary + (roll(4, 9) - 4) * 10000,
+      interviewScore: (template.interviewScore + roll(5, 11) - 5).clamp(30, 95),
+      acceptanceScore: (template.acceptanceScore + roll(6, 11) - 5).clamp(
+        30,
+        95,
+      ),
+      joiningMorale: template.joiningMorale,
+      growthPotential: template.growthPotential,
+      retention: template.retention,
+      fastLearner: template.fastLearner,
+    );
+  }
+
+  static PublicDemoCandidateArchetype? _appearingWithGenerated({
+    required int runSeed,
+    required int month,
+    required Iterable<String> alreadyMet,
+  }) {
+    final random = PublicDemoRng.random(
+      runSeed: runSeed,
+      month: month,
+      namespace: PublicDemoRngNamespace.recruitmentCandidate,
+      identifier: 'archetype-mixed',
+    );
+    if (random.nextInt(100) >= appearanceChancePercent) return null;
+    final fixed = [
+      for (final archetype in all)
+        if (archetype.isOnMarketIn(month) &&
+            !alreadyMet.contains(archetype.key))
+          archetype,
+    ];
+    final templates = [
+      for (final archetype in all)
+        if (archetype.isOnMarketIn(month)) archetype,
+    ];
+    final useGenerated =
+        fixed.isEmpty || random.nextInt(100) < generatedSharePercent;
+    if (!useGenerated) return fixed[random.nextInt(fixed.length)];
+    if (templates.isEmpty) return null;
+    final template = templates[random.nextInt(templates.length)];
+    return generatedFromKey(
+      '$generatedKeyPrefix$month-${template.key}-${random.nextInt(10000)}',
+    );
   }
 
   PublicDemoApplicant toApplicant() => PublicDemoApplicant(
@@ -500,7 +648,7 @@ class PublicDemoCandidateArchetype {
   /// The joined engineer's runtime: real capability in their main
   /// language, and their own growth/retention traits.
   PublicDemoEngineerRuntime runtime() {
-    final language = key == 'craftsman'
+    final language = key == 'craftsman' || key.contains('-craftsman-')
         ? ProgrammingLanguage.csharp
         : ProgrammingLanguage.java;
     return PublicDemoEngineerRuntime(

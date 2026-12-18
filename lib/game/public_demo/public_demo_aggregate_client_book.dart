@@ -79,9 +79,36 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   }
 
   /// [clientId] が同時に受け入れる人数（関係が深まると増える）.
+  /// 直契約の相手はLv4の2名まで.
   int clientCapacity(String clientId) =>
-      (clientBook.trustOf(clientId) ?? PublicDemoClientTrust.firstDeal)
-          .headcountFor(clientBook.clientTypes[clientId]);
+      clientId == PublicDemoClientBook.directClientId
+      ? PublicDemoPriceTier.primeTierLevel4Count
+      : (clientBook.trustOf(clientId) ?? PublicDemoClientTrust.firstDeal)
+            .headcountFor(clientBook.clientTypes[clientId]);
+
+  /// 製品版 調整1: Lv4のエンジニアの数.
+  int get level4EngineerCount => workflow.engineers
+      .where(
+        (e) =>
+            PublicDemoAssignmentPricing.levelFor(state, e.id) >=
+            PublicDemoEngineerLevel.maxLevel,
+      )
+      .length;
+
+  /// 製品版 調整1: 直契約のプライム案件が出ていない理由（出ていれば null）.
+  /// 2年目から、エンジニア8名以上かつLv4が2名で開く（体験版と1年目は出ない）.
+  String? get directPrimeLockReason {
+    if (!state.playMode.isProduct || state.year < 2) return '2年目から';
+    if (state.engineerCount < PublicDemoPriceTier.primeTierCompanyHeadcount) {
+      return 'エンジニア${PublicDemoPriceTier.primeTierCompanyHeadcount}名以上で開く';
+    }
+    if (level4EngineerCount < PublicDemoPriceTier.primeTierLevel4Count) {
+      return 'Lv4が${PublicDemoPriceTier.primeTierLevel4Count}名そろうと開く';
+    }
+    return null;
+  }
+
+  bool get directPrimeOpen => directPrimeLockReason == null;
 
   /// [engineerId] を [projectId] に出せない理由（出せるなら null）.
   String? proposalBlockReason(String engineerId, String projectId) {
@@ -93,6 +120,12 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     }
     if (clientBook.failedProjects.containsKey(projectId)) {
       return '今月はこの案件で見送られた';
+    }
+    if (PublicDemoClientBook.parseId(projectId)?.kind ==
+            PublicDemoOfferKind.directPrime &&
+        PublicDemoAssignmentPricing.levelFor(state, engineerId) <
+            PublicDemoEngineerLevel.maxLevel) {
+      return '直契約はLv4の人だけ出せる';
     }
     final current = workflow.matchingProposalFor(engineerId)?.projectId;
     if (current != projectId && seatsLeft(projectId) <= 0) {

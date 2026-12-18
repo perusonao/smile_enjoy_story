@@ -25,8 +25,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// Contracts whose last month is this month (the renewal decisions the
   /// player has to make now).
   List<PublicDemoAssignment> get contractsEndingThisMonth {
-    if (state.isCloseBlocked ||
-        state.month >= PublicDemoContract.fiscalYearLastMonth) {
+    if (state.isCloseBlocked || state.month >= state.runEndMonth) {
       return const [];
     }
     final assigned = workflow.assignedEngineerIds(month: state.month);
@@ -200,21 +199,28 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     final event = currentRandomEvent;
     if (event == null) return const [];
     return [
-      for (final option in PublicDemoRandomEvent.optionsFor(
-        event: event,
-        state: state,
-        workflow: workflow,
-      ))
-        option.id == 'borrow' && state.isFinanciallyRestricted
-            ? PublicDemoRandomEventOption(
-                id: option.id,
-                label: option.label,
-                outcome: option.outcome,
-                cost: option.cost,
-                disabledReason: '資金不足の月は借りられない',
-              )
-            : option,
-    ];
+          for (final option in PublicDemoRandomEvent.optionsFor(
+            event: event,
+            state: state,
+            workflow: workflow,
+          ))
+            option.id == 'borrow' && state.isFinanciallyRestricted
+                ? PublicDemoRandomEventOption(
+                    id: option.id,
+                    label: option.label,
+                    outcome: option.outcome,
+                    cost: option.cost,
+                    disabledReason: '資金不足の月は借りられない',
+                  )
+                : option,
+        ]
+        .map(
+          (o) => PublicDemoRandomEvent.scaledOption(
+            o,
+            PublicDemoRandomEvent.moneyScalePercentFor(state),
+          ),
+        )
+        .toList();
   }
 
   /// Decides this month's random event. Satisfaction and reputation move
@@ -238,15 +244,18 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     final targetWorking = workflow
         .assignedEngineerIds(month: state.month)
         .contains(event.targetId);
-    final effect = PublicDemoRandomEvent.effectFor(
-      event: event,
-      optionId: optionId,
-      success: success,
-      targetWorking: targetWorking,
-      misfortune: PublicDemoRandomEvent.misfortuneOf(
-        runSeed: state.runSeed,
+    final effect = PublicDemoRandomEvent.scaledEffect(
+      PublicDemoRandomEvent.effectFor(
         event: event,
+        optionId: optionId,
+        success: success,
+        targetWorking: targetWorking,
+        misfortune: PublicDemoRandomEvent.misfortuneOf(
+          runSeed: state.runSeed,
+          event: event,
+        ),
       ),
+      PublicDemoRandomEvent.moneyScalePercentFor(state),
     );
     var next = option.usesTurn ? state.useSalesSlot() : state;
     var nextWorkflow = workflow;
@@ -381,6 +390,24 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     );
   }
 
+  /// 製品版 調整4: 2人目（営業2人目かマネージャー）を雇う。翌月から行動+2.
+  PublicDemoAggregate hireSecondStaff(PublicDemoSecondStaffKind kind) {
+    if (!PublicDemoSecondStaff.canHire(state) || officeIsFull) return this;
+    return _copyWith(
+      state: state.withManagement(
+        management
+            .copyWith(secondStaffKind: kind, secondStaffHiredMonth: state.month)
+            .withEvent(
+              PublicDemoManagementEvent(
+                month: state.month,
+                kind: PublicDemoManagementEventKind.salesRepHired,
+                text: '${kind.label}の採用が決まった（来月から行動+2）',
+              ),
+            ),
+      ),
+    );
+  }
+
   /// 雇った営業担当の名前（以前のセーブは [PublicDemoSalesRep.candidateName]）.
   String get salesRepName =>
       management.salesRepName ?? PublicDemoSalesRep.candidateName;
@@ -473,6 +500,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     var adjustment = management.hiredSalesRepActiveIn(month)
         ? PublicDemoSalesRep.monthlyLaborCost
         : 0;
+    // 製品版 調整4: 2人目（営業2人目／マネージャー）の人件費.
+    adjustment += PublicDemoSecondStaff.laborCostIn(state, month);
     // 第4段階: money the month's random event settles at this close.
     adjustment += management.eventCashFor(month);
     adjustment += officeExpenseAdjustmentFor(month);
@@ -614,7 +643,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         closed.state.financialStatus.isTerminal) {
       return closed;
     }
-    final yearEnd = month >= PublicDemoContract.fiscalYearLastMonth;
+    // 製品版3モード: 「年度末」はプレイの最後の月. 年の変わり目の3月は
+    // 更新・退職などをふつうに進める（体験版は3月=15で今までどおり）.
+    final yearEnd = month >= state.runEndMonth;
     var nextState = closed.state;
     var nextWorkflow = closed.workflow;
     var m = nextState.management;
@@ -691,14 +722,17 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       );
       final success =
           choice != null && !choice.endsWith(PublicDemoRandomEvent.failSuffix);
-      eventEffect = PublicDemoRandomEvent.effectFor(
-        event: randomEvent,
-        optionId: optionId,
-        success: success,
-        targetWorking: workflow
-            .assignedEngineerIds(month: month)
-            .contains(randomEvent.targetId),
-        misfortune: misfortune,
+      eventEffect = PublicDemoRandomEvent.scaledEffect(
+        PublicDemoRandomEvent.effectFor(
+          event: randomEvent,
+          optionId: optionId,
+          success: success,
+          targetWorking: workflow
+              .assignedEngineerIds(month: month)
+              .contains(randomEvent.targetId),
+          misfortune: misfortune,
+        ),
+        PublicDemoRandomEvent.moneyScalePercentFor(state),
       );
       // 残り8件: 取引先の倒産で入らなくなるお金は来月の締めで引く.
       if (!yearEnd && eventEffect.lossAfterClose != 0) {
@@ -963,7 +997,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           );
           continue;
         }
-        if (departures.length >= PublicDemoSatisfaction.maxDeparturesPerYear) {
+        if (PublicDemoSatisfaction.departureCapReached(
+          state: state,
+          departures: departures,
+          month: month,
+        )) {
           continue;
         }
         final founder = PublicDemoSatisfaction.isFounder(id);
@@ -1185,7 +1223,14 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       final drawn = PublicDemoRandomEvent.draw(
         state: nextState.withManagement(m),
         workflow: nextWorkflow,
-        alreadyHappened: m.randomEvents.values.map((e) => e.kind),
+        // 製品版3モード: 同じ出来事は1年に1回まで（年が変われば、また起きる）.
+        alreadyHappened: m.randomEvents.values
+            .where(
+              (e) =>
+                  PublicDemoCalendar.yearOf(e.month) ==
+                  PublicDemoCalendar.yearOf(nextState.month),
+            )
+            .map((e) => e.kind),
         reputation: m.reputation,
       );
       if (drawn != null) {

@@ -100,7 +100,9 @@ class PublicDemoAccountingDisplay {
       value: PublicDemoEnterpriseValue.evaluate(
         state: state,
         workflow: aggregate.workflow,
-        departureCount: aggregate.management.departures.length,
+        departureCount: aggregate.management.departuresInYearOf(
+          aggregate.state.month,
+        ),
       ),
     );
   }

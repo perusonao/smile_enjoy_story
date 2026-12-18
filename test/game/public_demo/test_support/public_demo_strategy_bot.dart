@@ -11,6 +11,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_game.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recovery.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
@@ -64,9 +65,14 @@ class PublicDemoStrategyBot {
     // Lets a test look at the aggregate after every command the bot makes
     // inside a month — the moments the real game saves. Observation only.
     void Function(PublicDemoAggregate aggregate)? onStep,
+    // 製品版3モード: 遊び方（体験版は今までと同じ1年）.
+    PublicDemoPlayMode playMode = PublicDemoPlayMode.trial,
   }) {
     _onStep = onStep;
-    var aggregate = PublicDemoAggregate.initial(runSeed: seed);
+    var aggregate = PublicDemoAggregate.start(
+      runSeed: seed,
+      playMode: playMode,
+    );
     _tally = PublicDemoInterviewTally();
     final cashByMonth = <int, int>{};
     final engagementByEngineerMonth = <String, Map<int, bool>>{};
@@ -98,8 +104,16 @@ class PublicDemoStrategyBot {
       }
     }
 
-    for (var month = firstMonth; month <= lastMonth; month++) {
+    for (
+      var month = firstMonth;
+      month <= aggregate.state.runEndMonth;
+      month++
+    ) {
       if (aggregate.state.isCloseBlocked) break;
+      // 製品版3モード: 採用の月は暦の月で読み、採用の上限は1年ごとに足す.
+      final inYear = PublicDemoCalendar.monthOfYear(month);
+      final year = PublicDemoCalendar.yearOf(month);
+      _year = year;
 
       // 再設計 第1段階: a loan-taking policy takes the founding loan the
       // moment May opens, before any spending decision that month.
@@ -114,9 +128,9 @@ class PublicDemoStrategyBot {
       aggregate = _manage(aggregate, policy);
       onStep?.call(aggregate);
 
-      if (policy.recruitMonths.contains(month) &&
+      if (policy.recruitMonths.contains(inYear) &&
           (policy.maxTotalHires == null ||
-              _committedHires(aggregate) < policy.maxTotalHires!)) {
+              _committedHires(aggregate) < policy.maxTotalHires! * year)) {
         final cashBefore = aggregate.state.cash;
         aggregate = _maybeRecruit(aggregate, policy);
         onStep?.call(aggregate);
@@ -221,7 +235,10 @@ class PublicDemoStrategyBot {
             policy,
             onTrainingSpend: (c) => totalTrainingSpend += c,
           );
-          if (PublicDemoRecoveryEligibility.isMonthEligible(month)) {
+          if (PublicDemoRecoveryEligibility.isMonthEligible(
+            month,
+            runEndMonth: aggregate.state.runEndMonth,
+          )) {
             aggregate = _recoverEligibleOrders(aggregate);
           }
           final assignedIdsN = aggregate.workflow.assignedEngineerIds(
@@ -264,6 +281,7 @@ class PublicDemoStrategyBot {
   }
 
   static PublicDemoInterviewTally _tally = PublicDemoInterviewTally();
+  static int _year = 1;
   static void Function(PublicDemoAggregate aggregate)? _onStep;
 
   /// Applicants already holding (or past) an accepted offer — the hires a
@@ -450,7 +468,7 @@ class PublicDemoStrategyBot {
             // [PublicDemoSeededPlaythroughBot].
             final underHireCap =
                 (policy.maxTotalHires == null ||
-                    _committedHires(current) < policy.maxTotalHires!) &&
+                    _committedHires(current) < policy.maxTotalHires! * _year) &&
                 (policy.maxIdleForOffer == null ||
                     _idleHeadcount(current) < policy.maxIdleForOffer!);
             final passesSelection =
@@ -854,8 +872,7 @@ class PublicDemoStrategyBot {
             policy.cashBufferForDiscretionarySpend;
     // 残り8件: お金を出すのは、現金に余裕がある月だけ.
     bool spareCash(String id) =>
-        affordable(id) &&
-        state.cash - options[id]!.cost >= _goodEventCashFloor;
+        affordable(id) && state.cash - options[id]!.cost >= _goodEventCashFloor;
     final relation =
         aggregate.workflow.assignments
             .where((a) => a.engineerId == event.clientEngineerId)
@@ -873,7 +890,7 @@ class PublicDemoStrategyBot {
         final hiring =
             policy.recruitMonths.isNotEmpty &&
             (policy.maxTotalHires == null ||
-                _committedHires(aggregate) < policy.maxTotalHires!);
+                _committedHires(aggregate) < policy.maxTotalHires! * _year);
         return hiring && affordable('meet') ? 'meet' : null;
       case PublicDemoRandomEventKind.illness:
         if (!peopleCare) return null;
@@ -1519,7 +1536,9 @@ class PublicDemoStrategyPlaythroughResult {
       ? PublicDemoEnterpriseValue.evaluate(
           state: finalAggregate.state,
           workflow: finalAggregate.workflow,
-          departureCount: finalAggregate.management.departures.length,
+          departureCount: finalAggregate.management.departuresInYearOf(
+            finalAggregate.state.month,
+          ),
         )
       : null;
 

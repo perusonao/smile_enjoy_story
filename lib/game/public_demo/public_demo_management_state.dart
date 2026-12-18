@@ -1,6 +1,7 @@
 import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_employee_traits.dart';
+import 'public_demo_play_mode.dart';
 import 'public_demo_random_event.dart';
 import 'public_demo_reputation.dart';
 import 'public_demo_return_day.dart';
@@ -249,6 +250,8 @@ class PublicDemoManagementState {
     this.salesApplicantsMet = 0,
     this.returnDayChoices = const {},
     this.returnDayCosts = const {},
+    this.secondStaffKind,
+    this.secondStaffHiredMonth,
   });
 
   static const initial = PublicDemoManagementState();
@@ -270,6 +273,14 @@ class PublicDemoManagementState {
 
   final List<PublicDemoDeparture> departures;
 
+  /// 製品版3モード: [month] と同じ年度の退職者数（体験版は1年なので全員）.
+  int departuresInYearOf(int month) {
+    final year = PublicDemoCalendar.yearOf(month);
+    return departures
+        .where((d) => PublicDemoCalendar.yearOf(d.month) == year)
+        .length;
+  }
+
   /// Month the sales rep was hired in (joins the next month), or `null`.
   final int? salesRepHiredMonth;
 
@@ -281,6 +292,22 @@ class PublicDemoManagementState {
 
   /// これまでに来た営業の応募者の数（次に来る人を決める）.
   final int salesApplicantsMet;
+
+  /// 製品版 調整4: 2年目から雇える2人目（営業2人目かマネージャー）.
+  /// 雇っていなければ null.
+  final PublicDemoSecondStaffKind? secondStaffKind;
+
+  /// 2人目を雇った月（翌月から働く）.
+  final int? secondStaffHiredMonth;
+
+  /// 2人目が [month] に働いているか.
+  bool secondStaffActiveIn(int month) =>
+      secondStaffHiredMonth != null && month > secondStaffHiredMonth!;
+
+  /// マネージャーが [month] に働いているか.
+  bool managerActiveIn(int month) =>
+      secondStaffKind == PublicDemoSecondStaffKind.manager &&
+      secondStaffActiveIn(month);
 
   /// Kind key → months a proposal of that kind was made in.
   final Map<String, List<int>> teamProposalMonths;
@@ -378,7 +405,11 @@ class PublicDemoManagementState {
   /// [month] の前に、強制かオンライン併用が続いた月の数.
   int returnDayPressureStreakBefore(int month) {
     var streak = 0;
-    for (var m = month - 1; PublicDemoReturnDay.activeIn(m); m--) {
+    for (
+      var m = month - 1;
+      PublicDemoReturnDay.activeIn(m, runEndMonth: month);
+      m--
+    ) {
       final policy = returnDayPolicyIn(m);
       if (policy != PublicDemoReturnDayPolicy.forced &&
           policy != PublicDemoReturnDayPolicy.onlineHybrid) {
@@ -514,6 +545,8 @@ class PublicDemoManagementState {
     int? salesApplicantsMet,
     Map<String, String>? returnDayChoices,
     Map<String, int>? returnDayCosts,
+    PublicDemoSecondStaffKind? secondStaffKind,
+    int? secondStaffHiredMonth,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -561,6 +594,8 @@ class PublicDemoManagementState {
       returnDayChoices ?? this.returnDayChoices,
     ),
     returnDayCosts: Map.unmodifiable(returnDayCosts ?? this.returnDayCosts),
+    secondStaffKind: secondStaffKind ?? this.secondStaffKind,
+    secondStaffHiredMonth: secondStaffHiredMonth ?? this.secondStaffHiredMonth,
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -603,7 +638,9 @@ class PublicDemoManagementState {
       salesRepName == null &&
       salesApplicantsMet == 0 &&
       returnDayChoices.isEmpty &&
-      returnDayCosts.isEmpty;
+      returnDayCosts.isEmpty &&
+      secondStaffKind == null &&
+      secondStaffHiredMonth == null;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -657,6 +694,10 @@ class PublicDemoManagementState {
     // 帰社日（2026-12-17）: same rule — only when present.
     if (returnDayChoices.isNotEmpty) 'returnDayChoices': returnDayChoices,
     if (returnDayCosts.isNotEmpty) 'returnDayCosts': returnDayCosts,
+    // 製品版 調整4: same rule — only when present.
+    if (secondStaffKind != null) 'secondStaffKind': secondStaffKind!.name,
+    if (secondStaffHiredMonth != null)
+      'secondStaffHiredMonth': secondStaffHiredMonth,
   };
 
   factory PublicDemoManagementState.fromJson(Map<String, dynamic> json) {
@@ -849,6 +890,34 @@ class PublicDemoManagementState {
         returnDayChoicesOf(json['returnDayChoices']),
       ),
       returnDayCosts: Map.unmodifiable(intMap(json['returnDayCosts'])),
+      secondStaffKind: switch (json['secondStaffKind']) {
+        null => null,
+        final String name =>
+          PublicDemoSecondStaffKind.values
+                  .where((k) => k.name == name)
+                  .firstOrNull ??
+              (throw const FormatException('Invalid second staff kind')),
+        _ => throw const FormatException('Invalid second staff kind'),
+      },
+      secondStaffHiredMonth: switch (json['secondStaffHiredMonth']) {
+        null => null,
+        final int month when month >= 4 => month,
+        _ => throw const FormatException('Invalid second staff month'),
+      },
     );
   }
+}
+
+/// 製品版 調整4: 2年目から雇える2人目の種類.
+enum PublicDemoSecondStaffKind {
+  /// 営業2人目: 行動+2. 人件費は1人目の営業と同じ.
+  sales('営業2人目', 220000),
+
+  /// マネージャー: 行動+2. 人件費は高いが、毎月みんなの満足度が少し上がる.
+  manager('マネージャー', 300000);
+
+  const PublicDemoSecondStaffKind(this.label, this.monthlySalary);
+
+  final String label;
+  final int monthlySalary;
 }

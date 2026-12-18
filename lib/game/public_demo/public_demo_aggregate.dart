@@ -8,6 +8,7 @@ import '../models/recruitment_interview.dart';
 import 'public_demo_assignment.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_engineer_runtime.dart';
+import 'public_demo_enterprise_value.dart';
 import 'public_demo_fiscal_close_id.dart';
 import 'public_demo_founder_follow_up.dart';
 import 'public_demo_interview.dart';
@@ -131,6 +132,19 @@ class PublicDemoAggregate {
     workflow: PublicDemoWorkflowState.initial(),
   );
 
+  /// 製品版3モード: 新しいプレイを [playMode] で始める（体験版は
+  /// [PublicDemoAggregate.initial] と同じ）.
+  factory PublicDemoAggregate.start({
+    int? runSeed,
+    PublicDemoPlayMode playMode = PublicDemoPlayMode.trial,
+  }) {
+    final initial = PublicDemoAggregate.initial(runSeed: runSeed);
+    return PublicDemoAggregate._(
+      state: initial.state.withPlayMode(playMode),
+      workflow: initial.workflow,
+    );
+  }
+
   final PublicDemoState state;
   final PublicDemoWorkflowState workflow;
 
@@ -158,7 +172,16 @@ class PublicDemoAggregate {
     int month, {
     int count = PublicDemoSeededProjectGenerator.defaultSlotsPerMonth,
   }) => [
-    for (final id in state.management.clientBook.projectIdsFor(month))
+    for (final id in [
+      ...state.management.clientBook.projectIdsFor(month),
+      // 製品版 調整1: 条件がそろうと直契約のプライム案件が出る.
+      if (month == state.month && directPrimeOpen)
+        PublicDemoClientBook.idFor(
+          month,
+          PublicDemoClientBook.directClientId,
+          PublicDemoOfferKind.directPrime,
+        ),
+    ])
       ?PublicDemoSeededProjectGenerator.regenerate(
         runSeed: runSeed,
         projectId: id,
@@ -510,7 +533,7 @@ class PublicDemoAggregate {
 
   void _validateForPersistence() {
     if (state.month < 4 ||
-        state.month > 15 ||
+        state.month > state.runEndMonth ||
         state.salesCapacity < 0 ||
         state.salesUsed < 0 ||
         state.salesUsed > state.salesCapacity ||
@@ -518,7 +541,7 @@ class PublicDemoAggregate {
         state.engineersWaiting < 0 ||
         state.engineersAssigned + state.engineersWaiting !=
             state.engineerCount ||
-        (state.fiscalYearCompleted && state.month != 15) ||
+        (state.fiscalYearCompleted && state.month != state.runEndMonth) ||
         state.runSeed < 0) {
       throw const FormatException('Invalid Public Demo state invariants');
     }
@@ -983,6 +1006,8 @@ class PublicDemoAggregate {
             month: state.month,
             medium: medium,
             alreadyMet: state.management.metArchetypes,
+            // 製品版3モード 調整2: 2年目以降は生成した候補者を混ぜる.
+            mixGenerated: state.playMode.isProduct && state.year >= 2,
           );
     if (archetype != null && generated.isNotEmpty) {
       generated = List.unmodifiable([
@@ -1037,7 +1062,8 @@ class PublicDemoAggregate {
       final m = nextState.management;
       if (m.salesApplicant == null &&
           !m.hasSalesStaff &&
-          state.month <= PublicDemoSalesRep.lastHireMonth &&
+          PublicDemoCalendar.monthOfYear(state.month) <=
+              PublicDemoSalesRep.lastHireMonth &&
           PublicDemoSalesApplicant.arrives(
             runSeed: state.runSeed,
             month: state.month,
@@ -2220,12 +2246,59 @@ class PublicDemoAggregate {
   /// too, since nothing prevents an already-accepted offer from a prior
   /// month reaching this close instead (e.g. a retried/delayed close).
   PublicDemoAggregate closeOrdinaryMonth({required int monthlyExpenses}) {
-    if (state.month < 8 || state.month > 15 || state.isCloseBlocked) {
+    if (state.month < 8 ||
+        state.month > state.runEndMonth ||
+        state.isCloseBlocked) {
       return this;
     }
+    final closedMonth = state.month;
+    // 製品版3モード: 目的達成モードは、年度の3月の締めで企業価値が目標に
+    // 届いていれば、その3月でプレイを終える（届かなければ翌年へ続く）.
+    final goal = state.playMode.goal;
+    if (goal != null &&
+        PublicDemoCalendar.isFiscalYearEnd(closedMonth) &&
+        closedMonth < state.runEndMonth) {
+      final ending = _copyWith(
+        state: state.withPlayMode(state.playMode.endingAt(closedMonth)),
+      )._closeOrdinaryMonthOnce(monthlyExpenses: monthlyExpenses);
+      if (!ending.state.financialStatus.isTerminal &&
+          ending.enterpriseValue.value >= goal.targetValue) {
+        return ending._withYearValueRecorded(closedMonth);
+      }
+    }
+    return _closeOrdinaryMonthOnce(
+      monthlyExpenses: monthlyExpenses,
+    )._withYearValueRecorded(closedMonth);
+  }
+
+  /// 今の企業価値（会計の「評価見込み」と同じ式）.
+  PublicDemoEnterpriseValueBreakdown get enterpriseValue =>
+      PublicDemoEnterpriseValue.evaluate(
+        state: state,
+        workflow: workflow,
+        departureCount: management.departuresInYearOf(state.month),
+      );
+
+  /// 製品版3モード: 年度の3月を締めたら、その年の企業価値を残す（年の
+  /// 変わり目の結果と最後の結果に使う）. 体験版は何も足さない.
+  PublicDemoAggregate _withYearValueRecorded(int closedMonth) {
+    if (!state.playMode.isProduct ||
+        !PublicDemoCalendar.isFiscalYearEnd(closedMonth) ||
+        state.financialStatus.isTerminal) {
+      return this;
+    }
+    final year = PublicDemoCalendar.yearOf(closedMonth);
+    return _copyWith(
+      state: state.withPlayMode(
+        state.playMode.withYearValue(year, enterpriseValue.value),
+      ),
+    );
+  }
+
+  PublicDemoAggregate _closeOrdinaryMonthOnce({required int monthlyExpenses}) {
     final priced = _priced();
     if (!identical(priced, this)) {
-      return priced.closeOrdinaryMonth(monthlyExpenses: monthlyExpenses);
+      return priced._closeOrdinaryMonthOnce(monthlyExpenses: monthlyExpenses);
     }
     final expenses =
         monthlyExpenses + managementExpenseAdjustmentFor(state.month);

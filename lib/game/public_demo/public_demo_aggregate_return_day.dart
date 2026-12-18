@@ -12,12 +12,18 @@ extension PublicDemoReturnDayCommands on PublicDemoAggregate {
 
   /// 今月は帰社日があるか.
   bool get returnDayActive =>
-      PublicDemoReturnDay.activeIn(state.month) &&
+      PublicDemoReturnDay.activeIn(
+        state.month,
+        runEndMonth: state.runEndMonth,
+      ) &&
       !state.financialStatus.isTerminal;
 
   /// 方針を選べない理由（選べるなら null）.
   String? get returnDayBlockReason {
-    if (!PublicDemoReturnDay.activeIn(state.month)) {
+    if (!PublicDemoReturnDay.activeIn(
+      state.month,
+      runEndMonth: state.runEndMonth,
+    )) {
       return '帰社日は${PublicDemoSatisfaction.firstEffectiveMonth}月から';
     }
     if (state.financialStatus.isTerminal || state.isCloseBlocked) {

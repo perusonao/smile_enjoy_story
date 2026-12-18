@@ -343,7 +343,9 @@ class PublicDemoSaveCodec {
     } else if (status != 'normal') {
       return false;
     }
-    if (fiscalYearCompleted && (month != 15 || status != 'normal')) {
+    // 製品版3モード: 終わる月はモードで決まる（体験版は3月=15）.
+    final runEndMonth = PublicDemoPlayMode.fromJson(state['playMode']).runEndMonth;
+    if (fiscalYearCompleted && (month != runEndMonth || status != 'normal')) {
       return false;
     }
     // 再設計 第1段階: the founding loan is the one in-month cash inflow — it

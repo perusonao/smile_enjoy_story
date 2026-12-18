@@ -157,7 +157,8 @@ class PublicDemoOffice {
     }
     return ids.length +
         generalAffairsHeadcount +
-        (management.salesRepHiredMonth != null ? 1 : 0);
+        (management.salesRepHiredMonth != null ? 1 : 0) +
+        (management.secondStaffHiredMonth != null ? 1 : 0);
   }
 
   /// 内定を承諾し、入社を待っている（または入社前の営業中の）応募者.

@@ -393,7 +393,10 @@ class PublicDemoAssignment {
   /// year's full internal-month span (4 through 15 inclusive), the
   /// genuine upper bound on how many months any single assignment could
   /// ever be credited for.
-  static const int _maxMonthsCredited = 12;
+  ///
+  /// 製品版3モード: 年をまたいで更新が続く契約もあるので、一番長いプレイ
+  /// （破産まで、10年）の月数を上限にする.
+  static const int _maxMonthsCredited = 12 * 10;
 
   /// Assignment fallback for any ordered employee, including a post-join hire.
   /// [projectId] (CORE-GAMEPLAY Phase 7A) is the real, genuine Phase 6

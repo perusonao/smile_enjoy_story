@@ -1,4 +1,5 @@
 import 'public_demo_employee_traits.dart';
+import 'public_demo_management_state.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_state.dart';
 
@@ -51,7 +52,10 @@ class PublicDemoSalesRep {
 
   static int salesCapacityFor(PublicDemoState state, {required int month}) =>
       baseSalesCapacity +
-      (state.management.salesRepActiveIn(month) ? addedSalesCapacity : 0);
+      (state.management.salesRepActiveIn(month) ? addedSalesCapacity : 0) +
+      (state.management.secondStaffActiveIn(month)
+          ? PublicDemoSecondStaff.addedSalesCapacity
+          : 0);
 
   /// 社員パラメータと配置転換（2026-12-16）: [month] に動いている営業の人の
   /// 交渉力（雇った営業担当は中＝これまでの効きのまま、配置転換した社員は
@@ -104,6 +108,39 @@ class PublicDemoSalesRep {
       !state.isCloseBlocked &&
       !state.isFinanciallyRestricted &&
       !state.management.hasSalesStaff &&
-      state.month >= firstHireMonth &&
-      state.month <= lastHireMonth;
+      PublicDemoCalendar.monthOfYear(state.month) >= firstHireMonth &&
+      PublicDemoCalendar.monthOfYear(state.month) <= lastHireMonth;
+}
+
+/// 製品版 調整4: 2年目から、営業2人目かマネージャーのどちらか1人を雇える
+/// （どちらも行動+2、翌月から）. 1年目と体験版では雇えない.
+class PublicDemoSecondStaff {
+  const PublicDemoSecondStaff._();
+
+  static const int addedSalesCapacity = 2;
+
+  /// マネージャーがいる月、全員の満足度に毎月足す分.
+  static const int managerSatisfactionDelta = 1;
+
+  static int monthlyLaborCostFor(PublicDemoSecondStaffKind kind) =>
+      PublicDemoSalary.laborCostFor(kind.monthlySalary);
+
+  /// [month] の締めで払う2人目の人件費（いなければ0）.
+  static int laborCostIn(PublicDemoState state, int month) {
+    final kind = state.management.secondStaffKind;
+    if (kind == null || !state.management.secondStaffActiveIn(month)) return 0;
+    return monthlyLaborCostFor(kind);
+  }
+
+  /// 雇えない理由（空なら雇える）.
+  static String? blockerFor(PublicDemoState state) {
+    if (!state.playMode.isProduct || state.year < 2) return '2年目から雇える';
+    if (state.management.secondStaffKind != null) return 'もう雇っている';
+    if (state.isCloseBlocked) return '今は雇えない';
+    if (state.isFinanciallyRestricted) return '資金不足の月は雇えない';
+    if (state.month >= state.runEndMonth) return '最後の月は雇えない';
+    return null;
+  }
+
+  static bool canHire(PublicDemoState state) => blockerFor(state) == null;
 }

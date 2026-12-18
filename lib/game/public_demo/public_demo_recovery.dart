@@ -33,8 +33,12 @@ class PublicDemoRecoveryEligibility {
   /// past it.
   static const int lastEligibleMonth = 14;
 
-  static bool isMonthEligible(int month) =>
-      month >= firstEligibleMonth && month <= lastEligibleMonth;
+  /// 製品版3モード: [runEndMonth] はプレイの最後の月. 最後の月だけ除く
+  /// （体験版では2月まで、今までと同じ）.
+  static bool isMonthEligible(
+    int month, {
+    int runEndMonth = lastEligibleMonth + 1,
+  }) => month >= firstEligibleMonth && month < runEndMonth;
 
   /// Whether [engineerId] may be Recovery-assigned right now. Every check
   /// here mirrors an existing, already-authoritative fact — this class
@@ -62,7 +66,10 @@ class PublicDemoRecoveryEligibility {
     required PublicDemoWorkflowState workflow,
     required String engineerId,
   }) {
-    if (!isMonthEligible(state.month) || state.isCloseBlocked) return false;
+    if (!isMonthEligible(state.month, runEndMonth: state.runEndMonth) ||
+        state.isCloseBlocked) {
+      return false;
+    }
     final engineer = workflow.engineers
         .where((candidate) => candidate.id == engineerId)
         .firstOrNull;

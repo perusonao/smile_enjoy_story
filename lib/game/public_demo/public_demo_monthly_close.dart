@@ -346,7 +346,9 @@ class PublicDemoMonthlyClose {
   }) {
     final closedMonth = state.month;
     final isOrdinaryMonth =
-        closedMonth >= 8 && closedMonth <= 15 && !state.isCloseBlocked;
+        closedMonth >= 8 &&
+        closedMonth <= state.runEndMonth &&
+        !state.isCloseBlocked;
     final revenueResult = isOrdinaryMonth
         ? PublicDemoRevenuePayment.apply(
             state: state,
@@ -354,7 +356,7 @@ class PublicDemoMonthlyClose {
           )
         : null;
     final revenueApplied = revenueResult?.state ?? state;
-    var next = closedMonth == 15
+    var next = closedMonth == state.runEndMonth
         ? revenueApplied.completeFiscalYear(monthlyExpenses: monthlyExpenses)
         : revenueApplied.advanceToNextOrdinaryMonth(
             monthlyExpenses: monthlyExpenses,
@@ -403,7 +405,9 @@ class PublicDemoMonthlyClose {
     // to the player as "給与", misclassifying the fixed cost as payroll).
     // オフィス4段階: the rent is the office the company uses this month
     // (PublicDemoSalary.otherMonthlyFixedCost until the first move).
-    salaryPaid: monthlyExpenses - PublicDemoOffice.rentFor(next.management, closedMonth),
+    salaryPaid:
+        monthlyExpenses -
+        PublicDemoOffice.rentFor(next.management, closedMonth),
     fixedCostsPaid: PublicDemoOffice.rentFor(next.management, closedMonth),
     bonusPaid: bonusPaid,
     trainingCost: trainingCost,
@@ -411,7 +415,8 @@ class PublicDemoMonthlyClose {
     closingCash: next.cash,
     revenue: revenueResult.revenueRecognized,
     receivables: next.pendingRevenue,
-    loanReceived: closedMonth == PublicDemoFoundingLoan.offerMonth &&
+    loanReceived:
+        closedMonth == PublicDemoFoundingLoan.offerMonth &&
             next.foundingLoanTaken
         ? PublicDemoFoundingLoan.principal
         : 0,

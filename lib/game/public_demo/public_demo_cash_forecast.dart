@@ -96,7 +96,11 @@ class PublicDemoCashForecast {
     // PublicDemoState.isCloseBlocked, the same guard every real close
     // checks first).
     if (!state.isCloseBlocked) {
-      final remainingMonths = _lastFiscalMonth - state.month + 1;
+      // 製品版3モード: 年をまたいで続くプレイは、プレイの最後の月まで見通す.
+      final lastMonth = state.playMode.isTrial
+          ? _lastFiscalMonth
+          : state.runEndMonth;
+      final remainingMonths = lastMonth - state.month + 1;
       final steps = monthsAhead < remainingMonths
           ? monthsAhead
           : remainingMonths;
@@ -130,11 +134,12 @@ class PublicDemoCashForecast {
           assignedCount: assignedCount,
           rates: assignedRates,
         );
-        final monthlyExpenses = PublicDemoSalaryFinance.monthlyExpenses(
-          baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-          hires: applicants,
-          month: closedMonth,
-        ) +
+        final monthlyExpenses =
+            PublicDemoSalaryFinance.monthlyExpenses(
+              baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+              hires: applicants,
+              month: closedMonth,
+            ) +
             // オフィス4段階: rent after a move (and the move's own money).
             PublicDemoOffice.rentFor(state.management, closedMonth) -
             PublicDemoSalary.otherMonthlyFixedCost +
@@ -152,7 +157,11 @@ class PublicDemoCashForecast {
           balance: loanBalance,
         );
         final closingCash =
-            openingCash + cashReceived - monthlyExpenses - bonusPaid - loanRepaid;
+            openingCash +
+            cashReceived -
+            monthlyExpenses -
+            bonusPaid -
+            loanRepaid;
         loanBalance -= loanRepaid;
 
         months.add(

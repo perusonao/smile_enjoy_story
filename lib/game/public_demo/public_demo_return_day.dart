@@ -195,9 +195,13 @@ class PublicDemoReturnDay {
   const PublicDemoReturnDay._();
 
   /// 帰社日がある月（満足度が動き出す月から、年度の最終月の前まで）.
-  static bool activeIn(int month) =>
+  /// 製品版3モード: [runEndMonth] はプレイの最後の月（体験版は3月）.
+  static bool activeIn(
+    int month, {
+    int runEndMonth = PublicDemoContract.fiscalYearLastMonth,
+  }) =>
       month >= PublicDemoSatisfaction.firstEffectiveMonth &&
-      month < PublicDemoContract.fiscalYearLastMonth;
+      month < runEndMonth;
 
   /// 交通費・会場費（会社に来た人1人あたり）.
   static const int costPerAttendee = 5000;

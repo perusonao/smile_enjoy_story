@@ -1,3 +1,5 @@
+import 'public_demo_play_mode.dart';
+
 /// Authoritative identity for a Public Demo 0.1 fiscal close.
 ///
 /// Wraps the existing *internal* month value ([PublicDemoState.month]),
@@ -14,11 +16,11 @@ class PublicDemoFiscalCloseId {
   /// Public Demo 0.1's single fiscal year runs internal months 4-15
   /// ([PublicDemoState.aprilStart] through fiscal-year completion).
   factory PublicDemoFiscalCloseId.forMonth(int internalMonth) {
-    if (internalMonth < 4 || internalMonth > 15) {
+    if (internalMonth < 4 || internalMonth > maxInternalMonth) {
       throw ArgumentError.value(
         internalMonth,
         'internalMonth',
-        'must be within Public Demo 0.1\'s fiscal year (4-15)',
+        'must be within a Public Demo run (4-$maxInternalMonth)',
       );
     }
     return PublicDemoFiscalCloseId._(internalMonth);
@@ -28,6 +30,11 @@ class PublicDemoFiscalCloseId {
   /// value [PublicDemoState.month] and [PublicDemoMonthlyClose] already key
   /// on, not a recomputed or display-facing month.
   final int internalMonth;
+
+  /// 製品版3モード: 一番長いプレイ（破産まで）の最後の月.
+  static final int maxInternalMonth = PublicDemoCalendar.lastMonthOfYear(
+    PublicDemoPlayMode.untilBankruptcyMaxYears,
+  );
 
   @override
   bool operator ==(Object other) =>

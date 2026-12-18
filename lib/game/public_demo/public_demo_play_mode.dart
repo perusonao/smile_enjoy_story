@@ -1,0 +1,269 @@
+/// 製品版3モード（Owner決定 2026-12-18）: 年をまたいで遊ぶための暦と、
+/// 遊び方（モード）.
+///
+/// 内部の月は1年目の4月=4 … 3月=15 のまま数え続ける（2年目の4月=16、
+/// 3年目の4月=28 …）. こうすると1年目だけの決まり（4〜7月の立ち上げ、
+/// 夏の賞与、創業融資）は今の数字のまま一度きりで終わり、案件 id や乱数の
+/// 流れも年ごとに別になる. 季節で決まる仕組み（採用の時期、季節の出来事）
+/// は [PublicDemoCalendar.monthOfYear] で暦の月に直して読む.
+library;
+
+/// 年をまたぐ内部月の読み方.
+class PublicDemoCalendar {
+  const PublicDemoCalendar._();
+
+  /// 1年目の4月.
+  static const int firstMonth = 4;
+
+  /// 1年目の3月（年度の最後の月）.
+  static const int firstYearLastMonth = 15;
+
+  static const int monthsPerYear = 12;
+
+  /// 何年目か（1始まり）.
+  static int yearOf(int month) =>
+      month < firstMonth ? 1 : (month - firstMonth) ~/ monthsPerYear + 1;
+
+  /// その年の中での月（4〜15. 1年目の数え方に直したもの）.
+  static int monthOfYear(int month) => month < firstMonth
+      ? month
+      : (month - firstMonth) % monthsPerYear + firstMonth;
+
+  /// 暦の月（1〜12）.
+  static int calendarMonth(int month) {
+    final inYear = monthOfYear(month);
+    return inYear > 12 ? inYear - 12 : inYear;
+  }
+
+  /// [year] 年目の [inYear]（4〜15）の内部月.
+  static int monthFor({required int year, required int inYear}) =>
+      inYear + monthsPerYear * (year - 1);
+
+  /// [month] を含む年度の3月.
+  static int fiscalYearEndOf(int month) =>
+      monthFor(year: yearOf(month), inYear: firstYearLastMonth);
+
+  /// [month] が年度の3月か.
+  static bool isFiscalYearEnd(int month) =>
+      monthOfYear(month) == firstYearLastMonth;
+
+  /// [year] 年目の3月.
+  static int lastMonthOfYear(int year) =>
+      monthFor(year: year, inYear: firstYearLastMonth);
+}
+
+/// 遊び方の種類.
+enum PublicDemoPlayModeKind {
+  /// 1年目の体験版（今までと同じ. 古いセーブもこれ）.
+  trial,
+
+  /// 年数を決める（1〜3年）.
+  fixedYears,
+
+  /// 目的達成（企業価値の目標に届いたら終わり）.
+  goal,
+
+  /// 破産まで（破産するまで続く）.
+  untilBankruptcy,
+}
+
+/// 目的達成モードの目標（Owner決定 2026-12-18）.
+enum PublicDemoGoalLevel {
+  entry('入門', 25000000),
+  main('本命', 30000000),
+  challenge('挑戦', 40000000);
+
+  const PublicDemoGoalLevel(this.label, this.targetValue);
+
+  final String label;
+
+  /// 届けば達成になる企業価値（円）.
+  final int targetValue;
+
+  static PublicDemoGoalLevel? fromName(Object? name) =>
+      values.where((value) => value.name == name).firstOrNull;
+}
+
+/// 遊び方. [PublicDemoState.playMode] に持つ.
+class PublicDemoPlayMode {
+  const PublicDemoPlayMode._({
+    required this.kind,
+    required this.years,
+    required this.goal,
+    required this.runEndMonth,
+    this.yearValues = const [],
+  });
+
+  /// 1年目の体験版. 3月で終わる.
+  static const PublicDemoPlayMode trial = PublicDemoPlayMode._(
+    kind: PublicDemoPlayModeKind.trial,
+    years: 1,
+    goal: null,
+    runEndMonth: PublicDemoCalendar.firstYearLastMonth,
+  );
+
+  /// 年数を決めるモードで選べる年数.
+  static const List<int> fixedYearChoices = [1, 2, 3];
+
+  /// 仕様外の決定: 目的達成モードは5年目の3月まで. 届かなければ未達で終わる.
+  static const int goalMaxYears = 5;
+
+  /// 仕様外の決定: 破産までモードも10年目の3月で打ち切る（終わらない
+  /// プレイを防ぐ）.
+  static const int untilBankruptcyMaxYears = 10;
+
+  factory PublicDemoPlayMode.fixedYears(int years) {
+    final clamped = years.clamp(1, fixedYearChoices.last);
+    return PublicDemoPlayMode._(
+      kind: PublicDemoPlayModeKind.fixedYears,
+      years: clamped,
+      goal: null,
+      runEndMonth: PublicDemoCalendar.lastMonthOfYear(clamped),
+    );
+  }
+
+  factory PublicDemoPlayMode.goal(PublicDemoGoalLevel level) =>
+      PublicDemoPlayMode._(
+        kind: PublicDemoPlayModeKind.goal,
+        years: goalMaxYears,
+        goal: level,
+        runEndMonth: PublicDemoCalendar.lastMonthOfYear(goalMaxYears),
+      );
+
+  factory PublicDemoPlayMode.untilBankruptcy() => PublicDemoPlayMode._(
+    kind: PublicDemoPlayModeKind.untilBankruptcy,
+    years: untilBankruptcyMaxYears,
+    goal: null,
+    runEndMonth: PublicDemoCalendar.lastMonthOfYear(untilBankruptcyMaxYears),
+  );
+
+  final PublicDemoPlayModeKind kind;
+
+  /// 遊ぶ年数（目的達成・破産までは上限の年数）.
+  final int years;
+
+  /// 目的達成モードの目標. それ以外は null.
+  final PublicDemoGoalLevel? goal;
+
+  /// このプレイの最後の月（この月の締めで終わる）. 目的達成モードで目標に
+  /// 届いた年は、その年の3月に縮む（[endingAt]）.
+  final int runEndMonth;
+
+  /// 締め終えた年ごとの企業価値（1年目から順に）. 年の変わり目の結果と
+  /// 最後の結果に使う.
+  final List<int> yearValues;
+
+  bool get isTrial => kind == PublicDemoPlayModeKind.trial;
+
+  /// 製品版のモード（体験版以外）.
+  bool get isProduct => !isTrial;
+
+  bool get isUntilBankruptcy => kind == PublicDemoPlayModeKind.untilBankruptcy;
+
+  bool get isGoal => kind == PublicDemoPlayModeKind.goal;
+
+  /// 最後の年.
+  int get lastYear => PublicDemoCalendar.yearOf(runEndMonth);
+
+  /// [month] の締めでプレイが終わるか.
+  bool endsAt(int month) => month >= runEndMonth;
+
+  /// [month]（年度の3月）で終わるプレイ.
+  PublicDemoPlayMode endingAt(int month) => PublicDemoPlayMode._(
+    kind: kind,
+    years: years,
+    goal: goal,
+    runEndMonth: month,
+    yearValues: yearValues,
+  );
+
+  /// 締め終えた年の企業価値を足したもの.
+  PublicDemoPlayMode withYearValue(int year, int value) => PublicDemoPlayMode._(
+    kind: kind,
+    years: years,
+    goal: goal,
+    runEndMonth: runEndMonth,
+    yearValues: [
+      for (var i = 0; i < year - 1; i++)
+        i < yearValues.length ? yearValues[i] : 0,
+      value,
+    ],
+  );
+
+  /// 画面に出すモード名.
+  String get label => switch (kind) {
+    PublicDemoPlayModeKind.trial => '1年目',
+    PublicDemoPlayModeKind.fixedYears => '$years年プレイ',
+    PublicDemoPlayModeKind.goal =>
+      '目的達成（${goal!.label} ${goal!.targetValue ~/ 10000}万円）',
+    PublicDemoPlayModeKind.untilBankruptcy => '破産まで',
+  };
+
+  Map<String, dynamic> toJson() => {
+    'kind': kind.name,
+    'years': years,
+    if (goal != null) 'goal': goal!.name,
+    'runEndMonth': runEndMonth,
+    if (yearValues.isNotEmpty) 'yearValues': yearValues,
+  };
+
+  /// 古いセーブ（モードがない）は体験版.
+  static PublicDemoPlayMode fromJson(Object? raw) {
+    if (raw is! Map) return trial;
+    final kind = PublicDemoPlayModeKind.values
+        .where((value) => value.name == raw['kind'])
+        .firstOrNull;
+    if (kind == null || kind == PublicDemoPlayModeKind.trial) return trial;
+    final years = raw['years'] is int ? raw['years'] as int : 1;
+    final end = raw['runEndMonth'];
+    final values = raw['yearValues'] is List
+        ? [
+            for (final value in raw['yearValues'] as List)
+              if (value is int) value,
+          ]
+        : const <int>[];
+    final base = switch (kind) {
+      PublicDemoPlayModeKind.trial => trial,
+      PublicDemoPlayModeKind.fixedYears => PublicDemoPlayMode.fixedYears(years),
+      PublicDemoPlayModeKind.goal => PublicDemoPlayMode.goal(
+        PublicDemoGoalLevel.fromName(raw['goal']) ?? PublicDemoGoalLevel.main,
+      ),
+      PublicDemoPlayModeKind.untilBankruptcy =>
+        PublicDemoPlayMode.untilBankruptcy(),
+    };
+    return PublicDemoPlayMode._(
+      kind: base.kind,
+      years: base.years,
+      goal: base.goal,
+      runEndMonth:
+          end is int &&
+              end >= PublicDemoCalendar.firstYearLastMonth &&
+              end <= base.runEndMonth &&
+              PublicDemoCalendar.isFiscalYearEnd(end)
+          ? end
+          : base.runEndMonth,
+      yearValues: List.unmodifiable(values),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is PublicDemoPlayMode &&
+      other.kind == kind &&
+      other.years == years &&
+      other.goal == goal &&
+      other.runEndMonth == runEndMonth &&
+      _sameValues(other.yearValues, yearValues);
+
+  static bool _sameValues(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(kind, years, goal, runEndMonth, Object.hashAll(yearValues));
+}

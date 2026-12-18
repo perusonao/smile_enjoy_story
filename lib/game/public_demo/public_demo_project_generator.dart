@@ -282,9 +282,22 @@ class PublicDemoSeededProjectGenerator {
     );
   }
 
-  static Client _clientFor(String clientId) => sampleClients.firstWhere(
-    (client) => client.id == clientId,
-    orElse: () => sampleClients.first,
+  static Client _clientFor(String clientId) =>
+      clientId == PublicDemoClientBook.directClientId
+      ? directPrimeClient
+      : sampleClients.firstWhere(
+          (client) => client.id == clientId,
+          orElse: () => sampleClients.first,
+        );
+
+  /// 製品版 調整1: 直契約の相手（エンド企業）. ほかの案件の生成には出ない.
+  static const Client directPrimeClient = Client(
+    id: PublicDemoClientBook.directClientId,
+    name: 'エンド直契約',
+    specialty: ClientSpecialty.javaBusiness,
+    projectGenerationWeight: 1.0,
+    projectTypeWeights: {ProjectType.pl: 1.0},
+    paymentTermDays: 30,
   );
 
   /// Reconstructs [project] with [id] in place of the generator's own

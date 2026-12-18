@@ -148,7 +148,9 @@ class PublicDemoFrameDisplay {
     final value = PublicDemoEnterpriseValue.evaluate(
       state: state,
       workflow: workflow,
-      departureCount: aggregate.management.departures.length,
+      departureCount: aggregate.management.departuresInYearOf(
+        aggregate.state.month,
+      ),
     );
     return PublicDemoFrameDisplay(
       monthLabel: publicDemoMonthLabel(state.month),

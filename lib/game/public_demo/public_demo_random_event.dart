@@ -1,8 +1,7 @@
-import '../../domain/models/remote_policy.dart';
 import 'public_demo_assignment.dart';
 import 'public_demo_candidate_archetype.dart';
 import 'public_demo_contract.dart';
-import 'public_demo_project_generator.dart';
+import 'public_demo_return_day.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_sales.dart';
 import 'public_demo_satisfaction.dart';
@@ -241,7 +240,6 @@ class PublicDemoRandomEvent {
 
   static const Set<int> eventMonths = {7, 8, 9, 11, 12, 14};
 
-
   static const String failSuffix = ':fail';
 
   static bool get enabled => PublicDemoStage4Rules.randomEventsEnabled;
@@ -311,21 +309,20 @@ class PublicDemoRandomEvent {
   /// 季節の月での引きやすさ（[weightOf]、元の10件の3倍）.
   static const int seasonalWeight = 6;
 
-  /// 出社案件かどうか. main にある案件のリモート方針（[RemotePolicy]）を
-  /// そのまま使う。案件の id から作り直せないときは出社扱いにしない.
-  /// （帰社日の Draft PR #290 の勤務形態がマージされたら、そちらに
-  /// つなぎ替えられるよう、判定はこの1か所にまとめてある.）
+  /// 出社案件かどうか. 案件の勤務形態（[PublicDemoWorkStyle]、帰社日と同じ
+  /// 判定）が「出社」のときだけ出社扱いにする. ハイブリッドとリモートは
+  /// 出社扱いにしない. 案件の id から作り直せないときも出社扱いにしない.
   static bool isOnsiteAssignment({
     required int runSeed,
     required PublicDemoAssignment assignment,
   }) {
     final projectId = assignment.projectId;
     if (projectId == null) return false;
-    final candidate = PublicDemoSeededProjectGenerator.regenerate(
-      runSeed: runSeed,
-      projectId: projectId,
-    );
-    return candidate?.project.remotePolicy == RemotePolicy.onsite;
+    return PublicDemoWorkStyle.ofProject(
+          runSeed: runSeed,
+          projectId: projectId,
+        ) ==
+        PublicDemoWorkStyle.onsite;
   }
 
   /// 取引先の倒産リスク: 本当に倒れるか（4割、シードで決まる）.

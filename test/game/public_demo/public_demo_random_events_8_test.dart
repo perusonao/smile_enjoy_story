@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
 
 import 'test_support/public_demo_strategy_bot.dart';
 
@@ -192,6 +193,48 @@ void main() {
     }
   });
 
+  test('夏の暑さ uses the same 勤務形態 as 帰社日: only 出社 projects count, '
+      'not ハイブリッド or リモート', () {
+    final seen = <PublicDemoWorkStyle>{};
+    for (var seed = 0; seed < 60; seed++) {
+      for (final aggregate in monthStarts(
+        seed,
+        PublicDemoStrategyPolicy.standard,
+      )) {
+        for (final assignment in aggregate.workflow.assignments) {
+          final projectId = assignment.projectId;
+          if (projectId == null) continue;
+          final style = PublicDemoWorkStyle.ofProject(
+            runSeed: aggregate.state.runSeed,
+            projectId: projectId,
+          );
+          if (style == null) continue;
+          seen.add(style);
+          expect(
+            PublicDemoRandomEvent.isOnsiteAssignment(
+              runSeed: aggregate.state.runSeed,
+              assignment: assignment,
+            ),
+            style == PublicDemoWorkStyle.onsite,
+            reason: 'seed $seed $projectId $style',
+          );
+        }
+        final event = aggregate.currentRandomEvent;
+        if (aggregate.randomEventIsOpen &&
+            event?.kind == PublicDemoRandomEventKind.summerHeat) {
+          for (final id in event!.memberIds) {
+            expect(
+              aggregate.returnDayRoleOf(id),
+              PublicDemoReturnDayRole.onsite,
+              reason: 'seed $seed $id',
+            );
+          }
+        }
+      }
+    }
+    expect(seen, containsAll(PublicDemoWorkStyle.values));
+  });
+
   test(
     '取引先の倒産: when the client does fall, leaving it costs 30万円 at '
     'the next close and the contract ends; the insurance keeps the money',
@@ -275,6 +318,41 @@ void main() {
           .closeMonthAsPlayed();
       expect(closed.state.month, month + 1);
       expect(codec.decode(codec.encode(closed)), isNotNull);
+    });
+  }
+
+  // 既存セーブ: 帰社日・勤務形態（PR #290）のマージ後の main（6b69a9b）で、
+  // 帰社日を決めてから保存した月初のセーブ.
+  for (final month in [7, 8]) {
+    test('a save written on main after 帰社日 (6b69a9b, month $month, '
+        'return day chosen) still loads, keeps its policy and closes', () {
+      final raw = File(
+        'test/game/public_demo/fixtures/save_main_6b69a9b_month$month.json',
+      ).readAsStringSync();
+      const codec = PublicDemoSaveCodec();
+      var loaded = codec.decode(raw);
+      expect(loaded, isNotNull);
+      expect(loaded!.state.month, month);
+      final policy = loaded.returnDayPolicy;
+      expect(policy, isNotNull);
+      if (loaded.randomEventIsOpen) {
+        final option = loaded.randomEventOptions.firstWhere(
+          (o) => o.disabledReason == null,
+        );
+        loaded = loaded.chooseRandomEventOption(option.id);
+      }
+      final closed = loaded.closeMonthAsPlayed();
+      expect(closed.state.month, month + 1);
+      expect(closed.management.returnDayPolicyIn(month), policy);
+      final event = closed.currentRandomEvent;
+      if (event?.kind == PublicDemoRandomEventKind.summerHeat) {
+        for (final id in event!.memberIds) {
+          expect(closed.returnDayRoleOf(id), PublicDemoReturnDayRole.onsite);
+        }
+      }
+      final again = codec.decode(codec.encode(closed));
+      expect(again, isNotNull);
+      expect(again!.management.returnDayPolicyIn(month), policy);
     });
   }
 

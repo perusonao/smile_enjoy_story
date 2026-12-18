@@ -59,6 +59,7 @@ import 'frame/public_demo_sales_decisions.dart';
 import 'frame/public_demo_accounting_view.dart';
 import 'frame/public_demo_people_cards.dart';
 import 'frame/public_demo_reputation_sheet.dart';
+import 'frame/public_demo_return_day_view.dart';
 import 'public_demo_event_dialog.dart';
 import 'public_demo_opening_context_screen.dart';
 import 'public_demo_accounting_visual.dart';

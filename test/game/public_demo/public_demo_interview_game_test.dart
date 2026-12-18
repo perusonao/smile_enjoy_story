@@ -4,6 +4,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart'
 import 'package:smile_enjoy_story/game/public_demo/public_demo_employee_traits.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_game.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_skill_sheet_padding.dart';
@@ -113,7 +114,7 @@ void main() {
       }
     });
 
-    test('よい振る舞いなら、これまでの見込みと同じ確率で通る', () {
+    test('よい振る舞いなら、これまでの見込み（面談の形式の分を足す）と同じ確率で通る', () {
       for (var seed = 0; seed < 80; seed++) {
         final (:game, :projectId) = proposed(seed);
         final plan = game.interviewPlanFor('eng-01', partner: true)!;
@@ -124,7 +125,11 @@ void main() {
           engineerId: 'eng-01',
           projectId: projectId,
           step: 'partner',
-          rate: fit.stepRate,
+          // 帰社日（2026-12-17）: 補足1回ごとに、形式の分だけ動く.
+          rate:
+              fit.stepRate +
+              plan.format.supportEffect *
+                  plan.bestMoves.where((m) => m == support).length,
         );
         final weak = plan.strong.where((s) => !s).length;
         if (weak == 3) continue; // 3問とも詰まると、どう振る舞っても少し下がる
@@ -233,6 +238,7 @@ void main() {
         partner: true,
         attended: attended,
         probed: false,
+        format: PublicDemoInterviewFormat.online,
       );
       final withPresident = build(talker, true);
       final alone = build(talker, false);
@@ -270,16 +276,20 @@ void main() {
         expect(alone.strong, attended.strong);
         expect(
           alone.baseRate,
-          (fit.stepRate - PublicDemoInterviewPlan.aloneWeakPenalty * weak)
+          (fit.stepRate -
+                  PublicDemoInterviewPlan.aloneWeakPenalty * weak +
+                  // 対面なら、社交性の高い佐藤 健は表情が伝わって上がる.
+                  alone.format.aloneAdjustment(PublicDemoTraitBand.high))
               .clamp(1, 99),
         );
         if (weak == 0) {
           noWeak++;
           // 詰まる質問がなければ、同席しても本人だけでも通りやすさは同じ
-          // （同席は行動を使うだけ）.
+          // （同席は行動を使うだけ）。対面なら本人の表情の分だけ違う.
           expect(
             alone.play(alone.autoMoves).effectiveRate,
-            attended.play(attended.bestMoves).effectiveRate,
+            attended.play(attended.bestMoves).effectiveRate +
+                alone.format.aloneAdjustment(PublicDemoTraitBand.high),
           );
         }
       }

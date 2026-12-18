@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_interview_game.dart';
+import '../../../game/public_demo/public_demo_return_day.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_return_day_view.dart' show PublicDemoInterviewFormatBadge;
 
 /// 面談ミニゲームの画面（Owner決定 2026-12-17）.
 ///
@@ -183,6 +185,7 @@ class _PublicDemoInterviewGameViewState
           _Header(
             title: plan.partner ? '上位会社面談' : '客先面談',
             withPresident: plan.attended,
+            format: plan.format,
             index: _index,
             total: plan.questions.length,
           ),
@@ -207,9 +210,37 @@ class _PublicDemoInterviewGameViewState
           const SizedBox(height: 10),
           SizedBox(
             height: 58,
-            child: turn?.presidentLine == null
-                ? null
-                : _PresidentLine(text: turn!.presidentLine!),
+            child: turn?.presidentLine != null
+                ? _PresidentLine(text: turn!.presidentLine!)
+                // 面談形式（2026-12-17）: 同席中は、補足の伝わり方を添える.
+                : turn == null && _interactive
+                ? Center(
+                    child: Row(
+                      key: const Key('public-demo-interview-format-note'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          PublicDemoInterviewFormatBadge.iconOf(plan.format),
+                          size: 18,
+                          color: PublicDemoInterviewFormatBadge.colorOf(
+                            plan.format,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            plan.format.attendNote,
+                            maxLines: 2,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : null,
           ),
           const SizedBox(height: 10),
           _Speaker(
@@ -334,51 +365,81 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.title,
     required this.withPresident,
+    required this.format,
     required this.index,
     required this.total,
   });
 
   final String title;
   final bool withPresident;
+
+  /// 面談形式（オンライン／対面）. 案件の勤務形態で決まる.
+  final PublicDemoInterviewFormat format;
   final int index;
   final int total;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          key: const Key('public-demo-interview-title'),
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-        ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(
-            color: withPresident
-                ? const Color(0xFFFFE0B2)
-                : const Color(0xFFE0E0E0),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            withPresident ? '同席中' : '本人だけ',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-          ),
-        ),
-        const Spacer(),
-        for (var i = 0; i < total; i++)
-          Container(
-            width: 14,
-            height: 14,
-            margin: const EdgeInsets.only(left: 6),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: i <= index
-                  ? const Color(0xFFFF8F00)
-                  : const Color(0xFFFFE0B2),
+        Row(
+          children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  title,
+                  key: const Key('public-demo-interview-title'),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
             ),
-          ),
+            for (var i = 0; i < total; i++)
+              Container(
+                width: 14,
+                height: 14,
+                margin: const EdgeInsets.only(left: 6),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: i <= index
+                      ? const Color(0xFFFF8F00)
+                      : const Color(0xFFFFE0B2),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        // 面談形式（2026-12-17）: 案件の勤務形態で、オンラインか対面か.
+        Row(
+          children: [
+            PublicDemoInterviewFormatBadge(
+              key: const Key('public-demo-interview-format'),
+              format: format,
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: withPresident
+                    ? const Color(0xFFFFE0B2)
+                    : const Color(0xFFE0E0E0),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                withPresident ? '同席中' : '本人だけ',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

@@ -19,6 +19,7 @@ import 'public_demo_guide.dart';
 import 'public_demo_guide_widgets.dart';
 import 'public_demo_office_chibi.dart';
 import 'public_demo_portraits.dart';
+import 'public_demo_return_day_view.dart';
 
 /// ホーム＝オフィスの絵＋今月のミッション1件＋ほかの判断の入口＋
 /// 月を進めるボタン（序盤の選択肢を絞る、Owner決定 2026-12-16）.
@@ -781,9 +782,13 @@ class PublicDemoHomeRoster {
     this.stage = PublicDemoOfficeStage.oneRoom,
     this.headcount = 0,
     this.waitingIds = const {},
+    this.returnDay,
   });
 
   final List<PublicDemoFaceDisplay> faces;
+
+  /// 帰社日（2026-12-17）: 今月の方針の札（決められない月は null）.
+  final PublicDemoReturnDayStatus? returnDay;
 
   /// 社員以外でオフィスにいる人（総務・営業担当・入社前）.
   final List<PublicDemoOfficeMember> staff;
@@ -808,6 +813,7 @@ class PublicDemoHomeRoster {
       ),
       stage: aggregate.officeStage,
       headcount: aggregate.officeHeadcount,
+      returnDay: PublicDemoReturnDayStatus.of(aggregate),
       waitingIds: {
         for (final decision in pending)
           if (decision.listed) ...[
@@ -872,6 +878,7 @@ class PublicDemoHomeView extends StatelessWidget {
     this.onOpenPeople,
     this.onOpenPerson,
     this.onOpenOffice,
+    this.onOpenReturnDay,
     this.mission,
     this.monthReady = true,
     this.glowNext = false,
@@ -913,6 +920,9 @@ class PublicDemoHomeView extends StatelessWidget {
   /// オフィス4段階: オフィスの段階の札を押したとき（移転のシート）.
   final VoidCallback? onOpenOffice;
 
+  /// 帰社日の札を押したとき（帰社日シート）.
+  final VoidCallback? onOpenReturnDay;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     key: const Key('public-demo-home-view'),
@@ -953,6 +963,8 @@ class PublicDemoHomeView extends StatelessWidget {
               onTap: onOpenPeople,
               onOpenPerson: onOpenPerson,
               onOpenOffice: onOpenOffice,
+              returnDay: roster?.returnDay,
+              onOpenReturnDay: onOpenReturnDay,
             ),
           ),
           const SizedBox(height: 8),
@@ -1261,9 +1273,15 @@ class PublicDemoOfficePicture extends StatelessWidget {
     this.onTap,
     this.onOpenPerson,
     this.onOpenOffice,
+    this.returnDay,
+    this.onOpenReturnDay,
   });
 
   final List<PublicDemoFaceDisplay> faces;
+
+  /// 帰社日（2026-12-17）: 右上の札（null なら出さない）.
+  final PublicDemoReturnDayStatus? returnDay;
+  final VoidCallback? onOpenReturnDay;
 
   /// 社員以外でオフィスにいる人（総務・営業担当・入社前）. 社員のあとに座る.
   final List<PublicDemoOfficeMember> staff;
@@ -1517,6 +1535,16 @@ class PublicDemoOfficePicture extends StatelessWidget {
         // 名札と吹き出しは絵の上にまとめて描く（手前の人に隠れない）.
         ...overlays,
         Positioned(left: roomLeft + 6, top: 5, child: _stageChip(full)),
+        // 帰社日の札は建物の右上に重ねる（絵の高さは変えない）.
+        if (returnDay case final status?)
+          Positioned(
+            right: 6,
+            top: 5,
+            child: PublicDemoReturnDayChip(
+              status: status,
+              onTap: onOpenReturnDay,
+            ),
+          ),
       ],
     );
   }

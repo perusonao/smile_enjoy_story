@@ -264,6 +264,19 @@ extension _SFrame on _S {
     }
   }
 
+  /// 帰社日（2026-12-17）: 帰社日シートで今月の方針を決める（行動は使わない）.
+  Future<void> _openReturnDay() async {
+    if (_game.returnDayBlockReason != null) return;
+    final policy = await showPublicDemoReturnDaySheet(context, _game);
+    if (!mounted || policy == null) return;
+    final next = _game.chooseReturnDay(policy);
+    if (identical(next, _game)) return;
+    _commitAggregate(next);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('帰社日を「${policy.label}」にしました。')));
+  }
+
   /// 提案の一本道（2026-12-17）: スキルシートの出し方（盛るなら、ひよりが
   /// 「本当にやりますか」と止める）→ 提案 → 面談に同席するかの判断シート.
   /// 途中で閉じたら、そこで止まる（提案前なら何も変わらない）.
@@ -395,6 +408,7 @@ extension _SFrame on _S {
         final move = PublicDemoOfficeDecisions.decisionFor(_game);
         if (move != null) unawaited(_openDecision(move));
       },
+      onOpenReturnDay: () => unawaited(_openReturnDay()),
       onOpenPeople: () => _switchTab(_S._employeesTabIndex),
       onOpenPerson: (id) {
         final decision = pending

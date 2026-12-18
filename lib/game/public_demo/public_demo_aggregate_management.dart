@@ -476,6 +476,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     // 第4段階: money the month's random event settles at this close.
     adjustment += management.eventCashFor(month);
     adjustment += officeExpenseAdjustmentFor(month);
+    // 帰社日（2026-12-17）: 来た人の交通費・会場費.
+    adjustment += _returnDayCashFor(month);
     for (final departure in management.departures) {
       final labor = PublicDemoSalary.laborCostFor(departure.monthlySalary);
       if (departure.wasFounder && departure.month < month) {
@@ -600,7 +602,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// renewals/ends, an accepted lead/team project's start, departure
   /// warnings and departures, and the sales rep's arrival.
   PublicDemoAggregate _afterClose(PublicDemoAggregate closed) =>
-      _afterBookClose(closed, _afterCloseManagement(closed));
+      _afterBookClose(
+        closed,
+        _afterCloseManagement(_withReturnDayCost(closed)),
+      );
 
   PublicDemoAggregate _afterCloseManagement(PublicDemoAggregate closed) {
     final month = state.month;
@@ -653,6 +658,13 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           (deltas[id] ?? 0) -
           PublicDemoSkillSheetPadding.monthlySatisfactionPenalty;
     }
+    // 帰社日（2026-12-17）: その月の方針で満足度が動き、パラメータが分かる.
+    m = _applyReturnDayClose(
+      m,
+      deltas,
+      events,
+      stillHere: (id) => nextWorkflow.engineers.any((e) => e.id == id),
+    );
     // A newly joined archetype candidate brings their own morale.
     for (final engineer in nextWorkflow.engineers) {
       if (workflow.engineers.any((e) => e.id == engineer.id)) continue;

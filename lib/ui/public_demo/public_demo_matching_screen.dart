@@ -6,6 +6,7 @@ import '../../game/public_demo/public_demo_engineer_runtime.dart';
 import '../../game/public_demo/public_demo_matching_fit.dart';
 import '../../game/public_demo/public_demo_matching_proposal.dart';
 import '../../game/public_demo/public_demo_project_generator.dart';
+import '../../game/public_demo/public_demo_return_day.dart';
 import '../../game/public_demo/public_demo_sales.dart';
 import '../theme.dart';
 import '../widgets/fit_badge.dart';
@@ -150,6 +151,9 @@ class _ProjectCard extends StatelessWidget {
                         candidate.rank.name,
                   ),
                   _InfoChip(label: '難易度 ${candidate.difficulty}'),
+                  _InfoChip(
+                    label: PublicDemoWorkStyle.of(project.remotePolicy).label,
+                  ),
                   _InfoChip(
                     label:
                         '必要経験 ${formatExperience(candidate.requiredExperienceMonths)}',

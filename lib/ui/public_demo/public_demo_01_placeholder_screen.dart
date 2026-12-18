@@ -61,6 +61,8 @@ import 'frame/public_demo_sales_decisions.dart';
 import 'frame/public_demo_accounting_view.dart';
 import 'public_demo_mode_select_screen.dart';
 import 'frame/public_demo_people_cards.dart';
+import 'frame/public_demo_person_profile.dart';
+import 'frame/public_demo_person_profile_view.dart';
 import 'frame/public_demo_reputation_sheet.dart';
 import 'frame/public_demo_return_day_view.dart';
 import 'public_demo_event_dialog.dart';
@@ -361,6 +363,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   late final PublicDemoGuideStore _guideStore =
       widget.guideStore ?? PublicDemoGuideStore();
   bool _guideEnabled = false;
+
+  /// 1年目のガイドの吹き出しが指す、光っているボタン.
+  final PublicDemoGuideAnchors _guideAnchors = PublicDemoGuideAnchors();
   Set<String> _guideSeenTips = {};
   String? _guideFailureLine;
 

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_person_profile.dart';
+import 'public_demo_person_profile_view.dart';
 import 'public_demo_portraits.dart';
 
 /// 再設計 第3段階「見た目と物語」: 判断シート.
@@ -99,6 +101,8 @@ class PublicDemoDecisionSpec {
     this.sceneAsset,
     this.facts = const [],
     this.factsNote,
+    this.profile,
+    this.profileActionsLabel = '研修・1on1',
   }) : assert(options.length >= 1 && options.length <= maxOptions);
 
   /// 社員パラメータ（2026-12-16）: 分かったことを短い札で並べる
@@ -107,6 +111,14 @@ class PublicDemoDecisionSpec {
 
   /// 札の下の一行（「まだ分からない：あと7項目」）。null なら出さない.
   final String? factsNote;
+
+  /// 社員詳細（Owner決定 2026-12-18）: パラメータ欄とスキルシート欄.
+  /// null でなければ、意見と選択肢を「研修・1on1」タブに入れ、
+  /// 「パラメータ」「スキルシート」タブと切り替えて出す.
+  final PublicDemoPersonProfile? profile;
+
+  /// 選択肢タブの名前.
+  final String profileActionsLabel;
 
   /// ART-25: 山場の場面の絵（シートの上に細い帯で出す）. null なら出さない.
   final String? sceneAsset;
@@ -126,6 +138,8 @@ class PublicDemoDecisionSpec {
     sceneAsset: asset,
     facts: facts,
     factsNote: factsNote,
+    profile: profile,
+    profileActionsLabel: profileActionsLabel,
   );
 
   /// 再設計 第4段階: どれも選ばなかった場合（ランダムイベント）。null なら
@@ -199,6 +213,46 @@ class PublicDemoDecisionSheet extends StatelessWidget {
 
   final PublicDemoDecisionSpec spec;
   final ValueChanged<String> onChoose;
+
+  List<Widget> _actions() => [
+    const SizedBox(height: 8),
+    // 公開版4〜9月検証: 営業の名札が顔より広く、横に2つ並べると吹き出しの
+    // 本文に食い込んで3行に潰れていた。助言は縦に並べ、名札は吹き出しの
+    // 1行目に入れる.
+    _Opinion(
+      key: const Key('public-demo-decision-opinion-hiyori'),
+      speaker: 'ひより',
+      text: spec.hiyoriOpinion,
+      color: PublicDemoFrameColors.hiyori,
+      face: const PublicDemoHiyoriFace(
+        mood: PublicDemoHiyoriMood.serious,
+        size: 30,
+      ),
+    ),
+    if (spec.salesVoiceName case final voice?) ...[
+      const SizedBox(height: 6),
+      _Opinion(
+        key: const Key('public-demo-decision-opinion-sales'),
+        speaker: voice,
+        text: spec.salesOpinion,
+        color: PublicDemoFrameColors.sales,
+        face: PublicDemoFace(
+          personId: PublicDemoPortraits.salesVoicePersonId,
+          ring: PublicDemoFaceRing.staff,
+          size: 30,
+        ),
+      ),
+    ],
+    const SizedBox(height: 10),
+    for (final option in spec.options)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: _OptionButton(
+          option: option,
+          onTap: option.enabled ? () => onChoose(option.id) : null,
+        ),
+      ),
+  ];
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -296,43 +350,21 @@ class PublicDemoDecisionSheet extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: 8),
-          // 公開版4〜9月検証: 営業の名札が顔より広く、横に2つ並べると吹き出しの
-          // 本文に食い込んで3行に潰れていた。助言は縦に並べ、名札は吹き出しの
-          // 1行目に入れる.
-          _Opinion(
-            key: const Key('public-demo-decision-opinion-hiyori'),
-            speaker: 'ひより',
-            text: spec.hiyoriOpinion,
-            color: PublicDemoFrameColors.hiyori,
-            face: const PublicDemoHiyoriFace(
-              mood: PublicDemoHiyoriMood.serious,
-              size: 30,
-            ),
-          ),
-          if (spec.salesVoiceName case final voice?) ...[
-            const SizedBox(height: 6),
-            _Opinion(
-              key: const Key('public-demo-decision-opinion-sales'),
-              speaker: voice,
-              text: spec.salesOpinion,
-              color: PublicDemoFrameColors.sales,
-              face: PublicDemoFace(
-                personId: PublicDemoPortraits.salesVoicePersonId,
-                ring: PublicDemoFaceRing.staff,
-                size: 30,
-              ),
-            ),
-          ],
-          const SizedBox(height: 10),
-          for (final option in spec.options)
+          if (spec.profile case final profile?)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _OptionButton(
-                option: option,
-                onTap: option.enabled ? () => onChoose(option.id) : null,
+              padding: const EdgeInsets.only(top: 6),
+              child: PublicDemoProfileTabs(
+                profile: profile,
+                actionsLabel: spec.profileActionsLabel,
+                actions: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: _actions(),
+                ),
               ),
-            ),
+            )
+          else
+            ..._actions(),
         ],
       ),
     ),

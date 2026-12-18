@@ -733,12 +733,20 @@ class PublicDemoCandidateCard extends StatelessWidget {
     super.key,
     required this.data,
     required this.onDecide,
+    this.onOpen,
+    this.glow = false,
   });
+
+  /// 1年目のガイドが「面接する」を指しているか.
+  final bool glow;
 
   final PublicDemoCandidateCardData data;
 
   /// 判断シート（面接する／採用する）を開く。null は行動切れ.
   final VoidCallback? onDecide;
+
+  /// カードを押したとき: 履歴書シートを開く（Owner決定 2026-12-18）.
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -750,84 +758,101 @@ class PublicDemoCandidateCard extends StatelessWidget {
           PublicDemoCardMetrics.candidateMaxHeight,
         ),
       ),
-      child: Container(
-        key: Key('public-demo-candidate-card-${data.applicantId}'),
-        padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: PublicDemoFacePalette.pending, width: 1.5),
-        ),
-        child: Row(
-          children: [
-            PublicDemoFace(
-              personId: data.applicantId,
-              ring: PublicDemoFaceRing.pending,
-              size: 40,
-              semanticLabel: '候補者 ${data.name}',
+      child: Semantics(
+        button: onOpen != null,
+        label: onOpen == null ? null : '${data.name}の履歴書を見る',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onOpen,
+          child: Container(
+            key: Key('public-demo-candidate-card-${data.applicantId}'),
+            padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: PublicDemoFacePalette.pending,
+                width: 1.5,
+              ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    data.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  // 「希望37万円」の円まで必ず見せる（はみ出すときは縮める）.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '希望',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          TextSpan(
-                            text: '${_man(data.salary)}円',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
+            child: Row(
+              children: [
+                PublicDemoFace(
+                  personId: data.applicantId,
+                  ring: PublicDemoFaceRing.pending,
+                  size: 40,
+                  semanticLabel: '候補者 ${data.name}',
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        data.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      maxLines: 1,
+                      // 「希望37万円」の円まで必ず見せる（はみ出すときは縮める）.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '希望',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              TextSpan(
+                                text: '${_man(data.salary)}円',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                PublicDemoGuideGlow(
+                  active: glow,
+                  radius: 20,
+                  child: SizedBox(
+                    height: 40,
+                    child: FilledButton(
+                      key: Key(
+                        'public-demo-candidate-interview-${data.applicantId}',
+                      ),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                      ),
+                      onPressed: onDecide,
+                      child: Text(
+                        data.interviewed ? '採用を決める' : '面接する',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: 40,
-              child: FilledButton(
-                key: Key('public-demo-candidate-interview-${data.applicantId}'),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
-                onPressed: onDecide,
-                child: Text(
-                  data.interviewed ? '採用を決める' : '面接する',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

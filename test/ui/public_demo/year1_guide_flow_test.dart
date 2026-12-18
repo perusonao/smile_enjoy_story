@@ -21,6 +21,8 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_opening_context_screen.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_guide.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
@@ -140,9 +142,8 @@ void _expectFrame(WidgetTester tester, String name) {
     if (pos.axis != Axis.vertical || !pos.hasContentDimensions) continue;
     scroll.add(pos.maxScrollExtent);
   }
-  final bottom =
-      _height(tester, 'public-demo-guide-bubble') ??
-      _height(tester, 'public-demo-hiyori-line');
+  // 2026-12-18: 吹き出しは中央の枠の中に出し、下のひより1行はそのまま.
+  final bottom = _height(tester, 'public-demo-hiyori-line');
   final values = {
     'top': _height(tester, 'public-demo-top-bar'),
     'band': _height(tester, 'public-demo-earning-band'),
@@ -161,6 +162,41 @@ void _expectFrame(WidgetTester tester, String name) {
   expect(values['nav'], 62, reason: name);
   expect(scroll.every((s) => s == 0), isTrue, reason: '$name scroll=$scroll');
   expect(tester.takeException(), isNull, reason: name);
+  _expectCallout(tester, name);
+}
+
+/// ガイドの吹き出し（2026-12-18 作り直し）: 中央の枠の中に収まり、
+/// 矢印が光っているボタンを指し、そのボタンには重ならない.
+void _expectCallout(WidgetTester tester, String name) {
+  final bubble = find.byKey(const Key('public-demo-guide-bubble'));
+  if (bubble.evaluate().isEmpty) return;
+  final center = tester.getRect(
+    find.byKey(const Key('public-demo-frame-center')),
+  );
+  final rect = tester.getRect(bubble);
+  expect(center.contains(rect.topLeft), isTrue, reason: '$name bubble=$rect');
+  expect(
+    center.contains(rect.bottomRight - const Offset(0.5, 0.5)),
+    isTrue,
+    reason: '$name bubble=$rect',
+  );
+  final arrow = find.byKey(const Key('public-demo-guide-arrow'));
+  final glow = find.byKey(const Key('public-demo-guide-glow'));
+  if (arrow.evaluate().isEmpty) return;
+  expect(glow, findsOneWidget, reason: '$name: 矢印は光るボタンを1つだけ指す');
+  final target = tester.getRect(glow);
+  expect(rect.overlaps(target), isFalse, reason: '$name: 吹き出しがボタンに重なる');
+  final tip = tester.getRect(arrow);
+  expect(
+    (tip.center.dx - target.center.dx).abs() < target.width / 2 + 1,
+    isTrue,
+    reason: '$name: 矢印がボタンの上か下にない',
+  );
+  expect(
+    (tip.bottom - target.top).abs() < 6 || (tip.top - target.bottom).abs() < 6,
+    isTrue,
+    reason: '$name: 矢印がボタンに接していない',
+  );
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
@@ -200,6 +236,19 @@ PublicDemoAggregate? _sceneWhere(
 
   PublicDemoStrategyBot.run(seed, policy, onMonthStart: look, onStep: look);
   return found;
+}
+
+/// 画面と同じ材料で、今のガイドの案内を出す（月の作業の判断は除く）.
+PublicDemoGuideHint? _hintOf(PublicDemoAggregate a) {
+  final listed = [
+    for (final d in PublicDemoDecisions.of(a))
+      if (d.listed) d,
+  ];
+  return PublicDemoGuide.hintFor(
+    a,
+    listed: listed,
+    mission: PublicDemoMonthMission.of(a, listed),
+  );
 }
 
 /// 人数の多い盤面を作るための、採用を止めない方針（office_chibi_test と同じ）.
@@ -357,7 +406,7 @@ void main() {
     if (_shots) await tester.runAsync(_loadFont);
     await _pump(tester, PublicDemoAggregate.initial(runSeed: 7));
     expect(find.byKey(const Key('public-demo-guide-bubble')), findsOneWidget);
-    expect(find.byKey(const Key('public-demo-hiyori-line')), findsNothing);
+    expect(find.byKey(const Key('public-demo-guide-arrow')), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const Key('public-demo-guide-progress')),
@@ -366,9 +415,9 @@ void main() {
       findsOneWidget,
     );
     final text = _text(tester, 'public-demo-guide-text');
-    // 文はミッションの繰り返しではなく、操作の説明.
-    expect(text, contains('オレンジのボタン'));
-    expect(text, isNot(contains('案件に入れる')));
+    // 文は今の画面で押すものを具体的に書く（2026-12-18）.
+    expect(text, '佐藤さんを案件に提案するなら、このボタンを押してください');
+    expect(text, isNot(contains('ホームに戻る')));
     expect(_text(tester, 'public-demo-mission-title'), '佐藤を案件に入れる');
     expect(
       find.byKey(const Key('public-demo-mission-progress')),
@@ -383,7 +432,19 @@ void main() {
     // 押すと営業タブ: 吹き出しはそのタブで押すものを説明する.
     await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
     await tester.pumpAndSettle();
-    expect(_text(tester, 'public-demo-guide-text'), contains('案件を押す'));
+    // 営業タブでは、そのタブの案件カードを光らせて指す（ホームへ戻らせない）.
+    expect(
+      _text(tester, 'public-demo-guide-text'),
+      contains('佐藤さんをこの案件に提案するなら、この案件を押してください'),
+    );
+    expect(find.byKey(const Key('public-demo-guide-arrow')), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.byType(PublicDemoProjectCard),
+        matching: find.byKey(const Key('public-demo-guide-glow')),
+      ),
+      findsOneWidget,
+    );
     _expectFrame(tester, 'april_sales_guide');
     await _shot(tester, '02_april_sales_guide');
   });
@@ -427,7 +488,10 @@ void main() {
     expect(_monthReady(tester), isTrue);
     expect(find.text('ミッション達成・次にできること'), findsOneWidget);
     expect(find.text('案内 4/8'), findsOneWidget);
-    expect(_text(tester, 'public-demo-guide-text'), contains('鈴木'));
+    expect(
+      _text(tester, 'public-demo-guide-text'),
+      contains('鈴木さんも提案するなら、このボタンを押してください'),
+    );
     expect(_glows(tester, 'public-demo-next-action-button'), isTrue);
     _expectFrame(tester, 'april_after_sato');
     await _shot(tester, '03_april_after_sato');
@@ -441,7 +505,10 @@ void main() {
     )!;
     await _pump(tester, scene);
     expect(_text(tester, 'public-demo-mission-title'), '創業融資を決める');
-    expect(_text(tester, 'public-demo-guide-text'), contains('300万円'));
+    expect(
+      _text(tester, 'public-demo-guide-text'),
+      '創業融資の300万円を借りるか決めるなら、このボタンを押してください',
+    );
     expect(_monthReady(tester), isFalse);
     _expectFrame(tester, 'may_loan');
     await _shot(tester, '04_may_loan');
@@ -457,6 +524,10 @@ void main() {
     await _pump(tester, scene);
     expect(_monthReady(tester), isTrue);
     expect(_glows(tester, 'public-demo-monthly-primary-cta'), isTrue);
+    expect(
+      _text(tester, 'public-demo-guide-text'),
+      contains('次の月へ進むなら、このボタンを押してください'),
+    );
     _expectFrame(tester, 'april_done');
   });
 
@@ -469,6 +540,48 @@ void main() {
     await _pump(tester, restored);
     expect(find.byKey(const Key('public-demo-guide-bubble')), findsOneWidget);
     expect(_text(tester, 'public-demo-mission-title'), '創業融資を決める');
+  });
+
+  testWidgets('採用: 社員タブで候補者の「面接する」を光らせて矢印で指す', (tester) async {
+    if (_shots) await tester.runAsync(_loadFont);
+    // ガイドが候補者の面接を案内している場面を探す.
+    PublicDemoAggregate? scene;
+    for (final seed in [3, 1, 2, 4, 5, 6, 7, 8]) {
+      scene = _sceneWhere(
+        (a) =>
+            a.workflow.engineers.length <= 6 &&
+            (_hintOf(a)?.decisionId?.startsWith('candidate-') ?? false),
+        seed: seed,
+      );
+      if (scene != null) break;
+    }
+    expect(scene, isNotNull, reason: '採用面接の案内の場面が作れなかった');
+    await _pump(tester, scene!);
+    await _tab(tester, PublicDemoTab.employees);
+    final text = _text(tester, 'public-demo-guide-text');
+    expect(text, matches(RegExp(r'^.+さんの面接をするなら、このボタンを押してください$')));
+    expect(find.byKey(const Key('public-demo-guide-arrow')), findsOneWidget);
+    final candidate = find.ancestor(
+      of: find.byKey(const Key('public-demo-guide-glow')),
+      matching: find.byType(PublicDemoCandidateCard),
+    );
+    expect(candidate, findsOneWidget);
+    final name = tester.widget<PublicDemoCandidateCard>(candidate).data.name;
+    expect(text, startsWith('${name.split(' ').first}さん'));
+    _expectFrame(tester, 'hire_employees');
+    await _shot(tester, '05_hire_employees');
+  });
+
+  testWidgets('押すものがないタブ（会計）には吹き出しを出さない', (tester) async {
+    await _pump(tester, PublicDemoAggregate.initial(runSeed: 7));
+    expect(find.byKey(const Key('public-demo-guide-bubble')), findsOneWidget);
+    await _tab(tester, PublicDemoTab.accounting);
+    expect(find.byKey(const Key('public-demo-guide-bubble')), findsNothing);
+    expect(find.textContaining('ホームに戻る'), findsNothing);
+    expect(find.byKey(const Key('public-demo-hiyori-line')), findsOneWidget);
+    // 社員タブにも佐藤の提案のボタンはないので、吹き出しは出さない.
+    await _tab(tester, PublicDemoTab.employees);
+    expect(find.byKey(const Key('public-demo-guide-bubble')), findsNothing);
   });
 
   for (final (name, seed, policy, pick) in _tabScenes) {

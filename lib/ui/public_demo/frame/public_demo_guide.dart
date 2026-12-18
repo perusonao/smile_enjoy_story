@@ -7,10 +7,12 @@ import '../../../game/public_demo/public_demo_story_event.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_home_view.dart';
 
-/// 1年目のガイド（Owner決定 2026-12-17）: 吹き出し＋光るボタン.
+/// 1年目のガイド（Owner決定 2026-12-17、2026-12-18 作り直し）: 吹き出し＋
+/// 光るボタン＋矢印.
 ///
-/// 説明カードは増やさず、ひよりの吹き出し1行と次に押すボタンの発光で
-/// 案内する。強制ではなく、ほかのボタンも押せる。進み具合はゲームの
+/// 説明カードは増やさず、押すボタンのすぐそばに出すひよりの大きな吹き出しと、
+/// そのボタンの発光・矢印で案内する。文は「〇〇するなら、このボタンを押して
+/// ください」のように今の画面で押すものを書き、別のタブへ戻らせる文は使わない。強制ではなく、ほかのボタンも押せる。進み具合はゲームの
 /// 状態から毎回読み直す（セーブに何も足さないので、オフにしてもオンに
 /// 戻せば続きから案内でき、前のセーブもそのまま読める）.
 ///
@@ -31,8 +33,11 @@ class PublicDemoGuide {
 
   static const int stepCount = 8;
 
-  /// 案内2の1行（ホームでも営業タブでも同じ）.
-  static const String attendText = 'オレンジのボタンを押すと、面談の同席を決められます';
+  /// 光っているボタンを指す決まり文句.
+  static const String pressThis = 'このボタンを押してください';
+
+  /// 案内2の文（ホームでも営業タブでも同じ）.
+  static String attendTextFor(String name) => '$nameさんの面談に同席するなら、$pressThis';
 
   static const String satoId = PublicDemoClientBook.firstEngineerId;
   static const String suzukiId = 'eng-02';
@@ -40,22 +45,22 @@ class PublicDemoGuide {
   /// 「初めての判断」の1行（6月以降。操作の説明だけで、ミッションの
   /// 繰り返しにはしない）.
   static const Map<PublicDemoDecisionKind, String> tips = {
-    PublicDemoDecisionKind.renewal: '契約の期限です。オレンジのボタンで、続けるかどうかを選べます',
-    PublicDemoDecisionKind.continuation: '7月以降も続けるかを、オレンジのボタンで確かめます',
-    PublicDemoDecisionKind.trainIdle: '待機中の人は、オレンジのボタンで研修に出せます',
+    PublicDemoDecisionKind.renewal: '契約の期限です。続けるか決めるなら、$pressThis',
+    PublicDemoDecisionKind.continuation: '7月以降も続けるか確かめるなら、$pressThis',
+    PublicDemoDecisionKind.trainIdle: '待機中の人を研修に出すなら、$pressThis',
     PublicDemoDecisionKind.departureWarning:
-        '満足度が下がっています。オレンジのボタンで1on1をして話を聞けます',
-    PublicDemoDecisionKind.raise: '昇給の相談です。オレンジのボタンで答えを選べます',
-    PublicDemoDecisionKind.summerBonus: '夏の賞与は、オレンジのボタンで額を選べます',
-    PublicDemoDecisionKind.officeMove: 'オフィスが満員です。オレンジのボタンで移転先を選べます',
-    PublicDemoDecisionKind.partnerStaff: '協力会社から人材の紹介です。オレンジのボタンで案件に出すか選べます',
-    PublicDemoDecisionKind.welfare: '福利厚生を見直せる月です。オレンジのボタンで段階を選べます',
-    PublicDemoDecisionKind.randomEvent: '急な出来事です。オレンジのボタンで対応を選べます',
-    PublicDemoDecisionKind.consultation: '社員から相談です。オレンジのボタンで話を聞けます',
-    PublicDemoDecisionKind.vacancy: '急に人が辞めて現場に穴が空きました。オレンジのボタンで代わりを当てられます',
-    PublicDemoDecisionKind.replacement: '交代の相談です。オレンジのボタンで答えを選べます',
-    PublicDemoDecisionKind.teamProposal: 'そろった人でチーム案件に提案できます。オレンジのボタンからどうぞ',
-    PublicDemoDecisionKind.story: '今月の山場です。オレンジのボタンで判断します',
+        '満足度が下がっています。1on1で話を聞くなら、$pressThis',
+    PublicDemoDecisionKind.raise: '昇給の相談です。答えを選ぶなら、$pressThis',
+    PublicDemoDecisionKind.summerBonus: '夏の賞与の額を決めるなら、$pressThis',
+    PublicDemoDecisionKind.officeMove: 'オフィスが満員です。移転先を選ぶなら、$pressThis',
+    PublicDemoDecisionKind.partnerStaff: '協力会社から人材の紹介です。案件に出すか選ぶなら、$pressThis',
+    PublicDemoDecisionKind.welfare: '福利厚生を見直せる月です。段階を選ぶなら、$pressThis',
+    PublicDemoDecisionKind.randomEvent: '急な出来事です。対応を選ぶなら、$pressThis',
+    PublicDemoDecisionKind.consultation: '社員から相談です。話を聞くなら、$pressThis',
+    PublicDemoDecisionKind.vacancy: '急に人が辞めて現場に穴が空きました。代わりを当てるなら、$pressThis',
+    PublicDemoDecisionKind.replacement: '交代の相談です。答えを選ぶなら、$pressThis',
+    PublicDemoDecisionKind.teamProposal: 'そろった人でチーム案件に提案するなら、$pressThis',
+    PublicDemoDecisionKind.story: '今月の山場です。判断するなら、$pressThis',
   };
 
   /// 初めての判断の案内を出し始める月（6月）.
@@ -107,18 +112,18 @@ class PublicDemoGuide {
             step: 3,
             doneCount: progress.doneCount,
             text: failureLine != null
-                ? '見送り：$failureLine'
-                : '面談は見送りでした。別の案件にもう一度提案できます',
+                ? '見送り：$failureLine。別の案件に提案し直すなら、$pressThis'
+                : '面談は見送りでした。別の案件に提案し直すなら、$pressThis',
             target: PublicDemoGuideTarget.mission,
             decisionId: satoPlace.id,
           ),
         );
       } else if (satoPlace != null) {
-        add(1, satoPlace, 'オレンジのボタンを押すと、$satoNameさんに合う案件を選べます');
+        add(1, satoPlace, '$satoNameさんを案件に提案するなら、$pressThis');
       } else if (satoAttend != null) {
-        add(2, satoAttend, attendText);
+        add(2, satoAttend, attendTextFor(satoName));
       } else if (satoStart != null) {
-        add(3, satoStart, 'オレンジのボタンで参画を決めると、来月から売上が入ります');
+        add(3, satoStart, '$satoNameさんの参画を決めるなら、$pressThis（来月から売上が入ります）');
       }
     }
 
@@ -128,32 +133,28 @@ class PublicDemoGuide {
       4,
       find((d) => d.id == 'place-$suzukiId'),
       progress.isDone(3)
-          ? '$satoNameさんの参画が決まりました。同じように$suzukiNameさんも提案できます'
-          : 'オレンジのボタンで、$suzukiNameさんも案件に提案できます',
+          ? '$satoNameさんの参画が決まりました。$suzukiNameさんも提案するなら、$pressThis'
+          : '$suzukiNameさんも案件に提案するなら、$pressThis',
     );
-    add(
-      4,
-      find((d) => d.id == 'attend-$suzukiId'),
-      'オレンジのボタンで$suzukiNameさんの面談に同席できます',
-    );
+    add(4, find((d) => d.id == 'attend-$suzukiId'), attendTextFor(suzukiName));
     add(
       4,
       find((d) => d.id == 'start-$suzukiId'),
-      'オレンジのボタンで参画を決めると、来月から売上が入ります',
+      '$suzukiNameさんの参画を決めるなら、$pressThis（来月から売上が入ります）',
     );
 
     // 5: 新規開拓.
     add(
       5,
       find((d) => d.kind == PublicDemoDecisionKind.prospect),
-      '「開拓先を選ぶ」で新しい取引先を探すと、案件が増えます',
+      '新しい取引先を開拓するなら、$pressThis（案件が増えます）',
     );
 
     // 6: 創業融資（5月）.
     add(
       6,
       find((d) => d.storyKind == PublicDemoStoryEventKind.foundingLoan),
-      'オレンジのボタンで銀行の面談を開き、300万円を借りるか決めます',
+      '創業融資の300万円を借りるか決めるなら、$pressThis',
     );
 
     // 7: 採用（2人の参画のあと、1回だけ）.
@@ -161,22 +162,26 @@ class PublicDemoGuide {
       add(
         7,
         find((d) => d.storyKind == PublicDemoStoryEventKind.firstHire),
-        'はじめての採用面接です。オレンジのボタンで面接に進めます',
+        'はじめての採用面接です。面接に進むなら、$pressThis',
+      );
+      final hire = find((d) => d.kind == PublicDemoDecisionKind.hireDecision);
+      add(
+        7,
+        hire,
+        '${_applicantName(aggregate, hire)}さんを採用するか決めるなら、$pressThis',
+      );
+      final interview = find(
+        (d) => d.kind == PublicDemoDecisionKind.candidateInterview,
       );
       add(
         7,
-        find((d) => d.kind == PublicDemoDecisionKind.hireDecision),
-        '面接が済みました。オレンジのボタンで採用するか決めます',
-      );
-      add(
-        7,
-        find((d) => d.kind == PublicDemoDecisionKind.candidateInterview),
-        '応募が届きました。履歴書を見て、面接する人を選びます',
+        interview,
+        '${_applicantName(aggregate, interview)}さんの面接をするなら、$pressThis',
       );
       add(
         7,
         find((d) => d.kind == PublicDemoDecisionKind.recruit),
-        '「求人を決める」で募集を出すと、来月に応募が届きます',
+        '社員の募集を出すなら、$pressThis（来月に応募が届きます）',
       );
     }
 
@@ -196,7 +201,9 @@ class PublicDemoGuide {
       return PublicDemoGuideHint(
         step: 8,
         doneCount: progress.doneCount,
-        text: '3月を終えると、1年の企業価値の内訳が見られます',
+        text: mission.buttonReady
+            ? '3月を終えて1年の企業価値の内訳を見るなら、$pressThis'
+            : '3月を終えると、1年の企業価値の内訳が見られます。先に今月の判断をするなら、$pressThis',
         target: mission.buttonReady
             ? PublicDemoGuideTarget.month
             : PublicDemoGuideTarget.mission,
@@ -227,7 +234,9 @@ class PublicDemoGuide {
       return PublicDemoGuideHint(
         step: 0,
         doneCount: progress.doneCount,
-        text: '来月は「${PublicDemoHighlight.nextTitle(next)}」。行動を残しておくと安心です',
+        text: mission.buttonReady
+            ? '来月は「${PublicDemoHighlight.nextTitle(next)}」。次の月へ進むなら、$pressThis'
+            : '来月は「${PublicDemoHighlight.nextTitle(next)}」。行動を残しておくと安心です',
         target: mission.buttonReady
             ? PublicDemoGuideTarget.month
             : PublicDemoGuideTarget.none,
@@ -239,7 +248,7 @@ class PublicDemoGuide {
       return PublicDemoGuideHint(
         step: 0,
         doneCount: progress.doneCount,
-        text: '今月の案内は済みました。「月を進める」で次の月へ進めます',
+        text: '今月の案内は済みました。次の月へ進むなら、$pressThis',
         target: PublicDemoGuideTarget.month,
       );
     }
@@ -255,13 +264,30 @@ class PublicDemoGuide {
     return PublicDemoGuideHint(
       step: 0,
       doneCount: progress.doneCount,
-      text: tips[decision.kind] ?? 'オレンジのボタンから今月のミッションに進めます',
+      text: tips[decision.kind] ?? '今月のミッションに進むなら、$pressThis',
       target: PublicDemoGuideTarget.mission,
       decisionId: decision.id,
     );
   }
 
   static String tipKeyFor(PublicDemoDecisionKind kind) => 'tip-${kind.name}';
+
+  /// 候補者の名字（判断に名前がなければ「候補者」）.
+  static String _applicantName(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision? decision,
+  ) {
+    final id = decision?.applicantId;
+    final name = aggregate.workflow.applicants
+        .where((a) => a.id == id)
+        .firstOrNull
+        ?.name;
+    return name == null ? '候補者' : name.split(' ').first;
+  }
+
+  /// 社員の名字（「佐藤」）.
+  static String surnameOf(PublicDemoAggregate aggregate, String id) =>
+      _surname(aggregate, id);
 
   static String _surname(PublicDemoAggregate aggregate, String id) {
     final name =

@@ -2090,9 +2090,15 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         );
       }
     }
-    return PublicDemoAggregate._(
-      state: nextState.withManagement(m),
-      workflow: nextWorkflow,
+    // 節目演出（2026-12-20）: 達成した節目の演出を足す（ゲームの数字は動かさない）.
+    return _withMilestonesAfterClose(
+      PublicDemoAggregate._(
+        state: nextState.withManagement(m),
+        workflow: nextWorkflow,
+      ),
+      month: month,
+      yearEnd: yearEnd,
+      billed: workflow.assignedEngineerIds(month: month).length,
     );
   }
 }

@@ -56,6 +56,7 @@ import '../../game/public_demo/public_demo_story_event.dart';
 import 'frame/public_demo_decision_queue.dart';
 import 'frame/public_demo_forced_sales.dart';
 import 'frame/public_demo_office_decisions.dart';
+import 'frame/public_demo_milestone_dialog.dart';
 import '../../game/public_demo/public_demo_welfare.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_editor_sheet.dart';

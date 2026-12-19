@@ -70,7 +70,7 @@ class PublicDemoMonthGuardCandidate {
     this.note,
   });
 
-  /// 警告の一言（あれば「<actionName>：<note>」と出す。例: 契約更新を決めな
+  /// 警告の一言（あれば「`<actionName>：<note>`」と出す。例: 契約更新を決めな
   /// かったら「同条件で更新を申し込みます」）.
   final String? note;
 

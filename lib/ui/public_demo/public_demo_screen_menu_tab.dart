@@ -35,6 +35,7 @@ extension _SMenuTab on _S {
     return ListView(
       key: const PageStorageKey('public-demo-menu-tab'),
       // 項目は少ないので、画面の外の行も作っておく（下の開発メニューも探せる）.
+      // ignore: deprecated_member_use
       cacheExtent: 2000,
       addSemanticIndexes: false,
       padding: const EdgeInsets.all(16),

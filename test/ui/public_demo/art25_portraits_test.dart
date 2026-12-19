@@ -422,7 +422,9 @@ void main() {
           if (d.listed) d,
       ];
       if (!listed.any((d) => d.id == decision.id)) continue;
-      if (listed.first.id == decision.id) {
+      // 期限つきの契約更新が出ている月は、カードは更新を先に出す.
+      final renewalFirst = listed.any((d) => d.kind == PublicDemoDecisionKind.renewal);
+      if (listed.first.id == decision.id && !renewalFirst) {
         expect(
           find.byKey(const Key('public-demo-next-action-scene')),
           findsOneWidget,

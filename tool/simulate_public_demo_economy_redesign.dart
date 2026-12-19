@@ -460,6 +460,9 @@ String _summarize(
   var paddingExposed = 0;
   // 撤退・契約終了・相談（2026-12-18）: 相談・即日退職・空いた現場.
   var consultations = 0, suddenQuits = 0, vacancies = 0, bottomOuts = 0;
+  // トラブルイベント（2026-12-18）: 起きた件数・種類・放置・信頼が底を割った回数.
+  var troubleCount = 0, troubleLeft = 0, troubleBottomOuts = 0;
+  final troubleKinds = <String, int>{};
   // BP人材: 決まった契約の数と、締めた粗利の合計.
   var partnerWins = 0;
   // オフィス4段階: 移転の回数と年度末の段階.
@@ -489,6 +492,17 @@ String _summarize(
           consultations++;
         case PublicDemoManagementEventKind.suddenQuit:
           suddenQuits++;
+        case PublicDemoManagementEventKind.trouble
+            when e.text.contains('（来月中に対応を決める）'):
+          troubleCount++;
+          final kind = e.text.split('」').first.split('「').last;
+          troubleKinds[kind] = (troubleKinds[kind] ?? 0) + 1;
+        case PublicDemoManagementEventKind.trouble
+            when e.text.contains('対応を決めないまま'):
+          troubleLeft++;
+        case PublicDemoManagementEventKind.trouble
+            when e.text.contains('底を割った'):
+          troubleBottomOuts++;
         case PublicDemoManagementEventKind.vacancy
             when e.text.contains('穴が空いた'):
           vacancies++;
@@ -582,6 +596,11 @@ String _summarize(
   b.writeln(
     '相談 ${per(consultations)} / 即日退職 ${per(suddenQuits)}'
     ' / 空いた現場 ${per(vacancies)} / 信頼が底を割った ${per(bottomOuts)}',
+  );
+  b.writeln(
+    'トラブル ${per(troubleCount)}（放置 ${per(troubleLeft)} / 信頼が底を割った '
+    '${per(troubleBottomOuts)}）'
+    '${troubleKinds.isEmpty ? '' : '：${[for (final e in troubleKinds.entries) '${e.key} ${per(e.value)}'].join(' / ')}'}',
   );
   if (partnerWins > 0) {
     b.writeln('BPの受注 1回あたり ${per(partnerWins)}件');

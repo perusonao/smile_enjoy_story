@@ -949,6 +949,103 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       }
     }
 
+    // トラブルイベント（2026-12-18）: 今月のトラブルの対応の結果が出る.
+    // 選ばなかったものは「放置」と同じ. 行動とお金は答えた時に払っている.
+    var troubles = m.troubles;
+    final troubleHits =
+        <({String clientId, String engineerId, int drop, String text})>[];
+    final troubleRelations = <String, int>{};
+    if (!yearEnd) {
+      final trained = troubles.trainedIn(month);
+      final billedNow = workflow.assignedEngineerIds(month: month);
+      for (final t in troubles.items) {
+        if (t.month != month) continue;
+        final id = t.engineerId;
+        if (!nextWorkflow.engineers.any((e) => e.id == id)) continue;
+        final site = billedNow.contains(id)
+            ? workflow.assignments
+                  .where((a) => a.engineerId == id && a.hasContractTerm)
+                  .firstOrNull
+            : null;
+        final clientId = site == null
+            ? null
+            : PublicDemoAssignmentPricing.clientIdFor(state, site);
+        final bookClient =
+            clientId != null && m.clientBook.trustOf(clientId) != null
+            ? clientId
+            : null;
+        final outcome = PublicDemoTroubles.outcomeOf(
+          t,
+          trained: trained,
+          onSite: site != null,
+        );
+        final r = outcome.response;
+        final name = _engineerName(id);
+        if (outcome.satisfaction != 0) {
+          deltas[id] = (deltas[id] ?? 0) + outcome.satisfaction;
+        }
+        eventReputation += outcome.reputation;
+        if (outcome.relation != 0) troubleRelations[id] = outcome.relation;
+        if (r.forcesWarning) forcedWarnings.add(id);
+        if (r.attendanceIssue) {
+          m = m.copyWith(
+            attendanceIssueMonths: {...m.attendanceIssueMonths, id: month},
+          );
+        }
+        if (r.restrains) {
+          troubles = troubles.withMark(
+            PublicDemoTroubles.markRestrain,
+            id,
+            month,
+          );
+        }
+        if (r.debtRisk) {
+          troubles = troubles.withMark(PublicDemoTroubles.markDebt, id, month);
+        }
+        if (r.warns) {
+          troubles = troubles.withMark(
+            PublicDemoTroubles.markWarned,
+            id,
+            month,
+          );
+        }
+        if (r.declares) {
+          troubles = troubles.withMark(
+            PublicDemoTroubles.markDeclared,
+            id,
+            month,
+          );
+        }
+        String signed(int v) => v > 0 ? '+$v' : '$v';
+        final effects = [
+          if (outcome.satisfaction != 0) '満足度${signed(outcome.satisfaction)}',
+          if (outcome.reputation != 0) '評判${signed(outcome.reputation)}',
+          if (outcome.relation != 0) '客先との関係${signed(outcome.relation)}',
+        ];
+        final head =
+            '$nameの${t.kind.label}：'
+            '${t.answered ? '「${r.label}」で対応' : '対応を決めないまま月末になった（${r.label}）'}'
+            '${effects.isEmpty ? '' : '（${effects.join('・')}）'}';
+        if (bookClient != null && outcome.trustDrop > 0) {
+          troubleHits.add((
+            clientId: bookClient,
+            engineerId: id,
+            drop: outcome.trustDrop,
+            text: head,
+          ));
+        } else {
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.trouble,
+              engineerId: id,
+              text: head,
+            ),
+          );
+        }
+      }
+    }
+
     m = m.copyWith(satisfactionDeltas: deltas);
     nextState = nextState.withManagement(m);
     var satisfaction = PublicDemoSatisfaction.byEngineerId(
@@ -969,7 +1066,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       }
       final sat = satisfaction[assignment.engineerId] ?? 50;
       relationDeltas[assignment.engineerId] =
-          PublicDemoContract.monthlyRelationDeltaFor(sat);
+          PublicDemoContract.monthlyRelationDeltaFor(sat) +
+          // トラブルイベント（2026-12-18）: 対応で下がる客先との関係.
+          (troubleRelations[assignment.engineerId] ?? 0);
       // スキルシートの「盛り」（2026-12-17）: 盛ったことがばれたら、契約は
       // この月で終わり、評判が下がり、取引先との関係は初取引に戻る.
       if (!yearEnd &&
@@ -1139,6 +1238,49 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         );
       }
 
+      // 取引先の信頼が底を割ったとき: その取引先に参画している全員（社員・BP）
+      // の契約が今月で終わる. 終わった人数を返す.
+      int endClientContracts(String clientId) {
+        final members = [
+          for (final a in nextWorkflow.assignments)
+            if (a.hasContractTerm &&
+                billedIds.contains(a.engineerId) &&
+                !endedIds.contains(a.engineerId) &&
+                PublicDemoAssignmentPricing.clientIdFor(state, a) == clientId)
+              a,
+        ];
+        for (final a in members) {
+          endedIds.add(a.engineerId);
+          renewals.remove(a.engineerId);
+        }
+        final partners = <PublicDemoPartnerContract>[];
+        var partnersEnded = 0;
+        for (final c in m.partnerContracts) {
+          if (c.clientId != clientId || c.endMonth <= month) {
+            partners.add(c);
+            continue;
+          }
+          partnersEnded++;
+          if (c.startMonth > month) continue;
+          partners.add(
+            PublicDemoPartnerContract(
+              candidateId: c.candidateId,
+              name: c.name,
+              companyName: c.companyName,
+              projectId: c.projectId,
+              projectName: c.projectName,
+              clientId: c.clientId,
+              rate: c.rate,
+              payment: c.payment,
+              startMonth: c.startMonth,
+              endMonth: month,
+            ),
+          );
+        }
+        m = m.copyWith(partnerContracts: partners);
+        return members.length + partnersEnded;
+      }
+
       for (final vacancy in talks.vacancies) {
         if (vacancy.month != month) continue;
         final filled = vacancy.fill != null;
@@ -1168,44 +1310,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           ),
         );
         if (dropped < 0 && !filled) {
-          final members = [
-            for (final a in nextWorkflow.assignments)
-              if (a.hasContractTerm &&
-                  billedIds.contains(a.engineerId) &&
-                  !endedIds.contains(a.engineerId) &&
-                  PublicDemoAssignmentPricing.clientIdFor(state, a) == clientId)
-                a,
-          ];
-          for (final a in members) {
-            endedIds.add(a.engineerId);
-            renewals.remove(a.engineerId);
-          }
-          final partners = <PublicDemoPartnerContract>[];
-          var partnersEnded = 0;
-          for (final c in m.partnerContracts) {
-            if (c.clientId != clientId || c.endMonth <= month) {
-              partners.add(c);
-              continue;
-            }
-            partnersEnded++;
-            if (c.startMonth > month) continue;
-            partners.add(
-              PublicDemoPartnerContract(
-                candidateId: c.candidateId,
-                name: c.name,
-                companyName: c.companyName,
-                projectId: c.projectId,
-                projectName: c.projectName,
-                clientId: c.clientId,
-                rate: c.rate,
-                payment: c.payment,
-                startMonth: c.startMonth,
-                endMonth: month,
-              ),
-            );
-          }
-          m = m.copyWith(partnerContracts: partners);
-          final count = members.length + partnersEnded;
+          final count = endClientContracts(clientId);
           events.add(
             PublicDemoManagementEvent(
               month: month,
@@ -1223,6 +1328,43 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               text: filled
                   ? '${vacancy.projectName}の穴は埋めたが、取引先の信頼 ${before.label}→${after.label}'
                   : '${vacancy.projectName}に代わりを当てられず契約は終わった。取引先の信頼 ${before.label}→${after.label}',
+            ),
+          );
+        }
+      }
+
+      // トラブルイベント（2026-12-18）: 対応で決まった取引先の信頼度の下がり.
+      // 2段下がって底（初取引）を割ると、その取引先の全員の契約が終わる.
+      for (final hit in troubleHits) {
+        final before = m.clientBook.trustOf(hit.clientId);
+        if (before == null) continue;
+        vacancyClients.add(hit.clientId);
+        final dropped = before.index - hit.drop;
+        final after = PublicDemoClientTrust.values[dropped < 0 ? 0 : dropped];
+        m = m.copyWith(
+          clientBook: m.clientBook.copyWith(
+            trust: {...m.clientBook.trust, hit.clientId: after},
+          ),
+        );
+        if (hit.drop >= 2 && dropped < 0) {
+          final count = endClientContracts(hit.clientId);
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.trouble,
+              engineerId: hit.engineerId,
+              text:
+                  '${hit.text}。取引先の信頼が底を割った。'
+                  '${count == 0 ? '契約は終わった' : '参画中の$count人の契約が今月で終わる'}',
+            ),
+          );
+        } else if (after != before) {
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.trouble,
+              engineerId: hit.engineerId,
+              text: '${hit.text}。取引先の信頼 ${before.label}→${after.label}',
             ),
           );
         }
@@ -1808,6 +1950,27 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       events: events,
     );
 
+    // トラブルイベント（2026-12-18）: 来月のトラブルの抽選と、片付け.
+    final (closedTroubles, revealedTraits) = _closeTroubles(
+      troubles: troubles,
+      month: month,
+      yearEnd: yearEnd,
+      departedIds: departedIds,
+      nextState: nextState.withManagement(
+        m.copyWith(satisfactionDeltas: deltas),
+      ),
+      nextWorkflow: nextWorkflow,
+      pending: pending,
+      events: events,
+    );
+    troubles = closedTroubles;
+    revealedTraits.forEach((id, trait) {
+      m = m.withKnowledge(
+        id,
+        (known) => known.reveal([trait], PublicDemoTraitClarity.clear),
+      );
+    });
+
     // 第4段階: the company's reputation.
     var reputation = m.reputationValue;
     if (PublicDemoReputation.enabled) {
@@ -1843,6 +2006,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       departures: departures,
       renewalChoices: const {},
       contractTalks: talks,
+      troubles: troubles,
       pendingTeamContract: pending,
       clearPendingTeamContract: pending == null,
       events: [...m.events, ...events],

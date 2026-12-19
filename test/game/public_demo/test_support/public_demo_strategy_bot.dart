@@ -812,6 +812,7 @@ class PublicDemoStrategyBot {
     // 聞いて理由に合う手で引き留め、即日退職で空いた現場に代わりを当てる.
     // 1on1をしない方針（判断ミス多めなど）は、そのまま続けるよう伝える.
     current = _answerConsultations(current, policy);
+    current = _answerTroubles(current, policy);
     if (policy.useOneOnOne) {
       for (final vacancy in current.openVacancies) {
         if (current.vacancyBlockReason(vacancy) != null) continue;
@@ -878,6 +879,28 @@ class PublicDemoStrategyBot {
           assignment.engineerId,
           PublicDemoRenewalChoice.negotiateRaise,
         );
+      }
+    }
+    return current;
+  }
+
+  /// トラブルイベント（2026-12-18）: 人を大事にする方針は、行動とお金が
+  /// 足りる限り、いちばん質のよい対応を選ぶ（上から順に試す）. 1on1を
+  /// しない方針（判断ミス多めなど）は、トラブルを放置する.
+  static PublicDemoAggregate _answerTroubles(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    if (!policy.useOneOnOne) return aggregate;
+    var current = aggregate;
+    for (final trouble in current.openTroubles) {
+      for (final response in trouble.kind.responses) {
+        if (response.isLeave) continue;
+        if (current.troubleBlockReason(trouble.engineerId, response.id) ==
+            null) {
+          current = current.respondToTrouble(trouble.engineerId, response.id);
+          break;
+        }
       }
     }
     return current;

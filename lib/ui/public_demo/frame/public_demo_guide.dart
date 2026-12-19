@@ -58,6 +58,8 @@ class PublicDemoGuide {
     PublicDemoDecisionKind.randomEvent: '急な出来事です。対応を選ぶなら、$pressThis',
     PublicDemoDecisionKind.consultation: '社員から相談です。話を聞くなら、$pressThis',
     PublicDemoDecisionKind.vacancy: '急に人が辞めて現場に穴が空きました。代わりを当てるなら、$pressThis',
+    PublicDemoDecisionKind.trouble: '社員がトラブルを起こしました。対応を選ぶなら、$pressThis',
+    PublicDemoDecisionKind.securityTraining: 'セキュリティ研修を受けさせるなら、$pressThis',
     PublicDemoDecisionKind.replacement: '交代の相談です。答えを選ぶなら、$pressThis',
     PublicDemoDecisionKind.teamProposal: 'そろった人でチーム案件に提案するなら、$pressThis',
     PublicDemoDecisionKind.story: '今月の山場です。判断するなら、$pressThis',
@@ -445,6 +447,7 @@ class PublicDemoMonthMission {
     PublicDemoDecisionKind.officeMove,
     PublicDemoDecisionKind.partnerStaff,
     PublicDemoDecisionKind.welfare,
+    PublicDemoDecisionKind.securityTraining,
     PublicDemoDecisionKind.trainIdle,
     PublicDemoDecisionKind.teamProposal,
   };

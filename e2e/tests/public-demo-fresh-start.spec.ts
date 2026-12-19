@@ -23,82 +23,67 @@ test.describe('Public Demo fresh start', () => {
     await page.goto('/?e2e=1#/public-demo-01');
     await page.locator('flt-semantics').first().waitFor({ state: 'attached', timeout: 45_000 });
 
-    // Smoke-test the stable gameplay contract rather than presentation copy.
-    // HOME labels/status wording may change during UI polish without changing
-    // whether a fresh Public Demo is playable.
+    // 序盤の強制イベント（Owner決定 2026-12-19）: 4月の開始直後に、最初の提案
+    // が選ぶまで閉じられない判断として出る。ホームはその後ろにあるので、
+    // 先に強制の流れ（提案→面談）を通ってからホームを確かめる.
+    const forcedTitle = page.getByText('佐藤健をどちらの案件へ提案しますか？', { exact: true });
+    await expect(forcedTitle, 'first proposal is a forced event').toBeVisible({ timeout: 45_000 });
+    const projects = page.getByRole('button', { name: /提案は無料/ });
+    await expect(projects, 'two projects to choose from').toHaveCount(2);
+    await expect(page.getByRole('button', { name: /見送る/ }), 'no way to pass').toHaveCount(0);
+
+    // 外を押す・Esc では閉じられない.
+    await page.getByRole('button', { name: 'Dismiss', exact: true }).click({ timeout: 3_000 }).catch(() => {});
+    await page.keyboard.press('Escape');
+    await waitForRenderedFrames(page);
+    await expect(forcedTitle, 'forced proposal cannot be dismissed').toBeVisible();
+
+    // 案件を選ぶと、盛るかの確認は挟まず、そのまま面談の判断へ進む.
+    await projects.first().click();
+    const attend = page.getByRole('button', { name: /同席して面談に臨む/ });
+    const alone = page.getByRole('button', { name: /同席せず本人だけで受ける/ });
+    await expect(attend, 'attend sheet follows the proposal').toBeVisible({ timeout: 15_000 });
+    await expect(alone).toBeVisible();
+    await expect(page.getByRole('button', { name: /そのまま出す/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /提案を取り下げる/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Dismiss', exact: true }).click({ timeout: 3_000 }).catch(() => {});
+    await page.keyboard.press('Escape');
+    await waitForRenderedFrames(page);
+    await expect(attend, 'forced interview cannot be dismissed').toBeVisible();
+
+    // 本人だけで受ける: 面談ミニゲームを最後まで進めて閉じる.
+    await alone.click();
+    const advance = page.getByRole('button', { name: /答えを聞く|次の質問へ|結果を見る/ });
+    const closeInterview = page.getByRole('button', { name: '閉じる', exact: true });
+    await expect(async () => {
+      if ((await closeInterview.count()) === 0) await advance.first().click({ timeout: 3_000 });
+      expect(await closeInterview.count(), 'interview result reached').toBeGreaterThan(0);
+    }).toPass({ timeout: 45_000 });
+    await closeInterview.first().click();
+
+    // 合否のあと: 佐藤 健が合格して参画が決まると、2人目（鈴木葵）の提案・面談も
+    // 強制で続く（落ちたときはホームに戻る）。結果や単価の2択を片づけながら
+    // 強制の流れを最後まで進めると、ホームに戻って4月が続いている.
     await expect(async () => {
       const raw = await page.locator('body').ariaSnapshot();
-      expect(raw, 'Public Demo identity').toContain('S.E.S. Public Demo 0.1');
-      expect(raw, 'fresh-start month').toContain('4月');
-      expect(raw, 'initial employee').toContain('佐藤 健');
-      expect(raw, 'fresh start must not already be terminal').not.toContain('このプレイスルーは終了しました。');
-      expect(raw, 'fresh start must not already be bankrupt').not.toContain('倒産');
-    }).toPass({ timeout: 15_000 });
+      if (raw.includes('S.E.S. Public Demo 0.1')) return;
+      const step = projects
+        .first()
+        .or(alone)
+        .or(page.getByRole('button', { name: /^提示単価のまま受ける/ }))
+        .or(page.getByRole('button', { name: 'OK', exact: true }))
+        .or(advance)
+        .or(closeInterview);
+      if ((await step.count()) > 0) await step.first().click({ timeout: 3_000 });
+      const after = await page.locator('body').ariaSnapshot();
+      expect(after, 'Public Demo identity').toContain('S.E.S. Public Demo 0.1');
+    }).toPass({ timeout: 120_000 });
 
-    // 第3.5段階: ホーム最上部の「次にやること」が最初の実際の行動。
-    // どのシードでも4月は「待機中の佐藤 健を案件に入れる」になり、ボタンで
-    // 営業タブの該当案件（おすすめの案件）へ移る。案件カードは判断シートを
-    // 開くだけで、選ぶまで提案は進まないことを確かめる。
-    await expect(page.getByText('待機中の佐藤 健を案件に入れる', { exact: true }), 'initial next action').toBeVisible({
-      timeout: 15_000,
-    });
-    await page.getByRole('button', { name: '案件に提案する', exact: true }).click();
-    await waitForRenderedFrames(page);
-    const recommendedProject = page.getByRole('button', { name: /^おすすめの案件/ });
-    // 提案後の次の行動。営業タブの橙のバーは全体が1つの押せる要素なので、
-    // 見出しの文字はボタン名・ラベル・本文のどれにでも入りうる（どれでも拾う）.
-    const nextAttendText = /次：上位会社面談に同席する/;
-    const nextAttend = page
-      .getByRole('button', { name: nextAttendText })
-      .or(page.getByLabel(nextAttendText))
-      .or(page.getByText(nextAttendText));
-    await expect(recommendedProject, 'next action leads to the recommended project').toBeVisible({ timeout: 15_000 });
-    await expect(nextAttend).toHaveCount(0);
-
-    // 判断シートを開いて閉じるだけでは何も進まない.
-    await recommendedProject.click();
-    const proposeSato = page.getByRole('button', { name: /佐藤 健を出す/ });
-    await expect(proposeSato, 'decision sheet offers Sato').toBeVisible({ timeout: 15_000 });
-    // ひよりの助言が出ている。公開版4〜9月検証の修正で、名札は顔の下ではなく
-    // 吹き出しの1行目（「ひより　本文」の1つの文）に入った.
-    await expect(page.getByText(/^ひより　/)).toBeVisible();
-    // シートの外（Dismiss）で閉じる。閉じなければ Esc でも閉じられる.
-    await page.getByRole('button', { name: 'Dismiss', exact: true }).click({ timeout: 5_000 }).catch(() => {});
-    try {
-      await expect(proposeSato).toHaveCount(0, { timeout: 3_000 });
-    } catch {
-      await page.keyboard.press('Escape');
-    }
-    await expect(proposeSato).toHaveCount(0);
-    await expect(recommendedProject).toBeVisible();
-    await expect(nextAttend).toHaveCount(0);
-
-    // 選んだときだけ提案が進む（2026-12-17: 一本道）。続けてスキルシートの
-    // 出し方（そのまま出す／少し盛る）、同席の判断のシートが開く。同席の
-    // シートを閉じると提案中のまま、次の行動「上位会社面談に同席する」が出る.
-    await recommendedProject.click();
-    await expect(proposeSato).toBeVisible({ timeout: 15_000 });
-    await proposeSato.click();
-    const honest = page.getByRole('button', { name: /そのまま出す/ });
-    await expect(honest, 'skill sheet offers the honest option').toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('button', { name: /少し盛る（経験\+1年）/ })).toBeVisible();
-    await honest.click();
-    const attend = page.getByRole('button', { name: /同席して面談に臨む/ });
-    await expect(attend, 'attend sheet follows the proposal').toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('button', { name: /提案を取り下げる/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Dismiss', exact: true }).click({ timeout: 5_000 }).catch(() => {});
-    try {
-      await expect(attend).toHaveCount(0, { timeout: 3_000 });
-    } catch {
-      await page.keyboard.press('Escape');
-    }
-    await expect(attend).toHaveCount(0);
-    await expect(nextAttend.first()).toBeVisible({ timeout: 15_000 });
-
-    const afterProposal = await page.locator('body').ariaSnapshot();
-    expect(afterProposal, 'playthrough must remain non-terminal after the first proposal').not.toContain(
-      'このプレイスルーは終了しました。',
-    );
+    const home = await page.locator('body').ariaSnapshot();
+    expect(home, 'fresh-start month').toContain('4月');
+    expect(home, 'initial employee').toContain('佐藤 健');
+    expect(home, 'fresh start must not already be terminal').not.toContain('このプレイスルーは終了しました。');
+    expect(home, 'fresh start must not already be bankrupt').not.toContain('倒産');
 
     expect(errors.pageErrors, 'uncaught page errors on Public Demo fresh start').toEqual([]);
     expect(errors.crashed, 'Public Demo page crashed').toBe(false);

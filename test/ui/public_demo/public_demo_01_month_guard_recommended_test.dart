@@ -32,6 +32,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_first_ask.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
@@ -124,10 +125,15 @@ PublicDemoAggregate _reachAugustClean() {
 }
 
 Future<void> _pump(WidgetTester tester, PublicDemoAggregate aggregate) async {
+  // 初回だけ強制の取引先拡大・採用活動（Owner決定 2026-12-19）は答え済みにして、
+  // この試験が見る「推奨の警告」だけを調べる.
+  final answered = aggregate
+      .answerFirstAsk(PublicDemoFirstAsk.clients)
+      .answerFirstAsk(PublicDemoFirstAsk.recruitment);
   await tester.pumpWidget(
     MaterialApp(
       home: PublicDemo01PlaceholderScreen(
-        saveService: _FixedSaveService(aggregate),
+        saveService: _FixedSaveService(answered),
       ),
     ),
   );

@@ -2,6 +2,7 @@ import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';
 import 'public_demo_editor.dart';
+import 'public_demo_first_ask.dart';
 import 'public_demo_nurture.dart';
 import 'public_demo_troubles.dart';
 import 'public_demo_partner_staff.dart';
@@ -293,6 +294,7 @@ class PublicDemoManagementState {
     this.troublesValue,
     this.nurtureValue,
     this.editorValue,
+    this.firstAsks = const [],
   });
 
   static const initial = PublicDemoManagementState();
@@ -373,6 +375,13 @@ class PublicDemoManagementState {
   final PublicDemoEditor? editorValue;
 
   PublicDemoEditor get editor => editorValue ?? PublicDemoEditor.empty;
+
+  /// 初回だけ強制のイベント（Owner決定 2026-12-19）: もう答えた問い（
+  /// [PublicDemoFirstAsk.name]）。「しない」と答えた場合も入る。空ならセーブに
+  /// 書かない（既存セーブはそのまま読め、再保存でバイト一致する）.
+  final List<String> firstAsks;
+
+  bool hasAnswered(PublicDemoFirstAsk ask) => firstAsks.contains(ask.name);
 
   PublicDemoTroubles get troubles => troublesValue ?? PublicDemoTroubles.empty;
 
@@ -641,6 +650,7 @@ class PublicDemoManagementState {
     PublicDemoTroubles? troubles,
     PublicDemoNurture? nurture,
     PublicDemoEditor? editor,
+    List<String>? firstAsks,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -711,6 +721,7 @@ class PublicDemoManagementState {
     editorValue: editor == null
         ? editorValue
         : (editor.isEmpty ? null : editor),
+    firstAsks: List.unmodifiable(firstAsks ?? this.firstAsks),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -764,7 +775,8 @@ class PublicDemoManagementState {
       hiringInterviews.isEmpty &&
       troublesValue == null &&
       nurtureValue == null &&
-      editorValue == null;
+      editorValue == null &&
+      firstAsks.isEmpty;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -842,6 +854,8 @@ class PublicDemoManagementState {
     if (nurtureValue != null) 'nurture': nurtureValue!.toJson(),
     // 社員エディット（2026-12-18）: same rule — only when present.
     if (editorValue != null) 'editor': editorValue!.toJson(),
+    // 初回だけ強制のイベント（2026-12-19）: same rule — only when present.
+    if (firstAsks.isNotEmpty) 'firstAsks': firstAsks,
   };
 
   /// 福利厚生パッケージ: 変えた月が数字で、段階が1〜3のときだけ読む.
@@ -1131,6 +1145,15 @@ class PublicDemoManagementState {
           return editor.isEmpty ? null : editor;
         }(),
         _ => throw const FormatException('Invalid editor'),
+      },
+      firstAsks: switch (json['firstAsks']) {
+        null => const [],
+        final List raw => [
+          for (final name in raw)
+            if (name is String && PublicDemoFirstAsk.fromName(name) != null)
+              name,
+        ],
+        _ => throw const FormatException('Invalid firstAsks'),
       },
     );
   }

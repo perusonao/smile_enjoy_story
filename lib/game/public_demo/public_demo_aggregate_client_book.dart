@@ -536,6 +536,34 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
 
   bool get canStartProspecting => prospectBlockReason() == null;
 
+  // -------------------------------------------------------------------------
+  // 初回だけ強制のイベント（Owner決定 2026-12-19）
+  // -------------------------------------------------------------------------
+
+  /// 初回の問いにもう答えたか。「しない」と答えた場合も含む。この機能より前の
+  /// セーブは、すでに新規開拓を始めた／求人を出した人なら答え済みとみなす
+  /// （あとから強制で聞き直さない）.
+  bool firstAskAnswered(PublicDemoFirstAsk ask) {
+    if (state.management.hasAnswered(ask)) return true;
+    return switch (ask) {
+      PublicDemoFirstAsk.clients =>
+        clientBook.prospect != null || clientBook.trust.length > 1,
+      PublicDemoFirstAsk.recruitment =>
+        state.recruitmentMediumUsedMonth != null,
+    };
+  }
+
+  /// 初回の問いに答えた、と記録する（セーブに残る）.
+  PublicDemoAggregate answerFirstAsk(PublicDemoFirstAsk ask) {
+    final management = state.management;
+    if (management.hasAnswered(ask)) return this;
+    return _copyWith(
+      state: state.withManagement(
+        management.copyWith(firstAsks: [...management.firstAsks, ask.name]),
+      ),
+    );
+  }
+
   /// 新規開拓を始める（行動1）。進みは月末に1つ
   /// たまり（営業担当がいれば3つ）、[PublicDemoClientBook.prospectGoal] で取引先が増える.
   PublicDemoAggregate startProspecting(PublicDemoProspectType type) {

@@ -110,7 +110,7 @@ for (const viewport of viewports) {
 
       await clickScrollableButton(page, canonicalMayLabel);
       // 強制判断（Owner決定 2026-12-19）: 5月は創業融資に答えるまで進めない.
-      if (await answerForcedDecisionIfPresent(page)) {
+      for (let i = 0; i < 4 && (await answerForcedDecisionIfPresent(page)); i++) {
         await clickScrollableButton(page, canonicalMayLabel);
       }
       // Same Issue #168 wiring as April, on May's own close: the two

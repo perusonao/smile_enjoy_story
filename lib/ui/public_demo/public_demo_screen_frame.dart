@@ -197,6 +197,7 @@ extension _SFrame on _S {
       PublicDemoDecisionKind.startWork,
       PublicDemoDecisionKind.attendInterview,
       PublicDemoDecisionKind.rateOffer,
+      PublicDemoDecisionKind.joinOffer,
       PublicDemoDecisionKind.preEntrySales,
       PublicDemoDecisionKind.continuation,
       PublicDemoDecisionKind.replacement,
@@ -316,7 +317,7 @@ extension _SFrame on _S {
         personId: outcome.personId,
         detail: outcome.detail,
       );
-      await _openRateOfferIfAny(engineerId);
+      if (_game.holdsOffers(engineerId)) await _openJoinOffer(engineerId);
     }
   }
 
@@ -332,6 +333,20 @@ extension _SFrame on _S {
   }
 
   Future<void> _openDecisionSheet(PublicDemoPendingDecision decision) async {
+    // 合格オファーの比較（月を進める前の強制の選択もここ）.
+    if (decision.kind == PublicDemoDecisionKind.joinOffer &&
+        decision.engineerId != null) {
+      await _openJoinOffer(decision.engineerId!, forced: decision.mustDecide);
+      return;
+    }
+    // 上位面談に合格済み: 面談の判断シートは出さず、結果連絡へ.
+    if (decision.kind == PublicDemoDecisionKind.attendInterview &&
+        decision.engineerId != null &&
+        _stageOf(decision.engineerId!) ==
+            PublicDemoSalesStage.partnerInterviewPassed) {
+      await _resumeClientResult(decision.engineerId!);
+      return;
+    }
     // 1年目のガイド: 初めての判断の1行は、その判断を開いたら出し終える.
     final hint = _guideHint;
     if (hint?.tipKey case final tip? when hint!.decisionId == decision.id) {
@@ -447,8 +462,9 @@ extension _SFrame on _S {
         detail: outcome.detail,
       );
       if (decision.kind == PublicDemoDecisionKind.attendInterview &&
-          decision.engineerId != null) {
-        await _openRateOfferIfAny(decision.engineerId!);
+          decision.engineerId != null &&
+          _game.holdsOffers(decision.engineerId!)) {
+        await _openJoinOffer(decision.engineerId!);
       }
       return;
     }
@@ -574,17 +590,25 @@ extension _SFrame on _S {
     if (attend != null && mounted) await _openDecision(attend);
   }
 
-  /// 面談ミニゲームを開き、終わったら結果を反映する. 帳簿の案件の面談で
-  /// なければ（またはまだ上位会社面談の前でなければ）false を返し、これまで
-  /// どおりに進める.
+  PublicDemoSalesStage? _stageOf(String engineerId) => workflow.engineers
+      .where((e) => e.id == engineerId)
+      .firstOrNull
+      ?.stage;
+
+  /// 上位面談のミニゲームを開き、終わったら結果を反映する（Owner決定
+  /// 2026-12-19）. 合格なら合格の演出 →「客先面談の結果を受ける」→ 上位会社の
+  /// 担当からの連絡、と進む。帳簿の案件の面談でなければ（またはまだ上位面談
+  /// の前でなければ）false を返し、これまでどおりに進める.
   Future<bool> _playInterviewGame(
     String engineerId, {
     required bool attended,
   }) async {
-    final stage = workflow.engineers
-        .where((e) => e.id == engineerId)
-        .firstOrNull
-        ?.stage;
+    final stage = _stageOf(engineerId);
+    if (stage == PublicDemoSalesStage.partnerInterviewPassed) {
+      // 上位面談には合格済み（保存から再開）: 結果連絡から続ける.
+      await _resumeClientResult(engineerId);
+      return true;
+    }
     if (stage != PublicDemoSalesStage.introduced) return false;
     if (attended && _game.state.salesRemaining <= 0) return false;
     final partner = _game.interviewPlanFor(
@@ -592,41 +616,171 @@ extension _SFrame on _S {
       partner: true,
       attended: attended,
     );
-    final client = _game.interviewPlanFor(engineerId, partner: false);
-    if (partner == null || client == null) return false;
-    PublicDemoDecisionResult? result;
+    if (partner == null) return false;
+    PublicDemoDecisionResult? partnerResult;
+    PublicDemoDecisionOutcome? clientOutcome;
     final before = _game;
     await showPublicDemoInterviewGame(
       context,
       engineerId: engineerId,
       partner: partner,
-      client: client,
       onPartnerFinished: (moves) {
-        result = PublicDemoSalesDecisions.attend(
+        partnerResult = PublicDemoSalesDecisions.attendPartner(
           before,
           engineerId,
           attended: attended,
           moves: moves,
         );
-        return result?.outcome;
+        // 上位面談の結果はここで保存する（合格後・結果連絡の前で閉じても、
+        // 続きから再開できる）.
+        if (partnerResult != null && !identical(partnerResult!.aggregate, before)) {
+          _commitAggregate(partnerResult!.aggregate);
+        }
+        return partnerResult?.outcome;
+      },
+      onReceiveClientResult: () {
+        final received = PublicDemoSalesDecisions.receiveClientResult(
+          _game,
+          engineerId,
+        );
+        if (!identical(received.aggregate, _game)) {
+          _commitAggregate(received.aggregate);
+        }
+        clientOutcome = received.outcome;
+        return clientOutcome;
       },
     );
-    final applied = result;
-    if (!mounted || applied == null) return true;
-    if (identical(applied.aggregate, before)) return true;
-    _commitAggregate(applied.aggregate);
-    final outcome = applied.outcome;
+    if (!mounted || partnerResult == null) return true;
+    if (identical(partnerResult!.aggregate, before)) return true;
+    await _afterInterview(
+      engineerId,
+      clientOutcome ?? partnerResult!.outcome,
+    );
+    return true;
+  }
+
+  /// 上位面談に合格して、まだ客先の結果を受けていない人の続き.
+  Future<void> _resumeClientResult(String engineerId) async {
+    final partner = _game.interviewPlanFor(
+      engineerId,
+      partner: true,
+      attended: true,
+    );
+    PublicDemoDecisionOutcome? received;
+    final outcome = await showPublicDemoClientResult(
+      context,
+      engineerId: engineerId,
+      engineerName: PublicDemoSalesDecisions.nameOf(_game, engineerId),
+      interviewerId:
+          partner?.interviewerId ??
+          PublicDemoInterviewPlan.clientInterviewerId,
+      onReceive: () {
+        final result = PublicDemoSalesDecisions.receiveClientResult(
+          _game,
+          engineerId,
+        );
+        if (!identical(result.aggregate, _game)) {
+          _commitAggregate(result.aggregate);
+        }
+        received = result.outcome;
+        return received;
+      },
+    );
+    if (!mounted) return;
+    await _afterInterview(engineerId, outcome ?? received);
+  }
+
+  /// 面談のあと: 見送りなら理由を1行残し、客先も合格なら参画先を決める.
+  Future<void> _afterInterview(
+    String engineerId,
+    PublicDemoDecisionOutcome? outcome,
+  ) async {
+    if (!mounted) return;
     // 1年目のガイド: 見送られた面談の理由を吹き出しで1行だけ繰り返す.
     _setState(
       () => _guideFailureLine = outcome == null || outcome.success
           ? null
           : outcome.line,
     );
-    await _openRateOfferIfAny(engineerId);
-    return true;
+    if (_game.holdsOffers(engineerId)) await _openJoinOffer(engineerId);
   }
 
-  /// 単価交渉（Owner決定 2026-12-18）: 客先面談に合格した直後に「提示単価の
+  /// 参画先の決定（Owner決定 2026-12-19）: 合格オファーを比べて1つ選ぶ。
+  /// 選んだら単価交渉へ進み、選ばなかったオファーは断りの連絡を入れる。
+  /// 別の案件にも提案するなら営業タブへ、すべて断ることもできる.
+  Future<void> _openJoinOffer(String engineerId, {bool forced = false}) async {
+    if (!mounted) return;
+    final held = _game.heldOffersFor(engineerId);
+    if (held.isEmpty) return;
+    final choice = await showPublicDemoJoinOffer(
+      context,
+      aggregate: _game,
+      engineerId: engineerId,
+      canProposeMore: _game.state.month <= PublicDemoContract.fiscalYearLastMonth &&
+          PublicDemoForcedSales.candidateProjects(_game, engineerId)
+              .isNotEmpty,
+      forced: forced,
+    );
+    if (!mounted || choice == null) return;
+    final name = PublicDemoSalesDecisions.nameOf(_game, engineerId);
+    if (choice == 'more') {
+      _switchTab(_S._salesTabIndex);
+      return;
+    }
+    final heldBefore = PublicDemoOfferSummary.heldOf(_game, engineerId);
+    final trustBefore = _trustsOf(heldBefore);
+    if (choice == 'declineAll') {
+      final declined = _game.declineAllOffers(engineerId);
+      _commitAggregate(declined.aggregate);
+      if (!mounted) return;
+      await showPublicDemoDeclineNotice(
+        context,
+        engineerId: engineerId,
+        engineerName: name,
+        declined: heldBefore,
+        trustDropped: _trustDropped(heldBefore, trustBefore),
+      );
+      return;
+    }
+    if (!choice.startsWith('join:')) return;
+    final projectId = choice.substring('join:'.length);
+    final selected = _game.selectOffer(engineerId, projectId);
+    if (identical(selected, _game)) return;
+    _commitAggregate(selected);
+    await _openRateOfferIfAny(engineerId);
+    if (!mounted) return;
+    // 参画が決まったら、選ばなかったオファーへ断りの連絡.
+    if (_game.holdsOffers(engineerId)) return;
+    final others = [
+      for (final o in heldBefore)
+        if (o.projectId != projectId) o,
+    ];
+    if (others.isEmpty) return;
+    await showPublicDemoDeclineNotice(
+      context,
+      engineerId: engineerId,
+      engineerName: name,
+      declined: others,
+      trustDropped: _trustDropped(others, trustBefore),
+    );
+  }
+
+  Map<String, PublicDemoClientTrust?> _trustsOf(
+    List<PublicDemoOfferSummary> offers,
+  ) => {
+    for (final o in offers) o.clientId: _game.clientBook.trustOf(o.clientId),
+  };
+
+  bool _trustDropped(
+    List<PublicDemoOfferSummary> offers,
+    Map<String, PublicDemoClientTrust?> before,
+  ) => offers.any((o) {
+    final was = before[o.clientId];
+    final now = _game.clientBook.trustOf(o.clientId);
+    return was != null && now != null && now.index < was.index;
+  });
+
+  /// 単価交渉（Owner決定 2026-12-18）: 参画先を選んだあとに「提示単価の
   /// まま受ける／単価を交渉する」を開く. 閉じたら判断待ちに残る（決めないまま
   /// 月を締めたら、提示単価のまま受ける）.
   Future<void> _openRateOfferIfAny(String engineerId) async {

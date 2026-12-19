@@ -98,6 +98,14 @@ class PublicDemoForcedSales {
   ) {
     if (aggregate.state.fiscalYearCompleted) return null;
     for (final engineer in aggregate.workflow.engineers) {
+      // 上位面談に合格したまま閉じた人は、結果連絡から再開する.
+      if (engineer.stage == PublicDemoSalesStage.partnerInterviewPassed) {
+        final resume = PublicDemoSalesDecisions.attendDecisionFor(
+          aggregate,
+          engineer.id,
+        );
+        if (resume != null) return resume;
+      }
       if (engineer.stage != PublicDemoSalesStage.introduced) continue;
       final others = aggregate.workflow.engineers.where(
         (e) => e.id != engineer.id && hasBeenInterviewed(e),

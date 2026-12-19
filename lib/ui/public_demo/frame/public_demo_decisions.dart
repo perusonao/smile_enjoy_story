@@ -46,6 +46,10 @@ enum PublicDemoDecisionKind {
   /// 単価交渉（Owner決定 2026-12-18）: 客先面談の合格直後に、提示単価のまま
   /// 受けるか、単価を交渉するか.
   rateOffer,
+
+  /// 合格オファー（Owner決定 2026-12-19）: 客先面談に合格した案件（複数あれば
+  /// 比べて）どれに参画するか、または全部断るか。月を進める前に必ず選ぶ.
+  joinOffer,
   startWork,
   preEntrySales,
   continuation,
@@ -109,6 +113,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.trainIdle => '研修',
     PublicDemoDecisionKind.attendInterview => '面談の同席',
     PublicDemoDecisionKind.rateOffer => '単価の交渉',
+    PublicDemoDecisionKind.joinOffer => '参画先の決定',
     PublicDemoDecisionKind.startWork => '参画',
     PublicDemoDecisionKind.preEntrySales => '入社前の営業',
     PublicDemoDecisionKind.continuation => '継続の確認',
@@ -189,6 +194,7 @@ class PublicDemoPendingDecision {
   /// 後回しそのものが無いもの。5月の創業融資、ランダムイベントの追加融資
   /// （借りる／借りない）、3月の来期の方針（1つ選ぶ）.
   bool get mustDecide =>
+      kind == PublicDemoDecisionKind.joinOffer ||
       (kind == PublicDemoDecisionKind.story &&
           (storyKind == PublicDemoStoryEventKind.foundingLoan ||
               storyKind == PublicDemoStoryEventKind.yearEnd)) ||

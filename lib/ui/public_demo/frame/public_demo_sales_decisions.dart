@@ -336,9 +336,11 @@ class PublicDemoSalesDecisions {
       );
     }
 
-    // 単価交渉（Owner決定 2026-12-18）: 客先面談に合格した人の単価を決める.
+    // 合格オファー（Owner決定 2026-12-19）: 客先面談に合格した人は、月を進める
+    // 前にどの案件に参画するか（または全部断るか）を決める。参画を決めたあと
+    // に、その案件の単価交渉（[rateOfferDecisionFor]）をする.
     for (final engineer in workflow.engineers) {
-      final decision = rateOfferDecisionFor(aggregate, engineer.id);
+      final decision = joinOfferDecisionFor(aggregate, engineer.id);
       if (decision != null) items.add(decision);
     }
 
@@ -354,14 +356,14 @@ class PublicDemoSalesDecisions {
         PublicDemoPendingDecision(
           id: 'attend-${engineer.id}',
           kind: PublicDemoDecisionKind.attendInterview,
-          title: atClient ? '次：客先面談に進む' : '次：$interviewに同席するか決める',
+          title: atClient ? '次：客先面談の結果を受ける' : '次：$interviewに同席するか決める',
           detail: '${engineer.name}${project == null ? '' : '・$project'}',
           costLabel: atClient ? 'なし' : '同席は行動1',
           importance: 8,
           engineerId: engineer.id,
           personId: engineer.id,
           projectId: aggregate.matchingProposalFor(engineer.id)?.projectId,
-          buttonLabel: '$interviewに同席',
+          buttonLabel: atClient ? '客先面談の結果を受ける' : '$interviewに同席',
         ),
       );
     }
@@ -795,7 +797,11 @@ class PublicDemoSalesDecisions {
   ) {
     final projectId = decision.projectId ?? '';
     final project = projectById(aggregate, projectId);
-    final idle = idleEngineers(aggregate);
+    // 合格オファーを保持している人も、別の案件に提案できる（2026-12-19）.
+    final idle = [
+      ...idleEngineers(aggregate),
+      ...aggregate.offerHoldingEngineers,
+    ];
     // 序盤の選択肢を絞る（2026-12-16）: 出せる人を先に、見込みの高い順.
     int rank(PublicDemoEngineerSales engineer) {
       final blocked =
@@ -2156,6 +2162,9 @@ class PublicDemoSalesDecisions {
     if (PublicDemoFrameDisplay.isReleased(current, engineerId)) {
       current = current.endAssignment(engineerId);
     }
+    // 合格オファー（2026-12-19）: オファーを保持したまま、別の案件にも提案できる
+    // （参画を決めたあとは、保持するオファーがないので提案できない）.
+    current = current.parkHeldOffer(engineerId);
     PublicDemoSalesStage? stageOf() => current.workflow.engineers
         .where((e) => e.id == engineerId)
         .firstOrNull
@@ -2243,7 +2252,7 @@ class PublicDemoSalesDecisions {
     final projectId = aggregate.matchingProposalFor(engineerId)?.projectId;
     final probed =
         projectId != null && aggregate.paddingProbedFor(engineerId, projectId);
-    final current = aggregate.recordEngineerInterviewResult(
+    var current = aggregate.recordEngineerInterviewResult(
       engineerId: engineerId,
       type: PublicDemoInterviewType.partner,
       attended: attended,
@@ -2329,13 +2338,38 @@ class PublicDemoSalesDecisions {
           title: '客先面談も合格！',
           line:
               '提示単価は${publicDemoManYen(offer.offeredRate)}。'
-              'このまま受けるか、単価を交渉するか決めます',
+              '合格オファーとして月末まで保持される',
           personId: engineerId,
           detail: current.interviewKeyFactorLineFor(engineerId, passed: true),
         ),
       );
     }
     return completeOrder(current, engineerId, project: project);
+  }
+
+  /// 合格オファー（Owner決定 2026-12-19）: 参画先を決める判断（保持している
+  /// オファーがなければ null）。選ぶ画面は比較画面（[PublicDemoOfferComparison]）.
+  static PublicDemoPendingDecision? joinOfferDecisionFor(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+  ) {
+    final held = aggregate.heldOffersFor(engineerId);
+    if (held.isEmpty) return null;
+    final name = _nameOf(aggregate, engineerId);
+    return PublicDemoPendingDecision(
+      id: 'join-offer-$engineerId',
+      kind: PublicDemoDecisionKind.joinOffer,
+      title: '$nameの参画先を決める',
+      detail: held.length == 1
+          ? '合格オファー1件。月を進める前に決める'
+          : '合格オファー${held.length}件を比べて、月を進める前に決める',
+      costLabel: 'なし',
+      importance: 7,
+      engineerId: engineerId,
+      personId: engineerId,
+      projectId: held.first.projectId,
+      buttonLabel: '参画先を決める',
+    );
   }
 
   /// 単価交渉（Owner決定 2026-12-18）: 客先面談に合格し、単価をまだ決めて

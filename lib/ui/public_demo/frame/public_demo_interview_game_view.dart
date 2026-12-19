@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_interview_game.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
+import 'public_demo_client_result_view.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
@@ -16,26 +17,33 @@ import 'public_demo_return_day_view.dart' show PublicDemoInterviewFormatBadge;
 /// 同席していれば、下の大きなボタンで振る舞いを選ぶ。同席していない面談
 /// （本人だけの上位会社面談、客先面談）は、質問と答えが自動で進む.
 ///
+/// Owner決定 2026-12-19: この面談は「上位会社との面談」。客先（エンド）の
+/// 面談には同席できないので、客先の結果は、上位面談に合格したあと
+/// 「客先面談の結果を受ける」を押すと、上位会社の担当からの連絡で分かる.
+///
 /// [onPartnerFinished] は上位会社面談の3問目のあとに一度だけ呼ばれ、
-/// 面談の結果（合否まで進めた結果）を返す.
-Future<void> showPublicDemoInterviewGame(
+/// 上位面談の結果（合格か見送りか。ここで保存される）を返す。合格なら
+/// 合格の演出が出て、[onReceiveClientResult] が呼ばれるのはプレイヤーが
+/// 「客先面談の結果を受ける」を押したときだけ。閉じたとき、客先の結果を
+/// 受けていればその結果を返す.
+Future<PublicDemoDecisionOutcome?> showPublicDemoInterviewGame(
   BuildContext context, {
   required String engineerId,
   required PublicDemoInterviewPlan partner,
-  required PublicDemoInterviewPlan client,
   required PublicDemoDecisionOutcome? Function(
     List<PublicDemoInterviewMove> partnerMoves,
   )
   onPartnerFinished,
-}) => showGeneralDialog<void>(
+  required PublicDemoDecisionOutcome? Function() onReceiveClientResult,
+}) => showGeneralDialog<PublicDemoDecisionOutcome?>(
   context: context,
   barrierDismissible: false,
   barrierColor: Colors.black54,
   pageBuilder: (dialogContext, _, _) => PublicDemoInterviewGameView(
     engineerId: engineerId,
     partner: partner,
-    client: client,
     onPartnerFinished: onPartnerFinished,
+    onReceiveClientResult: onReceiveClientResult,
   ),
 );
 
@@ -45,15 +53,15 @@ class PublicDemoInterviewGameView extends StatefulWidget {
     super.key,
     required this.engineerId,
     required this.partner,
-    required this.client,
     required this.onPartnerFinished,
+    required this.onReceiveClientResult,
   });
 
   final String engineerId;
   final PublicDemoInterviewPlan partner;
-  final PublicDemoInterviewPlan client;
   final PublicDemoDecisionOutcome? Function(List<PublicDemoInterviewMove>)
   onPartnerFinished;
+  final PublicDemoDecisionOutcome? Function() onReceiveClientResult;
 
   /// 自動で進む面談の、1場面の長さ.
   static const Duration autoStep = Duration(milliseconds: 1400);
@@ -67,12 +75,10 @@ class PublicDemoInterviewGameView extends StatefulWidget {
       _PublicDemoInterviewGameViewState();
 }
 
-enum _Phase { asking, answered, result }
+enum _Phase { asking, answered, result, passed }
 
 class _PublicDemoInterviewGameViewState
     extends State<PublicDemoInterviewGameView> {
-  /// 0 = 上位会社面談, 1 = 客先面談.
-  int _stage = 0;
   int _index = 0;
   _Phase _phase = _Phase.asking;
   final List<PublicDemoInterviewMove> _partnerMoves = [];
@@ -80,18 +86,11 @@ class _PublicDemoInterviewGameViewState
   PublicDemoInterviewRun? _partnerRun;
   Timer? _timer;
 
-  PublicDemoInterviewPlan get _plan =>
-      _stage == 0 ? widget.partner : widget.client;
+  PublicDemoInterviewPlan get _plan => widget.partner;
 
-  bool get _interactive => _stage == 0 && widget.partner.attended;
+  bool get _interactive => widget.partner.attended;
 
-  PublicDemoInterviewRun get _run => _stage == 0
-      ? widget.partner.play(_partnerMoves)
-      : widget.client.play(
-          widget.client.autoMoves.take(_answeredCount).toList(),
-        );
-
-  int get _answeredCount => _phase == _Phase.asking ? _index : _index + 1;
+  PublicDemoInterviewRun get _run => widget.partner.play(_partnerMoves);
 
   @override
   void initState() {
@@ -107,7 +106,7 @@ class _PublicDemoInterviewGameViewState
 
   void _scheduleAuto() {
     _timer?.cancel();
-    if (_phase == _Phase.result) return;
+    if (_phase == _Phase.result || _phase == _Phase.passed) return;
     if (_interactive && _phase == _Phase.asking) return;
     // 同席した面談は、答えのあと「次へ」を押すまで待つ.
     if (_interactive) return;
@@ -125,32 +124,33 @@ class _PublicDemoInterviewGameViewState
   void _advance() {
     if (!mounted) return;
     _timer?.cancel();
+    if (_phase == _Phase.answered && _index + 1 >= _plan.questions.length) {
+      // 3問目のあと: 上位面談の結果を確定して保存する（合格なら、客先の結果を
+      // 受ける前の段階で保存される）。setState の外で呼ぶ.
+      final run = widget.partner.play(_partnerMoves);
+      final outcome = widget.onPartnerFinished(
+        List.unmodifiable(_partnerMoves),
+      );
+      setState(() {
+        _partnerRun = run;
+        _outcome = outcome;
+        _phase = run.passed == true && outcome != null
+            ? _Phase.passed
+            : _Phase.result;
+      });
+      return;
+    }
     setState(() {
       if (_phase == _Phase.asking) {
-        if (_stage == 0 && !_interactive) {
+        if (!_interactive) {
           _partnerMoves.add(PublicDemoInterviewMove.leave);
         }
         _phase = _Phase.answered;
         return;
       }
       if (_phase != _Phase.answered) return;
-      if (_index + 1 < _plan.questions.length) {
-        _index++;
-        _phase = _Phase.asking;
-        return;
-      }
-      if (_stage == 0) {
-        final run = widget.partner.play(_partnerMoves);
-        _partnerRun = run;
-        _outcome = widget.onPartnerFinished(List.unmodifiable(_partnerMoves));
-        if (run.passed == true && _outcome != null) {
-          _stage = 1;
-          _index = 0;
-          _phase = _Phase.asking;
-          return;
-        }
-      }
-      _phase = _Phase.result;
+      _index++;
+      _phase = _Phase.asking;
     });
     _scheduleAuto();
   }
@@ -163,7 +163,11 @@ class _PublicDemoInterviewGameViewState
         key: const Key('public-demo-interview-game'),
         backgroundColor: const Color(0xFFFFF8EE),
         child: SafeArea(
-          child: _phase == _Phase.result ? _buildResult() : _buildRound(),
+          child: switch (_phase) {
+            _Phase.result => _buildResult(),
+            _Phase.passed => _buildPassed(),
+            _ => _buildRound(),
+          },
         ),
       ),
     );
@@ -183,7 +187,7 @@ class _PublicDemoInterviewGameViewState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Header(
-            title: plan.partner ? '上位会社面談' : '客先面談',
+            title: '上位面談',
             withPresident: plan.attended,
             format: plan.format,
             index: _index,
@@ -280,6 +284,23 @@ class _PublicDemoInterviewGameViewState
     );
   }
 
+  /// 上位面談に合格 → 「客先面談の結果を受ける」→ 担当からの連絡.
+  Widget _buildPassed() {
+    final run = _partnerRun!;
+    return PublicDemoClientResultFlow(
+      engineerId: widget.engineerId,
+      engineerName: widget.partner.engineerName,
+      interviewerId: widget.partner.interviewerId,
+      gauge: run.gauge,
+      missedLine: run.missedSupport == null
+          ? null
+          : '同席していれば補足できた場面：「${run.missedSupport!.text}」',
+      rateLowered: run.rateLowered,
+      onReceive: widget.onReceiveClientResult,
+      onDone: (outcome) => Navigator.of(context).pop(outcome),
+    );
+  }
+
   Widget _buildResult() {
     final outcome = _outcome;
     final partnerRun = _partnerRun ?? widget.partner.play(_partnerMoves);
@@ -305,7 +326,7 @@ class _PublicDemoInterviewGameViewState
           ),
           const SizedBox(height: 12),
           Text(
-            success ? '合格！' : '見送り',
+            success ? '合格！' : '不合格',
             key: const Key('public-demo-interview-verdict'),
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -446,8 +467,7 @@ class _Header extends StatelessWidget {
 }
 
 /// 手応えゲージ（合否ラインで色が変わる）.
-/// テストから幅と折り返しを確かめるため公開（画面の外からは使わない）.
-@visibleForTesting
+/// 結果連絡の画面（public_demo_client_result_view.dart）でも使う.
 class PublicDemoInterviewGauge extends StatelessWidget {
   const PublicDemoInterviewGauge({super.key, required this.value});
 

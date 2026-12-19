@@ -147,6 +147,9 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (clientBook.failedProjects.containsKey(projectId)) {
       return '今月はこの案件で見送られた';
     }
+    if (heldOffersFor(engineerId).any((c) => c.projectId == projectId)) {
+      return 'この案件のオファーを持っている';
+    }
     if (PublicDemoClientBook.parseId(projectId)?.kind ==
             PublicDemoOfferKind.directPrime &&
         PublicDemoAssignmentPricing.levelFor(state, engineerId) <
@@ -451,9 +454,28 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
               projectId: projectId,
               month: state.month,
             )
-            .withPadding(engineer.id, null)
-            .withLoweredRate(engineer.id, null)
-            .withNegotiation(engineer.id, null),
+            // 合格オファー（2026-12-19）: 別の案件の印（保持中のオファーの
+            // 盛り・期待値）は、この案件が見送られても消さない.
+            .withPadding(
+              engineer.id,
+              next.clientBook.isPadded(engineer.id, projectId)
+                  ? null
+                  : next.clientBook.paddedSkillSheets[engineer.id],
+            )
+            .withLoweredRate(
+              engineer.id,
+              next.clientBook.isRateLowered(engineer.id, projectId)
+                  ? null
+                  : next.clientBook.loweredRates[engineer.id],
+            )
+            .withNegotiation(
+              engineer.id,
+              next.clientBook.hasNegotiated(engineer.id, projectId)
+                  ? null
+                  : (next.clientBook.negotiatedRates[engineer.id] ??
+                        next.clientBook.failedNegotiations[engineer.id]),
+              won: next.clientBook.negotiatedRates.containsKey(engineer.id),
+            ),
       );
     } else if (run.rateLowered) {
       next = next._withBook(

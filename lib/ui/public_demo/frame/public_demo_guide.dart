@@ -469,6 +469,7 @@ class PublicDemoMonthMission {
                 (d.kind == PublicDemoDecisionKind.placeIdle ||
                     d.kind == PublicDemoDecisionKind.attendInterview ||
                     d.kind == PublicDemoDecisionKind.rateOffer ||
+                    d.kind == PublicDemoDecisionKind.joinOffer ||
                     d.kind == PublicDemoDecisionKind.startWork),
           )
           .firstOrNull;

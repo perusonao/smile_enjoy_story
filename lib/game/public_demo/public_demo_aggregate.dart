@@ -266,10 +266,22 @@ class PublicDemoAggregate {
     if (proposalBlockReason(engineerId, projectId) != null) return this;
     // スキルシートの「盛り」（2026-12-17）: 帳簿の案件だけで選べる.
     final pad = padded && PublicDemoClientBook.isBookProjectId(projectId);
-    final book = state.management.clientBook
-        .withPadding(engineerId, pad ? projectId : null)
-        .withLoweredRate(engineerId, null)
-        .withNegotiation(engineerId, null);
+    // 合格オファー（2026-12-19）: 保持しているオファーの盛り・期待値の印は、
+    // 追加の提案で消さない（印は1人1件なので、その間の追加の提案は盛れない）.
+    final held = {for (final c in heldOffersFor(engineerId)) c.projectId};
+    final current = state.management.clientBook;
+    bool keeps(String? id) => id != null && held.contains(id);
+    var book = current;
+    if (!keeps(current.paddedSkillSheets[engineerId])) {
+      book = book.withPadding(engineerId, pad ? projectId : null);
+    }
+    if (!keeps(current.loweredRates[engineerId])) {
+      book = book.withLoweredRate(engineerId, null);
+    }
+    if (!keeps(current.negotiatedRates[engineerId]) &&
+        !keeps(current.failedNegotiations[engineerId])) {
+      book = book.withNegotiation(engineerId, null);
+    }
     return _copyWith(
       state: state.withManagement(state.management.copyWith(clientBook: book)),
       workflow: workflow.withMatchingProposal(

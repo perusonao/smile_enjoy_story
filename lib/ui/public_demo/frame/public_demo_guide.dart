@@ -60,6 +60,7 @@ class PublicDemoGuide {
     PublicDemoDecisionKind.vacancy: '急に人が辞めて現場に穴が空きました。代わりを当てるなら、$pressThis',
     PublicDemoDecisionKind.trouble: '社員がトラブルを起こしました。対応を選ぶなら、$pressThis',
     PublicDemoDecisionKind.life: '社員の暮らしに出来事がありました。対応を選ぶなら、$pressThis',
+    PublicDemoDecisionKind.contact: '客先の担当者との関係を深めるなら、$pressThis',
     PublicDemoDecisionKind.securityTraining: 'セキュリティ研修を受けさせるなら、$pressThis',
     PublicDemoDecisionKind.replacement: '交代の相談です。答えを選ぶなら、$pressThis',
     PublicDemoDecisionKind.teamProposal: 'そろった人でチーム案件に提案するなら、$pressThis',
@@ -459,6 +460,7 @@ class PublicDemoMonthMission {
     PublicDemoDecisionKind.partnerStaff,
     PublicDemoDecisionKind.welfare,
     PublicDemoDecisionKind.securityTraining,
+    PublicDemoDecisionKind.contact,
     PublicDemoDecisionKind.trainIdle,
     PublicDemoDecisionKind.teamProposal,
   };

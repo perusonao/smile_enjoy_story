@@ -203,6 +203,8 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       traits: interviewTraitsFor(engineerId, projectId),
       padded: padded ?? clientBook.isPadded(engineerId, projectId),
       declineStrain: clientBook.declineStrain(parsed.clientId, state.month),
+      // 客先担当者（2026-12-20）: 関係が深いほど優先して紹介される.
+      contactBonus: contacts.proposalBonusOf(parsed.clientId),
     );
   }
 
@@ -299,6 +301,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         trust: trust ?? PublicDemoClientTrust.firstDeal,
         salesRepBonus: repBonus,
         padded: padded,
+        contactBonus: contacts.negotiationBonusOf(clientId),
       ),
       reason: PublicDemoRateNegotiation.reasonLine(
         trust: trust ?? PublicDemoClientTrust.firstDeal,

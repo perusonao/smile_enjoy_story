@@ -63,7 +63,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     final trust = clientId == null ? null : clientBook.trustOf(clientId);
     return (
       trust: trust,
-      trustBonus: PublicDemoRateNegotiation.renewalTrustBonusFor(trust),
+      trustBonus:
+          PublicDemoRateNegotiation.renewalTrustBonusFor(trust) +
+          // 客先担当者（2026-12-20）: 関係が深いほど交渉が通りやすい.
+          (clientId == null ? 0 : contacts.negotiationBonusOf(clientId)),
       padded:
           projectId != null &&
           clientBook.isPadded(assignment.engineerId, projectId),
@@ -2020,6 +2023,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       pending: pending,
       events: events,
     );
+
+    // 客先担当者（2026-12-20）: 帰社日の報告と、担当者の異動.
+    m = _closeContacts(m: m, month: month, yearEnd: yearEnd, events: events);
 
     // 第4段階: the company's reputation.
     var reputation = m.reputationValue;

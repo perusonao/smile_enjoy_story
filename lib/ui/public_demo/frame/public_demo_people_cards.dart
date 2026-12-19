@@ -967,7 +967,9 @@ class PublicDemoProjectCardData {
             clientName: trust == null
                 ? candidate.clientName
                 : '${candidate.clientName}・${trust.label}',
-            contact: persona?.contactName ?? candidate.clientName,
+            contact: persona == null
+                ? candidate.clientName
+                : aggregate.contactNameOf(candidate.client.id),
             rateBand: rateBandFor(candidate.monthlyRate),
             workStyle: PublicDemoWorkStyle.of(candidate.project.remotePolicy),
             fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),

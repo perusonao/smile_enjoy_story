@@ -815,6 +815,7 @@ class PublicDemoStrategyBot {
     current = _answerConsultations(current, policy);
     current = _answerTroubles(current, policy);
     current = _answerLife(current, policy);
+    current = _entertainContacts(current, policy, spareOnly: false);
     if (policy.useOneOnOne) {
       for (final vacancy in current.openVacancies) {
         if (current.vacancyBlockReason(vacancy) != null) continue;
@@ -1174,7 +1175,38 @@ class PublicDemoStrategyBot {
         onTrainingSpend(before - current.state.cash);
       }
     }
-    return _advanceAllPossible(current, policy);
+    return _entertainContacts(
+      _advanceAllPossible(current, policy),
+      policy,
+      spareOnly: true,
+    );
+  }
+
+  /// 客先担当者（2026-12-20）: [PublicDemoContactStyle] の方針で接待する.
+  /// [spareOnly] は営業の仕事を終えたあとの余った行動で、そうでなければ
+  /// 月の初めに行動を先に使う.
+  static PublicDemoAggregate _entertainContacts(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy, {
+    required bool spareOnly,
+  }) {
+    if (!policy.useOneOnOne) return aggregate;
+    final style = PublicDemoContactStyle.current;
+    if (style == PublicDemoContactStyle.never ||
+        (style == PublicDemoContactStyle.smart) != spareOnly) {
+      return aggregate;
+    }
+    var current = aggregate;
+    for (var i = 0; i < 2; i++) {
+      final clientId = current.entertainCandidate;
+      if (clientId == null ||
+          current.entertainBlockReason(clientId) != null ||
+          (spareOnly && current.state.cash < 3000000)) {
+        break;
+      }
+      current = current.entertainContact(clientId);
+    }
+    return current;
   }
 
   static PublicDemoAggregate _decideJulyContinuation(
@@ -1943,6 +1975,31 @@ enum PublicDemoLifeStyle {
   static PublicDemoLifeStyle current = PublicDemoLifeStyle.smart;
 
   static T using<T>(PublicDemoLifeStyle style, T Function() body) {
+    final before = current;
+    current = style;
+    try {
+      return body();
+    } finally {
+      current = before;
+    }
+  }
+}
+
+/// 客先担当者（2026-12-20）: 検証用の接待の仕方（いつも接待が最適にならないかを
+/// 見る）.
+enum PublicDemoContactStyle {
+  smart('余った行動で'),
+  always('いつも先に'),
+  never('接待しない');
+
+  const PublicDemoContactStyle(this.label);
+
+  final String label;
+
+  /// いま使う仕方（Isolate ごとに持つ。既定は余った行動で）.
+  static PublicDemoContactStyle current = PublicDemoContactStyle.smart;
+
+  static T using<T>(PublicDemoContactStyle style, T Function() body) {
     final before = current;
     current = style;
     try {

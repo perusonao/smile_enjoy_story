@@ -411,6 +411,7 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.vacancy => Icons.person_search,
     PublicDemoDecisionKind.trouble => Icons.report_problem,
     PublicDemoDecisionKind.life => Icons.favorite,
+    PublicDemoDecisionKind.contact => Icons.handshake_outlined,
     PublicDemoDecisionKind.securityTraining => Icons.security,
     PublicDemoDecisionKind.continuation => Icons.event_repeat,
     PublicDemoDecisionKind.trainIdle => Icons.school,
@@ -444,7 +445,9 @@ class PublicDemoNextActionData {
           ? null
           : PublicDemoProjectBands.rateBandFor(project.monthlyRate),
       clientName: project?.clientName,
-      contactName: persona?.contactName,
+      contactName: project == null
+          ? null
+          : aggregate.contactNameOf(project.client.id),
       clientId: persona?.clientId,
       clientColor: project == null
           ? null

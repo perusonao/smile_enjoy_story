@@ -332,6 +332,10 @@ extension _SFrame on _S {
     _scheduleForcedSales();
   }
 
+  /// Pマーク／ISMSの申請シート（営業タブ・メニュー・壁の額縁から）.
+  Future<void> _openPrivacyCert() =>
+      _openDecision(PublicDemoPrivacyDecisions.decisionFor(_game));
+
   Future<void> _openDecisionSheet(PublicDemoPendingDecision decision) async {
     // 合格オファーの比較（月を進める前の強制の選択もここ）.
     if (decision.kind == PublicDemoDecisionKind.joinOffer &&
@@ -840,6 +844,7 @@ extension _SFrame on _S {
       },
       onOpenReturnDay: () => unawaited(_openReturnDay()),
       onOpenBoard: () => unawaited(_openDispatchBoard(pending)),
+      onOpenCert: () => unawaited(_openPrivacyCert()),
       onOpenPeople: () => _switchTab(_S._employeesTabIndex),
       onOpenPerson: (id) {
         final decision = pending

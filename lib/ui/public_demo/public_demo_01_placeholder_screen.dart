@@ -51,6 +51,8 @@ import 'frame/public_demo_decision_sheet.dart';
 import 'frame/public_demo_decisions.dart';
 import 'frame/public_demo_forced_sales.dart';
 import 'frame/public_demo_office_decisions.dart';
+import 'frame/public_demo_privacy_decisions.dart';
+import 'public_demo_privacy_card.dart';
 import '../../game/public_demo/public_demo_welfare.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_editor_sheet.dart';

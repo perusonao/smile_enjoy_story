@@ -8,6 +8,7 @@ import '../../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../../game/public_demo/public_demo_money_outlook.dart';
 import '../../../game/public_demo/public_demo_office.dart';
 import '../../../game/public_demo/public_demo_play_mode_result.dart';
+import '../../../game/public_demo/public_demo_privacy_cert.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_state.dart';
 import 'public_demo_face.dart';
@@ -42,7 +43,11 @@ class PublicDemoAccountingDisplay {
     this.outlook,
     this.office,
     this.modeLine,
+    this.certLine,
   });
+
+  /// Pマーク／ISMSの取得状況の一行（Owner決定 2026-12-20）. null なら出さない.
+  final String? certLine;
 
   /// 製品版3モード: 遊び方の進み・結果の1行（体験版は null）.
   final String? modeLine;
@@ -120,6 +125,10 @@ class PublicDemoAccountingDisplay {
         },
       ),
       value: value,
+      certLine: PublicDemoPrivacy.statusLabelIn(
+        aggregate.management,
+        state.month,
+      ),
       modeLine:
           PublicDemoPlayModeResult.finalLine(state, value.value) ??
           PublicDemoPlayModeResult.progressLine(state, value.value),
@@ -507,6 +516,25 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   ),
                 ),
               ),
+              if (display.certLine case final cert?)
+                Row(
+                  children: [
+                    label('認証'),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        cert,
+                        key: const Key('public-demo-accounting-cert'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ),
         ],

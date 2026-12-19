@@ -412,6 +412,64 @@ class PublicDemoAggregate {
     );
   }
 
+  /// 参画が決まっている（営業をやり直す必要がない）か.
+  ///
+  /// Owner実プレイ指摘 2026-12-19: 参画が決まった後も「{name}を別案件へ再営業」
+  /// が出続け、押すと営業をやり直して再提案できてしまった。次のいずれかなら
+  /// 再営業は案内もせず、実行もさせない（[beginSelling] も何もしない）:
+  ///
+  ///  * 今月の参画名簿に入っている（[PublicDemoWorkflowState
+  ///    .assignedEngineerIds]）、または次の契約が受注済み（`replacementStage
+  ///    == ordered`）.
+  ///  * 受注済み・客先面談通過で受注待ち（社員の段階が `clientInterviewPassed`
+  ///    / `ordered`）.
+  ///  * 並行提案のどれかが客先面談に合格している（段階は別の案件の不合格の
+  ///    ままでも、受注できる案件を手元に持っている）.
+  ///  * 営業へ配置転換した（営業として働いている）.
+  ///
+  /// 過去に受注して契約が終わり、待機に戻った人の古い `ordered` 候補は数えない
+  /// （[canProposeAdditionalOfferCandidate] の説明と同じ理由）.
+  bool hasSecuredPlacement(String engineerId) {
+    if (state.management.isTransferredToSales(engineerId)) return true;
+    final engineer = workflow.engineers
+        .where((candidate) => candidate.id == engineerId)
+        .firstOrNull;
+    if (engineer == null) return false;
+    if (engineer.stage == PublicDemoSalesStage.clientInterviewPassed ||
+        engineer.stage == PublicDemoSalesStage.ordered) {
+      return true;
+    }
+    if (workflow.assignedEngineerIds(month: state.month).contains(engineerId)) {
+      return true;
+    }
+    if (workflow.assignments.any(
+      (a) =>
+          a.engineerId == engineerId &&
+          a.replacementStage == PublicDemoReplacementStage.ordered,
+    )) {
+      return true;
+    }
+    return workflow.offerCandidates.any(
+      (c) =>
+          c.engineerId == engineerId &&
+          c.stage == PublicDemoOfferCandidateStage.clientInterviewPassed &&
+          c.hasGenuineInterviewRecord,
+    );
+  }
+
+  /// 営業をやり直せるか（不合格のあとの「再営業」）。参画が決まった人は不可.
+  bool canResumeSelling(String engineerId) {
+    final engineer = workflow.engineers
+        .where((candidate) => candidate.id == engineerId)
+        .firstOrNull;
+    if (engineer == null) return false;
+    if (engineer.stage != PublicDemoSalesStage.partnerInterviewFailed &&
+        engineer.stage != PublicDemoSalesStage.clientInterviewFailed) {
+      return false;
+    }
+    return !hasSecuredPlacement(engineerId);
+  }
+
   /// Issue #245 Finding #4, Phase 1c (Comparison UI): whether [engineerId]
   /// can be proposed for an ADDITIONAL project — a genuinely second (or
   /// later) parallel [PublicDemoOfferCandidate] — alongside whatever
@@ -1308,8 +1366,19 @@ class PublicDemoAggregate {
     workflow: workflow.confirmSkillSheetEdit(engineerId),
   );
 
-  PublicDemoAggregate beginSelling(String engineerId) =>
-      _copyWith(workflow: workflow.beginSelling(engineerId));
+  PublicDemoAggregate beginSelling(String engineerId) {
+    // 不合格からの再営業は、参画が決まった人には何もしない（Owner実プレイ指摘
+    // 2026-12-19）。初回の営業開始（skillSheet から）は従来どおり.
+    final stage = workflow.engineers
+        .where((candidate) => candidate.id == engineerId)
+        .firstOrNull
+        ?.stage;
+    final isRetry =
+        stage == PublicDemoSalesStage.partnerInterviewFailed ||
+        stage == PublicDemoSalesStage.clientInterviewFailed;
+    if (isRetry && !canResumeSelling(engineerId)) return this;
+    return _copyWith(workflow: workflow.beginSelling(engineerId));
+  }
 
   PublicDemoAggregate introduceProject(String engineerId) =>
       _copyWith(workflow: workflow.introduceProject(engineerId));

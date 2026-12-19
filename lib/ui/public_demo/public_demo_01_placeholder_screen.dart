@@ -50,6 +50,7 @@ import '../theme.dart';
 import '../widgets/labels.dart';
 import 'frame/public_demo_decision_sheet.dart';
 import 'frame/public_demo_decisions.dart';
+import '../../game/public_demo/public_demo_story_event.dart';
 import 'frame/public_demo_decision_queue.dart';
 import 'frame/public_demo_forced_sales.dart';
 import 'frame/public_demo_office_decisions.dart';
@@ -591,6 +592,34 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       },
     );
     await showPublicDemoMonthlyReportSheet(context, data);
+    // 2026-12-20 テストプレイ: 3月の経営結果を閉じたら、年度結果を出す
+    // （以前はホームへ戻るだけで、結果も月を進めるボタンもなく行き止まりだった）.
+    if (mounted && s.fiscalYearCompleted && !s.isFinanciallyTerminal) {
+      await _showYearEndResult();
+    }
+  }
+
+  /// 年度結果（1年の推移・企業価値・方針の振り返り）と、次の行動.
+  /// ホームの「年度結果を見る」ボタンからも開ける（再読み込みしても同じ）.
+  Future<void> _showYearEndResult() {
+    final choice = _game.management.storyChoiceFor(
+      PublicDemoStoryEventKind.yearEnd.key,
+    );
+    final option = choice == null
+        ? null
+        : PublicDemoStoryEvent.optionFor(PublicDemoStoryEventKind.yearEnd, choice);
+    return showPublicDemoYearEndSheet(
+      context,
+      data: PublicDemoYearEndDisplayData.fromPublicDemoState(s),
+      enterpriseValue: PublicDemoEnterpriseValue.evaluate(
+        state: s,
+        workflow: workflow,
+        departureCount: _game.management.departuresInYearOf(_game.state.month),
+      ),
+      policyLine: option == null ? null : '来期の方針：${option.label}（${option.result}）',
+      isReplaying: _isRestarting,
+      onReplay: _confirmRestartFromApril,
+    );
   }
 
   /// Read-only view of [_game]'s finance side. Never assigned directly —

@@ -910,9 +910,15 @@ extension _SFrame on _S {
         for (final d in listed)
           if (d.mustDecide) d.title,
       ],
-      monthLabel: monthly?.label,
+      // 年度が終わったあとは、月を進める代わりに「年度結果を見る」を固定表示
+      // する（再読み込みしても同じ。行き止まりにしない）.
+      monthLabel: s.fiscalYearCompleted && !s.isFinanciallyTerminal
+          ? '年度結果を見る'
+          : monthly?.label,
       scrollController: _scrollController,
-      onAdvanceMonth: monthly == null || !monthly.enabled
+      onAdvanceMonth: s.fiscalYearCompleted && !s.isFinanciallyTerminal
+          ? () => unawaited(_showYearEndResult())
+          : monthly == null || !monthly.enabled
           ? null
           : monthly.onPressed,
       alerts: [

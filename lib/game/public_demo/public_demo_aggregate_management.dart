@@ -1971,6 +1971,20 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       );
     });
 
+    // 育成とエピソード（2026-12-18）: 教育方針の成長と、来月の物語の抽選.
+    m = _closeNurture(
+      m: m,
+      month: month,
+      yearEnd: yearEnd,
+      departedIds: departedIds,
+      nextState: nextState.withManagement(
+        m.copyWith(satisfactionDeltas: deltas),
+      ),
+      nextWorkflow: nextWorkflow,
+      pending: pending,
+      events: events,
+    );
+
     // 第4段階: the company's reputation.
     var reputation = m.reputationValue;
     if (PublicDemoReputation.enabled) {

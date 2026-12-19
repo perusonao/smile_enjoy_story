@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../game/public_demo/public_demo_aggregate.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_person_profile.dart';
@@ -103,6 +104,7 @@ class PublicDemoDecisionSpec {
     this.factsNote,
     this.profile,
     this.profileActionsLabel = '研修・1on1',
+    this.profileAggregate,
   }) : assert(options.length >= 1 && options.length <= maxOptions);
 
   /// 社員パラメータ（2026-12-16）: 分かったことを短い札で並べる
@@ -119,6 +121,9 @@ class PublicDemoDecisionSpec {
 
   /// 選択肢タブの名前.
   final String profileActionsLabel;
+
+  /// 育成とエピソード（2026-12-18）:「育成」タブの操作に使う集約.
+  final PublicDemoAggregate? profileAggregate;
 
   /// ART-25: 山場の場面の絵（シートの上に細い帯で出す）. null なら出さない.
   final String? sceneAsset;
@@ -140,6 +145,7 @@ class PublicDemoDecisionSpec {
     factsNote: factsNote,
     profile: profile,
     profileActionsLabel: profileActionsLabel,
+    profileAggregate: profileAggregate,
   );
 
   /// 再設計 第4段階: どれも選ばなかった場合（ランダムイベント）。null なら
@@ -355,6 +361,8 @@ class PublicDemoDecisionSheet extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: PublicDemoProfileTabs(
                 profile: profile,
+                aggregate: spec.profileAggregate,
+                onAction: onChoose,
                 actionsLabel: spec.profileActionsLabel,
                 actions: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

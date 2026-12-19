@@ -1,5 +1,6 @@
 import 'public_demo_contract.dart';
 import 'public_demo_employee_traits.dart';
+import 'public_demo_nurture.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_price_tier.dart';
@@ -216,7 +217,9 @@ class PublicDemoTeamProject {
                   PublicDemoEmployeeTraits.of(
                     runSeed: state.runSeed,
                     engineerId: id,
-                  ).bandOf(PublicDemoTrait.proposal),
+                  ).grown(state.management.nurture.growth[id]).bandOf(
+                    PublicDemoTrait.proposal,
+                  ),
               ]))
           .clamp(0, 95);
 

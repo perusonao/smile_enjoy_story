@@ -41,6 +41,7 @@ import 'public_demo_contract_talks.dart';
 import 'public_demo_troubles.dart';
 import 'public_demo_month_label.dart';
 import 'public_demo_employee_traits.dart';
+import 'public_demo_nurture.dart';
 import 'public_demo_hiring_interview.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_management_state.dart';
@@ -73,6 +74,7 @@ part 'public_demo_aggregate_partner.dart';
 part 'public_demo_aggregate_welfare.dart';
 part 'public_demo_aggregate_contract_talks.dart';
 part 'public_demo_aggregate_troubles.dart';
+part 'public_demo_aggregate_nurture.dart';
 part 'public_demo_aggregate_hiring.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB

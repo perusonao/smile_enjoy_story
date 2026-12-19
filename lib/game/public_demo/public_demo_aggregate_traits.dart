@@ -7,8 +7,9 @@ part of 'public_demo_aggregate.dart';
 /// - 分かった値は高／中／低の帯と一言で見せる（数字は出さない）.
 /// - 配置転換はエンジニア→営業のみ。給与はそのまま、営業担当として行動+2.
 extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
-  /// [engineerId] のパラメータ（真の値。画面には分かった分だけ出す）.
-  PublicDemoEmployeeTraits traitsOf(String engineerId) {
+  /// [engineerId] の元のパラメータ（採用のときに決まっていた値。育成の
+  /// 成長ポイントを足す前）.
+  PublicDemoEmployeeTraits baseTraitsOf(String engineerId) {
     final applicant = workflow.applicants
         .where((a) => a.id == engineerId)
         .firstOrNull;
@@ -18,6 +19,13 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
       interviewScore: applicant?.interviewScore,
     );
   }
+
+  /// [engineerId] のパラメータ（真の値。画面には分かった分だけ出す）。
+  /// 育成とエピソード（2026-12-18）: 元の帯に、特訓・出来事・教育で貯めた
+  /// 成長ポイントを足した「今の帯」.
+  PublicDemoEmployeeTraits traitsOf(String engineerId) => baseTraitsOf(
+    engineerId,
+  ).grown(management.nurture.growth[engineerId]);
 
   /// [engineerId] について分かったこと.
   PublicDemoTraitKnowledge traitKnowledgeOf(String engineerId) =>

@@ -28,8 +28,16 @@ background. Face portraits stay in `portraits/` for small displays.
 The JPEG crops (characters/events/locations) were re-encoded as WebP at the
 same pixel size by `tool/image_assets/optimize_image_assets.py convert-jpg`
 (lowest quality whose result is indistinguishable from the old JPEG:
-luma SSIM ≥ 0.985 and PSNR ≥ 38 dB). `events/first_assignment.jpg` is a
-truncated JPEG that does not decode, so it was left as it is. The WebP files
+luma SSIM ≥ 0.985 and PSNR ≥ 38 dB). The WebP files
 that were already WebP were not re-encoded. `python3
 tool/image_assets/optimize_image_assets.py report` lists every image with
 its size.
+
+## events/first_assignment.webp (Owner instruction 2026-12-19)
+
+The old `events/first_assignment.jpg` was a truncated JPEG that never
+decoded, so the 「入社・初参画！」 notice showed its fallback icon. It was
+replaced by a 199×177 WebP put together from two crops of the same UI
+material sheet: `characters/engineer_midlevel.webp` (white background
+removed) in front of `locations/office_day.webp`. No new art was drawn.
+`python3 tool/image_assets/make_first_assignment_event.py` rebuilds it.

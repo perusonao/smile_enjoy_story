@@ -64,10 +64,15 @@ class AssetPaths {
   /// deleted from `assets/images/events/`.
   static const String eventOrderDecision = '$_eventsDir/client_interview.webp';
 
-  /// 画像の描画を速く（2026-12-19）: ほかの JPEG は同じ大きさの WebP に
-  /// 置き換えたが、この1枚は JPEG として壊れていて（途中で切れている）読み
-  /// 直せないため、見た目を変えないよう手を付けていない.
-  static const String eventFirstAssignment = '$_eventsDir/first_assignment.jpg';
+  /// 「入社・初参画！」のお知らせの絵.
+  ///
+  /// Owner指示 2026-12-19: 以前の `first_assignment.jpg` は途中で切れた壊れた
+  /// JPEG で一度もデコードできず、お知らせには代わりのアイコンが出ていた.
+  /// ほかの出来事の絵と同じ素材シートの切り抜き（スーツの若手エンジニアと
+  /// 昼のオフィス）を組み合わせた 199×177 の WebP に差し替えた.
+  /// 作り方は `tool/image_assets/make_first_assignment_event.py`.
+  static const String eventFirstAssignment =
+      '$_eventsDir/first_assignment.webp';
 
   static const String locationOfficeDay = '$_locationsDir/office_day.webp';
 

@@ -25,6 +25,7 @@ not repeated wording in one PR.
 | SES-MOR-001 | people | Morale and Trust are separate, bounded dimensions | high | [entry](patterns/SES-MOR-001-morale-trust-independence.md) |
 | SES-UI-001 | flutter-ui | Capture NavigatorState before delayed callbacks | high | [entry](incidents/SES-UI-001-stale-build-context-navigation.md) |
 | SES-UI-002 | flutter-ui | Dialog image headers must follow Dialog clipping/constraints | medium | [entry](patterns/SES-UI-002-dialog-image-clipping.md) |
+| SES-UI-003 | flutter-ui | Bundled images must be tested by decoding, not by byte size | medium | [entry](incidents/SES-UI-003-bundled-image-must-decode.md) |
 | SES-E2E-001 | playwright | Flutter text entry needs real keystrokes, blur, and bounded retry | high | [entry](incidents/SES-E2E-001-flutter-text-entry-flake.md) |
 | SES-E2E-002 | playwright | Treat transient semantics/no-action frames as unsettled, boundedly | high | [entry](patterns/SES-E2E-002-stable-dead-end-detection.md) |
 | SES-E2E-003 | playwright | Test only real UI and retain replay artifacts | high | [entry](decisions/SES-E2E-003-real-ui-artifacts.md) |

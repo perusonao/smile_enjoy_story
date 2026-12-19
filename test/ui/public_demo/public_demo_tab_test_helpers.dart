@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_one_on_one_view.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
+
+import '../../game/public_demo/test_support/public_demo_one_on_one_test_helpers.dart';
 
 /// PUBLIC-DEMO-HOME-UI-3B: shared test helper for switching the Public
 /// Demo screen's real bottom-navigation tab. HOME stopped being the one
@@ -138,9 +142,28 @@ Future<void> holdOneOnOneToRetain(
     if (widget.onPressed != null) {
       await tester.tap(button);
       await tester.pumpAndSettle();
+      await playOneOnOneBestWay(tester, engineerId);
     }
   }
   await switchPublicDemoTab(tester, PublicDemoTab.home);
+}
+
+/// 1on1ミニゲーム（2026-12-19）: 開いている画面で、その社員にいちばん合う
+/// 聞き方を3問選び、閉じる（満足度が確実に上がる聞き方）.
+Future<void> playOneOnOneBestWay(WidgetTester tester, String engineerId) async {
+  final view = tester.widget<PublicDemoOneOnOneView>(
+    find.byType(PublicDemoOneOnOneView),
+  );
+  final subject = view.game.oneOnOneSubjectFor(engineerId)!;
+  final picks = bestOneOnOneChoices(subject);
+  for (final pick in picks) {
+    await tester.tap(find.byKey(Key('public-demo-oneonone-approach-$pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('public-demo-oneonone-next')));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byKey(const Key('public-demo-oneonone-close')));
+  await tester.pumpAndSettle();
 }
 
 /// 第3段階: 月の表示は上部バーの「4月」（旧 MonthHeaderBar の「1年目 4月」）。

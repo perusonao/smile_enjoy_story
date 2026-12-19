@@ -44,8 +44,16 @@ void main() {
     );
     final committed = await pump(tester, may);
     await tester.tap(find.byKey(const Key('public-demo-one-on-one-eng-01')));
+    await tester.pumpAndSettle();
+    // 1on1ミニゲーム（2026-12-19）: 画面を開いただけでは何も確定しない.
+    expect(committed, isEmpty);
+    expect(find.byKey(const Key('public-demo-oneonone-view')), findsOneWidget);
+    // 最初の質問に答えたときに1回だけ確定（行動1）し、そのあとも答えるたびに渡る.
+    await tester.tap(find.byKey(const Key('public-demo-oneonone-approach-0')));
+    await tester.pumpAndSettle();
     expect(committed, hasLength(1));
     expect(committed.single.management.hadOneOnOne('eng-01', 5), isTrue);
+    expect(committed.single.oneOnOnePending('eng-01'), isTrue);
   });
 
   testWidgets('lead and team projects are listed with why they cannot be '

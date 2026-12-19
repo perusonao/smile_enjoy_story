@@ -10,6 +10,7 @@ import '../../game/public_demo/public_demo_sales_rep.dart';
 import '../../game/public_demo/public_demo_satisfaction.dart';
 import '../../game/public_demo/public_demo_team_project.dart';
 import '../theme.dart';
+import 'frame/public_demo_one_on_one_view.dart';
 
 /// 再設計 第2段階「判断の密度」: a compact panel for the month's management
 /// decisions — renewals of contracts that end this month, satisfaction and
@@ -64,7 +65,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         _renewals(),
-        _satisfaction(),
+        _satisfaction(context),
         _teamProjects(),
         _salesRep(),
         if (archetypes.isNotEmpty) _archetypes(archetypes),
@@ -145,10 +146,9 @@ class PublicDemoManagementPanel extends StatelessWidget {
     ]);
   }
 
-  Widget _satisfaction() {
+  Widget _satisfaction(BuildContext context) {
     final satisfaction = aggregate.satisfactionByEngineerId;
     final warnings = aggregate.management.warningMonths;
-    final state = aggregate.state;
     return _block('社員の満足度（1on1は行動1、1人につき月1回）', [
       for (final engineer in aggregate.workflow.engineers)
         Row(
@@ -163,15 +163,18 @@ class PublicDemoManagementPanel extends StatelessWidget {
             ),
             TextButton(
               key: Key('public-demo-one-on-one-${engineer.id}'),
-              onPressed:
-                  PublicDemoSatisfaction.canHoldOneOnOne(
-                    state: state,
-                    workflow: aggregate.workflow,
-                    engineerId: engineer.id,
-                  )
-                  ? () => _apply(aggregate.holdOneOnOne(engineer.id))
+              // 1on1ミニゲーム（2026-12-19）: 3問で聞き方を選ぶ画面を開く.
+              onPressed: aggregate.canPlayOneOnOne(engineer.id)
+                  ? () => showPublicDemoOneOnOne(
+                      context,
+                      engineerId: engineer.id,
+                      currentGame: () => aggregate,
+                      commit: onCommit,
+                    )
                   : null,
-              child: const Text('1on1'),
+              child: Text(
+                aggregate.oneOnOnePending(engineer.id) ? '1on1の続き' : '1on1',
+              ),
             ),
           ],
         ),

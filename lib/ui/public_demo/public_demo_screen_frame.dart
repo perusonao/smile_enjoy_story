@@ -270,6 +270,16 @@ extension _SFrame on _S {
       await _playHiringInterview(hiringId);
       return;
     }
+    // 1on1ミニゲーム（Owner決定 2026-12-19）: 「1on1で話す」を選んだら、
+    // 顔と様子を見て聞き方を選ぶ3問へ（行動1は最初の質問に答えたときに使う）.
+    if (choice == 'talk' &&
+        decision.engineerId != null &&
+        (decision.kind == PublicDemoDecisionKind.employee ||
+            decision.kind == PublicDemoDecisionKind.trainIdle ||
+            decision.kind == PublicDemoDecisionKind.departureWarning)) {
+      await _playOneOnOne(decision.engineerId!);
+      return;
+    }
     // 2026-12-17: 提案〜面談〜合否は一本道. 出す人を選んだら、スキル
     // シートの出し方（盛るか）→ 同席するか、と続けて決め、合否まで進む.
     if (decision.kind == PublicDemoDecisionKind.proposeProject &&
@@ -352,6 +362,19 @@ extension _SFrame on _S {
       default:
         return null;
     }
+  }
+
+  /// 1on1ミニゲーム（Owner決定 2026-12-19）を開く.
+  Future<void> _playOneOnOne(String engineerId) async {
+    if (_game.oneOnOneSubjectFor(engineerId) == null) return;
+    await showPublicDemoOneOnOne(
+      context,
+      engineerId: engineerId,
+      currentGame: () => _game,
+      commit: _commitAggregate,
+    );
+    if (!mounted) return;
+    _setState(() {});
   }
 
   /// 採用面談ミニゲーム（Owner決定 2026-12-18）を開く.

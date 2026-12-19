@@ -2,6 +2,7 @@ import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';
 import 'public_demo_nurture.dart';
+import 'public_demo_one_on_one_game.dart';
 import 'public_demo_troubles.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_employee_traits.dart';
@@ -289,6 +290,7 @@ class PublicDemoManagementState {
     this.welfareCosts = const {},
     this.contractTalksValue,
     this.hiringInterviews = const {},
+    this.oneOnOneGames = const {},
     this.troublesValue,
     this.nurtureValue,
   });
@@ -466,6 +468,17 @@ class PublicDemoManagementState {
   /// 面談済みの人（前のセーブ）は、従来どおり面談で全部分かった扱い.
   final Map<String, String> hiringInterviews;
 
+  /// 1on1ミニゲーム（Owner決定 2026-12-19）: 「月:社員id」→ 3問それぞれで
+  /// 選んだ聞き方（0〜2）と、そのときの月末の満足度の増減（「012:9」）。
+  /// 記録のない1on1（前のセーブ・戦略ボット）は従来の固定の増分。
+  final Map<String, String> oneOnOneGames;
+
+  /// [month] に [engineerId] と行った1on1ミニゲームの記録（なければ null）.
+  PublicDemoOneOnOneRecord? oneOnOneGameOf(String engineerId, int month) =>
+      PublicDemoOneOnOneRecord.decode(
+        oneOnOneGames[PublicDemoOneOnOneRecord.keyOf(month, engineerId)],
+      );
+
   /// [month] の帰社日の方針（その月までに最後に決めたもの）。一度も
   /// 決めていなければ null（帰社日はまだ開いていない。前のセーブと同じ）.
   PublicDemoReturnDayPolicy? returnDayPolicyIn(int month) {
@@ -630,6 +643,7 @@ class PublicDemoManagementState {
     Map<String, int>? welfareCosts,
     PublicDemoContractTalks? contractTalks,
     Map<String, String>? hiringInterviews,
+    Map<String, String>? oneOnOneGames,
     PublicDemoTroubles? troubles,
     PublicDemoNurture? nurture,
   }) => PublicDemoManagementState(
@@ -693,6 +707,7 @@ class PublicDemoManagementState {
     hiringInterviews: Map.unmodifiable(
       hiringInterviews ?? this.hiringInterviews,
     ),
+    oneOnOneGames: Map.unmodifiable(oneOnOneGames ?? this.oneOnOneGames),
     troublesValue: troubles == null
         ? troublesValue
         : (troubles.isEmpty ? null : troubles),
@@ -750,6 +765,7 @@ class PublicDemoManagementState {
       welfareCosts.isEmpty &&
       contractTalksValue == null &&
       hiringInterviews.isEmpty &&
+      oneOnOneGames.isEmpty &&
       troublesValue == null &&
       nurtureValue == null;
 
@@ -823,6 +839,8 @@ class PublicDemoManagementState {
       'contractTalks': contractTalksValue!.toJson(),
     // 採用面談ミニゲーム（2026-12-18）: same rule — only when present.
     if (hiringInterviews.isNotEmpty) 'hiringInterviews': hiringInterviews,
+    // 1on1ミニゲーム（2026-12-19）: same rule — only when present.
+    if (oneOnOneGames.isNotEmpty) 'oneOnOneGames': oneOnOneGames,
     // トラブルイベント（2026-12-18）: same rule — only when present.
     if (troublesValue != null) 'troubles': troublesValue!.toJson(),
     // 育成とエピソード（2026-12-18）: same rule — only when present.
@@ -965,6 +983,24 @@ class PublicDemoManagementState {
       return result;
     }
 
+    Map<String, String> oneOnOneGamesOf(Object? raw) {
+      if (raw == null) return const {};
+      if (raw is! Map) throw const FormatException('Invalid one-on-one games');
+      final result = <String, String>{};
+      for (final entry in raw.entries) {
+        final key = entry.key;
+        final value = entry.value;
+        if (key is! String ||
+            !RegExp(r'^\d+:.+$').hasMatch(key) ||
+            value is! String ||
+            PublicDemoOneOnOneRecord.decode(value) == null) {
+          throw const FormatException('Invalid one-on-one game');
+        }
+        result[key] = value;
+      }
+      return result;
+    }
+
     final pendingRaw = json['pendingTeamContract'];
     if (pendingRaw != null && pendingRaw is! Map) {
       throw const FormatException('Invalid pending team contract');
@@ -1093,6 +1129,7 @@ class PublicDemoManagementState {
       hiringInterviews: Map.unmodifiable(
         hiringInterviewsOf(json['hiringInterviews']),
       ),
+      oneOnOneGames: Map.unmodifiable(oneOnOneGamesOf(json['oneOnOneGames'])),
       troublesValue: switch (json['troubles']) {
         null => null,
         final Map raw => () {

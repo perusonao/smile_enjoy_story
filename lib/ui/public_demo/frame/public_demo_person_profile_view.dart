@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../game/public_demo/public_demo_employee_traits.dart';
+import 'public_demo_ability_widgets.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_person_profile.dart';
@@ -52,6 +52,9 @@ class _PublicDemoProfileTabsState extends State<PublicDemoProfileTabs> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        // 能力ランク（2026-12-18）: ランクと特徴名はどのタブでも常に出す.
+        PublicDemoAbilityHeader(summary: profile.ability.summary),
+        const SizedBox(height: 6),
         Row(
           children: [
             tab(
@@ -62,7 +65,7 @@ class _PublicDemoProfileTabsState extends State<PublicDemoProfileTabs> {
             tab(
               _ProfileTab.params,
               'public-demo-profile-tab-params',
-              'パラメータ ${profile.knownCount}/${PublicDemoPersonProfile.itemCount}',
+              '能力ランク ${profile.knownCount}/${PublicDemoPersonProfile.itemCount}',
             ),
             tab(_ProfileTab.sheet, 'public-demo-profile-tab-sheet', 'スキルシート'),
           ],
@@ -71,7 +74,7 @@ class _PublicDemoProfileTabsState extends State<PublicDemoProfileTabs> {
         switch (_tab) {
           _ProfileTab.actions => widget.actions,
           _ProfileTab.params => _Box(
-            child: _ParamSection(rows: profile.params),
+            child: PublicDemoAbilityGrid(tiles: profile.ability.tiles),
           ),
           _ProfileTab.sheet => _Box(
             child: _SkillSheetSection(sheet: profile.sheet),
@@ -121,7 +124,7 @@ class _TabButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Container(
-            height: 34,
+            height: 38,
             padding: const EdgeInsets.symmetric(horizontal: 4),
             alignment: Alignment.center,
             decoration: BoxDecoration(
@@ -149,90 +152,6 @@ class _TabButton extends StatelessWidget {
       ),
     );
   }
-}
-
-Color _markColor(PublicDemoParamRow row) {
-  final band = row.band;
-  if (band == null) return const Color(0xFFBDBDBD);
-  final color = switch (band) {
-    PublicDemoTraitBand.high => PublicDemoFrameColors.positive,
-    PublicDemoTraitBand.medium => const Color(0xFF1E88E5),
-    PublicDemoTraitBand.low => PublicDemoFrameColors.danger,
-  };
-  return row.faint ? color.withValues(alpha: 0.5) : color;
-}
-
-class _ParamSection extends StatelessWidget {
-  const _ParamSection({required this.rows});
-
-  final List<PublicDemoParamRow> rows;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    key: const Key('public-demo-profile-params'),
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (final (index, row) in rows.indexed)
-        SizedBox(
-          key: Key('public-demo-param-row-$index'),
-          height: PublicDemoProfileTabs.rowHeight,
-          child: Row(
-            children: [
-              SizedBox(
-                width: 104,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    row.label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: row.known ? Colors.black87 : Colors.black45,
-                    ),
-                  ),
-                ),
-              ),
-              Container(
-                width: 30,
-                height: 16,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: _markColor(row),
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: Text(
-                  row.mark,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    height: 1.1,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    row.line,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: row.known ? Colors.black87 : Colors.black45,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-    ],
-  );
 }
 
 class _SkillSheetSection extends StatelessWidget {

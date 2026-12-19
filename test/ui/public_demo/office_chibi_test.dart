@@ -297,7 +297,18 @@ void main() {
       expect(game.officeStage, PublicDemoOfficeStage.smallOffice);
       await _pump(tester, game);
       expect(_scrollExtents(tester).every((s) => s == 0), isTrue);
-      expect(_chibiOnScreen(tester).length, greaterThanOrEqualTo(5));
+      // 出向先ボード（2026-12-18）: 机に座るのは待機中の人と総務・営業だけ.
+      // 客先に出ている人はホワイトボードの札になる.
+      final roster = PublicDemoHomeRoster.of(game);
+      final seated = {
+        for (final face in roster.faces) face.engineerId,
+        for (final member in roster.staff) member.id,
+      };
+      expect(roster.board.workingCount, greaterThanOrEqualTo(1));
+      expect(_chibiOnScreen(tester), {
+        for (final id in seated)
+          if (PublicDemoPortraits.officeChibiFor(id) case final asset?) asset,
+      });
       await _shot(tester, 'home_6people_smallOffice');
     });
 
@@ -453,9 +464,11 @@ void main() {
         figureOf(PublicDemoOfficeStage.buildingFloor, 14),
         lessThan(figureOf(PublicDemoOfficeStage.stationOffice, 10)),
       );
+      // 上にホワイトボード（出向先ボード）の高さを取るので、少ない人数の段階は
+      // 高さの上限で並ぶ（同じ大きさ）.
       expect(
         figureOf(PublicDemoOfficeStage.stationOffice, 10),
-        lessThan(figureOf(PublicDemoOfficeStage.oneRoom, 3)),
+        lessThanOrEqualTo(figureOf(PublicDemoOfficeStage.oneRoom, 3)),
       );
       expect(
         PublicDemoOfficePicture.faceSizeFor(20),

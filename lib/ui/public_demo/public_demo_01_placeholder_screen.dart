@@ -56,6 +56,7 @@ import 'frame/public_demo_guide.dart';
 import 'frame/public_demo_guide_widgets.dart';
 import 'frame/public_demo_interview_game_view.dart';
 import 'frame/public_demo_hiring_interview_view.dart';
+import 'frame/public_demo_dispatch_board.dart';
 import 'frame/public_demo_home_view.dart';
 import 'frame/public_demo_money_sheet.dart';
 import 'frame/public_demo_sales_decisions.dart';

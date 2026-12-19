@@ -825,12 +825,14 @@ extension _SFrame on _S {
   /// 処理したら `true`（判断が1件もなければ `false`）.
   Future<bool> _runDecisionQueue({bool mustOnly = false}) async {
     final deferred = <String>{};
-    List<PublicDemoPendingDecision> queue() => publicDemoDecisionQueue(
-      _listedDecisions,
-      head: _headDecision,
-      deferred: deferred,
-      mustOnly: mustOnly,
-    );
+    List<PublicDemoPendingDecision> queue() => mustOnly
+        // 月を進める前の確認は、判断の重要度の順（ホームの先頭とは別）.
+        ? PublicDemoDecisions.forcedOf(_game, dismissed: _dismissedThisMonth)
+        : publicDemoDecisionQueue(
+            _listedDecisions,
+            head: _headDecision,
+            deferred: deferred,
+          );
     final first = queue();
     if (first.isEmpty) return false;
     var done = 0;

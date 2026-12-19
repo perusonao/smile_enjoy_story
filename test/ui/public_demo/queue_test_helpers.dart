@@ -50,3 +50,20 @@ String? _cardId(WidgetTester tester) {
   }
   return null;
 }
+
+/// 月を進める前に必須の判断が2件以上残っていると、1件ずつのカード
+/// （n/N件目）が出る。出ていれば「判断する」を押して判断シートへ進む.
+Future<void> confirmQueueCard(WidgetTester tester) async {
+  final decide = find.byKey(const Key('public-demo-queue-decide'));
+  if (decide.evaluate().isEmpty) return;
+  await tester.tap(decide);
+  await tester.pumpAndSettle();
+}
+
+/// 1件決めたあとは次の1件のカードが続く。残りを今は処理しないなら閉じる.
+Future<void> closeQueueCardIfAny(WidgetTester tester) async {
+  final close = find.byKey(const Key('public-demo-queue-close'));
+  if (close.evaluate().isEmpty) return;
+  await tester.tap(close);
+  await tester.pumpAndSettle();
+}

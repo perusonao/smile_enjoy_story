@@ -153,6 +153,8 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.byKey(const Key('public-demo-outcome-close')));
     await tester.pumpAndSettle();
+    // 決めたあとは次の1件のカードが続く（今は閉じる）.
+    await closeQueueCardIfAny(tester);
     expect(find.textContaining('福利厚生を見直せる月'), findsNothing);
 
     await tester.tap(find.byKey(const Key('public-demo-nav-employees')));

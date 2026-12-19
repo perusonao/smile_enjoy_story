@@ -19,9 +19,13 @@
 /// month-close attempts that leave *other* already-legal, already-on-screen
 /// actions untouched:
 ///
-///  * `required` — cannot be bypassed; the only rule remains July's summer
-///    bonus decision. No new required rule should be added here without a
-///    corresponding issue (still true after this change).
+///  * `required` — cannot be bypassed. July's summer bonus decision, plus
+///    (Owner決定 2026-12-19) the 強制判断: one-shot either/or choices whose
+///    window closes with the month and that offer no "後回し" option of their
+///    own (5月の創業融資・追加融資・3月の来期の方針). The caller hands those
+///    in as [outstandingForcedDecisions]; this file still decides nothing
+///    about which events qualify. No other required rule should be added
+///    here without a corresponding issue.
 ///  * `recommended` — a truthful, named warning that still allows the
 ///    player to proceed. This file mints no opinion of its own about which
 ///    actions qualify: the caller (`PublicDemo01PlaceholderScreen`) hands in
@@ -78,18 +82,23 @@ class PublicDemoMonthGuardCandidate {
 abstract final class PublicDemoMonthGuard {
   static const summerBonusDecisionItemId = 'summer-bonus-decision';
 
+  /// Prefix of a 強制判断 item's id (`forced-decision:<decision id>`).
+  static const forcedDecisionItemIdPrefix = 'forced-decision:';
+
   /// Returns the guard items outstanding for the given month-close attempt.
   /// An empty list means month close may proceed with no outstanding
   /// decision acknowledgement and no outstanding recommended action.
   ///
-  /// [outstandingRecommendedActions] defaults to empty so every existing
-  /// caller/test of the PR1 required-only rule is unaffected.
+  /// [outstandingRecommendedActions] and [outstandingForcedDecisions] default
+  /// to empty so every existing caller/test of the PR1 required-only rule is
+  /// unaffected.
   static List<PublicDemoMonthGuardItem> evaluate({
     required int month,
     required bool monthCloseApplicable,
     required bool summerBonusDecisionConfirmed,
     List<PublicDemoMonthGuardCandidate> outstandingRecommendedActions =
         const [],
+    List<PublicDemoMonthGuardCandidate> outstandingForcedDecisions = const [],
   }) {
     if (!monthCloseApplicable) return const [];
     final items = <PublicDemoMonthGuardItem>[];
@@ -99,6 +108,16 @@ abstract final class PublicDemoMonthGuard {
           id: summerBonusDecisionItemId,
           level: PublicDemoMonthGuardLevel.required,
           message: '7月終了前に夏季賞与の支給内容を決めてください。',
+        ),
+      );
+    }
+    // 強制判断（Owner決定 2026-12-19）: 月を進める前に必ず選ばせる.
+    for (final candidate in outstandingForcedDecisions) {
+      items.add(
+        PublicDemoMonthGuardItem(
+          id: '$forcedDecisionItemIdPrefix${candidate.id}',
+          level: PublicDemoMonthGuardLevel.required,
+          message: '${candidate.actionName}を決めてから月を進めてください。',
         ),
       );
     }

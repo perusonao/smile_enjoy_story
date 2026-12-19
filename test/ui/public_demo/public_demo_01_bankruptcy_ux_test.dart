@@ -45,6 +45,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
 import 'public_demo_tab_test_helpers.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 // ---------------------------------------------------------------------------
 // Test helpers (same shape as public_demo_01_completion_lock_ui_test.dart)
@@ -78,7 +79,7 @@ Future<void> _tapAndSettle(WidgetTester tester, String text) async {
   expect(finder, findsWidgets, reason: 'Could not find action button: $text');
   await tester.ensureVisible(finder.first);
   await tester.pumpAndSettle();
-  await tester.tap(finder.first);
+  await tapMonthCloseCta(tester, finder.first);
   await _settle(tester);
   // SES ISSUE-232 Phase B: a close path with no further event dialog can
   // already show the Monthly Management Report here — a no-op otherwise

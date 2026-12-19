@@ -7,7 +7,10 @@
 // valid "none" route from #133) the same CTA must close July into August.
 import { test, expect } from '@playwright/test';
 import { watchForErrors } from '../helpers/artifacts';
-import { dismissMonthGuardIfPresent } from '../helpers/public-demo-player';
+import {
+  answerForcedDecisionIfPresent,
+  dismissMonthGuardIfPresent,
+} from '../helpers/public-demo-player';
 
 const viewports = [
   { label: '360px', width: 360, height: 800 },
@@ -106,6 +109,10 @@ for (const viewport of viewports) {
       await expectMonth(page, 5);
 
       await clickScrollableButton(page, canonicalMayLabel);
+      // 強制判断（Owner決定 2026-12-19）: 5月は創業融資に答えるまで進めない.
+      if (await answerForcedDecisionIfPresent(page)) {
+        await clickScrollableButton(page, canonicalMayLabel);
+      }
       // Same Issue #168 wiring as April, on May's own close: the two
       // pre-seeded applicants are still unreviewed and recruitment media
       // unused at this point, a genuinely outstanding recommended-level

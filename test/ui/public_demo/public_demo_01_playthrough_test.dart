@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
 import 'public_demo_tab_test_helpers.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 Future<void> tapAndSettle(WidgetTester tester, String text) async {
   final finder = find.text(text);
@@ -17,7 +18,7 @@ Future<void> tapAndSettle(WidgetTester tester, String text) async {
   // matter) — ensureVisible explicitly scrolls it into the tappable area.
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
-  await tester.tap(finder);
+  await tapMonthCloseCta(tester, finder);
   // The button's handler now awaits _precacheEventImage(...) before opening
   // any event dialog (iOS rendering fix: decode the image before first
   // paint instead of after). In this Flutter SDK, MultiFrameImageStreamCompleter

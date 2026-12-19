@@ -934,6 +934,7 @@ class PublicDemoHomeView extends StatelessWidget {
     required this.pendingLabels,
     this.scrollController,
     required this.onAdvanceMonth,
+    this.forcedLabels = const [],
     this.alerts = const [],
     this.roster,
     this.onOpenPeople,
@@ -968,6 +969,9 @@ class PublicDemoHomeView extends StatelessWidget {
   /// Every pending decision (for the warning above the month button).
   /// 未決定の判断の短い名前（同じ種類は1つにまとめる）.
   final List<String> pendingLabels;
+
+  /// 強制判断（Owner決定 2026-12-19）: 月を進める前に必ず決める判断の短い名前.
+  final List<String> forcedLabels;
   final VoidCallback? onAdvanceMonth;
   final ScrollController? scrollController;
   final List<Widget> alerts;
@@ -1139,7 +1143,7 @@ class PublicDemoHomeView extends StatelessWidget {
           ],
           const SizedBox(height: 8),
           if (monthLabel != null) ...[
-            if (pendingLabels.isNotEmpty)
+            if (pendingLabels.isNotEmpty || forcedLabels.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 // 1行に収める（ホーム中央の「みんなの様子」の高さを削らない）.
@@ -1147,7 +1151,9 @@ class PublicDemoHomeView extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     // Owner実プレイ指摘: 何が未決定かを書く.
-                    '未決定（${pendingLabels.length <= 3 ? pendingLabels.join('・') : '${pendingLabels.take(3).join('・')}ほか${pendingLabels.length - 3}種'}）は今月見送り',
+                    forcedLabels.isNotEmpty
+                        ? '${forcedLabels.join('・')}を決めてから月を進めます'
+                        : '未決定（${pendingLabels.length <= 3 ? pendingLabels.join('・') : '${pendingLabels.take(3).join('・')}ほか${pendingLabels.length - 3}種'}）は今月見送り',
                     key: const Key('public-demo-undecided-warning'),
                     maxLines: 1,
                     textAlign: TextAlign.center,

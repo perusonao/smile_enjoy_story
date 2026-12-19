@@ -52,6 +52,24 @@ abstract final class PublicDemoPortraits {
 
   static final Map<String, String> _namesById = {};
 
+  /// 社員エディット（2026-12-18）: 自分で選んだ顔（社員id → 顔の鍵）. 表示専用.
+  static final Map<String, String> _facesById = {};
+
+  /// 顔の鍵 → 絵（[PublicDemoFaceChoice.keys] と同じ鍵）.
+  static final Map<String, String> faceAssets = {
+    'satoKen': AssetPaths.portraitSatoKen,
+    'suzukiAoi': AssetPaths.portraitSuzukiAoi,
+    'hayakawaMakoto': AssetPaths.portraitHayakawaMakoto,
+    ...AssetPaths.candidatePortraits,
+  };
+
+  /// 選んだ顔を今の状態から覚え直す（セーブには持たない）.
+  static void rememberFaces(Map<String, String> facesById) {
+    _facesById
+      ..clear()
+      ..addAll(facesById);
+  }
+
   /// 絵を名前から決める人（生成された応募者・その人が入社した社員）の
   /// 名前を覚える. 画面を描くたびに今の状態から呼ぶ. セーブには持たない.
   static void rememberNames(Map<String, String> namesById) =>
@@ -63,6 +81,7 @@ abstract final class PublicDemoPortraits {
   @visibleForTesting
   static void forgetNamesForTesting() {
     _namesById.clear();
+    _facesById.clear();
     salesVoicePersonId = _salesRepId;
   }
 
@@ -82,6 +101,9 @@ abstract final class PublicDemoPortraits {
   }
 
   static String? forPersonId(String personId) {
+    if (_facesById[personId] case final key?) {
+      if (faceAssets[key] case final asset?) return asset;
+    }
     switch (personId) {
       case 'eng-01':
         return AssetPaths.portraitSatoKen;

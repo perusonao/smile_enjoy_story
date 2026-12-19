@@ -159,6 +159,7 @@ class PublicDemoEngineerSales {
   );
 
   PublicDemoEngineerSales copyWith({
+    String? name,
     PublicDemoSalesStage? stage,
     int? lastInterviewScore,
     PublicDemoEngineerInterviewRecord? interviewRecord,
@@ -168,7 +169,7 @@ class PublicDemoEngineerSales {
     bool? salesProfileEditConfirmed,
   }) => PublicDemoEngineerSales(
     id: id,
-    name: name,
+    name: name ?? this.name,
     summary: summary,
     interviewProfile: interviewProfile,
     stage: stage ?? this.stage,

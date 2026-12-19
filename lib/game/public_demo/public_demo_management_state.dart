@@ -1,6 +1,7 @@
 import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';
+import 'public_demo_editor.dart';
 import 'public_demo_nurture.dart';
 import 'public_demo_troubles.dart';
 import 'public_demo_partner_staff.dart';
@@ -291,6 +292,7 @@ class PublicDemoManagementState {
     this.hiringInterviews = const {},
     this.troublesValue,
     this.nurtureValue,
+    this.editorValue,
   });
 
   static const initial = PublicDemoManagementState();
@@ -365,6 +367,12 @@ class PublicDemoManagementState {
   final PublicDemoNurture? nurtureValue;
 
   PublicDemoNurture get nurture => nurtureValue ?? PublicDemoNurture.empty;
+
+  /// 社員エディット（Owner決定 2026-12-18、第3弾）: 顔・性格・決めた能力。
+  /// 空なら null（セーブに書かない）.
+  final PublicDemoEditor? editorValue;
+
+  PublicDemoEditor get editor => editorValue ?? PublicDemoEditor.empty;
 
   PublicDemoTroubles get troubles => troublesValue ?? PublicDemoTroubles.empty;
 
@@ -632,6 +640,7 @@ class PublicDemoManagementState {
     Map<String, String>? hiringInterviews,
     PublicDemoTroubles? troubles,
     PublicDemoNurture? nurture,
+    PublicDemoEditor? editor,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -699,6 +708,9 @@ class PublicDemoManagementState {
     nurtureValue: nurture == null
         ? nurtureValue
         : (nurture.isEmpty ? null : nurture),
+    editorValue: editor == null
+        ? editorValue
+        : (editor.isEmpty ? null : editor),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -751,7 +763,8 @@ class PublicDemoManagementState {
       contractTalksValue == null &&
       hiringInterviews.isEmpty &&
       troublesValue == null &&
-      nurtureValue == null;
+      nurtureValue == null &&
+      editorValue == null;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -827,6 +840,8 @@ class PublicDemoManagementState {
     if (troublesValue != null) 'troubles': troublesValue!.toJson(),
     // 育成とエピソード（2026-12-18）: same rule — only when present.
     if (nurtureValue != null) 'nurture': nurtureValue!.toJson(),
+    // 社員エディット（2026-12-18）: same rule — only when present.
+    if (editorValue != null) 'editor': editorValue!.toJson(),
   };
 
   /// 福利厚生パッケージ: 変えた月が数字で、段階が1〜3のときだけ読む.
@@ -1108,6 +1123,14 @@ class PublicDemoManagementState {
           return nurture.isEmpty ? null : nurture;
         }(),
         _ => throw const FormatException('Invalid nurture'),
+      },
+      editorValue: switch (json['editor']) {
+        null => null,
+        final Map raw => () {
+          final editor = PublicDemoEditor.fromJson(raw);
+          return editor.isEmpty ? null : editor;
+        }(),
+        _ => throw const FormatException('Invalid editor'),
       },
     );
   }

@@ -592,6 +592,10 @@ extension _SFrame on _S {
       _game.salesRepPersonId: _game.salesRepName,
     });
     PublicDemoPortraits.salesVoicePersonId = _game.salesRepPersonId;
+    PublicDemoPortraits.rememberFaces({
+      for (final entry in _game.editor.people.entries)
+        if (entry.value.face case final face?) entry.key: face,
+    });
   }
 
   /// 上部バー＋稼ぐ力帯＋（タブ本文とひよりの展開）＋ひより1行.
@@ -862,6 +866,51 @@ extension _SFrameTabs on _S {
   /// 育成ボードへの入口（育成とエピソード 2026-12-18）: 教育方針と、スカウト・
   /// BP試用・契約と給与. 社員タブの高さを増やさないよう、見出しの右に置く.
   Widget? _nurtureAction() {
+    if (workflow.engineers.isEmpty) return null;
+    final nurture = _nurtureEntry();
+    final scheme = Theme.of(context).colorScheme;
+    // 第3弾（2026-12-18）: 社員エディットと観戦の入口は、見出しが詰まらない
+    // よう文字なしのアイコン（読み上げの名前つき）にする.
+    Widget icon(Key key, IconData data, String label, VoidCallback onTap) =>
+        Tooltip(
+          message: label,
+          child: InkWell(
+            key: key,
+            onTap: onTap,
+            child: SizedBox(
+              width: 32,
+              height: 28,
+              child: Icon(data, size: 18, color: scheme.primary),
+            ),
+          ),
+        );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (nurture != null) nurture,
+        icon(
+          const Key('public-demo-editor-entry'),
+          Icons.face_retouching_natural,
+          '社員エディット',
+          () => unawaited(
+            showPublicDemoEditorSheet(
+              context,
+              read: () => _game,
+              commit: _commitAggregate,
+            ),
+          ),
+        ),
+        icon(
+          const Key('public-demo-watch-entry'),
+          Icons.visibility,
+          '観戦モード',
+          () => unawaited(showPublicDemoWatch(context, read: () => _game)),
+        ),
+      ],
+    );
+  }
+
+  Widget? _nurtureEntry() {
     if (s.month < PublicDemoSatisfaction.firstEffectiveMonth ||
         workflow.engineers.isEmpty) {
       return null;

@@ -330,7 +330,6 @@ void main() {
         projectId: project.id,
       ).aggregate;
       final partner = game.interviewPlanFor('eng-01', partner: true)!;
-      final client = game.interviewPlanFor('eng-01', partner: false)!;
       final expected = PublicDemoInterviewFormat.forStyle(
         PublicDemoWorkStyle.of(project.project.remotePolicy),
         runSeed: seed,
@@ -355,8 +354,8 @@ void main() {
             key: UniqueKey(),
             engineerId: 'eng-01',
             partner: partner,
-            client: client,
             onPartnerFinished: (_) => null,
+            onReceiveClientResult: () => null,
           ),
         ),
       );

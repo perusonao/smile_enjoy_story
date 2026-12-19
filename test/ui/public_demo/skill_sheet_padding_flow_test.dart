@@ -174,10 +174,14 @@ Future<void> _playInterview(
   bool expectClient = false,
 }) async {
   final result = find.byKey(const Key('public-demo-interview-result'));
+  final passed = find.byKey(const Key('public-demo-partner-passed'));
   var shotQuestion = false;
   var shotAnswer = false;
-  var shotClient = false;
-  for (var step = 0; step < 40 && result.evaluate().isEmpty; step++) {
+  for (
+    var step = 0;
+    step < 40 && result.evaluate().isEmpty && passed.evaluate().isEmpty;
+    step++
+  ) {
     final support = find.byKey(const Key('public-demo-interview-move-support'));
     if (support.evaluate().isNotEmpty) {
       if (!shotQuestion) {
@@ -201,21 +205,38 @@ Future<void> _playInterview(
       }
       continue;
     }
-    if (!shotClient &&
-        find.text('客先面談').evaluate().isNotEmpty &&
-        find
-            .byKey(const Key('public-demo-interview-answer'))
-            .evaluate()
-            .isNotEmpty) {
-      await _shot(tester, '${shotPrefix}c_interview_client');
-      shotClient = true;
-    }
     if (auto) {
       await tester.pump(const Duration(milliseconds: 1500));
     } else {
       await tester.tap(find.byKey(const Key('public-demo-interview-next')));
     }
     await tester.pumpAndSettle();
+  }
+  if (passed.evaluate().isNotEmpty) {
+    // 上位面談に合格（Owner決定 2026-12-19）: 合格の演出 →「客先面談の結果を
+    // 受ける」を押すまで進まない → 上位会社の担当からの連絡.
+    expect(find.text('上位面談に合格'), findsOneWidget);
+    await _shot(tester, '${shotPrefix}d_partner_passed');
+    await tester.tap(
+      find.byKey(const Key('public-demo-receive-client-result')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('public-demo-client-contact-verdict')),
+      findsOneWidget,
+    );
+    await _shot(tester, '${shotPrefix}e_client_contact');
+    await tester.tap(find.byKey(const Key('public-demo-client-contact-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('public-demo-interview-game')), findsNothing);
+    // 客先も合格なら、合格オファーの比較（参画先の決定）が開く.
+    final join = find.byKey(const Key('public-demo-join-offer'));
+    if (join.evaluate().isNotEmpty) {
+      await _shot(tester, '${shotPrefix}f_join_offer');
+      await tester.tap(find.byKey(const Key('public-demo-join-offer-close')));
+      await tester.pumpAndSettle();
+    }
+    return;
   }
   expect(result, findsOneWidget);
   expect(
@@ -399,7 +420,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('public-demo-interview-game')), findsOneWidget);
-    expect(_text(tester, 'public-demo-interview-title'), '上位会社面談');
+    expect(_text(tester, 'public-demo-interview-title'), '上位面談');
     // 同席していないので、振る舞いのボタンは出ない（自動で進む）.
     expect(
       find.byKey(const Key('public-demo-interview-move-support')),

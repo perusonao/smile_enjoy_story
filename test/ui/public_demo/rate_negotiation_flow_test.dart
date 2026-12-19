@@ -115,6 +115,23 @@ Future<void> _openTitled(WidgetTester tester, String title) async {
   await tester.pumpAndSettle();
 }
 
+/// 参画先の決定（合格オファーの比較）を開き、その案件に参画する →
+/// 単価の判断シートが開く（Owner決定 2026-12-19）.
+Future<void> _joinThenRate(
+  WidgetTester tester,
+  PublicDemoAggregate game,
+  String engineerId,
+) async {
+  final join = PublicDemoSalesDecisions.joinOfferDecisionFor(game, engineerId)!;
+  await _openTitled(tester, join.title);
+  expect(find.byKey(const Key('public-demo-join-offer')), findsOneWidget);
+  expect(tester.takeException(), isNull);
+  await tester.tap(
+    find.byKey(Key('public-demo-join-offer-pick-${join.projectId}')),
+  );
+  await tester.pumpAndSettle();
+}
+
 /// 判断シートの中がスクロールしない（はみ出しもない）.
 void _expectSheetFits(WidgetTester tester, Finder sheet, String reason) {
   expect(tester.takeException(), isNull, reason: reason);
@@ -150,7 +167,7 @@ void main() {
     )!;
     final offer = game.newContractOfferFor('eng-01')!;
     await _pump(tester, game);
-    await _openTitled(tester, decision.title);
+    await _joinThenRate(tester, game, 'eng-01');
     final sheet = find.byKey(Key('public-demo-decision-sheet-${decision.id}'));
     expect(sheet, findsOneWidget);
     _expectSheetFits(tester, sheet, 'rate offer');
@@ -175,12 +192,8 @@ void main() {
 
   testWidgets('面談合格直後: 交渉すると結果が出る（360×800）', (tester) async {
     final game = _passed(from: 3);
-    final decision = PublicDemoSalesDecisions.rateOfferDecisionFor(
-      game,
-      'eng-01',
-    )!;
     await _pump(tester, game);
-    await _openTitled(tester, decision.title);
+    await _joinThenRate(tester, game, 'eng-01');
     await tester.tap(
       find.byKey(const Key('public-demo-decision-option-negotiate')),
     );

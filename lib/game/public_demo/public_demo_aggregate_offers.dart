@@ -139,9 +139,14 @@ extension PublicDemoOfferHolding on PublicDemoAggregate {
     Iterable<PublicDemoOfferCandidate> declined,
   ) {
     var book = clientBook;
-    for (final c in declined) {
-      final clientId = PublicDemoClientBook.parseId(c.projectId)?.clientId;
-      if (clientId == null) continue;
+    // 同じ客先の案件を一度にまとめて断っても、断りは1回として数える.
+    final clients = <String>{
+      for (final c in declined)
+        if (PublicDemoClientBook.parseId(c.projectId)?.clientId
+            case final clientId?)
+          clientId,
+    };
+    for (final clientId in clients) {
       book = book.withDecline(clientId, state.month);
     }
     return identical(book, clientBook) ? this : _withBook(book);

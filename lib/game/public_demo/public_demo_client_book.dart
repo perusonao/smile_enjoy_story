@@ -438,9 +438,7 @@ class PublicDemoClientBook {
   /// 直近 [declineWindow] か月以内にも断っていたら、信頼度が1段階下がる
   /// （底の初取引はそのまま）。下げたら断りの記録は空にする.
   PublicDemoClientBook withDecline(String clientId, int month) {
-    if (clientId == directClientId || !trust.containsKey(clientId)) {
-      return this;
-    }
+    if (clientId == directClientId) return this;
     final recent = (declinedMonths[clientId] ?? const <int>[])
         .where((m) => month - m >= 0 && month - m <= declineWindow)
         .toList();
@@ -452,12 +450,16 @@ class PublicDemoClientBook {
         },
       );
     }
-    final level = trust[clientId]!;
+    // まだ取引のない客先（信頼度の記録がない）は初取引のまま、これ以上は下がらない.
+    final level = trust[clientId] ?? PublicDemoClientTrust.firstDeal;
     final lowered = level.index == 0
         ? level
         : PublicDemoClientTrust.values[level.index - 1];
     final next = {...declinedMonths}..remove(clientId);
-    return copyWith(trust: {...trust, clientId: lowered}, declinedMonths: next);
+    return copyWith(
+      trust: trust.containsKey(clientId) ? {...trust, clientId: lowered} : trust,
+      declinedMonths: next,
+    );
   }
 
   /// [engineerId] が [projectId] で面談直後の単価交渉をもう済ませたか.

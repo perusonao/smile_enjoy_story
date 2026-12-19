@@ -1034,6 +1034,8 @@ class PublicDemoFitLegend extends StatelessWidget {
             mark('◎', '高', PublicDemoFacePalette.working),
             mark('○', '中', const Color(0xFFEF6C00)),
             mark('△', '低', PublicDemoFacePalette.danger),
+            // カードの「－」: 今出せる人がいない（記号の意味を揃える）.
+            mark('－', '出せる人なし', scheme.onSurfaceVariant),
           ],
         ),
         key: const Key('public-demo-fit-legend'),

@@ -154,9 +154,13 @@ extension PublicDemoOfferHolding on PublicDemoAggregate {
     for (final engineer in workflow.engineers) {
       final best = next.bestHeldOffer(engineer.id);
       if (best == null) continue;
-      next = next.selectOffer(engineer.id, best.projectId);
-      if (next.newContractOfferFor(engineer.id) == null) continue;
-      next = next.recordOrder(engineer.id);
+      // 決められなかったとき（単価の提示がない等）は元のまま残す。何も変わら
+      // ないのに別の集計を返すと、呼び出し側（_priced）が繰り返してしまう.
+      final selected = next.selectOffer(engineer.id, best.projectId);
+      if (selected.newContractOfferFor(engineer.id) == null) continue;
+      final ordered = selected.recordOrder(engineer.id);
+      if (ordered.heldOffersFor(engineer.id).isNotEmpty) continue;
+      next = ordered;
     }
     return next;
   }

@@ -355,7 +355,6 @@ void main() {
           partner: true,
           attended: attended,
         )!;
-        final client = game.interviewPlanFor('eng-01', partner: false)!;
         final moves = partner.bestMoves;
         final result = PublicDemoSalesDecisions.attend(
           game,
@@ -364,7 +363,22 @@ void main() {
           moves: moves,
         );
         final partnerPassed = partner.play(moves).passed!;
-        final expected = partnerPassed && client.play(client.autoMoves).passed!;
+        // 客先の結果は上位面談の手応えに左右される（2026-12-19）ので、客先の
+        // 計画は上位面談のあとの状態から組み立てる.
+        var expected = partnerPassed;
+        if (partnerPassed) {
+          final afterPartner = PublicDemoSalesDecisions.attendPartner(
+            game,
+            'eng-01',
+            attended: attended,
+            moves: moves,
+          ).aggregate;
+          final client = afterPartner.interviewPlanFor(
+            'eng-01',
+            partner: false,
+          )!;
+          expected = client.play(client.autoMoves).passed!;
+        }
         expect(result.outcome?.success, expected, reason: 'seed $seed');
         if (!partnerPassed) {
           expect(

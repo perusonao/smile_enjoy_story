@@ -309,21 +309,23 @@ class PublicDemoInterviewPlan {
       // 変わらない.
       // 2026-12-19: 客先の結果は、上位会社面談の手応えが高いほど通りやすい
       // （[partnerScore] は上位面談の最終の合格率。セーブ済みの点から戻せる）.
+      // 客先の合格率は5〜95%（セーブが受け付ける範囲）に収める.
       base =
-          fit.clientStepRate +
-          (partnerScore == null
-              ? 0
-              : clientBonusFor(
-                  partnerGaugeFromScore(
-                    partnerScore: partnerScore,
-                    roll: partnerRollFor(
-                      runSeed: runSeed,
-                      month: month,
-                      engineerId: engineerId,
-                      projectId: projectId,
-                    ),
-                  ),
-                ));
+          (fit.clientStepRate +
+                  (partnerScore == null
+                      ? 0
+                      : clientBonusFor(
+                          partnerGaugeFromScore(
+                            partnerScore: partnerScore,
+                            roll: partnerRollFor(
+                              runSeed: runSeed,
+                              month: month,
+                              engineerId: engineerId,
+                              projectId: projectId,
+                            ),
+                          ),
+                        )))
+              .clamp(5, 95);
     } else if (withPresident) {
       base = aloneSuited
           ? fit.stepRate - preferAloneAttendPenalty

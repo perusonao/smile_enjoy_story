@@ -33,7 +33,7 @@ void main() {
       'hire button', (tester) async {
     final committed = await pump(tester, PublicDemoAggregate.initial());
     expect(find.text('営業担当'), findsOneWidget);
-    expect(find.textContaining('営業の応募が来ることがある'), findsOneWidget);
+    expect(find.textContaining('営業職の求人を出すと応募が来ることがある'), findsOneWidget);
     expect(find.byKey(const Key('public-demo-hire-sales-rep')), findsNothing);
     expect(committed, isEmpty);
   });

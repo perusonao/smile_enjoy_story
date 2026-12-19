@@ -361,8 +361,14 @@ void main() {
         without +=
             PublicDemoStrategyBot.run(seed, noRepPolicy).yearEndValue?.value ??
             0;
-        withRep +=
-            PublicDemoStrategyBot.run(seed, repPolicy).yearEndValue?.value ?? 0;
+        // 営業の複数採用（2026-12-20）: これまでと同じ「最初の応募者を採る」
+        // 採り方で比べる（応募者ごとに能力が違うため）.
+        withRep += PublicDemoSalesStyle.using(
+          PublicDemoSalesStyle.anyOne,
+          () =>
+              PublicDemoStrategyBot.run(seed, repPolicy).yearEndValue?.value ??
+              0,
+        );
       }
       expect(withRep, greaterThanOrEqualTo(without * 0.97));
     });

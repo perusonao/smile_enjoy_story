@@ -101,7 +101,7 @@ extension PublicDemoSalesTeamCommands on PublicDemoAggregate {
   int transferCapacityGain(String engineerId) =>
       PublicDemoSalesRep.capacityGainFor(
         state,
-        PublicDemoSalesProfile.fromTraits(traitsOf(engineerId)),
+        PublicDemoSalesRep.transferProfile(state, engineerId),
       );
 
   /// 営業の人の名前（1人目の枠 → 2人目以降の順）.

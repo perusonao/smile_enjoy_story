@@ -461,14 +461,17 @@ void main() {
       }
       expect(moved.canProposeEngineer(id), isFalse);
       expect(moved.proposalBlockReason(id, _easy), '営業として働いている');
-      expect(PublicDemoSalesRep.canHire(moved.state), isFalse);
+      // 営業の複数採用（2026-12-20）: 営業は全体で3人まで. 1人いても、もう1人は雇える.
+      expect(moved.management.salesStaffCount, 1);
+      expect(PublicDemoSalesRep.canHire(moved.state), isTrue);
 
       final month = moved.state.month;
       final next = moved.closeMonthAsPlayed();
       expect(next.state.month, month + 1);
       expect(
         next.state.salesCapacity,
-        capacity + PublicDemoSalesRep.addedSalesCapacity,
+        // 営業としての行動の増えは、その社員の能力（交渉力・社交性・提案力）しだい.
+        capacity + PublicDemoSalesRep.transferProfile(next.state, id).capacity,
       );
       expect(next.management.salesRepActiveIn(next.state.month), isTrue);
       expect(next.management.hiredSalesRepActiveIn(next.state.month), isFalse);

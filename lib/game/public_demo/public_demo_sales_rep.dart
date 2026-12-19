@@ -73,17 +73,23 @@ class PublicDemoSalesRep {
       for (final entry in m.salesTransfers.entries)
         if (month > entry.value &&
             !m.departures.any((d) => d.engineerId == entry.key))
-          PublicDemoSalesProfile.fromTraits(
-            PublicDemoEmployeeTraits.of(
-              runSeed: state.runSeed,
-              engineerId: entry.key,
-            ).grown(m.nurture.growth[entry.key]),
-          ),
+          transferProfile(state, entry.key),
       for (final member in team.activeIn(month)) member.profile,
     ];
     list.sort((a, b) => b.score.compareTo(a.score));
     return list;
   }
+
+  /// 営業へ配置転換した（する）社員 [engineerId] の営業としての能力.
+  static PublicDemoSalesProfile transferProfile(
+    PublicDemoState state,
+    String engineerId,
+  ) => PublicDemoSalesProfile.fromTraits(
+    PublicDemoEmployeeTraits.of(
+      runSeed: state.runSeed,
+      engineerId: engineerId,
+    ).grown(state.management.nurture.growth[engineerId]),
+  );
 
   /// 営業の人が月に増やす行動（人数が増えるほど1人あたりは減る）.
   static int memberCapacityIn(PublicDemoState state, {required int month}) {

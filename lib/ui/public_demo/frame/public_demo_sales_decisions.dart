@@ -597,6 +597,25 @@ class PublicDemoSalesDecisions {
       );
     }
 
+    // 営業の複数採用（Owner決定 2026-12-20）: 職種を選んで募集する.
+    // 営業職の求人は、エンジニアの求人とは別の枠（月1回）.
+    if (aggregate.firstAskAnswered(PublicDemoFirstAsk.recruitment) &&
+        aggregate.salesRecruitShown &&
+        !aggregate.salesTeam.recruitedMonths.contains(aggregate.state.month) &&
+        !aggregate.state.isCloseBlocked) {
+      items.add(
+        const PublicDemoPendingDecision(
+          id: salesRecruitDecisionId,
+          kind: PublicDemoDecisionKind.recruit,
+          title: '営業職の求人を出すか',
+          detail: '月給18〜40万円・能力に幅がある。来ない月もある',
+          costLabel: '10万円〜',
+          importance: 46,
+          buttonLabel: '求人を決める',
+        ),
+      );
+    }
+
     // 新規開拓（佐藤健の参画後。タイプを選ぶと、進みが月末にたまる）.
     if (aggregate.canStartProspecting) {
       // 初回だけ強制（Owner決定 2026-12-19）: 最初の参画が決まったあとの1回.
@@ -729,6 +748,9 @@ class PublicDemoSalesDecisions {
     }
     return items;
   }
+
+  /// 営業職の求人の判断の id.
+  static const String salesRecruitDecisionId = 'recruit-sales';
 
   static bool canRecruit(PublicDemoAggregate aggregate) {
     final state = aggregate.state;
@@ -1473,6 +1495,43 @@ class PublicDemoSalesDecisions {
   ) {
     final paid = PublicDemoRecruitmentMedium.engineer;
     final affordable = aggregate.state.cash >= paid.cost;
+    if (decision.id == salesRecruitDecisionId) {
+      return PublicDemoDecisionSpec(
+        id: decision.id,
+        title: '営業職の求人を出すか',
+        situation:
+            '営業は全体で${PublicDemoSalesTeam.maxStaff}名まで（今${aggregate.management.salesStaffCount}名）。'
+            '応募者の月給は18〜40万円で、能力は面接でわかる。エンジニアの求人とは別に月1回まで',
+        hiyoriOpinion: '能力の高い営業ほど行動・単価交渉・担当者との関係に効きますが、月給も上がります。',
+        salesOpinion: '営業が増えれば行動が増えます。2人目以降は効きが小さくなります。',
+        salesVoiceName: _voice(aggregate),
+        options: [
+          PublicDemoDecisionOption(
+            id: 'recruit:salesPaid',
+            label: '求人媒体に出す',
+            cost: publicDemoManYen(paid.cost),
+            outcome: '営業の応募が来やすい（85%）',
+            ifDeclined: '営業の応募者は増えない',
+            disabledReason: aggregate.salesRecruitBlockReason(paid: true),
+          ),
+          PublicDemoDecisionOption(
+            id: 'recruit:salesFree',
+            label: '無料の求人に出す',
+            cost: 'なし',
+            outcome: '営業の応募が来ることがある（55%）',
+            ifDeclined: '営業の応募者は増えない',
+            disabledReason: aggregate.salesRecruitBlockReason(paid: false),
+          ),
+          const PublicDemoDecisionOption(
+            id: _skip,
+            label: '営業の求人は今月出さない',
+            cost: 'なし',
+            outcome: '人件費は増えない',
+            ifDeclined: '求人を出す',
+          ),
+        ],
+      );
+    }
     final first = decision.forced;
     return PublicDemoDecisionSpec(
       id: decision.id,
@@ -1501,25 +1560,6 @@ class PublicDemoSalesDecisions {
           outcome: '応募は0〜2名',
           ifDeclined: '応募者は増えない',
         ),
-        // 営業の複数採用（Owner決定 2026-12-20）: 職種を選んで募集する.
-        if (!first && aggregate.salesRecruitShown)
-          PublicDemoDecisionOption(
-            id: 'recruit:salesPaid',
-            label: '営業職の求人（媒体）',
-            cost: publicDemoManYen(paid.cost),
-            outcome: '営業の応募が来やすい（85%）。月給18〜40万の幅',
-            ifDeclined: '営業の応募者は増えない',
-            disabledReason: aggregate.salesRecruitBlockReason(paid: true),
-          ),
-        if (!first && aggregate.salesRecruitShown)
-          PublicDemoDecisionOption(
-            id: 'recruit:salesFree',
-            label: '営業職の求人（無料）',
-            cost: 'なし',
-            outcome: '営業の応募が来ることがある（55%）',
-            ifDeclined: '営業の応募者は増えない',
-            disabledReason: aggregate.salesRecruitBlockReason(paid: false),
-          ),
         if (first)
           const PublicDemoDecisionOption(
             id: 'recruit:later',

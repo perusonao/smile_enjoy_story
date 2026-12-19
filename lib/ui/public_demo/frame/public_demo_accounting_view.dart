@@ -24,8 +24,10 @@ class PublicDemoAccountingMetrics {
   static const double chartMaxHeight = 150;
 
   /// 余りを埋めるときのグラフの最小の高さ（オフィスの欄を入れても
-  /// 360×800 でスクロールしない高さ）.
-  static const double chartMinFillHeight = 88;
+  /// 360×800 でスクロールしない高さ）. 私生活エピソードの見舞金・接待費が
+  /// 「その他：出来事」に出て、「今月すでに動いた分」と2行になっても収まるよう、
+  /// 88 から 74 に詰めた（2026-12-20）.
+  static const double chartMinFillHeight = 74;
 }
 
 class PublicDemoCashPoint {

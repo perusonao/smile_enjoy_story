@@ -126,17 +126,21 @@ void main() {
     // 上位面談と客先面談の分離（Owner決定 2026-12-19）: 客先の合否が上位面談の
     // 手応えで少し動くようになり、戦略ボットの結果を測り直した（1000シードの
     // 完走率・企業価値・順位は変わらない範囲）.
+    // 人・物語・節目と営業の複数採用（Owner決定 2026-12-20）: 私生活エピソード
+    // （ボットは状況を見て答える）・客先担当者の接待・営業の応募者ごとの能力で
+    // 戦略ボットの結果が変わり、測り直した（1000シードの合格4件は維持。
+    // docs/reports/SES_PEOPLE-STORY-MILESTONES_Result.md）.
     const expected = {
       PublicDemoStrategyKind.conservative: {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3780000,
+          finalCash: 3630000,
         ),
         1: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2410000,
+          finalCash: 2380000,
         ),
         42: (
           reachedMarch: true,
@@ -146,7 +150,7 @@ void main() {
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2490000,
+          finalCash: 2460000,
         ),
         666: (
           reachedMarch: true,
@@ -161,19 +165,19 @@ void main() {
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2320000,
+          finalCash: 2290000,
         ),
       },
       PublicDemoStrategyKind.standard: {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 6044000,
+          finalCash: 5924000,
         ),
         1: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1127500,
+          finalCash: 1097500,
         ),
         42: (
           reachedMarch: false,
@@ -183,7 +187,7 @@ void main() {
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3714500,
+          finalCash: 3654500,
         ),
         666: (
           reachedMarch: true,
@@ -205,27 +209,27 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5735500,
+          finalCash: 6900500,
         ),
         1: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2701500,
+          finalCash: 2711500,
         ),
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3013000,
+          finalCash: 2883000,
         ),
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5449500,
+          finalCash: 5239500,
         ),
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1367000,
+          finalCash: -1457000,
         ),
         315: (
           reachedMarch: true,
@@ -235,7 +239,7 @@ void main() {
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 4406000,
+          finalCash: 4286000,
         ),
       },
       PublicDemoStrategyKind.poorDecisions: {
@@ -279,12 +283,12 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 6282000,
+          finalCash: 6162000,
         ),
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -411500,
+          finalCash: -441500,
         ),
         42: (
           reachedMarch: false,
@@ -294,7 +298,7 @@ void main() {
         13: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -281500,
+          finalCash: -311500,
         ),
         666: (
           reachedMarch: false,
@@ -316,22 +320,22 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 4781000,
+          finalCash: 4601000,
         ),
         1: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 880000,
+          finalCash: 850000,
         ),
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2270000,
+          finalCash: 2170000,
         ),
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3894000,
+          finalCash: 3864000,
         ),
         666: (
           reachedMarch: true,

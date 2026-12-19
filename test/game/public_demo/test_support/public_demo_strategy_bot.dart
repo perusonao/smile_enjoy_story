@@ -21,6 +21,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_finance.da
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_offer.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_skill_sheet_padding.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_privacy_cert.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_welfare.dart';
 
 /// Issue #223 (FIRST-FUN-YEAR Seeded Balance Fix) Fresh Audit harness: a
@@ -348,6 +349,42 @@ class PublicDemoStrategyBot {
         month: aggregate.state.month,
       );
 
+  /// Pマーク／ISMS（2026-12-20）: [policy] の認証の方針で、今月申請できるなら
+  /// 申請する（申請では行動を使わない）.
+  static PublicDemoAggregate _applyPrivacy(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    final style = policy.privacy;
+    if (style == PublicDemoPrivacyStyle.none) return aggregate;
+    var current = aggregate;
+    final pmarkTime = switch (style) {
+      PublicDemoPrivacyStyle.none => false,
+      PublicDemoPrivacyStyle.early =>
+        current.state.month >= PublicDemoPrivacy.firstApplyMonth,
+      PublicDemoPrivacyStyle.whenOffered ||
+      PublicDemoPrivacyStyle.withIsms => current.privacyOfferOpen,
+      // 余裕があるときだけ（手元資金が申請費用の6倍以上）.
+      PublicDemoPrivacyStyle.ifRich =>
+        current.privacyOfferOpen &&
+            current.state.cash >= PublicDemoCertKind.pmark.applyCost * 6,
+    };
+    if (pmarkTime &&
+        current.privacyCert.appliedMonthOf(PublicDemoCertKind.pmark) == null &&
+        current.certApplyBlockers(PublicDemoCertKind.pmark).isEmpty) {
+      current = current.applyForCertification(PublicDemoCertKind.pmark);
+      _onStep?.call(current);
+    }
+    if (style == PublicDemoPrivacyStyle.withIsms &&
+        current.privacyCert.appliedMonthOf(PublicDemoCertKind.isms) == null &&
+        current.certApplyBlockers(PublicDemoCertKind.isms).isEmpty &&
+        current.state.cash >= PublicDemoCertKind.isms.applyCost * 3) {
+      current = current.applyForCertification(PublicDemoCertKind.isms);
+      _onStep?.call(current);
+    }
+    return current;
+  }
+
   static PublicDemoAggregate _advanceAllPossible(
     PublicDemoAggregate aggregate,
     PublicDemoStrategyPolicy policy,
@@ -361,6 +398,8 @@ class PublicDemoStrategyBot {
       current = current.changeWelfare(policy.welfare);
       _onStep?.call(current);
     }
+    // Pマーク／ISMS（2026-12-20）: 方針に合わせて申請する.
+    current = _applyPrivacy(current, policy);
     // BP人材（2026-12-18）: いつもBP優先なら、自社の営業より先に出す.
     if (policy.partnerStyle == PublicDemoPartnerStyle.always) {
       current = _proposePartners(current);
@@ -1225,6 +1264,27 @@ enum PublicDemoReturnDayStyle {
 }
 
 /// BP人材（2026-12-18）: 戦略ボットが協力会社の人を出すか.
+/// Pマーク／ISMS（2026-12-20）: 戦略ボットが認証を取るか.
+enum PublicDemoPrivacyStyle {
+  /// 取らない（これまでどおり）.
+  none('認証なし'),
+
+  /// 判断イベントが出たとき（エンジニア3名以上か7月以降）にPマークを取る.
+  whenOffered('Pマーク'),
+
+  /// 申請できる最初の月（5月）にPマークを取る.
+  early('Pマーク早め'),
+
+  /// 判断イベントのとき、手元資金が申請費用の6倍以上あるときだけ取る.
+  ifRich('Pマーク余裕あれば'),
+
+  /// Pマークを取り、2年目以降に資金があればISMSも取る.
+  withIsms('Pマーク＋ISMS');
+
+  const PublicDemoPrivacyStyle(this.label);
+  final String label;
+}
+
 enum PublicDemoPartnerStyle {
   /// 出さない（これまでどおり）.
   none('BPなし'),
@@ -1316,7 +1376,44 @@ class PublicDemoStrategyPolicy {
     this.partnerStyle = PublicDemoPartnerStyle.none,
     this.welfare = PublicDemoWelfarePackage.basic,
     this.rateStyle = PublicDemoRateStyle.accept,
+    this.privacy = PublicDemoPrivacyStyle.none,
   });
+
+  /// Pマーク／ISMS（2026-12-20）: 認証を取るか.
+  final PublicDemoPrivacyStyle privacy;
+
+  /// This policy with a different [privacy] style (検証用).
+  PublicDemoStrategyPolicy withPrivacy(PublicDemoPrivacyStyle style) =>
+      PublicDemoStrategyPolicy(
+        kind: kind,
+        recruitMonths: recruitMonths,
+        selectiveHiring: selectiveHiring,
+        minQualityForHire: minQualityForHire,
+        maxSalaryForHire: maxSalaryForHire,
+        cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+        trainWaitingEngineers: trainWaitingEngineers,
+        releaseDeclinedAssignments: releaseDeclinedAssignments,
+        ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+        takeFoundingLoan: takeFoundingLoan,
+        maxTotalHires: maxTotalHires,
+        minExperienceMonthsForHire: minExperienceMonthsForHire,
+        renewalStyle: renewalStyle,
+        useOneOnOne: useOneOnOne,
+        oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+        pursueTeamProjects: pursueTeamProjects,
+        salesRepHireMonth: salesRepHireMonth,
+        maxIdleForOffer: maxIdleForOffer,
+        ignoreRandomEvents: ignoreRandomEvents,
+        officeMoveReserveMonths: officeMoveReserveMonths,
+        padding: padding,
+        attendStyle: attendStyle,
+        returnDay: returnDay,
+        partnerStyle: partnerStyle,
+        welfare: welfare,
+        rateStyle: rateStyle,
+        privacy: style,
+        label: '$name(${style.label})',
+      );
 
   /// 単価交渉（2026-12-18）: 客先面談の合格直後に単価を交渉するか.
   final PublicDemoRateStyle rateStyle;

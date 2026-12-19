@@ -1,5 +1,6 @@
 import 'public_demo_management_state.dart';
 import 'public_demo_play_mode.dart';
+import 'public_demo_price_tier.dart';
 
 /// Pマーク（プライバシーマーク）とISMS（ISO27001）の取得（Owner決定 2026-12-20）.
 ///
@@ -20,12 +21,13 @@ enum PublicDemoCertKind {
     reviewMonths: 3,
     annualCost: 150000,
     level: 1,
-    trustBonus: 3,
-    upperBandBonus: 4,
-    headcountRelief: 1,
-    applicantRollBonus: 5,
+    trustBonus: 6,
+    upperBandBonus: 10,
+    headcountRelief: 2,
+    primeLevel4Relief: 0,
+    applicantRollBonus: 10,
     leakChancePercent: 50,
-    leakDamagePercent: 70,
+    leakDamagePercent: 60,
   ),
 
   /// ISMS（ISO27001）. 費用150万円・審査6か月・維持費年40万円.
@@ -36,12 +38,13 @@ enum PublicDemoCertKind {
     reviewMonths: 6,
     annualCost: 400000,
     level: 2,
-    trustBonus: 5,
-    upperBandBonus: 9,
-    headcountRelief: 2,
-    applicantRollBonus: 10,
+    trustBonus: 10,
+    upperBandBonus: 18,
+    headcountRelief: 3,
+    primeLevel4Relief: 1,
+    applicantRollBonus: 15,
     leakChancePercent: 25,
-    leakDamagePercent: 40,
+    leakDamagePercent: 35,
   );
 
   const PublicDemoCertKind({
@@ -54,6 +57,7 @@ enum PublicDemoCertKind {
     required this.trustBonus,
     required this.upperBandBonus,
     required this.headcountRelief,
+    required this.primeLevel4Relief,
     required this.applicantRollBonus,
     required this.leakChancePercent,
     required this.leakDamagePercent,
@@ -84,6 +88,9 @@ enum PublicDemoCertKind {
   /// 少ないものとして数える（条件の緩和）.
   final int headcountRelief;
 
+  /// 直契約（プライム帯）に必要なLv4の人数を、この人数ぶん少ないものとして数える.
+  final int primeLevel4Relief;
+
   /// 求人の応募人数の抽選に足す点（応募が少し増える）.
   final int applicantRollBonus;
 
@@ -95,8 +102,8 @@ enum PublicDemoCertKind {
 
   /// 画面に出す効果の一行.
   String get effectLabel => switch (this) {
-    pmark => '客先の信頼+3・上位の案件+4・情報漏洩が半分・応募が少し増える',
-    isms => '客先の信頼+5・上位の案件+9・情報漏洩が4分の1・直契約と上位帯に入りやすい・応募が増える',
+    pmark => '客先の信頼+6・上位の案件+10・上位の単価帯に入りやすい・情報漏洩が半分・応募が少し増える',
+    isms => '客先の信頼+10・上位の案件+18・直契約と上位帯にさらに入りやすい・情報漏洩が4分の1・応募が増える',
   };
 
   static PublicDemoCertKind? fromName(Object? name) =>
@@ -263,6 +270,11 @@ class PublicDemoPrivacy {
   /// 上位の単価帯・直契約の入場条件で、エンジニア人数に足して数える数.
   static int headcountReliefIn(PublicDemoManagementState m, int month) =>
       m.privacy.heldIn(month)?.headcountRelief ?? 0;
+
+  /// 直契約に必要なLv4の人数（取得していると少ない）.
+  static int primeLevel4CountIn(PublicDemoManagementState m, int month) =>
+      PublicDemoPriceTier.primeTierLevel4Count -
+      (m.privacy.heldIn(month)?.primeLevel4Relief ?? 0);
 
   /// 求人の応募人数の抽選に足す点.
   static int applicantRollBonusIn(PublicDemoManagementState m, int month) =>

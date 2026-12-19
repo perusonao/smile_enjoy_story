@@ -210,7 +210,10 @@ PublicDemoAggregate _botMonth(int seed, int month) {
           return;
         }
         for (final d in PublicDemoDecisions.of(aggregate)) {
-          if (d.kind == kind && d.listed) found = (aggregate, d);
+          if (d.kind == kind && d.listed) {
+            // Pマークの判断は別のテストで見る（一覧の行を押し出さない）.
+            found = (aggregate.declinePrivacyOffer(), d);
+          }
         }
       },
     );

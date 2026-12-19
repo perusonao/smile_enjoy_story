@@ -86,7 +86,11 @@ class PublicDemoAccountingDisplay {
     final points = <PublicDemoCashPoint>[
       // 期首（4月の始まり）.
       if (offset == 0)
-        PublicDemoCashPoint(3, PublicDemoState.aprilStart().cash, future: false),
+        PublicDemoCashPoint(
+          3,
+          PublicDemoState.aprilStart().cash,
+          future: false,
+        ),
       for (final entry
           in history.entries.toList()
             ..sort((a, b) => int.parse(a.key).compareTo(int.parse(b.key))))
@@ -499,6 +503,21 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (display.certLine case final cert?) ...[
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '認証：$cert',
+                        key: const Key('public-demo-accounting-cert'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
               FittedBox(
@@ -516,25 +535,6 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   ),
                 ),
               ),
-              if (display.certLine case final cert?)
-                Row(
-                  children: [
-                    label('認証'),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        cert,
-                        key: const Key('public-demo-accounting-cert'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
             ],
           ),
         ],

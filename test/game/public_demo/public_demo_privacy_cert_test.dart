@@ -221,8 +221,8 @@ void main() {
         (a) => a.state.month >= 9 && a.workflow.engineers.isNotEmpty,
       );
       final held = _withApplied(base, {'pmark': 4});
-      expect(PublicDemoPrivacy.trustBonusIn(held.management, 9), 3);
-      expect(PublicDemoPrivacy.upperBandBonusIn(held.management, 9), 4);
+      expect(PublicDemoPrivacy.trustBonusIn(held.management, 9), 6);
+      expect(PublicDemoPrivacy.upperBandBonusIn(held.management, 9), 10);
       final fit = PublicDemoClientBook.fitFor(
         runtime: base.state.runtimeForOrNull(base.workflow.engineers.first.id)!,
         humanity: 60,
@@ -236,8 +236,8 @@ void main() {
         clientId: PublicDemoClientBook.firstClientId,
         kind: PublicDemoOfferKind.values.first,
         trust: PublicDemoClientTrust.familiar,
-        certTrustBonus: 3,
-        certUpperBandBonus: 4,
+        certTrustBonus: 6,
+        certUpperBandBonus: 10,
       );
       expect(withCert.clientChance, greaterThanOrEqualTo(fit.clientChance));
     });
@@ -247,11 +247,11 @@ void main() {
         privacy: const PublicDemoPrivacyCert(applied: {'pmark': 4}),
       );
       expect(PublicDemoPrivacy.headcountReliefIn(m, 7), 0);
-      expect(PublicDemoPrivacy.headcountReliefIn(m, 8), 1);
+      expect(PublicDemoPrivacy.headcountReliefIn(m, 8), 2);
       final isms = const PublicDemoManagementState().copyWith(
         privacy: const PublicDemoPrivacyCert(applied: {'pmark': 4, 'isms': 8}),
       );
-      expect(PublicDemoPrivacy.headcountReliefIn(isms, 15), 2);
+      expect(PublicDemoPrivacy.headcountReliefIn(isms, 15), 3);
     });
 
     test('情報漏洩系トラブルが起きにくく、被害も小さい', () {

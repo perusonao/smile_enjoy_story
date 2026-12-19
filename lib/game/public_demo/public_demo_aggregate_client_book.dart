@@ -132,8 +132,12 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (state.engineerCount < primeHeadcount) {
       return 'エンジニア$primeHeadcount名以上で開く';
     }
-    if (level4EngineerCount < PublicDemoPriceTier.primeTierLevel4Count) {
-      return 'Lv4が${PublicDemoPriceTier.primeTierLevel4Count}名そろうと開く';
+    final level4Needed = PublicDemoPrivacy.primeLevel4CountIn(
+      management,
+      state.month,
+    );
+    if (level4EngineerCount < level4Needed) {
+      return 'Lv4が$level4Needed名そろうと開く';
     }
     return null;
   }

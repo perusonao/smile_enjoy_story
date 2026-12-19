@@ -267,14 +267,14 @@ void main() {
         find.byKey(const Key('public-demo-accounting-cert')),
         findsOneWidget,
       );
-      expect(find.text('未取得'), findsOneWidget);
+      expect(find.text('認証：未取得'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       final held = _withApplied(base, {'pmark': base.state.month - 5});
       await _pump(tester, held);
       await tester.tap(find.byKey(const Key('public-demo-nav-accounting')));
       await tester.pumpAndSettle();
-      expect(find.text('Pマーク取得済み'), findsOneWidget);
+      expect(find.text('認証：Pマーク取得済み'), findsOneWidget);
       expect(
         _scrollExtents(tester).every((s) => s == 0),
         isTrue,

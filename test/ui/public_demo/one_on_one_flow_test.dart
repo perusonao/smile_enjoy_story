@@ -235,7 +235,7 @@ void main() {
     expect(find.text('行動は使用済み'), findsWidgets);
     await tester.tap(find.byKey(const Key('public-demo-decision-option-talk')));
     await tester.pumpAndSettle();
-    expect(find.text('1/3問'), findsOneWidget);
+    expect(find.text('2/3問目'), findsOneWidget);
     await _answer(tester, 1);
     await _next(tester);
     await _answer(tester, 2);

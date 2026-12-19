@@ -426,7 +426,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
           ),
         ],
       );
-      return term == null ? row : PublicDemoTerm(term: term, child: row);
+      return term == null ? row : PublicDemoTerm(term: term, showIcon: false, child: row);
     }
 
     final positives = [
@@ -627,24 +627,6 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   ),
               ],
             ),
-            if (value.waitingCost > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '待機＝待機中の人件費 月${publicDemoManYen(value.waitingCost ~/ PublicDemoEnterpriseValue.earningPowerMonths)}'
-                    '×${PublicDemoEnterpriseValue.earningPowerMonths}か月分を引く',
-                    key: const Key('public-demo-accounting-waiting-note'),
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ],

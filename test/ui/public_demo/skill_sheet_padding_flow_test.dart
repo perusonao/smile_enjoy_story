@@ -205,11 +205,8 @@ Future<void> _playInterview(
       }
       continue;
     }
-    if (auto) {
-      await tester.pump(const Duration(milliseconds: 1500));
-    } else {
-      await tester.tap(find.byKey(const Key('public-demo-interview-next')));
-    }
+    // 2026-12-20: 同席しない面談も自動では進まない。ボタンで進める.
+    await tester.tap(find.byKey(const Key('public-demo-interview-next')));
     await tester.pumpAndSettle();
   }
   if (passed.evaluate().isNotEmpty) {
@@ -412,7 +409,7 @@ void main() {
     await _playInterview(tester, shotPrefix: '07');
   });
 
-  testWidgets('面談ミニゲーム: 同席せず本人だけで受ける（自動で進む）', (tester) async {
+  testWidgets('面談ミニゲーム: 同席せず本人だけで受ける（ボタンで進む）', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     await _proposeHonestly(tester, 10);
     await tester.tap(
@@ -427,12 +424,11 @@ void main() {
       findsNothing,
     );
     await _shot(tester, '07e_alone_question');
-    await tester.pump(const Duration(milliseconds: 1500));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(
-      find.byKey(const Key('public-demo-interview-answer')),
-      findsOneWidget,
-    );
+    // 自動では進まない: 何も押さずに待っても、質問のまま.
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('質問 1/3'), findsOneWidget);
+    expect(find.byKey(const Key('public-demo-interview-next')), findsOneWidget);
+    expect(find.byKey(const Key('public-demo-interview-reaction')), findsNothing);
     await _playInterview(tester, shotPrefix: '07f', auto: true);
   });
 

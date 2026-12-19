@@ -1905,12 +1905,52 @@ class PublicDemoSalesDecisions {
     id: 'talk',
     label: pending ? '1on1の続き' : '1on1で話す',
     cost: pending ? '行動は使用済み' : '行動1',
-    outcome: '顔と様子を見て聞き方を3択で選ぶ（最大3問・途中で終えてもOK）。本音が分かるほど満足度が上がる',
+    outcome: '顔と様子を見て聞き方を3択で選ぶ（途中終了OK）。本音が分かるほど満足度が上がる',
     ifDeclined: '満足度は今の流れのまま',
     disabledReason: canTalk
         ? null
         : (aggregate.oneOnOneBlockReason(id) ?? _noTurn(aggregate)),
   );
+
+  /// 撤退・契約を延長しない を押したあとの確認（2026-12-20: 1on1と同じ見た目で
+  /// 確認なしに押せてしまった）. 確認は1回だけ.
+  static PublicDemoDecisionSpec contractConfirmSpec(
+    PublicDemoAggregate aggregate, {
+    required String engineerId,
+    required String optionId,
+  }) {
+    final name = _nameOf(aggregate, engineerId);
+    final withdraw = optionId == 'withdraw';
+    return PublicDemoDecisionSpec(
+      id: 'contract-confirm-$engineerId',
+      title: withdraw ? '$nameを現場から撤退させますか？' : '$nameの契約を延長しませんか？',
+      situation: withdraw
+          ? '今月末で引き上げ、来月は待機になります。評判と取引先の関係が下がります'
+          : '満了の月で契約が終わり、待機に戻ります。あとで取り消せます',
+      hiyoriOpinion: withdraw ? '取引先との関係に響きます。よく考えて決めましょう。' : '待機中は人件費だけがかかります。',
+      salesOpinion: '次の案件の見込みがあるなら、決めても大丈夫です。',
+      salesVoiceName: _voice(aggregate),
+      options: [
+        PublicDemoDecisionOption(
+          id: optionId,
+          label: withdraw ? '撤退させる' : '延長しない',
+          destructive: true,
+          cost: withdraw
+              ? '評判−${PublicDemoContractTalks.withdrawalReputation}'
+              : 'なし',
+          ifDeclined: '',
+        ),
+        const PublicDemoDecisionOption(
+          id: 'cancel',
+          label: 'やめる',
+          cost: 'なし',
+          outcome: '今のまま続ける',
+          ifDeclined: '',
+          pass: true,
+        ),
+      ],
+    );
+  }
 
   /// 撤退・契約終了・相談（2026-12-18）: 参画中の社員の契約の選択肢.
   static List<PublicDemoDecisionOption> _contractOptions(
@@ -1933,6 +1973,7 @@ class PublicDemoSalesDecisions {
         PublicDemoDecisionOption(
           id: 'nonRenewal',
           label: '契約を延長しない',
+          destructive: true,
           cost: 'なし',
           outcome: '$endLabel末の満了で終わり、待機に戻る（評判は下がらない）',
           ifDeclined: '期限の月に更新するか決める',
@@ -1950,6 +1991,7 @@ class PublicDemoSalesDecisions {
         PublicDemoDecisionOption(
           id: 'withdraw',
           label: '途中で撤退する',
+          destructive: true,
           cost:
               '評判−${PublicDemoContractTalks.withdrawalReputation}・同じ取引先の関係−${PublicDemoContractTalks.withdrawalColleagueRelation}',
           outcome: '今月末で引き上げ、来月は待機。信頼の取引先は顔なじみに戻る',

@@ -580,7 +580,7 @@ class PublicDemoDecisions {
           label: pending ? '1on1の続き' : '1on1で話す',
           cost: pending ? '行動は使用済み' : '行動1',
           outcome:
-              '顔と様子を見て聞き方を選ぶ（最大3問・途中で終えてもOK）。うまく聞けると月末に満足度が最大+$gain（満足度$after・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
+              '顔と様子を見て聞き方を選ぶ（途中終了OK）。うまく聞けると月末に満足度が最大+$gain（満足度$after・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
           ifDeclined: '満足度は下がり続け、予兆から2か月で退職することがある',
           disabledReason: canTalk
               ? null

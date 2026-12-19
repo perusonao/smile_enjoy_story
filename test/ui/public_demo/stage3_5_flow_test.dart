@@ -415,9 +415,9 @@ void main() {
       find.byKey(const Key('public-demo-decision-option-accept')),
     );
     await tester.pumpAndSettle();
-    expect(_textOf(tester, 'public-demo-outcome-title'), '受注！');
-    await tester.tap(find.byKey(const Key('public-demo-outcome-close')));
-    await tester.pumpAndSettle();
+    // 2026-12-20: 受注の成功は、OKを押させずにトーストで伝える.
+    expect(find.byKey(const Key('public-demo-outcome-title')), findsNothing);
+    expect(find.textContaining('受注！'), findsWidgets);
 
     // 連動: 行動が1減り、稼ぐ力の帯の顔が「受注・稼働待ち」、社員カードと
     // 進行中の「結果待ち」にも出る.

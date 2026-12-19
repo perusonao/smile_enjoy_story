@@ -180,8 +180,8 @@ void main() {
     await _pump(tester, save);
     final actionsBefore = board.state.salesRemaining;
 
-    await _openTitled(tester, '${applicant.name}と面談するか');
-    expect(find.text('面談する'), findsWidgets);
+    await _openTitled(tester, '${applicant.name}と面接するか');
+    expect(find.text('面接する'), findsWidgets);
     await tester.tap(
       find.byKey(const Key('public-demo-decision-option-interview')),
     );
@@ -259,7 +259,7 @@ void main() {
     final subject = board.hiringSubjectFor(applicant.id)!;
     final save = _MemorySaveService(board);
     await _pump(tester, save);
-    await _openTitled(tester, '${applicant.name}と面談するか');
+    await _openTitled(tester, '${applicant.name}と面接するか');
     await tester.tap(
       find.byKey(const Key('public-demo-decision-option-interview')),
     );
@@ -304,7 +304,7 @@ void main() {
     final save = _MemorySaveService(board);
     await _pump(tester, save);
     final before = board.state.salesRemaining;
-    await _openTitled(tester, '${applicant.name}と面談するか');
+    await _openTitled(tester, '${applicant.name}と面接するか');
     await tester.tap(
       find.byKey(const Key('public-demo-decision-option-interview')),
     );
@@ -317,7 +317,7 @@ void main() {
     expect(save.aggregate.state.salesRemaining, before - 1);
 
     // 面談の続きが判断待ちに出る（採否ではない）.
-    await _openTitled(tester, '${applicant.name}との面談の続き');
+    await _openTitled(tester, '${applicant.name}との面接の続き');
     expect(find.text('行動は使用済み'), findsWidgets);
     await tester.tap(
       find.byKey(const Key('public-demo-decision-option-interview')),
@@ -354,7 +354,7 @@ void main() {
     final subject = game.hiringSubjectFor(sales.id)!;
     final save = _MemorySaveService(game);
     await _pump(tester, save);
-    await _openTitled(tester, '営業の${sales.name}と面談するか');
+    await _openTitled(tester, '営業の${sales.name}と面接するか');
     await tester.tap(
       find.byKey(const Key('public-demo-decision-option-interview')),
     );

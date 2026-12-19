@@ -390,6 +390,19 @@ extension _SFrame on _S {
     final spec = PublicDemoDecisions.specFor(_game, decision);
     var choice = await showPublicDemoDecisionSheet(context, spec);
     if (!mounted || choice == null) return;
+    // 撤退・契約を延長しない: 取り返しにくいので、確認を1回挟む.
+    if ((choice == 'withdraw' || choice == 'nonRenewal') &&
+        decision.engineerId != null) {
+      final confirmed = await showPublicDemoDecisionSheet(
+        context,
+        PublicDemoSalesDecisions.contractConfirmSpec(
+          _game,
+          engineerId: decision.engineerId!,
+          optionId: choice,
+        ),
+      );
+      if (!mounted || confirmed != choice) return;
+    }
     // 初回だけ強制の「取引先を増やしますか？」: 「増やす」なら続けてタイプを選ぶ.
     // タイプを選ばずに閉じたら何も決まらず、まだ強制のまま残る.
     if (decision.kind == PublicDemoDecisionKind.prospect &&
@@ -467,6 +480,7 @@ extension _SFrame on _S {
       // 2026-12-20: 面談の合否・見送りは大きく出すが、ただの「受注OK」「開拓OK」
       // のような成功の確認は、OKを押させずに上のトーストで伝える.
       if (outcome.success &&
+          choice != 'negotiate' &&
           decision.kind != PublicDemoDecisionKind.attendInterview) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('${outcome.title}：${outcome.line}')),

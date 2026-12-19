@@ -57,10 +57,14 @@ class PublicDemoTerm extends StatelessWidget {
     required this.term,
     required this.child,
     this.label,
+    this.showIcon = true,
   });
 
   final String term;
   final Widget child;
+
+  /// 場所が狭いときは「？」を出さず、タップだけ効かせる.
+  final bool showIcon;
 
   /// 読み上げ用. 省略すると「[term]の説明」.
   final String? label;
@@ -78,12 +82,14 @@ class PublicDemoTerm extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(child: child),
-          const SizedBox(width: 2),
-          Icon(
-            Icons.help_outline,
-            size: 13,
-            color: Theme.of(context).colorScheme.outline,
-          ),
+          if (showIcon) ...[
+            const SizedBox(width: 2),
+            Icon(
+              Icons.help_outline,
+              size: 13,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+          ],
         ],
       ),
     ),

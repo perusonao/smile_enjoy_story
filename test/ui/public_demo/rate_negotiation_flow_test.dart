@@ -180,13 +180,9 @@ void main() {
       find.byKey(const Key('public-demo-decision-option-accept')),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('public-demo-outcome-sheet')), findsOneWidget);
-    expect(
-      tester
-          .widget<Text>(find.byKey(const Key('public-demo-outcome-title')))
-          .data,
-      '受注！',
-    );
+    // 2026-12-20: 受注の確認はOKを押させず、トーストで伝える.
+    expect(find.byKey(const Key('public-demo-outcome-sheet')), findsNothing);
+    expect(find.textContaining('受注！'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

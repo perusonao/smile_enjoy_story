@@ -153,16 +153,11 @@ void main() {
       find.byKey(const Key('public-demo-decision-option-welfare:3')),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('public-demo-outcome-sheet')), findsOneWidget);
-    expect(
-      tester
-          .widget<Text>(find.byKey(const Key('public-demo-outcome-title')))
-          .data,
-      '福利厚生を手厚いにした',
-    );
+    // OK を押さなくても進む（確認タップ削減）: 結果は上のトーストで知らせる.
+    expect(find.byKey(const Key('public-demo-outcome-sheet')), findsNothing);
+    expect(find.textContaining('福利厚生を手厚いにした'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byKey(const Key('public-demo-outcome-close')));
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(seconds: 5));
     expect(find.textContaining('福利厚生を見直せる月'), findsNothing);
 
     await tester.tap(find.byKey(const Key('public-demo-nav-employees')));

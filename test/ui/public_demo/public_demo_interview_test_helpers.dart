@@ -20,7 +20,7 @@ final Finder interviewDialogScrollable = find.descendant(
   matching: find.byType(Scrollable),
 );
 
-/// Taps whichever of '面談を行う'/'面談を続ける' is currently on screen,
+/// Taps whichever of '面談を行う'/'面接を続ける' is currently on screen,
 /// opening the interview dialog. Callers that already opened the dialog
 /// themselves (e.g. to assert on its very first frame) should call
 /// [continueRecruitmentInterviewToHireDecision] directly instead.

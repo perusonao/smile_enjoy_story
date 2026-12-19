@@ -412,9 +412,11 @@ void main() {
         find.byKey(Key('public-demo-decision-option-${enabled.id}')),
       );
       await tester.pumpAndSettle();
+      // 結果は OK を押さずに済むトーストか、重い結果の結果シートのどちらかで出る.
       expect(
-        find.byKey(const Key('public-demo-outcome-detail')),
-        findsOneWidget,
+        find.byKey(const Key('public-demo-outcome-detail')).evaluate().length +
+            find.byType(SnackBar).evaluate().length,
+        1,
         reason: '${kind.name}/${enabled.id}',
       );
       await _shot(tester, '9_${kind.name}_outcome');

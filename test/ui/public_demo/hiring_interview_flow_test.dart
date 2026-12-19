@@ -16,6 +16,8 @@ import 'package:smile_enjoy_story/ui/theme.dart';
 import '../../game/public_demo/test_support/public_demo_sales_rep_test_helpers.dart';
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 
+import 'queue_test_helpers.dart';
+
 class _MemorySaveService extends PublicDemoSaveService {
   _MemorySaveService(this.aggregate);
   PublicDemoAggregate aggregate;
@@ -84,19 +86,7 @@ Future<void> _openTitled(WidgetTester tester, String title) async {
   if (onMission.evaluate().isNotEmpty) {
     await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
   } else {
-    await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
-    await tester.pumpAndSettle();
-    final row = find.ancestor(
-      of: find.text(title),
-      matching: find.byWidgetPredicate(
-        (w) =>
-            w.key is ValueKey<String> &&
-            (w.key! as ValueKey<String>).value.startsWith(
-              'public-demo-decision-row-',
-            ),
-      ),
-    );
-    await tester.tap(row.first);
+    await openQueuedDecision(tester, title: title);
   }
   await tester.pumpAndSettle();
 }

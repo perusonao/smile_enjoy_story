@@ -12,6 +12,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:smile_enjoy_story/game/public_demo/public_demo_money_outlook.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_month_label.dart';
@@ -282,6 +283,26 @@ void main() {
         _text(tester, 'public-demo-monthly-report-reason'),
         money.reasonLine,
       );
+      // 2026-12-20: 「その他」は名前で分け、決めたお金（求人費・賞与・研修費・
+      // 返済）の差は赤にしない.
+      expect(find.text('その他'), findsNothing);
+      for (final (kind, label) in [
+        (PublicDemoMoneyItemKind.recruitment, '求人費'),
+        (PublicDemoMoneyItemKind.bonus, '賞与'),
+        (PublicDemoMoneyItemKind.training, '研修費'),
+        (PublicDemoMoneyItemKind.loanRepaid, '返済'),
+      ]) {
+        final shown = money.actual.amountOf(kind) != 0 ||
+            (money.expected?.itemOf(kind) ?? 0) != 0;
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('public-demo-monthly-report-plan-table')),
+            matching: find.text(label),
+          ),
+          shown ? findsOneWidget : findsNothing,
+          reason: '$label month $closedMonth',
+        );
+      }
       // 黒字／赤字は現金の増減どおり（借入れは別の行）.
       final label = find.descendant(
         of: find.byKey(const Key('public-demo-monthly-report-result-label')),

@@ -78,8 +78,14 @@ class PublicDemoHighlight {
 
   static PublicDemoStoryEventKind? nextKind(PublicDemoAggregate aggregate) {
     final month = aggregate.state.month;
+    final hired = PublicDemoGuideProgress.of(aggregate).isDone(7);
     for (final kind in PublicDemoStoryEventKind.values) {
-      if (kind.month > month) return kind;
+      if (kind.month <= month) continue;
+      // 2026-12-20 テストプレイ: 予告は暦どおりではなく、まだ起きる山場だけ.
+      // 採用面接が済んでいるのに「来月ははじめての採用面接」と出さない.
+      if (kind == PublicDemoStoryEventKind.firstHire && hired) continue;
+      if (aggregate.management.storyChoiceFor(kind.key) != null) continue;
+      return kind;
     }
     return null;
   }
@@ -226,8 +232,9 @@ class PublicDemoHiyoriLines {
 
   static List<String> of(
     PublicDemoAggregate aggregate,
-    List<PublicDemoPendingDecision> pending,
-  ) {
+    List<PublicDemoPendingDecision> pending, {
+    PublicDemoPendingDecision? head,
+  }) {
     final state = aggregate.state;
     final lines = <String>[];
     final display = PublicDemoFrameDisplay.of(aggregate);
@@ -243,7 +250,9 @@ class PublicDemoHiyoriLines {
         if (d.listed) d,
     ];
     if (listed.isNotEmpty) {
-      final first = listed.first;
+      // 2026-12-20 テストプレイ: 下部の「次は…」はホームのカード・ガイドと
+      // 同じ1件（[head]）を指す。一覧の先頭を別に数えない.
+      final first = head ?? listed.first;
       final title = first.title.startsWith('次：')
           ? first.title.substring('次：'.length)
           : first.title;
@@ -960,7 +969,7 @@ class PublicDemoHomeView extends StatelessWidget {
   final bool glowNext;
   final bool glowMonth;
 
-  /// 今月のミッション以外の判断待ち.
+  /// 判断待ちの件数（今月のミッションのカードの1件を含む）.
   final int otherCount;
   final VoidCallback onNext;
   final VoidCallback onOpenOthers;
@@ -992,23 +1001,33 @@ class PublicDemoHomeView extends StatelessWidget {
   /// 壁のホワイトボード（出向先ボード）を押したとき.
   final VoidCallback? onOpenBoard;
 
+  /// 2026-12-20 テストプレイ: 月を進めるボタン（と未決定の警告）は常に下に
+  /// 固定する。判断の件数が増えても、押し出されて画面の外に出ない。判断は
+  /// ホームに積まず、「判断がN件あります」から1件ずつ処理する.
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => Column(
     key: const Key('public-demo-home-view'),
-    builder: (context, constraints) => ListView(
-      key: const PageStorageKey('public-demo-home-tab'),
-      // 1件だけの一覧なので位置番号の読み上げ情報は付けない（付けると
-      // ダイアログ表示中の更新で Flutter の読み上げ位置計算が落ちる）。
-      addSemanticIndexes: false,
-      controller: scrollController,
-      padding: EdgeInsets.zero,
-      children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: IntrinsicHeight(child: _content(context)),
+    children: [
+      Expanded(
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            key: const PageStorageKey('public-demo-home-tab'),
+            // 1件だけの一覧なので位置番号の読み上げ情報は付けない（付けると
+            // ダイアログ表示中の更新で Flutter の読み上げ位置計算が落ちる）。
+            addSemanticIndexes: false,
+            controller: scrollController,
+            padding: EdgeInsets.zero,
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(child: _content(context)),
+              ),
+            ],
+          ),
         ),
-      ],
-    ),
+      ),
+      _monthArea(context),
+    ],
   );
 
   Widget _content(BuildContext context) {
@@ -1083,7 +1102,7 @@ class PublicDemoHomeView extends StatelessWidget {
                 ],
               ),
             ),
-          if (otherCount > 0) ...[
+          if (otherCount > 1) ...[
             const SizedBox(height: 6),
             ConstrainedBox(
               constraints: BoxConstraints(
@@ -1130,8 +1149,14 @@ class PublicDemoHomeView extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Expanded(
-                          child: Text('ほかの判断', style: TextStyle(fontSize: 13)),
+                        Expanded(
+                          child: Text(
+                            '判断が$otherCount件あります・1件ずつ進める',
+                            key: const Key('public-demo-decisions-label'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13),
+                          ),
                         ),
                         const Icon(Icons.chevron_right, size: 20),
                       ],
@@ -1141,70 +1166,81 @@ class PublicDemoHomeView extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 8),
-          if (monthLabel != null) ...[
-            if (pendingLabels.isNotEmpty || forcedLabels.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                // 1行に収める（ホーム中央の「みんなの様子」の高さを削らない）.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    // Owner実プレイ指摘: 何が未決定かを書く.
-                    forcedLabels.isNotEmpty
-                        ? '${forcedLabels.join('・')}を決めてから月を進めます'
-                        : '未決定（${pendingLabels.length <= 3 ? pendingLabels.join('・') : '${pendingLabels.take(3).join('・')}ほか${pendingLabels.length - 3}種'}）は今月見送り',
-                    key: const Key('public-demo-undecided-warning'),
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: PublicDemoFrameMetrics.bodyFont,
-                      color: PublicDemoFrameColors.danger,
-                    ),
-                  ),
-                ),
-              ),
-            PublicDemoGuideGlow(
-              active: glowMonth,
-              radius: 28,
-              child: SizedBox(
-                height: PublicDemoHomeMetrics.monthButtonHeight,
-                child: FilledButton(
-                  key: const Key('public-demo-monthly-primary-cta'),
-                  onPressed: onAdvanceMonth,
-                  // レビュー反映: ミッションが済むまでは控えめ（白地に青枠）.
-                  style: monthReady
-                      ? null
-                      : FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: scheme.primary,
-                          side: BorderSide(color: scheme.primary, width: 1.5),
-                        ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          '月を進める',
-                          style: TextStyle(
-                            fontSize: PublicDemoFrameMetrics.bodyFont,
-                          ),
-                        ),
-                        Text(
-                          monthLabel!,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
+        ],
+      ),
+    );
+  }
+
+  Widget _monthArea(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (monthLabel == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (pendingLabels.isNotEmpty || forcedLabels.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              // 1行に収める（ホーム中央の「みんなの様子」の高さを削らない）.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  // Owner実プレイ指摘: 何が未決定かを書く.
+                  forcedLabels.isNotEmpty
+                      ? '${forcedLabels.join('・')}を決めてから月を進めます'
+                      : '未決定（${pendingLabels.length <= 3 ? pendingLabels.join('・') : '${pendingLabels.take(3).join('・')}ほか${pendingLabels.length - 3}種'}）は今月見送り',
+                  key: const Key('public-demo-undecided-warning'),
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: PublicDemoFrameMetrics.bodyFont,
+                    color: PublicDemoFrameColors.danger,
                   ),
                 ),
               ),
             ),
-          ],
+          PublicDemoGuideGlow(
+            active: glowMonth,
+            radius: 28,
+            child: SizedBox(
+              height: PublicDemoHomeMetrics.monthButtonHeight,
+              child: FilledButton(
+                key: const Key('public-demo-monthly-primary-cta'),
+                onPressed: onAdvanceMonth,
+                // レビュー反映: ミッションが済むまでは控えめ（白地に青枠）.
+                style: monthReady
+                    ? null
+                    : FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: scheme.primary,
+                        side: BorderSide(color: scheme.primary, width: 1.5),
+                      ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        '月を進める',
+                        style: TextStyle(
+                          fontSize: PublicDemoFrameMetrics.bodyFont,
+                        ),
+                      ),
+                      Text(
+                        monthLabel!,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

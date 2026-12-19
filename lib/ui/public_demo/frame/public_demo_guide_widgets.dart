@@ -127,6 +127,22 @@ class _PublicDemoGuideGlowState extends State<PublicDemoGuideGlow> {
 ///
 /// 指すボタンがないとき（予告だけの案内）は、画面の下に矢印なしで出す.
 /// 画面の中央の Stack に Positioned.fill で置く.
+/// 判断シート・ダイアログなどのモーダルが上に開いている間は、案内の吹き出しを
+/// 隠す（2026-12-20 テストプレイ: ボトムシートが吹き出しを覆い、案内文も指す
+/// ボタンも見えなかった）。閉じれば同じ案内がまた出る。上のモーダルの出入りは
+/// [ModalRoute] の isCurrent が変わるので、この Widget が自動で作り直される.
+class PublicDemoGuideModalGate extends StatelessWidget {
+  const PublicDemoGuideModalGate({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final covered = ModalRoute.of(context)?.isCurrent == false;
+    return covered ? const SizedBox.shrink() : child;
+  }
+}
+
 class PublicDemoGuideCallout extends StatefulWidget {
   const PublicDemoGuideCallout({
     super.key,

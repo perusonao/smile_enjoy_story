@@ -49,6 +49,7 @@ import '../theme.dart';
 import '../widgets/labels.dart';
 import 'frame/public_demo_decision_sheet.dart';
 import 'frame/public_demo_decisions.dart';
+import 'frame/public_demo_forced_sales.dart';
 import 'frame/public_demo_office_decisions.dart';
 import '../../game/public_demo/public_demo_welfare.dart';
 import 'frame/public_demo_frame_display.dart';
@@ -228,6 +229,12 @@ class PublicDemo01PlaceholderScreen extends StatefulWidget {
   @visibleForTesting
   static bool legacyTabDetailsForTesting = false;
 
+  /// 序盤の強制イベント（Owner決定 2026-12-19）: 最初の2人の提案・面談を、
+  /// 選ぶまで閉じられない判断で出す（製品では常に true）。強制より後の
+  /// 任意の提案・面談の流れを確かめる既存テストだけが false にする.
+  @visibleForTesting
+  static bool forcedSalesEventsForTesting = true;
+
   const PublicDemo01PlaceholderScreen({
     super.key,
     this.buildInfo,
@@ -344,6 +351,12 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
 
   /// 製品版3モード: 遊び方の選択を出している間 true.
   bool _showModeSelect = false;
+
+  /// 序盤の強制イベント（Owner決定 2026-12-19）: 実行中 true（二重に開かない）.
+  bool _forcedSalesBusy = false;
+
+  /// 序盤の強制イベントの確認を、次のフレームの後に予約済みか.
+  bool _forcedSalesScheduled = false;
 
   bool get _modeSelectEnabled =>
       widget.modeSelect ?? PublicDemoGuideStore.productBuild;
@@ -833,6 +846,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       );
     }
     _rememberPortraitNames();
+    _scheduleForcedSales();
     final tabBody = switch (_selectedTabIndex) {
       _employeesTabIndex => _buildEmployeesTab(c),
       _salesTabIndex => _buildSalesTab(c),

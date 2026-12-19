@@ -86,6 +86,24 @@ class PublicDemoDecisionOption {
   final String? disabledReason;
 
   bool get enabled => disabledReason == null;
+
+  /// 強制イベント（Owner決定 2026-12-19）: 「選ばないと」の行を出さない版
+  /// （選ばずに閉じることができないため）.
+  PublicDemoDecisionOption forced() => PublicDemoDecisionOption(
+    id: id,
+    label: label,
+    cost: cost,
+    ifDeclined: '',
+    outcome: outcome,
+    chance: chance,
+    chanceReason: chanceReason,
+    disabledReason: disabledReason,
+    personId: personId,
+    chanceNote: chanceNote,
+    pass: pass,
+    merit: merit,
+    demerit: demerit,
+  );
 }
 
 class PublicDemoDecisionSpec {
@@ -129,6 +147,26 @@ class PublicDemoDecisionSpec {
   final String? sceneAsset;
 
   static const double sceneHeight = 84;
+
+  /// 同じ判断で、選択肢だけを差し替える（強制イベントが選択肢を絞るのに使う）.
+  PublicDemoDecisionSpec withOptions(List<PublicDemoDecisionOption> next) =>
+      PublicDemoDecisionSpec(
+        id: id,
+        title: title,
+        situation: situation,
+        hiyoriOpinion: hiyoriOpinion,
+        salesOpinion: salesOpinion,
+        options: next,
+        salesVoiceName: salesVoiceName,
+        ifNothing: ifNothing,
+        ifNothingBad: ifNothingBad,
+        sceneAsset: sceneAsset,
+        facts: facts,
+        factsNote: factsNote,
+        profile: profile,
+        profileActionsLabel: profileActionsLabel,
+        profileAggregate: profileAggregate,
+      );
 
   PublicDemoDecisionSpec withScene(String? asset) => PublicDemoDecisionSpec(
     id: id,
@@ -178,15 +216,21 @@ class PublicDemoDecisionSpec {
 }
 
 /// Opens [spec] and returns the chosen option's id (null when closed).
+///
+/// [forced]（強制イベント, Owner決定 2026-12-19）: 外を押す・下へ引く・戻る
+/// で閉じられない。選択肢のどれかを選ぶまで進めない.
 Future<String?> showPublicDemoDecisionSheet(
   BuildContext context,
-  PublicDemoDecisionSpec spec,
-) {
+  PublicDemoDecisionSpec spec, {
+  bool forced = false,
+}) {
   final height = MediaQuery.sizeOf(context).height;
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
+    isDismissible: !forced,
+    enableDrag: !forced,
+    showDragHandle: !forced,
     constraints: BoxConstraints(
       // 公開版4〜9月検証: 広い画面で全幅に伸ばさない（本文と成功率の円を近くに）.
       maxWidth: PublicDemoSheetMetrics.maxWidth,
@@ -195,9 +239,15 @@ Future<String?> showPublicDemoDecisionSheet(
           ? height * PublicDemoDecisionSpec.maxHeightFactor
           : double.infinity,
     ),
-    builder: (sheetContext) => PublicDemoDecisionSheet(
-      spec: spec,
-      onChoose: (id) => Navigator.of(sheetContext).pop(id),
+    builder: (sheetContext) => PopScope(
+      canPop: !forced,
+      child: Padding(
+        padding: forced ? const EdgeInsets.only(top: 12) : EdgeInsets.zero,
+        child: PublicDemoDecisionSheet(
+          spec: spec,
+          onChoose: (id) => Navigator.of(sheetContext).pop(id),
+        ),
+      ),
     ),
   );
 }

@@ -7,6 +7,8 @@ extension _SMonthFlow on _S {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) _scrollController.jumpTo(0);
     });
+    // 月が進んだあと（新しい月の最初）にも、序盤の強制イベントを確認する.
+    _scheduleForcedSales();
   }
 
   void ars(int i, PublicDemoReplacementStage x) => _commitAggregate(

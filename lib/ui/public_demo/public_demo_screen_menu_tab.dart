@@ -64,6 +64,15 @@ extension _SMenuTab on _S {
           ),
         ),
         const SizedBox(height: 16),
+        // Pマーク／ISMSの取得（Owner決定 2026-12-20）: 設定からも申請できる.
+        if (PublicDemoPrivacyCard.visible(_game)) ...[
+          PublicDemoPrivacyCard(
+            aggregate: _game,
+            onOpen: _openPrivacyCert,
+            cardKey: 'public-demo-menu-privacy-card',
+          ),
+          const SizedBox(height: 16),
+        ],
         if (buildInfo.isAvailable) ...[
           PublicDemoMenuCard(
             child: PublicDemoMenuBuildInfoRow(

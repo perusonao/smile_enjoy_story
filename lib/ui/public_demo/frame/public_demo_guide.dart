@@ -459,6 +459,7 @@ class PublicDemoMonthMission {
     PublicDemoDecisionKind.officeMove,
     PublicDemoDecisionKind.partnerStaff,
     PublicDemoDecisionKind.welfare,
+    PublicDemoDecisionKind.privacyCert,
     PublicDemoDecisionKind.securityTraining,
     PublicDemoDecisionKind.contact,
     PublicDemoDecisionKind.trainIdle,

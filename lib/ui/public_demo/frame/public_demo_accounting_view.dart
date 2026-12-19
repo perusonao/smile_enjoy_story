@@ -8,11 +8,13 @@ import '../../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../../game/public_demo/public_demo_money_outlook.dart';
 import '../../../game/public_demo/public_demo_office.dart';
 import '../../../game/public_demo/public_demo_play_mode_result.dart';
+import '../../../game/public_demo/public_demo_privacy_cert.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_state.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_glossary.dart';
 import 'public_demo_money_sheet.dart';
 
 /// 会計タブ: 現金推移・収支・企業価値の内訳.
@@ -42,7 +44,11 @@ class PublicDemoAccountingDisplay {
     this.outlook,
     this.office,
     this.modeLine,
+    this.certLine,
   });
+
+  /// Pマーク／ISMSの取得状況の一行（Owner決定 2026-12-20）. null なら出さない.
+  final String? certLine;
 
   /// 製品版3モード: 遊び方の進み・結果の1行（体験版は null）.
   final String? modeLine;
@@ -81,7 +87,11 @@ class PublicDemoAccountingDisplay {
     final points = <PublicDemoCashPoint>[
       // 期首（4月の始まり）.
       if (offset == 0)
-        PublicDemoCashPoint(3, PublicDemoState.aprilStart().cash, future: false),
+        PublicDemoCashPoint(
+          3,
+          PublicDemoState.aprilStart().cash,
+          future: false,
+        ),
       for (final entry
           in history.entries.toList()
             ..sort((a, b) => int.parse(a.key).compareTo(int.parse(b.key))))
@@ -120,6 +130,10 @@ class PublicDemoAccountingDisplay {
         },
       ),
       value: value,
+      certLine: PublicDemoPrivacy.statusLabelIn(
+        aggregate.management,
+        state.month,
+      ),
       modeLine:
           PublicDemoPlayModeResult.finalLine(state, value.value) ??
           PublicDemoPlayModeResult.progressLine(state, value.value),
@@ -401,25 +415,28 @@ class PublicDemoAccountingSummary extends StatelessWidget {
       );
     }
 
-    Widget legend(Color color, String name, int yen) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 11,
-          height: 11,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            '$name ${publicDemoManYen(yen)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13),
+    Widget legend(Color color, String name, int yen, {String? term}) {
+      final row = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 11,
+            height: 11,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-        ),
-      ],
-    );
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              '$name ${publicDemoManYen(yen)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
+        ],
+      );
+      return term == null ? row : PublicDemoTerm(term: term, showIcon: false, child: row);
+    }
 
     final positives = [
       (math.max(0, value.netCash), _netCashColor),
@@ -490,6 +507,21 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (display.certLine case final cert?) ...[
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '認証：$cert',
+                        key: const Key('public-demo-accounting-cert'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
               FittedBox(
@@ -521,7 +553,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      label('企業価値'),
+                      PublicDemoTerm(term: '企業価値', child: label('企業価値')),
                       big(
                         publicDemoManYen(value.value),
                         key: const Key('public-demo-accounting-value'),
@@ -606,8 +638,8 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   value.officeDeposit > 0 ? '純資金（敷金込み）' : '純資金',
                   value.netCash,
                 ),
-                legend(_earningColor, '稼ぐ力', value.earningPower),
-                legend(_waitingColor, '待機', -value.waitingCost),
+                legend(_earningColor, '稼ぐ力', value.earningPower, term: '稼ぐ力'),
+                legend(_waitingColor, '待機', -value.waitingCost, term: '待機コスト'),
                 if (value.departureCount > 0)
                   KeyedSubtree(
                     key: const Key('public-demo-accounting-departure-loss'),

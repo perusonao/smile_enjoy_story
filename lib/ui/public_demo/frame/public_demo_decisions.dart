@@ -12,6 +12,7 @@ import '../../../game/public_demo/public_demo_team_project.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_office_decisions.dart';
+import 'public_demo_privacy_decisions.dart';
 import 'public_demo_partner_decisions.dart';
 import 'public_demo_welfare_decisions.dart';
 import 'public_demo_random_event_decisions.dart';
@@ -74,6 +75,9 @@ enum PublicDemoDecisionKind {
   /// 福利厚生パッケージ（2026-12-18）: 2年目以降の4月・10月の見直し.
   welfare,
 
+  /// Pマーク／ISMSの取得（2026-12-20）: 取るかどうかの判断（急がない）.
+  privacyCert,
+
   /// 撤退・契約終了・相談（Owner決定 2026-12-18）: 社員からの「現場を
   /// 抜けたい」「会社を辞めたい」相談.
   consultation,
@@ -135,6 +139,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.officeMove => 'オフィスの移転',
     PublicDemoDecisionKind.partnerStaff => 'BPの紹介',
     PublicDemoDecisionKind.welfare => '福利厚生の見直し',
+    PublicDemoDecisionKind.privacyCert => 'Pマーク・ISMS',
     PublicDemoDecisionKind.consultation => '社員の相談',
     PublicDemoDecisionKind.vacancy => '代わりの人',
     PublicDemoDecisionKind.trouble => '社員のトラブル',
@@ -387,7 +392,7 @@ class PublicDemoDecisions {
           kind: PublicDemoDecisionKind.renewal,
           title: '${assignment.engineerName}の契約更新',
           detail:
-              '${assignment.projectName}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}。今月末で期限',
+              '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}。今月末で期限',
           costLabel: '交渉は行動1',
           importance: 30,
           engineerId: assignment.engineerId,
@@ -439,6 +444,11 @@ class PublicDemoDecisions {
     // 福利厚生パッケージ（2026-12-18）: 2年目以降の4月・10月.
     if (PublicDemoWelfareDecisions.pending(aggregate) case final welfare?) {
       items.add(welfare);
+    }
+
+    // Pマーク／ISMSの取得（2026-12-20）: エンジニア3名以上か7月以降に1回.
+    if (PublicDemoPrivacyDecisions.pending(aggregate) case final privacy?) {
+      items.add(privacy);
     }
 
     final open = [
@@ -519,6 +529,8 @@ class PublicDemoDecisions {
       ? PublicDemoPartnerDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.welfare
       ? PublicDemoWelfareDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.privacyCert
+      ? PublicDemoPrivacyDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.consultation ||
             decision.kind == PublicDemoDecisionKind.vacancy
       ? PublicDemoTalkDecisions.specFor(aggregate, decision)
@@ -598,9 +610,11 @@ class PublicDemoDecisions {
           label: pending ? '1on1の続き' : '1on1で話す',
           cost: pending ? '行動は使用済み' : '行動1',
           outcome:
-              '顔と様子を見て聞き方を選ぶ（3問）。うまく聞けると月末に満足度が最大+$gain（満足度$after・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
+              '顔と様子を見て聞き方を選ぶ（途中終了OK）。うまく聞けると月末に満足度が最大+$gain（満足度$after・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
           ifDeclined: '満足度は下がり続け、予兆から2か月で退職することがある',
-          disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
+          disabledReason: canTalk
+              ? null
+              : (aggregate.oneOnOneBlockReason(id) ?? _noTurn(aggregate)),
         ),
         const PublicDemoDecisionOption(
           id: 'wait',
@@ -645,7 +659,7 @@ class PublicDemoDecisions {
       id: decision.id,
       title: '${assignment.engineerName}の契約をどうするか',
       situation:
-          '${assignment.projectName}（単価${publicDemoManYen(rate)}）が今月末で期限。決めなければ同条件で更新を申し込む',
+          '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}（単価${publicDemoManYen(rate)}）が今月末で期限。決めなければ同条件で更新を申し込む',
       hiyoriOpinion: '同条件なら通りやすいです。交渉で関係を崩すと、更新そのものが危うくなります。',
       salesOpinion: '+5万円は半年で30万円の差です。関係が良いうちに単価を上げましょう。',
       salesVoiceName: salesVoiceNameFor(aggregate),
@@ -912,7 +926,7 @@ class PublicDemoDecisions {
             for (final option in options)
               storyOption(
                 option,
-                outcome: option.result,
+                outcome: '${option.result}（記録に残るだけ。お金や満足度は変わらない）',
                 ifDeclined: '別の方針で来期を始める',
               ),
           ],
@@ -937,6 +951,9 @@ class PublicDemoDecisions {
     }
     if (decision.kind == PublicDemoDecisionKind.welfare) {
       return PublicDemoWelfareDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.privacyCert) {
+      return PublicDemoPrivacyDecisions.apply(aggregate, optionId);
     }
     if (decision.kind == PublicDemoDecisionKind.consultation ||
         decision.kind == PublicDemoDecisionKind.vacancy) {

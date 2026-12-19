@@ -779,6 +779,8 @@ class PublicDemoClientBook {
     required PublicDemoClientTrust trust,
     int salesRepBonus = 0,
     int officeUpperBandBonus = 0,
+    int certTrustBonus = 0,
+    int certUpperBandBonus = 0,
     PublicDemoInterviewTraitInput? traits,
     bool padded = false,
     int declineStrain = 0,
@@ -815,6 +817,11 @@ class PublicDemoClientBook {
     chance -= declineStrain;
     // オフィス4段階: 広いオフィスほど客先の信頼が上がり、上位帯に入りやすい.
     if (kind.isUpperBand) chance += officeUpperBandBonus;
+    // Pマーク／ISMS（2026-12-20）: 取得していると客先の信頼が厚く、上位の帯は
+    // さらに通りやすい.
+    final certBonus =
+        certTrustBonus + (kind.isUpperBand ? certUpperBandBonus : 0);
+    chance += certBonus;
     final helped = <(PublicDemoInterviewKeyFactor, double)>[];
     final hurt = <(PublicDemoInterviewKeyFactor, double)>[];
     // 表示している経験（技術力で動かす前）が条件に届いているか.
@@ -840,6 +847,12 @@ class PublicDemoClientBook {
       hurt.add((
         PublicDemoInterviewKeyFactor.declinedBefore,
         declineStrain.toDouble(),
+      ));
+    }
+    if (certBonus > 0) {
+      helped.add((
+        PublicDemoInterviewKeyFactor.certification,
+        certBonus.toDouble(),
       ));
     }
     if (salesRepBonus > 0) {

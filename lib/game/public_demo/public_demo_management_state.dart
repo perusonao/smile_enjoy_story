@@ -10,6 +10,7 @@ import 'public_demo_troubles.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_play_mode.dart';
+import 'public_demo_privacy_cert.dart';
 import 'public_demo_random_event.dart';
 import 'public_demo_reputation.dart';
 import 'public_demo_return_day.dart';
@@ -105,7 +106,10 @@ enum PublicDemoManagementEventKind {
   nurture,
 
   /// 面白さ追加（2026-12-20）: 私生活エピソード・客先担当者・節目の記録.
-  journey;
+  journey,
+
+  /// Pマーク／ISMS（2026-12-20）: 申請・取得・維持費.
+  privacyCert;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -302,6 +306,7 @@ class PublicDemoManagementState {
     this.editorValue,
     this.firstAsks = const [],
     this.journeyValue,
+    this.privacyValue,
   });
 
   static const initial = PublicDemoManagementState();
@@ -394,6 +399,13 @@ class PublicDemoManagementState {
   PublicDemoJourney get journey => journeyValue ?? PublicDemoJourney.empty;
 
   bool hasAnswered(PublicDemoFirstAsk ask) => firstAsks.contains(ask.name);
+
+  /// Pマーク／ISMSの取得（Owner決定 2026-12-20）: 申請した月と、判断イベントに
+  /// 答えたか。空なら null（セーブに書かない）.
+  final PublicDemoPrivacyCert? privacyValue;
+
+  PublicDemoPrivacyCert get privacy =>
+      privacyValue ?? PublicDemoPrivacyCert.empty;
 
   PublicDemoTroubles get troubles => troublesValue ?? PublicDemoTroubles.empty;
 
@@ -682,6 +694,7 @@ class PublicDemoManagementState {
     PublicDemoEditor? editor,
     List<String>? firstAsks,
     PublicDemoJourney? journey,
+    PublicDemoPrivacyCert? privacy,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -757,6 +770,9 @@ class PublicDemoManagementState {
         ? editorValue
         : (editor.isEmpty ? null : editor),
     firstAsks: List.unmodifiable(firstAsks ?? this.firstAsks),
+    privacyValue: privacy == null
+        ? privacyValue
+        : (privacy.isEmpty ? null : privacy),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -813,7 +829,8 @@ class PublicDemoManagementState {
       nurtureValue == null &&
       editorValue == null &&
       journeyValue == null &&
-      firstAsks.isEmpty;
+      firstAsks.isEmpty &&
+      privacyValue == null;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -897,6 +914,8 @@ class PublicDemoManagementState {
     if (journeyValue != null) 'journey': journeyValue!.toJson(),
     // 初回だけ強制のイベント（2026-12-19）: same rule — only when present.
     if (firstAsks.isNotEmpty) 'firstAsks': firstAsks,
+    // Pマーク／ISMS（2026-12-20）: same rule — only when present.
+    if (privacyValue != null) 'privacy': privacyValue!.toJson(),
   };
 
   /// 福利厚生パッケージ: 変えた月が数字で、段階が1〜3のときだけ読む.
@@ -1222,6 +1241,14 @@ class PublicDemoManagementState {
               name,
         ],
         _ => throw const FormatException('Invalid firstAsks'),
+      },
+      privacyValue: switch (json['privacy']) {
+        null => null,
+        final Map raw => () {
+          final privacy = PublicDemoPrivacyCert.fromJson(raw);
+          return privacy.isEmpty ? null : privacy;
+        }(),
+        _ => throw const FormatException('Invalid privacy cert'),
       },
     );
   }

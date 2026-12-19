@@ -50,6 +50,7 @@ import '../asset_paths.dart';
 import '../theme.dart';
 import '../widgets/labels.dart';
 import 'frame/public_demo_decision_sheet.dart';
+import 'frame/public_demo_face.dart';
 import 'frame/public_demo_decisions.dart';
 import '../../game/public_demo/public_demo_management_state.dart';
 import '../../game/public_demo/public_demo_story_event.dart';
@@ -57,6 +58,8 @@ import 'frame/public_demo_decision_queue.dart';
 import 'frame/public_demo_forced_sales.dart';
 import 'frame/public_demo_office_decisions.dart';
 import 'frame/public_demo_milestone_dialog.dart';
+import 'frame/public_demo_privacy_decisions.dart';
+import 'public_demo_privacy_card.dart';
 import '../../game/public_demo/public_demo_welfare.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_editor_sheet.dart';
@@ -751,18 +754,19 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         enabled: true,
         onPressed: () => unawaited(july()),
       ),
-      final month when month == s.runEndMonth => PublicDemoMonthlyPrimaryCtaModel(
-        label: s.playMode.isProduct
-            ? '3月を終了して${s.year}年目を完了'
-            : '3月を終了して第1期を完了',
-        description: s.playMode.isGoal
-            ? '年度末の企業価値が目標に届けば達成です。'
-            : s.playMode.isProduct
-            ? '最後の年の収支を確定します。'
-            : '今期最後の収支を確定します。',
-        enabled: true,
-        onPressed: () => unawaited(closeOrdinaryMonth()),
-      ),
+      final month when month == s.runEndMonth =>
+        PublicDemoMonthlyPrimaryCtaModel(
+          label: s.playMode.isProduct
+              ? '3月を終了して${s.year}年目を完了'
+              : '3月を終了して第1期を完了',
+          description: s.playMode.isGoal
+              ? '年度末の企業価値が目標に届けば達成です。'
+              : s.playMode.isProduct
+              ? '最後の年の収支を確定します。'
+              : '今期最後の収支を確定します。',
+          enabled: true,
+          onPressed: () => unawaited(closeOrdinaryMonth()),
+        ),
       // 製品版3モード: 年度の途中の3月は締めて次の年の4月へ.
       final month when PublicDemoCalendar.isFiscalYearEnd(month) =>
         PublicDemoMonthlyPrimaryCtaModel(
@@ -911,6 +915,17 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       data: Theme.of(c).copyWith(
         filledButtonTheme: FilledButtonThemeData(
           style: _publicDemoFilledButtonStyle(c),
+        ),
+        // 2026-12-20: トーストは画面の上（会社名・現金の帯の下）に出す。
+        // 下に出すと、ひよりの顔と月末ボタンに重なって押せなくなる.
+        snackBarTheme: SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+          insetPadding: EdgeInsets.fromLTRB(
+            12,
+            0,
+            12,
+            (MediaQuery.sizeOf(c).height - 150).clamp(0, 2000).toDouble(),
+          ),
         ),
       ),
       child: Scaffold(

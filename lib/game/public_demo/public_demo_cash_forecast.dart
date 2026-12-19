@@ -3,6 +3,7 @@ import 'public_demo_founding_loan.dart';
 import 'public_demo_revenue.dart';
 import 'public_demo_office.dart';
 import 'public_demo_partner_staff.dart';
+import 'public_demo_privacy_cert.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_salary_finance.dart';
 import 'public_demo_state.dart';
@@ -156,7 +157,9 @@ class PublicDemoCashForecast {
               state.management,
               closedMonth,
               headcount: workflow.engineers.length,
-            );
+            ) +
+            // Pマーク／ISMS（2026-12-20）: 申請費用・維持費.
+            PublicDemoPrivacy.costIn(state.management, closedMonth);
         final bonusPaid = closedMonth == 7 && !bonusSettled
             ? PublicDemoSummerBonusPayment.calculateSummerBonus(
                 plan: state.summerBonusSelection,

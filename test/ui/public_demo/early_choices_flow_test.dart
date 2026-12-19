@@ -332,7 +332,7 @@ void main() {
       withApplicant!,
     ).firstWhere((a) => accepts(withApplicant, a));
     await _pump(tester, withApplicant);
-    expect(await _openDecision(tester, '${applicant.name}と面談するか'), isTrue);
+    expect(await _openDecision(tester, '${applicant.name}と面接するか'), isTrue);
     final resume = withApplicant.resumeFor(applicant.id)!;
     expect(find.textContaining(resume.skillLine), findsWidgets);
     expect(find.textContaining(resume.salaryLine), findsWidgets);

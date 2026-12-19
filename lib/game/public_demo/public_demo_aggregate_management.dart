@@ -643,6 +643,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     adjustment += officeExpenseAdjustmentFor(month);
     // 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
     adjustment += welfareCostFor(month);
+    // Pマーク／ISMS（2026-12-20）: 申請費用・維持費（締めで払う）.
+    adjustment += PublicDemoPrivacy.costIn(management, month);
     // 帰社日（2026-12-17）: 来た人の交通費・会場費.
     adjustment += _returnDayCashFor(month);
     // 撤退・契約終了・相談（2026-12-18）: 引き留めの昇給（人件費）.
@@ -747,6 +749,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         )
         ._afterTraitClose(before: this, closedMonth: state.month)
         ._afterPartnerClose(closedMonth: state.month)
+        ._afterPrivacyClose(closedMonth: state.month)
         ._withMonthPlan();
   }
 
@@ -1011,6 +1014,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           t,
           trained: trained,
           onSite: site != null,
+          certDamagePercent: PublicDemoPrivacy.leakDamagePercentIn(m, month),
         );
         final r = outcome.response;
         final name = _engineerName(id);

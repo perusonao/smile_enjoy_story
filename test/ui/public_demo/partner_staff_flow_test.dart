@@ -57,7 +57,10 @@ PublicDemoAggregate _year2(int seed, {int month = 17}) {
     PublicDemoStrategyPolicy.standard,
     playMode: PublicDemoPlayMode.fixedYears(2),
     onMonthStart: (aggregate) {
-      if (aggregate.state.month == month) found ??= aggregate;
+      // Pマークの判断は別のテストで見る（一覧の行を押し出さないよう断っておく）.
+      if (aggregate.state.month == month) {
+        found ??= aggregate.declinePrivacyOffer();
+      }
     },
   );
   return found!;

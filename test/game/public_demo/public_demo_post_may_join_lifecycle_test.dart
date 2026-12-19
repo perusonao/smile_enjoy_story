@@ -77,9 +77,8 @@ void main() {
     test('a May-accepted applicant joins at closeMay, appears on the '
         'engineer roster, and is counted in the headcount/roster '
         'projection', () {
-      var aggregate = PublicDemoAggregate.initial().closeApril(
-        monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-      );
+      var aggregate = PublicDemoAggregate.initial()
+          .closeApril(monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses);
       final hired = recruitAndAccept(aggregate);
       aggregate = hired.aggregate.closeMay(
         week: 9,
@@ -223,14 +222,9 @@ void main() {
 
       // Never interviewed/offered — just left in the pipeline.
       aggregate = aggregate
-          .closeJune(
-            assignedInJuly: 0,
-            monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-          )
+          .closeJune(assignedInJuly: 0, monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses)
           .closeJuly(monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses)
-          .closeOrdinaryMonth(
-            monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-          );
+          .closeOrdinaryMonth(monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses);
 
       final applicant = aggregate.workflow.applicants.firstWhere(
         (candidate) => candidate.id == applicantId,
@@ -263,12 +257,8 @@ void main() {
 
       // Two more ordinary-month closes (month-crossing retries).
       aggregate = aggregate
-          .closeOrdinaryMonth(
-            monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-          )
-          .closeOrdinaryMonth(
-            monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-          );
+          .closeOrdinaryMonth(monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses)
+          .closeOrdinaryMonth(monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses);
 
       expect(aggregate.state.engineerCount, countAfterJoin);
       expect(aggregate.workflow.engineers, hasLength(engineersAfterJoin));
@@ -366,10 +356,7 @@ void main() {
         afterReloaded.workflow.engineers.any((e) => e.id == hired.applicantId),
         isTrue,
       );
-      expect(
-        afterReloaded.state.joinedApplicantIds,
-        contains(hired.applicantId),
-      );
+      expect(afterReloaded.state.joinedApplicantIds, contains(hired.applicantId));
       expect(afterReloaded.state.engineerCount, joined.state.engineerCount);
     });
 
@@ -541,12 +528,10 @@ void main() {
       );
       expect(applicant.hasJoined, isTrue);
       expect(
-        aggregate.workflow.assignments.any(
-          (a) => a.engineerId == hired.applicantId,
-        ),
+        aggregate.workflow.assignments
+            .any((a) => a.engineerId == hired.applicantId),
         isTrue,
-        reason:
-            'the already-won pre-entry order must become a real '
+        reason: 'the already-won pre-entry order must become a real '
             'assignment, not be discarded',
       );
       expect(aggregate.state.engineersAssigned, assignedBefore + 1);
@@ -597,9 +582,8 @@ void main() {
       );
       expect(applicant.hasJoined, isTrue);
       expect(
-        aggregate.workflow.assignments.any(
-          (a) => a.engineerId == hired.applicantId,
-        ),
+        aggregate.workflow.assignments
+            .any((a) => a.engineerId == hired.applicantId),
         isTrue,
       );
       expect(aggregate.state.engineersAssigned, assignedBefore + 1);
@@ -631,9 +615,8 @@ void main() {
       );
       expect(applicant.hasJoined, isTrue);
       expect(
-        aggregateAfter.workflow.assignments.any(
-          (a) => a.engineerId == hired.applicantId,
-        ),
+        aggregateAfter.workflow.assignments
+            .any((a) => a.engineerId == hired.applicantId),
         isFalse,
       );
       expect(
@@ -645,44 +628,50 @@ void main() {
     });
   });
 
-  group('Issue #241 FIRST-FUN-YEAR Recruitment Flow / Next Action Clarity: '
-      'Fresh Audit §9 — an applicant can never appear without a genuine '
-      'recruit() call, at any month boundary', () {
-    test('April with no recruitment media used: closing April into May '
+  group(
+    'Issue #241 FIRST-FUN-YEAR Recruitment Flow / Next Action Clarity: '
+    'Fresh Audit §9 — an applicant can never appear without a genuine '
+    'recruit() call, at any month boundary',
+    () {
+      test(
+        'April with no recruitment media used: closing April into May '
         'produces zero applicants — the Human Replay #225 "4月に求人を出して'
         'いないのに5月に応募者が出る" symptom does not reproduce on current '
         'main (CORE-GAMEPLAY Phase 4.5 already removed all pre-seeded '
         'applicants; PublicDemoWorkflowState.initial() starts genuinely '
-        'empty, and no month-close command ever generates an applicant)', () {
-      final aggregate = PublicDemoAggregate.initial();
-      expect(
-        aggregate.workflow.applicants,
-        isEmpty,
-        reason: 'a new game must start with zero applicants',
-      );
+        'empty, and no month-close command ever generates an applicant)',
+        () {
+          final aggregate = PublicDemoAggregate.initial();
+          expect(
+            aggregate.workflow.applicants,
+            isEmpty,
+            reason: 'a new game must start with zero applicants',
+          );
 
-      final mayAggregate = aggregate.closeApril(
-        monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-      );
-      expect(mayAggregate.state.month, 5);
-      expect(
-        mayAggregate.workflow.applicants,
-        isEmpty,
-        reason:
-            'no applicant may ever appear in May without an explicit '
-            'recruit() call in April or May — closeApril is the only '
-            'production path from month 4 to month 5, and it never '
-            'calls recruit()/withGeneratedApplicants itself',
-      );
+          final mayAggregate = aggregate.closeApril(
+            monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+          );
+          expect(mayAggregate.state.month, 5);
+          expect(
+            mayAggregate.workflow.applicants,
+            isEmpty,
+            reason:
+                'no applicant may ever appear in May without an explicit '
+                'recruit() call in April or May — closeApril is the only '
+                'production path from month 4 to month 5, and it never '
+                'calls recruit()/withGeneratedApplicants itself',
+          );
 
-      // The same holds walking forward without ever recruiting: no
-      // month-end close command anywhere in the aggregate invents an
-      // applicant on its own.
-      final juneAggregate = mayAggregate.closeMay(
-        week: 9,
-        monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+          // The same holds walking forward without ever recruiting: no
+          // month-end close command anywhere in the aggregate invents an
+          // applicant on its own.
+          final juneAggregate = mayAggregate.closeMay(
+            week: 9,
+            monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+          );
+          expect(juneAggregate.workflow.applicants, isEmpty);
+        },
       );
-      expect(juneAggregate.workflow.applicants, isEmpty);
-    });
-  });
+    },
+  );
 }

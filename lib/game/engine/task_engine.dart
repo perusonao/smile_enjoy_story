@@ -18,60 +18,14 @@ class TaskEngine {
 
   static List<HomeTask> generateTasks(GameState state) {
     final tasks = <HomeTask>[];
-    for (final p in state.proposals.where(
-      (p) =>
-          p.status == ApplicationStatus.active &&
-          p.currentStep == SelectionStep.clientInterview &&
-          !state.clientInterviews.any(
-            (s) => s.applicationId == p.id && s.completed,
-          ),
-    )) {
-      final employee = state.engineerById(p.engineerId);
-      tasks.add(
-        HomeTask(
-          id: 'client-interview-${p.id}',
-          priority: TaskPriority.critical,
-          title: '${employee.profile.name}さんの客先面談があります',
-          subtitle: '今週中に面談をプレイするか、社員に任せてください',
-          targetType: TaskTargetType.employeeDetail,
-          targetId: employee.id,
-        ),
-      );
-    }
+    for(final p in state.proposals.where((p)=>p.status==ApplicationStatus.active&&p.currentStep==SelectionStep.clientInterview&&!state.clientInterviews.any((s)=>s.applicationId==p.id&&s.completed))){final employee=state.engineerById(p.engineerId);tasks.add(HomeTask(id:'client-interview-${p.id}',priority:TaskPriority.critical,title:'${employee.profile.name}さんの客先面談があります',subtitle:'今週中に面談をプレイするか、社員に任せてください',targetType:TaskTargetType.employeeDetail,targetId:employee.id));}
 
-    for (final offer in state.interviewOffers.where(
-      (o) => o.status == InterviewOfferStatus.pending,
-    )) {
-      final employee = state.engineerById(offer.employeeId);
-      tasks.add(
-        HomeTask(
-          id: 'interview-offer-${offer.id}',
-          priority: TaskPriority.critical,
-          title: '${employee.profile.name}さんに面談依頼があります',
-          subtitle: '受けるか断るか判断してください',
-          targetType: TaskTargetType.employeeDetail,
-          targetId: employee.id,
-        ),
-      );
+    for(final offer in state.interviewOffers.where((o)=>o.status==InterviewOfferStatus.pending)){
+      final employee=state.engineerById(offer.employeeId);
+      tasks.add(HomeTask(id:'interview-offer-${offer.id}',priority:TaskPriority.critical,title:'${employee.profile.name}さんに面談依頼があります',subtitle:'受けるか断るか判断してください',targetType:TaskTargetType.employeeDetail,targetId:employee.id));
     }
-    final salesCandidate = state.engineers
-        .where(
-          (e) =>
-              e.status == EngineerStatus.waiting &&
-              e.salesStatus == SalesStatus.notSelling,
-        )
-        .firstOrNull;
-    if (salesCandidate != null && state.week != 1)
-      tasks.add(
-        HomeTask(
-          id: 'sales-start-${salesCandidate.id}',
-          priority: TaskPriority.warning,
-          title: '${salesCandidate.profile.name}さんが待機中です',
-          subtitle: 'スキルシートを確認して営業開始しましょう',
-          targetType: TaskTargetType.employeeDetail,
-          targetId: salesCandidate.id,
-        ),
-      );
+    final salesCandidate=state.engineers.where((e)=>e.status==EngineerStatus.waiting && e.salesStatus==SalesStatus.notSelling).firstOrNull;
+    if(salesCandidate!=null && state.week!=1) tasks.add(HomeTask(id:'sales-start-${salesCandidate.id}',priority:TaskPriority.warning,title:'${salesCandidate.profile.name}さんが待機中です',subtitle:'スキルシートを確認して営業開始しましょう',targetType:TaskTargetType.employeeDetail,targetId:salesCandidate.id));
 
     // --- Critical -----------------------------------------------------
 
@@ -156,9 +110,7 @@ class TaskEngine {
     }
 
     for (final a in state.activeAssignments) {
-      if (a.remainingWeeks > _contractEndingSoonWeeks ||
-          a.contractDecision != ContractDecision.undecided)
-        continue;
+      if (a.remainingWeeks > _contractEndingSoonWeeks || a.contractDecision != ContractDecision.undecided) continue;
       final engineer = state.engineers
           .where((e) => e.id == a.engineerId)
           .firstOrNull;
@@ -183,13 +135,10 @@ class TaskEngine {
     // (EmployeeWorkflowState.waiting, i.e. not selling either) employees
     // should ever surface as a Critical/Warning "start selling" nag.
     bool genuinelyIdle(String engineerId) =>
-        EmployeeWorkflowEngine.forEngineer(state, engineerId) ==
-        EmployeeWorkflowState.waiting;
+        EmployeeWorkflowEngine.forEngineer(state, engineerId) == EmployeeWorkflowState.waiting;
 
     final longWaiters =
-        state.waitingStreak.entries
-            .where((e) => e.value >= 3 && genuinelyIdle(e.key))
-            .toList()
+        state.waitingStreak.entries.where((e) => e.value >= 3 && genuinelyIdle(e.key)).toList()
           ..sort((a, b) => b.value.compareTo(a.value));
     for (final entry in longWaiters.take(_maxIndividualWaitingTasks)) {
       final engineer = state.engineers
@@ -221,9 +170,7 @@ class TaskEngine {
 
     // --- Warning --------------------------------------------------------
     final twoWeekWaiters =
-        state.waitingStreak.entries
-            .where((e) => e.value == 2 && genuinelyIdle(e.key))
-            .toList()
+        state.waitingStreak.entries.where((e) => e.value == 2 && genuinelyIdle(e.key)).toList()
           ..sort((a, b) => b.value.compareTo(a.value));
     for (final entry in twoWeekWaiters.take(_maxIndividualWaitingTasks)) {
       final engineer = state.engineers
@@ -307,18 +254,14 @@ class TaskEngine {
     // scheduled) but have nonetheless been "待機" a while economically get a
     // quiet Info line instead of no visibility at all — the player can see
     // salary is still accruing without it reading as something to fix.
-    final busyLongWaiters =
-        state.waitingStreak.entries
-            .where((e) => e.value >= 3 && !genuinelyIdle(e.key))
-            .toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
+    final busyLongWaiters = state.waitingStreak.entries
+        .where((e) => e.value >= 3 && !genuinelyIdle(e.key))
+        .toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
     for (final entry in busyLongWaiters.take(_maxIndividualWaitingTasks)) {
-      final engineer = state.engineers
-          .where((e) => e.id == entry.key)
-          .firstOrNull;
+      final engineer = state.engineers.where((e) => e.id == entry.key).firstOrNull;
       if (engineer == null) continue;
-      final workflowLabel = EmployeeWorkflowEngine
-          .labels[EmployeeWorkflowEngine.forEngineer(state, entry.key)];
+      final workflowLabel = EmployeeWorkflowEngine.labels[EmployeeWorkflowEngine.forEngineer(state, entry.key)];
       tasks.add(
         HomeTask(
           id: 'waiting-busy-info-${entry.key}',
@@ -358,27 +301,9 @@ class TaskEngine {
       );
     }
 
-    final unlockedIds = state.clientRelations
-        .where((r) => r.unlocked)
-        .map((r) => r.clientId)
-        .toSet();
-    final marketCount = state.openProjects
-        .where(
-          (e) =>
-              state.clientRelations.isEmpty ||
-              unlockedIds.contains(e.project.clientId),
-        )
-        .length;
-    if (marketCount > 0)
-      tasks.add(
-        HomeTask(
-          id: 'market-demand',
-          priority: TaskPriority.info,
-          title: '取引先市場に案件情報が$marketCount件あります',
-          subtitle: '需要のある技術をスキルシート作成の参考にできます',
-          targetType: TaskTargetType.projectsTab,
-        ),
-      );
+    final unlockedIds=state.clientRelations.where((r)=>r.unlocked).map((r)=>r.clientId).toSet();
+    final marketCount=state.openProjects.where((e)=>state.clientRelations.isEmpty||unlockedIds.contains(e.project.clientId)).length;
+    if(marketCount>0)tasks.add(HomeTask(id:'market-demand',priority:TaskPriority.info,title:'取引先市場に案件情報が$marketCount件あります',subtitle:'需要のある技術をスキルシート作成の参考にできます',targetType:TaskTargetType.projectsTab));
 
     if (state.listings.where((l) => l.isActiveOn(state.week)).isEmpty) {
       tasks.add(
@@ -411,56 +336,46 @@ class TaskEngine {
       ..sort((a, b) => a.morale.compareTo(b.morale));
     for (final e in lowMorale.take(2)) {
       final highRisk = MoraleEngine.turnoverRisk(e) == TurnoverRisk.high;
-      tasks.add(
-        HomeTask(
-          id: 'low-morale-${e.id}',
-          priority: highRisk ? TaskPriority.critical : TaskPriority.warning,
-          title: '${e.profile.name}さんのモチベーションが低下しています',
-          subtitle: highRisk ? '退職リスクが高まっています' : null,
-          targetType: TaskTargetType.employeeDetail,
-          targetId: e.id,
-        ),
-      );
+      tasks.add(HomeTask(
+        id: 'low-morale-${e.id}',
+        priority: highRisk ? TaskPriority.critical : TaskPriority.warning,
+        title: '${e.profile.name}さんのモチベーションが低下しています',
+        subtitle: highRisk ? '退職リスクが高まっています' : null,
+        targetType: TaskTargetType.employeeDetail,
+        targetId: e.id,
+      ));
     }
 
     final monthName = GameCalendar.monthName(state.week);
     if ((monthName == '6月' || monthName == '12月') &&
-        (state.lastBonusWeek == null ||
-            state.week - state.lastBonusWeek! >= 20)) {
-      tasks.add(
-        const HomeTask(
-          id: 'bonus-season',
-          priority: TaskPriority.info,
-          title: '賞与支給月です',
-          targetType: TaskTargetType.othersTab,
-        ),
-      );
+        (state.lastBonusWeek == null || state.week - state.lastBonusWeek! >= 20)) {
+      tasks.add(const HomeTask(
+        id: 'bonus-season',
+        priority: TaskPriority.info,
+        title: '賞与支給月です',
+        targetType: TaskTargetType.othersTab,
+      ));
     }
     if (monthName == '10月' &&
-        (state.lastHealthCheckWeek == null ||
-            state.week - state.lastHealthCheckWeek! >= 40)) {
-      tasks.add(
-        const HomeTask(
-          id: 'health-check-season',
-          priority: TaskPriority.info,
-          title: '健康診断を実施できます',
-          targetType: TaskTargetType.othersTab,
-        ),
-      );
+        (state.lastHealthCheckWeek == null || state.week - state.lastHealthCheckWeek! >= 40)) {
+      tasks.add(const HomeTask(
+        id: 'health-check-season',
+        priority: TaskPriority.info,
+        title: '健康診断を実施できます',
+        targetType: TaskTargetType.othersTab,
+      ));
     }
     final staleLowMoralePc = state.engineers.where((e) {
       final tier = state.equipmentFor(e.id)?.pcTier;
       return tier == PcTier.basicLaptop && e.morale < 60;
     }).length;
     if (staleLowMoralePc > 0) {
-      tasks.add(
-        HomeTask(
-          id: 'pc-upgrade-available',
-          priority: TaskPriority.info,
-          title: '社員のPCを更新できます($staleLowMoralePc名)',
-          targetType: TaskTargetType.employeesTab,
-        ),
-      );
+      tasks.add(HomeTask(
+        id: 'pc-upgrade-available',
+        priority: TaskPriority.info,
+        title: '社員のPCを更新できます($staleLowMoralePc名)',
+        targetType: TaskTargetType.employeesTab,
+      ));
     }
 
     if (state.pendingHires.isNotEmpty) {

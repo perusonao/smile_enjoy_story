@@ -71,7 +71,6 @@ class PublicDemoSatisfaction {
   };
   static const int trainingDelta = -1;
   static const int belowMarketSalaryDelta = -2;
-
   /// 月末の満足度の理由（月次報告・1on1ミニゲームの「不満」が読む）.
   static const String reasonRateUnderpaid = '単価に不満';
   static const String reasonUnderused = '力を持て余している';

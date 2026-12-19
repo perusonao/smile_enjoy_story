@@ -174,7 +174,8 @@ class PublicDemoSummerBonusPaymentResult {
   final PublicDemoSummerBonusPaymentStatus status;
 
   bool get isPaid => status == PublicDemoSummerBonusPaymentStatus.paid;
-  bool get isRejected => status == PublicDemoSummerBonusPaymentStatus.rejected;
+  bool get isRejected =>
+      status == PublicDemoSummerBonusPaymentStatus.rejected;
   int get totalOutflow => monthlyExpenses + bonusAmount;
   int get cashAfter => state.cash;
   int get cashMovement => cashAfter - cashBefore;
@@ -201,8 +202,7 @@ class PublicDemoSummerBonusSettlementPreview {
   final int projectedCash;
   final PublicDemoSummerBonusEligibility eligibility;
 
-  bool get isEligible =>
-      eligibility == PublicDemoSummerBonusEligibility.eligible;
+  bool get isEligible => eligibility == PublicDemoSummerBonusEligibility.eligible;
   bool get isApplicable =>
       eligibility != PublicDemoSummerBonusEligibility.notApplicable;
 }

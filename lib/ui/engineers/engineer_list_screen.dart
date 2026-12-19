@@ -145,12 +145,7 @@ class _EngineerFilterRow extends StatelessWidget {
   final int waitingCount;
   final ValueChanged<_EngineerFilter> onChanged;
 
-  Widget _chip(
-    BuildContext context,
-    _EngineerFilter filter,
-    String label,
-    int count,
-  ) {
+  Widget _chip(BuildContext context, _EngineerFilter filter, String label, int count) {
     final isSelected = selected == filter;
     return Expanded(
       child: Padding(
@@ -228,14 +223,10 @@ class _EngineerSummaryCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              Expanded(
-                child: _SummaryMetric('社員数', '${state.engineers.length}名'),
-              ),
+              Expanded(child: _SummaryMetric('社員数', '${state.engineers.length}名')),
               Expanded(child: _SummaryMetric('参画中', '$assignedCount名')),
               Expanded(child: _SummaryMetric('待機中', '$waitingCount名')),
-              Expanded(
-                child: _SummaryMetric('稼働率', '${state.utilizationPercent}%'),
-              ),
+              Expanded(child: _SummaryMetric('稼働率', '${state.utilizationPercent}%')),
             ],
           ),
           const SizedBox(height: 8),
@@ -244,15 +235,8 @@ class _EngineerSummaryCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              Expanded(
-                child: _SummaryMetric('平均Morale', '${state.averageMorale}'),
-              ),
-              Expanded(
-                child: _SummaryMetric(
-                  '平均Trust',
-                  '${state.averageCompanyTrust}',
-                ),
-              ),
+              Expanded(child: _SummaryMetric('平均Morale', '${state.averageMorale}')),
+              Expanded(child: _SummaryMetric('平均Trust', '${state.averageCompanyTrust}')),
             ],
           ),
         ],
@@ -273,15 +257,9 @@ class _SummaryMetric extends StatelessWidget {
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
-          ),
+          child: Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
         ),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 10, color: Colors.black54),
-        ),
+        Text(label, style: const TextStyle(fontSize: 10, color: Colors.black54)),
       ],
     );
   }
@@ -302,10 +280,7 @@ class _EngineerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.game.state;
     final profile = engineer.profile;
-    final workflowState = EmployeeWorkflowEngine.forEngineer(
-      state,
-      engineer.id,
-    );
+    final workflowState = EmployeeWorkflowEngine.forEngineer(state, engineer.id);
     // "Idle" (red tint / border) means truly nothing is happening — not
     // merely unassigned. An employee who's selling, has a pending
     // interview request, or is mid-selection is doing something, and the
@@ -353,19 +328,13 @@ class _EngineerCard extends StatelessWidget {
                         child: Text(
                           profile.name,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15.5,
-                          ),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5),
                         ),
                       ),
                       if (waitingWeeks > 0)
                         Padding(
                           padding: const EdgeInsets.only(left: 6),
-                          child: _WaitingBadge(
-                            weeks: waitingWeeks,
-                            color: waitingColor,
-                          ),
+                          child: _WaitingBadge(weeks: waitingWeeks, color: waitingColor),
                         ),
                       Padding(
                         padding: const EdgeInsets.only(left: 6),
@@ -377,10 +346,7 @@ class _EngineerCard extends StatelessWidget {
                   Text(
                     '${languageLabels[profile.mainLanguage] ?? profile.mainLanguage.name} / ${_topTechSkillLabel(profile.techSkills)}',
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      color: Colors.black54,
-                    ),
+                    style: const TextStyle(fontSize: 12.5, color: Colors.black54),
                   ),
                   if (assignment != null) ...[
                     const SizedBox(height: 6),
@@ -415,11 +381,7 @@ class _EngineerCard extends StatelessWidget {
 /// 収まるようにする（固定幅の2カラムレイアウトは長い文字列で崩れやすいため
 /// あえて避けている）。
 class _InfoLine extends StatelessWidget {
-  const _InfoLine({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
+  const _InfoLine({required this.icon, required this.label, required this.value});
 
   final IconData icon;
   final String label;
@@ -436,17 +398,10 @@ class _InfoLine extends StatelessWidget {
           child: Text.rich(
             TextSpan(
               children: [
-                TextSpan(
-                  text: '$label  ',
-                  style: const TextStyle(fontSize: 11, color: Colors.black45),
-                ),
+                TextSpan(text: '$label  ', style: const TextStyle(fontSize: 11, color: Colors.black45)),
                 TextSpan(
                   text: value,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
-                  ),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.black87),
                 ),
               ],
             ),

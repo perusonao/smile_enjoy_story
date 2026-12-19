@@ -70,6 +70,7 @@ class PublicDemoMonthlyRecord {
         averageMental: json['averageMental'] as int? ?? 50,
         averageMotivation: json['averageMotivation'] as int? ?? 50,
         averageTrust: json['averageTrust'] as int? ?? 50,
-        averageFieldEvaluation: json['averageFieldEvaluation'] as int? ?? 50,
+        averageFieldEvaluation:
+            json['averageFieldEvaluation'] as int? ?? 50,
       );
 }

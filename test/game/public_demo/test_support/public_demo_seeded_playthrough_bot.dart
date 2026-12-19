@@ -89,11 +89,7 @@ class PublicDemoSeededPlaythroughBot {
     PublicDemoFinancialStatus? terminalStatus;
     int engineersJoinedInMay = 0;
 
-    void recordEngagement(
-      int month,
-      Iterable<String> engagedIds,
-      Iterable<String> rosterIds,
-    ) {
+    void recordEngagement(int month, Iterable<String> engagedIds, Iterable<String> rosterIds) {
       for (final id in rosterIds) {
         final byMonth = engagementByEngineerMonth.putIfAbsent(id, () => {});
         byMonth[month] = engagedIds.contains(id);
@@ -120,9 +116,7 @@ class PublicDemoSeededPlaythroughBot {
             orderedNow,
             aggregate.workflow.engineers.map((e) => e.id),
           );
-          aggregate = aggregate.closeApril(
-            monthlyExpenses: _monthlyExpensesFor(aggregate),
-          );
+          aggregate = aggregate.closeApril(monthlyExpenses: _monthlyExpensesFor(aggregate));
 
         case 5:
           aggregate = _maybeRecruit(aggregate, log);
@@ -189,18 +183,14 @@ class PublicDemoSeededPlaythroughBot {
             assignedIds7,
             aggregate.workflow.engineers.map((e) => e.id),
           );
-          aggregate = aggregate.closeJuly(
-            monthlyExpenses: _monthlyExpensesFor(aggregate),
-          );
+          aggregate = aggregate.closeJuly(monthlyExpenses: _monthlyExpensesFor(aggregate));
 
         default:
           aggregate = _trainThenAdvance(aggregate);
           if (PublicDemoRecoveryEligibility.isMonthEligible(month)) {
             aggregate = _recoverEligibleOrders(aggregate);
           }
-          final assignedIdsN = aggregate.workflow.assignedEngineerIds(
-            month: month,
-          );
+          final assignedIdsN = aggregate.workflow.assignedEngineerIds(month: month);
           recordEngagement(
             month,
             assignedIdsN,
@@ -293,17 +283,14 @@ class PublicDemoSeededPlaythroughBot {
   /// reproduction) — so [_spendOneSlot] moves on to the next candidate
   /// instead. A real retry only ever makes sense in a LATER month, after
   /// training/Growth has actually changed `actualCapability`.
-  static PublicDemoAggregate _advanceAllPossible(
-    PublicDemoAggregate aggregate,
-  ) {
+  static PublicDemoAggregate _advanceAllPossible(PublicDemoAggregate aggregate) {
     var current = aggregate;
     final exhaustedThisMonth = <String>{};
     while (true) {
       final afterFree = _advanceFreeSteps(current, exhaustedThisMonth);
       final progressedFree = !identical(afterFree, current);
       current = afterFree;
-      if (current.state.salesRemaining <= 0 ||
-          current.state.fiscalYearCompleted) {
+      if (current.state.salesRemaining <= 0 || current.state.fiscalYearCompleted) {
         if (!progressedFree) break;
         continue;
       }
@@ -367,9 +354,7 @@ class PublicDemoSeededPlaythroughBot {
               current = current.acceptOffer(
                 applicantId: applicant.id,
                 offer: offer,
-                fiscalCloseId: PublicDemoFiscalCloseId.forMonth(
-                  current.state.month,
-                ),
+                fiscalCloseId: PublicDemoFiscalCloseId.forMonth(current.state.month),
               );
             }
           case PublicDemoApplicantStage.offerAccepted:
@@ -454,18 +439,13 @@ class PublicDemoSeededPlaythroughBot {
       return aggregate;
     }
     const medium = PublicDemoRecruitmentMedium.engineer;
-    if (aggregate.state.cash - medium.cost <
-        _minimumCashBufferForDiscretionarySpend) {
-      log.add(
-        'month ${aggregate.state.month}: skipped recruiting (cash buffer)',
-      );
+    if (aggregate.state.cash - medium.cost < _minimumCashBufferForDiscretionarySpend) {
+      log.add('month ${aggregate.state.month}: skipped recruiting (cash buffer)');
       return aggregate;
     }
     final result = aggregate.recruit(medium);
     if (result.aggregate == null) {
-      log.add(
-        'month ${aggregate.state.month}: recruit() failed: ${result.status}',
-      );
+      log.add('month ${aggregate.state.month}: recruit() failed: ${result.status}');
       return aggregate;
     }
     return result.aggregate!;
@@ -476,9 +456,7 @@ class PublicDemoSeededPlaythroughBot {
   /// running this month's free/paid sales-pipeline advance.
   static PublicDemoAggregate _trainThenAdvance(PublicDemoAggregate aggregate) {
     var current = aggregate;
-    final assignedIds = current.workflow.assignedEngineerIds(
-      month: current.state.month,
-    );
+    final assignedIds = current.workflow.assignedEngineerIds(month: current.state.month);
     for (final engineer in current.workflow.engineers) {
       if (assignedIds.contains(engineer.id)) continue;
       if (current.state.trainingSelections.containsKey(engineer.id)) continue;
@@ -487,8 +465,7 @@ class PublicDemoSeededPlaythroughBot {
         continue;
       }
       if (current.state.isFinanciallyRestricted) continue;
-      if (current.state.cash - 30000 < _minimumCashBufferForDiscretionarySpend)
-        continue;
+      if (current.state.cash - 30000 < _minimumCashBufferForDiscretionarySpend) continue;
       current = current.selectInternalTraining(engineer.id);
     }
     return _advanceAllPossible(current);
@@ -501,9 +478,7 @@ class PublicDemoSeededPlaythroughBot {
   /// `public_demo_01_placeholder_screen.dart`'s own `decideOrder`/
   /// `acceptOrder` handlers perform, reached here directly through
   /// [PublicDemoAggregate.withAssignmentUpdate] rather than a widget tap.
-  static PublicDemoAggregate _decideJulyContinuation(
-    PublicDemoAggregate aggregate,
-  ) {
+  static PublicDemoAggregate _decideJulyContinuation(PublicDemoAggregate aggregate) {
     var current = aggregate;
     for (final assignment in current.workflow.assignments) {
       if (assignment.nextOrderStatus != PublicDemoNextOrderStatus.undecided) {
@@ -534,9 +509,7 @@ class PublicDemoSeededPlaythroughBot {
   /// anyone [PublicDemoRecoveryEligibility.isEligible] does not (yet, or
   /// ever, this month) allow, most commonly because
   /// [PublicDemoEngineerRuntime.isReadyForFieldSales] is still false.
-  static PublicDemoAggregate _recoverEligibleOrders(
-    PublicDemoAggregate aggregate,
-  ) {
+  static PublicDemoAggregate _recoverEligibleOrders(PublicDemoAggregate aggregate) {
     var current = aggregate;
     for (final engineer in current.workflow.engineers) {
       if (engineer.stage != PublicDemoSalesStage.ordered) continue;
@@ -589,8 +562,7 @@ class PublicDemoSeededPlaythroughResult {
 
   final List<String> log;
 
-  bool get wentBankrupt =>
-      terminalStatus == PublicDemoFinancialStatus.bankruptcy;
+  bool get wentBankrupt => terminalStatus == PublicDemoFinancialStatus.bankruptcy;
   bool get failedMarchCashShortage =>
       terminalStatus == PublicDemoFinancialStatus.marchCashShortageFailure;
 
@@ -617,7 +589,6 @@ class PublicDemoSeededPlaythroughResult {
   }
 
   Map<String, int> get longestNoOrderStreakByEngineer => {
-    for (final id in engagementByEngineerMonth.keys)
-      id: longestNoOrderStreak(id),
+    for (final id in engagementByEngineerMonth.keys) id: longestNoOrderStreak(id),
   };
 }

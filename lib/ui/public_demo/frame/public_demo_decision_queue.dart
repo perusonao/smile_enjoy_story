@@ -9,8 +9,9 @@ import 'public_demo_home_view.dart';
 /// 「判断がN件あります」から1件ずつカードで出して、選んだら次の1件へ進む.
 ///
 /// 順番はホームのカード・ガイドの吹き出しと同じ1件が先頭。後回しできる判断は
-/// 「あとで」で次へ送れる。どちらかを必ず選ぶ判断（融資・オファー選択など）は
-/// 「あとで」を出さず、月を進める前に残っていればこのカードで1件ずつ処理する.
+/// 「あとで」で次へ送れる。どちらかを必ず選ぶ判断（融資・オファー選択など）と
+/// 月末までに必要な判断は、月を進める前に残っていればこのカードで1件ずつ
+/// 処理する（そのときは「あとで」を出さない）.
 enum PublicDemoQueueAnswer { decide, later }
 
 /// 先頭 [head] を最初にして、見送った [deferred] を除いた処理順.
@@ -42,12 +43,14 @@ Future<PublicDemoQueueAnswer?> showPublicDemoDecisionEventCard(
   required PublicDemoPendingDecision decision,
   required int position,
   required int total,
+  bool canDefer = true,
 }) => showDialog<PublicDemoQueueAnswer>(
   context: context,
   builder: (dialogContext) => PublicDemoDecisionEventCard(
     decision: decision,
     position: position,
     total: total,
+    canDefer: canDefer,
   ),
 );
 
@@ -57,11 +60,15 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
     required this.decision,
     required this.position,
     required this.total,
+    this.canDefer = true,
   });
 
   final PublicDemoPendingDecision decision;
   final int position;
   final int total;
+
+  /// 「あとで」を出すか。月を進める前の確認（必須の判断だけ）では出さない.
+  final bool canDefer;
 
   @override
   Widget build(BuildContext context) {
@@ -166,7 +173,7 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!must) ...[
+              if (canDefer) ...[
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 44,

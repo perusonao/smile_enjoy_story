@@ -120,7 +120,9 @@ void main() {
       'event pictures and decodes', (tester) async {
     await tester.runAsync(() async {
       final data = await rootBundle.load(AssetPaths.eventFirstAssignment);
-      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+      final codec = await ui.instantiateImageCodec(
+        data.buffer.asUint8List(),
+      );
       final frame = await codec.getNextFrame();
       // ほかの出来事の絵はすべて高さ 177px（幅 164〜221px）.
       expect(frame.image.height, 177);

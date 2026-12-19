@@ -72,10 +72,9 @@ Future<void> dismissClientInterview(WidgetTester tester) async {
 /// replacement of the pre-Issue-#219 `客先面談` step.
 Future<void> dismissPartnerInterview(WidgetTester tester) async {
   if (find.text('上位会社面談').evaluate().isNotEmpty &&
-      find
-          .byKey(const Key('public-demo-partner-interview-dialog'))
-          .evaluate()
-          .isNotEmpty) {
+      find.byKey(
+        const Key('public-demo-partner-interview-dialog'),
+      ).evaluate().isNotEmpty) {
     final letEmployeeHandle = find.byKey(
       const Key('public-demo-partner-interview-follow-letEmployeeHandle'),
     );

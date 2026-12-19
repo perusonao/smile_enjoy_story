@@ -122,12 +122,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PublicDemoMenuWarningCard), findsOneWidget);
+      expect(find.byKey(const Key('public-demo-test-controls')), findsOneWidget);
+      expect(find.text('テスト用操作'), findsOneWidget);
       expect(
-        find.byKey(const Key('public-demo-test-controls')),
+        find.text('Public Demo 0.1の進行だけを初期状態へ戻します。'),
         findsOneWidget,
       );
-      expect(find.text('テスト用操作'), findsOneWidget);
-      expect(find.text('Public Demo 0.1の進行だけを初期状態へ戻します。'), findsOneWidget);
       expect(
         find.byKey(const Key('public-demo-restart-april-button')),
         findsOneWidget,
@@ -189,7 +189,9 @@ void main() {
 
   group('Reference-only content stays absent (STRICTLY FORBIDDEN)', () {
     testWidgets('no manual save/load, settings, tutorial, help/FAQ, About, '
-        'Credits, or Menu-local ひより advice card is ever built', (tester) async {
+        'Credits, or Menu-local ひより advice card is ever built', (
+      tester,
+    ) async {
       await pumpMenuTab(tester, buildInfo: _availableBuildInfo());
       await tester.tap(find.byKey(const Key('public-demo-dev-menu-toggle')));
       await tester.pumpAndSettle();
@@ -219,19 +221,22 @@ void main() {
   });
 
   group('other-tab isolation', () {
-    testWidgets('switching メニュー → ホーム and back leaves no メニュー-visual widget '
-        'mounted on ホーム', (tester) async {
-      await pumpMenuTab(tester, buildInfo: _availableBuildInfo());
-      expect(find.byType(PublicDemoMenuCard), findsOneWidget);
+    testWidgets(
+      'switching メニュー → ホーム and back leaves no メニュー-visual widget '
+      'mounted on ホーム',
+      (tester) async {
+        await pumpMenuTab(tester, buildInfo: _availableBuildInfo());
+        expect(find.byType(PublicDemoMenuCard), findsOneWidget);
 
-      await switchPublicDemoTab(tester, PublicDemoTab.home);
-      expect(find.byType(PublicDemoMenuCard), findsNothing);
-      expect(find.byType(PublicDemoMenuListRow), findsNothing);
-      expect(find.byType(PublicDemoMenuWarningCard), findsNothing);
+        await switchPublicDemoTab(tester, PublicDemoTab.home);
+        expect(find.byType(PublicDemoMenuCard), findsNothing);
+        expect(find.byType(PublicDemoMenuListRow), findsNothing);
+        expect(find.byType(PublicDemoMenuWarningCard), findsNothing);
 
-      await switchPublicDemoTab(tester, PublicDemoTab.menu);
-      expect(find.byType(PublicDemoMenuCard), findsOneWidget);
-    });
+        await switchPublicDemoTab(tester, PublicDemoTab.menu);
+        expect(find.byType(PublicDemoMenuCard), findsOneWidget);
+      },
+    );
   });
 
   group(
@@ -272,16 +277,19 @@ void main() {
             },
           );
 
-          testWidgets('no build metadata, collapsed, at ${size.width.toInt()}x'
-              '${size.height.toInt()} / textScale $textScale', (tester) async {
-            await pumpMenuTab(
-              tester,
-              buildInfo: BuildInfo.fromValues(),
-              size: size,
-              textScale: textScale,
-            );
-            expect(tester.takeException(), isNull);
-          });
+          testWidgets(
+            'no build metadata, collapsed, at ${size.width.toInt()}x'
+            '${size.height.toInt()} / textScale $textScale',
+            (tester) async {
+              await pumpMenuTab(
+                tester,
+                buildInfo: BuildInfo.fromValues(),
+                size: size,
+                textScale: textScale,
+              );
+              expect(tester.takeException(), isNull);
+            },
+          );
         }
       }
     },

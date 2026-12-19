@@ -457,9 +457,7 @@ class PublicDemoClientBook {
         : PublicDemoClientTrust.values[level.index - 1];
     final next = {...declinedMonths}..remove(clientId);
     return copyWith(
-      trust: trust.containsKey(clientId)
-          ? {...trust, clientId: lowered}
-          : trust,
+      trust: trust.containsKey(clientId) ? {...trust, clientId: lowered} : trust,
       declinedMonths: next,
     );
   }

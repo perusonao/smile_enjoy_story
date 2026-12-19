@@ -56,30 +56,21 @@ Future<void> _pumpDialog(WidgetTester tester, MonthlyClosing closing) async {
 
 Color? _colorOfValueText(WidgetTester tester, String substring) {
   final finder = find.textContaining(substring);
-  expect(
-    finder,
-    findsWidgets,
-    reason: 'expected at least one value row containing "$substring"',
-  );
+  expect(finder, findsWidgets, reason: 'expected at least one value row containing "$substring"');
   final widget = tester.widget<Text>(finder.first);
   return widget.style?.color;
 }
 
 void main() {
-  testWidgets(
-    'income rows (revenue/collection) render in a positive (green) color',
-    (tester) async {
-      await _pumpDialog(tester, _closing());
-      final revenueColor = _colorOfValueText(tester, '+¥800,000');
-      expect(revenueColor, isNotNull);
-      expect(revenueColor!.g, greaterThan(revenueColor.r)); // green-dominant
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('income rows (revenue/collection) render in a positive (green) color', (tester) async {
+    await _pumpDialog(tester, _closing());
+    final revenueColor = _colorOfValueText(tester, '+¥800,000');
+    expect(revenueColor, isNotNull);
+    expect(revenueColor!.g, greaterThan(revenueColor.r)); // green-dominant
+    expect(tester.takeException(), isNull);
+  });
 
-  testWidgets('expense rows (salary/rent) render in a negative (red) color', (
-    tester,
-  ) async {
+  testWidgets('expense rows (salary/rent) render in a negative (red) color', (tester) async {
     await _pumpDialog(tester, _closing());
     final salaryColor = _colorOfValueText(tester, '-¥400,000');
     expect(salaryColor, isNotNull);
@@ -87,36 +78,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'sign prefix and label still carry the same meaning without relying on color alone',
-    (tester) async {
-      await _pumpDialog(tester, _closing());
-      // Every income figure keeps its explicit "+" prefix; every expense
-      // figure keeps its explicit "-" prefix — accessible even without color.
-      expect(find.textContaining('+¥800,000'), findsWidgets);
-      expect(find.textContaining('-¥400,000'), findsOneWidget);
-      expect(find.text('給与'), findsOneWidget);
-      expect(find.text('案件売上'), findsOneWidget);
-    },
-  );
+  testWidgets('sign prefix and label still carry the same meaning without relying on color alone', (tester) async {
+    await _pumpDialog(tester, _closing());
+    // Every income figure keeps its explicit "+" prefix; every expense
+    // figure keeps its explicit "-" prefix — accessible even without color.
+    expect(find.textContaining('+¥800,000'), findsWidgets);
+    expect(find.textContaining('-¥400,000'), findsOneWidget);
+    expect(find.text('給与'), findsOneWidget);
+    expect(find.text('案件売上'), findsOneWidget);
+  });
 
-  testWidgets(
-    'a positive monthCashMovement colors the cashBefore -> cashAfter arrow/value positively',
-    (tester) async {
-      await _pumpDialog(tester, _closing(monthCashMovement: 250000));
-      final afterColor = _colorOfValueText(tester, '¥1,250,000');
-      expect(afterColor, isNotNull);
-      expect(afterColor!.g, greaterThan(afterColor.r));
-    },
-  );
+  testWidgets('a positive monthCashMovement colors the cashBefore -> cashAfter arrow/value positively', (tester) async {
+    await _pumpDialog(tester, _closing(monthCashMovement: 250000));
+    final afterColor = _colorOfValueText(tester, '¥1,250,000');
+    expect(afterColor, isNotNull);
+    expect(afterColor!.g, greaterThan(afterColor.r));
+  });
 
-  testWidgets(
-    'a negative monthCashMovement colors the cashBefore -> cashAfter value negatively',
-    (tester) async {
-      await _pumpDialog(tester, _closing(monthCashMovement: -150000));
-      final afterColor = _colorOfValueText(tester, '¥850,000');
-      expect(afterColor, isNotNull);
-      expect(afterColor!.r, greaterThan(afterColor.g));
-    },
-  );
+  testWidgets('a negative monthCashMovement colors the cashBefore -> cashAfter value negatively', (tester) async {
+    await _pumpDialog(tester, _closing(monthCashMovement: -150000));
+    final afterColor = _colorOfValueText(tester, '¥850,000');
+    expect(afterColor, isNotNull);
+    expect(afterColor!.r, greaterThan(afterColor.g));
+  });
 }

@@ -284,13 +284,7 @@ class ActiveAssignment {
        contractEndWeek = contractEndWeek ?? (assignedWeek + remainingWeeks - 1),
        contractTermMonths = contractTermMonths ?? project.contractTermMonths;
 
-  ActiveAssignment copyWith({
-    int? remainingWeeks,
-    int? contractEndWeek,
-    ContractDecision? contractDecision,
-    int? assignmentFitScore,
-    int? fieldEvaluation,
-  }) => ActiveAssignment(
+  ActiveAssignment copyWith({int? remainingWeeks, int? contractEndWeek, ContractDecision? contractDecision, int? assignmentFitScore, int? fieldEvaluation}) => ActiveAssignment(
     engineerId: engineerId,
     project: project,
     remainingWeeks: remainingWeeks ?? this.remainingWeeks,
@@ -325,9 +319,7 @@ class ActiveAssignment {
         contractStartWeek: json['contractStartWeek'] as int?,
         contractEndWeek: json['contractEndWeek'] as int?,
         contractTermMonths: json['contractTermMonths'] as int?,
-        contractDecision: ContractDecision.values.byName(
-          json['contractDecision'] as String? ?? 'undecided',
-        ),
+        contractDecision: ContractDecision.values.byName(json['contractDecision'] as String? ?? 'undecided'),
         assignmentFitScore: json['assignmentFitScore'] as int?,
         fieldEvaluation: json['fieldEvaluation'] as int?,
       );

@@ -41,10 +41,10 @@ class PublicDemoSalaryOffer {
   }
 
   String get relationshipReason => switch (level) {
-    PublicDemoSalaryOfferLevel.belowRequest => '希望給与を下回る条件で入社',
-    PublicDemoSalaryOfferLevel.requested => '希望給与どおりの条件で入社',
-    PublicDemoSalaryOfferLevel.aboveRequest => '希望給与を上回る条件で入社',
-  };
+        PublicDemoSalaryOfferLevel.belowRequest => '希望給与を下回る条件で入社',
+        PublicDemoSalaryOfferLevel.requested => '希望給与どおりの条件で入社',
+        PublicDemoSalaryOfferLevel.aboveRequest => '希望給与を上回る条件で入社',
+      };
 
   /// The relationship-history entry to apply through [MoraleEngine.applyDelta]
   /// when this accepted applicant is converted into an Engineer.
@@ -59,8 +59,7 @@ class PublicDemoSalaryOffer {
   /// Records this salary decision on the applicant while retaining their
   /// recruitment progression. A declined offer is recorded too; callers
   /// decide whether that applicant has actually become a hire.
-  PublicDemoApplicant applyTo(PublicDemoApplicant applicant) =>
-      applicant.copyWith(
+  PublicDemoApplicant applyTo(PublicDemoApplicant applicant) => applicant.copyWith(
         acceptedMonthlySalary: offeredMonthlySalary,
         salaryMotivationDelta: motivationDelta,
         salaryTrustDelta: trustDelta,
@@ -82,22 +81,21 @@ class PublicDemoSalaryOfferEvaluator {
     // baseline. Salary changes that score, but does not replace it, so a high
     // salary is helpful rather than an automatic correct answer.
     final scoreAdjustment = difference ~/ 10000 * 4;
-    final acceptanceScore = (applicant.acceptanceScore + scoreAdjustment)
-        .clamp(0, 100)
-        .toInt();
+    final acceptanceScore =
+        (applicant.acceptanceScore + scoreAdjustment).clamp(0, 100).toInt();
 
     // Meeting the candidate's request is the neutral baseline. Offering less
     // creates an employee-state cost; offering more creates a modest benefit.
     final motivationDelta = difference < 0
         ? -6
         : difference > 0
-        ? 4
-        : 0;
+            ? 4
+            : 0;
     final trustDelta = difference < 0
         ? -8
         : difference > 0
-        ? 3
-        : 0;
+            ? 3
+            : 0;
 
     return PublicDemoSalaryOffer(
       requestedMonthlySalary: requested,

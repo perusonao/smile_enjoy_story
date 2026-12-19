@@ -21,7 +21,9 @@ void main() {
         proposals: const [],
         pendingHires: const [],
       );
-      state = state.copyWith(company: state.company.copyWith(cash: 10000));
+      state = state.copyWith(
+        company: state.company.copyWith(cash: 10000),
+      );
 
       // Weeks 2-3 aren't month-end: no cash moves, so no bankruptcy check
       // fires yet even though the coming salary bill already exceeds cash
@@ -50,11 +52,7 @@ void main() {
 
     test('reaching week 48 without going bankrupt finishes the game', () {
       var state = GameEngine.newGame(seed: 3);
-      for (
-        var i = 0;
-        i < totalGameWeeks && state.status == GameStatus.playing;
-        i++
-      ) {
+      for (var i = 0; i < totalGameWeeks && state.status == GameStatus.playing; i++) {
         state = GameEngine.advanceWeek(state);
       }
       expect(state.status, isNot(GameStatus.playing));

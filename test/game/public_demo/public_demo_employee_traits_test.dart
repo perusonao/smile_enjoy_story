@@ -35,8 +35,8 @@ PublicDemoAggregate _withManagement(
   void Function(Map<String, dynamic> management) edit,
 ) {
   const codec = PublicDemoSaveCodec();
-  final json = (jsonDecode(codec.encode(aggregate)) as Map)
-      .cast<String, dynamic>();
+  final json =
+      (jsonDecode(codec.encode(aggregate)) as Map).cast<String, dynamic>();
   final state = ((json['aggregate'] as Map)['state'] as Map)
       .cast<String, dynamic>();
   final management = (state['management'] as Map? ?? {})
@@ -83,9 +83,7 @@ PublicDemoAggregate _withManagement(
     if (identical(accepted, a)) continue;
     a = accepted;
     for (var i = 0; i < 4; i++) {
-      final engineer = a.workflow.engineers
-          .where((e) => e.id == id)
-          .firstOrNull;
+      final engineer = a.workflow.engineers.where((e) => e.id == id).firstOrNull;
       if (engineer != null &&
           engineer.stage == PublicDemoSalesStage.waiting &&
           a.state.month >= 6 &&
@@ -105,10 +103,7 @@ void main() {
   group('パラメータ11種', () {
     test('there are eleven, and the founders are fixed', () {
       expect(PublicDemoTrait.values, hasLength(11));
-      expect(
-        PublicDemoTrait.displayOrder.toSet(),
-        PublicDemoTrait.values.toSet(),
-      );
+      expect(PublicDemoTrait.displayOrder.toSet(), PublicDemoTrait.values.toSet());
       expect(
         PublicDemoEmployeeTraits.of(runSeed: 1, engineerId: 'eng-01'),
         same(PublicDemoEmployeeTraits.sato),
@@ -249,8 +244,9 @@ void main() {
               engineerId: 'eng-01',
               type: PublicDemoInterviewType.client,
             );
-        final passed =
-            a.workflow.engineers.firstWhere((e) => e.id == 'eng-01').stage ==
+        final passed = a.workflow.engineers
+                .firstWhere((e) => e.id == 'eng-01')
+                .stage ==
             PublicDemoSalesStage.clientInterviewPassed;
         if (!passed) continue;
         a = a.recordOrder('eng-01');
@@ -349,10 +345,7 @@ void main() {
       expect(shy.chance, lessThan(fitWith(base).chance));
       // 同席する上位会社面談のほうが、同席できない客先面談より下がり方が小さい.
       expect(shy.partnerChance, greaterThan(shy.clientChance));
-      expect(
-        shy.helped,
-        contains(PublicDemoInterviewKeyFactor.attendanceCovered),
-      );
+      expect(shy.helped, contains(PublicDemoInterviewKeyFactor.attendanceCovered));
     });
 
     test('satisfaction under 30 and a recent attendance problem lower it', () {
@@ -379,7 +372,10 @@ void main() {
     test('the experience gap is the main cause in the one-line result', () {
       final fit = fitWith(base);
       expect(fit.shortMonths, greaterThan(0), reason: 'Sato on the strict job');
-      expect(fit.hurt.first, PublicDemoInterviewKeyFactor.experienceShort);
+      expect(
+        fit.hurt.first,
+        PublicDemoInterviewKeyFactor.experienceShort,
+      );
       final failed = fit.keyFactorLine(passed: false);
       expect(failed, startsWith('響いたこと：'));
       final passed = fit.keyFactorLine(passed: true);
@@ -498,53 +494,49 @@ void main() {
       }
     });
 
-    test(
-      'an unwanted move costs a lot of satisfaction and warns of leaving',
-      () {
-        final found = _joinedHire(
-          (t) =>
-              !t.dislikesEngineering &&
-              t.bandOf(PublicDemoTrait.sociability) ==
-                  PublicDemoTraitBand.high &&
-              t.bandOf(PublicDemoTrait.negotiation) ==
-                  PublicDemoTraitBand.high &&
-              PublicDemoTrait.values.any(
-                (trait) =>
-                    trait.isTech && t.bandOf(trait) == PublicDemoTraitBand.low,
-              ),
-          seeds: 1500,
-        );
-        expect(found, isNotNull, reason: 'a hire suited to sales by skill');
-        final id = found!.id;
-        final traits = found.aggregate.traitsOf(id);
-        final low = PublicDemoTrait.values.firstWhere(
-          (trait) =>
-              trait.isTech && traits.bandOf(trait) == PublicDemoTraitBand.low,
-        );
-        // 技術力が伸び悩んでいる（低いと分かった）・社交性が高い（分かった）.
-        final a = _withManagement(found.aggregate, (m) {
-          m['traitKnowledge'] = {
-            id: {low.name: 'clear', 'sociability': 'clear'},
-          };
-        });
-        expect(a.salesTransferSuggested(id), isTrue);
-        expect(a.wantsSalesTransfer(id), isFalse);
-        final before = a.satisfactionByEngineerId[id]!;
-        final moved = a.transferToSales(id);
-        expect(moved.management.isTransferredToSales(id), isTrue);
+    test('an unwanted move costs a lot of satisfaction and warns of leaving',
+        () {
+      final found = _joinedHire(
+        (t) =>
+            !t.dislikesEngineering &&
+            t.bandOf(PublicDemoTrait.sociability) == PublicDemoTraitBand.high &&
+            t.bandOf(PublicDemoTrait.negotiation) == PublicDemoTraitBand.high &&
+            PublicDemoTrait.values.any(
+              (trait) =>
+                  trait.isTech && t.bandOf(trait) == PublicDemoTraitBand.low,
+            ),
+        seeds: 1500,
+      );
+      expect(found, isNotNull, reason: 'a hire suited to sales by skill');
+      final id = found!.id;
+      final traits = found.aggregate.traitsOf(id);
+      final low = PublicDemoTrait.values.firstWhere(
+        (trait) =>
+            trait.isTech && traits.bandOf(trait) == PublicDemoTraitBand.low,
+      );
+      // 技術力が伸び悩んでいる（低いと分かった）・社交性が高い（分かった）.
+      final a = _withManagement(found.aggregate, (m) {
+        m['traitKnowledge'] = {
+          id: {low.name: 'clear', 'sociability': 'clear'},
+        };
+      });
+      expect(a.salesTransferSuggested(id), isTrue);
+      expect(a.wantsSalesTransfer(id), isFalse);
+      final before = a.satisfactionByEngineerId[id]!;
+      final moved = a.transferToSales(id);
+      expect(moved.management.isTransferredToSales(id), isTrue);
+      expect(
+        moved.satisfactionByEngineerId[id]!,
+        lessThanOrEqualTo(max(0, before - 30)),
+      );
+      expect(moved.management.isWarned(id), isTrue);
+      if (!a.management.isWarned(id)) {
         expect(
-          moved.satisfactionByEngineerId[id]!,
-          lessThanOrEqualTo(max(0, before - 30)),
+          moved.management.events.last.kind,
+          PublicDemoManagementEventKind.departureWarning,
         );
-        expect(moved.management.isWarned(id), isTrue);
-        if (!a.management.isWarned(id)) {
-          expect(
-            moved.management.events.last.kind,
-            PublicDemoManagementEventKind.departureWarning,
-          );
-        }
-      },
-    );
+      }
+    });
 
     test('when the moved person leaves, the 2 extra actions go too', () {
       final found = _joinedHire((t) => t.dislikesEngineering);
@@ -603,7 +595,10 @@ void main() {
         m['attendanceIssueMonths'] = {'eng-02': 5};
       });
       final restored = codec.decode(codec.encode(edited))!;
-      expect(restored.traitKnowledgeOf('eng-01').knowsFeelings, isTrue);
+      expect(
+        restored.traitKnowledgeOf('eng-01').knowsFeelings,
+        isTrue,
+      );
       expect(
         restored
             .traitKnowledgeOf('eng-01')

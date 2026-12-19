@@ -606,8 +606,10 @@ extension _SFrame on _S {
     if (attend != null && mounted) await _openDecision(attend);
   }
 
-  PublicDemoSalesStage? _stageOf(String engineerId) =>
-      workflow.engineers.where((e) => e.id == engineerId).firstOrNull?.stage;
+  PublicDemoSalesStage? _stageOf(String engineerId) => workflow.engineers
+      .where((e) => e.id == engineerId)
+      .firstOrNull
+      ?.stage;
 
   /// 上位面談のミニゲームを開き、終わったら結果を反映する（Owner決定
   /// 2026-12-19）. 合格なら合格の演出 →「客先面談の結果を受ける」→ 上位会社の
@@ -647,8 +649,7 @@ extension _SFrame on _S {
         );
         // 上位面談の結果はここで保存する（合格後・結果連絡の前で閉じても、
         // 続きから再開できる）.
-        if (partnerResult != null &&
-            !identical(partnerResult!.aggregate, before)) {
+        if (partnerResult != null && !identical(partnerResult!.aggregate, before)) {
           _commitAggregate(partnerResult!.aggregate);
         }
         return partnerResult?.outcome;
@@ -667,7 +668,10 @@ extension _SFrame on _S {
     );
     if (!mounted || partnerResult == null) return true;
     if (identical(partnerResult!.aggregate, before)) return true;
-    await _afterInterview(engineerId, clientOutcome ?? partnerResult!.outcome);
+    await _afterInterview(
+      engineerId,
+      clientOutcome ?? partnerResult!.outcome,
+    );
     return true;
   }
 
@@ -684,7 +688,8 @@ extension _SFrame on _S {
       engineerId: engineerId,
       engineerName: PublicDemoSalesDecisions.nameOf(_game, engineerId),
       interviewerId:
-          partner?.interviewerId ?? PublicDemoInterviewPlan.clientInterviewerId,
+          partner?.interviewerId ??
+          PublicDemoInterviewPlan.clientInterviewerId,
       onReceive: () {
         final result = PublicDemoSalesDecisions.receiveClientResult(
           _game,
@@ -727,9 +732,9 @@ extension _SFrame on _S {
       context,
       aggregate: _game,
       engineerId: engineerId,
-      canProposeMore:
-          _game.state.month <= PublicDemoContract.fiscalYearLastMonth &&
-          PublicDemoForcedSales.candidateProjects(_game, engineerId).isNotEmpty,
+      canProposeMore: _game.state.month <= PublicDemoContract.fiscalYearLastMonth &&
+          PublicDemoForcedSales.candidateProjects(_game, engineerId)
+              .isNotEmpty,
       forced: forced,
     );
     if (!mounted || choice == null) return;
@@ -843,6 +848,7 @@ extension _SFrame on _S {
               decision: decision,
               position: done + 1,
               total: total,
+              canDefer: !mustOnly,
             );
       if (!mounted || answer == null) break;
       if (answer == PublicDemoQueueAnswer.later) {

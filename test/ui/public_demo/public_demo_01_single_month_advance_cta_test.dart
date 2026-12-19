@@ -77,8 +77,7 @@ void _expectSingleOrNoMonthAdvanceCta(
   );
   expect(
     find.byWidgetPredicate(
-      (widget) =>
-          widget is Text && _legacyArrowLabel.hasMatch(widget.data ?? ''),
+      (widget) => widget is Text && _legacyArrowLabel.hasMatch(widget.data ?? ''),
     ),
     findsNothing,
     reason: 'no legacy dash-arrow month-advance label may ever reappear',
@@ -159,7 +158,9 @@ void main() {
         reason: 'the required decision being open must not itself close July',
       );
 
-      await tester.tap(find.byKey(const Key('public-demo-summer-bonus-none')));
+      await tester.tap(
+        find.byKey(const Key('public-demo-summer-bonus-none')),
+      );
       await tester.pumpAndSettle();
 
       final screenStateAfterChoice =
@@ -188,8 +189,7 @@ void main() {
       expect(
         screenStateAfterClose.month,
         8,
-        reason:
-            'once the required decision is satisfied, the same '
+        reason: 'once the required decision is satisfied, the same '
             'canonical CTA closes July into August',
       );
     },
@@ -215,13 +215,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final screenState =
-        (tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic).s
+        (tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic)
+                .s
             as PublicDemoState;
-    expect(
-      screenState.month,
-      8,
-      reason: 'one tap must reach August, not skip or repeat',
-    );
+    expect(screenState.month, 8, reason: 'one tap must reach August, not skip or repeat');
     expect(screenState.summerBonusPaidAmount, 0, reason: 'none plan pays ¥0');
   });
 

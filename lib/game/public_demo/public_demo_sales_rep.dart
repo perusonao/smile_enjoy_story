@@ -92,7 +92,10 @@ class PublicDemoSalesRep {
       : 0;
 
   /// 新しい契約の単価に営業が上乗せする分（いなければ0。中＝これまでの3万円）.
-  static int newContractPremiumIn(PublicDemoState state, {required int month}) {
+  static int newContractPremiumIn(
+    PublicDemoState state, {
+    required int month,
+  }) {
     if (!state.management.salesRepActiveIn(month)) return 0;
     return switch (negotiationIn(state, month: month)) {
       PublicDemoTraitBand.high => 40000,

@@ -13,15 +13,8 @@ class ApplicantDetailScreen extends StatelessWidget {
 
   final String applicantId;
 
-  Future<void> _onInterviewPressed(
-    BuildContext context,
-    Applicant applicant,
-  ) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => RecruitmentInterviewScreen(applicantId: applicantId),
-      ),
-    );
+  Future<void> _onInterviewPressed(BuildContext context, Applicant applicant) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecruitmentInterviewScreen(applicantId: applicantId)));
   }
 
   @override
@@ -45,12 +38,8 @@ class ApplicantDetailScreen extends StatelessWidget {
     }
 
     final applicant = entry.applicant;
-    final interviewed = state.recruitmentInterviews.any(
-      (s) => s.applicantId == applicantId && s.completed,
-    );
-    final interviewStarted = state.recruitmentInterviews.any(
-      (s) => s.applicantId == applicantId && !s.completed,
-    );
+    final interviewed = state.recruitmentInterviews.any((s) => s.applicantId == applicantId && s.completed);
+    final interviewStarted = state.recruitmentInterviews.any((s) => s.applicantId == applicantId && !s.completed);
 
     return Scaffold(
       appBar: AppBar(title: Text(applicant.name)),
@@ -62,17 +51,10 @@ class ApplicantDetailScreen extends StatelessWidget {
             children: [
               SkillChipRow(chips: _skillChips(applicant)),
               const SizedBox(height: 10),
-              _Row(
-                'タイプ',
-                applicantTypeLabels[applicant.type] ?? applicant.type.name,
-              ),
+              _Row('タイプ', applicantTypeLabels[applicant.type] ?? applicant.type.name),
               _Row('年齢', '${applicant.age}歳'),
               _Row('国籍', applicant.nationality),
-              _Row(
-                '学歴',
-                educationLabels[applicant.education] ??
-                    applicant.education.name,
-              ),
+              _Row('学歴', educationLabels[applicant.education] ?? applicant.education.name),
               _Row('IT経験', formatExperience(applicant.totalItExperienceMonths)),
               _Row('転職回数', '${applicant.jobChangeCount}回'),
               _Row(
@@ -89,10 +71,7 @@ class ApplicantDetailScreen extends StatelessWidget {
                 ),
               _Row('DB', 'Lv.${applicant.techSkills.database}'),
               _Row('Network', 'Lv.${applicant.techSkills.network}'),
-              _Row(
-                'Infrastructure',
-                'Lv.${applicant.techSkills.infrastructure}',
-              ),
+              _Row('Infrastructure', 'Lv.${applicant.techSkills.infrastructure}'),
               _Row('Frontend', 'Lv.${applicant.techSkills.frontend}'),
               _Row('Backend', 'Lv.${applicant.techSkills.backend}'),
               _Row('Leader', 'Lv.${applicant.techSkills.leader}'),
@@ -134,8 +113,7 @@ List<Widget> _skillChips(Applicant applicant) {
     ),
   ];
   void addSkill(String label, int level) {
-    if (level >= 2)
-      chips.add(SkillChip('$label Lv.$level', color: Colors.teal));
+    if (level >= 2) chips.add(SkillChip('$label Lv.$level', color: Colors.teal));
   }
 
   addSkill('Frontend', applicant.techSkills.frontend);
@@ -143,39 +121,16 @@ List<Widget> _skillChips(Applicant applicant) {
   addSkill('DB', applicant.techSkills.database);
   addSkill('Network', applicant.techSkills.network);
   addSkill('Infrastructure', applicant.techSkills.infrastructure);
-  if (applicant.techSkills.leader >= 2)
-    chips.add(
-      const SkillChip(
-        'Leader',
-        icon: Icons.star_outline,
-        color: Colors.deepPurple,
-      ),
-    );
-  if (applicant.techSkills.manager >= 2)
-    chips.add(
-      const SkillChip(
-        'Manager',
-        icon: Icons.star_outline,
-        color: Colors.deepPurple,
-      ),
-    );
+  if (applicant.techSkills.leader >= 2) chips.add(const SkillChip('Leader', icon: Icons.star_outline, color: Colors.deepPurple));
+  if (applicant.techSkills.manager >= 2) chips.add(const SkillChip('Manager', icon: Icons.star_outline, color: Colors.deepPurple));
   for (final q in applicant.qualifications) {
-    chips.add(
-      SkillChip(
-        q,
-        icon: Icons.workspace_premium_outlined,
-        color: Colors.orange.shade800,
-      ),
-    );
+    chips.add(SkillChip(q, icon: Icons.workspace_premium_outlined, color: Colors.orange.shade800));
   }
   return chips;
 }
 
 class _LockedPersonalityCard extends StatelessWidget {
-  const _LockedPersonalityCard({
-    required this.onInterview,
-    this.started = false,
-  });
+  const _LockedPersonalityCard({required this.onInterview, this.started = false});
 
   final VoidCallback onInterview;
   final bool started;
@@ -233,10 +188,7 @@ class _SectionCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: SesTheme.primaryBlue,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.bold, color: SesTheme.primaryBlue),
           ),
           const SizedBox(height: 8),
           ...children,
@@ -261,10 +213,7 @@ class _Row extends StatelessWidget {
         children: [
           SizedBox(
             width: 96,
-            child: Text(
-              label,
-              style: const TextStyle(color: Colors.black54, fontSize: 13),
-            ),
+            child: Text(label, style: const TextStyle(color: Colors.black54, fontSize: 13)),
           ),
           Expanded(child: Text(value, style: const TextStyle(fontSize: 13))),
         ],

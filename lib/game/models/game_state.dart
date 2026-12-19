@@ -205,14 +205,11 @@ class GameState {
       monthlyClosings.isEmpty ? null : monthlyClosings.last;
 
   Engineer engineerById(String id) => engineers.firstWhere((e) => e.id == id);
-  SkillSheet skillSheetFor(String id) =>
-      skillSheets.firstWhere((s) => s.employeeId == id);
+  SkillSheet skillSheetFor(String id) => skillSheets.firstWhere((s) => s.employeeId == id);
   EmployeeEquipment? equipmentFor(String id) =>
       equipment.where((e) => e.employeeId == id).firstOrNull;
-  ClientRelation relationFor(String id) =>
-      clientRelations.firstWhere((r) => r.clientId == id);
-  int get unlockedClientCount =>
-      clientRelations.where((r) => r.unlocked).length;
+  ClientRelation relationFor(String id) => clientRelations.firstWhere((r) => r.clientId == id);
+  int get unlockedClientCount => clientRelations.where((r)=>r.unlocked).length;
 
   ActiveAssignment? assignmentForEngineer(String engineerId) {
     for (final a in activeAssignments) {
@@ -294,15 +291,12 @@ class GameState {
   /// the UI layer so every screen that wants it reads the same number.
   int get averageMorale => engineers.isEmpty
       ? 0
-      : (engineers.fold<int>(0, (sum, e) => sum + e.morale) / engineers.length)
-            .round();
+      : (engineers.fold<int>(0, (sum, e) => sum + e.morale) / engineers.length).round();
 
   /// Roster-wide average of [Engineer.companyTrust] — see [averageMorale].
   int get averageCompanyTrust => engineers.isEmpty
       ? 0
-      : (engineers.fold<int>(0, (sum, e) => sum + e.companyTrust) /
-                engineers.length)
-            .round();
+      : (engineers.fold<int>(0, (sum, e) => sum + e.companyTrust) / engineers.length).round();
 
   GameState copyWith({
     int? schemaVersion,
@@ -354,8 +348,7 @@ class GameState {
       applicants: applicants ?? this.applicants,
       interviewedApplicantIds:
           interviewedApplicantIds ?? this.interviewedApplicantIds,
-      recruitmentInterviews:
-          recruitmentInterviews ?? this.recruitmentInterviews,
+      recruitmentInterviews: recruitmentInterviews ?? this.recruitmentInterviews,
       openProjects: openProjects ?? this.openProjects,
       listings: listings ?? this.listings,
       proposals: proposals ?? this.proposals,
@@ -410,17 +403,15 @@ class GameState {
     'engineers': engineers.map((e) => e.toJson()).toList(),
     'applicants': applicants.map((e) => e.toJson()).toList(),
     'interviewedApplicantIds': interviewedApplicantIds.toList(),
-    'recruitmentInterviews': recruitmentInterviews
-        .map((e) => e.toJson())
-        .toList(),
+    'recruitmentInterviews': recruitmentInterviews.map((e) => e.toJson()).toList(),
     'openProjects': openProjects.map((e) => e.toJson()).toList(),
     'listings': listings.map((e) => e.toJson()).toList(),
     'proposals': proposals.map((e) => e.toJson()).toList(),
     'offers': offers.map((e) => e.toJson()).toList(),
-    'skillSheets': skillSheets.map((e) => e.toJson()).toList(),
-    'clientRelations': clientRelations.map((e) => e.toJson()).toList(),
-    'interviewOffers': interviewOffers.map((e) => e.toJson()).toList(),
-    'clientInterviews': clientInterviews.map((e) => e.toJson()).toList(),
+    'skillSheets': skillSheets.map((e)=>e.toJson()).toList(),
+    'clientRelations': clientRelations.map((e)=>e.toJson()).toList(),
+    'interviewOffers': interviewOffers.map((e)=>e.toJson()).toList(),
+    'clientInterviews': clientInterviews.map((e)=>e.toJson()).toList(),
     'activeAssignments': activeAssignments.map((e) => e.toJson()).toList(),
     'pendingHires': pendingHires.map((e) => e.toJson()).toList(),
     'accountsReceivable': accountsReceivable.map((e) => e.toJson()).toList(),
@@ -451,120 +442,104 @@ class GameState {
   factory GameState.fromJson(Map<String, dynamic> json) {
     final company = Company.fromJson(json['company'] as Map<String, dynamic>);
     return GameState(
-      schemaVersion: json['schemaVersion'] as int? ?? 1,
-      seed: json['seed'] as int,
-      company: company,
-      officeType: json['officeType'] == null
-          ? OfficeType.smallOffice
-          : OfficeType.fromJson(json['officeType'] as String),
-      engineers: (json['engineers'] as List)
-          .map((e) => Engineer.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      applicants: (json['applicants'] as List)
-          .map((e) => ApplicantEntry.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      interviewedApplicantIds: (json['interviewedApplicantIds'] as List)
-          .cast<String>()
-          .toSet(),
-      recruitmentInterviews:
-          (json['recruitmentInterviews'] as List? ?? const [])
-              .map(
-                (e) => RecruitmentInterviewSession.fromJson(
-                  e as Map<String, dynamic>,
-                ),
-              )
-              .toList(),
-      openProjects: (json['openProjects'] as List)
-          .map((e) => ProjectEntry.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      listings: (json['listings'] as List)
-          .map((e) => RecruitmentListing.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      proposals: (json['proposals'] as List)
-          .map((e) => ProjectProposal.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      offers: (json['offers'] as List? ?? const [])
-          .map((e) => Offer.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      skillSheets: (json['skillSheets'] as List? ?? const [])
-          .map((e) => SkillSheet.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      clientRelations: (json['clientRelations'] as List? ?? const [])
-          .map((e) => ClientRelation.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      interviewOffers: (json['interviewOffers'] as List? ?? const [])
-          .map((e) => InterviewOffer.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      clientInterviews: (json['clientInterviews'] as List? ?? const [])
-          .map(
-            (e) => ClientInterviewSession.fromJson(e as Map<String, dynamic>),
-          )
-          .toList(),
-      activeAssignments: (json['activeAssignments'] as List)
-          .map((e) => ActiveAssignment.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      pendingHires: (json['pendingHires'] as List)
-          .map((e) => PendingHire.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      accountsReceivable: (json['accountsReceivable'] as List? ?? const [])
-          .map((e) => AccountsReceivable.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      monthlyClosings: (json['monthlyClosings'] as List? ?? const [])
-          .map((e) => MonthlyClosing.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      events: (json['events'] as List)
-          .map((e) => GameLogEntry.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      stats: GameStats.fromJson(json['stats'] as Map<String, dynamic>),
-      status: GameStatus.fromJson(json['status'] as String),
-      foundingProgress: FoundingProgress.fromJson(
-        json['foundingProgress'] as Map<String, dynamic>?,
-      ),
-      gameMode: GameMode.fromJson(json['gameMode'] as String?),
-      prologueState: PrologueState.fromJson(
-        json['prologueState'] as Map<String, dynamic>?,
-      ),
-      // Missing key (§13, Test J) means this save predates Phase 3A — start
-      // from a safe, empty default rather than guessing progress the save
-      // never recorded.
-      beginnerModeState: BeginnerModeState.fromJson(
-        json['beginnerModeState'] as Map<String, dynamic>?,
-      ),
-      generalAffairsStaff: json['generalAffairsStaff'] == null
-          ? null
-          : GeneralAffairsStaff.fromJson(
-              json['generalAffairsStaff'] as Map<String, dynamic>,
-            ),
-      equipment: (json['equipment'] as List? ?? const [])
-          .map((e) => EmployeeEquipment.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      lastHealthCheckWeek: json['lastHealthCheckWeek'] as int?,
-      lastBonusWeek: json['lastBonusWeek'] as int?,
-      lastCompanyTripWeek: json['lastCompanyTripWeek'] as int?,
-      waitingStreak:
-          (json['waitingStreak'] as Map<String, dynamic>?)?.map(
-            (key, value) => MapEntry(key, value as int),
-          ) ??
-          const {},
-      monthAccrualSnapshot:
-          (json['monthAccrualSnapshot'] as Map<String, dynamic>?)?.map(
-            (key, value) => MapEntry(
-              key,
-              ActiveAssignment.fromJson(value as Map<String, dynamic>),
-            ),
-          ) ??
-          const {},
-      pendingMiscExpense: json['pendingMiscExpense'] as int? ?? 0,
-      // Older saves predate this field (Issue #12 P2, Codex review on PR #13)
-      // and carry no record of what cash looked like at the start of their
-      // current in-progress month — falling back to today's cash is the best
-      // available approximation (any mid-month spend already reflected in it
-      // before this load is simply invisible to us, same limitation as any
-      // other un-tracked historical value).
-      monthStartCash: json['monthStartCash'] as int? ?? company.cash,
-      bankruptWeek: json['bankruptWeek'] as int?,
-      bankruptCause: json['bankruptCause'] as String?,
-      idCounter: json['idCounter'] as int? ?? 0,
+    schemaVersion: json['schemaVersion'] as int? ?? 1,
+    seed: json['seed'] as int,
+    company: company,
+    officeType: json['officeType'] == null
+        ? OfficeType.smallOffice
+        : OfficeType.fromJson(json['officeType'] as String),
+    engineers: (json['engineers'] as List)
+        .map((e) => Engineer.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    applicants: (json['applicants'] as List)
+        .map((e) => ApplicantEntry.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    interviewedApplicantIds: (json['interviewedApplicantIds'] as List)
+        .cast<String>()
+        .toSet(),
+    recruitmentInterviews: (json['recruitmentInterviews'] as List? ?? const [])
+        .map((e) => RecruitmentInterviewSession.fromJson(e as Map<String, dynamic>)).toList(),
+    openProjects: (json['openProjects'] as List)
+        .map((e) => ProjectEntry.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    listings: (json['listings'] as List)
+        .map((e) => RecruitmentListing.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    proposals: (json['proposals'] as List)
+        .map((e) => ProjectProposal.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    offers: (json['offers'] as List? ?? const [])
+        .map((e) => Offer.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    skillSheets: (json['skillSheets'] as List? ?? const []).map((e)=>SkillSheet.fromJson(e as Map<String,dynamic>)).toList(),
+    clientRelations: (json['clientRelations'] as List? ?? const []).map((e)=>ClientRelation.fromJson(e as Map<String,dynamic>)).toList(),
+    interviewOffers: (json['interviewOffers'] as List? ?? const []).map((e)=>InterviewOffer.fromJson(e as Map<String,dynamic>)).toList(),
+    clientInterviews: (json['clientInterviews'] as List? ?? const []).map((e)=>ClientInterviewSession.fromJson(e as Map<String,dynamic>)).toList(),
+    activeAssignments: (json['activeAssignments'] as List)
+        .map((e) => ActiveAssignment.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    pendingHires: (json['pendingHires'] as List)
+        .map((e) => PendingHire.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    accountsReceivable: (json['accountsReceivable'] as List? ?? const [])
+        .map((e) => AccountsReceivable.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    monthlyClosings: (json['monthlyClosings'] as List? ?? const [])
+        .map((e) => MonthlyClosing.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    events: (json['events'] as List)
+        .map((e) => GameLogEntry.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    stats: GameStats.fromJson(json['stats'] as Map<String, dynamic>),
+    status: GameStatus.fromJson(json['status'] as String),
+    foundingProgress: FoundingProgress.fromJson(
+      json['foundingProgress'] as Map<String, dynamic>?,
+    ),
+    gameMode: GameMode.fromJson(json['gameMode'] as String?),
+    prologueState: PrologueState.fromJson(
+      json['prologueState'] as Map<String, dynamic>?,
+    ),
+    // Missing key (§13, Test J) means this save predates Phase 3A — start
+    // from a safe, empty default rather than guessing progress the save
+    // never recorded.
+    beginnerModeState: BeginnerModeState.fromJson(
+      json['beginnerModeState'] as Map<String, dynamic>?,
+    ),
+    generalAffairsStaff: json['generalAffairsStaff'] == null
+        ? null
+        : GeneralAffairsStaff.fromJson(
+            json['generalAffairsStaff'] as Map<String, dynamic>,
+          ),
+    equipment: (json['equipment'] as List? ?? const [])
+        .map((e) => EmployeeEquipment.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    lastHealthCheckWeek: json['lastHealthCheckWeek'] as int?,
+    lastBonusWeek: json['lastBonusWeek'] as int?,
+    lastCompanyTripWeek: json['lastCompanyTripWeek'] as int?,
+    waitingStreak:
+        (json['waitingStreak'] as Map<String, dynamic>?)?.map(
+          (key, value) => MapEntry(key, value as int),
+        ) ??
+        const {},
+    monthAccrualSnapshot:
+        (json['monthAccrualSnapshot'] as Map<String, dynamic>?)?.map(
+          (key, value) => MapEntry(
+            key,
+            ActiveAssignment.fromJson(value as Map<String, dynamic>),
+          ),
+        ) ??
+        const {},
+    pendingMiscExpense: json['pendingMiscExpense'] as int? ?? 0,
+    // Older saves predate this field (Issue #12 P2, Codex review on PR #13)
+    // and carry no record of what cash looked like at the start of their
+    // current in-progress month — falling back to today's cash is the best
+    // available approximation (any mid-month spend already reflected in it
+    // before this load is simply invisible to us, same limitation as any
+    // other un-tracked historical value).
+    monthStartCash: json['monthStartCash'] as int? ?? company.cash,
+    bankruptWeek: json['bankruptWeek'] as int?,
+    bankruptCause: json['bankruptCause'] as String?,
+    idCounter: json['idCounter'] as int? ?? 0,
     );
   }
 }

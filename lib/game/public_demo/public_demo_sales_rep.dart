@@ -1,4 +1,5 @@
 import 'public_demo_employee_traits.dart';
+import 'public_demo_nurture.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_state.dart';
@@ -70,7 +71,7 @@ class PublicDemoSalesRep {
         : PublicDemoEmployeeTraits.of(
             runSeed: state.runSeed,
             engineerId: transferId,
-          );
+          ).grown(state.management.nurture.growth[transferId]);
     return traits.bandOf(PublicDemoTrait.negotiation);
   }
 

@@ -56,6 +56,9 @@ enum PublicDemoRngNamespace {
 
   /// トラブルイベント（2026-12-18）: 社員のトラブルが起きるか、どれが出るか.
   troubles,
+
+  /// 育成とエピソード（2026-12-18）: 隠れステータス・社員の物語が起きるか、どれが出るか.
+  nurture,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

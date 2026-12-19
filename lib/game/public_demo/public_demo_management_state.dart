@@ -1,6 +1,7 @@
 import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';
+import 'public_demo_nurture.dart';
 import 'public_demo_troubles.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_employee_traits.dart';
@@ -94,7 +95,10 @@ enum PublicDemoManagementEventKind {
   trouble,
 
   /// トラブルイベント: セキュリティ研修を受けた.
-  securityTraining;
+  securityTraining,
+
+  /// 育成とエピソード（2026-12-18）: 特訓・社員の物語・成長・教育・BP試用の記録.
+  nurture;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -286,6 +290,7 @@ class PublicDemoManagementState {
     this.contractTalksValue,
     this.hiringInterviews = const {},
     this.troublesValue,
+    this.nurtureValue,
   });
 
   static const initial = PublicDemoManagementState();
@@ -354,6 +359,12 @@ class PublicDemoManagementState {
 
   /// トラブルイベント（2026-12-18）: null は何もない（セーブに書かない）.
   final PublicDemoTroubles? troublesValue;
+
+  /// 育成とエピソード（Owner決定 2026-12-18）: 成長ポイント・社員の物語・
+  /// 教育方針・隠れステータスの発覚・BP試用。空なら null（セーブに書かない）.
+  final PublicDemoNurture? nurtureValue;
+
+  PublicDemoNurture get nurture => nurtureValue ?? PublicDemoNurture.empty;
 
   PublicDemoTroubles get troubles => troublesValue ?? PublicDemoTroubles.empty;
 
@@ -620,6 +631,7 @@ class PublicDemoManagementState {
     PublicDemoContractTalks? contractTalks,
     Map<String, String>? hiringInterviews,
     PublicDemoTroubles? troubles,
+    PublicDemoNurture? nurture,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -684,6 +696,9 @@ class PublicDemoManagementState {
     troublesValue: troubles == null
         ? troublesValue
         : (troubles.isEmpty ? null : troubles),
+    nurtureValue: nurture == null
+        ? nurtureValue
+        : (nurture.isEmpty ? null : nurture),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -735,7 +750,8 @@ class PublicDemoManagementState {
       welfareCosts.isEmpty &&
       contractTalksValue == null &&
       hiringInterviews.isEmpty &&
-      troublesValue == null;
+      troublesValue == null &&
+      nurtureValue == null;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -809,6 +825,8 @@ class PublicDemoManagementState {
     if (hiringInterviews.isNotEmpty) 'hiringInterviews': hiringInterviews,
     // トラブルイベント（2026-12-18）: same rule — only when present.
     if (troublesValue != null) 'troubles': troublesValue!.toJson(),
+    // 育成とエピソード（2026-12-18）: same rule — only when present.
+    if (nurtureValue != null) 'nurture': nurtureValue!.toJson(),
   };
 
   /// 福利厚生パッケージ: 変えた月が数字で、段階が1〜3のときだけ読む.
@@ -1082,6 +1100,14 @@ class PublicDemoManagementState {
           return troubles.isEmpty ? null : troubles;
         }(),
         _ => throw const FormatException('Invalid troubles'),
+      },
+      nurtureValue: switch (json['nurture']) {
+        null => null,
+        final Map raw => () {
+          final nurture = PublicDemoNurture.fromJson(raw);
+          return nurture.isEmpty ? null : nurture;
+        }(),
+        _ => throw const FormatException('Invalid nurture'),
       },
     );
   }

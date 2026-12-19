@@ -103,7 +103,12 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
   /// [candidate] を [projectId] に出したときの合格見込み（%）.
   int partnerChanceFor(PublicDemoPartnerCandidate candidate, String projectId) {
     final parsed = PublicDemoClientBook.parseId(projectId)!;
-    return PublicDemoPartnerStaff.chanceFor(
+    // BP試用（2026-12-18）: また頼みたい会社の人は、見込みが少し上がる.
+    final favoriteBonus =
+        management.nurture.bpFavorites.contains(candidate.companyName)
+        ? PublicDemoBpTrial.favoriteBonus
+        : 0;
+    final chance = PublicDemoPartnerStaff.chanceFor(
       candidate: candidate,
       clientId: parsed.clientId,
       kind: parsed.kind,
@@ -116,6 +121,7 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
       ),
       officeUpperBandBonus: officeStage.upperBandChanceBonus,
     );
+    return (chance + favoriteBonus).clamp(5, 95);
   }
 
   /// [candidate] の一番よい出し先（見込み×粗利が一番大きい案件）.

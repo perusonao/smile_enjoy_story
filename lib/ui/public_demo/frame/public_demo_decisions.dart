@@ -17,6 +17,7 @@ import 'public_demo_welfare_decisions.dart';
 import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
 import 'public_demo_talk_decisions.dart';
+import 'public_demo_nurture_decisions.dart';
 import 'public_demo_trouble_decisions.dart';
 import 'public_demo_portraits.dart';
 
@@ -79,6 +80,10 @@ enum PublicDemoDecisionKind {
 
   /// 同: セキュリティ研修を受けさせるか.
   securityTraining,
+
+  /// 育成とエピソード（Owner決定 2026-12-18）: 社員の物語（選ばなくても何も
+  /// 起きない）.
+  episode,
   raise,
   founderFollowUp,
 
@@ -121,6 +126,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.vacancy => '代わりの人',
     PublicDemoDecisionKind.trouble => '社員のトラブル',
     PublicDemoDecisionKind.securityTraining => 'セキュリティ研修',
+    PublicDemoDecisionKind.episode => '社員の物語',
     PublicDemoDecisionKind.raise => '昇給の相談',
     PublicDemoDecisionKind.founderFollowUp => 'フォロー面談',
     PublicDemoDecisionKind.monthTask => '未対応のタスク',
@@ -284,6 +290,9 @@ class PublicDemoDecisions {
 
     // トラブルイベント（Owner決定 2026-12-18）: 社員のトラブルとセキュリティ研修.
     items.addAll(PublicDemoTroubleDecisions.pending(aggregate));
+
+    // 育成とエピソード（Owner決定 2026-12-18）: 社員の物語.
+    items.addAll(PublicDemoNurtureDecisions.pending(aggregate));
 
     // 退職予兆 (and anyone below the warning line): 1on1.
     final satisfaction = aggregate.satisfactionByEngineerId;
@@ -464,6 +473,8 @@ class PublicDemoDecisions {
       : decision.kind == PublicDemoDecisionKind.trouble ||
             decision.kind == PublicDemoDecisionKind.securityTraining
       ? PublicDemoTroubleDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.episode
+      ? PublicDemoNurtureDecisions.specFor(aggregate, decision)
       : PublicDemoSalesDecisions.specFor(aggregate, decision) ??
             _managementSpec(aggregate, decision);
 
@@ -888,6 +899,9 @@ class PublicDemoDecisions {
     if (decision.kind == PublicDemoDecisionKind.trouble ||
         decision.kind == PublicDemoDecisionKind.securityTraining) {
       return PublicDemoTroubleDecisions.apply(aggregate, decision, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.episode) {
+      return PublicDemoNurtureDecisions.apply(aggregate, decision, optionId);
     }
     switch (decision.kind) {
       case PublicDemoDecisionKind.story:

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'public_demo_ability_widgets.dart';
+import '../../../game/public_demo/public_demo_aggregate.dart';
 import 'public_demo_face.dart';
+import 'public_demo_nurture_card.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_person_profile.dart';
 
@@ -16,9 +18,15 @@ class PublicDemoProfileTabs extends StatefulWidget {
     required this.profile,
     required this.actionsLabel,
     required this.actions,
+    this.aggregate,
+    this.onAction,
   });
 
   final PublicDemoPersonProfile profile;
+
+  /// 育成タブの操作に使う（なければ育成タブは出さない）.
+  final PublicDemoAggregate? aggregate;
+  final ValueChanged<String>? onAction;
 
   /// 選択肢タブの名前（「研修・1on1」「1on1・契約」）.
   final String actionsLabel;
@@ -31,10 +39,15 @@ class PublicDemoProfileTabs extends StatefulWidget {
   State<PublicDemoProfileTabs> createState() => _PublicDemoProfileTabsState();
 }
 
-enum _ProfileTab { actions, params, sheet }
+enum _ProfileTab { actions, params, nurture, sheet }
 
 class _PublicDemoProfileTabsState extends State<PublicDemoProfileTabs> {
   _ProfileTab _tab = _ProfileTab.actions;
+
+  bool get _hasNurture =>
+      widget.profile.nurture != null &&
+      widget.aggregate != null &&
+      widget.onAction != null;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +80,9 @@ class _PublicDemoProfileTabsState extends State<PublicDemoProfileTabs> {
               'public-demo-profile-tab-params',
               '能力ランク ${profile.knownCount}/${PublicDemoPersonProfile.itemCount}',
             ),
-            tab(_ProfileTab.sheet, 'public-demo-profile-tab-sheet', 'スキルシート'),
+            if (_hasNurture)
+              tab(_ProfileTab.nurture, 'public-demo-profile-tab-nurture', '育成'),
+            tab(_ProfileTab.sheet, 'public-demo-profile-tab-sheet', 'スキル'),
           ],
         ),
         const SizedBox(height: 6),
@@ -75,6 +90,11 @@ class _PublicDemoProfileTabsState extends State<PublicDemoProfileTabs> {
           _ProfileTab.actions => widget.actions,
           _ProfileTab.params => _Box(
             child: PublicDemoAbilityGrid(tiles: profile.ability.tiles),
+          ),
+          _ProfileTab.nurture => PublicDemoNurturePanel(
+            card: profile.nurture!,
+            aggregate: widget.aggregate!,
+            onAction: widget.onAction!,
           ),
           _ProfileTab.sheet => _Box(
             child: _SkillSheetSection(sheet: profile.sheet),

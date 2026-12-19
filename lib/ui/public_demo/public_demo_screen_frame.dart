@@ -707,6 +707,7 @@ extension _SFrameTabs on _S {
     String? trailing,
     Key? key,
     Widget? legend,
+    Widget? action,
   }) => Padding(
     key: key,
     padding: const EdgeInsets.only(top: 2, bottom: 4),
@@ -738,6 +739,7 @@ extension _SFrameTabs on _S {
             child: Align(alignment: Alignment.centerRight, child: legend),
           ),
         ],
+        if (action != null) ...[const SizedBox(width: 6), action],
       ],
     ),
   );
@@ -857,6 +859,46 @@ extension _SFrameTabs on _S {
     ];
   }
 
+  /// 育成ボードへの入口（育成とエピソード 2026-12-18）: 教育方針と、スカウト・
+  /// BP試用・契約と給与. 社員タブの高さを増やさないよう、見出しの右に置く.
+  Widget? _nurtureAction() {
+    if (s.month < PublicDemoSatisfaction.firstEffectiveMonth ||
+        workflow.engineers.isEmpty) {
+      return null;
+    }
+    final scheme = Theme.of(context).colorScheme;
+    final policy = _game.nurture.education;
+    return InkWell(
+      key: const Key('public-demo-nurture-row'),
+      onTap: () => unawaited(
+        showPublicDemoNurtureBoard(
+          context,
+          read: () => _game,
+          commit: _commitAggregate,
+        ),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 24, minWidth: 44),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.trending_up, size: 16, color: scheme.primary),
+            const SizedBox(width: 2),
+            Text(
+              policy == null ? '育成' : '育成・${policy.label}',
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 12,
+                color: scheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// 社員タブに並ぶ社員の行（待機中が上、10人まで）.
   List<PublicDemoEmployeeCardData> _shownEmployees() =>
       PublicDemoEmployeeRow.sorted(
@@ -889,7 +931,8 @@ extension _SFrameTabs on _S {
         // 相談（2026-12-18）がある人は、社員カードからも相談を開く.
         if (d.kind == PublicDemoDecisionKind.departureWarning ||
             d.kind == PublicDemoDecisionKind.consultation ||
-            d.kind == PublicDemoDecisionKind.trouble)
+            d.kind == PublicDemoDecisionKind.trouble ||
+            d.kind == PublicDemoDecisionKind.episode)
           d.engineerId: d,
     };
     void tapEmployee(String id) {
@@ -915,6 +958,7 @@ extension _SFrameTabs on _S {
           trailing:
               '${employees.length}名・${office.label} '
               '${_game.officeHeadcount}/${office.capacity}人',
+          action: _nurtureAction(),
         ),
         for (final data in shownEmployees) ...[
           PublicDemoGuideGlow(

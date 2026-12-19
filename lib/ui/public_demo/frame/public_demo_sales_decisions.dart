@@ -34,6 +34,8 @@ import '../../../game/public_demo/public_demo_summer_bonus_plan.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_frame_display.dart';
+import 'public_demo_nurture_card.dart';
+import 'public_demo_nurture_decisions.dart';
 import 'public_demo_person_profile.dart';
 
 /// 第3.5段階（モックv2の遷移）: 営業・採用・6月継続・夏の賞与・営業担当の判断。
@@ -1728,6 +1730,7 @@ class PublicDemoSalesDecisions {
       // 社員詳細（Owner決定 2026-12-18）: 札の代わりにパラメータ欄と
       // スキルシート欄をタブで出す.
       profile: PublicDemoPersonProfile.ofEmployee(aggregate, id),
+      profileAggregate: aggregate,
       profileActionsLabel: working && !inSales ? '1on1・契約' : '研修・1on1',
       hiyoriOpinion: suggested
           ? (wanted
@@ -2088,6 +2091,14 @@ class PublicDemoSalesDecisions {
       case PublicDemoDecisionKind.employee:
       case PublicDemoDecisionKind.trainIdle:
         final id = decision.engineerId!;
+        // 育成とエピソード（2026-12-18）:「育成」タブの特訓・職種変更.
+        if (optionId.startsWith(PublicDemoNurtureActions.prefix)) {
+          return PublicDemoNurtureDecisions.applyEmployeeAction(
+            aggregate,
+            id,
+            optionId,
+          );
+        }
         if (optionId == 'train') {
           return PublicDemoDecisionResult(aggregate.selectInternalTraining(id));
         }

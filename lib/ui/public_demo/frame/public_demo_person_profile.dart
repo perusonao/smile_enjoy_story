@@ -5,6 +5,7 @@ import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_employee_traits.dart';
 import '../../../game/public_demo/public_demo_skill_sheet_padding.dart';
 import 'public_demo_ability_rank.dart';
+import 'public_demo_nurture_card.dart';
 import 'public_demo_sales_decisions.dart';
 
 /// 社員詳細のパラメータ欄とスキルシート欄、候補者の履歴書（Owner決定
@@ -159,9 +160,13 @@ class PublicDemoPersonProfile {
     required this.knownCount,
     required this.sheet,
     required this.ability,
+    this.nurture,
   });
 
   final List<PublicDemoParamRow> params;
+
+  /// 育成とエピソード（2026-12-18）:「育成」タブの内容. null なら出さない.
+  final PublicDemoNurtureCard? nurture;
 
   /// 能力ランク表示（2026-12-18）: ランク・特徴名とタイル.
   final PublicDemoAbilityProfile ability;
@@ -180,6 +185,7 @@ class PublicDemoPersonProfile {
     knownCount: _knownCount(aggregate, engineerId),
     sheet: PublicDemoSkillSheetSummary.of(aggregate, engineerId),
     ability: PublicDemoAbilityProfile.ofEmployee(aggregate, engineerId),
+    nurture: PublicDemoNurtureCard.of(aggregate, engineerId),
   );
 
   static int _knownCount(PublicDemoAggregate aggregate, String engineerId) {

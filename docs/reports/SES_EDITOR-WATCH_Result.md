@@ -35,7 +35,7 @@ PR本文に同じ内容を記載。
 
 ## 3. 検証
 - `flutter analyze`: 指摘なし。
-- `flutter test`: 3086件中3085件合格。`public_demo_issue231_employee_skillsheet_clarity_test` の1件が全体実行時のみ失敗（第1弾の報告にある既知の散発失敗と同じテスト。単体実行は5/5合格を3回確認）。新規16件: `test/game/public_demo/public_demo_editor_test.dart` 10件、`test/ui/public_demo/editor_watch_flow_test.dart` 6件。
+- `flutter test`: 3087件中3086件合格。`public_demo_issue231_employee_skillsheet_clarity_test` の1件が全体実行時のみ失敗（第1弾の報告にある既知の散発失敗と同じテスト。単体実行は5/5合格を3回確認）。新規17件: `test/game/public_demo/public_demo_editor_test.dart` 10件、`test/ui/public_demo/editor_watch_flow_test.dart` 7件。
 - 既存セーブ: フィクスチャ全件が読め、再保存でバイト一致し、月を進められる（`editor` を含まないものだけ）。壊れた `editor` は黙って捨てず読み込みを止める。名前・顔・性格だけでは1か月進めたお金は変わらない。
 - 360×800: エディットシート（名前／顔／性格／能力）と観戦画面で RenderFlex のはみ出しなし。Flutter Web をビルドし、実アプリを Chromium 360×800（DPR2）で開いて確認済み（スクリーンショット: `docs/reports/screenshots/editor-watch/`）。
 - 1000シード経済検証（`tool/simulate_public_demo_economy_redesign.dart 1000 <開始シード>`）: 0・1000・2000 の3範囲とも `main` と出力がバイト一致。平均企業価値（堅実／標準／成長+融資／判断ミス多め）0–999: 584／705／715／91万。合格4件を維持（ボットはエディットを使わない）。

@@ -265,6 +265,38 @@ void main() {
     expect(service.saves, savesBefore);
   });
 
+  testWidgets('観戦モード: 舞台の人を押すと注目が移る', (tester) async {
+    final game = _board();
+    final service = _MemorySaveService(game);
+    await _pump(tester, service);
+    await _openEmployees(tester);
+    await tester.tap(find.byKey(const Key('public-demo-watch-entry')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(find.byKey(const Key('public-demo-watch-pause')));
+    await tester.pump();
+    final scene = PublicDemoWatchScene.of(game);
+    // 参画中の人は月の頭の出勤のあと、客先の席で動かない（3〜12秒の間は同じ位置）.
+    final target = scene.workers.last;
+    final stage = find.byKey(const Key('public-demo-watch-stage'));
+    final box = tester.getRect(stage);
+    final cell = box.width / PublicDemoWatchScene.cols;
+    final frame = scene.frameOf(target, 5);
+    await tester.tapAt(
+      box.topLeft +
+          Offset(frame.position.dx * cell, (frame.position.dy - 5) * cell),
+    );
+    await tester.pump();
+    expect(
+      tester
+          .widget<ChoiceChip>(
+            find.byKey(Key('public-demo-watch-pick-${target.id}')),
+          )
+          .selected,
+      isTrue,
+    );
+  });
+
   testWidgets('観戦モード: 動きを減らす設定では止めた状態から始まる', (tester) async {
     final game = _board();
     final service = _MemorySaveService(game);

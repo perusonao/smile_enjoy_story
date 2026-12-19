@@ -71,6 +71,12 @@ class PublicDemoSatisfaction {
   };
   static const int trainingDelta = -1;
   static const int belowMarketSalaryDelta = -2;
+  /// 月末の満足度の理由（月次報告・1on1ミニゲームの「不満」が読む）.
+  static const String reasonRateUnderpaid = '単価に不満';
+  static const String reasonUnderused = '力を持て余している';
+  static const String reasonWaiting = '待機が続いている';
+  static const String reasonBelowMarket = '給与が相場より低い';
+
   static const int oneOnOneDelta = 12;
   static const int repeatedOneOnOneDelta = 8;
 
@@ -181,7 +187,7 @@ class PublicDemoSatisfaction {
       final tier = assignment?.priceTier;
       if (tier != null && level >= tier.requiredLevel + 2) {
         delta += underusedDelta;
-        reasons.add('力を持て余している');
+        reasons.add(reasonUnderused);
       } else {
         delta += assignedFitDelta;
         reasons.add('案件で力を発揮');
@@ -198,7 +204,7 @@ class PublicDemoSatisfaction {
         final rate = assignment.monthlyRate ?? 0;
         if (rate < salary * 2) {
           delta += rateSeekerUnderpaidDelta;
-          reasons.add('単価に不満');
+          reasons.add(reasonRateUnderpaid);
         }
       }
     } else if (state.management.isTransferredToSales(engineerId)) {
@@ -210,7 +216,7 @@ class PublicDemoSatisfaction {
       reasons.add('研修中');
     } else {
       delta += waitingDeltaFor(runtime?.hidden.retention ?? 3);
-      reasons.add('待機が続いている');
+      reasons.add(reasonWaiting);
     }
     final salary = salaryWithRaiseOf(
       state: state,
@@ -225,13 +231,21 @@ class PublicDemoSatisfaction {
               raisePercent: expectationRaisePercentFor(state),
             )) {
       delta += belowMarketSalaryDelta;
-      reasons.add('給与が相場より低い');
+      reasons.add(reasonBelowMarket);
     }
     final management = state.management;
     if (management.hadOneOnOne(engineerId, month)) {
       final repeated = management.hadOneOnOne(engineerId, month - 1);
-      delta += repeated ? repeatedOneOnOneDelta : oneOnOneDelta;
-      reasons.add('1on1で話を聞いた');
+      // 1on1ミニゲーム（2026-12-19）: 記録があれば、聞き方で決まった増減.
+      // 記録がなければ（前のセーブ・戦略ボット）従来の固定の増分.
+      final game = management.oneOnOneGameOf(engineerId, month);
+      if (game != null) {
+        delta += game.delta;
+        reasons.add(game.delta < 0 ? '1on1で聞かれすぎて負担になった' : '1on1で話を聞いた');
+      } else {
+        delta += repeated ? repeatedOneOnOneDelta : oneOnOneDelta;
+        reasons.add('1on1で話を聞いた');
+      }
     }
     if (summerBonusPaidThisMonth) {
       delta += summerBonusDelta;

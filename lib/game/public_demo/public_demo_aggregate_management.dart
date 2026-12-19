@@ -184,6 +184,16 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// last month). The way to hold back an engineer under a departure
   /// warning.
   PublicDemoAggregate holdOneOnOne(String engineerId) {
+    final started = _startOneOnOne(engineerId);
+    if (identical(started, this)) return this;
+    // 社員パラメータ（2026-12-16）: 1on1で忍耐力・向上心・本音が分かる.
+    return started._revealOnOneOnOne(engineerId);
+  }
+
+  /// A 1on1 begins: one 手番 is spent and the month is recorded (shared by
+  /// [holdOneOnOne] and the 1on1 mini-game, 2026-12-19). Unchanged when the
+  /// 1on1 cannot be held.
+  PublicDemoAggregate _startOneOnOne(String engineerId) {
     if (!PublicDemoSatisfaction.canHoldOneOnOne(
       state: state,
       workflow: workflow,
@@ -214,8 +224,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               ),
             ),
       ),
-      // 社員パラメータ（2026-12-16）: 1on1で忍耐力・向上心・本音が分かる.
-    )._revealOnOneOnOne(engineerId);
+    );
   }
 
   /// 再設計 第3段階: the 山場 decision of this month's peak

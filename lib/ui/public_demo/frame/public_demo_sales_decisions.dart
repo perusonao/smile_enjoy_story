@@ -28,7 +28,6 @@ import '../../../game/public_demo/public_demo_salary_finance.dart';
 import '../../../game/public_demo/public_demo_salary_offer.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
 import '../../../game/public_demo/public_demo_sales_rep.dart';
-import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_skill_sheet_padding.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_summer_bonus_plan.dart';
@@ -49,6 +48,9 @@ class PublicDemoSalesDecisions {
   const PublicDemoSalesDecisions._();
 
   static const String _skip = PublicDemoStoryEvent.skipOptionId;
+
+  static String nameOf(PublicDemoAggregate aggregate, String engineerId) =>
+      _nameOf(aggregate, engineerId);
 
   static String _nameOf(PublicDemoAggregate aggregate, String engineerId) =>
       aggregate.workflow.engineers
@@ -1776,11 +1778,8 @@ class PublicDemoSalesDecisions {
     final sat = aggregate.satisfactionByEngineerId[id] ?? 50;
     final inSales = PublicDemoFrameDisplay.isInSales(aggregate, id);
     final working = PublicDemoFrameDisplay.isWorking(aggregate, id);
-    final canTalk = PublicDemoSatisfaction.canHoldOneOnOne(
-      state: aggregate.state,
-      workflow: aggregate.workflow,
-      engineerId: id,
-    );
+    final canTalk = aggregate.canPlayOneOnOne(id);
+    final talkPending = aggregate.oneOnOnePending(id);
     final trainable = !inSales && canTrain(aggregate, id);
     final language = PublicDemoClientBook.languageLabel(
       aggregate.trainingLanguageFor(id),
@@ -1818,7 +1817,7 @@ class PublicDemoSalesDecisions {
         // 撤退・契約終了・相談（2026-12-18）: 参画中の人は、研修と配置転換の
         // 代わりに「契約を延長しない」「途中で撤退する」を出す.
         if (working && !inSales) ...[
-          _talkOption(aggregate, id, canTalk, known.knowsFeelings),
+          _talkOption(aggregate, id, canTalk, talkPending),
           ..._contractOptions(aggregate, id),
         ] else ...[
           PublicDemoDecisionOption(
@@ -1839,16 +1838,7 @@ class PublicDemoSalesDecisions {
                 ? '面談で落ちたときか、待機が2か月続くと開く'
                 : '今月は研修できない',
           ),
-          PublicDemoDecisionOption(
-            id: 'talk',
-            label: '1on1で話す',
-            cost: '行動1',
-            outcome: known.knowsFeelings
-                ? '月末に満足度が上がる'
-                : '月末に満足度が上がる・忍耐力と向上心、本音が分かる',
-            ifDeclined: '満足度は今の流れのまま',
-            disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
-          ),
+          _talkOption(aggregate, id, canTalk, talkPending),
           if (suggested)
             PublicDemoDecisionOption(
               id: 'transfer',
@@ -1875,16 +1865,19 @@ class PublicDemoSalesDecisions {
     );
   }
 
+  /// 1on1ミニゲーム（Owner決定 2026-12-19）: 3問で聞き方を選ぶ。ゲージが
+  /// 高いほど本音が分かって満足度が上がり、外すと分からず、聞きすぎると
+  /// 負担で少し下がる。途中でやめた1on1は続きから（行動は使用済み）.
   static PublicDemoDecisionOption _talkOption(
     PublicDemoAggregate aggregate,
     String id,
     bool canTalk,
-    bool knowsFeelings,
+    bool pending,
   ) => PublicDemoDecisionOption(
     id: 'talk',
-    label: '1on1で話す',
-    cost: '行動1',
-    outcome: knowsFeelings ? '月末に満足度が上がる' : '月末に満足度が上がる・忍耐力と向上心、本音が分かる',
+    label: pending ? '1on1の続き' : '1on1で話す',
+    cost: pending ? '行動は使用済み' : '行動1',
+    outcome: '顔と様子を見て聞き方を3択で選ぶ（3問）。本音が分かるほど満足度が上がる',
     ifDeclined: '満足度は今の流れのまま',
     disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
   );

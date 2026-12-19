@@ -13,7 +13,7 @@
 // `rep` runs the 営業あり variants.
 //
 // Run with:
-//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|modes|rate]
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|privacy|modes|rate]
 //
 // 帰社日（2026-12-17）: `return` runs the four main strategies with each
 // 帰社日 policy fixed for the year and with the situational choice, and
@@ -41,6 +41,13 @@
 // gave the highest final enterprise value seed by seed, the average value,
 // how many runs went bankrupt, and the departures
 // (手厚いが常に得にも損にもならないかを見る).
+//
+// Pマーク／ISMS（2026-12-20）: `privacy` runs the four main strategies with each
+// 認証の方針（なし・Pマーク・Pマーク早め・余裕あれば・Pマーク＋ISMS）in the
+// 1-year trial and the 2-year / 3-year modes, and prints, per strategy and
+// mode, which style gave the highest final enterprise value seed by seed,
+// the average value, how many runs went bankrupt (取る／取らないの
+// どちらも成り立ち、常に取るのが最適にならないかを見る).
 //
 // 単価交渉（2026-12-18）: `rate` runs the four main strategies with the
 // new-contract negotiation style (提示単価で受ける・いつも交渉・状況を見て
@@ -85,6 +92,26 @@ Future<void> main(List<String> args) async {
     ]);
     print('');
     print('=== 福利厚生: シードごとに一番よかった段階（最後の企業価値、破産=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
+  // Pマーク／ISMS（2026-12-20）: `privacy` は1年・2年・3年を回す.
+  if (args.length > 2 && args[2] == 'privacy') {
+    final shares = await Future.wait([
+      for (final playMode in [
+        PublicDemoPlayMode.trial,
+        PublicDemoPlayMode.fixedYears(2),
+        PublicDemoPlayMode.fixedYears(3),
+      ])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _privacyBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== Pマーク／ISMS: シードごとに一番よかった方針（最後の企業価値、破産=0） ===');
     for (final line in shares) {
       print(line);
     }
@@ -281,6 +308,64 @@ String _welfareBestShare(
       ' ／ 退職予兆/回: ${[for (final p in all) '${p.label} ${avg(warnings[p] ?? 0)}'].join(' / ')}'
       ' ／ 退職/回: ${[for (final p in all) '${p.label} ${avg(departures[p] ?? 0)}'].join(' / ')}'
       ' ／ 入社/回: ${[for (final p in all) '${p.label} ${avg(hires[p] ?? 0)}'].join(' / ')}';
+}
+
+/// Pマーク／ISMS（2026-12-20）: [base] を認証の方針それぞれで回し、シードごとに
+/// 最後の企業価値（破産・未完走=0）が一番高かった方針を数える（同じ値は
+/// 「同点」）。1年の体験版ではISMSは申請できない（2年目から）.
+String _privacyBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  final styles = [
+    for (final style in PublicDemoPrivacyStyle.values)
+      if (playMode.isProduct || style != PublicDemoPrivacyStyle.withIsms) style,
+  ];
+  final wins = <String, int>{};
+  final sums = <PublicDemoPrivacyStyle, int>{};
+  final bankrupt = <PublicDemoPrivacyStyle, int>{};
+  final taken = <PublicDemoPrivacyStyle, int>{};
+  var pmarkBeatsNone = 0;
+  var noneBeatsPmark = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoPrivacyStyle, int>{};
+    for (final style in styles) {
+      final r = PublicDemoStrategyBot.run(
+        offset + i,
+        base.withPrivacy(style),
+        playMode: playMode,
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      final done = aggregate.state.fiscalYearCompleted || terminal;
+      values[style] = terminal || !done ? 0 : aggregate.enterpriseValue.value;
+      sums[style] = (sums[style] ?? 0) + values[style]!;
+      if (terminal) bankrupt[style] = (bankrupt[style] ?? 0) + 1;
+      if (aggregate.state.management.privacy.applied.isNotEmpty) {
+        taken[style] = (taken[style] ?? 0) + 1;
+      }
+    }
+    final none = values[PublicDemoPrivacyStyle.none]!;
+    final pmark = values[PublicDemoPrivacyStyle.whenOffered]!;
+    if (pmark > none) pmarkBeatsNone++;
+    if (none > pmark) noneBeatsPmark++;
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  return '${base.name}［${playMode.label}］: '
+      '${[for (final s in styles) '${s.label} ${pct(wins[s.label] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}'
+      '（Pマーク＞なし ${pct(pmarkBeatsNone)}・なし＞Pマーク ${pct(noneBeatsPmark)}）\n'
+      '  平均企業価値: ${[for (final s in styles) '${s.label} ${((sums[s] ?? 0) / count / 10000).round()}万'].join(' / ')}\n'
+      '  破産: ${[for (final s in styles) '${s.label} ${pct(bankrupt[s] ?? 0)}'].join(' / ')}'
+      ' ／ 取得した率: ${[for (final s in styles) '${s.label} ${pct(taken[s] ?? 0)}'].join(' / ')}';
 }
 
 /// BP人材（2026-12-18）: [base] をBPの出し方それぞれで回し、シードごとに

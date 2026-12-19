@@ -459,7 +459,10 @@ enum PublicDemoInterviewKeyFactor {
   lowSatisfaction,
   attendanceIssue,
   salesRepNegotiation,
-  declinedBefore;
+  declinedBefore,
+
+  /// Pマーク／ISMS（2026-12-20）: 取得していて、先方の信頼が厚かった.
+  certification;
 
   String line({required String languageLabel, required String repName}) =>
       switch (this) {
@@ -478,6 +481,6 @@ enum PublicDemoInterviewKeyFactor {
         attendanceIssue => '響いたこと：最近の遅刻・欠勤が先方に伝わっていた',
         salesRepNegotiation => '効いたこと：$repNameの交渉で先方が前向きになった',
         declinedBefore => '響いたこと：前にオファーを断った件で、先方の心証が悪かった',
+        certification => '効いたこと：Pマーク・ISMSの取得で、先方の信頼が厚かった',
       };
 }
-

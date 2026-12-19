@@ -109,6 +109,21 @@ extension _SSalesTab on _S {
                   ),
                 ],
               ),
+              // Pマーク／ISMSの取得（Owner決定 2026-12-20）: いつでも申請できる入口.
+              if (PublicDemoPrivacyCard.visible(_game))
+                _salesSection(
+                  key: 'public-demo-sales-privacy-section',
+                  title: 'Pマーク・ISMS',
+                  icon: Icons.verified_user_outlined,
+                  cards: [
+                    PublicDemoSalesCard(
+                      child: PublicDemoPrivacyCard(
+                        aggregate: _game,
+                        onOpen: _openPrivacyCert,
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ],
         ),

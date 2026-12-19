@@ -22,6 +22,8 @@ import 'package:smile_enjoy_story/ui/theme.dart';
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 import 'public_demo_tab_test_helpers.dart';
 
+import 'queue_test_helpers.dart';
+
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
   final PublicDemoAggregate _aggregate;
@@ -195,16 +197,7 @@ Future<bool> _openDecision(WidgetTester tester, String title) async {
     await tester.pumpAndSettle();
     return true;
   }
-  final more = find.byKey(const Key('public-demo-more-decisions'));
-  if (more.evaluate().isEmpty) return false;
-  await tester.tap(more);
-  await tester.pumpAndSettle();
-  final row = find.text(title);
-  if (row.evaluate().isEmpty) return false;
-  await tester.ensureVisible(row.first);
-  await tester.tap(row.first);
-  await tester.pumpAndSettle();
-  return true;
+  return openQueuedDecision(tester, title: title);
 }
 
 /// 戦略ボットで進めて、[test] に合う最初の場面を取る.

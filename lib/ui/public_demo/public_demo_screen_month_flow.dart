@@ -691,6 +691,18 @@ extension _SMonthFlow on _S {
   ///    player has genuinely finished everything else. The card and HOME
   ///    CTA remain visible and available regardless of this exclusion.
   List<PublicDemoMonthGuardCandidate> get _monthGuardRecommendedCandidates => [
+    // 期限つきの契約更新（2026-12-20）: 決めずに月を進めると、同条件で更新を
+    // 申し込む。あとから知って驚かないよう、月末警告で先に示す.
+    for (final decision in PublicDemoDecisions.of(
+      _game,
+      dismissed: _dismissedThisMonth,
+    ))
+      if (decision.kind == PublicDemoDecisionKind.renewal)
+        PublicDemoMonthGuardCandidate(
+          id: decision.id,
+          actionName: decision.title,
+          note: '決めないと、同条件で更新を申し込みます',
+        ),
     for (final candidate in _recommendedActionCandidates)
       if (!candidate.action.kind.isInformational &&
           candidate.action.kind !=
@@ -789,6 +801,9 @@ extension _SMonthFlow on _S {
       dismissed: _dismissedThisMonth,
     ).firstOrNull;
     if (forced == null) return false;
+    // 2026-12-20: 必須の判断が複数残っていれば、1件ずつ（n/N件目）処理する.
+    if (await _runDecisionQueue(mustOnly: true)) return true;
+    // 一覧に出ない必須の判断（念のため）は、直接シートを開く.
     await _openDecision(forced);
     return true;
   }

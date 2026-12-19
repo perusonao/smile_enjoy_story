@@ -1,5 +1,7 @@
 import 'dart:async' show unawaited;
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import '../../game/public_demo/public_demo_aggregate.dart';
 import '../../game/public_demo/public_demo_enterprise_value.dart';
@@ -49,6 +51,9 @@ import '../theme.dart';
 import '../widgets/labels.dart';
 import 'frame/public_demo_decision_sheet.dart';
 import 'frame/public_demo_decisions.dart';
+import '../../game/public_demo/public_demo_management_state.dart';
+import '../../game/public_demo/public_demo_story_event.dart';
+import 'frame/public_demo_decision_queue.dart';
 import 'frame/public_demo_forced_sales.dart';
 import 'frame/public_demo_office_decisions.dart';
 import 'frame/public_demo_privacy_decisions.dart';
@@ -242,6 +247,14 @@ class PublicDemo01PlaceholderScreen extends StatefulWidget {
   /// 任意の提案・面談の流れを確かめる既存テストだけが false にする.
   @visibleForTesting
   static bool forcedSalesEventsForTesting = true;
+
+  /// 開発・テストメニュー（4月からやり直す等）を出すか。公開版（release ビルド）
+  /// では隠し、デバッグ実行か `--dart-define=SES_DEV_MENU=true` のときだけ出す
+  /// （Owner決定 2026-12-20）。テストから上書きできる.
+  static bool? devMenuVisibleForTesting;
+  static bool get devMenuVisible =>
+      devMenuVisibleForTesting ??
+      (kDebugMode || const bool.fromEnvironment('SES_DEV_MENU'));
 
   const PublicDemo01PlaceholderScreen({
     super.key,
@@ -585,12 +598,44 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
                 )
               : null),
       // お金の見込み統一: 見込み／実績／差 of the month just closed.
+      renewalLines: [
+        for (final event in _game.management.eventsFor(closedMonth))
+          if (event.kind == PublicDemoManagementEventKind.renewal) event.text,
+      ],
       money: switch (_game.latestMoneyResult) {
         final money? when money.actual.month == closedMonth => money,
         _ => null,
       },
     );
     await showPublicDemoMonthlyReportSheet(context, data);
+    // 2026-12-20 テストプレイ: 3月の経営結果を閉じたら、年度結果を出す
+    // （以前はホームへ戻るだけで、結果も月を進めるボタンもなく行き止まりだった）.
+    if (mounted && s.fiscalYearCompleted && !s.isFinanciallyTerminal) {
+      await _showYearEndResult();
+    }
+  }
+
+  /// 年度結果（1年の推移・企業価値・方針の振り返り）と、次の行動.
+  /// ホームの「年度結果を見る」ボタンからも開ける（再読み込みしても同じ）.
+  Future<void> _showYearEndResult() {
+    final choice = _game.management.storyChoiceFor(
+      PublicDemoStoryEventKind.yearEnd.key,
+    );
+    final option = choice == null
+        ? null
+        : PublicDemoStoryEvent.optionFor(PublicDemoStoryEventKind.yearEnd, choice);
+    return showPublicDemoYearEndSheet(
+      context,
+      data: PublicDemoYearEndDisplayData.fromPublicDemoState(s),
+      enterpriseValue: PublicDemoEnterpriseValue.evaluate(
+        state: s,
+        workflow: workflow,
+        departureCount: _game.management.departuresInYearOf(_game.state.month),
+      ),
+      policyLine: option == null ? null : '来期の方針：${option.label}（${option.result}）',
+      isReplaying: _isRestarting,
+      onReplay: _confirmRestartFromApril,
+    );
   }
 
   /// Read-only view of [_game]'s finance side. Never assigned directly —

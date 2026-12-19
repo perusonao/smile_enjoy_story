@@ -216,7 +216,7 @@ class PublicDemoGuide {
     // 6月以降: 初めての判断だけ1行.
     final first = mission.decision ?? listed.firstOrNull;
     if (first != null && state.month >= tipsFromMonth) {
-      final tip = tips[first.kind];
+      final tip = tipTextFor(first);
       final key = tipKeyFor(first.kind);
       if (tip != null && !seenTips.contains(key)) {
         return PublicDemoGuideHint(
@@ -266,10 +266,20 @@ class PublicDemoGuide {
     return PublicDemoGuideHint(
       step: 0,
       doneCount: progress.doneCount,
-      text: tips[decision.kind] ?? '今月のミッションに進むなら、$pressThis',
+      text: tipTextFor(decision) ?? '今月のミッションに進むなら、$pressThis',
       target: PublicDemoGuideTarget.mission,
       decisionId: decision.id,
     );
+  }
+
+  /// 判断ごとの案内文。人が決まっている判断（昇給・契約更新・1on1 など）は、
+  /// 判断の題（「木村 大輔の昇給」）を頭に付けて、誰の何のボタンかが分かる
+  /// ようにする（2026-12-20 テストプレイ: 別の人の名前を指す案内をなくす）.
+  static String? tipTextFor(PublicDemoPendingDecision decision) {
+    final tip = tips[decision.kind];
+    if (tip == null) return null;
+    final personal = decision.personId != null || decision.engineerId != null;
+    return personal ? '${decision.title}。$tip' : tip;
   }
 
   static String tipKeyFor(PublicDemoDecisionKind kind) => 'tip-${kind.name}';
@@ -516,9 +526,13 @@ class PublicDemoMonthMission {
         );
       }
     }
-    final decision = listed
-        .where((d) => !optionalKinds.contains(d.kind))
-        .firstOrNull;
+    final required = listed.where((d) => !optionalKinds.contains(d.kind));
+    // 期限のある契約更新を先に（2026-12-20）.
+    final decision =
+        required
+            .where((d) => d.kind == PublicDemoDecisionKind.renewal)
+            .firstOrNull ??
+        required.firstOrNull;
     return PublicDemoMonthMission(
       title: null,
       done: decision == null,

@@ -67,7 +67,12 @@ class PublicDemoMonthGuardCandidate {
   const PublicDemoMonthGuardCandidate({
     required this.id,
     required this.actionName,
+    this.note,
   });
+
+  /// 警告の一言（あれば「`<actionName>：<note>`」と出す。例: 契約更新を決めな
+  /// かったら「同条件で更新を申し込みます」）.
+  final String? note;
 
   /// A stable identifier for this outstanding action (e.g.
   /// `employeeSkillSheetReview:eng-02`) — unique enough that two different
@@ -126,7 +131,9 @@ abstract final class PublicDemoMonthGuard {
         PublicDemoMonthGuardItem(
           id: candidate.id,
           level: PublicDemoMonthGuardLevel.recommended,
-          message: '${candidate.actionName} が未対応です。',
+          message: candidate.note == null
+              ? '${candidate.actionName} が未対応です。'
+              : '${candidate.actionName}：${candidate.note}',
         ),
       );
     }

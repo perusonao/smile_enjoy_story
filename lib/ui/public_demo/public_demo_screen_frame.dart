@@ -58,7 +58,12 @@ extension _SFrame on _S {
       kind != HomeRecommendedActionKind.recruitmentMedia;
 
   List<String> get _hiyoriLines =>
-      PublicDemoHiyoriLines.of(_game, _pendingDecisions);
+      PublicDemoHiyoriLines.of(_game, _pendingDecisions, head: _headDecision);
+
+  /// 次に処理する1件（2026-12-20 テストプレイ）: ホームのカード・ガイドの
+  /// 吹き出し・下部の「次は…」・判断キューの先頭は、すべてこの1件を指す.
+  PublicDemoPendingDecision? get _headDecision =>
+      _homeCardDecision(_listedDecisions, _monthMission, _guideHint);
 
   void _toggleHiyori() => _setState(() => _hiyoriExpanded = !_hiyoriExpanded);
 
@@ -99,6 +104,11 @@ extension _SFrame on _S {
     PublicDemoMonthMission mission,
     PublicDemoGuideHint? hint,
   ) {
+    // 期限のある契約更新は、ガイドの序盤の案内中でなければ先頭に出す（2026-12-20）.
+    if (hint == null || hint.step == 0) {
+      final renewal = listed.where(publicDemoIsDeadlineDecision).firstOrNull;
+      if (renewal != null) return renewal;
+    }
     if (mission.decision case final decision?) return decision;
     if (hint?.decisionId case final id?) {
       final guided = listed.where((d) => d.id == id).firstOrNull;
@@ -807,12 +817,83 @@ extension _SFrame on _S {
     if (decision != null) await _openDecision(decision);
   }
 
+  /// 候補者の一覧など、判断を選んで開くシート（ホームでは使わない）.
   Future<void> _openOtherDecisions(
     List<PublicDemoPendingDecision> decisions,
   ) async {
     final picked = await showPublicDemoPendingListSheet(context, decisions);
     if (!mounted || picked == null) return;
     await _openDecision(picked);
+  }
+
+  /// 判断を1件ずつイベントとして順に処理する（Owner決定 2026-12-20）.
+  ///
+  /// 先頭はホームのカード・ガイドと同じ [_headDecision]。「あとで」は次へ送る
+  /// （この周回だけ。判断は残る）。どちらかを必ず選ぶ判断は「あとで」を出さない。
+  /// [mustOnly] は月を進める前の確認で、必須の判断だけを1件ずつ処理する.
+  /// 処理したら `true`（判断が1件もなければ `false`）.
+  Future<bool> _runDecisionQueue({bool mustOnly = false}) async {
+    final deferred = <String>{};
+    List<PublicDemoPendingDecision> queue() => mustOnly
+        // 月を進める前の確認は、判断の重要度の順（ホームの先頭とは別）.
+        ? PublicDemoDecisions.forcedOf(_game, dismissed: _dismissedThisMonth)
+        : publicDemoDecisionQueue(
+            _listedDecisions,
+            head: _headDecision,
+            deferred: deferred,
+          );
+    final first = queue();
+    if (first.isEmpty) return false;
+    var done = 0;
+    final startTotal = first.length;
+    while (mounted) {
+      final rest = queue();
+      if (rest.isEmpty) break;
+      final decision = rest.first;
+      final total = math.max(startTotal, done + rest.length);
+      // 必須が1件だけのときは、カードを挟まず判断シートを直接開く.
+      final PublicDemoQueueAnswer? answer = mustOnly && total == 1
+          ? PublicDemoQueueAnswer.decide
+          : await showPublicDemoDecisionEventCard(
+              context,
+              decision: decision,
+              position: done + 1,
+              total: total,
+              canDefer: !mustOnly,
+              renewalCount: rest
+                  .where(publicDemoIsDeadlineDecision)
+                  .length,
+            );
+      if (!mounted || answer == null) break;
+      if (answer == PublicDemoQueueAnswer.later) {
+        deferred.add(decision.id);
+        done++;
+        continue;
+      }
+      if (answer == PublicDemoQueueAnswer.batchRenew) {
+        // 期限の契約更新を、すべて同条件で更新する（1件ずつ決めるのと同じ操作）.
+        for (final renewal in rest.where(publicDemoIsDeadlineDecision)) {
+          final result = PublicDemoDecisions.apply(
+            _game,
+            renewal,
+            PublicDemoRenewalChoice.renewSame.name,
+          );
+          if (!identical(result.aggregate, _game)) {
+            _commitAggregate(result.aggregate);
+          }
+          done++;
+        }
+        continue;
+      }
+      await _openDecision(decision);
+      if (!mounted) break;
+      // 選べたら次の1件へ。選ばずに閉じた・別のタブへ案内された判断は、
+      // そこで止める（判断は残る）.
+      final stillPending = _listedDecisions.any((d) => d.id == decision.id);
+      if (stillPending || _selectedTabIndex != _S._homeTabIndex) break;
+      done++;
+    }
+    return true;
   }
 
   Widget _buildNewHomeTab(BuildContext c) {
@@ -823,10 +904,6 @@ extension _SFrame on _S {
     final next = _homeCardDecision(listed, mission, hint);
     // 序盤の選択肢を絞る（2026-12-16）: 山場のカードは出さないので、
     // 山場の判断も「ほかの判断」に入れる.
-    final others = [
-      for (final decision in listed)
-        if (decision.id != next?.id) decision,
-    ];
     final monthly = _monthlyPrimaryAction;
     return PublicDemoHomeView(
       next: next == null ? null : PublicDemoNextActionData.of(_game, next),
@@ -834,9 +911,9 @@ extension _SFrame on _S {
       monthReady: mission.buttonReady,
       glowNext: _guideFocus(hint)?.spot == _GuideSpot.homeNext,
       glowMonth: _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
-      otherCount: others.length,
+      otherCount: listed.length,
       onNext: () => unawaited(_openDecision(next!)),
-      onOpenOthers: () => unawaited(_openOtherDecisions(others)),
+      onOpenOthers: () => unawaited(_runDecisionQueue()),
       roster: PublicDemoHomeRoster.of(_game, pending: pending),
       onOpenOffice: () {
         final move = PublicDemoOfficeDecisions.decisionFor(_game);
@@ -861,9 +938,15 @@ extension _SFrame on _S {
         for (final d in listed)
           if (d.mustDecide) d.title,
       ],
-      monthLabel: monthly?.label,
+      // 年度が終わったあとは、月を進める代わりに「年度結果を見る」を固定表示
+      // する（再読み込みしても同じ。行き止まりにしない）.
+      monthLabel: s.fiscalYearCompleted && !s.isFinanciallyTerminal
+          ? '年度結果を見る'
+          : monthly?.label,
       scrollController: _scrollController,
-      onAdvanceMonth: monthly == null || !monthly.enabled
+      onAdvanceMonth: s.fiscalYearCompleted && !s.isFinanciallyTerminal
+          ? () => unawaited(_showYearEndResult())
+          : monthly == null || !monthly.enabled
           ? null
           : monthly.onPressed,
       alerts: [
@@ -973,12 +1056,14 @@ extension _SFrame on _S {
               // ひよりの大きな吹き出しと矢印.
               if (guideHint != null && focus != null)
                 Positioned.fill(
-                  child: PublicDemoGuideCallout(
-                    hint: guideHint,
-                    text: focus.text,
-                    anchors: _guideAnchors,
-                    pointing: focus.spot != _GuideSpot.none,
-                    onClose: () => _setGuideEnabled(false),
+                  child: PublicDemoGuideModalGate(
+                    child: PublicDemoGuideCallout(
+                      hint: guideHint,
+                      text: focus.text,
+                      anchors: _guideAnchors,
+                      pointing: focus.spot != _GuideSpot.none,
+                      onClose: () => _setGuideEnabled(false),
+                    ),
                   ),
                 ),
               if (_hiyoriExpanded)

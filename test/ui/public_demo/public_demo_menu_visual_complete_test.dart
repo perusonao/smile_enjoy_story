@@ -149,6 +149,10 @@ void main() {
       await tester.tap(find.byKey(const Key('public-demo-dev-menu-toggle')));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(
+        find.byKey(const Key('public-demo-restart-april-button')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const Key('public-demo-restart-april-button')),
       );
@@ -196,8 +200,10 @@ void main() {
       await tester.tap(find.byKey(const Key('public-demo-dev-menu-toggle')));
       await tester.pumpAndSettle();
 
+      // 2026-12-20（Owner決定）: 「セーブを削除」「新しく始める」「遊び方（ヘルプ）」は
+      // プレイヤー向けの導線として追加した（menu_player_test.dart）。ここでは
+      // それ以外の Reference-only の項目（手動セーブ・ロード等）が無いことだけ見る.
       for (final absentText in [
-        'セーブ',
         'ロード',
         '読み込む',
         'ゲーム設定',

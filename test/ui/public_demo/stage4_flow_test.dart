@@ -27,6 +27,8 @@ import 'package:smile_enjoy_story/ui/theme.dart';
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 import 'public_demo_tab_test_helpers.dart';
 
+import 'queue_test_helpers.dart';
+
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
   final PublicDemoAggregate _aggregate;
@@ -245,19 +247,7 @@ Future<void> _openTitled(WidgetTester tester, String title) async {
   if (onMission.evaluate().isNotEmpty) {
     await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
   } else {
-    await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
-    await tester.pumpAndSettle();
-    final row = find.ancestor(
-      of: find.text(title),
-      matching: find.byWidgetPredicate(
-        (w) =>
-            w.key is ValueKey<String> &&
-            (w.key! as ValueKey<String>).value.startsWith(
-              'public-demo-decision-row-',
-            ),
-      ),
-    );
-    await tester.tap(row.first);
+    await openQueuedDecision(tester, title: title);
   }
   await tester.pumpAndSettle();
 }
@@ -328,45 +318,41 @@ void main() {
     );
   });
 
-  testWidgets('残り修正: 「ほかの判断待ち」シートが最後まで開く', (tester) async {
+  testWidgets('判断が10件以上でも、月を進めるボタンは固定され、1件ずつ進める（360×800）', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     // ランダムイベント残り8件の追加で抽選が変わり、seed 3 から seed 1 に移した.
     await _pump(tester, _botMonth(1, 11));
     final count = int.parse(_textOf(tester, 'public-demo-decisions-count')!);
     expect(count, greaterThan(10));
+    expect(find.text('判断が$count件あります・1件ずつ進める'), findsOneWidget);
+    // 月を進めるボタンは画面内に固定され、ホームはスクロールしない.
+    final cta = find.byKey(const Key('public-demo-monthly-primary-cta'));
+    expect(tester.getBottomLeft(cta).dy, lessThanOrEqualTo(_size.height));
+    expect(tester.takeException(), isNull);
+    for (final e in find.byType(Scrollable).evaluate()) {
+      final position =
+          ((e as StatefulElement).state as ScrollableState).position;
+      if (position.axis == Axis.vertical) {
+        expect(position.maxScrollExtent, 0);
+      }
+    }
     await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
     await tester.pumpAndSettle();
-    final sheet = find.byKey(const Key('public-demo-pending-list'));
-    final opened = tester.getSize(sheet).height;
-    expect(tester.getBottomLeft(sheet).dy, _size.height);
-    expect(find.text('ほかの判断待ち $count件'), findsOneWidget);
-    await _shot(tester, '07_pending_list_open');
-    // 上に引くと画面の9割まで広がる（7割で止まらない）.
-    await tester.drag(
-      find.byKey(const Key('public-demo-pending-list-title')),
-      const Offset(0, -300),
-    );
+    expect(_textOf(tester, 'public-demo-queue-progress'), '1/$count件目');
+    // カードは360×800に収まる.
+    final card = find.byKey(const Key('public-demo-queue-decide'));
+    expect(tester.getBottomLeft(card).dy, lessThanOrEqualTo(_size.height));
+    await _shot(tester, '07_queue_card');
+    // 後回しできる判断は「あとで」で次の1件へ.
+    final later = find.byKey(const Key('public-demo-queue-later'));
+    if (later.evaluate().isNotEmpty) {
+      await tester.tap(later);
+      await tester.pumpAndSettle();
+      expect(_textOf(tester, 'public-demo-queue-progress'), '2/$count件目');
+    }
+    await tester.tap(find.byKey(const Key('public-demo-queue-close')));
     await tester.pumpAndSettle();
-    final expanded = tester.getSize(sheet).height;
-    expect(expanded, greaterThan(opened));
-    expect(expanded, greaterThan(_size.height * 0.8));
-    // 最後の行まで出せる.
-    final rows = find.byWidgetPredicate(
-      (w) =>
-          w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith(
-            'public-demo-decision-row-',
-          ),
-    );
-    await tester.drag(sheet, const Offset(0, -2000));
-    await tester.pumpAndSettle();
-    final last = rows.evaluate().last;
-    final lastBox = last.renderObject! as RenderBox;
-    final bottom = lastBox.localToGlobal(Offset(0, lastBox.size.height)).dy;
-    expect(bottom, lessThanOrEqualTo(_size.height));
-    await _shot(tester, '08_pending_list_expanded');
-    // ignore: avoid_print
-    print('pending list: $count件 opened=$opened expanded=$expanded');
+    expect(tester.getBottomLeft(cta).dy, lessThanOrEqualTo(_size.height));
   });
 
   // ランダムイベント残り8件（2026-12-17）: どの出来事も 360×800 で判断シートが

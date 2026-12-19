@@ -17,22 +17,38 @@ const _forcedSheets = <(String, String)>[
 ];
 
 /// 強制判断のシートが開いていれば、見送る側で答える。答えたら `true`.
+///
+/// 必須の判断が2件以上残っていると、1件ずつのカード（n/N件目）が先に出る
+/// （Owner決定 2026-12-20）。カードが出ていれば「判断する」で判断シートへ進み、
+/// 次のカードが続けば、出なくなるまで1件ずつ答える.
 Future<bool> answerForcedDecisionIfOpen(WidgetTester tester) async {
-  for (final (sheet, option) in _forcedSheets) {
-    if (find
-        .byKey(Key('public-demo-decision-sheet-$sheet'))
-        .evaluate()
-        .isEmpty) {
-      continue;
+  var answered = false;
+  for (var n = 0; n < _forcedSheets.length + 3; n++) {
+    final decide = find.byKey(const Key('public-demo-queue-decide'));
+    if (decide.evaluate().isNotEmpty) {
+      await tester.tap(decide);
+      await tester.pumpAndSettle();
     }
-    final choice = find.byKey(Key('public-demo-decision-option-$option'));
-    await tester.ensureVisible(choice);
-    await tester.pumpAndSettle();
-    await tester.tap(choice);
-    await tester.pumpAndSettle();
-    return true;
+    var hit = false;
+    for (final (sheet, option) in _forcedSheets) {
+      if (find
+          .byKey(Key('public-demo-decision-sheet-$sheet'))
+          .evaluate()
+          .isEmpty) {
+        continue;
+      }
+      final choice = find.byKey(Key('public-demo-decision-option-$option'));
+      await tester.ensureVisible(choice);
+      await tester.pumpAndSettle();
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+      hit = true;
+      answered = true;
+      break;
+    }
+    if (!hit) break;
   }
-  return false;
+  return answered;
 }
 
 /// 月末のボタンを押す。強制判断で止められたら答えて、もう一度押す（強制判断が

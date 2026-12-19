@@ -14,6 +14,8 @@ import 'package:smile_enjoy_story/ui/theme.dart';
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 import 'public_demo_forced_decision_test_helpers.dart';
 
+import 'queue_test_helpers.dart';
+
 class _MemorySaveService extends PublicDemoSaveService {
   _MemorySaveService(this.aggregate);
   PublicDemoAggregate aggregate;
@@ -99,6 +101,7 @@ void main() {
 
       await tester.tap(find.byKey(_cta));
       await tester.pumpAndSettle();
+      await confirmQueueCard(tester);
       expect(_sheet('prospect'), findsOneWidget);
       expect(find.text('取引先を増やしますか？'), findsWidgets);
       expect(service.aggregate.state.month, month);
@@ -109,6 +112,7 @@ void main() {
       expect(_sheet('prospect'), findsNothing);
       await tester.tap(find.byKey(_cta));
       await tester.pumpAndSettle();
+      await confirmQueueCard(tester);
       expect(_sheet('prospect'), findsOneWidget);
       expect(service.aggregate.state.month, month);
 
@@ -137,6 +141,7 @@ void main() {
 
       await tester.tap(find.byKey(_cta));
       await tester.pumpAndSettle();
+      await confirmQueueCard(tester);
       await tester.tap(_option(PublicDemoSalesDecisions.prospectYesOptionId));
       await tester.pumpAndSettle();
       // タイプを選ぶシート.
@@ -163,6 +168,7 @@ void main() {
 
       await tester.tap(find.byKey(_cta));
       await tester.pumpAndSettle();
+      await confirmQueueCard(tester);
       await tester.tap(_option(PublicDemoSalesDecisions.prospectYesOptionId));
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(180, 20));
@@ -173,6 +179,7 @@ void main() {
       );
       await tester.tap(find.byKey(_cta));
       await tester.pumpAndSettle();
+      await confirmQueueCard(tester);
       expect(_sheet('prospect'), findsOneWidget);
       expect(service.aggregate.state.month, month);
     });
@@ -206,6 +213,7 @@ void main() {
 
       await tester.tap(find.byKey(_cta));
       await tester.pumpAndSettle();
+      await confirmQueueCard(tester);
       expect(_sheet('recruit'), findsOneWidget);
       expect(find.text('募集を始めますか？'), findsWidgets);
       expect(service.aggregate.state.month, month);
@@ -214,6 +222,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(_cta));
       await tester.pumpAndSettle();
+      await confirmQueueCard(tester);
       expect(_sheet('recruit'), findsOneWidget);
 
       await tester.tap(_option('recruit:later'));
@@ -236,6 +245,7 @@ void main() {
       final service = await _pump(tester, game);
       await tester.tap(find.byKey(_cta));
       await tester.pumpAndSettle();
+      await confirmQueueCard(tester);
       await tester.tap(_option('recruit:free'));
       await tester.pumpAndSettle();
       expect(

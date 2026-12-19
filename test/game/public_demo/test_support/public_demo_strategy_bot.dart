@@ -1,4 +1,5 @@
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_life_events.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_contract.dart';
@@ -813,6 +814,7 @@ class PublicDemoStrategyBot {
     // 1on1をしない方針（判断ミス多めなど）は、そのまま続けるよう伝える.
     current = _answerConsultations(current, policy);
     current = _answerTroubles(current, policy);
+    current = _answerLife(current, policy);
     if (policy.useOneOnOne) {
       for (final vacancy in current.openVacancies) {
         if (current.vacancyBlockReason(vacancy) != null) continue;
@@ -899,6 +901,45 @@ class PublicDemoStrategyBot {
         if (current.troubleBlockReason(trouble.engineerId, response.id) ==
             null) {
           current = current.respondToTrouble(trouble.engineerId, response.id);
+          break;
+        }
+      }
+    }
+    return current;
+  }
+
+  /// 私生活エピソード（2026-12-20）: [PublicDemoLifeStyle] の方針で答える.
+  /// 1on1をしない方針（判断ミス多めなど）は答えない（何もしない）.
+  static PublicDemoAggregate _answerLife(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    if (!policy.useOneOnOne ||
+        PublicDemoLifeStyle.current == PublicDemoLifeStyle.never) {
+      return aggregate;
+    }
+    var current = aggregate;
+    for (final episode in current.openLifeEpisodes) {
+      final id = episode.engineerId;
+      final kind = episode.kind;
+      final satisfaction = current.satisfactionByEngineerId[id] ?? 50;
+      final order = switch (PublicDemoLifeStyle.current) {
+        PublicDemoLifeStyle.gift => [PublicDemoLifeKind.giftId],
+        PublicDemoLifeStyle.leave => [PublicDemoLifeKind.leaveId],
+        // 状況を見る: 困る話は必ず対応（行動が余っていれば休み、なければお金）。
+        // 良い話は、満足度が低い人か、お金に余裕があるときだけ祝う.
+        _ =>
+          kind.good
+              ? (satisfaction < 60 || current.state.cash > 4000000
+                    ? [PublicDemoLifeKind.giftId]
+                    : <String>[])
+              : (current.state.salesRemaining >= 2
+                    ? [PublicDemoLifeKind.leaveId, PublicDemoLifeKind.giftId]
+                    : [PublicDemoLifeKind.giftId, PublicDemoLifeKind.leaveId]),
+      };
+      for (final option in order) {
+        if (current.lifeBlockReason(id, option) == null) {
+          current = current.respondToLife(id, option);
           break;
         }
       }
@@ -1883,5 +1924,31 @@ class PublicDemoInterviewTally {
   void recordClient({required bool passed}) {
     clientAttempts += 1;
     if (passed) clientPasses += 1;
+  }
+}
+
+/// 私生活エピソード（2026-12-20）: 検証用の答え方（シードごとにどれが一番
+/// よかったかを数える。いつも同じ答え方が最適にならないかを見る）.
+enum PublicDemoLifeStyle {
+  smart('状況を見て'),
+  gift('いつもお金で'),
+  leave('いつも休みで'),
+  never('いつも何もしない');
+
+  const PublicDemoLifeStyle(this.label);
+
+  final String label;
+
+  /// いま使う答え方（Isolate ごとに持つ。既定は状況を見て）.
+  static PublicDemoLifeStyle current = PublicDemoLifeStyle.smart;
+
+  static T using<T>(PublicDemoLifeStyle style, T Function() body) {
+    final before = current;
+    current = style;
+    try {
+      return body();
+    } finally {
+      current = before;
+    }
   }
 }

@@ -1369,6 +1369,7 @@ extension _SFrameTabs on _S {
         if (d.kind == PublicDemoDecisionKind.departureWarning ||
             d.kind == PublicDemoDecisionKind.consultation ||
             d.kind == PublicDemoDecisionKind.trouble ||
+            d.kind == PublicDemoDecisionKind.life ||
             d.kind == PublicDemoDecisionKind.episode)
           d.engineerId: d,
     };

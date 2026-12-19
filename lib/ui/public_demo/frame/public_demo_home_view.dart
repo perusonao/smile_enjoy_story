@@ -410,6 +410,7 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.consultation => Icons.forum,
     PublicDemoDecisionKind.vacancy => Icons.person_search,
     PublicDemoDecisionKind.trouble => Icons.report_problem,
+    PublicDemoDecisionKind.life => Icons.favorite,
     PublicDemoDecisionKind.securityTraining => Icons.security,
     PublicDemoDecisionKind.continuation => Icons.event_repeat,
     PublicDemoDecisionKind.trainIdle => Icons.school,

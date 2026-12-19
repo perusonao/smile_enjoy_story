@@ -1055,6 +1055,18 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       }
     }
 
+    // 私生活エピソード（2026-12-20）: 今月の対応の結果が出る.
+    if (!yearEnd) {
+      m = _resolveLife(
+        m: m,
+        month: month,
+        nextWorkflow: nextWorkflow,
+        deltas: deltas,
+        forcedWarnings: forcedWarnings,
+        events: events,
+      );
+    }
+
     m = m.copyWith(satisfactionDeltas: deltas);
     nextState = nextState.withManagement(m);
     var satisfaction = PublicDemoSatisfaction.byEngineerId(
@@ -1983,6 +1995,21 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     // 育成とエピソード（2026-12-18）: 教育方針の成長と、来月の物語の抽選.
     m = _closeNurture(
       m: m,
+      month: month,
+      yearEnd: yearEnd,
+      departedIds: departedIds,
+      nextState: nextState.withManagement(
+        m.copyWith(satisfactionDeltas: deltas),
+      ),
+      nextWorkflow: nextWorkflow,
+      pending: pending,
+      events: events,
+    );
+
+    // 私生活エピソード（2026-12-20）: 来月のエピソードの抽選と、片付け.
+    m = _closeLife(
+      m: m,
+      troubles: troubles,
       month: month,
       yearEnd: yearEnd,
       departedIds: departedIds,

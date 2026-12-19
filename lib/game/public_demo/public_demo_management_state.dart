@@ -3,6 +3,7 @@ import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';
 import 'public_demo_editor.dart';
 import 'public_demo_first_ask.dart';
+import 'public_demo_journey.dart';
 import 'public_demo_nurture.dart';
 import 'public_demo_one_on_one_game.dart';
 import 'public_demo_troubles.dart';
@@ -101,7 +102,10 @@ enum PublicDemoManagementEventKind {
   securityTraining,
 
   /// 育成とエピソード（2026-12-18）: 特訓・社員の物語・成長・教育・BP試用の記録.
-  nurture;
+  nurture,
+
+  /// 面白さ追加（2026-12-20）: 私生活エピソード・客先担当者・節目の記録.
+  journey;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -297,6 +301,7 @@ class PublicDemoManagementState {
     this.nurtureValue,
     this.editorValue,
     this.firstAsks = const [],
+    this.journeyValue,
   });
 
   static const initial = PublicDemoManagementState();
@@ -382,6 +387,11 @@ class PublicDemoManagementState {
   /// [PublicDemoFirstAsk.name]）。「しない」と答えた場合も入る。空ならセーブに
   /// 書かない（既存セーブはそのまま読め、再保存でバイト一致する）.
   final List<String> firstAsks;
+
+  /// 人・物語・節目（Owner決定 2026-12-20）: 空なら null（セーブに書かない）.
+  final PublicDemoJourney? journeyValue;
+
+  PublicDemoJourney get journey => journeyValue ?? PublicDemoJourney.empty;
 
   bool hasAnswered(PublicDemoFirstAsk ask) => firstAsks.contains(ask.name);
 
@@ -665,6 +675,7 @@ class PublicDemoManagementState {
     PublicDemoNurture? nurture,
     PublicDemoEditor? editor,
     List<String>? firstAsks,
+    PublicDemoJourney? journey,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -727,6 +738,9 @@ class PublicDemoManagementState {
       hiringInterviews ?? this.hiringInterviews,
     ),
     oneOnOneGames: Map.unmodifiable(oneOnOneGames ?? this.oneOnOneGames),
+    journeyValue: journey == null
+        ? journeyValue
+        : (journey.isEmpty ? null : journey),
     troublesValue: troubles == null
         ? troublesValue
         : (troubles.isEmpty ? null : troubles),
@@ -792,6 +806,7 @@ class PublicDemoManagementState {
       troublesValue == null &&
       nurtureValue == null &&
       editorValue == null &&
+      journeyValue == null &&
       firstAsks.isEmpty;
 
   Map<String, dynamic> toJson() => {
@@ -872,6 +887,8 @@ class PublicDemoManagementState {
     if (nurtureValue != null) 'nurture': nurtureValue!.toJson(),
     // 社員エディット（2026-12-18）: same rule — only when present.
     if (editorValue != null) 'editor': editorValue!.toJson(),
+    // 人・物語・節目（2026-12-20）: same rule — only when present.
+    if (journeyValue != null) 'journey': journeyValue!.toJson(),
     // 初回だけ強制のイベント（2026-12-19）: same rule — only when present.
     if (firstAsks.isNotEmpty) 'firstAsks': firstAsks,
   };
@@ -1166,6 +1183,14 @@ class PublicDemoManagementState {
           return troubles.isEmpty ? null : troubles;
         }(),
         _ => throw const FormatException('Invalid troubles'),
+      },
+      journeyValue: switch (json['journey']) {
+        null => null,
+        final Map raw => () {
+          final journey = PublicDemoJourney.fromJson(raw);
+          return journey.isEmpty ? null : journey;
+        }(),
+        _ => throw const FormatException('Invalid journey'),
       },
       nurtureValue: switch (json['nurture']) {
         null => null,

@@ -499,9 +499,20 @@ class PublicDemoEmployeeRow extends StatelessWidget {
 /// プレイ検証の指摘6: 社員タブの下の空き（空白帯）に出す「今月の人件費」.
 /// 大きな数字は人件費の合計、内訳は稼働中の粗利と待機中の人件費.
 class PublicDemoPeopleCostPanel extends StatelessWidget {
-  const PublicDemoPeopleCostPanel({super.key, required this.employees});
+  const PublicDemoPeopleCostPanel({
+    super.key,
+    required this.employees,
+    this.accountingLabor,
+    this.accountingLaborParts = const [],
+  });
 
   final List<PublicDemoEmployeeCardData> employees;
+
+  /// 会計タブの今月の人件費（円）。社員の内訳と差があれば理由を1行添える.
+  final int? accountingLabor;
+
+  /// 差の中身（「営業担当」「退職者」など）.
+  final List<String> accountingLaborParts;
 
   static const double minHeight = 70;
 
@@ -511,20 +522,33 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
       builder: (context, constraints) {
         final textScale = MediaQuery.textScalerOf(context).scale(10) / 10;
         // 見出しと3つの数字（文字の大きさ設定に合わせて見積もる）.
-        final headerHeight = 104.0 * textScale;
+        // 数字は1人ずつの表示（万円に四捨五入）の合計に揃える（2026-12-20:
+        // 35＋29＝64なのに合計63と出ていた）.
+        int man(int yen) => (yen / 10000).round();
+        var laborMan = 0, waitingMan = 0, grossMan = 0;
+        for (final e in employees) {
+          laborMan += man(e.laborCost);
+          if (e.working && e.rate != null) {
+            grossMan += man(e.rate!) - man(e.laborCost);
+          } else {
+            waitingMan += man(e.laborCost);
+          }
+        }
+        final diffMan = accountingLabor == null
+            ? 0
+            : man(accountingLabor!) - laborMan;
+        final note = diffMan <= 0
+            ? null
+            : '会計の人件費${man(accountingLabor!)}万円との差$diffMan万円は、'
+                  '${accountingLaborParts.isEmpty ? '社員以外' : accountingLaborParts.join('・')}の分';
+        final headerHeight = (104.0 + (note == null ? 0 : 16)) * textScale;
         if (constraints.maxHeight < headerHeight || employees.isEmpty) {
           return const SizedBox.shrink();
         }
         final scheme = Theme.of(context).colorScheme;
-        var labor = 0, waitingLabor = 0, gross = 0;
-        for (final e in employees) {
-          labor += e.laborCost;
-          if (e.working && e.rate != null) {
-            gross += e.grossProfit;
-          } else {
-            waitingLabor += e.laborCost;
-          }
-        }
+        final labor = laborMan * 10000;
+        final waitingLabor = waitingMan * 10000;
+        final gross = grossMan * 10000;
         Widget figure(String label, String value, Color color, Key key) =>
             Expanded(
               child: Padding(
@@ -660,6 +684,23 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (note != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          note,
+                          key: const Key('public-demo-people-cost-diff-note'),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
                   if (rows > 0) ...[
                     const SizedBox(height: 4),
                     for (final e in sorted.take(rows)) personBar(e),

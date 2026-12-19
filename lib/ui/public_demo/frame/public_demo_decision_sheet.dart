@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import 'public_demo_face.dart';
+import 'public_demo_glossary.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_person_profile.dart';
 import 'public_demo_person_profile_view.dart';
@@ -342,7 +343,7 @@ class PublicDemoDecisionSheet extends StatelessWidget {
             spec.title,
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
           ),
-          Text(
+          PublicDemoGlossaryText(
             spec.situation,
             key: const Key('public-demo-decision-situation'),
             style: const TextStyle(fontSize: 12, color: Colors.black54),
@@ -365,7 +366,10 @@ class PublicDemoDecisionSheet extends StatelessWidget {
                         color: const Color(0xFFF2F2F2),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(fact, style: const TextStyle(fontSize: 11)),
+                      child: PublicDemoGlossaryText(
+                        fact,
+                        style: const TextStyle(fontSize: 11),
+                      ),
                     ),
                   if (spec.factsNote case final note?)
                     Padding(

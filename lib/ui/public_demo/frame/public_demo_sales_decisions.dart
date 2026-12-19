@@ -1055,6 +1055,12 @@ class PublicDemoSalesDecisions {
       hiyoriOpinion: 'そのまま出しましょう。盛ると、あとで困ります。',
       salesOpinion: '1年盛れば単価が上がって、面談も通りやすいですよ。',
       salesVoiceName: _voice(aggregate),
+      // 「盛る」の初出（8月ごろ）: 何を盛るのか、評判・信頼度への響きを先に伝える.
+      facts: [
+        '盛る＝スキルシートの経験を1年長く書く',
+        '得：単価+5万円・面談が通りやすい',
+        '損：突っ込まれて見送り、参画後にばれると契約終了・評判−${PublicDemoSkillSheetPadding.exposureReputation}・その客先の信頼度が初取引に戻る',
+      ],
       options: [
         PublicDemoDecisionOption(
           id: 'honest',

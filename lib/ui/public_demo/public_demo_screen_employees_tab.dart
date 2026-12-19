@@ -34,6 +34,11 @@ extension _SEmployeesTab on _S {
           ),
           fill: PublicDemoPeopleCostPanel(
             employees: PublicDemoEmployeeCardData.ofAll(_game),
+            accountingLabor: _game.moneyOutlook?.labor,
+            accountingLaborParts: [
+              if ((_game.moneyOutlook?.month.salesRepLabor ?? 0) > 0) '営業担当',
+              if ((_game.moneyOutlook?.month.departureLabor ?? 0) > 0) '退職者',
+            ],
           ),
         )
       : ListView(

@@ -50,6 +50,9 @@ enum PublicDemoMoneyItemKind {
   /// 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
   welfare('福利厚生'),
 
+  /// Pマーク／ISMS（2026-12-20）: 申請費用と維持費（締めで払う）.
+  certification('認証'),
+
   /// 借入れの返済.
   loanRepaid('返済'),
 
@@ -72,6 +75,7 @@ enum PublicDemoMoneyItemKind {
     returnDay ||
     partner ||
     welfare ||
+    certification ||
     loanRepaid => false,
   };
 }
@@ -116,6 +120,7 @@ class PublicDemoMoneyMonth {
     int returnDayCash = 0,
     int partnerPaid = 0,
     int welfareCost = 0,
+    int certificationCost = 0,
     int salesRepLabor = 0,
     int departureLabor = 0,
     List<PublicDemoMoneyShare> receivedShares = const [],
@@ -127,7 +132,8 @@ class PublicDemoMoneyMonth {
         officeMoveCash -
         returnDayCash -
         partnerPaid -
-        welfareCost;
+        welfareCost -
+        certificationCost;
     final items = <PublicDemoMoneyItem>[
       if (flow.bonusPaid != 0)
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.bonus, flow.bonusPaid),
@@ -151,6 +157,11 @@ class PublicDemoMoneyMonth {
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.partner, partnerPaid),
       if (welfareCost != 0)
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.welfare, welfareCost),
+      if (certificationCost != 0)
+        PublicDemoMoneyItem(
+          PublicDemoMoneyItemKind.certification,
+          certificationCost,
+        ),
       if (flow.loanRepaid != 0)
         PublicDemoMoneyItem(
           PublicDemoMoneyItemKind.loanRepaid,

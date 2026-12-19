@@ -45,6 +45,10 @@ extension PublicDemoTroubleCommands on PublicDemoAggregate {
     response,
     trained: securityTrained,
     scalePercent: _troubleScalePercent,
+    certDamagePercent: PublicDemoPrivacy.leakDamagePercentIn(
+      management,
+      state.month,
+    ),
   );
 
   /// 今月に使えるお金（その月の締めで精算するものを引いたあと）.
@@ -217,6 +221,10 @@ extension PublicDemoTroubleCommands on PublicDemoAggregate {
             band: band,
             engineerId: id,
             month: next,
+            certChancePercent: PublicDemoPrivacy.leakChancePercentIn(
+              nextState.management,
+              next,
+            ),
           );
           if (PublicDemoTroubles.roll(
             runSeed: runSeed,

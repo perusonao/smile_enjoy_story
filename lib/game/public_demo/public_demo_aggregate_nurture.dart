@@ -125,8 +125,10 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
           e.id,
     ];
     result.sort(
-      (a, b) =>
-          compatOf(engineerId, b).factor.compareTo(compatOf(engineerId, a).factor),
+      (a, b) => compatOf(
+        engineerId,
+        b,
+      ).factor.compareTo(compatOf(engineerId, a).factor),
     );
     return result;
   }
@@ -238,7 +240,8 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
       trainCounts: {...nur.trainCounts, engineerId: count},
     );
     // 3回受けさせると素質が分かる. 指導役を付けると指導力が分かる.
-    if (count >= 3) nur = nur.withHidden(engineerId, PublicDemoHiddenStat.talent);
+    if (count >= 3)
+      nur = nur.withHidden(engineerId, PublicDemoHiddenStat.talent);
     if (mentorId != null) {
       nur = nur.withHidden(mentorId, PublicDemoHiddenStat.mentoring);
     }
@@ -285,15 +288,18 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
     if (gained != 0) {
       lines.add(
         '${trait.label} ${gained > 0 ? '+' : ''}$gained'
-        '${after.band != before.band ? '（${publicDemoBandLetter(before.band)}→${publicDemoBandLetter(after.band)}に成長！）' : after.maxed ? '（最高ランク）' : '（次の段まであと${after.toNext}）'}',
+        '${after.band != before.band
+            ? '（${publicDemoBandLetter(before.band)}→${publicDemoBandLetter(after.band)}に成長！）'
+            : after.maxed
+            ? '（最高ランク）'
+            : '（次の段まであと${after.toNext}）'}',
       );
     }
     next = next.withKnowledge(
       engineerId,
-      (known) => known.reveal(
-        [trait],
-        reveal ? PublicDemoTraitClarity.clear : PublicDemoTraitClarity.faint,
-      ),
+      (known) => known.reveal([
+        trait,
+      ], reveal ? PublicDemoTraitClarity.clear : PublicDemoTraitClarity.faint),
     );
     return next;
   }
@@ -312,7 +318,8 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
     return null;
   }
 
-  int get educationMonthlyCost => _scaledCost(PublicDemoEducationPolicy.monthlyCost);
+  int get educationMonthlyCost =>
+      _scaledCost(PublicDemoEducationPolicy.monthlyCost);
 
   /// 教育方針を決める（毎月の締めで費用を払い、成長ポイントが貯まる）.
   PublicDemoAggregate setEducation(PublicDemoEducationPolicy? policy) {
@@ -410,8 +417,7 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
   /// 今月起きていて、まだ選んでいない物語.
   List<PublicDemoEpisode> get openEpisodes => [
     for (final e in nurture.episodes)
-      if (e.month == state.month && !e.answered && _isOnRoster(e.engineerId))
-        e,
+      if (e.month == state.month && !e.answered && _isOnRoster(e.engineerId)) e,
   ];
 
   PublicDemoEpisode? episodeOf(String engineerId) =>
@@ -421,7 +427,9 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
   String episodeStoryOf(PublicDemoEpisode episode) => PublicDemoEpisodes.fill(
     PublicDemoEpisodes.scriptOf(episode.kind).story,
     name: _engineerName(episode.engineerId),
-    partner: episode.partnerId == null ? null : _engineerName(episode.partnerId!),
+    partner: episode.partnerId == null
+        ? null
+        : _engineerName(episode.partnerId!),
     target: episode.targetTrait?.label,
   );
 
@@ -464,12 +472,20 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
       );
     }
     if (option.specialty != 0) {
-      m = _growTrait(m, engineerId, specialtyOf(engineerId), option.specialty, lines);
+      m = _growTrait(
+        m,
+        engineerId,
+        specialtyOf(engineerId),
+        option.specialty,
+        lines,
+      );
     }
     option.growth.forEach((trait, delta) {
       m = _growTrait(m, engineerId, trait, delta, lines);
     });
-    if (option.mentor && episode.partnerId != null && episode.targetTrait != null) {
+    if (option.mentor &&
+        episode.partnerId != null &&
+        episode.targetTrait != null) {
       final mentorId = episode.partnerId!;
       final gain = PublicDemoTrainingMath.gain(
         mode: PublicDemoTrainingMode.intensive,
@@ -526,7 +542,9 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
           ),
         );
     return _copyWith(
-      state: (option.usesAction ? state.useSalesSlot() : state).withManagement(m),
+      state: (option.usesAction ? state.useSalesSlot() : state).withManagement(
+        m,
+      ),
     );
   }
 
@@ -557,7 +575,9 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
   /// 素質（隠れステータス）が見える. 面接より前に、人柄の見当がつく.
   PublicDemoAggregate scoutApplicant(String applicantId) {
     if (scoutBlockReason(applicantId) != null) return this;
-    final applicant = workflow.applicants.firstWhere((a) => a.id == applicantId);
+    final applicant = workflow.applicants.firstWhere(
+      (a) => a.id == applicantId,
+    );
     final language = _runtimeForJoined(applicant, runSeed).primaryLanguage;
     final skill = PublicDemoProjectCategory.ofLanguage(language).trait;
     final traits = traitsOf(applicantId);
@@ -644,7 +664,8 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
     final list = [...nurture.bpFavorites]..remove(companyName);
     if (on) list.add(companyName);
     if (list.length == nurture.bpFavorites.length &&
-        list.contains(companyName) == nurture.bpFavorites.contains(companyName)) {
+        list.contains(companyName) ==
+            nurture.bpFavorites.contains(companyName)) {
       return this;
     }
     return _withNurture(
@@ -701,7 +722,9 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
       rate: site.monthlyRate!,
       salary: salary,
       endMonth: end,
-      monthsLeft: end == null ? null : PublicDemoExtensionTiming.monthsLeft(state.month, end),
+      monthsLeft: end == null
+          ? null
+          : PublicDemoExtensionTiming.monthsLeft(state.month, end),
     );
   }
 
@@ -803,9 +826,10 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
         PublicDemoTrait? learnTrait;
         String? mentor;
         for (final trait in trainableTraits) {
-          final candidates = mentorCandidatesFor(id, trait)
-              .where((other) => present.contains(other))
-              .toList();
+          final candidates = mentorCandidatesFor(
+            id,
+            trait,
+          ).where((other) => present.contains(other)).toList();
           if (candidates.isNotEmpty) {
             learnTrait = trait;
             mentor = candidates.first;
@@ -907,7 +931,9 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
       }
     }
     if (episodes.length > PublicDemoEpisodes.keepCount) {
-      episodes = episodes.sublist(episodes.length - PublicDemoEpisodes.keepCount);
+      episodes = episodes.sublist(
+        episodes.length - PublicDemoEpisodes.keepCount,
+      );
     }
     // 去った人の記録を片付ける.
     bool stays(String id) => !departedIds.contains(id);

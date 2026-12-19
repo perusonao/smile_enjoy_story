@@ -15,7 +15,10 @@ import 'public_demo_rng.dart';
 /// anything beyond this projection's convenience getters — nothing here
 /// narrows what Phase 5 can see relative to the real domain [Project].
 class PublicDemoProjectCandidate {
-  const PublicDemoProjectCandidate({required this.project, required this.client});
+  const PublicDemoProjectCandidate({
+    required this.project,
+    required this.client,
+  });
 
   final Project project;
   final Client client;
@@ -77,7 +80,11 @@ class PublicDemoSeededProjectGenerator {
     return List.generate(count, (index) {
       final project = index == 0
           ? _guaranteedEligibleProject(runSeed: runSeed, month: month)
-          : _generateOne(runSeed: runSeed, month: month, identifier: 'slot:$index');
+          : _generateOne(
+              runSeed: runSeed,
+              month: month,
+              identifier: 'slot:$index',
+            );
       return _candidateFor(project, _stableId(month, index));
     });
   }
@@ -105,7 +112,11 @@ class PublicDemoSeededProjectGenerator {
     final (month, index) = parsed;
     final project = index == 0
         ? _guaranteedEligibleProject(runSeed: runSeed, month: month)
-        : _generateOne(runSeed: runSeed, month: month, identifier: 'slot:$index');
+        : _generateOne(
+            runSeed: runSeed,
+            month: month,
+            identifier: 'slot:$index',
+          );
     return _candidateFor(project, projectId);
   }
 
@@ -129,8 +140,7 @@ class PublicDemoSeededProjectGenerator {
     final project = Project(
       id: PublicDemoClientBook.idFor(month, clientId, kind),
       clientId: client.id,
-      title:
-          '${kind.title}（${PublicDemoClientBook.languageLabel(language)}）',
+      title: '${kind.title}（${PublicDemoClientBook.languageLabel(language)}）',
       type: base.type,
       rank: PublicDemoClientBook.rankFor(kind),
       monthlyRate: PublicDemoClientBook.rateFor(
@@ -167,7 +177,8 @@ class PublicDemoSeededProjectGenerator {
     return PublicDemoProjectCandidate(project: project, client: client);
   }
 
-  static String _stableId(int month, int index) => 'project-$month-${index + 1}';
+  static String _stableId(int month, int index) =>
+      'project-$month-${index + 1}';
 
   static (int, int)? _parseId(String id) {
     final parts = id.split('-');
@@ -274,10 +285,17 @@ class PublicDemoSeededProjectGenerator {
   /// exactly once and its own real [Client.paymentTermDays] can correct the
   /// generated [Project]'s copy of the same fact (see [_withStableId]'s own
   /// doc).
-  static PublicDemoProjectCandidate _candidateFor(Project generated, String id) {
+  static PublicDemoProjectCandidate _candidateFor(
+    Project generated,
+    String id,
+  ) {
     final client = _clientFor(generated.clientId);
     return PublicDemoProjectCandidate(
-      project: _withStableId(generated, id, paymentTermDays: client.paymentTermDays),
+      project: _withStableId(
+        generated,
+        id,
+        paymentTermDays: client.paymentTermDays,
+      ),
       client: client,
     );
   }

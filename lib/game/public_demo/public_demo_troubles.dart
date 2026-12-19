@@ -726,6 +726,7 @@ class PublicDemoTroubles {
     required PublicDemoTraitBand band,
     required String engineerId,
     required int month,
+    int certChancePercent = 100,
   }) {
     var bp =
         kind.bp[switch (band) {
@@ -751,6 +752,11 @@ class PublicDemoTroubles {
     }
     if (kind.isSecurity && trainedIn(month)) {
       bp = bp * trainedChancePercent ~/ 100;
+    }
+    // Pマーク／ISMS（2026-12-20）: 取得していると、情報漏洩系はさらに起きにくい
+    // （研修と重なる）.
+    if (kind.isSecurity && certChancePercent < 100) {
+      bp = bp * certChancePercent ~/ 100;
     }
     return bp;
   }
@@ -791,10 +797,14 @@ class PublicDemoTroubles {
     PublicDemoTroubleResponse response, {
     required bool trained,
     int scalePercent = 100,
+    int certDamagePercent = 100,
   }) {
     var cost = response.cash;
     if (kind.isSecurity && trained) {
       cost = cost * trainedDamagePercent ~/ 100;
+    }
+    if (kind.isSecurity && certDamagePercent < 100) {
+      cost = cost * certDamagePercent ~/ 100;
     }
     return scalePercent == 100 ? cost : (cost * scalePercent / 100).round();
   }
@@ -804,6 +814,7 @@ class PublicDemoTroubles {
     PublicDemoTrouble trouble, {
     required bool trained,
     required bool onSite,
+    int certDamagePercent = 100,
   }) {
     final kind = trouble.kind;
     final response = trouble.response;
@@ -817,6 +828,12 @@ class PublicDemoTroubles {
     if (kind.isSecurity && trained) {
       drop = drop > 0 ? drop - 1 : 0;
       reputation = reputation * trainedDamagePercent ~/ 100;
+    }
+    if (kind.isSecurity && certDamagePercent < 100) {
+      reputation = reputation * certDamagePercent ~/ 100;
+      // 取得していると、取引先の信頼の下がりも1つ軽くなる（研修で軽くなった
+      // 分とは重ねない）.
+      if (!trained && drop > 0) drop -= 1;
     }
     return PublicDemoTroubleOutcome(
       response: response,

@@ -125,8 +125,12 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   /// 2年目から、エンジニア8名以上かつLv4が2名で開く（体験版と1年目は出ない）.
   String? get directPrimeLockReason {
     if (!state.playMode.isProduct || state.year < 2) return '2年目から';
-    if (state.engineerCount < PublicDemoPriceTier.primeTierCompanyHeadcount) {
-      return 'エンジニア${PublicDemoPriceTier.primeTierCompanyHeadcount}名以上で開く';
+    // Pマーク／ISMS（2026-12-20）: 取得していると、少ない人数で開く.
+    final primeHeadcount =
+        PublicDemoPriceTier.primeTierCompanyHeadcount -
+        PublicDemoPrivacy.headcountReliefIn(management, state.month);
+    if (state.engineerCount < primeHeadcount) {
+      return 'エンジニア$primeHeadcount名以上で開く';
     }
     if (level4EngineerCount < PublicDemoPriceTier.primeTierLevel4Count) {
       return 'Lv4が${PublicDemoPriceTier.primeTierLevel4Count}名そろうと開く';
@@ -199,6 +203,11 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         month: state.month,
       ),
       officeUpperBandBonus: officeStage.upperBandChanceBonus,
+      certTrustBonus: PublicDemoPrivacy.trustBonusIn(management, state.month),
+      certUpperBandBonus: PublicDemoPrivacy.upperBandBonusIn(
+        management,
+        state.month,
+      ),
       // 社員パラメータ（2026-12-16）: 技術力・社交性・満足度・勤怠が効く.
       traits: interviewTraitsFor(engineerId, projectId),
       padded: padded ?? clientBook.isPadded(engineerId, projectId),
@@ -712,11 +721,17 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
             : null,
         acceptsRequested:
             !clear ||
-            PublicDemoHiringInterview.scoreAt(run.subject, 0, run.rapportStep) >=
+            PublicDemoHiringInterview.scoreAt(
+                  run.subject,
+                  0,
+                  run.rapportStep,
+                ) >=
                 PublicDemoHiringInterview.acceptScore,
         salaryHint: salary == PublicDemoHiringClarity.faint
-            ? PublicDemoHiringInterview.salaryLine(run, salary)
-                  ?.replaceFirst('給与 ', '')
+            ? PublicDemoHiringInterview.salaryLine(
+                run,
+                salary,
+              )?.replaceFirst('給与 ', '')
             : null,
       );
     }

@@ -458,7 +458,8 @@ enum PublicDemoInterviewKeyFactor {
   attendanceCovered,
   lowSatisfaction,
   attendanceIssue,
-  salesRepNegotiation;
+  salesRepNegotiation,
+  declinedBefore;
 
   String line({required String languageLabel, required String repName}) =>
       switch (this) {
@@ -476,6 +477,7 @@ enum PublicDemoInterviewKeyFactor {
         lowSatisfaction => '響いたこと：本人の気持ちが沈んでいて覇気がなかった',
         attendanceIssue => '響いたこと：最近の遅刻・欠勤が先方に伝わっていた',
         salesRepNegotiation => '効いたこと：$repNameの交渉で先方が前向きになった',
+        declinedBefore => '響いたこと：前にオファーを断った件で、先方の心証が悪かった',
       };
 }
 

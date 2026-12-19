@@ -2189,8 +2189,10 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionResult(current);
   }
 
-  /// 面談: 上位会社面談（同席なら行動1、本人だけなら行動なし）→ 客先面談
-  /// → 受注 → 稼働まで、続けて自動で進む（2026-12-17）.
+  /// 面談: 上位会社面談（同席なら行動1、本人だけなら行動なし）→ 客先面談の
+  /// 結果 → 受注 → 稼働まで、続けて自動で進む（2026-12-17）。画面では
+  /// [attendPartner] と [receiveClientResult] を分けて呼ぶ（Owner決定
+  /// 2026-12-19）が、ボットや検証はこの1回で進める.
   ///
   /// 面談ミニゲーム（2026-12-17）: [moves] は同席したときの3問の振る舞い
   /// （null なら一番よい振る舞い）.
@@ -2201,48 +2203,108 @@ class PublicDemoSalesDecisions {
     List<PublicDemoInterviewMove>? moves,
   }) {
     var current = aggregate;
+    final stage = aggregate.workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull
+        ?.stage;
+    if (stage == PublicDemoSalesStage.introduced) {
+      final partner = attendPartner(
+        aggregate,
+        engineerId,
+        attended: attended,
+        moves: moves,
+      );
+      if (identical(partner.aggregate, aggregate) ||
+          partner.outcome?.success != true) {
+        return partner;
+      }
+      current = partner.aggregate;
+    }
+    return receiveClientResult(current, engineerId);
+  }
+
+  /// 上位会社との面談だけを行う（Owner決定 2026-12-19）. 合格なら上位面談に
+  /// 合格した段階（客先の結果は未連絡）で止まり、ライン未満ならその場で
+  /// 不合格（客先には進まない）.
+  static PublicDemoDecisionResult attendPartner(
+    PublicDemoAggregate aggregate,
+    String engineerId, {
+    bool attended = true,
+    List<PublicDemoInterviewMove>? moves,
+  }) {
+    PublicDemoSalesStage? stageOf(PublicDemoAggregate a) => a.workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull
+        ?.stage;
+    if (stageOf(aggregate) != PublicDemoSalesStage.introduced) {
+      return PublicDemoDecisionResult(aggregate);
+    }
+    final fit = aggregate.proposedOfferFitFor(engineerId);
+    final projectId = aggregate.matchingProposalFor(engineerId)?.projectId;
+    final probed =
+        projectId != null && aggregate.paddingProbedFor(engineerId, projectId);
+    final current = aggregate.recordEngineerInterviewResult(
+      engineerId: engineerId,
+      type: PublicDemoInterviewType.partner,
+      attended: attended,
+      moves: moves,
+    );
+    if (identical(current, aggregate)) {
+      return PublicDemoDecisionResult(aggregate);
+    }
+    if (stageOf(current) == PublicDemoSalesStage.partnerInterviewFailed) {
+      // 合格オファーを保持しているなら、追加の提案が見送られてもオファーは残る.
+      current = current.restoreHeldOffer(engineerId);
+      return PublicDemoDecisionResult(
+        current,
+        PublicDemoDecisionFollowUp.none,
+        PublicDemoDecisionOutcome(
+          success: false,
+          title: probed ? '盛った経歴を突っ込まれた' : '上位面談で見送り',
+          line: failureLine(
+            current,
+            engineerId,
+            fit,
+            reason: probed ? '経験年数を細かく聞かれて答えに詰まり、見送られた' : null,
+          ),
+          personId: engineerId,
+        ),
+      );
+    }
+    return PublicDemoDecisionResult(
+      current,
+      PublicDemoDecisionFollowUp.none,
+      PublicDemoDecisionOutcome(
+        success: true,
+        title: '上位面談に合格',
+        line: '客先面談の結果は、上位会社の担当から連絡が来ます',
+        personId: engineerId,
+      ),
+    );
+  }
+
+  /// 上位面談に合格した人の、客先面談の結果を受ける（Owner決定 2026-12-19）.
+  /// 客先面談には同席できないので、上位会社の担当からの連絡で合否と理由を知る.
+  /// 合格なら受注（または単価交渉）へ、見送りなら理由1行.
+  static PublicDemoDecisionResult receiveClientResult(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+  ) {
+    var current = aggregate;
     PublicDemoSalesStage? stageOf() => current.workflow.engineers
         .where((e) => e.id == engineerId)
         .firstOrNull
         ?.stage;
     final project = proposedProjectTitle(aggregate, engineerId);
     final fit = aggregate.proposedOfferFitFor(engineerId);
-    final projectId = aggregate.matchingProposalFor(engineerId)?.projectId;
-    final probed =
-        projectId != null && aggregate.paddingProbedFor(engineerId, projectId);
-    if (stageOf() == PublicDemoSalesStage.introduced) {
-      final next = current.recordEngineerInterviewResult(
-        engineerId: engineerId,
-        type: PublicDemoInterviewType.partner,
-        attended: attended,
-        moves: moves,
-      );
-      if (identical(next, current)) return PublicDemoDecisionResult(aggregate);
-      current = next;
-      if (stageOf() == PublicDemoSalesStage.partnerInterviewFailed) {
-        return PublicDemoDecisionResult(
-          current,
-          PublicDemoDecisionFollowUp.none,
-          PublicDemoDecisionOutcome(
-            success: false,
-            title: probed ? '盛った経歴を突っ込まれた' : '上位会社の面談で見送り',
-            line: failureLine(
-              current,
-              engineerId,
-              fit,
-              reason: probed ? '経験年数を細かく聞かれて答えに詰まり、見送られた' : null,
-            ),
-            personId: engineerId,
-          ),
-        );
-      }
-    }
     if (stageOf() == PublicDemoSalesStage.partnerInterviewPassed) {
       current = current.recordEngineerInterviewResult(
         engineerId: engineerId,
         type: PublicDemoInterviewType.client,
       );
       if (stageOf() == PublicDemoSalesStage.clientInterviewFailed) {
+        // 合格オファーを保持しているなら、追加の提案が見送られてもオファーは残る.
+        current = current.restoreHeldOffer(engineerId);
         return PublicDemoDecisionResult(
           current,
           PublicDemoDecisionFollowUp.none,
@@ -2269,6 +2331,7 @@ class PublicDemoSalesDecisions {
               '提示単価は${publicDemoManYen(offer.offeredRate)}。'
               'このまま受けるか、単価を交渉するか決めます',
           personId: engineerId,
+          detail: current.interviewKeyFactorLineFor(engineerId, passed: true),
         ),
       );
     }

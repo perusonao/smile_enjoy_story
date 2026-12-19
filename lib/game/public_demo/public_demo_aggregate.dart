@@ -68,6 +68,7 @@ import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 
 part 'public_demo_aggregate_management.dart';
 part 'public_demo_aggregate_client_book.dart';
+part 'public_demo_aggregate_offers.dart';
 part 'public_demo_aggregate_money.dart';
 part 'public_demo_aggregate_office.dart';
 part 'public_demo_aggregate_traits.dart';
@@ -1385,9 +1386,20 @@ class PublicDemoAggregate {
   PublicDemoAggregate introduceProject(String engineerId) =>
       _copyWith(workflow: workflow.introduceProject(engineerId));
 
-  PublicDemoAggregate recordOrder(String engineerId) => _copyWith(
-    workflow: workflow.recordOrder(engineerId),
-  )._rememberOrderIfAny(engineerId);
+  /// 参画を決める。保持していたほかの合格オファーは断り扱いになり、断った
+  /// 取引先の信頼度が小さく下がる（2026-12-19）.
+  PublicDemoAggregate recordOrder(String engineerId) {
+    final chosen = workflow.matchingProposalFor(engineerId)?.projectId;
+    final others = [
+      for (final c in heldOffersFor(engineerId))
+        if (c.projectId != chosen) c,
+    ];
+    final next = _copyWith(
+      workflow: workflow.recordOrder(engineerId),
+    )._rememberOrderIfAny(engineerId);
+    if (identical(next.workflow, workflow) || others.isEmpty) return next;
+    return next._withDeclineStrain(others);
+  }
 
   PublicDemoAggregate reviewResume(String applicantId) =>
       _copyWith(workflow: workflow.reviewResume(applicantId));

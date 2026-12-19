@@ -1,6 +1,7 @@
 import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';
+import 'public_demo_troubles.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_play_mode.dart';
@@ -87,7 +88,13 @@ enum PublicDemoManagementEventKind {
   suddenQuit,
 
   /// 撤退・契約終了・相談: 代わりの人を当てたか、契約が終わったか.
-  vacancy;
+  vacancy,
+
+  /// トラブルイベント（2026-12-18）: 社員のトラブルと、その対応の結果.
+  trouble,
+
+  /// トラブルイベント: セキュリティ研修を受けた.
+  securityTraining;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -278,6 +285,7 @@ class PublicDemoManagementState {
     this.welfareCosts = const {},
     this.contractTalksValue,
     this.hiringInterviews = const {},
+    this.troublesValue,
   });
 
   static const initial = PublicDemoManagementState();
@@ -343,6 +351,11 @@ class PublicDemoManagementState {
 
   PublicDemoContractTalks get contractTalks =>
       contractTalksValue ?? PublicDemoContractTalks.empty;
+
+  /// トラブルイベント（2026-12-18）: null は何もない（セーブに書かない）.
+  final PublicDemoTroubles? troublesValue;
+
+  PublicDemoTroubles get troubles => troublesValue ?? PublicDemoTroubles.empty;
 
   /// BP人材: 今月のBPの提案（締めで消す）.
   final List<PublicDemoPartnerAttempt> partnerAttempts;
@@ -606,6 +619,7 @@ class PublicDemoManagementState {
     Map<String, int>? welfareCosts,
     PublicDemoContractTalks? contractTalks,
     Map<String, String>? hiringInterviews,
+    PublicDemoTroubles? troubles,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -667,6 +681,9 @@ class PublicDemoManagementState {
     hiringInterviews: Map.unmodifiable(
       hiringInterviews ?? this.hiringInterviews,
     ),
+    troublesValue: troubles == null
+        ? troublesValue
+        : (troubles.isEmpty ? null : troubles),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -717,7 +734,8 @@ class PublicDemoManagementState {
       welfareChanges.isEmpty &&
       welfareCosts.isEmpty &&
       contractTalksValue == null &&
-      hiringInterviews.isEmpty;
+      hiringInterviews.isEmpty &&
+      troublesValue == null;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -789,6 +807,8 @@ class PublicDemoManagementState {
       'contractTalks': contractTalksValue!.toJson(),
     // 採用面談ミニゲーム（2026-12-18）: same rule — only when present.
     if (hiringInterviews.isNotEmpty) 'hiringInterviews': hiringInterviews,
+    // トラブルイベント（2026-12-18）: same rule — only when present.
+    if (troublesValue != null) 'troubles': troublesValue!.toJson(),
   };
 
   /// 福利厚生パッケージ: 変えた月が数字で、段階が1〜3のときだけ読む.
@@ -1055,6 +1075,14 @@ class PublicDemoManagementState {
       hiringInterviews: Map.unmodifiable(
         hiringInterviewsOf(json['hiringInterviews']),
       ),
+      troublesValue: switch (json['troubles']) {
+        null => null,
+        final Map raw => () {
+          final troubles = PublicDemoTroubles.fromJson(raw);
+          return troubles.isEmpty ? null : troubles;
+        }(),
+        _ => throw const FormatException('Invalid troubles'),
+      },
     );
   }
 }

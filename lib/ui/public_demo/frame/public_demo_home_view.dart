@@ -398,6 +398,8 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.welfare => Icons.volunteer_activism,
     PublicDemoDecisionKind.consultation => Icons.forum,
     PublicDemoDecisionKind.vacancy => Icons.person_search,
+    PublicDemoDecisionKind.trouble => Icons.report_problem,
+    PublicDemoDecisionKind.securityTraining => Icons.security,
     PublicDemoDecisionKind.continuation => Icons.event_repeat,
     PublicDemoDecisionKind.trainIdle => Icons.school,
     _ => Icons.work,

@@ -870,7 +870,8 @@ extension _SFrameTabs on _S {
       for (final d in _pendingDecisions)
         // 相談（2026-12-18）がある人は、社員カードからも相談を開く.
         if (d.kind == PublicDemoDecisionKind.departureWarning ||
-            d.kind == PublicDemoDecisionKind.consultation)
+            d.kind == PublicDemoDecisionKind.consultation ||
+            d.kind == PublicDemoDecisionKind.trouble)
           d.engineerId: d,
     };
     void tapEmployee(String id) {

@@ -53,6 +53,9 @@ enum PublicDemoRngNamespace {
 
   /// 撤退・契約終了・相談（2026-12-18）: 相談が出るか、即日退職が起きるか.
   contractTalks,
+
+  /// トラブルイベント（2026-12-18）: 社員のトラブルが起きるか、どれが出るか.
+  troubles,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

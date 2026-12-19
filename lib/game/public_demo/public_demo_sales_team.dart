@@ -102,9 +102,9 @@ class PublicDemoSalesProfile {
     );
     PublicDemoTraitBand roll() {
       final r = random.nextInt(100);
-      return r < 25
+      return r < 30
           ? PublicDemoTraitBand.high
-          : r < 70
+          : r < 80
           ? PublicDemoTraitBand.medium
           : PublicDemoTraitBand.low;
     }

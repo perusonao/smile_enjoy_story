@@ -34,8 +34,9 @@ extension PublicDemoSalesTeamCommands on PublicDemoAggregate {
         PublicDemoSalesRep.lastHireMonth) {
       return '営業の求人は12月まで';
     }
-    if (!state.canUseRecruitmentMediaInMonth(state.month)) {
-      return '今月はもう求人を出した';
+    // 営業の求人は、エンジニアの求人とは別に月1回まで.
+    if (salesTeam.recruitedMonths.contains(state.month)) {
+      return '今月はもう営業の求人を出した';
     }
     if (state.cash < _salesPosting(paid).cost) return '現金が足りません';
     return null;
@@ -53,8 +54,7 @@ extension PublicDemoSalesTeamCommands on PublicDemoAggregate {
     );
     var next = state
         .copyWith(cash: state.cash - medium.cost)
-        .recordRecruitmentSpend(medium.cost)
-        .markRecruitmentMediaUsed(state.month);
+        .recordRecruitmentSpend(medium.cost);
     var m = management.copyWith(
       journey: management.journey.copyWith(
         salesTeam: salesTeam.copyWith(

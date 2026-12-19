@@ -24,6 +24,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_summer_bonus_plan
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
 import 'public_demo_tab_test_helpers.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
@@ -79,6 +80,14 @@ Future<void> _tapCtaAndSettle(WidgetTester tester) async {
   await tester.ensureVisible(find.byKey(_ctaKey));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(_ctaKey));
+  await tester.pump();
+  await tester.pumpAndSettle();
+  // 強制判断（Owner決定 2026-12-19）で止められたら、答えてもう一度押す.
+  if (await answerForcedDecisionIfOpen(tester)) {
+    await tester.ensureVisible(find.byKey(_ctaKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_ctaKey));
+  }
   for (var i = 0; i < 10; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 150)),

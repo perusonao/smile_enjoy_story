@@ -182,6 +182,19 @@ class PublicDemoPendingDecision {
   /// 「次にやること」の大きなボタン.
   final String buttonLabel;
 
+  /// 強制判断（Owner決定 2026-12-19）: 月を進める前に必ず選ばせる判断.
+  ///
+  /// 基準: 一度きり・今月限りの選択で、月を進めると何も選ばないまま片方に
+  /// 確定してしまい、選択肢に「保留」「様子見」「本人に任せる」のような
+  /// 後回しそのものが無いもの。5月の創業融資、ランダムイベントの追加融資
+  /// （借りる／借りない）、3月の来期の方針（1つ選ぶ）.
+  bool get mustDecide =>
+      (kind == PublicDemoDecisionKind.story &&
+          (storyKind == PublicDemoStoryEventKind.foundingLoan ||
+              storyKind == PublicDemoStoryEventKind.yearEnd)) ||
+      (kind == PublicDemoDecisionKind.randomEvent &&
+          id == 'event-${PublicDemoRandomEventKind.extraLoan.name}');
+
   /// Rows the home and guard list (sheets opened from cards are not).
   bool get listed =>
       kind != PublicDemoDecisionKind.proposeProject &&
@@ -243,6 +256,15 @@ class PublicDemoDecisions {
     final name = aggregate.salesStaffName;
     return '営業・${name.split(' ').first}';
   }
+
+  /// 月を進める前に必ず選ばせる、今月まだ決めていない判断（先頭が最優先）.
+  static List<PublicDemoPendingDecision> forcedOf(
+    PublicDemoAggregate aggregate, {
+    Set<String> dismissed = const {},
+  }) => [
+    for (final decision in of(aggregate, dismissed: dismissed))
+      if (decision.mustDecide) decision,
+  ];
 
   /// Every unresolved decision this month, most important first.
   /// [dismissed] holds ids the player passed on this month.

@@ -29,6 +29,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
 import 'public_demo_tab_test_helpers.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 const _expense = 800000;
 
@@ -156,7 +157,7 @@ void main() {
       );
       await tester.ensureVisible(closeButton);
       await tester.pumpAndSettle();
-      await tester.tap(closeButton);
+      await tapMonthCloseCta(tester, closeButton);
       await tester.pumpAndSettle();
       await dismissMonthGuardIfPresent(tester);
       await dismissMonthlyReportIfPresent(tester);
@@ -216,7 +217,7 @@ void main() {
       );
       await tester.ensureVisible(closeButton);
       await tester.pumpAndSettle();
-      await tester.tap(closeButton);
+      await tapMonthCloseCta(tester, closeButton);
       await tester.pumpAndSettle();
       await dismissMonthGuardIfPresent(tester);
       await dismissMonthlyReportIfPresent(tester);

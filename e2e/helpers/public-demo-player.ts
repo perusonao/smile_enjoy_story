@@ -350,6 +350,29 @@ export async function dismissMonthGuardIfPresent(
   return true;
 }
 
+/** 強制判断（Owner決定 2026-12-19）: 5月の創業融資・追加融資・3月の来期の方針は、
+ * 答えるまで「月を進める」が判断シートを開いて止まる。シートが開いていたら
+ * 「見送る」側（融資は借りない／何もしない／来期は固める）を選んで閉じる。
+ * 答えたら `true`。その場合、呼び出し側はもう一度月末のボタンを押す。
+ * シートがなければ [timeoutMs] だけ待って `false`（月末ごとの実時間は
+ * この待ちだけ増える）. */
+export async function answerForcedDecisionIfPresent(
+  page: Page,
+  timeoutMs = 1_500,
+): Promise<boolean> {
+  const pass = page
+    .getByRole('button', { name: /融資は借りない|来期は固める|何もしない/ })
+    .first();
+  try {
+    await pass.waitFor({ state: 'visible', timeout: timeoutMs });
+  } catch {
+    return false;
+  }
+  await pass.click();
+  await waitForStableFrame(page);
+  return true;
+}
+
 /** Clicks the canonical monthly-close CTA and absorbs whichever dialog (if
  * any) that specific month's close opens — April's new-applicant event
  * dialog, July's summer-bonus flow being a prerequisite rather than a
@@ -375,6 +398,11 @@ export async function closeMonthlyPrimaryCta(page: Page): Promise<void> {
   });
   await cta.click();
   await waitForStableFrame(page);
+  // 強制判断で止められたら、答えてからもう一度押す.
+  if (await answerForcedDecisionIfPresent(page)) {
+    await (await findMonthlyPrimaryCta(page)).click();
+    await waitForStableFrame(page);
+  }
   // A larger budget than `clickButton`'s own default: April's and May's
   // own month-close event dialogs (`april()`/`may()`) each open only after
   // an awaited image precache, observed to occasionally take longer than

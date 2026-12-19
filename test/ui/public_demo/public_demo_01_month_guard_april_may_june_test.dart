@@ -30,6 +30,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_workflow_state.da
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
 import 'public_demo_tab_test_helpers.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
@@ -132,7 +133,11 @@ Future<void> _tapKeyAndSettle(WidgetTester tester, Key key) async {
   );
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
-  await tester.tap(finder);
+  if (key == _closeCtaKey) {
+    await tapMonthCloseCta(tester, finder);
+  } else {
+    await tester.tap(finder);
+  }
   await tester.pumpAndSettle();
 }
 

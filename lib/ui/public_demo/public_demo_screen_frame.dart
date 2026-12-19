@@ -57,8 +57,16 @@ extension _SFrame on _S {
       kind != HomeRecommendedActionKind.founderFollowUp &&
       kind != HomeRecommendedActionKind.recruitmentMedia;
 
-  List<String> get _hiyoriLines =>
-      PublicDemoHiyoriLines.of(_game, _pendingDecisions);
+  List<String> get _hiyoriLines => PublicDemoHiyoriLines.of(
+    _game,
+    _pendingDecisions,
+    head: _headDecision,
+  );
+
+  /// 次に処理する1件（2026-12-20 テストプレイ）: ホームのカード・ガイドの
+  /// 吹き出し・下部の「次は…」・判断キューの先頭は、すべてこの1件を指す.
+  PublicDemoPendingDecision? get _headDecision =>
+      _homeCardDecision(_listedDecisions, _monthMission, _guideHint);
 
   void _toggleHiyori() => _setState(() => _hiyoriExpanded = !_hiyoriExpanded);
 
@@ -968,12 +976,14 @@ extension _SFrame on _S {
               // ひよりの大きな吹き出しと矢印.
               if (guideHint != null && focus != null)
                 Positioned.fill(
-                  child: PublicDemoGuideCallout(
-                    hint: guideHint,
-                    text: focus.text,
-                    anchors: _guideAnchors,
-                    pointing: focus.spot != _GuideSpot.none,
-                    onClose: () => _setGuideEnabled(false),
+                  child: PublicDemoGuideModalGate(
+                    child: PublicDemoGuideCallout(
+                      hint: guideHint,
+                      text: focus.text,
+                      anchors: _guideAnchors,
+                      pointing: focus.spot != _GuideSpot.none,
+                      onClose: () => _setGuideEnabled(false),
+                    ),
                   ),
                 ),
               if (_hiyoriExpanded)

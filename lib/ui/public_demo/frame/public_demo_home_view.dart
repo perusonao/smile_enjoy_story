@@ -78,8 +78,14 @@ class PublicDemoHighlight {
 
   static PublicDemoStoryEventKind? nextKind(PublicDemoAggregate aggregate) {
     final month = aggregate.state.month;
+    final hired = PublicDemoGuideProgress.of(aggregate).isDone(7);
     for (final kind in PublicDemoStoryEventKind.values) {
-      if (kind.month > month) return kind;
+      if (kind.month <= month) continue;
+      // 2026-12-20 テストプレイ: 予告は暦どおりではなく、まだ起きる山場だけ.
+      // 採用面接が済んでいるのに「来月ははじめての採用面接」と出さない.
+      if (kind == PublicDemoStoryEventKind.firstHire && hired) continue;
+      if (aggregate.management.storyChoiceFor(kind.key) != null) continue;
+      return kind;
     }
     return null;
   }
@@ -226,8 +232,9 @@ class PublicDemoHiyoriLines {
 
   static List<String> of(
     PublicDemoAggregate aggregate,
-    List<PublicDemoPendingDecision> pending,
-  ) {
+    List<PublicDemoPendingDecision> pending, {
+    PublicDemoPendingDecision? head,
+  }) {
     final state = aggregate.state;
     final lines = <String>[];
     final display = PublicDemoFrameDisplay.of(aggregate);
@@ -243,7 +250,9 @@ class PublicDemoHiyoriLines {
         if (d.listed) d,
     ];
     if (listed.isNotEmpty) {
-      final first = listed.first;
+      // 2026-12-20 テストプレイ: 下部の「次は…」はホームのカード・ガイドと
+      // 同じ1件（[head]）を指す。一覧の先頭を別に数えない.
+      final first = head ?? listed.first;
       final title = first.title.startsWith('次：')
           ? first.title.substring('次：'.length)
           : first.title;

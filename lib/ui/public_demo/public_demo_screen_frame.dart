@@ -872,9 +872,8 @@ extension _SFrameTabs on _S {
     // 第3弾（2026-12-18）: 社員エディットと観戦の入口は、見出しが詰まらない
     // よう文字なしのアイコン（読み上げの名前つき）にする.
     Widget icon(Key key, IconData data, String label, VoidCallback onTap) =>
-        Semantics(
-          button: true,
-          label: label,
+        Tooltip(
+          message: label,
           child: InkWell(
             key: key,
             onTap: onTap,

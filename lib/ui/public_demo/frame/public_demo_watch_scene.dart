@@ -122,7 +122,7 @@ class PublicDemoWatchScene {
 
   /// 舞台の大きさ（ドット絵の格子）.
   static const int cols = 80;
-  static const int rows = 56;
+  static const int rows = 64;
 
   /// 観戦する1か月の長さ（秒）.
   static const double cycle = 12;
@@ -147,21 +147,21 @@ class PublicDemoWatchScene {
     Offset(8, 22),
     Offset(22, 22),
     Offset(36, 22),
-    Offset(8, 33),
-    Offset(22, 33),
-    Offset(36, 33),
+    Offset(8, 36),
+    Offset(22, 36),
+    Offset(36, 36),
   ];
   static const List<Offset> clientSlots = [
     Offset(58, 24),
     Offset(70, 24),
-    Offset(58, 34),
-    Offset(70, 34),
-    Offset(58, 44),
-    Offset(70, 44),
+    Offset(58, 37),
+    Offset(70, 37),
+    Offset(58, 50),
+    Offset(70, 50),
   ];
-  static const Offset meetingSeat = Offset(14, 48);
-  static const Offset meetingSeat2 = Offset(22, 48);
-  static const Offset doorway = Offset(48, 50);
+  static const Offset meetingSeat = Offset(14, 57);
+  static const Offset meetingSeat2 = Offset(22, 57);
+  static const Offset doorway = Offset(48, 58);
 
   static PublicDemoWatchScene of(PublicDemoAggregate aggregate) {
     final faces = PublicDemoFrameDisplay.facesOf(aggregate);

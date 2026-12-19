@@ -512,36 +512,36 @@ class _StagePainter extends CustomPainter {
     }
 
     // 面談室（ガラスの部屋）.
-    rect(4, 41, 28, 14, const Color(0xFFB3E5FC));
-    rect(5, 42, 26, 12, const Color(0xFFE1F5FE));
-    rect(4, 41, 28, 1, Colors.white);
-    rect(4, 54, 28, 1, Colors.white);
-    rect(4, 41, 1, 14, Colors.white);
-    rect(31, 41, 1, 14, Colors.white);
-    rect(10, 49, 16, 4, const Color(0xFF8D6E63));
-    rect(10, 53, 16, 1, const Color(0xFF5D4037));
+    rect(4, 47, 28, 16, const Color(0xFFB3E5FC));
+    rect(5, 48, 26, 14, const Color(0xFFE1F5FE));
+    rect(4, 47, 28, 1, Colors.white);
+    rect(4, 62, 28, 1, Colors.white);
+    rect(4, 47, 1, 16, Colors.white);
+    rect(31, 47, 1, 16, Colors.white);
+    rect(10, 57, 16, 4, const Color(0xFF8D6E63));
+    rect(10, 61, 16, 1, const Color(0xFF5D4037));
     _text(
       canvas,
       cell,
       '面談室',
-      const Offset(6, 42.2),
+      const Offset(6, 48.4),
       9,
       const Color(0xFF01579B),
     );
 
     // 観葉植物.
-    rect(41, 47, 4, 4, const Color(0xFF6D4C41));
-    rect(40, 43, 6, 4, const Color(0xFF2E7D32));
-    rect(41, 41, 4, 3, const Color(0xFF43A047));
+    rect(41, 55, 4, 4, const Color(0xFF6D4C41));
+    rect(40, 51, 6, 4, const Color(0xFF2E7D32));
+    rect(41, 49, 4, 3, const Color(0xFF43A047));
 
     // 道（入口から客先ビルへ）.
-    rect(46, 52, 34, 4, const Color(0xFFCFD8DC));
-    rect(46, 52, 34, 1, const Color(0xFFB0BEC5));
+    rect(46, 60, 34, 4, const Color(0xFFCFD8DC));
+    rect(46, 60, 34, 1, const Color(0xFFB0BEC5));
 
     // 客先ビル.
-    rect(53, 12, 26, 40, const Color(0xFF90A4AE));
-    rect(54, 13, 24, 38, const Color(0xFFB0BEC5));
-    for (var r = 0; r < 4; r++) {
+    rect(53, 12, 26, 48, const Color(0xFF90A4AE));
+    rect(54, 13, 24, 46, const Color(0xFFB0BEC5));
+    for (var r = 0; r < 5; r++) {
       for (var c = 0; c < 4; c++) {
         rect(
           55.0 + c * 6,
@@ -568,8 +568,8 @@ class _StagePainter extends CustomPainter {
       const Color(0xFF37474F),
     );
     // 入口.
-    rect(46, 44, 7, 8, const Color(0xFF8D6E63));
-    rect(47, 45, 5, 7, const Color(0xFFBCAAA4));
+    rect(46, 52, 7, 8, const Color(0xFF8D6E63));
+    rect(47, 53, 5, 7, const Color(0xFFBCAAA4));
   }
 
   void _text(
@@ -585,7 +585,7 @@ class _StagePainter extends CustomPainter {
         text: text,
         style: TextStyle(
           color: color,
-          fontSize: fontCells * cell * 0.62,
+          fontSize: fontCells * cell * 0.34,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -686,7 +686,7 @@ class _StagePainter extends CustomPainter {
         text: text,
         style: TextStyle(
           color: color,
-          fontSize: fontCells * cell * 0.62,
+          fontSize: fontCells * cell * 0.34,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -719,7 +719,7 @@ class _StagePainter extends CustomPainter {
         text: text,
         style: TextStyle(
           color: const Color(0xFF263238),
-          fontSize: 8 * cell * 0.62,
+          fontSize: 8 * cell * 0.34,
           fontWeight: FontWeight.bold,
         ),
       ),

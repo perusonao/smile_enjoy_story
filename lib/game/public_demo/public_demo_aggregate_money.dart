@@ -177,6 +177,8 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       returnDayCash: returnDayCash,
       partnerPaid: PublicDemoPartnerStaff.paymentIn(before, month),
       welfareCost: welfareCost,
+      // Pマーク／ISMS（2026-12-20）: 申請費用と維持費（月と申請の記録だけで決まる）.
+      certificationCost: PublicDemoPrivacy.costIn(before, month),
       // 配置転換した社員の給与はもとのまま（ここに足さない）.
       salesRepLabor:
           (before.hiredSalesRepActiveIn(month)

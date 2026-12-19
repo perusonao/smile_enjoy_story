@@ -18,6 +18,7 @@ import 'public_demo_matching_proposal.dart';
 import 'public_demo_monthly_close.dart';
 import 'public_demo_office.dart';
 import 'public_demo_partner_staff.dart';
+import 'public_demo_privacy_cert.dart';
 import 'public_demo_offer_candidate.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_project_interview.dart';
@@ -76,6 +77,7 @@ part 'public_demo_aggregate_traits.dart';
 part 'public_demo_aggregate_return_day.dart';
 part 'public_demo_aggregate_partner.dart';
 part 'public_demo_aggregate_welfare.dart';
+part 'public_demo_aggregate_privacy.dart';
 part 'public_demo_aggregate_contract_talks.dart';
 part 'public_demo_aggregate_troubles.dart';
 part 'public_demo_aggregate_editor.dart';
@@ -2795,10 +2797,16 @@ class PublicDemoRecruitmentCalculation {
             runSeed: state.runSeed,
             medium: medium,
             month: state.month,
-            rollBonus: PublicDemoOffice.stageIn(
-              state.management,
-              state.month,
-            ).applicantRollBonus,
+            rollBonus:
+                PublicDemoOffice.stageIn(
+                  state.management,
+                  state.month,
+                ).applicantRollBonus +
+                // Pマーク／ISMS（2026-12-20）: 応募が少し増える.
+                PublicDemoPrivacy.applicantRollBonusIn(
+                  state.management,
+                  state.month,
+                ),
             extraApplicants: PublicDemoWelfare.packageIn(
               state.management,
               state.month,

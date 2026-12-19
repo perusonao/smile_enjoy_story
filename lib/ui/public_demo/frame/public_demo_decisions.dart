@@ -12,6 +12,7 @@ import '../../../game/public_demo/public_demo_team_project.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_office_decisions.dart';
+import 'public_demo_privacy_decisions.dart';
 import 'public_demo_partner_decisions.dart';
 import 'public_demo_welfare_decisions.dart';
 import 'public_demo_random_event_decisions.dart';
@@ -72,6 +73,9 @@ enum PublicDemoDecisionKind {
   /// 福利厚生パッケージ（2026-12-18）: 2年目以降の4月・10月の見直し.
   welfare,
 
+  /// Pマーク／ISMSの取得（2026-12-20）: 取るかどうかの判断（急がない）.
+  privacyCert,
+
   /// 撤退・契約終了・相談（Owner決定 2026-12-18）: 社員からの「現場を
   /// 抜けたい」「会社を辞めたい」相談.
   consultation,
@@ -127,6 +131,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.officeMove => 'オフィスの移転',
     PublicDemoDecisionKind.partnerStaff => 'BPの紹介',
     PublicDemoDecisionKind.welfare => '福利厚生の見直し',
+    PublicDemoDecisionKind.privacyCert => 'Pマーク・ISMS',
     PublicDemoDecisionKind.consultation => '社員の相談',
     PublicDemoDecisionKind.vacancy => '代わりの人',
     PublicDemoDecisionKind.trouble => '社員のトラブル',
@@ -427,6 +432,11 @@ class PublicDemoDecisions {
       items.add(welfare);
     }
 
+    // Pマーク／ISMSの取得（2026-12-20）: エンジニア3名以上か7月以降に1回.
+    if (PublicDemoPrivacyDecisions.pending(aggregate) case final privacy?) {
+      items.add(privacy);
+    }
+
     final open = [
       for (final item in items)
         if (!dismissed.contains(item.id)) item,
@@ -505,6 +515,8 @@ class PublicDemoDecisions {
       ? PublicDemoPartnerDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.welfare
       ? PublicDemoWelfareDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.privacyCert
+      ? PublicDemoPrivacyDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.consultation ||
             decision.kind == PublicDemoDecisionKind.vacancy
       ? PublicDemoTalkDecisions.specFor(aggregate, decision)
@@ -919,6 +931,9 @@ class PublicDemoDecisions {
     }
     if (decision.kind == PublicDemoDecisionKind.welfare) {
       return PublicDemoWelfareDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.privacyCert) {
+      return PublicDemoPrivacyDecisions.apply(aggregate, optionId);
     }
     if (decision.kind == PublicDemoDecisionKind.consultation ||
         decision.kind == PublicDemoDecisionKind.vacancy) {

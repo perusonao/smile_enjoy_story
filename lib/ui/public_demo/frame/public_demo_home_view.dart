@@ -15,6 +15,7 @@ import 'public_demo_dispatch_board.dart';
 import 'public_demo_face.dart';
 import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
+import 'public_demo_cert_frame.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_guide.dart';
@@ -407,6 +408,7 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.officeMove => Icons.apartment,
     PublicDemoDecisionKind.partnerStaff => Icons.handshake,
     PublicDemoDecisionKind.welfare => Icons.volunteer_activism,
+    PublicDemoDecisionKind.privacyCert => Icons.verified_user,
     PublicDemoDecisionKind.consultation => Icons.forum,
     PublicDemoDecisionKind.vacancy => Icons.person_search,
     PublicDemoDecisionKind.trouble => Icons.report_problem,
@@ -802,7 +804,11 @@ class PublicDemoHomeRoster {
     this.returnDay,
     this.board = PublicDemoDispatchBoard.empty,
     this.gatheredIds = const {},
+    this.cert = PublicDemoCertWall.none,
   });
+
+  /// Pマーク／ISMSの額縁（Owner決定 2026-12-20）: 取得済み・審査中のとき壁に飾る.
+  final PublicDemoCertWall cert;
 
   /// オフィスの机に座る社員（待機・営業・帰社日に集まった人）。客先に出て
   /// いる人（参画中・参画決定）は座らず、[board]（ホワイトボード）に載る.
@@ -857,6 +863,7 @@ class PublicDemoHomeRoster {
       headcount: aggregate.officeHeadcount,
       returnDay: PublicDemoReturnDayStatus.of(aggregate),
       waitingIds: waiting,
+      cert: PublicDemoCertWall.of(aggregate),
     );
   }
 
@@ -951,6 +958,7 @@ class PublicDemoHomeView extends StatelessWidget {
     this.onOpenOffice,
     this.onOpenReturnDay,
     this.onOpenBoard,
+    this.onOpenCert,
     this.mission,
     this.monthReady = true,
     this.glowNext = false,
@@ -1000,6 +1008,10 @@ class PublicDemoHomeView extends StatelessWidget {
 
   /// 壁のホワイトボード（出向先ボード）を押したとき.
   final VoidCallback? onOpenBoard;
+
+  /// 壁のPマーク／ISMSの額縁を押したとき（Owner決定 2026-12-20）.
+  final VoidCallback? onOpenCert;
+
 
   /// 2026-12-20 テストプレイ: 月を進めるボタン（と未決定の警告）は常に下に
   /// 固定する。判断の件数が増えても、押し出されて画面の外に出ない。判断は
@@ -1055,6 +1067,8 @@ class PublicDemoHomeView extends StatelessWidget {
               onOpenReturnDay: onOpenReturnDay,
               board: roster?.board ?? PublicDemoDispatchBoard.empty,
               onOpenBoard: onOpenBoard,
+              cert: roster?.cert ?? PublicDemoCertWall.none,
+              onOpenCert: onOpenCert,
             ),
           ),
           const SizedBox(height: 8),
@@ -1386,7 +1400,13 @@ class PublicDemoOfficePicture extends StatelessWidget {
     this.onOpenReturnDay,
     this.board = PublicDemoDispatchBoard.empty,
     this.onOpenBoard,
+    this.cert = PublicDemoCertWall.none,
+    this.onOpenCert,
   });
+
+  /// 壁に飾るPマーク／ISMSの額縁（Owner決定 2026-12-20）.
+  final PublicDemoCertWall cert;
+  final VoidCallback? onOpenCert;
 
   /// 壁のホワイトボード（出向先ボード）に並べる、客先に出ている人.
   final PublicDemoDispatchBoard board;
@@ -1690,13 +1710,27 @@ class PublicDemoOfficePicture extends StatelessWidget {
     required double roomLeft,
     required double roomWidth,
     required double height,
-  }) => Positioned(
-    left: roomLeft + roomWidth * 0.06,
-    width: roomWidth * 0.88,
-    top: boardTop,
-    height: boardHeightFor(height),
-    child: PublicDemoWhiteboard(board: board, onTap: onOpenBoard),
-  );
+  }) {
+    final boardH = boardHeightFor(height);
+    // Pマーク／ISMSの額縁は、ホワイトボードの右隣に掛ける（取得・審査中だけ）.
+    return Positioned(
+      left: roomLeft + roomWidth * 0.06,
+      width: roomWidth * 0.88,
+      top: boardTop,
+      height: boardH,
+      child: Row(
+        children: [
+          Expanded(
+            child: PublicDemoWhiteboard(board: board, onTap: onOpenBoard),
+          ),
+          if (!cert.isEmpty) ...[
+            const SizedBox(width: 6),
+            PublicDemoCertFrame(wall: cert, side: boardH, onTap: onOpenCert),
+          ],
+        ],
+      ),
+    );
+  }
 
   Widget _stageChip(bool full) => Material(
     key: const Key('public-demo-office-stage'),

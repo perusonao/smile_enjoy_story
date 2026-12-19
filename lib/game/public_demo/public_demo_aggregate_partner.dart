@@ -120,6 +120,11 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
         month: state.month,
       ),
       officeUpperBandBonus: officeStage.upperBandChanceBonus,
+      certTrustBonus: PublicDemoPrivacy.trustBonusIn(management, state.month),
+      certUpperBandBonus: PublicDemoPrivacy.upperBandBonusIn(
+        management,
+        state.month,
+      ),
     );
     return (chance + favoriteBonus).clamp(5, 95);
   }

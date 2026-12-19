@@ -2,6 +2,7 @@ import 'public_demo_assignment.dart';
 import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_price_tier.dart';
+import 'public_demo_privacy_cert.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_rate_negotiation.dart';
 import 'public_demo_sales_rep.dart';
@@ -70,7 +71,11 @@ class PublicDemoAssignmentPricing {
     return PublicDemoPriceTierContext(
       month: state.month,
       engineerLevel: levelFor(state, assignment.engineerId),
-      companyEngineerCount: state.engineerCount,
+      // Pマーク／ISMS（2026-12-20）: 取得していると、上位・直契約の人数の条件を
+      // 少ない人数で満たす.
+      companyEngineerCount:
+          state.engineerCount +
+          PublicDemoPrivacy.headcountReliefIn(state.management, state.month),
       hasCoworkerAtSameClient: hasCoworker,
     );
   }

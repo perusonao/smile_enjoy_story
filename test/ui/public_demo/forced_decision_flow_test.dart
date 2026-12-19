@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_first_ask.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
@@ -59,7 +60,11 @@ PublicDemoAggregate _atMonthStart(int month, {int seed = 3}) {
       if (found == null && a.state.month == month) found = a;
     },
   );
-  return found!;
+  // 初回だけ強制の取引先拡大・採用活動は、別のテストで見る。ここでは答え済みにして
+  // 融資・来期の方針だけを調べる.
+  return found!
+      .answerFirstAsk(PublicDemoFirstAsk.clients)
+      .answerFirstAsk(PublicDemoFirstAsk.recruitment);
 }
 
 const _cta = Key('public-demo-monthly-primary-cta');

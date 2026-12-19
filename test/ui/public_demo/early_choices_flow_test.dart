@@ -302,7 +302,15 @@ void main() {
     await _shot(tester, '06_may_sales');
     expect(find.text('佐藤健が参画すると提案できる'), findsNothing);
     await _tab(tester, PublicDemoTab.home);
-    expect(await _openDecision(tester, '新しい取引先を開拓するか'), isTrue);
+    // 初回だけ強制（Owner決定 2026-12-19）: 「増やす／しない」を選び、増やすなら
+    // 続けてタイプを選ぶ.
+    expect(await _openDecision(tester, '取引先を増やしますか？'), isTrue);
+    expect(find.text('増やす'), findsOneWidget);
+    expect(find.text('しない'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-prospect:yes')),
+    );
+    await tester.pumpAndSettle();
     await _shot(tester, '07_may_prospect_sheet');
     expect(find.text('通りやすいが低単価'), findsOneWidget);
     expect(find.text('高単価だが厳しい'), findsOneWidget);

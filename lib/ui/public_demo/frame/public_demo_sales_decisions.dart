@@ -8,6 +8,7 @@ import '../../../game/public_demo/public_demo_management_state.dart'
 import '../../../game/public_demo/public_demo_employee_traits.dart';
 import '../../../game/public_demo/public_demo_engineer_runtime.dart';
 import '../../../game/public_demo/public_demo_fiscal_close_id.dart';
+import '../../../game/public_demo/public_demo_first_ask.dart';
 import '../../../game/public_demo/public_demo_founder_follow_up.dart';
 import '../../../game/public_demo/public_demo_hiring_interview.dart';
 import '../../../game/public_demo/public_demo_interview.dart';
@@ -508,7 +509,8 @@ class PublicDemoSalesDecisions {
               id: 'candidate-${applicant.id}',
               kind: PublicDemoDecisionKind.candidateInterview,
               title: '${applicant.name}との面談の続き',
-              detail: '質問はあと${PublicDemoHiringRun.questionCount - (aggregate.hiringChoicesOf(applicant.id)?.length ?? 0)}問',
+              detail:
+                  '質問はあと${PublicDemoHiringRun.questionCount - (aggregate.hiringChoicesOf(applicant.id)?.length ?? 0)}問',
               costLabel: 'なし',
               importance: 20,
               applicantId: applicant.id,
@@ -560,30 +562,38 @@ class PublicDemoSalesDecisions {
 
     // 求人媒体.
     if (canRecruit(aggregate)) {
+      // 初回だけ強制（Owner決定 2026-12-19）: 2人参画したあとの最初の1回.
+      final first = !aggregate.firstAskAnswered(PublicDemoFirstAsk.recruitment);
       items.add(
-        const PublicDemoPendingDecision(
+        PublicDemoPendingDecision(
           id: 'recruit',
           kind: PublicDemoDecisionKind.recruit,
-          title: '求人を出すか',
-          detail: '応募は0〜3名。来ない月もある',
-          costLabel: '10万円',
-          importance: 45,
-          buttonLabel: '求人を決める',
+          title: first ? '募集を始めますか？' : '求人を出すか',
+          detail: first ? '2人とも参画しました。始めるか、まだしないかを選ぶ' : '応募は0〜3名。来ない月もある',
+          costLabel: first ? '始めるなら10万円〜' : '10万円',
+          importance: first ? 5 : 45,
+          buttonLabel: first ? '決める' : '求人を決める',
+          forced: first,
         ),
       );
     }
 
     // 新規開拓（佐藤健の参画後。タイプを選ぶと、進みが月末にたまる）.
     if (aggregate.canStartProspecting) {
+      // 初回だけ強制（Owner決定 2026-12-19）: 最初の参画が決まったあとの1回.
+      final first = !aggregate.firstAskAnswered(PublicDemoFirstAsk.clients);
       items.add(
-        const PublicDemoPendingDecision(
+        PublicDemoPendingDecision(
           id: 'prospect',
           kind: PublicDemoDecisionKind.prospect,
-          title: '新しい取引先を開拓するか',
-          detail: '開拓が終わると、その会社の案件に出せる',
-          costLabel: '行動1',
-          importance: 40,
-          buttonLabel: '開拓先を選ぶ',
+          title: first ? '取引先を増やしますか？' : '新しい取引先を開拓するか',
+          detail: first
+              ? '最初の参画が決まりました。増やすタイプを選ぶか、しないかを選ぶ'
+              : '開拓が終わると、その会社の案件に出せる',
+          costLabel: first ? '増やすなら行動1' : '行動1',
+          importance: first ? 4 : 40,
+          buttonLabel: first ? '決める' : '開拓先を選ぶ',
+          forced: first,
         ),
       );
     }
@@ -775,7 +785,10 @@ class PublicDemoSalesDecisions {
     ),
     PublicDemoDecisionKind.hireDecision => _hireSpec(aggregate, decision),
     PublicDemoDecisionKind.recruit => _recruitSpec(aggregate, decision),
-    PublicDemoDecisionKind.prospect => _prospectSpec(aggregate, decision),
+    PublicDemoDecisionKind.prospect =>
+      decision.forced
+          ? _prospectFirstSpec(aggregate, decision)
+          : _prospectSpec(aggregate, decision),
     PublicDemoDecisionKind.summerBonus => _bonusSpec(aggregate, decision),
     PublicDemoDecisionKind.salesRep =>
       decision.id == secondStaffDecisionId
@@ -1284,7 +1297,9 @@ class PublicDemoSalesDecisions {
         .firstOrNull;
     final name = applicant?.name ?? '';
     final resume = aggregate.resumeFor(decision.applicantId ?? '');
-    final pending = aggregate.hiringInterviewPending(decision.applicantId ?? '');
+    final pending = aggregate.hiringInterviewPending(
+      decision.applicantId ?? '',
+    );
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: pending ? '$nameとの面談の続き' : '$nameと面談するか',
@@ -1297,10 +1312,10 @@ class PublicDemoSalesDecisions {
           id: 'interview',
           label: pending ? '面談を続ける' : '面談する',
           cost: pending ? '行動は使用済み' : '行動1',
-          outcome: pending
-              ? '残りの質問で、人柄と給与の本音を聞く'
-              : '聞き方しだいで、人柄と給与の本音が分かる',
-          ifDeclined: pending ? '採否は決められない' : waitLine(aggregate, decision.applicantId ?? ''),
+          outcome: pending ? '残りの質問で、人柄と給与の本音を聞く' : '聞き方しだいで、人柄と給与の本音が分かる',
+          ifDeclined: pending
+              ? '採否は決められない'
+              : waitLine(aggregate, decision.applicantId ?? ''),
           disabledReason: pending ? null : _noTurn(aggregate),
         ),
         const PublicDemoDecisionOption(
@@ -1409,10 +1424,13 @@ class PublicDemoSalesDecisions {
   ) {
     final paid = PublicDemoRecruitmentMedium.engineer;
     final affordable = aggregate.state.cash >= paid.cost;
+    final first = decision.forced;
     return PublicDemoDecisionSpec(
       id: decision.id,
-      title: '求人を出すか',
-      situation: '月に1回まで。応募は来月までに届き、来ない月もある',
+      title: first ? '募集を始めますか？' : '求人を出すか',
+      situation: first
+          ? '2人とも参画しました。人を増やすなら求人を出します。初回だけ、始める／まだしないを必ず選びます。求人は月に1回まで、来ない月もある'
+          : '月に1回まで。応募は来月までに届き、来ない月もある',
       hiyoriOpinion: '採っても案件がないと待機になります。',
       salesOpinion: '人が増えれば稼ぐ力が上がります。',
       salesVoiceName: _voice(aggregate),
@@ -1434,13 +1452,22 @@ class PublicDemoSalesDecisions {
           outcome: '応募は0〜2名',
           ifDeclined: '応募者は増えない',
         ),
-        const PublicDemoDecisionOption(
-          id: _skip,
-          label: '求人は今月出さない',
-          cost: 'なし',
-          outcome: '人件費は増えない',
-          ifDeclined: '求人を出す',
-        ),
+        if (first)
+          const PublicDemoDecisionOption(
+            id: 'recruit:later',
+            label: 'まだしない',
+            cost: 'なし',
+            outcome: '人件費は増えない。あとから求人を出せる（2回目以降は任意）',
+            ifDeclined: '求人を出す',
+          )
+        else
+          const PublicDemoDecisionOption(
+            id: _skip,
+            label: '求人は今月出さない',
+            cost: 'なし',
+            outcome: '人件費は増えない',
+            ifDeclined: '求人を出す',
+          ),
       ],
     );
   }
@@ -1480,6 +1507,51 @@ class PublicDemoSalesDecisions {
       ],
     );
   }
+
+  /// 初回だけ強制の「取引先を増やしますか？」（Owner決定 2026-12-19）.
+  ///
+  /// 判断シートの選択肢は3つまでなので、「増やす／しない」の2択にして、
+  /// 「増やす」を選んだら続けてタイプを選ぶシート（[prospectTypeSpec]）を開く.
+  static PublicDemoDecisionSpec _prospectFirstSpec(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) {
+    final block = aggregate.prospectBlockReason();
+    return PublicDemoDecisionSpec(
+      id: decision.id,
+      title: '取引先を増やしますか？',
+      situation: '最初の参画が決まりました。取引先を増やすなら、次に会社のタイプを選びます。初回だけ、増やす／しないを必ず選びます',
+      hiyoriOpinion: 'まずは今の取引先でしっかり稼ぐのも手です。',
+      salesOpinion: '取引先が増えれば、出せる案件が広がります。',
+      salesVoiceName: _voice(aggregate),
+      options: [
+        PublicDemoDecisionOption(
+          id: prospectYesOptionId,
+          label: '増やす',
+          cost: '行動1',
+          outcome: '次に会社のタイプを選ぶ',
+          ifDeclined: '取引先は今のまま',
+          disabledReason: block,
+        ),
+        const PublicDemoDecisionOption(
+          id: 'prospect:none',
+          label: 'しない',
+          cost: 'なし',
+          outcome: '取引先は今のまま。あとから開拓できる（2回目以降は任意）',
+          ifDeclined: '取引先を増やす',
+        ),
+      ],
+    );
+  }
+
+  /// 初回強制で「増やす」を選んだあとに開く、会社のタイプを選ぶシート.
+  static PublicDemoDecisionSpec prospectTypeSpec(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) => _prospectSpec(aggregate, decision);
+
+  /// 初回強制の「増やす」の選択肢（このあとタイプを選ぶ）.
+  static const String prospectYesOptionId = 'prospect:yes';
 
   static int julyMonthlyExpenses(PublicDemoAggregate aggregate) =>
       PublicDemoSalaryFinance.monthlyExpenses(
@@ -1608,7 +1680,8 @@ class PublicDemoSalesDecisions {
                 : '行動1',
             outcome: '聞き方しだいで本音が分かり、そのうえで採用を提示する',
             ifDeclined: 'この人は応募者のまま待つ',
-            disabledReason: aggregate.hiringInterviewPending(applicant?.id ?? '')
+            disabledReason:
+                aggregate.hiringInterviewPending(applicant?.id ?? '')
                 ? null
                 : _noTurn(aggregate),
           ),
@@ -1984,6 +2057,11 @@ class PublicDemoSalesDecisions {
           ),
         );
       case PublicDemoDecisionKind.recruit:
+        if (optionId == 'recruit:later') {
+          return PublicDemoDecisionResult(
+            aggregate.answerFirstAsk(PublicDemoFirstAsk.recruitment),
+          );
+        }
         final medium = optionId == 'recruit:engineer'
             ? PublicDemoRecruitmentMedium.engineer
             : PublicDemoRecruitmentMedium.free;
@@ -1992,10 +2070,15 @@ class PublicDemoSalesDecisions {
           return PublicDemoDecisionResult(aggregate);
         }
         return PublicDemoDecisionResult(
-          result.aggregate!,
+          result.aggregate!.answerFirstAsk(PublicDemoFirstAsk.recruitment),
           PublicDemoDecisionFollowUp.openPeople,
         );
       case PublicDemoDecisionKind.prospect:
+        if (optionId == 'prospect:none') {
+          return PublicDemoDecisionResult(
+            aggregate.answerFirstAsk(PublicDemoFirstAsk.clients),
+          );
+        }
         final type = PublicDemoProspectType.values
             .where((t) => 'prospect:${t.name}' == optionId)
             .firstOrNull;
@@ -2005,7 +2088,7 @@ class PublicDemoSalesDecisions {
           return PublicDemoDecisionResult(aggregate);
         }
         return PublicDemoDecisionResult(
-          next,
+          next.answerFirstAsk(PublicDemoFirstAsk.clients),
           PublicDemoDecisionFollowUp.none,
           PublicDemoDecisionOutcome(
             success: true,

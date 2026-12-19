@@ -373,8 +373,19 @@ extension _SFrame on _S {
       return;
     }
     final spec = PublicDemoDecisions.specFor(_game, decision);
-    final choice = await showPublicDemoDecisionSheet(context, spec);
+    var choice = await showPublicDemoDecisionSheet(context, spec);
     if (!mounted || choice == null) return;
+    // 初回だけ強制の「取引先を増やしますか？」: 「増やす」なら続けてタイプを選ぶ.
+    // タイプを選ばずに閉じたら何も決まらず、まだ強制のまま残る.
+    if (decision.kind == PublicDemoDecisionKind.prospect &&
+        choice == PublicDemoSalesDecisions.prospectYesOptionId) {
+      final picked = await showPublicDemoDecisionSheet(
+        context,
+        PublicDemoSalesDecisions.prospectTypeSpec(_game, decision),
+      );
+      if (!mounted || picked == null) return;
+      choice = picked;
+    }
     // 採用面談ミニゲーム: 「面談する」を選んだら、履歴書のあと3問の面談へ
     // （面接の行動1は最初の質問に答えたときに使う）.
     if (hiringId != null && choice == 'interview') {

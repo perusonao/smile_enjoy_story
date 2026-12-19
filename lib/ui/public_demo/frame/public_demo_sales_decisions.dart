@@ -275,6 +275,20 @@ class PublicDemoSalesDecisions {
     return null;
   }
 
+  /// 参画中の案件名. 取引先の帳簿の案件なら、提案のときと同じ案件名
+  /// （保存された名前が「新規開発支援」の仮名でも、途中で名前を変えない）.
+  static String assignmentTitle(
+    PublicDemoAggregate aggregate,
+    PublicDemoAssignment assignment,
+  ) {
+    final projectId = assignment.projectId;
+    if (projectId != null) {
+      final title = projectById(aggregate, projectId)?.title;
+      if (title != null) return title;
+    }
+    return assignment.projectName;
+  }
+
   static String? proposedProjectTitle(
     PublicDemoAggregate aggregate,
     String engineerId,
@@ -380,7 +394,7 @@ class PublicDemoSalesDecisions {
                 id: 'continue-${assignment.engineerId}',
                 kind: PublicDemoDecisionKind.continuation,
                 title: '${assignment.engineerName}の7月以降',
-                detail: '${assignment.projectName}で続けられるか確かめる',
+                detail: '${assignmentTitle(aggregate, assignment)}で続けられるか確かめる',
                 costLabel: 'なし',
                 importance: 12,
                 engineerId: assignment.engineerId,
@@ -505,19 +519,19 @@ class PublicDemoSalesDecisions {
         case PublicDemoApplicantStage.interviewed
             when aggregate.hiringInterviewPending(applicant.id):
           // 採用面談ミニゲーム（2026-12-18）: 面接（行動1）は使い済み。
-          // 3問が終わるまで、採否ではなく面談の続きを出す.
+          // 3問が終わるまで、採否ではなく面接の続きを出す.
           items.add(
             PublicDemoPendingDecision(
               id: 'candidate-${applicant.id}',
               kind: PublicDemoDecisionKind.candidateInterview,
-              title: '${applicant.name}との面談の続き',
+              title: '${applicant.name}との面接の続き',
               detail:
                   '質問はあと${PublicDemoHiringRun.questionCount - (aggregate.hiringChoicesOf(applicant.id)?.length ?? 0)}問',
               costLabel: 'なし',
               importance: 20,
               applicantId: applicant.id,
               personId: applicant.id,
-              buttonLabel: '面談を続ける',
+              buttonLabel: '面接を続ける',
             ),
           );
         case PublicDemoApplicantStage.interviewed:
@@ -543,7 +557,7 @@ class PublicDemoSalesDecisions {
             PublicDemoPendingDecision(
               id: 'candidate-${applicant.id}',
               kind: PublicDemoDecisionKind.candidateInterview,
-              title: '${applicant.name}と面談するか',
+              title: '${applicant.name}と面接するか',
               detail: () {
                 final resume = aggregate.resumeFor(applicant.id);
                 return resume == null
@@ -610,12 +624,12 @@ class PublicDemoSalesDecisions {
           PublicDemoPendingDecision(
             id: 'sales-candidate',
             kind: PublicDemoDecisionKind.salesRep,
-            title: '営業の${salesApplicant.name}との面談の続き',
+            title: '営業の${salesApplicant.name}との面接の続き',
             detail:
                 '質問はあと${PublicDemoHiringRun.questionCount - (aggregate.hiringChoicesOf(salesApplicant.id)?.length ?? 0)}問',
             costLabel: 'なし',
             importance: 50,
-            buttonLabel: '面談を続ける',
+            buttonLabel: '面接を続ける',
             personId: salesApplicant.personId,
           ),
         );
@@ -625,7 +639,7 @@ class PublicDemoSalesDecisions {
             PublicDemoPendingDecision(
               id: 'sales-candidate',
               kind: PublicDemoDecisionKind.salesRep,
-              title: '営業の${salesApplicant.name}と面談するか',
+              title: '営業の${salesApplicant.name}と面接するか',
               detail: salesApplicant.background,
               costLabel: '行動1',
               importance: 50,
@@ -1216,7 +1230,9 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${_nameOf(aggregate, id)}の7月以降',
-      situation: assignment?.projectName ?? '',
+      situation: assignment == null
+          ? ''
+          : assignmentTitle(aggregate, assignment),
       hiyoriOpinion: '続けられるなら一番安心です。',
       salesOpinion: '断られたらすぐ次を探しましょう。',
       salesVoiceName: _voice(aggregate),
@@ -1314,7 +1330,7 @@ class PublicDemoSalesDecisions {
     );
     return PublicDemoDecisionSpec(
       id: decision.id,
-      title: pending ? '$nameとの面談の続き' : '$nameと面談するか',
+      title: pending ? '$nameとの面接の続き' : '$nameと面接するか',
       situation: resume == null ? '' : resumeLines(resume),
       hiyoriOpinion: '会ってみると、人柄と給与の相談の余地が分かります。',
       salesOpinion: '早く採れば早く稼げます。',
@@ -1322,7 +1338,7 @@ class PublicDemoSalesDecisions {
       options: [
         PublicDemoDecisionOption(
           id: 'interview',
-          label: pending ? '面談を続ける' : '面談する',
+          label: pending ? '面接を続ける' : '面接する',
           cost: pending ? '行動は使用済み' : '行動1',
           outcome: pending ? '残りの質問で、人柄と給与の本音を聞く' : '聞き方しだいで、人柄と給与の本音が分かる',
           ifDeclined: pending
@@ -1335,7 +1351,7 @@ class PublicDemoSalesDecisions {
           label: 'この人は見送る',
           cost: 'なし',
           outcome: '人件費は増えない',
-          ifDeclined: '面談する',
+          ifDeclined: '面接する',
         ),
       ],
     );
@@ -1674,8 +1690,8 @@ class PublicDemoSalesDecisions {
       return PublicDemoDecisionSpec(
         id: decision.id,
         title: aggregate.hiringInterviewPending(applicant?.id ?? '')
-            ? '営業の$nameとの面談の続き'
-            : '営業の$nameと面談するか',
+            ? '営業の$nameとの面接の続き'
+            : '営業の$nameと面接するか',
         situation: situation,
         hiyoriOpinion: '会ってみると、来てくれそうかが分かります。',
         salesOpinion: '行動が増えれば待機を減らせます。',
@@ -1684,8 +1700,8 @@ class PublicDemoSalesDecisions {
           PublicDemoDecisionOption(
             id: 'interview',
             label: aggregate.hiringInterviewPending(applicant?.id ?? '')
-                ? '面談を続ける'
-                : '面談する',
+                ? '面接を続ける'
+                : '面接する',
             personId: applicant?.personId,
             cost: aggregate.hiringInterviewPending(applicant?.id ?? '')
                 ? '行動は使用済み'
@@ -1702,7 +1718,7 @@ class PublicDemoSalesDecisions {
             label: 'この人は見送る',
             cost: 'なし',
             outcome: '人件費は増えない。行動は月$base回のまま',
-            ifDeclined: '面談する',
+            ifDeclined: '面接する',
           ),
         ],
       );
@@ -1889,9 +1905,11 @@ class PublicDemoSalesDecisions {
     id: 'talk',
     label: pending ? '1on1の続き' : '1on1で話す',
     cost: pending ? '行動は使用済み' : '行動1',
-    outcome: '顔と様子を見て聞き方を3択で選ぶ（3問）。本音が分かるほど満足度が上がる',
+    outcome: '顔と様子を見て聞き方を3択で選ぶ（最大3問・途中で終えてもOK）。本音が分かるほど満足度が上がる',
     ifDeclined: '満足度は今の流れのまま',
-    disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
+    disabledReason: canTalk
+        ? null
+        : (aggregate.oneOnOneBlockReason(id) ?? _noTurn(aggregate)),
   );
 
   /// 撤退・契約終了・相談（2026-12-18）: 参画中の社員の契約の選択肢.
@@ -2716,7 +2734,9 @@ class PublicDemoSalesDecisions {
       PublicDemoDecisionOutcome(
         success: offered,
         title: offered ? '7月以降も継続' : '6月で終了',
-        line: offered ? '${assignment.projectName}で続けます' : '別の案件を探せます',
+        line: offered
+            ? '${assignmentTitle(aggregate, assignment)}で続けます'
+            : '別の案件を探せます',
         personId: engineerId,
       ),
     );

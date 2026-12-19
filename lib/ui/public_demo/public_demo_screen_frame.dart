@@ -464,6 +464,15 @@ extension _SFrame on _S {
       _setState(
         () => _guideFailureLine = outcome.success ? null : outcome.line,
       );
+      // 2026-12-20: 面談の合否・見送りは大きく出すが、ただの「受注OK」「開拓OK」
+      // のような成功の確認は、OKを押させずに上のトーストで伝える.
+      if (outcome.success &&
+          decision.kind != PublicDemoDecisionKind.attendInterview) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${outcome.title}：${outcome.line}')),
+        );
+        return;
+      }
       await showPublicDemoOutcomeSheet(
         context,
         success: outcome.success,
@@ -601,10 +610,8 @@ extension _SFrame on _S {
     if (attend != null && mounted) await _openDecision(attend);
   }
 
-  PublicDemoSalesStage? _stageOf(String engineerId) => workflow.engineers
-      .where((e) => e.id == engineerId)
-      .firstOrNull
-      ?.stage;
+  PublicDemoSalesStage? _stageOf(String engineerId) =>
+      workflow.engineers.where((e) => e.id == engineerId).firstOrNull?.stage;
 
   /// 上位面談のミニゲームを開き、終わったら結果を反映する（Owner決定
   /// 2026-12-19）. 合格なら合格の演出 →「客先面談の結果を受ける」→ 上位会社の
@@ -644,7 +651,8 @@ extension _SFrame on _S {
         );
         // 上位面談の結果はここで保存する（合格後・結果連絡の前で閉じても、
         // 続きから再開できる）.
-        if (partnerResult != null && !identical(partnerResult!.aggregate, before)) {
+        if (partnerResult != null &&
+            !identical(partnerResult!.aggregate, before)) {
           _commitAggregate(partnerResult!.aggregate);
         }
         return partnerResult?.outcome;
@@ -663,10 +671,7 @@ extension _SFrame on _S {
     );
     if (!mounted || partnerResult == null) return true;
     if (identical(partnerResult!.aggregate, before)) return true;
-    await _afterInterview(
-      engineerId,
-      clientOutcome ?? partnerResult!.outcome,
-    );
+    await _afterInterview(engineerId, clientOutcome ?? partnerResult!.outcome);
     return true;
   }
 
@@ -683,8 +688,7 @@ extension _SFrame on _S {
       engineerId: engineerId,
       engineerName: PublicDemoSalesDecisions.nameOf(_game, engineerId),
       interviewerId:
-          partner?.interviewerId ??
-          PublicDemoInterviewPlan.clientInterviewerId,
+          partner?.interviewerId ?? PublicDemoInterviewPlan.clientInterviewerId,
       onReceive: () {
         final result = PublicDemoSalesDecisions.receiveClientResult(
           _game,
@@ -727,9 +731,9 @@ extension _SFrame on _S {
       context,
       aggregate: _game,
       engineerId: engineerId,
-      canProposeMore: _game.state.month <= PublicDemoContract.fiscalYearLastMonth &&
-          PublicDemoForcedSales.candidateProjects(_game, engineerId)
-              .isNotEmpty,
+      canProposeMore:
+          _game.state.month <= PublicDemoContract.fiscalYearLastMonth &&
+          PublicDemoForcedSales.candidateProjects(_game, engineerId).isNotEmpty,
       forced: forced,
     );
     if (!mounted || choice == null) return;
@@ -1078,6 +1082,13 @@ extension _SFrameTabs on _S {
           : '今は面接できません',
     );
     if (!picked || !mounted || decision == null) return;
+    // 2026-12-20: 履歴書で「面接する」を押したのに、判断シートでもう一度
+    // 「面接する」を選ばせていた。ここからは面接の画面へ直接進む.
+    if (decision.kind == PublicDemoDecisionKind.candidateInterview &&
+        !_game.hiringInterviewComplete(applicantId)) {
+      await _playHiringInterview(applicantId);
+      return;
+    }
     await _openDecision(decision);
   }
 
@@ -1274,6 +1285,40 @@ extension _SFrameTabs on _S {
       c.applicantId,
   };
 
+  /// 入社を承諾して、来月から社員になる人（2026-12-20: ホームの席には
+  /// 座っているのに、社員タブにはどこにも出ていなかった）.
+  List<Widget> _pendingJoinRows() {
+    final pending = [
+      for (final a in workflow.applicants)
+        if (!a.hasJoined &&
+            _applicantLifecycleBucket(a) ==
+                _ApplicantLifecycleBucket.awaitingJoin)
+          a,
+    ];
+    if (pending.isEmpty) return const [];
+    return [
+      for (final a in pending)
+        Padding(
+          key: Key('public-demo-people-pending-join-${a.id}'),
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Row(
+            children: [
+              PublicDemoFace(personId: a.id, size: 24),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${a.name}さん・入社予定（来月から社員）',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
+  }
+
   Widget _peopleTopSection() {
     final employees = PublicDemoEmployeeCardData.ofAll(_game);
     final candidates = PublicDemoCandidateCardData.ofAll(_game);
@@ -1328,6 +1373,7 @@ extension _SFrameTabs on _S {
             'ほか${employees.length - shownEmployees.length}名',
             style: const TextStyle(fontSize: 12),
           ),
+        ..._pendingJoinRows(),
         ..._partnerRows(),
         ..._welfareRows(),
         if (candidates.isNotEmpty) ...[

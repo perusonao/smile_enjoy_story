@@ -119,7 +119,10 @@ class PublicDemoEmployeeCardData {
               place: PublicDemoFrameDisplay.isInSales(aggregate, engineer.id)
                   ? PublicDemoFrameDisplay.salesPlaceOf(aggregate, engineer.id)
                   : working && assignment != null
-                  ? assignment.projectName
+                  ? PublicDemoSalesDecisions.assignmentTitle(
+                      aggregate,
+                      assignment,
+                    )
                   : face?.state == PublicDemoFaceState.pending
                   ? '参画決定・来月から稼働'
                   : '待機中',
@@ -1390,7 +1393,12 @@ enum PublicDemoSalesPhase {
             projectTitle:
                 PublicDemoFrameDisplay.isInSales(aggregate, engineer.id)
                 ? PublicDemoFrameDisplay.salesPlaceOf(aggregate, engineer.id)
-                : assignment?.projectName,
+                : assignment == null
+                ? null
+                : PublicDemoSalesDecisions.assignmentTitle(
+                    aggregate,
+                    assignment,
+                  ),
           ),
         );
         continue;
@@ -1410,7 +1418,14 @@ enum PublicDemoSalesPhase {
           personId: engineer.id,
           name: engineer.name,
           phase: phase,
-          projectTitle: project?.title ?? assignment?.projectName,
+          projectTitle:
+              project?.title ??
+              (assignment == null
+                  ? null
+                  : PublicDemoSalesDecisions.assignmentTitle(
+                      aggregate,
+                      assignment,
+                    )),
           clientName: project?.clientName,
         ),
       );

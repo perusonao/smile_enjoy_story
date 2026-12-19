@@ -46,6 +46,21 @@ extension PublicDemoOneOnOneCommands on PublicDemoAggregate {
         engineerId: engineerId,
       );
 
+  /// 1on1を始められない理由（始められるなら null）。「今月はもう話した」は
+  /// 本当に話したときだけ出す（2026-12-20: 5月前・入社前・月末の判断待ちでも
+  /// 同じ文言が出ていた）.
+  String? oneOnOneBlockReason(String engineerId) {
+    if (oneOnOnePending(engineerId)) return null;
+    if (!workflow.engineers.any((e) => e.id == engineerId)) {
+      return 'まだ入社前です。入社してから話せます';
+    }
+    if (management.hadOneOnOne(engineerId, state.month)) return '今月はもう話した';
+    if (state.isCloseBlocked) return '月末の決めごとを先に済ませる';
+    if (state.month < 5) return '1on1は5月から';
+    if (state.salesRemaining <= 0) return '今月の行動が残っていません';
+    return null;
+  }
+
   /// 聞き方への反応を決める、社員の真の値. 社員でなければ null.
   PublicDemoOneOnOneSubject? oneOnOneSubjectFor(String engineerId) {
     final engineer = workflow.engineers

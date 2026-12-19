@@ -138,7 +138,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('public-demo-oneonone-gauge')), findsOneWidget);
-    expect(find.text('0/3問'), findsOneWidget);
+    expect(find.text('1/3問目'), findsOneWidget);
     for (var i = 0; i < 3; i++) {
       expect(
         find.byKey(Key('public-demo-oneonone-approach-$i')),

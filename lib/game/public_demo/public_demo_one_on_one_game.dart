@@ -195,6 +195,7 @@ class PublicDemoOneOnOneRun {
     required this.choices,
     required this.turns,
     required this.gauge,
+    this.ended = false,
   });
 
   final PublicDemoOneOnOneSubject subject;
@@ -202,9 +203,12 @@ class PublicDemoOneOnOneRun {
   final List<PublicDemoOneOnOneTurn> turns;
   final int gauge;
 
+  /// 3問に満たなくても、プレイヤーがここで終えた（2026-12-20）.
+  final bool ended;
+
   static const int questionCount = 3;
 
-  bool get complete => turns.length >= questionCount;
+  bool get complete => ended || turns.length >= questionCount;
 
   PublicDemoOneOnOneMood get mood =>
       turns.isEmpty ? subject.firstMood : turns.last.mood;
@@ -216,7 +220,8 @@ class PublicDemoOneOnOneRun {
   /// 聞き直したか、3問とも相手に負担をかけた.
   bool get burdened =>
       turns.any((t) => t.pestering) ||
-      (complete && strainedCount >= PublicDemoOneOnOneRun.questionCount);
+      (turns.length >= PublicDemoOneOnOneRun.questionCount &&
+          strainedCount >= PublicDemoOneOnOneRun.questionCount);
 
   /// 話題 [topic] の、いちばんよく分かった結果.
   PublicDemoOneOnOneClarity clarityOf(PublicDemoOneOnOneTopic topic) {
@@ -293,23 +298,32 @@ class PublicDemoOneOnOneRun {
 /// 保存する記録（月・社員ごと）: 聞き方（0〜2を最大3つ）と、そのときの
 /// 月末の満足度の増減.
 class PublicDemoOneOnOneRecord {
-  const PublicDemoOneOnOneRecord(this.choices, this.delta);
+  const PublicDemoOneOnOneRecord(
+    this.choices,
+    this.delta, {
+    this.ended = false,
+  });
 
   final List<int> choices;
   final int delta;
 
-  static final RegExp _shape = RegExp(r'^([0-2]{1,3}):(-?\d{1,2})$');
+  /// 3問に満たずに終えた（「012:9」の聞き方のあとに「e」が付く）.
+  final bool ended;
 
-  String encode() => '${choices.join()}:$delta';
+  static final RegExp _shape = RegExp(r'^([0-2]{1,3})(e?):(-?\d{1,2})$');
+
+  String encode() => '${choices.join()}${ended ? 'e' : ''}:$delta';
 
   /// 「012:9」のような記録を戻す. 形が違えば null.
   static PublicDemoOneOnOneRecord? decode(String? raw) {
     if (raw == null) return null;
     final match = _shape.firstMatch(raw);
     if (match == null) return null;
-    return PublicDemoOneOnOneRecord([
-      for (final unit in match.group(1)!.codeUnits) unit - 0x30,
-    ], int.parse(match.group(2)!));
+    return PublicDemoOneOnOneRecord(
+      [for (final unit in match.group(1)!.codeUnits) unit - 0x30],
+      int.parse(match.group(3)!),
+      ended: match.group(2) == 'e',
+    );
   }
 
   /// 保存のキー（月:社員id）.
@@ -507,8 +521,9 @@ class PublicDemoOneOnOneGame {
   /// 選んだ聞き方（[choices]、0〜2）で1on1を進めた結果. 3問に満たなくてよい.
   static PublicDemoOneOnOneRun play(
     PublicDemoOneOnOneSubject subject,
-    List<int> choices,
-  ) {
+    List<int> choices, {
+    bool ended = false,
+  }) {
     final turns = <PublicDemoOneOnOneTurn>[];
     final asked = <PublicDemoOneOnOneTopic>{};
     var gauge = startGauge;
@@ -549,6 +564,7 @@ class PublicDemoOneOnOneGame {
       choices: List.unmodifiable(choices),
       turns: List.unmodifiable(turns),
       gauge: gauge,
+      ended: ended,
     );
   }
 

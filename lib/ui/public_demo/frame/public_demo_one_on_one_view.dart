@@ -86,6 +86,16 @@ class _PublicDemoOneOnOneViewState extends State<PublicDemoOneOnOneView> {
     widget.commit(next);
   }
 
+  void _endEarly() {
+    final next = _game.endOneOnOneEarly(_id);
+    if (identical(next, _game)) return;
+    setState(() {
+      _game = next;
+      _stage = _Stage.summary;
+    });
+    widget.commit(next);
+  }
+
   PublicDemoMouth _mouthOf(PublicDemoOneOnOneMood mood) => switch (mood) {
     PublicDemoOneOnOneMood.smile => PublicDemoMouth.smile,
     PublicDemoOneOnOneMood.upset => PublicDemoMouth.frown,
@@ -121,7 +131,7 @@ class _PublicDemoOneOnOneViewState extends State<PublicDemoOneOnOneView> {
                     Padding(
                       padding: const EdgeInsets.only(right: 4),
                       child: Text(
-                        '${_run.turns.length.clamp(0, 3)}/3問',
+                        '${(_stage == _Stage.question ? _run.turns.length + 1 : _run.turns.length).clamp(1, 3)}/3問目',
                         key: const Key('public-demo-oneonone-progress'),
                         style: const TextStyle(
                           fontSize: 13,
@@ -365,6 +375,8 @@ class _PublicDemoOneOnOneViewState extends State<PublicDemoOneOnOneView> {
           reply: last?.reply ?? _subject.openingLine,
         ),
         const Spacer(),
+        _guideNote(index),
+        const SizedBox(height: 6),
         const Text(
           'どう聞く？',
           key: Key('public-demo-oneonone-heading'),
@@ -375,7 +387,35 @@ class _PublicDemoOneOnOneViewState extends State<PublicDemoOneOnOneView> {
           _approachButton(i, approaches[i]),
           const SizedBox(height: 6),
         ],
+        if (run.turns.isNotEmpty)
+          TextButton(
+            key: const Key('public-demo-oneonone-end-early'),
+            onPressed: _endEarly,
+            child: Text('ここで終える（${run.turns.length}問まで・ゲージ${run.gauge}）'),
+          ),
       ],
+    );
+  }
+
+  /// 何問・どの話題で終えればよいかの目安（常に有利な聞き方はない）.
+  Widget _guideNote(int index) {
+    final tiers = PublicDemoOneOnOneGame.gainTiers;
+    return Container(
+      key: const Key('public-demo-oneonone-guide'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3E0),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        index == 0
+            ? '話題は「仕事の様子・困りごと・将来の希望」の3つ。最大3問で、同じ話題の聞き直しは負担になります。'
+                  '相手の様子に合う話題だと本音ゲージが上がり、${tiers.first.gauge}以上で満足度は満額、'
+                  '${tiers.last.gauge}未満だと上がりません。途中で終えても構いません。'
+            : 'ゲージ${tiers.first.gauge}以上で満足度は満額、${tiers.last.gauge}未満は上がりません。'
+                  '本音が十分に聞けたら、ここで終えてもOKです。',
+        style: const TextStyle(fontSize: 11.5, height: 1.3),
+      ),
     );
   }
 

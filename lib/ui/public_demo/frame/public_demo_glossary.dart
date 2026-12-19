@@ -1,0 +1,194 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+
+/// 専門用語の短い説明（2026-12-20 テストプレイ）.
+///
+/// 単価・参画・待機・信頼度・BP などは、初めて見る人には分からない。
+/// 用語の横の「？」やラベルを押すと、1〜2行の説明が出る.
+class PublicDemoGlossary {
+  const PublicDemoGlossary._();
+
+  /// 用語 → 1〜2行の説明.
+  static const Map<String, String> terms = {
+    '単価': '客先から毎月もらう、その人1人ぶんの料金。ここから人件費を引いたものが会社の粗利です。',
+    '参画': '社員が客先の案件に入って働き始めること。参画中の人の単価が売上になります。',
+    '待機': '案件に入れていない状態。売上がないまま、人件費だけが毎月かかります。',
+    '稼ぐ力': '参画中の人の「単価−人件費」の月合計。企業価値では、これの6か月分を数えます。',
+    '待機コスト': '待機中の人の人件費（月）×6か月分。企業価値からその分を引きます。',
+    '企業価値': '年度末の通信簿。純資金＋稼ぐ力（6か月分）−待機コスト−退職の損失。目標に届くと達成です。',
+    '純資金': '現金＋売掛金−借入残（＋オフィスの敷金）。会社が自由に使える資金の目安です。',
+    '人件費': '月給に社会保険など15%を足した、会社が実際に払う額（月給×1.15）。',
+    '信頼度': '取引先が会社を信頼している度合い。断りが続いたり、トラブル対応を誤ると下がり、面談の通りやすさに響きます。',
+    '評判': '会社の世間での評判。高いと応募者が集まりやすく、希望給与も下がります。',
+    'BP': 'ビジネスパートナー。自社の社員が足りない案件を、外部の会社に出してもらう仕組みです。',
+    '盛る':
+        'スキルシートの経験を1年長く書くこと。単価帯が1段（5万円）上がり面談も通りやすくなりますが、'
+        '面談で突っ込まれると見送り、参画後にばれると契約終了・評判ダウンです。',
+    '満足度': '社員が今の会社に感じている満足の度合い。低いままだと退職の警告や退職につながります。',
+  };
+
+  static String? of(String term) => terms[term];
+
+  /// [term] の説明を小さなダイアログで出す.
+  static Future<void> show(BuildContext context, String term) {
+    final text = terms[term];
+    if (text == null) return Future.value();
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('public-demo-glossary-dialog'),
+        title: Text(term, style: const TextStyle(fontSize: 17)),
+        content: Text(text, style: const TextStyle(fontSize: 14, height: 1.4)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('とじる'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 用語の見出し: 押すと説明が出る（右に小さな「？」）.
+class PublicDemoTerm extends StatelessWidget {
+  const PublicDemoTerm({
+    super.key,
+    required this.term,
+    required this.child,
+    this.label,
+    this.showIcon = true,
+  });
+
+  final String term;
+  final Widget child;
+
+  /// 場所が狭いときは「？」を出さず、タップだけ効かせる.
+  final bool showIcon;
+
+  /// 読み上げ用. 省略すると「[term]の説明」.
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label ?? '$termの説明',
+    excludeSemantics: true,
+    child: GestureDetector(
+      key: Key('public-demo-term-$term'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => PublicDemoGlossary.show(context, term),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: child),
+          if (showIcon) ...[
+            const SizedBox(width: 2),
+            Icon(
+              Icons.help_outline,
+              size: 13,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// 文中の専門用語（最初の1回だけ）に点線を引き、押すと説明が出る文章.
+class PublicDemoGlossaryText extends StatefulWidget {
+  const PublicDemoGlossaryText(
+    this.text, {
+    super.key,
+    this.style,
+    this.maxLines,
+    this.terms = _defaultTerms,
+  });
+
+  final String text;
+  final TextStyle? style;
+  final int? maxLines;
+  final List<String> terms;
+
+  static const List<String> _defaultTerms = [
+    '企業価値',
+    '待機コスト',
+    '稼ぐ力',
+    '純資金',
+    '信頼度',
+    '単価',
+    '参画',
+    '待機',
+    '評判',
+    'BP',
+    '盛る',
+  ];
+
+  @override
+  State<PublicDemoGlossaryText> createState() => _PublicDemoGlossaryTextState();
+}
+
+class _PublicDemoGlossaryTextState extends State<PublicDemoGlossaryText> {
+  final List<TapGestureRecognizer> _recognizers = [];
+
+  @override
+  void dispose() {
+    for (final r in _recognizers) {
+      r.dispose();
+    }
+    super.dispose();
+  }
+
+  List<InlineSpan> _spans(BuildContext context) {
+    for (final r in _recognizers) {
+      r.dispose();
+    }
+    _recognizers.clear();
+    final text = widget.text;
+    // 長い用語を先に探し、重ならない最初の1回だけを拾う.
+    final found = <(int, String)>[];
+    final used = <String>{};
+    final terms = [...widget.terms]
+      ..sort((a, b) => b.length.compareTo(a.length));
+    for (final term in terms) {
+      if (PublicDemoGlossary.of(term) == null || used.contains(term)) continue;
+      final at = text.indexOf(term);
+      if (at < 0) continue;
+      final end = at + term.length;
+      if (found.any((f) => at < f.$1 + f.$2.length && f.$1 < end)) continue;
+      found.add((at, term));
+      used.add(term);
+    }
+    found.sort((a, b) => a.$1.compareTo(b.$1));
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+    for (final (at, term) in found) {
+      if (at > cursor) spans.add(TextSpan(text: text.substring(cursor, at)));
+      final recognizer = TapGestureRecognizer()
+        ..onTap = () => PublicDemoGlossary.show(context, term);
+      _recognizers.add(recognizer);
+      spans.add(
+        TextSpan(
+          text: term,
+          recognizer: recognizer,
+          style: const TextStyle(
+            decoration: TextDecoration.underline,
+            decorationStyle: TextDecorationStyle.dotted,
+          ),
+        ),
+      );
+      cursor = at + term.length;
+    }
+    if (cursor < text.length) spans.add(TextSpan(text: text.substring(cursor)));
+    return spans;
+  }
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(children: _spans(context)),
+    style: widget.style,
+    maxLines: widget.maxLines,
+    overflow: widget.maxLines == null ? null : TextOverflow.ellipsis,
+  );
+}

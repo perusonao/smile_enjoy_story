@@ -156,7 +156,7 @@ class PublicDemoStoryEvent {
       label: 'リーダーに任命する',
       usesTurn: true,
       satisfactionDelta: 10,
-      result: 'リーダーに任命した。来期は後輩を率いる',
+      result: 'リーダーに任命した。来期はメンバーを率いる',
     ),
     PublicDemoStoryOption(
       id: 'support',

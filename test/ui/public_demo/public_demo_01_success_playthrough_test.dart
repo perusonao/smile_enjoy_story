@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'pick_project_helper.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
 import 'public_demo_interview_test_helpers.dart';
@@ -177,6 +178,7 @@ void main() {
     await tapAndSettle(tester, 'スキルシート確認');
     await tapAndSettle(tester, '営業開始');
     await tapAndSettle(tester, '案件紹介');
+    await pickFirstProject(tester);
     // Issue #245 Phase B2: `案件紹介` (above) now auto-proposes a real Phase
     // 4/5 matching candidate for Sato, so `上位会社面談` — like `客先面談`
     // below it — opens the real interactive mini-game
@@ -187,16 +189,7 @@ void main() {
     // only ever follows this same guided per-engineer flow now genuinely
     // reaches a real mini-game for BOTH interviews, not just the client one.
     await tapAndSettle(tester, '上位会社面談');
-    await drivePartnerInterviewMiniGameToContinue(tester);
-    expect(find.text('客先面談'), findsWidgets);
-    await tapAndSettle(tester, '客先面談');
-    await driveProjectInterviewMiniGameToContinue(tester);
-    await tapAndSettle(tester, '受注');
-    await dismissEvent(
-      tester,
-      '案件を受注しました',
-      imageKey: const Key('public-demo-order-decision-image'),
-    );
+    await playLedgerInterviews(tester);
     // The month-close CTA is HOME's own monthly primary action.
     await switchPublicDemoTab(tester, PublicDemoTab.home);
     await tapAndSettle(tester, '4月を終了して5月へ');

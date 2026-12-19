@@ -191,9 +191,9 @@ class _PublicDemoHiringInterviewViewState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _TopBar(
-              title: '${_subject.name}さんの面談',
+              title: '${_subject.name}さんの面接',
               trailing: _stage == _Stage.question || _stage == _Stage.reaction
-                  ? '${_run.turns.length.clamp(0, 3)}/3問'
+                  ? '${(_stage == _Stage.question ? _run.turns.length + 1 : _run.turns.length).clamp(1, 3)}/3問目'
                   : null,
               closeLabel: _stage == _Stage.result ? '閉じる' : '中断',
             ),
@@ -413,7 +413,7 @@ class _PublicDemoHiringInterviewViewState
         const Spacer(),
         _BigButton(
           key: const Key('public-demo-hiring-next'),
-          label: run.complete ? '面談を終える' : '次の質問へ',
+          label: run.complete ? '面接を終える' : '次の質問へ',
           color: const Color(0xFFFF8F00),
           onTap: _afterReaction,
         ),
@@ -441,7 +441,7 @@ class _PublicDemoHiringInterviewViewState
         ),
         const SizedBox(height: 12),
         const Text(
-          '面談でわかったこと',
+          '面接でわかったこと',
           style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 6),

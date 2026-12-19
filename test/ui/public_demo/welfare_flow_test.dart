@@ -18,6 +18,8 @@ import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 
+import 'queue_test_helpers.dart';
+
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
   final PublicDemoAggregate _aggregate;
@@ -80,19 +82,7 @@ Future<void> _openTitled(WidgetTester tester, String title) async {
   if (onMission.evaluate().isNotEmpty) {
     await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
   } else {
-    await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
-    await tester.pumpAndSettle();
-    final row = find.ancestor(
-      of: find.text(title),
-      matching: find.byWidgetPredicate(
-        (w) =>
-            w.key is ValueKey<String> &&
-            (w.key! as ValueKey<String>).value.startsWith(
-              'public-demo-decision-row-',
-            ),
-      ),
-    );
-    await tester.tap(row.first);
+    await openQueuedDecision(tester, title: title);
   }
   await tester.pumpAndSettle();
 }
@@ -158,6 +148,8 @@ void main() {
     expect(find.textContaining('福利厚生を手厚いにした'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle(const Duration(seconds: 5));
+    // 決めたあとは次の1件のカードが続く（今は閉じる）.
+    await closeQueueCardIfAny(tester);
     expect(find.textContaining('福利厚生を見直せる月'), findsNothing);
 
     await tester.tap(find.byKey(const Key('public-demo-nav-employees')));

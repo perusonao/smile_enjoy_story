@@ -480,11 +480,79 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(_reportKey), findsNothing);
+      // 2026-12-20: 「年度結果を見る」で年度結果のシートが出る（行き止まりにしない）.
+      const sheetCard = Key('public-demo-year-end-sheet-card');
+      expect(find.byKey(sheetCard), findsOneWidget);
+      expect(
+        find.byKey(const Key('public-demo-year-end-enterprise-value')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('public-demo-year-end-replay-button')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('public-demo-year-end-sheet-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(sheetCard), findsNothing);
+      // 閉じたあとも、ホームには「年度結果を見る」が固定で残る（月を進めるボタンの代わり）.
+      final cta = find.byKey(const Key('public-demo-monthly-primary-cta'));
+      expect(cta, findsOneWidget);
+      expect(find.descendant(of: cta, matching: find.text('年度結果を見る')), findsOneWidget);
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+      expect(find.byKey(sheetCard), findsOneWidget);
+      await tester.tap(find.byKey(const Key('public-demo-year-end-sheet-close')));
+      await tester.pumpAndSettle();
       await switchPublicDemoTab(tester, PublicDemoTab.accounting);
       expect(
         find.byKey(const Key('public-demo-fiscal-year-complete')),
         findsOneWidget,
       );
+    });
+  });
+
+  group('5b. Year-End dead end (2026-12-20 test play)', () {
+    testWidgets('reloading a finished year still shows 年度結果を見る on the home '
+        '(360x800), which opens the result sheet', (tester) async {
+      const yearEndExpense = 10000;
+      var aggregate = PublicDemoAggregate.initial();
+      while (aggregate.state.month < 15) {
+        aggregate = aggregate.state.month == 4
+            ? aggregate.closeApril(monthlyExpenses: yearEndExpense)
+            : aggregate.state.month == 5
+            ? aggregate.closeMay(week: 9, monthlyExpenses: yearEndExpense)
+            : aggregate.state.month == 6
+            ? aggregate.closeJune(
+                assignedInJuly: 0,
+                monthlyExpenses: yearEndExpense,
+              )
+            : aggregate.state.month == 7
+            ? aggregate
+                  .confirmSummerBonusDecision(PublicDemoSummerBonusPlan.none)
+                  .closeJuly(monthlyExpenses: yearEndExpense)
+            : aggregate.closeOrdinaryMonth(monthlyExpenses: yearEndExpense);
+      }
+      aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: yearEndExpense);
+      expect(aggregate.state.fiscalYearCompleted, isTrue);
+      await _pump(tester, aggregate, size: const Size(360, 800));
+      final cta = find.byKey(_ctaKey);
+      expect(cta, findsOneWidget);
+      expect(
+        find.descendant(of: cta, matching: find.text('年度結果を見る')),
+        findsOneWidget,
+      );
+      expect(tester.getBottomLeft(cta).dy, lessThanOrEqualTo(800));
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('public-demo-year-end-sheet-card')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('public-demo-year-end-replay-button')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     });
   });
 

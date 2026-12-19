@@ -61,6 +61,32 @@ class _HiyoriPortrait extends StatelessWidget {
   }
 }
 
+/// 「その他」の内訳の行（借入れは別の行）と、その名前.
+const _namedKinds = [
+  PublicDemoMoneyItemKind.recruitment,
+  PublicDemoMoneyItemKind.bonus,
+  PublicDemoMoneyItemKind.training,
+  PublicDemoMoneyItemKind.loanRepaid,
+  PublicDemoMoneyItemKind.office,
+  PublicDemoMoneyItemKind.welfare,
+  PublicDemoMoneyItemKind.partner,
+  PublicDemoMoneyItemKind.returnDay,
+  PublicDemoMoneyItemKind.event,
+];
+
+String _labelOf(PublicDemoMoneyItemKind kind) => switch (kind) {
+  PublicDemoMoneyItemKind.recruitment => '求人費',
+  PublicDemoMoneyItemKind.bonus => '賞与',
+  PublicDemoMoneyItemKind.training => '研修費',
+  PublicDemoMoneyItemKind.loanRepaid => '返済',
+  PublicDemoMoneyItemKind.office => '移転・戻り',
+  PublicDemoMoneyItemKind.welfare => '福利厚生',
+  PublicDemoMoneyItemKind.partner => '協力会社',
+  PublicDemoMoneyItemKind.returnDay => '帰社日',
+  PublicDemoMoneyItemKind.event => '出来事',
+  _ => kind.label,
+};
+
 /// お金の見込み統一（2026-12-17）: 見込み／実績／差 of the four money lines
 /// and the month-end cash, in 万円. A gap that leaves less cash is red.
 class _PlanTable extends StatelessWidget {
@@ -70,7 +96,9 @@ class _PlanTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final plan = money.plan;
+    // 見込み列は、自分で決めたお金（求人・賞与・融資・返済など）を織り込んだ
+    // 決定後の値。予想外のずれだけが赤になる（2026-12-20 テストプレイ）.
+    final plan = money.expected;
     final actual = money.actual;
     final scheme = Theme.of(context).colorScheme;
     final head = TextStyle(fontSize: 11, color: scheme.onSurfaceVariant);
@@ -125,7 +153,10 @@ class _PlanTable extends StatelessWidget {
         row('入金', plan?.received, actual.received, 1),
         row('人件費', plan?.labor, actual.labor, -1),
         row('家賃', plan?.rent, actual.rent, -1),
-        row('その他', plan?.otherSpent, actual.otherSpent, -1),
+        // 「その他」は1行にまとめず、何のお金かを名前で分ける.
+        for (final kind in _namedKinds)
+          if ((plan?.itemOf(kind) ?? 0) != 0 || actual.amountOf(kind) != 0)
+            row(_labelOf(kind), plan?.itemOf(kind), actual.amountOf(kind), -1),
         if ((plan?.borrowed ?? 0) != 0 || actual.borrowed != 0)
           row('借入れ', plan?.borrowed, actual.borrowed, 1),
         row('月末現金', plan?.closingCash, actual.closingCash, 1),
@@ -333,6 +364,29 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+            if (data.renewalLines.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Container(
+                key: const Key('public-demo-monthly-report-renewals'),
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '契約更新の結果',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                    ),
+                    for (final line in data.renewalLines)
+                      Text(line, style: const TextStyle(fontSize: 13)),
+                  ],
                 ),
               ),
             ],

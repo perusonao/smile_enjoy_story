@@ -34,6 +34,9 @@ extension _SMenuTab on _S {
     final buildInfo = widget.buildInfo ?? BuildInfo.fromEnvironment();
     return ListView(
       key: const PageStorageKey('public-demo-menu-tab'),
+      // 項目は少ないので、画面の外の行も作っておく（下の開発メニューも探せる）.
+      // ignore: deprecated_member_use
+      cacheExtent: 2000,
       addSemanticIndexes: false,
       padding: const EdgeInsets.all(16),
       children: [
@@ -70,9 +73,148 @@ extension _SMenuTab on _S {
           ),
           const SizedBox(height: 16),
         ],
-        _publicDemoDevMenuSection(),
+        // 開発用の項目は公開版では隠す（Owner決定 2026-12-20）.
+        if (PublicDemo01PlaceholderScreen.devMenuVisible) ...[
+          _publicDemoDevMenuSection(),
+          const SizedBox(height: 16),
+        ],
+        // 一般のプレイヤー向け: 遊び方・新しく始める・セーブの削除.
+        _playerMenuSection(),
       ],
     );
+  }
+
+  /// 遊び方（ヘルプ）・新しく始める・セーブの削除. 取り消せない操作は、確認の
+  /// ダイアログを挟む.
+  Widget _playerMenuSection() => Column(
+    key: const Key('public-demo-player-menu'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _sectionHeader('ゲーム', icon: Icons.sports_esports_outlined),
+      _playerMenuRow(
+        const Key('public-demo-menu-help'),
+        Icons.help_outline,
+        '遊び方（ヘルプ）',
+        _showHelp,
+      ),
+      const SizedBox(height: 8),
+      _playerMenuRow(
+        const Key('public-demo-menu-new-game'),
+        Icons.restart_alt,
+        '新しく始める',
+        () => _confirmPlayerReset(
+          dialogKey: const Key('public-demo-new-game-dialog'),
+          title: '新しく始めますか？',
+          body: '今の進行をやめて、4月から新しく始めます。今のセーブデータは新しい進行で置き換わります。',
+          confirmKey: const Key('public-demo-new-game-confirm'),
+          confirmLabel: '新しく始める',
+        ),
+      ),
+      const SizedBox(height: 8),
+      _playerMenuRow(
+        const Key('public-demo-menu-delete-save'),
+        Icons.delete_outline,
+        'セーブを削除',
+        () => _confirmPlayerReset(
+          dialogKey: const Key('public-demo-delete-save-dialog'),
+          title: 'セーブデータを削除しますか？',
+          body: '保存されたセーブデータを削除し、4月の最初の状態に戻ります。削除したデータは元に戻せません。',
+          confirmKey: const Key('public-demo-delete-save-confirm'),
+          confirmLabel: '削除する',
+        ),
+      ),
+    ],
+  );
+
+  Widget _playerMenuRow(
+    Key key,
+    IconData icon,
+    String label,
+    VoidCallback onTap,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      key: key,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showHelp() => showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      key: const Key('public-demo-help-dialog'),
+      title: const Text('遊び方'),
+      content: const SingleChildScrollView(
+        child: Text(
+          '・4月から翌年3月まで、1か月ずつ会社を育てます。\n'
+          '・ホームの「判断がN件あります」から、判断を1件ずつ決めます。後回しできるものは「あとで」で次へ送れます。\n'
+          '・社員を案件に提案し、面談に通ると売上が入ります。待機中は給与だけが出ていきます。\n'
+          '・下の「月を進める」で今月を締めます。決める必要のある判断（融資など）が残っていれば、先に決めます。\n'
+          '・1年が終わると、企業価値と1年の振り返りが出ます。',
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const Key('public-demo-help-close'),
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('閉じる'),
+        ),
+      ],
+    ),
+  );
+
+  /// 新しく始める／セーブを削除: 確認してから、進行と保存データを初期状態へ.
+  Future<void> _confirmPlayerReset({
+    required Key dialogKey,
+    required String title,
+    required String body,
+    required Key confirmKey,
+    required String confirmLabel,
+  }) async {
+    if (_isRestoring || _isRestarting) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: dialogKey,
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            key: confirmKey,
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    await _restartGame();
   }
 
   /// ガイドの切り替え（メニューの枠と同じ見た目。BuildInfo の枠とは別物）.

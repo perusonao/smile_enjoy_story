@@ -416,19 +416,63 @@ class PublicDemoMoneyResult {
   /// Below this, a gap is called 見込みどおり (端数).
   static const int noiseYen = 10000;
 
+  /// 自分で決めたお金（2026-12-20 テストプレイ）: 賞与・研修・求人・融資・返済・
+  /// 移転・福利厚生・BP. 月初の見込みには入っていないが、決めた時点で見込みの
+  /// 一部になる。これらの差は「ずれ」ではない（予想外ではない）.
+  static const Set<PublicDemoMoneyItemKind> decidedKinds = {
+    PublicDemoMoneyItemKind.bonus,
+    PublicDemoMoneyItemKind.training,
+    PublicDemoMoneyItemKind.recruitment,
+    PublicDemoMoneyItemKind.foundingLoan,
+    PublicDemoMoneyItemKind.extraLoan,
+    PublicDemoMoneyItemKind.loanRepaid,
+    PublicDemoMoneyItemKind.office,
+    PublicDemoMoneyItemKind.welfare,
+    PublicDemoMoneyItemKind.partner,
+  };
+
+  /// 決定後の見込み: 月初の [plan] に、自分で決めたお金（[decidedKinds]）の
+  /// 実績を織り込んだもの。見込み列と差はこれで出す。ずれるのは、入金・
+  /// 人件費・出来事など、決めていないものだけ.
+  PublicDemoMoneyPlan? get expected {
+    final p = plan;
+    if (p == null) return null;
+    var extraOut = 0;
+    final items = {...p.items};
+    for (final kind in decidedKinds) {
+      final done = actual.amountOf(kind);
+      extraOut += done - p.itemOf(kind);
+      if (done == 0) {
+        items.remove(kind);
+      } else {
+        items[kind] = done;
+      }
+    }
+    return PublicDemoMoneyPlan(
+      month: p.month,
+      openingCash: p.openingCash,
+      received: p.received,
+      labor: p.labor,
+      rent: p.rent,
+      other: p.other + extraOut,
+      closingCash: p.closingCash - extraOut,
+      items: items,
+    );
+  }
+
   int? get closingGap =>
-      plan == null ? null : actual.closingCash - plan!.closingCash;
+      expected == null ? null : actual.closingCash - expected!.closingCash;
 
   int? get receivedGap =>
-      plan == null ? null : actual.received - plan!.received;
-  int? get laborGap => plan == null ? null : actual.labor - plan!.labor;
-  int? get rentGap => plan == null ? null : actual.rent - plan!.rent;
+      expected == null ? null : actual.received - expected!.received;
+  int? get laborGap => expected == null ? null : actual.labor - expected!.labor;
+  int? get rentGap => expected == null ? null : actual.rent - expected!.rent;
   int? get otherGap =>
-      plan == null ? null : actual.otherSpent - plan!.otherSpent;
+      expected == null ? null : actual.otherSpent - expected!.otherSpent;
 
   /// ずれた理由（1行）.
   String get reasonLine {
-    final p = plan;
+    final p = expected;
     if (p == null) return '月初の見込みがない月です';
     final gap = actual.closingCash - p.closingCash;
     if (gap.abs() < noiseYen) return '見込みどおりでした';

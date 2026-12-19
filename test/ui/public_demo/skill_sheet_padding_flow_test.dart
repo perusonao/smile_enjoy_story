@@ -36,6 +36,8 @@ import '../../game/public_demo/test_support/public_demo_sales_rep_test_helpers.d
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 import 'public_demo_tab_test_helpers.dart';
 
+import 'queue_test_helpers.dart';
+
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
   final PublicDemoAggregate _aggregate;
@@ -289,9 +291,7 @@ Future<void> _open(
   if (listed.first.id == decisionId) {
     await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
   } else {
-    await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(Key('public-demo-decision-row-$decisionId')));
+    await openQueuedDecision(tester, id: decisionId);
   }
   await tester.pumpAndSettle();
 }

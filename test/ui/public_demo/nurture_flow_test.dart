@@ -14,6 +14,8 @@ import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 
+import 'queue_test_helpers.dart';
+
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
   final PublicDemoAggregate _aggregate;
@@ -151,9 +153,7 @@ void main() {
       game,
     ).firstWhere((d) => d.kind == PublicDemoDecisionKind.episode);
     await _pump(tester, game);
-    await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(decision.title).first);
+    await openQueuedDecision(tester, id: decision.id);
     await tester.pumpAndSettle();
     final sheet = find.byKey(Key('public-demo-decision-sheet-${decision.id}'));
     expect(sheet, findsOneWidget);

@@ -56,7 +56,12 @@ class PublicDemoMonthlyReportDisplayData {
     this.money,
     this.runEndMonth = 15,
     this.yearEndSummary,
+    this.renewalLines = const [],
   });
+
+  /// 2026-12-20: 今月が期限だった契約更新の成否（「木村 大輔（案件）: 同条件で
+  /// 更新」）。期限の契約がなければ空.
+  final List<String> renewalLines;
 
   /// 製品版3モード: 遊び方の最後の月（体験版は3月＝15）.
   final int runEndMonth;
@@ -184,6 +189,7 @@ class PublicDemoMonthlyReportDisplayData {
     PublicDemoMoneyResult? money,
     int runEndMonth = 15,
     String? yearEndSummary,
+    List<String> renewalLines = const [],
   }) {
     final flow = snapshot.cashFlow!;
     final nameById = {
@@ -216,6 +222,7 @@ class PublicDemoMonthlyReportDisplayData {
       money: money,
       runEndMonth: runEndMonth,
       yearEndSummary: yearEndSummary,
+      renewalLines: renewalLines,
     );
   }
 }

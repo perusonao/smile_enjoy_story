@@ -32,6 +32,8 @@ import 'package:smile_enjoy_story/ui/theme.dart';
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 import 'public_demo_tab_test_helpers.dart';
 
+import 'queue_test_helpers.dart';
+
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
   final PublicDemoAggregate _aggregate;
@@ -420,7 +422,9 @@ void main() {
           if (d.listed) d,
       ];
       if (!listed.any((d) => d.id == decision.id)) continue;
-      if (listed.first.id == decision.id) {
+      // 期限つきの契約更新が出ている月は、カードは更新を先に出す.
+      final renewalFirst = listed.any((d) => d.kind == PublicDemoDecisionKind.renewal);
+      if (listed.first.id == decision.id && !renewalFirst) {
         expect(
           find.byKey(const Key('public-demo-next-action-scene')),
           findsOneWidget,
@@ -434,11 +438,7 @@ void main() {
           find.byKey(const Key('public-demo-next-action-card-tap')),
         );
       } else {
-        await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.byKey(Key('public-demo-decision-row-${decision.id}')),
-        );
+        await openQueuedDecision(tester, id: decision.id);
       }
       await tester.pumpAndSettle();
       expect(

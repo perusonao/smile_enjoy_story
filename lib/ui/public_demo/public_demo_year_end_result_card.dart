@@ -51,7 +51,16 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
     required this.onReplay,
     this.isReplaying = false,
     this.enterpriseValue,
+    this.policyLine,
+    this.cardKey = const Key('public-demo-fiscal-year-complete'),
   });
+
+  /// 2026-12-20 テストプレイ: 年度末の「来期の方針」を選んだ内容の振り返り
+  /// （選んでいなければ null）.
+  final String? policyLine;
+
+  /// 会計タブと年度結果シートで同じカードを使うので、鍵は呼び出し側で変える.
+  final Key cardKey;
 
   /// 再設計 第1段階: 年度末の企業価値と称号. `null` hides the block.
   final PublicDemoEnterpriseValueBreakdown? enterpriseValue;
@@ -68,7 +77,7 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      key: const Key('public-demo-fiscal-year-complete'),
+      key: cardKey,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -99,6 +108,14 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
               const SizedBox(height: 12),
             ],
 
+            if (policyLine != null) ...[
+              Text(
+                policyLine!,
+                key: const Key('public-demo-year-end-policy'),
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+            ],
             Text(
               '資金',
               style: theme.textTheme.titleSmall?.copyWith(
@@ -187,3 +204,56 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
     );
   }
 }
+
+/// 年度結果のシート（2026-12-20 テストプレイ: 3月の経営結果で「年度結果を
+/// 見る」を押しても結果が出ず、行き止まりになった）。1年の推移・企業価値・
+/// 方針の振り返りと、デモ終了後の次の行動（4月からもう一度）を出す.
+Future<void> showPublicDemoYearEndSheet(
+  BuildContext context, {
+  required PublicDemoYearEndDisplayData data,
+  required PublicDemoEnterpriseValueBreakdown enterpriseValue,
+  required String? policyLine,
+  required VoidCallback onReplay,
+  required bool isReplaying,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  constraints: const BoxConstraints(maxWidth: 480),
+  builder: (sheetContext) => DraggableScrollableSheet(
+    key: const Key('public-demo-year-end-sheet'),
+    expand: false,
+    initialChildSize: 0.92,
+    minChildSize: 0.5,
+    maxChildSize: 0.95,
+    builder: (context, controller) => SafeArea(
+      top: false,
+      child: ListView(
+        controller: controller,
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              key: const Key('public-demo-year-end-sheet-close'),
+              onPressed: () => Navigator.of(sheetContext).pop(),
+              icon: const Icon(Icons.close),
+              label: const Text('閉じる'),
+            ),
+          ),
+          PublicDemoYearEndResultCard(
+            cardKey: const Key('public-demo-year-end-sheet-card'),
+            data: data,
+            enterpriseValue: enterpriseValue,
+            policyLine: policyLine,
+            isReplaying: isReplaying,
+            onReplay: () {
+              Navigator.of(sheetContext).pop();
+              onReplay();
+            },
+          ),
+        ],
+      ),
+    ),
+  ),
+);

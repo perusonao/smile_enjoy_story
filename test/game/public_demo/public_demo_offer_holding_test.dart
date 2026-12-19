@@ -310,18 +310,37 @@ void main() {
       );
     });
 
-    test('月末までに決めなかったときは、提示単価が一番高いオファーで決まる', () {
+    test('自動決定はしない: 月を進める前の強制の選択を通るまで、オファーは保持されたまま', () {
       final game = _holding(2);
-      final best = game.bestHeldOffer('eng-01')!;
       final closed = game.closeApril(monthlyExpenses: 10000);
-      final ordered = closed.offerCandidatesForEngineer('eng-01');
+      expect(closed.heldOffersFor('eng-01'), hasLength(2));
       expect(
-        ordered
-            .singleWhere((c) => c.stage == PublicDemoOfferCandidateStage.ordered)
-            .projectId,
-        best.projectId,
+        closed
+            .offerCandidatesForEngineer('eng-01')
+            .where((c) => c.stage == PublicDemoOfferCandidateStage.ordered),
+        isEmpty,
       );
-      expect(closed.holdsOffers('eng-01'), isFalse);
+      expect(
+        PublicDemoDecisions.forcedOf(game).map((d) => d.id),
+        contains('join-offer-eng-01'),
+      );
+      // すべて断れば、強制は解除される.
+      final declined = game.declineAllOffers('eng-01').aggregate;
+      expect(
+        PublicDemoDecisions.forcedOf(declined).map((d) => d.id),
+        isNot(contains('join-offer-eng-01')),
+      );
+      // 選んで決めても解除される.
+      final chosen = game.heldOffersFor('eng-01').first.projectId;
+      final ordered = PublicDemoSalesDecisions.decideRateOffer(
+        game.selectOffer('eng-01', chosen),
+        'eng-01',
+        negotiate: false,
+      ).aggregate;
+      expect(
+        PublicDemoDecisions.forcedOf(ordered).map((d) => d.id),
+        isNot(contains('join-offer-eng-01')),
+      );
     });
 
     test('保持中のセーブは読み直せて、同じ内容で保存し直せる（途中再開）', () {

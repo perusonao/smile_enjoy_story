@@ -340,9 +340,10 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     ).recordOrder(engineerId);
   }
 
-  /// 単価交渉（2026-12-18）: 決めないまま月を締めたら、提示単価のまま受ける
-  /// （客先面談に合格したまま来月へ持ち越さない）.
-  PublicDemoAggregate _acceptUndecidedOffers() => _decideHeldOffersAtClose();
+  /// 合格オファー（Owner決定 2026-12-19）: 月末の自動決定はしない。オファーを
+  /// 持つ人は、月を進める前に自分で参画先を選ぶ強制イベント（joinOffer）を
+  /// 通す（すべて断ることも選べる）.
+  PublicDemoAggregate _acceptUndecidedOffers() => this;
 
   /// 締めのときに、まだ面談前の提案（帳簿の案件）を取り下げる. 提案中の
   /// まま来月へ持ち越さない（2026-12-17）.
@@ -568,6 +569,34 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   }
 
   bool get canStartProspecting => prospectBlockReason() == null;
+
+  // -------------------------------------------------------------------------
+  // 初回だけ強制のイベント（Owner決定 2026-12-19）
+  // -------------------------------------------------------------------------
+
+  /// 初回の問いにもう答えたか。「しない」と答えた場合も含む。この機能より前の
+  /// セーブは、すでに新規開拓を始めた／求人を出した人なら答え済みとみなす
+  /// （あとから強制で聞き直さない）.
+  bool firstAskAnswered(PublicDemoFirstAsk ask) {
+    if (state.management.hasAnswered(ask)) return true;
+    return switch (ask) {
+      PublicDemoFirstAsk.clients =>
+        clientBook.prospect != null || clientBook.trust.length > 1,
+      PublicDemoFirstAsk.recruitment =>
+        state.recruitmentMediumUsedMonth != null,
+    };
+  }
+
+  /// 初回の問いに答えた、と記録する（セーブに残る）.
+  PublicDemoAggregate answerFirstAsk(PublicDemoFirstAsk ask) {
+    final management = state.management;
+    if (management.hasAnswered(ask)) return this;
+    return _copyWith(
+      state: state.withManagement(
+        management.copyWith(firstAsks: [...management.firstAsks, ask.name]),
+      ),
+    );
+  }
 
   /// 新規開拓を始める（行動1）。進みは月末に1つ
   /// たまり（営業担当がいれば3つ）、[PublicDemoClientBook.prospectGoal] で取引先が増える.

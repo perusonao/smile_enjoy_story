@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_first_ask.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_story_event.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
@@ -24,7 +25,12 @@ PublicDemoAggregate _atMonthStart(int month, {int seed = 3}) {
       if (found == null && a.state.month == month) found = a;
     },
   );
-  return found!;
+  // 初回だけ強制の取引先拡大・採用活動（Owner決定 2026-12-19）は別のテスト
+  // （public_demo_first_asks_test.dart）で見る。ここでは答え済みにして、融資・
+  // 来期の方針だけを調べる.
+  return found!
+      .answerFirstAsk(PublicDemoFirstAsk.clients)
+      .answerFirstAsk(PublicDemoFirstAsk.recruitment);
 }
 
 List<String> _forcedIds(PublicDemoAggregate a) => [
@@ -133,10 +139,18 @@ void main() {
         final loaded = codec.decode(raw);
         expect(loaded, isNotNull, reason: f.path);
         expect(codec.encode(loaded!), raw, reason: f.path);
-        // 強制判断は5月・3月（と追加融資の月）にだけ、答えるまで出る.
+        // 強制判断は5月・3月（と追加融資の月）と、初回の取引先拡大・採用活動にだけ、
+        // 答えるまで出る.
         for (final id in _forcedIds(loaded)) {
           expect(
-            ['story-foundingLoan', 'story-yearEnd', 'event-extraLoan'],
+            [
+              'story-foundingLoan',
+              'story-yearEnd',
+              'event-extraLoan',
+              // 初回だけ強制（Owner決定 2026-12-19）.
+              'prospect',
+              'recruit',
+            ],
             contains(id),
             reason: f.path,
           );

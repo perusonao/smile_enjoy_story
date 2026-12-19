@@ -1,0 +1,252 @@
+// 初回だけ強制のイベント（Owner決定 2026-12-19）: 取引先拡大（最初の参画が決まったら）と
+// 採用活動（2人参画したら）は、最初の1回だけ、選ぶまで「月を進める」が判断シートを
+// 開いて止まる。「しない／まだしない」も選べる（強制なのは選ぶこと）。360×800.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_first_ask.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
+import 'package:smile_enjoy_story/ui/theme.dart';
+
+import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
+
+class _MemorySaveService extends PublicDemoSaveService {
+  _MemorySaveService(this.aggregate);
+  PublicDemoAggregate aggregate;
+
+  @override
+  Future<PublicDemoAggregate?> load() async => aggregate;
+
+  @override
+  Future<void> save(PublicDemoAggregate next) async => aggregate = next;
+
+  @override
+  Future<bool> clear() async => true;
+}
+
+const _size = Size(360, 800);
+const _cta = Key('public-demo-monthly-primary-cta');
+
+Future<_MemorySaveService> _pump(
+  WidgetTester tester,
+  PublicDemoAggregate game,
+) async {
+  tester.view.physicalSize = _size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  PublicDemo01PlaceholderScreen.legacyTabDetailsForTesting = false;
+  final service = _MemorySaveService(game);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: SesTheme.build(),
+      home: PublicDemo01PlaceholderScreen(
+        key: UniqueKey(),
+        saveService: service,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return service;
+}
+
+/// 月の頭の盤面（ボットはドメインを直接叩くので、初回の問いには答えない）.
+PublicDemoAggregate _scene(
+  bool Function(PublicDemoAggregate a) test, {
+  required PublicDemoFirstAsk answered,
+}) {
+  for (var seed = 0; seed < 40; seed++) {
+    PublicDemoAggregate? found;
+    PublicDemoStrategyBot.run(
+      seed,
+      PublicDemoStrategyPolicy.standard,
+      onMonthStart: (a) {
+        if (found == null && test(a)) found = a;
+      },
+    );
+    if (found != null) return found!.answerFirstAsk(answered);
+  }
+  throw StateError('no scene found');
+}
+
+Finder _sheet(String id) => find.byKey(Key('public-demo-decision-sheet-$id'));
+Finder _option(String id) => find.byKey(Key('public-demo-decision-option-$id'));
+
+/// 月末の「未対応」確認が出ていれば、そのまま進める（強制判断とは別の仕組み）.
+Future<void> _proceedPastRecommendedGuard(WidgetTester tester) async {
+  final proceed = _option('month-guard-proceed');
+  if (proceed.evaluate().isEmpty) return;
+  await tester.tap(proceed);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('取引先拡大: 「取引先を増やしますか？」', () {
+    PublicDemoAggregate scene() => _scene(
+      (a) =>
+          a.canStartProspecting &&
+          !a.firstAskAnswered(PublicDemoFirstAsk.clients),
+      answered: PublicDemoFirstAsk.recruitment,
+    );
+
+    testWidgets('選ぶまで月は進まず、「しない」を選ぶと次の押下で進む', (tester) async {
+      final game = scene();
+      final month = game.state.month;
+      final service = await _pump(tester, game);
+
+      await tester.tap(find.byKey(_cta));
+      await tester.pumpAndSettle();
+      expect(_sheet('prospect'), findsOneWidget);
+      expect(find.text('取引先を増やしますか？'), findsWidgets);
+      expect(service.aggregate.state.month, month);
+
+      // 選ばずに閉じても進まない（押すとまた開く）.
+      await tester.tapAt(const Offset(180, 20));
+      await tester.pumpAndSettle();
+      expect(_sheet('prospect'), findsNothing);
+      await tester.tap(find.byKey(_cta));
+      await tester.pumpAndSettle();
+      expect(_sheet('prospect'), findsOneWidget);
+      expect(service.aggregate.state.month, month);
+
+      await tester.tap(_option('prospect:none'));
+      await tester.pumpAndSettle();
+      expect(_sheet('prospect'), findsNothing);
+      expect(service.aggregate.state.month, month);
+      expect(service.aggregate.clientBook.prospect, isNull);
+      expect(
+        service.aggregate.firstAskAnswered(PublicDemoFirstAsk.clients),
+        isTrue,
+      );
+
+      // 5月は創業融資の強制判断も残るので、残りの強制判断には補助関数で答えて進む.
+      await tapMonthCloseCta(tester, find.byKey(_cta));
+      await tester.pumpAndSettle();
+      await _proceedPastRecommendedGuard(tester);
+      expect(_sheet('prospect'), findsNothing);
+      expect(service.aggregate.state.month, greaterThan(month));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('「増やす」を選ぶと続けてタイプを選び、開拓が始まる', (tester) async {
+      final game = scene();
+      final service = await _pump(tester, game);
+
+      await tester.tap(find.byKey(_cta));
+      await tester.pumpAndSettle();
+      await tester.tap(_option(PublicDemoSalesDecisions.prospectYesOptionId));
+      await tester.pumpAndSettle();
+      // タイプを選ぶシート.
+      expect(find.text('通りやすいが低単価'), findsOneWidget);
+      expect(find.text('高単価だが厳しい'), findsOneWidget);
+      expect(find.text('人数で大きな案件'), findsOneWidget);
+      expect(service.aggregate.clientBook.prospect, isNull);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(_option('prospect:easy'));
+      await tester.pumpAndSettle();
+      expect(service.aggregate.clientBook.prospect, isNotNull);
+      expect(
+        service.aggregate.firstAskAnswered(PublicDemoFirstAsk.clients),
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('タイプを選ばずに閉じたら何も決まらず、まだ強制のまま', (tester) async {
+      final game = scene();
+      final month = game.state.month;
+      final service = await _pump(tester, game);
+
+      await tester.tap(find.byKey(_cta));
+      await tester.pumpAndSettle();
+      await tester.tap(_option(PublicDemoSalesDecisions.prospectYesOptionId));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(180, 20));
+      await tester.pumpAndSettle();
+      expect(
+        service.aggregate.firstAskAnswered(PublicDemoFirstAsk.clients),
+        isFalse,
+      );
+      await tester.tap(find.byKey(_cta));
+      await tester.pumpAndSettle();
+      expect(_sheet('prospect'), findsOneWidget);
+      expect(service.aggregate.state.month, month);
+    });
+
+    testWidgets('答えたあとは強制ではない（月末ボタンで判断シートは開かない）', (tester) async {
+      final game = scene().answerFirstAsk(PublicDemoFirstAsk.clients);
+      final month = game.state.month;
+      final service = await _pump(tester, game);
+      // 5月は創業融資の強制判断も残るので、残りの強制判断には補助関数で答えて進む.
+      await tapMonthCloseCta(tester, find.byKey(_cta));
+      await tester.pumpAndSettle();
+      await _proceedPastRecommendedGuard(tester);
+      expect(_sheet('prospect'), findsNothing);
+      expect(service.aggregate.state.month, greaterThan(month));
+    });
+  });
+
+  group('採用活動: 「募集を始めますか？」', () {
+    PublicDemoAggregate scene() => _scene(
+      (a) =>
+          PublicDemoSalesDecisions.canRecruit(a) &&
+          !a.firstAskAnswered(PublicDemoFirstAsk.recruitment),
+      answered: PublicDemoFirstAsk.clients,
+    );
+
+    testWidgets('選ぶまで月は進まず、「まだしない」を選ぶと次の押下で進む', (tester) async {
+      final game = scene();
+      final month = game.state.month;
+      final cash = game.state.cash;
+      final service = await _pump(tester, game);
+
+      await tester.tap(find.byKey(_cta));
+      await tester.pumpAndSettle();
+      expect(_sheet('recruit'), findsOneWidget);
+      expect(find.text('募集を始めますか？'), findsWidgets);
+      expect(service.aggregate.state.month, month);
+
+      await tester.tapAt(const Offset(180, 20));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_cta));
+      await tester.pumpAndSettle();
+      expect(_sheet('recruit'), findsOneWidget);
+
+      await tester.tap(_option('recruit:later'));
+      await tester.pumpAndSettle();
+      expect(_sheet('recruit'), findsNothing);
+      expect(service.aggregate.state.cash, cash);
+      expect(service.aggregate.state.month, month);
+
+      // 5月は創業融資の強制判断も残るので、残りの強制判断には補助関数で答えて進む.
+      await tapMonthCloseCta(tester, find.byKey(_cta));
+      await tester.pumpAndSettle();
+      await _proceedPastRecommendedGuard(tester);
+      expect(_sheet('recruit'), findsNothing);
+      expect(service.aggregate.state.month, greaterThan(month));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('「始める」を選ぶと求人が出て、強制は解ける', (tester) async {
+      final game = scene();
+      final service = await _pump(tester, game);
+      await tester.tap(find.byKey(_cta));
+      await tester.pumpAndSettle();
+      await tester.tap(_option('recruit:free'));
+      await tester.pumpAndSettle();
+      expect(
+        service.aggregate.state.recruitmentMediumUsedMonth,
+        game.state.month,
+      );
+      expect(
+        service.aggregate.firstAskAnswered(PublicDemoFirstAsk.recruitment),
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

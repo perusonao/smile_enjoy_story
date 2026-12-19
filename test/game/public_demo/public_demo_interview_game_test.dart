@@ -197,7 +197,12 @@ void main() {
           lowered.aggregate.clientBook.isRateLowered('eng-01', projectId),
           isTrue,
         );
-        int rateOf(PublicDemoAggregate a) => a
+        int rateOf(PublicDemoAggregate a) =>
+            PublicDemoSalesDecisions.decideRateOffer(
+              a,
+              'eng-01',
+              negotiate: false,
+            ).aggregate
             .closeApril(
               monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
             )

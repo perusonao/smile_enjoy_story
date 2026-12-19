@@ -151,22 +151,4 @@ extension PublicDemoOfferHolding on PublicDemoAggregate {
     }
     return identical(book, clientBook) ? this : _withBook(book);
   }
-
-  /// 月末（強制の選択を通らなかった経路。ボットなど）: オファーを保持している人
-  /// は、提示単価が一番高いオファーに決める。ほかのオファーは断り扱い.
-  PublicDemoAggregate _decideHeldOffersAtClose() {
-    var next = this;
-    for (final engineer in workflow.engineers) {
-      final best = next.bestHeldOffer(engineer.id);
-      if (best == null) continue;
-      // 決められなかったとき（単価の提示がない等）は元のまま残す。何も変わら
-      // ないのに別の集計を返すと、呼び出し側（_priced）が繰り返してしまう.
-      final selected = next.selectOffer(engineer.id, best.projectId);
-      if (selected.newContractOfferFor(engineer.id) == null) continue;
-      final ordered = selected.recordOrder(engineer.id);
-      if (ordered.heldOffersFor(engineer.id).isNotEmpty) continue;
-      next = ordered;
-    }
-    return next;
-  }
 }

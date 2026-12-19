@@ -687,8 +687,8 @@ void main() {
       expect(assignment.projectId, passed.projectId);
     });
 
-    test('合格オファーは月末まで（Owner決定 2026-12-19）: 月末までに決めなかった'
-        'オファーは、提示単価が一番高い案件で決まり、ほかは断り扱いになる', () {
+    test('合格オファーは自動では決まらない（Owner決定 2026-12-19）: 月を進める前に'
+        '自分で選ぶ強制イベントで、締めても勝手に受注にならない', () {
       final primary = primaryCandidatePassed();
       final projectB = primary.aggregate.projectCandidatesForMonth(4).firstWhere(
         (candidate) => candidate.id != primary.projectId,
@@ -700,16 +700,12 @@ void main() {
       );
       expect(aggregate.heldOffersFor('eng-01'), hasLength(2));
       final closed = aggregate.closeApril(monthlyExpenses: 10000);
-      final after = closed.offerCandidatesForEngineer('eng-01');
       expect(
-        after.where((c) => c.stage == PublicDemoOfferCandidateStage.ordered),
-        hasLength(1),
+        closed.offerCandidatesForEngineer('eng-01').where(
+          (c) => c.stage == PublicDemoOfferCandidateStage.ordered,
+        ),
+        isEmpty,
       );
-      expect(
-        after.where((c) => c.stage == PublicDemoOfferCandidateStage.declined),
-        hasLength(1),
-      );
-      expect(closed.heldOffersFor('eng-01'), isEmpty);
     });
 
     test('replacement sales (PublicDemoReplacementStage) never reads or '

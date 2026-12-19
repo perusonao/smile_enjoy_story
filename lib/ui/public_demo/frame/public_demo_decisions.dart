@@ -157,6 +157,7 @@ class PublicDemoPendingDecision {
     this.projectId,
     this.applicantId,
     this.buttonLabel = '判断する',
+    this.forced = false,
   });
 
   final String id;
@@ -187,14 +188,22 @@ class PublicDemoPendingDecision {
   /// 「次にやること」の大きなボタン.
   final String buttonLabel;
 
+  /// 初回だけ強制の問い（取引先拡大・採用活動）。答えると以後は任意の判断.
+  final bool forced;
+
   /// 強制判断（Owner決定 2026-12-19）: 月を進める前に必ず選ばせる判断.
   ///
   /// 基準: 一度きり・今月限りの選択で、月を進めると何も選ばないまま片方に
   /// 確定してしまい、選択肢に「保留」「様子見」「本人に任せる」のような
   /// 後回しそのものが無いもの。5月の創業融資、ランダムイベントの追加融資
   /// （借りる／借りない）、3月の来期の方針（1つ選ぶ）.
+  ///
+  /// 初回だけ強制（Owner決定 2026-12-19）: 取引先拡大（最初の参画が決まったあと）
+  /// と採用活動（2人参画したあと）は、最初の1回だけ [forced] にして選ばせる。
+  /// 「しない」も選べる（強制なのは選ぶこと）。2回目以降は任意.
   bool get mustDecide =>
       kind == PublicDemoDecisionKind.joinOffer ||
+      forced ||
       (kind == PublicDemoDecisionKind.story &&
           (storyKind == PublicDemoStoryEventKind.foundingLoan ||
               storyKind == PublicDemoStoryEventKind.yearEnd)) ||

@@ -1,6 +1,6 @@
 // 強制判断（Owner決定 2026-12-19）のテスト補助。
 //
-// 5月の創業融資・追加融資・3月の来期の方針は、答えるまで「月を進める」が
+// 5月の創業融資・追加融資・3月の来期の方針と、初回だけ強制の取引先拡大・採用活動は、答えるまで「月を進める」が
 // 判断シートを開いて止まる。月末処理そのものを調べる通しのテストは、その
 // シートで「見送る」側を選び、もう一度押して先へ進む.
 import 'package:flutter/material.dart';
@@ -11,6 +11,9 @@ const _forcedSheets = <(String, String)>[
   ('story-foundingLoan', 'skip'),
   ('story-yearEnd', 'solidify'),
   ('event-extraLoan', 'skip'),
+  // 初回だけ強制（Owner決定 2026-12-19）: 取引先拡大・採用活動は「しない」で答える.
+  ('prospect', 'prospect:none'),
+  ('recruit', 'recruit:later'),
 ];
 
 /// 強制判断のシートが開いていれば、見送る側で答える。答えたら `true`.
@@ -32,14 +35,18 @@ Future<bool> answerForcedDecisionIfOpen(WidgetTester tester) async {
   return false;
 }
 
-/// 月末のボタンを押す。強制判断で止められたら答えて、もう一度押す.
+/// 月末のボタンを押す。強制判断で止められたら答えて、もう一度押す（強制判断が
+/// 複数あれば、1つずつ答えて押し直す）.
 Future<void> tapMonthCloseCta(WidgetTester tester, Finder target) async {
   await tester.tap(target);
   await tester.pump();
   await tester.pumpAndSettle();
-  if (await answerForcedDecisionIfOpen(tester)) {
+  for (var i = 0; i < _forcedSheets.length; i++) {
+    if (!await answerForcedDecisionIfOpen(tester)) return;
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
     await tester.tap(target);
+    await tester.pump();
+    await tester.pumpAndSettle();
   }
 }

@@ -350,7 +350,7 @@ export async function dismissMonthGuardIfPresent(
   return true;
 }
 
-/** 強制判断（Owner決定 2026-12-19）: 5月の創業融資・追加融資・3月の来期の方針は、
+/** 強制判断（Owner決定 2026-12-19）: 5月の創業融資・追加融資・3月の来期の方針と、初回だけ強制の取引先拡大・採用活動は、
  * 答えるまで「月を進める」が判断シートを開いて止まる。シートが開いていたら
  * 「見送る」側（融資は借りない／何もしない／来期は固める）を選んで閉じる。
  * 答えたら `true`。その場合、呼び出し側はもう一度月末のボタンを押す。
@@ -361,7 +361,11 @@ export async function answerForcedDecisionIfPresent(
   timeoutMs = 1_500,
 ): Promise<boolean> {
   const pass = page
-    .getByRole('button', { name: /融資は借りない|来期は固める|何もしない/ })
+    .getByRole('button', {
+      // 初回だけ強制の取引先拡大・採用活動（Owner決定 2026-12-19）は、
+      // 「しない」「まだしない」で答える（ラベルが名前の先頭に来る）.
+      name: /融資は借りない|来期は固める|何もしない|^しない|^まだしない/,
+    })
     .first();
   try {
     await pass.waitFor({ state: 'visible', timeout: timeoutMs });
@@ -398,8 +402,9 @@ export async function closeMonthlyPrimaryCta(page: Page): Promise<void> {
   });
   await cta.click();
   await waitForStableFrame(page);
-  // 強制判断で止められたら、答えてからもう一度押す.
-  if (await answerForcedDecisionIfPresent(page)) {
+  // 強制判断で止められたら、答えてからもう一度押す（強制判断が続けて出る月は
+  // 1つずつ答える）.
+  for (let i = 0; i < 4 && (await answerForcedDecisionIfPresent(page)); i++) {
     await (await findMonthlyPrimaryCta(page)).click();
     await waitForStableFrame(page);
   }

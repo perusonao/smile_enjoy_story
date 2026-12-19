@@ -574,11 +574,15 @@ class PublicDemoManagementState {
   }
 
   /// 営業の人（雇った営業担当か、配置転換した社員）がいる、またはもう決まっている.
-  bool get hasSalesStaff =>
-      salesRepHiredMonth != null ||
-      salesTransfers.keys.any(
-        (id) => !departures.any((d) => d.engineerId == id),
-      );
+  bool get hasSalesStaff => salesStaffCount > 0;
+
+  /// 営業の人（雇った人・配置転換した社員）の人数. 入社待ちの人も数える.
+  int get salesStaffCount =>
+      (salesRepHiredMonth != null ? 1 : 0) +
+      salesTransfers.keys
+          .where((id) => !departures.any((d) => d.engineerId == id))
+          .length +
+      journey.salesTeam.members.length;
 
   /// 勤怠の問題が起きた月の翌月から [PublicDemoInterviewFactors
   /// .attendanceIssueMonths] か月、案件面談に響く.
@@ -615,7 +619,9 @@ class PublicDemoManagementState {
   /// 行動+2・面談・単価交渉の効きに使う。給与の計算は
   /// [hiredSalesRepActiveIn]（配置転換した社員の給与はもとのまま）.
   bool salesRepActiveIn(int month) =>
-      hiredSalesRepActiveIn(month) || transferActiveIn(month);
+      hiredSalesRepActiveIn(month) ||
+      transferActiveIn(month) ||
+      journey.salesTeam.activeIn(month).isNotEmpty;
 
   /// 雇った営業担当（早川）が [month] に動いているか.
   bool hiredSalesRepActiveIn(int month) =>

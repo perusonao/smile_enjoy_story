@@ -1001,6 +1001,7 @@ extension _SFrame on _S {
       if (_game.management.salesApplicant case final sales?)
         sales.personId: sales.name,
       _game.salesRepPersonId: _game.salesRepName,
+      for (final staff in _game.salesStaffNames) staff.id: staff.name,
     });
     PublicDemoPortraits.salesVoicePersonId = _game.salesRepPersonId;
     PublicDemoPortraits.rememberFaces({

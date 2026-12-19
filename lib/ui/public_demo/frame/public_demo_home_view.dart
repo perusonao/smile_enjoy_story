@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_sales_applicant.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_office.dart';
 import '../../../game/public_demo/public_demo_random_event.dart';
@@ -919,6 +920,12 @@ class PublicDemoHomeRoster {
         PublicDemoOfficeMember(
           id: aggregate.salesRepPersonId,
           name: aggregate.salesRepName,
+          kind: PublicDemoOfficeMemberKind.salesRep,
+        ),
+      for (final member in aggregate.salesTeam.members)
+        PublicDemoOfficeMember(
+          id: PublicDemoSalesApplicant.personIdFor(member.name),
+          name: member.name,
           kind: PublicDemoOfficeMemberKind.salesRep,
         ),
       for (final applicant in aggregate.workflow.applicants)

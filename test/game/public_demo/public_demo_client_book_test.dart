@@ -196,7 +196,7 @@ void main() {
           closedMonth: 5 + months,
           idleEngineerIds: const [],
           busyEngineerIds: const [],
-          salesRepActive: false,
+          salesDevelopmentBonus: 0,
         );
         book = r.book;
         added = r.newClientId;
@@ -221,7 +221,7 @@ void main() {
           closedMonth: 5 + repMonths,
           idleEngineerIds: const [],
           busyEngineerIds: const [],
-          salesRepActive: true,
+          salesDevelopmentBonus: 2,
         );
         withRep = r.book;
         repAdded = r.newClientId;

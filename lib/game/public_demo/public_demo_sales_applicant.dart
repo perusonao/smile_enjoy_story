@@ -1,5 +1,6 @@
 import 'public_demo_recruitment_medium.dart';
 import 'public_demo_rng.dart';
+import 'public_demo_sales_team.dart';
 
 /// 営業担当の応募者（2026-12-17 Owner指摘）.
 ///
@@ -14,6 +15,8 @@ class PublicDemoSalesApplicant {
     required this.background,
     required this.appliedMonth,
     this.interviewed = false,
+    this.salary,
+    this.profile,
   });
 
   final String id;
@@ -26,18 +29,49 @@ class PublicDemoSalesApplicant {
   /// 面接（行動1）が済んだか.
   final bool interviewed;
 
+  /// 希望月給（円）. null は以前のセーブの応募者＝月給22万円.
+  final int? salary;
+
+  /// 能力（交渉力・社交性・提案力）. null は以前のセーブの応募者＝標準.
+  /// 画面には面接が済むまで出さない.
+  final PublicDemoSalesProfile? profile;
+
+  /// 以前のセーブの営業担当の月給（22万円）.
+  static const int legacySalary = 220000;
+
+  int get requestedSalary => salary ?? legacySalary;
+  PublicDemoSalesProfile get abilities =>
+      profile ?? PublicDemoSalesProfile.standard;
+
   /// 営業の応募者の顔ぶれ. 来た順に、シードでずらして選ぶ.
-  static const List<({String name, String background})> pool = [
-    (name: '早川 誠', background: '法人営業6年・SES営業の経験あり'),
-    (name: '小野 美咲', background: '人材紹介の営業4年・IT業界は2年'),
-    (name: '真田 修', background: 'IT商社の営業8年・前職は課長'),
+  static const List<String> names = [
+    '早川 誠',
+    '小野 美咲',
+    '真田 修',
+    '吉田 茜',
+    '森 大輔',
+    '川口 彩',
+    '石井 健',
+    '松岡 里奈',
+    '宮下 悠',
+    '岡田 慎',
+  ];
+
+  /// 経歴の職種.
+  static const List<String> careers = [
+    '法人営業',
+    '人材紹介の営業',
+    'IT商社の営業',
+    'SES営業',
+    '広告代理店の営業',
+    '不動産の営業',
   ];
 
   /// 有料の求人で営業の応募が来る確率（%）.
-  static const int paidArrivalChance = 50;
+  static const int paidArrivalChance = 85;
 
   /// 無料の求人で営業の応募が来る確率（%）.
-  static const int freeArrivalChance = 30;
+  static const int freeArrivalChance = 55;
 
   /// 採用を提示して、入社を決めてくれる確率（%）.
   static const int baseOfferChance = 70;
@@ -63,19 +97,43 @@ class PublicDemoSalesApplicant {
     return roll < chance;
   }
 
-  /// [met] 人目の営業の応募者（0から数える）.
+  /// [met] 人目の営業の応募者（0から数える）. 能力（交渉力・社交性・提案力）
+  /// と希望月給は人ごとに決まる（経歴の年数は総合点に少し沿う）.
   static PublicDemoSalesApplicant nth({
     required int runSeed,
     required int met,
     required int month,
+    List<String> takenNames = const [],
   }) {
-    final offset = runSeed.abs() % pool.length;
-    final entry = pool[(offset + met) % pool.length];
+    final id = 'sales-applicant-${met + 1}';
+    final offset = runSeed.abs() % names.length;
+    var name = names[(offset + met) % names.length];
+    for (var i = 1; takenNames.contains(name) && i < names.length; i++) {
+      name = names[(offset + met + i) % names.length];
+    }
+    final profile = PublicDemoSalesProfile.rollFor(
+      runSeed: runSeed,
+      applicantId: id,
+    );
+    final random = PublicDemoRng.random(
+      runSeed: runSeed,
+      month: 0,
+      namespace: PublicDemoRngNamespace.salesTeam,
+      identifier: 'career:$id',
+    );
+    final career = careers[random.nextInt(careers.length)];
+    final years = 1 + profile.score + random.nextInt(3);
     return PublicDemoSalesApplicant(
-      id: 'sales-applicant-${met + 1}',
-      name: entry.name,
-      background: entry.background,
+      id: id,
+      name: name,
+      background: '$career$years年',
       appliedMonth: month,
+      salary: PublicDemoSalesProfile.requestedSalaryFor(
+        runSeed: runSeed,
+        applicantId: id,
+        profile: profile,
+      ),
+      profile: profile,
     );
   }
 
@@ -109,6 +167,8 @@ class PublicDemoSalesApplicant {
     background: background,
     appliedMonth: appliedMonth,
     interviewed: true,
+    salary: salary,
+    profile: profile,
   );
 
   Map<String, dynamic> toJson() => {
@@ -117,6 +177,8 @@ class PublicDemoSalesApplicant {
     'background': background,
     'appliedMonth': appliedMonth,
     if (interviewed) 'interviewed': true,
+    if (salary != null) 'salary': salary,
+    if (profile != null) 'profile': profile!.toJson(),
   };
 
   factory PublicDemoSalesApplicant.fromJson(Object? raw) {
@@ -126,6 +188,11 @@ class PublicDemoSalesApplicant {
     final background = raw['background'];
     final month = raw['appliedMonth'];
     final interviewed = raw['interviewed'] ?? false;
+    final salary = raw['salary'];
+    final profile = raw['profile'];
+    if (salary != null && (salary is! int || salary < 0)) {
+      throw const FormatException('Invalid sales applicant');
+    }
     if (id is! String ||
         name is! String ||
         background is! String ||
@@ -139,6 +206,8 @@ class PublicDemoSalesApplicant {
       background: background,
       appliedMonth: month,
       interviewed: interviewed,
+      salary: salary as int?,
+      profile: profile == null ? null : PublicDemoSalesProfile.fromJson(profile),
     );
   }
 }

@@ -788,7 +788,10 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       closedMonth: closedMonth,
       idleEngineerIds: idle,
       busyEngineerIds: busy,
-      salesRepActive: state.management.salesRepActiveIn(closedMonth),
+      salesDevelopmentBonus: PublicDemoSalesRep.developmentBonusIn(
+        state,
+        month: closedMonth,
+      ),
     );
     var management = state.management.copyWith(clientBook: result.book);
     final added = result.newClientId;

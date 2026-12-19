@@ -60,6 +60,11 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
     return null;
   }
 
+  /// 接待で上がる関係値（社交性の高い営業がいると、上がり方が大きい）.
+  int get entertainGainNow =>
+      PublicDemoContacts.entertainGain +
+      PublicDemoSalesRep.contactGainBonusIn(state, month: state.month);
+
   /// 接待する（行動1＋費用）. 関係値が上がる.
   PublicDemoAggregate entertainContact(String clientId) {
     if (entertainBlockReason(clientId) != null) return this;
@@ -69,7 +74,7 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
     final next = contacts.withState(
       clientId,
       s.copyWith(
-        relation: (s.relation + PublicDemoContacts.entertainGain).clamp(
+        relation: (s.relation + entertainGainNow).clamp(
           0,
           PublicDemoContacts.maxRelation,
         ),

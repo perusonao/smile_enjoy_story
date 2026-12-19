@@ -24,6 +24,8 @@ import '../../../game/public_demo/public_demo_recruitment_medium.dart';
 import '../../../game/public_demo/public_demo_recruitment_season.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_salary.dart';
+import '../../../game/public_demo/public_demo_sales_applicant.dart';
+import '../../../game/public_demo/public_demo_sales_team.dart';
 import '../../../game/public_demo/public_demo_salary_finance.dart';
 import '../../../game/public_demo/public_demo_salary_offer.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
@@ -626,7 +628,8 @@ class PublicDemoSalesDecisions {
               id: 'sales-candidate',
               kind: PublicDemoDecisionKind.salesRep,
               title: '営業の${salesApplicant.name}と面談するか',
-              detail: salesApplicant.background,
+              detail:
+                  '${salesApplicant.background}・希望月給${publicDemoManYen(salesApplicant.requestedSalary)}',
               costLabel: '行動1',
               importance: 50,
               buttonLabel: '面接するか決める',
@@ -641,9 +644,9 @@ class PublicDemoSalesDecisions {
             kind: PublicDemoDecisionKind.salesRep,
             title: '営業の${salesApplicant.name}を採用するか',
             detail:
-                '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}（月給${publicDemoManYen(PublicDemoSalesRep.monthlySalary)}固定）',
+                '${salesApplicant.abilities.summary}・翌月から行動+${PublicDemoSalesRep.capacityGainFor(state, salesApplicant.abilities)}（月給${publicDemoManYen(salesApplicant.requestedSalary)}）',
             costLabel:
-                '人件費 月${publicDemoManYen(PublicDemoSalesRep.monthlyLaborCost)}',
+                '人件費 月${publicDemoManYen(PublicDemoSalary.laborCostFor(salesApplicant.requestedSalary))}',
             importance: 50,
             buttonLabel: '採否を決める',
             personId: salesApplicant.personId,
@@ -1458,6 +1461,25 @@ class PublicDemoSalesDecisions {
           outcome: '応募は0〜2名',
           ifDeclined: '応募者は増えない',
         ),
+        // 営業の複数採用（Owner決定 2026-12-20）: 職種を選んで募集する.
+        if (!first && aggregate.salesRecruitShown)
+          PublicDemoDecisionOption(
+            id: 'recruit:salesPaid',
+            label: '営業職の求人（媒体）',
+            cost: publicDemoManYen(paid.cost),
+            outcome: '営業の応募が来やすい（85%）。月給18〜40万の幅',
+            ifDeclined: '営業の応募者は増えない',
+            disabledReason: aggregate.salesRecruitBlockReason(paid: true),
+          ),
+        if (!first && aggregate.salesRecruitShown)
+          PublicDemoDecisionOption(
+            id: 'recruit:salesFree',
+            label: '営業職の求人（無料）',
+            cost: 'なし',
+            outcome: '営業の応募が来ることがある（55%）',
+            ifDeclined: '営業の応募者は増えない',
+            disabledReason: aggregate.salesRecruitBlockReason(paid: false),
+          ),
         if (first)
           const PublicDemoDecisionOption(
             id: 'recruit:later',
@@ -1654,13 +1676,24 @@ class PublicDemoSalesDecisions {
   ) {
     final applicant = aggregate.management.salesApplicant;
     final name = applicant?.name ?? '';
-    final salary = publicDemoManYen(PublicDemoSalesRep.monthlySalary);
-    final labor = publicDemoManYen(PublicDemoSalesRep.monthlyLaborCost);
-    const base = PublicDemoSalesRep.baseSalesCapacity;
-    const added = PublicDemoSalesRep.addedSalesCapacity;
+    final requested =
+        applicant?.requestedSalary ?? PublicDemoSalesApplicant.legacySalary;
+    final salary = publicDemoManYen(requested);
+    final labor = publicDemoManYen(PublicDemoSalary.laborCostFor(requested));
+    final base = aggregate.state.salesCapacity;
+    final added = applicant == null
+        ? 0
+        : PublicDemoSalesRep.capacityGainFor(
+            aggregate.state,
+            applicant.abilities,
+          );
     final situation = [
-      '履歴書：${applicant?.background ?? ''}',
-      '案件には出ず、営業だけを担当する（1名まで）',
+      '履歴書：${applicant?.background ?? ''}・希望月給$salary',
+      if (applicant != null && applicant.interviewed)
+        '面談でわかった能力：${applicant.abilities.summary}'
+      else
+        '能力（交渉力・社交性・提案力）は面談でわかる',
+      '案件には出ず、営業だけを担当する（${PublicDemoSalesTeam.maxStaff}名まで。2人目以降は効きが小さくなる）',
     ].join('\n');
     if (applicant == null ||
         !applicant.interviewed ||
@@ -1691,7 +1724,7 @@ class PublicDemoSalesDecisions {
                 ? null
                 : _noTurn(aggregate),
           ),
-          const PublicDemoDecisionOption(
+          PublicDemoDecisionOption(
             id: 'decline',
             label: 'この人は見送る',
             cost: 'なし',
@@ -1708,7 +1741,8 @@ class PublicDemoSalesDecisions {
       situation: situation,
       // Owner実プレイ指摘: 月給は固定（歩合なし）。社会保険込みの人件費と
       // 同じ数字だけを使い、「固定費」とは呼ばない.
-      hiyoriOpinion: '月給$salary固定（歩合なし）。社会保険込みで人件費は月$labor増えます。',
+      hiyoriOpinion: '月給$salary固定（歩合なし）。社会保険込みで人件費は月$labor増えます。'
+          '${added <= 0 ? '今の営業の人数だと、この人を足しても行動は増えません。' : ''}',
       salesOpinion: '行動が増えれば待機を減らせます。',
       salesVoiceName: _voice(aggregate),
       options: [
@@ -1717,7 +1751,7 @@ class PublicDemoSalesDecisions {
           label: '$nameに採用を提示する',
           personId: applicant.personId,
           cost: '人件費 月$labor',
-          outcome: '受ければ来月入社。行動が$base→${base + added}回',
+          outcome: '受ければ来月入社。行動が月$base→${base + added}回',
           chance: PublicDemoChance.ofPercent(percent),
           chanceNote: '$percent%',
           chanceReason: '断られると、この人は来ない',
@@ -1727,7 +1761,7 @@ class PublicDemoSalesDecisions {
               ? 'オフィスがいっぱい（${aggregate.officeHeadcount}/${aggregate.officeStage.capacity}人）。先に移転が必要'
               : null,
         ),
-        const PublicDemoDecisionOption(
+        PublicDemoDecisionOption(
           id: 'decline',
           label: 'この人の採用は見送る',
           cost: 'なし',
@@ -1816,7 +1850,7 @@ class PublicDemoSalesDecisions {
                 : '本音をまだ聞いていません。望まない転換は退職につながります。')
           : '話を聞くと気持ちが上向きます。',
       salesOpinion: suggested
-          ? '営業に回れば、行動が月${PublicDemoSalesRep.addedSalesCapacity}回増えます。'
+          ? '営業に回れば、行動が月${aggregate.transferCapacityGain(decision.engineerId!)}回増えます（能力しだい）。'
           : '研修で経験が埋まれば、条件の厳しい案件も通りやすくなります。',
       salesVoiceName: _voice(aggregate),
       options: [
@@ -1851,10 +1885,10 @@ class PublicDemoSalesDecisions {
               label: '営業へ配置転換',
               cost: '行動1',
               outcome: wanted
-                  ? '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}・給与そのまま・本人の希望'
+                  ? '翌月から行動+${aggregate.transferCapacityGain(id)}・給与そのまま・本人の希望'
                   : known.knowsFeelings
-                  ? '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}・本人は望んでいない（退職の予兆）'
-                  : '翌月から行動+${PublicDemoSalesRep.addedSalesCapacity}・望まなければ退職の予兆',
+                  ? '翌月から行動+${aggregate.transferCapacityGain(id)}・本人は望んでいない（退職の予兆）'
+                  : '翌月から行動+${aggregate.transferCapacityGain(id)}・望まなければ退職の予兆',
               ifDeclined: 'エンジニアのまま',
               disabledReason: transferBlock,
             )
@@ -2068,6 +2102,28 @@ class PublicDemoSalesDecisions {
             aggregate.answerFirstAsk(PublicDemoFirstAsk.recruitment),
           );
         }
+        if (optionId == 'recruit:salesPaid' || optionId == 'recruit:salesFree') {
+          final next = aggregate.recruitSalesJob(
+            paid: optionId == 'recruit:salesPaid',
+          );
+          if (identical(next, aggregate)) {
+            return PublicDemoDecisionResult(aggregate);
+          }
+          return PublicDemoDecisionResult(
+            next,
+            PublicDemoDecisionFollowUp.none,
+            PublicDemoDecisionOutcome(
+              success: next.management.salesApplicant != null,
+              title: next.management.salesApplicant != null
+                  ? '営業の応募が来た'
+                  : '応募は来なかった',
+              line: next.management.salesApplicant != null
+                  ? '${next.management.salesApplicant!.name}：${next.management.salesApplicant!.background}'
+                  : '営業の求人に応募はなかった',
+              personId: next.management.salesApplicant?.personId,
+            ),
+          );
+        }
         final medium = optionId == 'recruit:engineer'
             ? PublicDemoRecruitmentMedium.engineer
             : PublicDemoRecruitmentMedium.free;
@@ -2157,7 +2213,9 @@ class PublicDemoSalesDecisions {
         if (identical(next, aggregate)) {
           return PublicDemoDecisionResult(aggregate);
         }
-        final hired = next.management.salesRepHiredMonth != null;
+        final hired =
+            next.management.salesStaffCount >
+            aggregate.management.salesStaffCount;
         return PublicDemoDecisionResult(
           next,
           PublicDemoDecisionFollowUp.none,
@@ -2165,7 +2223,7 @@ class PublicDemoSalesDecisions {
             success: hired,
             title: hired ? '採用決定' : '入社を断られた',
             line: hired
-                ? '${applicant.name}が来月入社します（行動+${PublicDemoSalesRep.addedSalesCapacity}）'
+                ? '${applicant.name}が来月入社します（行動+${PublicDemoSalesRep.capacityGainFor(aggregate.state, applicant.abilities)}）'
                 : '${applicant.name}は他の会社に決めた',
             personId: applicant.personId,
           ),
@@ -2219,7 +2277,7 @@ class PublicDemoSalesDecisions {
               success: wanted,
               title: '営業へ配置転換',
               line:
-                  '来月から営業として行動+${PublicDemoSalesRep.addedSalesCapacity}。給与はそのまま',
+                  '来月から営業として行動+${aggregate.transferCapacityGain(id)}。給与はそのまま',
               detail: wanted
                   ? '本人の希望どおりで、満足度が上がった'
                   : '本人は望んでいない。満足度が大きく下がり、退職の予兆が出た',

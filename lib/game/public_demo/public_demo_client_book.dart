@@ -642,7 +642,7 @@ class PublicDemoClientBook {
     required int closedMonth,
     required Iterable<String> idleEngineerIds,
     required Iterable<String> busyEngineerIds,
-    required bool salesRepActive,
+    required int salesDevelopmentBonus,
   }) {
     final idle = <String, int>{...idleMonths};
     for (final id in busyEngineerIds) {
@@ -659,7 +659,7 @@ class PublicDemoClientBook {
     String? added;
     final current = prospect;
     if (current != null && current.startedMonth <= closedMonth) {
-      final progress = current.progress + 1 + (salesRepActive ? 2 : 0);
+      final progress = current.progress + 1 + salesDevelopmentBonus;
       if (progress >= prospectGoal) {
         added = current.clientId;
         next = next.copyWith(

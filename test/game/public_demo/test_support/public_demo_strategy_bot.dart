@@ -1,4 +1,5 @@
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_life_events.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
@@ -792,15 +793,7 @@ class PublicDemoStrategyBot {
     // 応募が来ていれば、面接（行動1）して採用を提示する.
     final repFrom = policy.salesRepHireMonth;
     if (repFrom != null && month >= repFrom) {
-      final applicant = current.management.salesApplicant;
-      if (applicant != null &&
-          !applicant.interviewed &&
-          current.state.salesRemaining > 0) {
-        current = current.interviewSalesApplicant();
-      }
-      if (current.management.salesApplicant?.interviewed ?? false) {
-        current = _makeRoom(current, policy).offerSalesApplicant();
-      }
+      current = _recruitAndHireSales(current);
     }
 
     // 再設計 第4段階: this month's random event.
@@ -907,6 +900,37 @@ class PublicDemoStrategyBot {
       }
     }
     return current;
+  }
+
+  /// 営業の複数採用（2026-12-20）: [PublicDemoSalesStyle] の方針で、営業の求人を
+  /// 出し、面接して、採用するかを決める.
+  static PublicDemoAggregate _recruitAndHireSales(PublicDemoAggregate input) {
+    var current = input;
+    final style = PublicDemoSalesStyle.current;
+    final applicant = current.management.salesApplicant;
+    if (applicant == null) {
+      if (current.management.salesStaffCount >= style.target) return current;
+      final paid = current.state.cash >= 1500000;
+      if (current.salesRecruitBlockReason(paid: paid) == null) {
+        current = current.recruitSalesJob(paid: paid);
+      }
+      return current;
+    }
+    if (!applicant.interviewed && current.state.salesRemaining > 0) {
+      current = current.interviewSalesApplicant();
+    }
+    final met = current.management.salesApplicant;
+    if (met == null || !met.interviewed) return current;
+    final gain = PublicDemoSalesRep.capacityGainFor(
+      current.state,
+      met.abilities,
+    );
+    if (current.management.salesStaffCount < style.target &&
+        style.accepts(gain: gain, salary: met.requestedSalary)) {
+      return _makeRoom(current, PublicDemoStrategyPolicy.standard)
+          .offerSalesApplicant();
+    }
+    return current.declineSalesApplicant();
   }
 
   /// 私生活エピソード（2026-12-20）: [PublicDemoLifeStyle] の方針で答える.
@@ -2000,6 +2024,50 @@ enum PublicDemoContactStyle {
   static PublicDemoContactStyle current = PublicDemoContactStyle.smart;
 
   static T using<T>(PublicDemoContactStyle style, T Function() body) {
+    final before = current;
+    current = style;
+    try {
+      return body();
+    } finally {
+      current = before;
+    }
+  }
+}
+
+/// 営業の複数採用（2026-12-20）: 検証用の採り方（何人まで・どんな人を採るか）.
+/// いつも同じ採り方が最適にならないかを見る.
+enum PublicDemoSalesStyle {
+  /// 能力の高い人だけ（行動+2以上）を2人まで.
+  smart('見極めて2人まで', target: 2, minGain: 2),
+
+  /// 1人だけ、行動+2以上の人を採る.
+  one('見極めて1人だけ', target: 1, minGain: 2),
+
+  /// 来た人を1人だけ、誰でも採る（これまでの動き）.
+  anyOne('誰でも1人だけ', target: 1, minGain: 0),
+
+  /// 来た人をいつも採る（3人まで）.
+  all('誰でも3人まで', target: 3, minGain: 0),
+
+  /// 営業を採らない.
+  none('採らない', target: 0, minGain: 0);
+
+  const PublicDemoSalesStyle(
+    this.label, {
+    required this.target,
+    required this.minGain,
+  });
+
+  final String label;
+  final int target;
+  final int minGain;
+
+  bool accepts({required int gain, required int salary}) =>
+      gain >= minGain && (minGain == 0 || salary <= 300000);
+
+  static PublicDemoSalesStyle current = PublicDemoSalesStyle.smart;
+
+  static T using<T>(PublicDemoSalesStyle style, T Function() body) {
     final before = current;
     current = style;
     try {

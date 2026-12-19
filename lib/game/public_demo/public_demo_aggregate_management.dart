@@ -486,20 +486,42 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ),
       );
     }
-    return _copyWith(
-      state: state.withManagement(
-        cleared
-            .copyWith(
-              salesRepHiredMonth: state.month,
-              salesRepName: applicant.name,
-            )
-            .withEvent(
-              PublicDemoManagementEvent(
-                month: state.month,
-                kind: PublicDemoManagementEventKind.salesRepHired,
-                text: '営業担当（${applicant.name}）の採用が決まった（来月入社）',
+    final tenth = management.salesRepHiredMonth == null
+        ? cleared.copyWith(
+            salesRepHiredMonth: state.month,
+            salesRepName: applicant.name,
+            journey: cleared.journey.copyWith(
+              salesTeam: cleared.journey.salesTeam.copyWith(
+                legacySalary: applicant.requestedSalary,
+                legacyProfile: applicant.abilities,
               ),
             ),
+          )
+        : cleared.copyWith(
+            journey: cleared.journey.copyWith(
+              salesTeam: cleared.journey.salesTeam.copyWith(
+                members: [
+                  ...cleared.journey.salesTeam.members,
+                  PublicDemoSalesMember(
+                    id: applicant.id,
+                    name: applicant.name,
+                    hiredMonth: state.month,
+                    salary: applicant.requestedSalary,
+                    profile: applicant.abilities,
+                  ),
+                ],
+              ),
+            ),
+          );
+    return _copyWith(
+      state: state.withManagement(
+        tenth.withEvent(
+          PublicDemoManagementEvent(
+            month: state.month,
+            kind: PublicDemoManagementEventKind.salesRepHired,
+            text: '営業担当（${applicant.name}）の採用が決まった（来月入社）',
+          ),
+        ),
       ),
     );
   }
@@ -611,9 +633,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// founder who already left (their salary sits in the baseline).
   int managementExpenseAdjustmentFor(int month) {
     // 配置転換した社員の給与はもとのまま（雇った営業担当だけ足す）.
-    var adjustment = management.hiredSalesRepActiveIn(month)
-        ? PublicDemoSalesRep.monthlyLaborCost
-        : 0;
+    var adjustment = PublicDemoSalesRep.hiredLaborIn(management, month: month);
     // 製品版 調整4: 2人目（営業2人目／マネージャー）の人件費.
     adjustment += PublicDemoSecondStaff.laborCostIn(state, month);
     // BP人材（2026-12-18）: 協力会社への支払い（その月の締めで払う）.
@@ -686,6 +706,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   PublicDemoManagementEvent _salesRepJoinedEvent(
     PublicDemoManagementState m,
     int month,
+    int capacity,
   ) {
     final transferId = m.activeTransferIdIn(month + 1);
     return PublicDemoManagementEvent(
@@ -693,9 +714,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       kind: PublicDemoManagementEventKind.salesRepJoined,
       engineerId: transferId,
       text: transferId == null
-          ? '営業担当が入社した（今月の行動+${PublicDemoSalesRep.addedSalesCapacity}）'
+          ? '営業担当が入社した（今月の行動+$capacity）'
           : '${_engineerName(transferId)}が営業として動き始めた'
-                '（今月の行動+${PublicDemoSalesRep.addedSalesCapacity}）',
+                '（今月の行動+$capacity）',
     );
   }
 
@@ -736,16 +757,16 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         !_salesRepJoinsAfter(m, state.month)) {
       return closed;
     }
+    final added = PublicDemoSalesRep.memberCapacityIn(
+      closed.state,
+      month: state.month + 1,
+    );
     return PublicDemoAggregate._(
       state: closed.state
-          .copyWith(
-            salesCapacity:
-                closed.state.salesCapacity +
-                PublicDemoSalesRep.addedSalesCapacity,
-          )
+          .copyWith(salesCapacity: closed.state.salesCapacity + added)
           .withManagement(
             m.copyWith(
-              events: [...m.events, _salesRepJoinedEvent(m, state.month)],
+              events: [...m.events, _salesRepJoinedEvent(m, state.month, added)],
             ),
           ),
       workflow: closed.workflow,
@@ -1940,21 +1961,34 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     //    社員が辞めたら、行動+2もなくなる.
     final afterDepartures = m.copyWith(departures: departures);
     if (!yearEnd) {
-      final activeNow = m.salesRepActiveIn(month);
-      final activeNext = afterDepartures.salesRepActiveIn(month + 1);
-      if (!activeNow && activeNext) {
-        nextState = nextState.copyWith(
-          salesCapacity:
-              nextState.salesCapacity + PublicDemoSalesRep.addedSalesCapacity,
-        );
-        events.add(_salesRepJoinedEvent(afterDepartures, month));
-      } else if (activeNow && !activeNext) {
+      // 営業の複数採用（2026-12-20）: 動く人の顔ぶれと能力で、行動の増えが
+      // 変わる（入社・退職で差分だけ動かす）.
+      final capNow = PublicDemoSalesRep.memberCapacityIn(
+        state.withManagement(m),
+        month: month,
+      );
+      final capNext = PublicDemoSalesRep.memberCapacityIn(
+        nextState.withManagement(afterDepartures),
+        month: month + 1,
+      );
+      final headNow = PublicDemoSalesRep.headcountIn(
+        state.withManagement(m),
+        month: month,
+      );
+      final headNext = PublicDemoSalesRep.headcountIn(
+        nextState.withManagement(afterDepartures),
+        month: month + 1,
+      );
+      if (capNext != capNow) {
         nextState = nextState.copyWith(
           salesCapacity: max(
             PublicDemoSalesRep.baseSalesCapacity,
-            nextState.salesCapacity - PublicDemoSalesRep.addedSalesCapacity,
+            nextState.salesCapacity + capNext - capNow,
           ),
         );
+      }
+      if (headNext > headNow) {
+        events.add(_salesRepJoinedEvent(afterDepartures, month, capNext - capNow));
       }
     }
 

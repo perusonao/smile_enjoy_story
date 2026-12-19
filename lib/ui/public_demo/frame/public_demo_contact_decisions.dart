@@ -57,7 +57,7 @@ class PublicDemoContactDecisions {
     final tier = aggregate.contactTierOf(clientId);
     final relation = aggregate.contactRelationOf(clientId);
     final next = PublicDemoContactTier.of(
-      relation + PublicDemoContacts.entertainGain,
+      relation + aggregate.entertainGainNow,
     );
     final role = _clientName(aggregate, clientId);
     return PublicDemoDecisionSpec(
@@ -78,7 +78,7 @@ class PublicDemoContactDecisions {
           label: '接待する',
           cost: '行動1・${publicDemoManYen(aggregate.entertainCost)}',
           outcome:
-              '関係+${PublicDemoContacts.entertainGain}'
+              '関係+${aggregate.entertainGainNow}'
               '${next == tier ? '' : '（${tier.label}→${next.label}）'}'
               '。面談の合格見込み+${next.proposalBonus}・単価交渉+${next.negotiationBonus}',
           ifDeclined: '',

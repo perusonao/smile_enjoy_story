@@ -314,7 +314,9 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
     if (engineer == null) return 'この社員はいない';
     if (management.isTransferredToSales(engineerId)) return 'もう営業として働いている';
     if (!salesTransferSuggested(engineerId)) return '営業に向いているかまだ分からない';
-    if (management.hasSalesStaff) return '営業の人はもういる（1名まで）';
+    if (management.salesStaffCount >= PublicDemoSalesTeam.maxStaff) {
+      return '営業の人はもういっぱい（${PublicDemoSalesTeam.maxStaff}名まで）';
+    }
     if (state.month < PublicDemoSatisfaction.firstEffectiveMonth ||
         state.month >= state.runEndMonth ||
         state.isCloseBlocked) {
@@ -374,8 +376,8 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
         kind: PublicDemoManagementEventKind.salesTransfer,
         engineerId: engineerId,
         text: wanted
-            ? '$nameを営業へ配置転換した（本人の希望。来月から行動+${PublicDemoSalesRep.addedSalesCapacity}）'
-            : '$nameを営業へ配置転換した（本人は望んでいない。来月から行動+${PublicDemoSalesRep.addedSalesCapacity}）',
+            ? '$nameを営業へ配置転換した（本人の希望。来月から行動+${transferCapacityGain(engineerId)}）'
+            : '$nameを営業へ配置転換した（本人は望んでいない。来月から行動+${transferCapacityGain(engineerId)}）',
       ),
     );
     if (!wanted && !next.isWarned(engineerId)) {

@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_applicant.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_journey.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_team.dart';
 
 import 'test_support/public_demo_sales_rep_test_helpers.dart';
 import 'test_support/public_demo_strategy_bot.dart';
@@ -45,8 +46,7 @@ void main() {
     var none = 0;
     for (var seed = 0; seed < 20; seed++) {
       final board = openBoard(seed);
-      final result = board.recruit(PublicDemoRecruitmentMedium.free);
-      final next = result.aggregate!;
+      final next = board.recruitSalesJob(paid: false);
       final applicant = next.management.salesApplicant;
       if (applicant == null) {
         none++;
@@ -54,7 +54,7 @@ void main() {
       }
       arrived++;
       expect(
-        PublicDemoSalesApplicant.pool.map((p) => p.name),
+        PublicDemoSalesApplicant.names,
         contains(applicant.name),
       );
       expect(applicant.interviewed, isFalse);
@@ -130,12 +130,30 @@ void main() {
     expect(next.management.salesRepHiredMonth, isNull);
   });
 
-  test('営業の人がいると、営業の応募は来ない', () {
-    for (var seed = 0; seed < 20; seed++) {
-      final board = withSalesRepHired(openBoard(seed));
-      final next = board.recruit(PublicDemoRecruitmentMedium.free).aggregate!;
-      expect(next.management.salesApplicant, isNull, reason: 'seed $seed');
-    }
+  test('営業の人が上限（3名）までいると、営業の求人は出せない', () {
+    final board = withSalesRepHired(openBoard(0));
+    // 1人いても、まだ求人は出せる.
+    expect(board.salesRecruitBlockReason(paid: false), isNull);
+    final json = board.toJson();
+    final state = Map<String, dynamic>.from(json['state'] as Map);
+    final management = Map<String, dynamic>.from(
+      (state['management'] as Map?) ?? const {},
+    );
+    PublicDemoSalesMember member(int i) => PublicDemoSalesMember(
+      id: 'm$i',
+      name: 'テスト$i',
+      hiredMonth: 4,
+      salary: 200000,
+      profile: PublicDemoSalesProfile.standard,
+    );
+    management['journey'] = PublicDemoJourney(
+      salesTeam: PublicDemoSalesTeam(members: [member(1), member(2)]),
+    ).toJson();
+    state['management'] = management;
+    final full = PublicDemoAggregate.fromJson({...json, 'state': state});
+    expect(full.management.salesStaffCount, 3);
+    expect(full.salesRecruitBlockReason(paid: false), contains('いっぱい'));
+    expect(identical(full.recruitSalesJob(paid: false), full), isTrue);
   });
 
   test('応募者と雇った人の名前はセーブを往復する', () {

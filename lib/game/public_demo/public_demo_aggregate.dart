@@ -44,6 +44,7 @@ import 'public_demo_employee_traits.dart';
 import 'public_demo_editor.dart';
 import 'public_demo_nurture.dart';
 import 'public_demo_hiring_interview.dart';
+import 'public_demo_one_on_one_game.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_price_tier.dart';
@@ -78,6 +79,7 @@ part 'public_demo_aggregate_troubles.dart';
 part 'public_demo_aggregate_editor.dart';
 part 'public_demo_aggregate_nurture.dart';
 part 'public_demo_aggregate_hiring.dart';
+part 'public_demo_aggregate_one_on_one.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
 /// FIX3/FIX4): atomically owns both finance/monthly-close facts ([state])

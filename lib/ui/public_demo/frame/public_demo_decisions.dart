@@ -324,7 +324,8 @@ class PublicDemoDecisions {
             (management.isWarned(engineer.id) ||
                 satisfaction[engineer.id]! <
                     PublicDemoSatisfaction.warningThreshold) &&
-            !management.hadOneOnOne(engineer.id, month) &&
+            (!management.hadOneOnOne(engineer.id, month) ||
+                aggregate.oneOnOnePending(engineer.id)) &&
             !consulting.contains(engineer.id))
           engineer.id,
     ]..sort((a, b) => satisfaction[a]!.compareTo(satisfaction[b]!));
@@ -548,16 +549,8 @@ class PublicDemoDecisions {
         : PublicDemoSatisfaction.oneOnOneDelta;
     final after = sat + gain;
     final line = PublicDemoSatisfaction.departureThreshold;
-    final canTalk = PublicDemoSatisfaction.canHoldOneOnOne(
-      state: aggregate.state,
-      workflow: aggregate.workflow,
-      engineerId: id,
-    );
-    final chance = after >= line + 6
-        ? PublicDemoChance.high
-        : after >= line
-        ? PublicDemoChance.medium
-        : PublicDemoChance.low;
+    final canTalk = aggregate.canPlayOneOnOne(id);
+    final pending = aggregate.oneOnOnePending(id);
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '$nameと話すか',
@@ -569,12 +562,10 @@ class PublicDemoDecisions {
       options: [
         PublicDemoDecisionOption(
           id: 'talk',
-          label: '1on1で話す',
-          cost: '行動1',
-          outcome: '月末に満足度+$gain（予想$after）',
-          chance: chance,
-          chanceNote: '予想$after',
-          chanceReason: '1on1で満足度$after。退職ラインは$line',
+          label: pending ? '1on1の続き' : '1on1で話す',
+          cost: pending ? '行動は使用済み' : '行動1',
+          outcome:
+              '顔と様子を見て聞き方を選ぶ（3問）。うまく聞けると月末に満足度が最大+$gain（満足度$after・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
           ifDeclined: '満足度は下がり続け、予兆から2か月で退職することがある',
           disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
         ),

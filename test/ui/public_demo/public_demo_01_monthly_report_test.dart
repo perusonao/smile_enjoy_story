@@ -393,7 +393,9 @@ void main() {
       // permanent no-op and this loop never reach 15. This fixture instead
       // needs a genuine SUCCESS trajectory to reach fiscal-year completion.
       const yearEndExpense = 10000;
-      var aggregate = PublicDemoAggregate.initial();
+      // 乱数の種を固定する（種なしだと3月の締めで出る判断が変わり、報告の出方が
+      // 実行ごとにぶれた。main でも約半数で失敗していた）.
+      var aggregate = PublicDemoAggregate.initial(runSeed: 3);
       while (aggregate.state.month < 15) {
         aggregate = aggregate.state.month == 4
             ? aggregate.closeApril(monthlyExpenses: yearEndExpense)

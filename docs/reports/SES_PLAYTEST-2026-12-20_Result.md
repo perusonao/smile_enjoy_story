@@ -19,6 +19,11 @@
 
 ## 検証
 - `flutter analyze`: 指摘なし。
-- `flutter test`: 3203件合格／12件失敗。**12件はmain（768dddf）でも同じく失敗**（`public_demo_01_*` の旧「上位会社面談」ボタン前提の6ファイル＋snackbar・recruitment_interview_outcome）。本PRの変更が原因ではない。
+- `flutter test`: 3217件すべて合格。
+  - 経緯: 当初のCI（validate／Public Demo only）は13件失敗。**うち12件は本PRの変更が原因**（旧UI前提のテスト）、1件はmainでも起きる不安定なテスト。
+  - 原因: ①「案件紹介」が最も通りやすい案件の自動選択から一覧選択になった ②面談の全入口を「判断シート→面談シーン→客先の結果連絡→参画先」に統一し、旧ダイアログ（`PublicDemoProjectInterviewDialog`）を通らなくなった ③採用の「面談」を「面接」に統一。
+  - 対応: テストを新しい流れに更新（共通の操作は `test/ui/public_demo/pick_project_helper.dart`）。受注だけを記録する旧「案件へ復帰」の経路を確かめる2件は、参画先の選択を閉じて旧「受注」ボタンで受注する形に。
+  - `public_demo_01_monthly_report_test.dart` の「5. Year-End (March)」は乱数の種なしで、**mainでも6回中3回失敗**（本PRのブランチも6回中3回）。種を固定（runSeed: 3）して8回連続で合格。
+  - 注: 以前この欄に「12件はmainでも失敗」と書いたのは誤り（`git stash` では先にコミットした変更が残っており、mainではなかった）。CIで同じmainを土台にしたPR #315 が同じテストを通していることで確認し、訂正した。
 - 経済検証 `simulate_public_demo_economy_redesign.dart 1000 0 stage4`: mainと出力が完全一致。成長＋融資715万＞標準699万＞慎重578万、成長＋融資の完走率71.4%（60〜85%）、慎重S 0.0%、判断ミス多め93万が最下位。
 - セーブ互換: 1on1記録 `"012:9"`（旧）と `"01e:3"`（新）の両方を読める（`public_demo_one_on_one_early_end_test.dart`）。

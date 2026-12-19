@@ -240,32 +240,58 @@ extension _SCommands on _S {
   /// whatever month happens to be current.
   Future<void> _introduceProject(String engineerId) async {
     // 2026-12-20 テストプレイ: 見込みが一番高い案件を黙って選ぶのをやめ、
-    // 出せる案件の一覧（見込みの高い順）から選ぶ。選んだら、スキルシートの
-    // 出し方→同席→面談と、提案の一本道へ進む.
-    final projects = PublicDemoForcedSales.candidateProjects(
-      _game,
-      engineerId,
-      limit: 99,
-    );
-    if (projects.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('いま出せる案件がありません。来月の案件を待ちましょう')),
-      );
-      return;
-    }
-    final choice = await showPublicDemoDecisionSheet(
-      context,
-      PublicDemoForcedSales.proposalSpec(
+    // 出せる案件の一覧（見込みの高い順）から選ぶ。選んだ案件で提案し、
+    // 次の面談へ進む（旧: 見込み最大を自動で選んでいた）.
+    // すでに提案済みの案件がある（別の月から続いている等）ときは、それを
+    // 変えずに紹介だけ進める.
+    String? projectId;
+    if (_game.matchingProposalFor(engineerId) == null) {
+      final projects = PublicDemoForcedSales.candidateProjects(
         _game,
-        engineerId: engineerId,
-        projects: projects,
-        situation:
-            '出せる案件は${projects.length}件。見込みの高い順です。'
-            '見込み◎高・○中・△低（案件カードと同じ）',
+        engineerId,
+        limit: 99,
+      );
+      if (projects.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('いま出せる案件がありません。来月の案件を待ちましょう')),
+        );
+        return;
+      }
+      final choice = await showPublicDemoDecisionSheet(
+        context,
+        PublicDemoForcedSales.proposalSpec(
+          _game,
+          engineerId: engineerId,
+          projects: projects,
+          situation:
+              '出せる案件は${projects.length}件。見込みの高い順です。'
+              '見込み◎高・○中・△低（案件カードと同じ）',
+        ),
+      );
+      if (!mounted || choice == null || !choice.startsWith('propose:')) return;
+      projectId = choice.substring('propose:'.length);
+    }
+    var next = _game;
+    if (projectId != null) {
+      next = next.proposeMatch(engineerId: engineerId, projectId: projectId);
+    }
+    next = next.introduceProject(engineerId);
+    _commitAggregate(next);
+
+    if (next.matchingProposalFor(engineerId) == null) return;
+    final candidate = next.projectInterviewCandidateFor(engineerId);
+    if (candidate == null) return;
+    final engineerName = _engineerName(engineerId);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: const Key('public-demo-project-introduced-snackbar'),
+        duration: const Duration(seconds: 4),
+        content: Text(
+          '$engineerNameさんに「${candidate.title}」（${candidate.clientName}・'
+          '月額${formatYen(candidate.monthlyRate)}）が紹介されました。',
+        ),
       ),
     );
-    if (!mounted || choice == null || !choice.startsWith('propose:')) return;
-    await _proposeAndInterview(engineerId, choice.substring('propose:'.length));
   }
 
   void _reviewResume(String applicantId) =>

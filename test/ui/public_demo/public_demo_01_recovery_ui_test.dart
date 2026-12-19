@@ -31,13 +31,13 @@
 // `PublicDemoSeededRecruitmentGenerator`'s own doc).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'pick_project_helper.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_workflow_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
 import 'public_demo_interview_test_helpers.dart';
-import 'public_demo_project_interview_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
 import 'public_demo_forced_decision_test_helpers.dart';
 
@@ -164,12 +164,9 @@ Future<void> _sellFoundingEngineerAndCloseApril(WidgetTester tester) async {
   await _tapAndSettle(tester, 'スキルシート確認');
   await _tapAndSettle(tester, '営業開始');
   await _tapAndSettle(tester, '案件紹介');
+  await pickFirstProject(tester);
   await _tapAndSettle(tester, '上位会社面談');
-  await dismissPartnerInterview(tester);
-  await _tapAndSettle(tester, '客先面談');
-  await dismissClientInterview(tester);
-  await _tapAndSettle(tester, '受注');
-  await _dismiss(tester);
+  await playLedgerInterviews(tester);
   // The month-close CTA is HOME's own monthly primary action.
   await switchPublicDemoTab(tester, PublicDemoTab.home);
   await _tapAndSettle(tester, '4月を終了して5月へ');
@@ -225,10 +222,11 @@ Future<void> _runAppOneSalesPipelineToOrdered(WidgetTester tester) async {
   await _tapAndSettle(tester, 'スキルシート確認', engineerId: _appId);
   await _tapAndSettle(tester, '営業開始', engineerId: _appId);
   await _tapAndSettle(tester, '案件紹介', engineerId: _appId);
+  await pickFirstProject(tester);
   await _tapAndSettle(tester, '上位会社面談', engineerId: _appId);
-  await dismissPartnerInterview(tester);
-  await _tapAndSettle(tester, '客先面談', engineerId: _appId);
-  await dismissClientInterview(tester);
+  // 参画先の選択はあとにして、案件カードの「受注」で受注だけ記録する（参画は
+  // 「案件へ復帰」で行う）. 参画先の選択から受ける道は別のテストで確かめる.
+  await playLedgerInterviews(tester, join: false);
   await _tapAndSettle(tester, '受注', engineerId: _appId);
   await _dismiss(tester);
 }

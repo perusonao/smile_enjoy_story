@@ -31,6 +31,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'pick_project_helper.dart';
 
 import 'package:smile_enjoy_story/app/app_entry.dart';
 import 'package:smile_enjoy_story/app/app_experience.dart';
@@ -170,6 +171,7 @@ Future<void> playApril(WidgetTester tester) async {
   await tapAndSettle(tester, 'スキルシート確認');
   await tapAndSettle(tester, '営業開始');
   await tapAndSettle(tester, '案件紹介');
+  await pickFirstProject(tester);
   await tapAndSettle(tester, '上位会社面談');
   await dismissPartnerInterview(tester);
   await tapAndSettle(tester, '客先面談');

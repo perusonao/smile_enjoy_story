@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'pick_project_helper.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
-import 'public_demo_project_interview_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
 import 'public_demo_forced_decision_test_helpers.dart';
 
@@ -120,12 +120,9 @@ void main() {
       await tapAndSettle(tester, 'スキルシート確認');
       await tapAndSettle(tester, '営業開始');
       await tapAndSettle(tester, '案件紹介');
+      await pickFirstProject(tester);
       await tapAndSettle(tester, '上位会社面談');
-      await dismissPartnerInterview(tester);
-      await tapAndSettle(tester, '客先面談');
-      await dismissClientInterview(tester);
-      await tapAndSettle(tester, '受注');
-      await dismissDialog(tester, '確認');
+      await playLedgerInterviews(tester);
       // The month-close CTA is HOME's own monthly primary action.
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await tapAndSettle(tester, '4月を終了して5月へ');

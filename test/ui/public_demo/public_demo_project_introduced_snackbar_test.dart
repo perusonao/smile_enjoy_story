@@ -10,6 +10,7 @@
 // regenerates the proposal's own projectId regardless of the current month.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'pick_project_helper.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
@@ -94,6 +95,7 @@ void main() {
       await _pumpEmployeesTab(tester, aggregate);
 
       await _tapIntroduceProject(tester);
+      await pickFirstProject(tester, settle: false);
 
       expect(
         find.byKey(const Key('public-demo-project-introduced-snackbar')),

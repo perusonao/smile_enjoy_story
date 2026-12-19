@@ -146,7 +146,7 @@ void main() {
       // the fixture) with no session started yet -- exactly the moment the
       // pre-fix bug showed a pass/fail "評価" before any Q&A happened.
       expect(find.textContaining('評価:'), findsNothing);
-      expect(find.text('面談を行う'), findsOneWidget);
+      expect(find.text('面接を行う'), findsOneWidget);
 
       // Still nothing revealed once the dialog is open but not yet
       // completed (mid-question-selection).

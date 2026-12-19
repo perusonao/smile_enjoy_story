@@ -553,6 +553,10 @@ extension _SFrame on _S {
         }
       },
       pendingLabels: {for (final d in listed) d.kind.shortLabel}.toList(),
+      forcedLabels: [
+        for (final d in listed)
+          if (d.mustDecide) d.title,
+      ],
       monthLabel: monthly?.label,
       scrollController: _scrollController,
       onAdvanceMonth: monthly == null || !monthly.enabled

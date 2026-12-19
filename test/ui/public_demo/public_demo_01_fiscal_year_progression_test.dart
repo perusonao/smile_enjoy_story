@@ -6,6 +6,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 
 import 'public_demo_project_interview_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 // `s` (unlike the enclosing `_S` state class) is not library-private, so it
 // can be read directly off the widget's State for precise assertions
@@ -62,7 +63,7 @@ Future<void> tapAndSettle(WidgetTester tester, String text) async {
   expect(finder, findsWidgets, reason: 'Could not find action button: $text');
   await tester.ensureVisible(finder.first);
   await tester.pumpAndSettle();
-  await tester.tap(finder.first);
+  await tapMonthCloseCta(tester, finder.first);
   await _settleAfterPossiblePrecache(tester);
   if (text == 'スキルシート確認') {
     await tester.tap(find.widgetWithText(FilledButton, '内容を確認'));

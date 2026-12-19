@@ -39,6 +39,7 @@ import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_recovery_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
@@ -210,7 +211,7 @@ void main() {
       final cta = find.byKey(const Key('public-demo-monthly-primary-cta'));
       await tester.ensureVisible(cta);
       await tester.pumpAndSettle();
-      await tester.tap(cta);
+      await tapMonthCloseCta(tester, cta);
       await tester.pumpAndSettle();
 
       final dialog = find.byKey(

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { watchForErrors } from '../helpers/artifacts';
 import {
+  answerForcedDecisionIfPresent,
   openPublicDemo,
   assertCalendarMonth,
   dismissMonthGuardIfPresent,
@@ -56,6 +57,10 @@ test.describe('Public Demo July close and April restart', () => {
     await assertCalendarMonth(page, 5);
 
     await clickScrollableButton(page, '5月を終了して6月へ');
+    // 強制判断（Owner決定 2026-12-19）: 5月は創業融資に答えるまで進めない.
+    if (await answerForcedDecisionIfPresent(page)) {
+      await clickScrollableButton(page, '5月を終了して6月へ');
+    }
     // Same Issue #168 wiring as April, on May's own close: the two
     // pre-seeded applicants are still unreviewed and recruitment media
     // unused at this point in the playthrough, a genuinely outstanding

@@ -39,6 +39,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 import 'public_demo_interview_test_helpers.dart';
 import 'public_demo_project_interview_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 const _appId = 'recruitment-5-engineer-1';
 
@@ -84,7 +85,7 @@ Future<void> _tapAndSettle(
   expect(finder, findsWidgets, reason: 'Could not find action button: $text');
   await tester.ensureVisible(finder.first);
   await tester.pumpAndSettle();
-  await tester.tap(finder.first);
+  await tapMonthCloseCta(tester, finder.first);
   await _settle(tester);
   // CORE-GAMEPLAY Phase 4.5: dismiss whichever SkillSheet sheet a tap may
   // have opened — the employee-side sheet (confirm: '内容を確認') or the

@@ -219,6 +219,7 @@ extension _SMonthFlow on _S {
   // the transition is committed, not what is computed or in what order
   // events fire.
   Future<void> april() async {
+    if (await _stoppedByForcedDecision()) return;
     // Issue #168 FIRST-FUN-YEAR-ONBOARDING-1: April is the first month this
     // guard fires for — mirrors `closeOrdinaryMonth()`'s own check (August-
     // March) and `july()`'s required-only check, wiring the same existing
@@ -472,6 +473,7 @@ extension _SMonthFlow on _S {
     PublicDemoApplicantStage.juneOrdered,
   }.contains(a.stage);
   Future<void> may() async {
+    if (await _stoppedByForcedDecision()) return;
     // Issue #168 FIRST-FUN-YEAR-ONBOARDING-1: same Month Guard wiring as
     // `april()` above — checked before this handler's own event dialog and
     // `closeMay` commit, exactly mirroring `closeOrdinaryMonth()`'s ordering.
@@ -567,6 +569,7 @@ extension _SMonthFlow on _S {
   }
 
   Future<void> june() async {
+    if (await _stoppedByForcedDecision()) return;
     // Issue #168 FIRST-FUN-YEAR-ONBOARDING-1: same Month Guard wiring as
     // `april()`/`may()` above. `june()` was synchronous before this change
     // (no event dialog of its own); it becomes `Future<void> async` solely
@@ -712,6 +715,16 @@ extension _SMonthFlow on _S {
         monthCloseApplicable: !s.isCloseBlocked,
         summerBonusDecisionConfirmed: s.summerBonusDecisionConfirmed,
         outstandingRecommendedActions: _monthGuardRecommendedCandidates,
+        outstandingForcedDecisions: [
+          for (final decision in PublicDemoDecisions.forcedOf(
+            _game,
+            dismissed: _dismissedThisMonth,
+          ))
+            PublicDemoMonthGuardCandidate(
+              id: decision.id,
+              actionName: decision.title,
+            ),
+        ],
       );
 
   bool get _summerBonusDecisionRequired => _monthGuardItems.any(
@@ -764,6 +777,20 @@ extension _SMonthFlow on _S {
     );
   }
 
+  /// 強制判断（Owner決定 2026-12-19）: 月を進める前に必ず選ばせる判断が
+  /// 残っていれば、その判断シートを開いて月末進行を止める（`true`）。
+  /// 選ばずにシートを閉じても月は進まない。選んだあと、もう一度「月を進める」
+  /// を押す。判断待ちに残して見送れるのは、後回し自体が選択になるものだけ.
+  Future<bool> _stoppedByForcedDecision() async {
+    final forced = PublicDemoDecisions.forcedOf(
+      _game,
+      dismissed: _dismissedThisMonth,
+    ).firstOrNull;
+    if (forced == null) return false;
+    await _openDecision(forced);
+    return true;
+  }
+
   /// Issue #119 PLAYTHROUGH-BLOCKER-1: asks before a month-close attempt
   /// proceeds while `recommended`-level items are outstanding. Returns
   /// `true` when the caller may close the month — either nothing is
@@ -781,6 +808,7 @@ extension _SMonthFlow on _S {
   }
 
   Future<void> july() async {
+    if (await _stoppedByForcedDecision()) return;
     // Month Guard enforcement lives here, above `closeJuly` — the aggregate
     // entry point itself stays ungated (Issue #119 PR1).
     //
@@ -817,6 +845,7 @@ extension _SMonthFlow on _S {
   /// closes that gap, at the `recommended` level only (there is no required
   /// rule outside July).
   Future<void> closeOrdinaryMonth() async {
+    if (await _stoppedByForcedDecision()) return;
     if (!await _confirmMonthCloseIfRecommendedOutstanding()) return;
     final closedMonth = s.month;
     _commitAggregate(

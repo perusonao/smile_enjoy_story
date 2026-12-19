@@ -8,6 +8,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 
 import 'public_demo_project_interview_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 // 12MONTH-3-FIX1 P1-1: Public Demo 0.1's formally-adopted design decision is
 // that an engineer whose assignment is accepted for July continues on the
@@ -64,7 +65,7 @@ Future<void> tapAndSettle(WidgetTester tester, String text) async {
   expect(finder, findsWidgets, reason: 'Could not find action button: $text');
   await tester.ensureVisible(finder.first);
   await tester.pumpAndSettle();
-  await tester.tap(finder.first);
+  await tapMonthCloseCta(tester, finder.first);
   await settle(tester);
   if (text == 'スキルシート確認') {
     await tester.tap(find.widgetWithText(FilledButton, '内容を確認'));

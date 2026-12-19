@@ -4,6 +4,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 
 import 'public_demo_interview_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 Finder actionButton(String text) => find.ancestor(
   of: find.text(text),
@@ -41,7 +42,7 @@ Future<void> tapAndSettle(WidgetTester tester, String text) async {
   // The recruitment-media card can change the scroll extent between the
   // visibility request and the next pointer event; commit that layout first.
   await tester.pumpAndSettle();
-  await tester.tap(finder.first);
+  await tapMonthCloseCta(tester, finder.first);
   await _settleAfterPossiblePrecache(tester);
 
   // PUBLIC-DEMO-UX-1A / CORE-GAMEPLAY Phase 4.5: several buttons now open

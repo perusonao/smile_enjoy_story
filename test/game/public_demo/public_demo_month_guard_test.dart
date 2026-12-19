@@ -165,4 +165,62 @@ void main() {
       expect(items, isEmpty);
     });
   });
+
+  // 強制判断（Owner決定 2026-12-19）: 月を進める前に必ず選ばせる判断は
+  // required として並び、推奨（recommended）より前に出る.
+  group('forced decisions (Owner決定 2026-12-19)', () {
+    test('each forced decision becomes a required item named after it', () {
+      final items = PublicDemoMonthGuard.evaluate(
+        month: 5,
+        monthCloseApplicable: true,
+        summerBonusDecisionConfirmed: true,
+        outstandingForcedDecisions: const [
+          PublicDemoMonthGuardCandidate(
+            id: 'story-foundingLoan',
+            actionName: '創業融資の面談',
+          ),
+        ],
+        outstandingRecommendedActions: const [
+          PublicDemoMonthGuardCandidate(
+            id: 'employeeSkillSheetReview:eng-02',
+            actionName: '鈴木 葵のスキルシートを確認',
+          ),
+        ],
+      );
+      expect(items.map((i) => i.level), [
+        PublicDemoMonthGuardLevel.required,
+        PublicDemoMonthGuardLevel.recommended,
+      ]);
+      expect(
+        items.first.id,
+        '${PublicDemoMonthGuard.forcedDecisionItemIdPrefix}story-foundingLoan',
+      );
+      expect(items.first.message, contains('創業融資の面談'));
+    });
+
+    test('nothing forced outstanding adds nothing', () {
+      expect(
+        PublicDemoMonthGuard.evaluate(
+          month: 5,
+          monthCloseApplicable: true,
+          summerBonusDecisionConfirmed: true,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('a closed (terminal) month suppresses forced items too', () {
+      expect(
+        PublicDemoMonthGuard.evaluate(
+          month: 15,
+          monthCloseApplicable: false,
+          summerBonusDecisionConfirmed: true,
+          outstandingForcedDecisions: const [
+            PublicDemoMonthGuardCandidate(id: 'story-yearEnd', actionName: '決算'),
+          ],
+        ),
+        isEmpty,
+      );
+    });
+  });
 }

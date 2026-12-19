@@ -41,6 +41,19 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
                 },
           )
           .length +
+      // 合格オファー（2026-12-19）: 保持中のオファーも、決めるまで枠を押さえる.
+      workflow.offerCandidates
+          .where(
+            (c) =>
+                c.projectId == projectId &&
+                c.stage ==
+                    PublicDemoOfferCandidateStage.clientInterviewPassed &&
+                c.hasGenuineInterviewRecord &&
+                holdsOffers(c.engineerId) &&
+                workflow.matchingProposalFor(c.engineerId)?.projectId !=
+                    projectId,
+          )
+          .length +
       // BP人材（2026-12-18）: 受注したBPも枠を使う.
       state.management.partnerContracts
           .where((c) => c.projectId == projectId)
@@ -79,6 +92,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       };
       if (inProgress) ids.add(engineer.id);
     }
+    ids.addAll(heldOfferEngineerIdsFor(clientId));
     // BP人材（2026-12-18）: 受注してから契約が終わるまで、BPもその会社の
     // 受け入れ人数に数える.
     for (final contract in state.management.partnerContracts) {
@@ -133,6 +147,9 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (clientBook.failedProjects.containsKey(projectId)) {
       return '今月はこの案件で見送られた';
     }
+    if (heldOffersFor(engineerId).any((c) => c.projectId == projectId)) {
+      return 'この案件のオファーを持っている';
+    }
     if (PublicDemoClientBook.parseId(projectId)?.kind ==
             PublicDemoOfferKind.directPrime &&
         PublicDemoAssignmentPricing.levelFor(state, engineerId) <
@@ -185,6 +202,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       // 社員パラメータ（2026-12-16）: 技術力・社交性・満足度・勤怠が効く.
       traits: interviewTraitsFor(engineerId, projectId),
       padded: padded ?? clientBook.isPadded(engineerId, projectId),
+      declineStrain: clientBook.declineStrain(parsed.clientId, state.month),
     );
   }
 
@@ -322,26 +340,10 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     ).recordOrder(engineerId);
   }
 
-  /// 単価交渉（2026-12-18）: 決めないまま月を締めたら、提示単価のまま受ける
-  /// （客先面談に合格したまま来月へ持ち越さない）.
-  PublicDemoAggregate _acceptUndecidedOffers() {
-    var next = this;
-    for (final engineer in workflow.engineers) {
-      if (engineer.stage != PublicDemoSalesStage.clientInterviewPassed) {
-        continue;
-      }
-      if (newContractOfferFor(engineer.id) == null) continue;
-      // 複数の内定を比べている途中なら、どれを受けるかはプレイヤーが決める.
-      final passed = workflow.offerCandidates.where(
-        (c) =>
-            c.engineerId == engineer.id &&
-            c.stage == PublicDemoOfferCandidateStage.clientInterviewPassed,
-      );
-      if (passed.length > 1) continue;
-      next = next.recordOrder(engineer.id);
-    }
-    return next;
-  }
+  /// 合格オファー（Owner決定 2026-12-19）: 月末の自動決定はしない。オファーを
+  /// 持つ人は、月を進める前に自分で参画先を選ぶ強制イベント（joinOffer）を
+  /// 通す（すべて断ることも選べる）.
+  PublicDemoAggregate _acceptUndecidedOffers() => this;
 
   /// 締めのときに、まだ面談前の提案（帳簿の案件）を取り下げる. 提案中の
   /// まま来月へ持ち越さない（2026-12-17）.
@@ -392,7 +394,20 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       partner: partner,
       attended: attended,
       probed: partner && paddingProbedFor(engineerId, projectId),
+      // 客先の結果は、上位会社面談の手応え（保存済みの点）で補正する.
+      partnerScore: partner ? null : _partnerScoreOf(engineerId),
     );
+  }
+
+  int? _partnerScoreOf(String engineerId) {
+    final engineer = workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull;
+    if (engineer == null ||
+        engineer.stage != PublicDemoSalesStage.partnerInterviewPassed) {
+      return null;
+    }
+    return engineer.lastInterviewScore;
   }
 
   /// 帳簿の案件で面談する（上位会社＝同席なら行動1、客先＝行動なし）.
@@ -440,9 +455,28 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
               projectId: projectId,
               month: state.month,
             )
-            .withPadding(engineer.id, null)
-            .withLoweredRate(engineer.id, null)
-            .withNegotiation(engineer.id, null),
+            // 合格オファー（2026-12-19）: 別の案件の印（保持中のオファーの
+            // 盛り・期待値）は、この案件が見送られても消さない.
+            .withPadding(
+              engineer.id,
+              next.clientBook.isPadded(engineer.id, projectId)
+                  ? null
+                  : next.clientBook.paddedSkillSheets[engineer.id],
+            )
+            .withLoweredRate(
+              engineer.id,
+              next.clientBook.isRateLowered(engineer.id, projectId)
+                  ? null
+                  : next.clientBook.loweredRates[engineer.id],
+            )
+            .withNegotiation(
+              engineer.id,
+              next.clientBook.hasNegotiated(engineer.id, projectId)
+                  ? null
+                  : (next.clientBook.negotiatedRates[engineer.id] ??
+                        next.clientBook.failedNegotiations[engineer.id]),
+              won: next.clientBook.negotiatedRates.containsKey(engineer.id),
+            ),
       );
     } else if (run.rateLowered) {
       next = next._withBook(

@@ -106,10 +106,47 @@ const _tabs = [
   PublicDemoTab.accounting,
 ];
 
-/// 公開版で見つかった人: seed 17 の6月の求人で応募し、9月に入社する.
-const _seed = 17;
-const _kobayashiId = 'recruitment-6-engineer-1';
-const _kobayashiName = '小林 拓也';
+/// 公開版で見つかった人（求人で応募し、10月の月初めまでに入社する男性の
+/// 応募者）. 戦略ボットの動きが変わると人も変わるので、シードを探して決める.
+({int seed, String id, String name}) _scanFound() {
+  for (var seed = 0; seed < 80; seed++) {
+    final applied = <String, String>{};
+    PublicDemoAggregate? tenth;
+    void look(PublicDemoAggregate g) {
+      for (final a in g.workflow.applicants) {
+        if (a.id.startsWith('recruitment-') &&
+            !a.hasJoined &&
+            a.stage == PublicDemoApplicantStage.applied &&
+            !PublicDemoPortraits.isFemaleName(a.name)) {
+          applied[a.id] = a.name;
+        }
+      }
+    }
+
+    PublicDemoStrategyBot.run(
+      seed,
+      PublicDemoStrategyPolicy.growthWithLoan,
+      onMonthStart: (g) {
+        look(g);
+        if (g.state.month == 10) tenth ??= g;
+      },
+      onStep: look,
+    );
+    final month10 = tenth;
+    if (month10 == null) continue;
+    for (final entry in applied.entries) {
+      if (month10.workflow.engineers.any((e) => e.id == entry.key)) {
+        return (seed: seed, id: entry.key, name: entry.value);
+      }
+    }
+  }
+  throw StateError('入社する男性の応募者の盤面が見つからない');
+}
+
+final _found = _scanFound();
+int get _seed => _found.seed;
+String get _kobayashiId => _found.id;
+String get _kobayashiName => _found.name;
 
 PublicDemoAggregate _botMonth(int month) => _botMonthOrNull(month)!;
 

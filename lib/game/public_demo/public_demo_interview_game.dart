@@ -212,6 +212,40 @@ class PublicDemoInterviewPlan {
       ].where((t) => traits.bandOf(t) == PublicDemoTraitBand.high).length >=
       2;
 
+  /// 上位会社面談の運（0〜99）。客先とは別の運.
+  static int partnerRollFor({
+    required int runSeed,
+    required int month,
+    required String engineerId,
+    required String projectId,
+  }) => PublicDemoRng.random(
+    runSeed: runSeed,
+    month: month,
+    namespace: PublicDemoRngNamespace.clientBook,
+    identifier: 'interview:$engineerId:$projectId:partner',
+  ).nextInt(100);
+
+  /// 上位会社面談のあとの手応え（0〜100）を、最終の合格率 [partnerScore] と
+  /// 運 [roll] から戻す（[play] の最終の手応えと一致する）。セーブには手応え
+  /// そのものを持たず、保存済みの点から求める.
+  static int partnerGaugeFromScore({
+    required int partnerScore,
+    required int roll,
+  }) => (passLine + (partnerScore - roll - 0.5) / 2).clamp(0, 100).floor();
+
+  /// 客先面談の合格率の補正（%）。上位面談の手応えが [clientBonusPivot] を
+  /// 超えた分だけ通りやすく、下回る（ぎりぎり合格）と通りにくい。合格した
+  /// 手応えの平均が基準なので、全体の合格率は大きく動かない.
+  static int clientBonusFor(int gauge) =>
+      ((gauge - clientBonusPivot) / clientBonusDivisor).round().clamp(
+        -clientBonusLimit,
+        clientBonusLimit,
+      );
+
+  static const int clientBonusPivot = 78;
+  static const int clientBonusDivisor = 3;
+  static const int clientBonusLimit = 8;
+
   /// 帳簿の案件の面談を組み立てる.
   factory PublicDemoInterviewPlan.build({
     required int runSeed,
@@ -225,6 +259,7 @@ class PublicDemoInterviewPlan {
     required bool attended,
     required bool probed,
     PublicDemoInterviewFormat? format,
+    int? partnerScore,
   }) {
     final aloneSuited = prefersAloneFor(traits);
     final shape =
@@ -272,7 +307,25 @@ class PublicDemoInterviewPlan {
     if (!partner) {
       // 客先面談は社長が同席できない場。上位会社面談に同席したかどうかで
       // 変わらない.
-      base = fit.clientStepRate;
+      // 2026-12-19: 客先の結果は、上位会社面談の手応えが高いほど通りやすい
+      // （[partnerScore] は上位面談の最終の合格率。セーブ済みの点から戻せる）.
+      // 客先の合格率は5〜95%（セーブが受け付ける範囲）に収める.
+      base =
+          (fit.clientStepRate +
+                  (partnerScore == null
+                      ? 0
+                      : clientBonusFor(
+                          partnerGaugeFromScore(
+                            partnerScore: partnerScore,
+                            roll: partnerRollFor(
+                              runSeed: runSeed,
+                              month: month,
+                              engineerId: engineerId,
+                              projectId: projectId,
+                            ),
+                          ),
+                        )))
+              .clamp(5, 95);
     } else if (withPresident) {
       base = aloneSuited
           ? fit.stepRate - preferAloneAttendPenalty

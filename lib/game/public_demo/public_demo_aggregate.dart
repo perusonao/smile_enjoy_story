@@ -69,6 +69,7 @@ import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 
 part 'public_demo_aggregate_management.dart';
 part 'public_demo_aggregate_client_book.dart';
+part 'public_demo_aggregate_offers.dart';
 part 'public_demo_aggregate_money.dart';
 part 'public_demo_aggregate_office.dart';
 part 'public_demo_aggregate_traits.dart';
@@ -266,10 +267,22 @@ class PublicDemoAggregate {
     if (proposalBlockReason(engineerId, projectId) != null) return this;
     // スキルシートの「盛り」（2026-12-17）: 帳簿の案件だけで選べる.
     final pad = padded && PublicDemoClientBook.isBookProjectId(projectId);
-    final book = state.management.clientBook
-        .withPadding(engineerId, pad ? projectId : null)
-        .withLoweredRate(engineerId, null)
-        .withNegotiation(engineerId, null);
+    // 合格オファー（2026-12-19）: 保持しているオファーの盛り・期待値の印は、
+    // 追加の提案で消さない（印は1人1件なので、その間の追加の提案は盛れない）.
+    final held = {for (final c in heldOffersFor(engineerId)) c.projectId};
+    final current = state.management.clientBook;
+    bool keeps(String? id) => id != null && held.contains(id);
+    var book = current;
+    if (!keeps(current.paddedSkillSheets[engineerId])) {
+      book = book.withPadding(engineerId, pad ? projectId : null);
+    }
+    if (!keeps(current.loweredRates[engineerId])) {
+      book = book.withLoweredRate(engineerId, null);
+    }
+    if (!keeps(current.negotiatedRates[engineerId]) &&
+        !keeps(current.failedNegotiations[engineerId])) {
+      book = book.withNegotiation(engineerId, null);
+    }
     return _copyWith(
       state: state.withManagement(state.management.copyWith(clientBook: book)),
       workflow: workflow.withMatchingProposal(
@@ -1386,9 +1399,20 @@ class PublicDemoAggregate {
   PublicDemoAggregate introduceProject(String engineerId) =>
       _copyWith(workflow: workflow.introduceProject(engineerId));
 
-  PublicDemoAggregate recordOrder(String engineerId) => _copyWith(
-    workflow: workflow.recordOrder(engineerId),
-  )._rememberOrderIfAny(engineerId);
+  /// 参画を決める。保持していたほかの合格オファーは断り扱いになり、断った
+  /// 取引先の信頼度が小さく下がる（2026-12-19）.
+  PublicDemoAggregate recordOrder(String engineerId) {
+    final chosen = workflow.matchingProposalFor(engineerId)?.projectId;
+    final others = [
+      for (final c in heldOffersFor(engineerId))
+        if (c.projectId != chosen) c,
+    ];
+    final next = _copyWith(
+      workflow: workflow.recordOrder(engineerId),
+    )._rememberOrderIfAny(engineerId);
+    if (identical(next.workflow, workflow) || others.isEmpty) return next;
+    return next._withDeclineStrain(others);
+  }
 
   PublicDemoAggregate reviewResume(String applicantId) =>
       _copyWith(workflow: workflow.reviewResume(applicantId));

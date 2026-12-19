@@ -55,11 +55,23 @@ test.describe('Public Demo fresh start', () => {
     await alone.click();
     const advance = page.getByRole('button', { name: /答えを聞く|次の質問へ|結果を見る/ });
     const closeInterview = page.getByRole('button', { name: '閉じる', exact: true });
+    // 上位面談に合格すると合格の演出が出て、「客先面談の結果を受ける」を押すまで
+    // 進まない（Owner決定 2026-12-19）。不合格なら「閉じる」の結果画面.
+    const receiveResult = page.getByRole('button', { name: /客先面談の結果を受ける/ });
     await expect(async () => {
-      if ((await closeInterview.count()) === 0) await advance.first().click({ timeout: 3_000 });
-      expect(await closeInterview.count(), 'interview result reached').toBeGreaterThan(0);
+      if ((await closeInterview.count()) === 0 && (await receiveResult.count()) === 0) {
+        await advance.first().click({ timeout: 3_000 });
+      }
+      expect(
+        (await closeInterview.count()) + (await receiveResult.count()),
+        'interview result reached',
+      ).toBeGreaterThan(0);
     }).toPass({ timeout: 45_000 });
-    await closeInterview.first().click();
+    if ((await receiveResult.count()) > 0) {
+      await receiveResult.first().click();
+    } else {
+      await closeInterview.first().click();
+    }
 
     // 合否のあと: 佐藤 健が合格して参画が決まると、2人目（鈴木葵）の提案・面談も
     // 強制で続く（落ちたときはホームに戻る）。結果や単価の2択を片づけながら
@@ -70,6 +82,9 @@ test.describe('Public Demo fresh start', () => {
       const step = projects
         .first()
         .or(alone)
+        .or(receiveResult)
+        .or(page.getByRole('button', { name: /^参画先を決める/ }))
+        .or(page.getByRole('button', { name: /参画\s*する/ }))
         .or(page.getByRole('button', { name: /^提示単価のまま受ける/ }))
         .or(page.getByRole('button', { name: 'OK', exact: true }))
         .or(advance)

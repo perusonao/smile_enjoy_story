@@ -276,6 +276,8 @@ class PublicDemoOfferFit {
         return '受け答えが硬く、見送られた';
       case PublicDemoInterviewKeyFactor.techShort:
         return '経験年数ほど腕が伸びておらず、見送られた';
+      case PublicDemoInterviewKeyFactor.declinedBefore:
+        return '前にオファーを断った件が響き、見送られた';
       default:
         break;
     }
@@ -309,6 +311,7 @@ class PublicDemoClientBook {
     this.loweredRates = const {},
     this.negotiatedRates = const {},
     this.failedNegotiations = const {},
+    this.declinedMonths = const {},
   });
 
   static const PublicDemoClientBook initial = PublicDemoClientBook();
@@ -410,6 +413,55 @@ class PublicDemoClientBook {
   /// その案件. 契約が始まるとき、客先との関係が少し低い.
   final Map<String, String> failedNegotiations;
 
+  /// 合格オファーの断り（Owner決定 2026-12-19）: 取引先 → 断った月（直近
+  /// [declineWindow] か月ぶんだけ残す）。次の面談が少し厳しくなり、短期間に
+  /// 2回断ると信頼度が1段階下がる.
+  final Map<String, List<int>> declinedMonths;
+
+  /// 断りが響く（次の面談の合格率が下がる／2回目で信頼度が下がる）月数の目安.
+  static const int declineWindow = 3;
+
+  /// 直近の断り1回につき、その取引先の面談の合格率が下がる分（%）.
+  static const int declineStrainPoints = 3;
+
+  /// [clientId] の面談に響く、直近の断りの数.
+  int recentDeclines(String clientId, int month) =>
+      (declinedMonths[clientId] ?? const <int>[])
+          .where((m) => month - m >= 0 && month - m <= declineWindow)
+          .length;
+
+  /// [clientId] の面談の合格率の下げ幅（%）.
+  int declineStrain(String clientId, int month) =>
+      recentDeclines(clientId, month) * declineStrainPoints;
+
+  /// [clientId] の合格オファーを [month] に断った.
+  /// 直近 [declineWindow] か月以内にも断っていたら、信頼度が1段階下がる
+  /// （底の初取引はそのまま）。下げたら断りの記録は空にする.
+  PublicDemoClientBook withDecline(String clientId, int month) {
+    if (clientId == directClientId) return this;
+    final recent = (declinedMonths[clientId] ?? const <int>[])
+        .where((m) => month - m >= 0 && month - m <= declineWindow)
+        .toList();
+    if (recent.isEmpty) {
+      return copyWith(
+        declinedMonths: {
+          ...declinedMonths,
+          clientId: [month],
+        },
+      );
+    }
+    // まだ取引のない客先（信頼度の記録がない）は初取引のまま、これ以上は下がらない.
+    final level = trust[clientId] ?? PublicDemoClientTrust.firstDeal;
+    final lowered = level.index == 0
+        ? level
+        : PublicDemoClientTrust.values[level.index - 1];
+    final next = {...declinedMonths}..remove(clientId);
+    return copyWith(
+      trust: trust.containsKey(clientId) ? {...trust, clientId: lowered} : trust,
+      declinedMonths: next,
+    );
+  }
+
   /// [engineerId] が [projectId] で面談直後の単価交渉をもう済ませたか.
   bool hasNegotiated(String engineerId, String projectId) =>
       negotiatedRates[engineerId] == projectId ||
@@ -481,7 +533,8 @@ class PublicDemoClientBook {
       paddedSkillSheets.isEmpty &&
       loweredRates.isEmpty &&
       negotiatedRates.isEmpty &&
-      failedNegotiations.isEmpty;
+      failedNegotiations.isEmpty &&
+      declinedMonths.isEmpty;
 
   bool hasOrdered(String engineerId) => orderedEngineerIds.contains(engineerId);
 
@@ -518,6 +571,7 @@ class PublicDemoClientBook {
     Map<String, String>? loweredRates,
     Map<String, String>? negotiatedRates,
     Map<String, String>? failedNegotiations,
+    Map<String, List<int>>? declinedMonths,
   }) => PublicDemoClientBook(
     trust: Map.unmodifiable(trust ?? this.trust),
     clientTypes: Map.unmodifiable(clientTypes ?? this.clientTypes),
@@ -540,6 +594,7 @@ class PublicDemoClientBook {
     failedNegotiations: Map.unmodifiable(
       failedNegotiations ?? this.failedNegotiations,
     ),
+    declinedMonths: Map.unmodifiable(declinedMonths ?? this.declinedMonths),
   );
 
   /// 参画（受注）: その取引先は顔なじみになる（信頼ならそのまま）.
@@ -726,6 +781,7 @@ class PublicDemoClientBook {
     int officeUpperBandBonus = 0,
     PublicDemoInterviewTraitInput? traits,
     bool padded = false,
+    int declineStrain = 0,
   }) {
     final language = languageFor(clientId, kind);
     final skill = runtime.languageSkills[language];
@@ -752,6 +808,8 @@ class PublicDemoClientBook {
     }
     chance += trust.chanceBonus;
     chance += salesRepBonus;
+    // 合格オファーを断った取引先は、しばらく面談が少し厳しい（2026-12-19）.
+    chance -= declineStrain;
     // オフィス4段階: 広いオフィスほど客先の信頼が上がり、上位帯に入りやすい.
     if (kind.isUpperBand) chance += officeUpperBandBonus;
     final helped = <(PublicDemoInterviewKeyFactor, double)>[];
@@ -773,6 +831,12 @@ class PublicDemoClientBook {
             ? PublicDemoInterviewKeyFactor.techShort
             : PublicDemoInterviewKeyFactor.experienceShort,
         16 * gap,
+      ));
+    }
+    if (declineStrain > 0) {
+      hurt.add((
+        PublicDemoInterviewKeyFactor.declinedBefore,
+        declineStrain.toDouble(),
       ));
     }
     if (salesRepBonus > 0) {
@@ -906,6 +970,8 @@ class PublicDemoClientBook {
     if (loweredRates.isNotEmpty) 'loweredRates': loweredRates,
     if (negotiatedRates.isNotEmpty) 'negotiatedRates': negotiatedRates,
     if (failedNegotiations.isNotEmpty) 'failedNegotiations': failedNegotiations,
+    // 合格オファーの断り（2026-12-19）: これより前のセーブにはない（空のまま）.
+    if (declinedMonths.isNotEmpty) 'declinedMonths': declinedMonths,
   };
 
   factory PublicDemoClientBook.fromJson(Map<String, dynamic> json) {
@@ -980,7 +1046,23 @@ class PublicDemoClientBook {
       return Map.unmodifiable(raw.cast<String, String>());
     }
 
+    final declinedRaw = json['declinedMonths'] ?? const {};
+    if (declinedRaw is! Map ||
+        declinedRaw.entries.any(
+          (e) =>
+              e.key is! String ||
+              e.value is! List ||
+              (e.value as List).any((v) => v is! int),
+        )) {
+      throw const FormatException('Invalid declined months');
+    }
     return PublicDemoClientBook(
+      declinedMonths: Map.unmodifiable({
+        for (final e in declinedRaw.entries)
+          e.key as String: List<int>.unmodifiable(
+            (e.value as List).cast<int>(),
+          ),
+      }),
       trust: Map.unmodifiable(trust),
       clientTypes: Map.unmodifiable(types),
       prospect: prospectRaw == null

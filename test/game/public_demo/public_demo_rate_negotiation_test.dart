@@ -269,15 +269,13 @@ void main() {
       }
     });
 
-    test('決めないまま月を締めたら、提示単価のまま受ける', () {
+    test('決めないまま月を締めても、自動では受注にならない（Owner決定 2026-12-19）', () {
       final (:game, projectId: _, seed: _) = passed();
-      final offer = game.newContractOfferFor('eng-01')!;
       final may = game.closeApril(
         monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
       );
-      expect(may.state.month, 5);
-      expect(rateOf(may, 'eng-01'), offer.offeredRate);
-      expect(may.newContractOfferFor('eng-01'), isNull);
+      expect(rateOf(may, 'eng-01'), isNull);
+      expect(may.holdsOffers('eng-01'), isTrue);
     });
   });
 

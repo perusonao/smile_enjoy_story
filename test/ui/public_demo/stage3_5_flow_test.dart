@@ -207,6 +207,19 @@ PublicDemoAggregate _botMonth(int seed, int month) {
   return captured!;
 }
 
+String _passedProjectId(WidgetTester tester) {
+  final card = find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith(
+          'public-demo-join-offer-card-',
+        ),
+  );
+  return (tester.widget(card.first).key! as ValueKey<String>).value.substring(
+    'public-demo-join-offer-card-'.length,
+  );
+}
+
 void main() {
   testWidgets('第3.5段階: 1枚の開始画面（360×800、スクロールなし）', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
@@ -343,8 +356,8 @@ void main() {
     // 2026-12-17: 同席すると面談ミニゲーム（3問）。上位会社面談で振る舞いを
     // 選び、客先面談は自動で進んで、合否まで出る.
     expect(find.byKey(const Key('public-demo-interview-game')), findsOneWidget);
-    final result = find.byKey(const Key('public-demo-interview-result'));
-    for (var step = 0; step < 40 && result.evaluate().isEmpty; step++) {
+    final passed = find.byKey(const Key('public-demo-partner-passed'));
+    for (var step = 0; step < 40 && passed.evaluate().isEmpty; step++) {
       if (find
           .byKey(const Key('public-demo-interview-move-support'))
           .evaluate()
@@ -364,13 +377,36 @@ void main() {
       }
       await tester.pumpAndSettle();
     }
-    expect(result, findsOneWidget);
-    // 単価交渉（2026-12-18）: 客先面談に合格したら、提示単価のまま受けるか
-    // 単価を交渉するかの2択が開く。ここでは提示単価のまま受けて受注する.
-    expect(_textOf(tester, 'public-demo-outcome-title'), '客先面談も合格！');
-    await _shot(tester, '07_outcome');
-    await tester.tap(find.byKey(const Key('public-demo-interview-close')));
+    // Owner決定 2026-12-19: 上位面談に合格 → 合格の演出 →「客先面談の結果を
+    // 受ける」を押すと、上位会社の担当からの連絡で客先の結果が分かる.
+    expect(passed, findsOneWidget);
+    expect(find.text('上位面談に合格'), findsOneWidget);
+    await _shot(tester, '07a_partner_passed');
+    await tester.tap(
+      find.byKey(const Key('public-demo-receive-client-result')),
+    );
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('public-demo-client-contact-verdict')),
+      findsOneWidget,
+    );
+    await _shot(tester, '07b_client_contact');
+    await tester.tap(find.byKey(const Key('public-demo-client-contact-close')));
+    await tester.pumpAndSettle();
+    // 客先も合格: 合格オファーを保持して、参画先を決める（比較画面）.
+    expect(find.byKey(const Key('public-demo-join-offer')), findsOneWidget);
+    await _shot(tester, '07c_join_offer');
+    await tester.tap(
+      find.byKey(
+        Key(
+          'public-demo-join-offer-pick-'
+          '${_passedProjectId(tester)}',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // 単価交渉（2026-12-18）: 参画先を選んだら、提示単価のまま受けるか
+    // 単価を交渉するかの2択が開く。ここでは提示単価のまま受けて受注する.
     expect(
       find.byKey(const Key('public-demo-decision-option-negotiate')),
       findsOneWidget,

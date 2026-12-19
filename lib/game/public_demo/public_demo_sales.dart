@@ -453,6 +453,56 @@ class PublicDemoEngineerSales {
     salesProfileEditConfirmed: salesProfileEditConfirmed,
   );
 
+  /// 合格オファー（Owner決定 2026-12-19）: 客先面談に合格したまま、別の案件
+  /// の営業へ戻る。合格の事実は案件ごとの候補（[PublicDemoOfferCandidate]）が
+  /// 持っているので、この人の段階だけを営業中に戻し、合格の記録は外す.
+  PublicDemoEngineerSales parkClientPass() {
+    if (stage != PublicDemoSalesStage.clientInterviewPassed) return this;
+    return _rebuilt(stage: PublicDemoSalesStage.selling, record: null);
+  }
+
+  /// 同: 保持している合格オファー [projectId]（点 [score]）を、この人の
+  /// 現在の合格として戻す（比較して選ぶとき、追加の提案が不合格だったとき）.
+  PublicDemoEngineerSales resumeClientPass({
+    required String projectId,
+    required int score,
+  }) {
+    if (stage == PublicDemoSalesStage.ordered ||
+        stage == PublicDemoSalesStage.waiting ||
+        stage == PublicDemoSalesStage.skillSheet) {
+      return this;
+    }
+    return _rebuilt(
+      stage: PublicDemoSalesStage.clientInterviewPassed,
+      score: score,
+      record: PublicDemoEngineerInterviewRecord._(
+        engineerId: id,
+        projectId: projectId,
+      ),
+    );
+  }
+
+  /// 同: オファーをすべて断った。営業中に戻る.
+  PublicDemoEngineerSales abandonClientPass() => parkClientPass();
+
+  PublicDemoEngineerSales _rebuilt({
+    required PublicDemoSalesStage stage,
+    int? score,
+    required PublicDemoEngineerInterviewRecord? record,
+  }) => PublicDemoEngineerSales(
+    id: id,
+    name: name,
+    summary: summary,
+    interviewProfile: interviewProfile,
+    stage: stage,
+    lastInterviewScore: score ?? lastInterviewScore,
+    interviewRecord: record,
+    mental: mental,
+    trust: trust,
+    founderFollowUpMonth: founderFollowUpMonth,
+    salesProfileEditConfirmed: salesProfileEditConfirmed,
+  );
+
   PublicDemoEngineerSales releaseFromAssignment() {
     if (stage != PublicDemoSalesStage.ordered) return this;
     return PublicDemoEngineerSales(

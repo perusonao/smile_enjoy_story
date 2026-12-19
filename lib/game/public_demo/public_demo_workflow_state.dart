@@ -1299,6 +1299,77 @@ class PublicDemoWorkflowState {
     );
   }
 
+  /// 合格オファー（Owner決定 2026-12-19）: [engineerId] の客先面談の合格を
+  /// 案件ごとの候補に預けて、営業中に戻す.
+  PublicDemoWorkflowState parkClientPass(String engineerId) =>
+      _withEngineer(engineerId, (e) => e.parkClientPass());
+
+  /// 同: 保持している合格オファー [projectId] を、この人の現在の提案と合格
+  /// として戻す。ほかの途中の候補（面談前・上位面談合格）は断る.
+  /// 候補が合格・面談記録つきでなければ何もしない.
+  PublicDemoWorkflowState resumeClientPass({
+    required String engineerId,
+    required String projectId,
+    required int month,
+  }) {
+    final target = offerCandidateFor(engineerId, projectId);
+    final score = target?.clientScore;
+    if (target == null ||
+        score == null ||
+        target.stage != PublicDemoOfferCandidateStage.clientInterviewPassed ||
+        !target.hasGenuineInterviewRecord) {
+      return this;
+    }
+    return _copyWith(
+      engineers: [
+        for (final e in engineers)
+          if (e.id == engineerId)
+            e.resumeClientPass(projectId: projectId, score: score)
+          else
+            e,
+      ],
+      matchingProposals: [
+        for (final proposal in matchingProposals)
+          if (proposal.engineerId != engineerId) proposal,
+        PublicDemoMatchingProposal(
+          engineerId: engineerId,
+          projectId: projectId,
+          decidedMonth: month,
+        ),
+      ],
+      offerCandidates: [
+        for (final c in offerCandidates)
+          if (c.engineerId == engineerId &&
+              c.projectId != projectId &&
+              (c.stage == PublicDemoOfferCandidateStage.proposed ||
+                  c.stage ==
+                      PublicDemoOfferCandidateStage.partnerInterviewPassed))
+            c.decline()
+          else
+            c,
+      ],
+    );
+  }
+
+  /// 同: 保持している合格オファーをすべて断る（[projectIds]）。この人が
+  /// 合格の段階なら、営業中に戻す.
+  PublicDemoWorkflowState declineClientPasses(
+    String engineerId,
+    Set<String> projectIds,
+  ) => _copyWith(
+    engineers: [
+      for (final e in engineers)
+        if (e.id == engineerId) e.abandonClientPass() else e,
+    ],
+    offerCandidates: [
+      for (final c in offerCandidates)
+        if (c.engineerId == engineerId && projectIds.contains(c.projectId))
+          c.decline()
+        else
+          c,
+    ],
+  );
+
   /// 提案の取り下げ（2026-12-17）: 提案中（`introduced`、まだ面談前）の
   /// [engineerId] を営業中に戻し、その提案と、面談前のままの候補を消す.
   /// 面談が一度でも進んだ提案や、提案中でない人には何もしない.

@@ -680,8 +680,8 @@ class PublicDemoHiringInterview {
       reasons.add(deltaLine);
     }
     final step = run.rapportStep;
-    if (step > 0) reasons.add('面談の手応えがよく、入社への気持ちが上がっている');
-    if (step < 0) reasons.add('面談の手応えが悪く、入社への気持ちが下がっている');
+    if (step > 0) reasons.add('面接の手応えがよく、入社への気持ちが上がっている');
+    if (step < 0) reasons.add('面接の手応えが悪く、入社への気持ちが下がっている');
     if (delta < 0) reasons.add('受けても、入社後の満足度は低めから始まる');
     if (delta > 0) reasons.add('受けると、入社後の満足度は少し高めから始まる');
     return reasons;
@@ -723,8 +723,8 @@ class PublicDemoHiringInterview {
         PublicDemoHiringSalaryExpectation.above => '固定の月給だと物足りなく感じている',
       });
     }
-    if (step > 0) reasons.add('面談の手応えがよく、入社への気持ちが上がっている');
-    if (step < 0) reasons.add('面談の手応えが悪く、入社への気持ちが下がっている');
+    if (step > 0) reasons.add('面接の手応えがよく、入社への気持ちが上がっている');
+    if (step < 0) reasons.add('面接の手応えが悪く、入社への気持ちが下がっている');
     if (subject.reputationNote != null) reasons.add(subject.reputationNote!);
     reasons.add('断られると、この人は来ない');
     return PublicDemoHiringOfferView(

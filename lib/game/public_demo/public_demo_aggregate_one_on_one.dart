@@ -25,6 +25,7 @@ extension PublicDemoOneOnOneCommands on PublicDemoAggregate {
   bool oneOnOnePending(String engineerId) {
     final record = oneOnOneRecordOf(engineerId);
     return record != null &&
+        !record.ended &&
         record.choices.length < PublicDemoOneOnOneRun.questionCount &&
         !state.isCloseBlocked;
   }
@@ -32,7 +33,8 @@ extension PublicDemoOneOnOneCommands on PublicDemoAggregate {
   bool oneOnOneComplete(String engineerId) {
     final record = oneOnOneRecordOf(engineerId);
     return record != null &&
-        record.choices.length >= PublicDemoOneOnOneRun.questionCount;
+        (record.ended ||
+            record.choices.length >= PublicDemoOneOnOneRun.questionCount);
   }
 
   /// 画面を開ける: これから始められる（行動が残っている）か、続きがある.
@@ -43,6 +45,21 @@ extension PublicDemoOneOnOneCommands on PublicDemoAggregate {
         workflow: workflow,
         engineerId: engineerId,
       );
+
+  /// 1on1を始められない理由（始められるなら null）。「今月はもう話した」は
+  /// 本当に話したときだけ出す（2026-12-20: 5月前・入社前・月末の判断待ちでも
+  /// 同じ文言が出ていた）.
+  String? oneOnOneBlockReason(String engineerId) {
+    if (oneOnOnePending(engineerId)) return null;
+    if (!workflow.engineers.any((e) => e.id == engineerId)) {
+      return 'まだ入社前です。入社してから話せます';
+    }
+    if (management.hadOneOnOne(engineerId, state.month)) return '今月はもう話した';
+    if (state.isCloseBlocked) return '月末の決めごとを先に済ませる';
+    if (state.month < 5) return '1on1は5月から';
+    if (state.salesRemaining <= 0) return '今月の行動が残っていません';
+    return null;
+  }
 
   /// 聞き方への反応を決める、社員の真の値. 社員でなければ null.
   PublicDemoOneOnOneSubject? oneOnOneSubjectFor(String engineerId) {
@@ -96,10 +113,56 @@ extension PublicDemoOneOnOneCommands on PublicDemoAggregate {
   PublicDemoOneOnOneRun? oneOnOneRunFor(String engineerId) {
     final subject = oneOnOneSubjectFor(engineerId);
     if (subject == null) return null;
+    final record = oneOnOneRecordOf(engineerId);
     return PublicDemoOneOnOneGame.play(
       subject,
-      oneOnOneRecordOf(engineerId)?.choices ?? const [],
+      record?.choices ?? const [],
+      ended: record?.ended ?? false,
     );
+  }
+
+  /// 3問に満たなくても、ここで1on1を終える（2026-12-20）。1問以上聞いて
+  /// いれば、そこまでの手応えで月末の満足度が決まる。新しく行動は使わない.
+  PublicDemoAggregate endOneOnOneEarly(String engineerId) {
+    final record = oneOnOneRecordOf(engineerId);
+    if (record == null ||
+        record.ended ||
+        record.choices.isEmpty ||
+        record.choices.length >= PublicDemoOneOnOneRun.questionCount ||
+        state.isCloseBlocked) {
+      return this;
+    }
+    final subject = oneOnOneSubjectFor(engineerId);
+    if (subject == null) return this;
+    final run = PublicDemoOneOnOneGame.play(
+      subject,
+      record.choices,
+      ended: true,
+    );
+    var management = this.management.copyWith(
+      oneOnOneGames: {
+        ...this.management.oneOnOneGames,
+        PublicDemoOneOnOneRecord.keyOf(
+          state.month,
+          engineerId,
+        ): PublicDemoOneOnOneRecord(
+          run.choices,
+          run.satisfactionDelta,
+          ended: true,
+        ).encode(),
+      },
+    );
+    if (run.revealedFacts().isNotEmpty) {
+      management = management.withEvent(
+        PublicDemoManagementEvent(
+          month: state.month,
+          kind: PublicDemoManagementEventKind.oneOnOne,
+          engineerId: engineerId,
+          text: '${subject.name}の本音：${run.revealedFacts().join('／')}',
+        ),
+      );
+    }
+    return _copyWith(state: state.withManagement(management));
   }
 
   /// 聞き方 [choice]（0〜2）を選ぶ. 最初の1問で行動1を使い、結果を記録する。
@@ -107,7 +170,10 @@ extension PublicDemoOneOnOneCommands on PublicDemoAggregate {
   PublicDemoAggregate answerOneOnOneQuestion(String engineerId, int choice) {
     if (choice < 0 || choice > 2) return this;
     final existing = oneOnOneRecordOf(engineerId)?.choices ?? const <int>[];
-    if (existing.length >= PublicDemoOneOnOneRun.questionCount) return this;
+    if (existing.length >= PublicDemoOneOnOneRun.questionCount ||
+        oneOnOneRecordOf(engineerId)?.ended == true) {
+      return this;
+    }
     var next = this;
     if (existing.isEmpty) {
       if (oneOnOneStarted(engineerId)) return this;

@@ -279,7 +279,7 @@ enum PublicDemoEducationPolicy {
 /// 社員の物語（エピソード）の種類.
 enum PublicDemoEpisodeKind {
   certification('資格に挑戦したい', 'certification'),
-  mentorRequest('先輩に教わりたい', 'mentor'),
+  mentorRequest('詳しい人に教わりたい', 'mentor'),
   clientPraise('客先で褒められた', 'praise'),
   slump('スランプ', 'slump'),
   sideProject('個人開発を見てほしい', 'side'),
@@ -702,7 +702,7 @@ class PublicDemoEpisodes {
     String? target,
   }) => text
       .replaceAll('{n}', name)
-      .replaceAll('{m}', partner ?? '先輩')
+      .replaceAll('{m}', partner ?? '詳しい人')
       .replaceAll('{t}', target ?? '別の技術');
 
   /// その人にこの物語が起きうるか（条件）.

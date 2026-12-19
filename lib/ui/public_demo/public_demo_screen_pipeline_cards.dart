@@ -564,7 +564,7 @@ extension _SPipelineCards on _S {
               // 採用面談ミニゲーム（2026-12-18）: 判断待ちの「採用面談」から
               // 続ける・採否を決める（従来の面談ダイアログは使わない）.
               const Text(
-                '面談の続き・採否は、ホームの判断待ちから',
+                '面接の続き・採否は、ホームの判断待ちから',
                 style: TextStyle(fontSize: 11.5, color: Colors.black54),
               )
             else
@@ -572,7 +572,7 @@ extension _SPipelineCards on _S {
                 key: ValueKey('public-demo-interview-open-${a.id}'),
                 onPressed: () => _openInterview(a.id),
                 child: Text(
-                  _activeInterviewSession(a.id) == null ? '面談を行う' : '面談を続ける',
+                  _activeInterviewSession(a.id) == null ? '面接を行う' : '面接を続ける',
                 ),
               ),
           ],

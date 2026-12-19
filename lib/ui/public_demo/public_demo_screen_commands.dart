@@ -238,16 +238,42 @@ extension _SCommands on _S {
   /// [PublicDemoSeededProjectGenerator.regenerate] (month-independent: the
   /// id already carries its origin month) instead of re-deriving it from
   /// whatever month happens to be current.
-  void _introduceProject(String engineerId) {
-    var next = _game;
-    if (next.matchingProposalFor(engineerId) == null) {
-      final bestProjectId = _bestFitProjectIdFor(engineerId);
-      if (bestProjectId != null) {
-        next = next.proposeMatch(
-          engineerId: engineerId,
-          projectId: bestProjectId,
+  Future<void> _introduceProject(String engineerId) async {
+    // 2026-12-20 テストプレイ: 見込みが一番高い案件を黙って選ぶのをやめ、
+    // 出せる案件の一覧（見込みの高い順）から選ぶ。選んだ案件で提案し、
+    // 次の面談へ進む（旧: 見込み最大を自動で選んでいた）.
+    // すでに提案済みの案件がある（別の月から続いている等）ときは、それを
+    // 変えずに紹介だけ進める.
+    String? projectId;
+    if (_game.matchingProposalFor(engineerId) == null) {
+      final projects = PublicDemoForcedSales.candidateProjects(
+        _game,
+        engineerId,
+        limit: 99,
+      );
+      if (projects.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('いま出せる案件がありません。来月の案件を待ちましょう')),
         );
+        return;
       }
+      final choice = await showPublicDemoDecisionSheet(
+        context,
+        PublicDemoForcedSales.proposalSpec(
+          _game,
+          engineerId: engineerId,
+          projects: projects,
+          situation:
+              '出せる案件は${projects.length}件。見込みの高い順です。'
+              '見込み◎高・○中・△低（案件カードと同じ）',
+        ),
+      );
+      if (!mounted || choice == null || !choice.startsWith('propose:')) return;
+      projectId = choice.substring('propose:'.length);
+    }
+    var next = _game;
+    if (projectId != null) {
+      next = next.proposeMatch(engineerId: engineerId, projectId: projectId);
     }
     next = next.introduceProject(engineerId);
     _commitAggregate(next);
@@ -266,28 +292,6 @@ extension _SCommands on _S {
         ),
       ),
     );
-  }
-
-  /// The id of this month's offer ([PublicDemoAggregate
-  /// .projectCandidatesForMonth]) that [engineerId] may be proposed to and
-  /// is most likely to pass — 序盤の選択肢を絞る（2026-12-16）: the same
-  /// 見込み the 案件 sheet shows, so this picks nothing the player could not
-  /// have picked themselves. `null` when no offer is open to this engineer.
-  String? _bestFitProjectIdFor(String engineerId) {
-    String? best;
-    var bestChance = -1;
-    for (final candidate in _game.projectCandidatesForMonth(s.month)) {
-      if (_game.proposalBlockReason(engineerId, candidate.id) != null) {
-        continue;
-      }
-      final fit = _game.offerFitFor(engineerId, candidate.id);
-      if (fit == null) continue;
-      if (fit.chance > bestChance) {
-        best = candidate.id;
-        bestChance = fit.chance;
-      }
-    }
-    return best;
   }
 
   void _reviewResume(String applicantId) =>

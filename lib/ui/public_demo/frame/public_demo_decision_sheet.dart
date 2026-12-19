@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import 'public_demo_face.dart';
+import 'public_demo_glossary.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_person_profile.dart';
 import 'public_demo_person_profile_view.dart';
@@ -47,12 +48,17 @@ class PublicDemoDecisionOption {
     this.pass = false,
     this.merit,
     this.demerit,
+    this.destructive = false,
   });
 
   /// 面談ミニゲーム（2026-12-17）: 選んだときのよい点・悪い点を1行ずつ
   /// （あれば「選ばないと」「成功率の理由」の行の代わりに出す）.
   final String? merit;
   final String? demerit;
+
+  /// 取り返しにくい選択（撤退・契約を延長しない）: 赤い別ボタンで出し、
+  /// 押したあとに確認を1回挟む（2026-12-20）.
+  final bool destructive;
 
   /// 成功率の円の下に出す短い数字（「72点」「85%」）。同じ「高」でも
   /// 選択肢ごとの差が読めるようにする（プレイ検証の指摘2）.
@@ -63,7 +69,16 @@ class PublicDemoDecisionOption {
   final bool pass;
 
   bool get isPass =>
-      pass || id == 'skip' || id == 'wait' || id == 'decline' || id == 'hold';
+      pass ||
+      id == 'skip' ||
+      id == 'wait' ||
+      id == 'decline' ||
+      id == 'hold' ||
+      // 「見送る」「断る」「取り下げる」は、選ばないと逆のことが起きる側。
+      // 「選ばないと：採用する」のような逆向きの説明は出さない（2026-12-20）.
+      label.contains('見送') ||
+      label.contains('断る') ||
+      label.contains('取り下げ');
 
   /// 選択肢が人なら、その人の顔を出す.
   final String? personId;
@@ -103,6 +118,7 @@ class PublicDemoDecisionOption {
     pass: pass,
     merit: merit,
     demerit: demerit,
+    destructive: destructive,
   );
 }
 
@@ -342,7 +358,7 @@ class PublicDemoDecisionSheet extends StatelessWidget {
             spec.title,
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
           ),
-          Text(
+          PublicDemoGlossaryText(
             spec.situation,
             key: const Key('public-demo-decision-situation'),
             style: const TextStyle(fontSize: 12, color: Colors.black54),
@@ -365,7 +381,10 @@ class PublicDemoDecisionSheet extends StatelessWidget {
                         color: const Color(0xFFF2F2F2),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(fact, style: const TextStyle(fontSize: 11)),
+                      child: PublicDemoGlossaryText(
+                        fact,
+                        style: const TextStyle(fontSize: 11),
+                      ),
                     ),
                   if (spec.factsNote case final note?)
                     Padding(
@@ -513,7 +532,11 @@ class _OptionButton extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(
-            color: enabled ? scheme.primary : Colors.black12,
+            color: !enabled
+                ? Colors.black12
+                : option.destructive
+                ? PublicDemoFrameColors.danger
+                : scheme.primary,
             width: enabled ? 2 : 1,
           ),
         ),
@@ -538,7 +561,11 @@ class _OptionButton extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
-                          color: enabled ? scheme.primary : Colors.black38,
+                          color: !enabled
+                              ? Colors.black38
+                              : option.destructive
+                              ? PublicDemoFrameColors.danger
+                              : scheme.primary,
                         ),
                       ),
                       const SizedBox(height: 2),

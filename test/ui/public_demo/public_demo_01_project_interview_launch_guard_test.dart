@@ -14,7 +14,6 @@ import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
-import 'package:smile_enjoy_story/ui/public_demo/public_demo_project_interview_dialog.dart';
 
 import 'public_demo_tab_test_helpers.dart';
 
@@ -110,7 +109,9 @@ void main() {
       await tester.tap(button);
       await _settleAfterPossiblePrecache(tester);
 
-      expect(find.byType(PublicDemoProjectInterviewDialog), findsOneWidget);
+      // 2026-12-20: 客先面談の入口は判断シート→上位面談の合格演出に統一された
+      // （旧 PublicDemoProjectInterviewDialog は帳簿の案件では開かない）.
+      expect(find.text('上位面談に合格'), findsOneWidget);
     },
   );
 
@@ -130,7 +131,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(button);
       await _settleAfterPossiblePrecache(tester);
-      expect(find.byType(PublicDemoProjectInterviewDialog), findsOneWidget);
+      // 2026-12-20: 客先面談の入口は判断シート→上位面談の合格演出に統一された
+      // （旧 PublicDemoProjectInterviewDialog は帳簿の案件では開かない）.
+      expect(find.text('上位面談に合格'), findsOneWidget);
 
       // Close the dialog without completing the interview (the player
       // backing out) via the barrier's own Navigator.pop equivalent: tap the
@@ -139,13 +142,15 @@ void main() {
       final state = tester.state<NavigatorState>(find.byType(Navigator).first);
       state.pop();
       await tester.pumpAndSettle();
-      expect(find.byType(PublicDemoProjectInterviewDialog), findsNothing);
+      expect(find.text('上位面談に合格'), findsNothing);
 
       // A brand-new activation now must open a fresh dialog rather than
       // being silently swallowed by a guard that never got released.
       await tester.tap(button);
       await _settleAfterPossiblePrecache(tester);
-      expect(find.byType(PublicDemoProjectInterviewDialog), findsOneWidget);
+      // 2026-12-20: 客先面談の入口は判断シート→上位面談の合格演出に統一された
+      // （旧 PublicDemoProjectInterviewDialog は帳簿の案件では開かない）.
+      expect(find.text('上位面談に合格'), findsOneWidget);
     },
   );
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../game/public_demo/public_demo_candidate_archetype.dart';
+import '../../../game/public_demo/public_demo_interview_game.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../asset_paths.dart';
 
@@ -121,6 +122,10 @@ abstract final class PublicDemoPortraits {
     }
     if (AssetPaths.clientPortraits[personId] case final client?) {
       return client;
+    }
+    // 客先リーダー（客先面談の面接官）: 仮の描き顔ではなく、客先の PM の絵.
+    if (personId == PublicDemoInterviewPlan.clientInterviewerId) {
+      return AssetPaths.clientPortraits['client-axis-soft'];
     }
     if (_namesById[personId] case final name?) {
       return generatedPortraitFor(personId, name);

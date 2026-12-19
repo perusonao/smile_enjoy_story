@@ -75,8 +75,9 @@ class PublicDemoForcedSales {
   /// [engineerId] が今月出せる案件を、見込み×単価の高い順に最大2件.
   static List<PublicDemoProjectCandidate> candidateProjects(
     PublicDemoAggregate aggregate,
-    String engineerId,
-  ) {
+    String engineerId, {
+    int limit = projectChoices,
+  }) {
     final candidates = [
       for (final candidate in aggregate.projectCandidatesForMonth(
         aggregate.state.month,
@@ -88,7 +89,7 @@ class PublicDemoForcedSales {
         (aggregate.offerFitFor(engineerId, candidate.id)?.chance ?? 50) *
         candidate.monthlyRate;
     candidates.sort((a, b) => value(b).compareTo(value(a)));
-    return candidates.take(projectChoices).toList();
+    return candidates.take(limit).toList();
   }
 
   /// 強制の面談: 提案が決まって、上位会社面談を待っている初回扱いの人の判断.
@@ -135,6 +136,7 @@ class PublicDemoForcedSales {
     PublicDemoAggregate aggregate, {
     required String engineerId,
     required List<PublicDemoProjectCandidate> projects,
+    String? situation,
   }) {
     // Owner指定の文言は「佐藤健をどちらの案件へ…」（姓名の間の空白なし）.
     final name = PublicDemoSalesDecisions.nameOf(
@@ -144,10 +146,14 @@ class PublicDemoForcedSales {
     final nth = proposedCount(aggregate) + 1;
     return PublicDemoDecisionSpec(
       id: 'forced-propose-$engineerId',
-      title: '$nameをどちらの案件へ提案しますか？',
-      situation: nth == 1
-          ? '最初の提案です。案件を選ぶと、そのまま面談へ進みます'
-          : '$nth人目の提案です。案件を選ぶと、そのまま面談へ進みます',
+      title: projects.length > 2
+          ? '$nameをどの案件へ提案しますか？'
+          : '$nameをどちらの案件へ提案しますか？',
+      situation:
+          situation ??
+          (nth == 1
+              ? '最初の提案です。案件を選ぶと、そのまま面談へ進みます'
+              : '$nth人目の提案です。案件を選ぶと、そのまま面談へ進みます'),
       hiyoriOpinion: '経験が条件に届く案件を選びましょう。',
       salesOpinion: '単価の高い案件で勝負しましょう。',
       salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(aggregate),

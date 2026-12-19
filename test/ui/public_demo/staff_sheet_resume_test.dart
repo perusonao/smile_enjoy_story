@@ -331,10 +331,12 @@ void main() {
     await tester.tap(find.byKey(Key('public-demo-resume-interview-$id')));
     await tester.pumpAndSettle();
     expect(find.byKey(Key('public-demo-resume-sheet-$id')), findsNothing);
+    // 2026-12-20: 履歴書の「面接する」から、判断シートを挟まず面接の画面へ.
     expect(
       find.byKey(Key('public-demo-decision-sheet-candidate-$id')),
-      findsOneWidget,
+      findsNothing,
     );
+    expect(find.byKey(const Key('public-demo-hiring-view')), findsOneWidget);
     await _shot(tester, 'resume_to_interview');
   });
 

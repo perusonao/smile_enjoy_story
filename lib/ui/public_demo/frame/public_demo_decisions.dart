@@ -378,7 +378,7 @@ class PublicDemoDecisions {
           kind: PublicDemoDecisionKind.renewal,
           title: '${assignment.engineerName}の契約更新',
           detail:
-              '${assignment.projectName}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}。今月末で期限',
+              '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}。今月末で期限',
           costLabel: '交渉は行動1',
           importance: 30,
           engineerId: assignment.engineerId,
@@ -592,9 +592,11 @@ class PublicDemoDecisions {
           label: pending ? '1on1の続き' : '1on1で話す',
           cost: pending ? '行動は使用済み' : '行動1',
           outcome:
-              '顔と様子を見て聞き方を選ぶ（3問）。うまく聞けると月末に満足度が最大+$gain（満足度$after・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
+              '顔と様子を見て聞き方を選ぶ（途中終了OK）。うまく聞けると月末に満足度が最大+$gain（満足度$after・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
           ifDeclined: '満足度は下がり続け、予兆から2か月で退職することがある',
-          disabledReason: canTalk ? null : (_noTurn(aggregate) ?? '今月はもう話した'),
+          disabledReason: canTalk
+              ? null
+              : (aggregate.oneOnOneBlockReason(id) ?? _noTurn(aggregate)),
         ),
         const PublicDemoDecisionOption(
           id: 'wait',
@@ -639,7 +641,7 @@ class PublicDemoDecisions {
       id: decision.id,
       title: '${assignment.engineerName}の契約をどうするか',
       situation:
-          '${assignment.projectName}（単価${publicDemoManYen(rate)}）が今月末で期限。決めなければ同条件で更新を申し込む',
+          '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}（単価${publicDemoManYen(rate)}）が今月末で期限。決めなければ同条件で更新を申し込む',
       hiyoriOpinion: '同条件なら通りやすいです。交渉で関係を崩すと、更新そのものが危うくなります。',
       salesOpinion: '+5万円は半年で30万円の差です。関係が良いうちに単価を上げましょう。',
       salesVoiceName: salesVoiceNameFor(aggregate),
@@ -906,7 +908,7 @@ class PublicDemoDecisions {
             for (final option in options)
               storyOption(
                 option,
-                outcome: option.result,
+                outcome: '${option.result}（記録に残るだけ。お金や満足度は変わらない）',
                 ifDeclined: '別の方針で来期を始める',
               ),
           ],

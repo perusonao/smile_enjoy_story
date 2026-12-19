@@ -14,6 +14,7 @@ import '../../../game/public_demo/public_demo_state.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_glossary.dart';
 import 'public_demo_money_sheet.dart';
 
 /// 会計タブ: 現金推移・収支・企業価値の内訳.
@@ -414,25 +415,28 @@ class PublicDemoAccountingSummary extends StatelessWidget {
       );
     }
 
-    Widget legend(Color color, String name, int yen) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 11,
-          height: 11,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            '$name ${publicDemoManYen(yen)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13),
+    Widget legend(Color color, String name, int yen, {String? term}) {
+      final row = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 11,
+            height: 11,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-        ),
-      ],
-    );
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              '$name ${publicDemoManYen(yen)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
+        ],
+      );
+      return term == null ? row : PublicDemoTerm(term: term, showIcon: false, child: row);
+    }
 
     final positives = [
       (math.max(0, value.netCash), _netCashColor),
@@ -549,7 +553,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      label('企業価値'),
+                      PublicDemoTerm(term: '企業価値', child: label('企業価値')),
                       big(
                         publicDemoManYen(value.value),
                         key: const Key('public-demo-accounting-value'),
@@ -634,8 +638,8 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   value.officeDeposit > 0 ? '純資金（敷金込み）' : '純資金',
                   value.netCash,
                 ),
-                legend(_earningColor, '稼ぐ力', value.earningPower),
-                legend(_waitingColor, '待機', -value.waitingCost),
+                legend(_earningColor, '稼ぐ力', value.earningPower, term: '稼ぐ力'),
+                legend(_waitingColor, '待機', -value.waitingCost, term: '待機コスト'),
                 if (value.departureCount > 0)
                   KeyedSubtree(
                     key: const Key('public-demo-accounting-departure-loss'),

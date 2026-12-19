@@ -1,6 +1,7 @@
 import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import '../../game/public_demo/public_demo_aggregate.dart';
 import '../../game/public_demo/public_demo_enterprise_value.dart';
@@ -244,6 +245,14 @@ class PublicDemo01PlaceholderScreen extends StatefulWidget {
   /// 任意の提案・面談の流れを確かめる既存テストだけが false にする.
   @visibleForTesting
   static bool forcedSalesEventsForTesting = true;
+
+  /// 開発・テストメニュー（4月からやり直す等）を出すか。公開版（release ビルド）
+  /// では隠し、デバッグ実行か `--dart-define=SES_DEV_MENU=true` のときだけ出す
+  /// （Owner決定 2026-12-20）。テストから上書きできる.
+  static bool? devMenuVisibleForTesting;
+  static bool get devMenuVisible =>
+      devMenuVisibleForTesting ??
+      (kDebugMode || const bool.fromEnvironment('SES_DEV_MENU'));
 
   const PublicDemo01PlaceholderScreen({
     super.key,

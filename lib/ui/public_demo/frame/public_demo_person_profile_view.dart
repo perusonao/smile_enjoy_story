@@ -52,12 +52,21 @@ class _PublicDemoProfileTabsState extends State<PublicDemoProfileTabs> {
   @override
   Widget build(BuildContext context) {
     final profile = widget.profile;
+    final tabs = [
+      _ProfileTab.actions,
+      _ProfileTab.params,
+      if (_hasNurture) _ProfileTab.nurture,
+      _ProfileTab.sheet,
+    ];
     Widget tab(_ProfileTab value, String key, String label) => Expanded(
-      child: _TabButton(
-        key: Key(key),
-        label: label,
-        selected: _tab == value,
-        onTap: () => setState(() => _tab = value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: _TabButton(
+          key: Key(key),
+          label: label,
+          selected: _tab == value,
+          onTap: () => setState(() => _tab = value),
+        ),
       ),
     );
     return Column(
@@ -67,7 +76,7 @@ class _PublicDemoProfileTabsState extends State<PublicDemoProfileTabs> {
       children: [
         // 能力ランク（2026-12-18）: ランクと特徴名はどのタブでも常に出す.
         PublicDemoAbilityHeader(summary: profile.ability.summary),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Row(
           children: [
             tab(
@@ -85,21 +94,33 @@ class _PublicDemoProfileTabsState extends State<PublicDemoProfileTabs> {
             tab(_ProfileTab.sheet, 'public-demo-profile-tab-sheet', 'スキル'),
           ],
         ),
-        const SizedBox(height: 6),
-        switch (_tab) {
-          _ProfileTab.actions => widget.actions,
-          _ProfileTab.params => _Box(
-            child: PublicDemoAbilityGrid(tiles: profile.ability.tiles),
-          ),
-          _ProfileTab.nurture => PublicDemoNurturePanel(
-            card: profile.nurture!,
-            aggregate: widget.aggregate!,
-            onAction: widget.onAction!,
-          ),
-          _ProfileTab.sheet => _Box(
-            child: _SkillSheetSection(sheet: profile.sheet),
-          ),
-        },
+        const SizedBox(height: 4),
+        // Owner実プレイ指摘 2026-12-19: タブを切り替えるたびにシートの高さが
+        // 変わって見づらい。全タブを重ねて（IndexedStack）いちばん高いタブに
+        // 高さを揃える。見えるのは選択中の1枚だけ（他はタップも読み上げも
+        // されない）.
+        IndexedStack(
+          key: const Key('public-demo-profile-body'),
+          alignment: Alignment.topCenter,
+          index: tabs.indexOf(_tab),
+          children: [
+            for (final t in tabs)
+              switch (t) {
+                _ProfileTab.actions => widget.actions,
+                _ProfileTab.params => _Box(
+                  child: PublicDemoAbilityGrid(tiles: profile.ability.tiles),
+                ),
+                _ProfileTab.nurture => PublicDemoNurturePanel(
+                  card: profile.nurture!,
+                  aggregate: widget.aggregate!,
+                  onAction: widget.onAction!,
+                ),
+                _ProfileTab.sheet => _Box(
+                  child: _SkillSheetSection(sheet: profile.sheet),
+                ),
+              },
+          ],
+        ),
       ],
     );
   }
@@ -121,6 +142,9 @@ class _Box extends StatelessWidget {
   );
 }
 
+/// ボタンらしいタブ（Owner実プレイ指摘 2026-12-19）: 選択中は濃い色で塗って
+/// ✓を付け、選んでいないタブは枠線つきの白いボタン。色だけに頼らず形でも
+/// 区別する.
 class _TabButton extends StatelessWidget {
   const _TabButton({
     super.key,
@@ -133,38 +157,49 @@ class _TabButton extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// タップしやすい高さ（48dp 前後）.
+  static const double height = 44;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final fg = selected ? scheme.onPrimary : scheme.primary;
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
-        color: Colors.transparent,
+        color: selected ? scheme.primary : Colors.white,
+        elevation: selected ? 2 : 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: scheme.primary, width: selected ? 0 : 1.5),
+        ),
         child: InkWell(
+          borderRadius: BorderRadius.circular(10),
           onTap: onTap,
           child: Container(
-            height: 38,
+            height: height,
             padding: const EdgeInsets.symmetric(horizontal: 4),
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: selected ? scheme.primary : Colors.black12,
-                  width: selected ? 3 : 1,
-                ),
-              ),
-            ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: selected ? scheme.primary : Colors.black45,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (selected) ...[
+                    Icon(Icons.check, size: 16, color: fg),
+                    const SizedBox(width: 2),
+                  ],
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: fg,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

@@ -506,6 +506,43 @@ void main() {
       }
     });
 
+    testWidgets('タブを切り替えてもシートの高さは変わらず、選択中が一目で分かる', (tester) async {
+      final game = _withKnowledge(_baseGame(), 'eng-01');
+      await _pump(tester, game);
+      await tester.tap(find.byKey(const Key('public-demo-nav-employees')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('public-demo-employee-card-eng-01')),
+      );
+      await tester.pumpAndSettle();
+      const tabs = [
+        'public-demo-profile-tab-actions',
+        'public-demo-profile-tab-params',
+        'public-demo-profile-tab-sheet',
+      ];
+      final panel = find.byKey(const Key('public-demo-profile-panel'));
+      final sheetKey = find.byKey(const Key('public-demo-profile-body'));
+      final heights = <double>[];
+      for (final tab in tabs) {
+        await tester.tap(find.byKey(Key(tab)));
+        await tester.pumpAndSettle();
+        heights.add(tester.getSize(panel).height);
+        // 選択中のタブだけ✓が付き、タップできる大きさ（高さ44以上）.
+        for (final other in tabs) {
+          final button = find.byKey(Key(other));
+          expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
+          expect(
+            find.descendant(of: button, matching: find.byIcon(Icons.check)),
+            other == tab ? findsOneWidget : findsNothing,
+            reason: '$tab 選択中の $other',
+          );
+        }
+        expect(sheetKey, findsOneWidget);
+        _expectNoScroll(tester, tab);
+      }
+      expect(heights.toSet().length, 1, reason: 'タブごとの高さ: $heights');
+    });
+
     testWidgets('タイルは12枚。押すと詳細（色分けメッセージ）、閉じるボタンは大きい', (tester) async {
       final game = _withKnowledge(_baseGame(), 'eng-01');
       await _pump(tester, game);

@@ -50,6 +50,7 @@ import '../theme.dart';
 import '../widgets/labels.dart';
 import 'frame/public_demo_decision_sheet.dart';
 import 'frame/public_demo_decisions.dart';
+import '../../game/public_demo/public_demo_management_state.dart';
 import '../../game/public_demo/public_demo_story_event.dart';
 import 'frame/public_demo_decision_queue.dart';
 import 'frame/public_demo_forced_sales.dart';
@@ -586,6 +587,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
                 )
               : null),
       // お金の見込み統一: 見込み／実績／差 of the month just closed.
+      renewalLines: [
+        for (final event in _game.management.eventsFor(closedMonth))
+          if (event.kind == PublicDemoManagementEventKind.renewal) event.text,
+      ],
       money: switch (_game.latestMoneyResult) {
         final money? when money.actual.month == closedMonth => money,
         _ => null,

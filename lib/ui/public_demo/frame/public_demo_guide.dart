@@ -525,9 +525,13 @@ class PublicDemoMonthMission {
         );
       }
     }
-    final decision = listed
-        .where((d) => !optionalKinds.contains(d.kind))
-        .firstOrNull;
+    final required = listed.where((d) => !optionalKinds.contains(d.kind));
+    // 期限のある契約更新を先に（2026-12-20）.
+    final decision =
+        required
+            .where((d) => d.kind == PublicDemoDecisionKind.renewal)
+            .firstOrNull ??
+        required.firstOrNull;
     return PublicDemoMonthMission(
       title: null,
       done: decision == null,

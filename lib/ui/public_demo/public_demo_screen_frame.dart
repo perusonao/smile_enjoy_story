@@ -104,6 +104,11 @@ extension _SFrame on _S {
     PublicDemoMonthMission mission,
     PublicDemoGuideHint? hint,
   ) {
+    // 期限のある契約更新は、ガイドの序盤の案内中でなければ先頭に出す（2026-12-20）.
+    if (hint == null || hint.step == 0) {
+      final renewal = listed.where(publicDemoIsDeadlineDecision).firstOrNull;
+      if (renewal != null) return renewal;
+    }
     if (mission.decision case final decision?) return decision;
     if (hint?.decisionId case final id?) {
       final guided = listed.where((d) => d.id == id).firstOrNull;
@@ -851,11 +856,29 @@ extension _SFrame on _S {
               position: done + 1,
               total: total,
               canDefer: !mustOnly,
+              renewalCount: rest
+                  .where(publicDemoIsDeadlineDecision)
+                  .length,
             );
       if (!mounted || answer == null) break;
       if (answer == PublicDemoQueueAnswer.later) {
         deferred.add(decision.id);
         done++;
+        continue;
+      }
+      if (answer == PublicDemoQueueAnswer.batchRenew) {
+        // 期限の契約更新を、すべて同条件で更新する（1件ずつ決めるのと同じ操作）.
+        for (final renewal in rest.where(publicDemoIsDeadlineDecision)) {
+          final result = PublicDemoDecisions.apply(
+            _game,
+            renewal,
+            PublicDemoRenewalChoice.renewSame.name,
+          );
+          if (!identical(result.aggregate, _game)) {
+            _commitAggregate(result.aggregate);
+          }
+          done++;
+        }
         continue;
       }
       await _openDecision(decision);

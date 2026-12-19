@@ -12,7 +12,11 @@ import 'public_demo_home_view.dart';
 /// 「あとで」で次へ送れる。どちらかを必ず選ぶ判断（融資・オファー選択など）と
 /// 月末までに必要な判断は、月を進める前に残っていればこのカードで1件ずつ
 /// 処理する（そのときは「あとで」を出さない）.
-enum PublicDemoQueueAnswer { decide, later }
+enum PublicDemoQueueAnswer { decide, later, batchRenew }
+
+/// 期限のある判断（今月末で期限の契約更新）。キューの先頭に出す.
+bool publicDemoIsDeadlineDecision(PublicDemoPendingDecision d) =>
+    d.kind == PublicDemoDecisionKind.renewal;
 
 /// 先頭 [head] を最初にして、見送った [deferred] を除いた処理順.
 /// [mustOnly] なら月を進める前に必要な判断だけ.
@@ -22,10 +26,20 @@ List<PublicDemoPendingDecision> publicDemoDecisionQueue(
   Set<String> deferred = const {},
   bool mustOnly = false,
 }) {
-  final ordered = [
-    if (head != null && listed.any((d) => d.id == head.id)) head,
+  // 2026-12-20: 期限のある判断（契約更新）を先頭に、次にホームの先頭の1件、
+  // 残りは一覧の順. 契約更新が一覧に埋もれないようにする.
+  final deadline = [
     for (final d in listed)
-      if (d.id != head?.id) d,
+      if (publicDemoIsDeadlineDecision(d)) d,
+  ];
+  final ordered = [
+    ...deadline,
+    if (head != null &&
+        !publicDemoIsDeadlineDecision(head) &&
+        listed.any((d) => d.id == head.id))
+      head,
+    for (final d in listed)
+      if (!publicDemoIsDeadlineDecision(d) && d.id != head?.id) d,
   ];
   return [
     for (final d in ordered)
@@ -44,6 +58,7 @@ Future<PublicDemoQueueAnswer?> showPublicDemoDecisionEventCard(
   required int position,
   required int total,
   bool canDefer = true,
+  int renewalCount = 0,
 }) => showDialog<PublicDemoQueueAnswer>(
   context: context,
   builder: (dialogContext) => PublicDemoDecisionEventCard(
@@ -51,6 +66,7 @@ Future<PublicDemoQueueAnswer?> showPublicDemoDecisionEventCard(
     position: position,
     total: total,
     canDefer: canDefer,
+    renewalCount: renewalCount,
   ),
 );
 
@@ -61,7 +77,11 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
     required this.position,
     required this.total,
     this.canDefer = true,
+    this.renewalCount = 0,
   });
+
+  /// 期限の契約更新が何件残っているか（2件以上なら、まとめて同条件で更新できる）.
+  final int renewalCount;
 
   final PublicDemoPendingDecision decision;
   final int position;
@@ -173,6 +193,23 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
                   ),
                 ),
               ),
+              if (decision.kind == PublicDemoDecisionKind.renewal &&
+                  renewalCount >= 2) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 44,
+                  child: OutlinedButton(
+                    key: const Key('public-demo-queue-batch-renew'),
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).pop(PublicDemoQueueAnswer.batchRenew),
+                    child: Text(
+                      'まとめて同条件で更新（$renewalCount件）',
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ),
+                ),
+              ],
               if (canDefer) ...[
                 const SizedBox(height: 8),
                 SizedBox(

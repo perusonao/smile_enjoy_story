@@ -166,9 +166,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
                 ),
               ),
               Text(
-                policy == null
-                    ? '費用はかからない。成長は特訓と出来事だけ'
-                    : policy.effect,
+                policy == null ? '費用はかからない。成長は特訓と出来事だけ' : policy.effect,
                 style: const TextStyle(fontSize: 11),
               ),
             ],
@@ -206,8 +204,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
           'で人を見に行く。得意な技術・向上心・素行がうっすら分かり、素質が見える。',
         ),
         if (applicants.isEmpty) _note('いまスカウトできる応募者はいない。'),
-        for (final p in applicants)
-          _scoutRow(a, p.id, p.name, p.resumeSummary),
+        for (final p in applicants) _scoutRow(a, p.id, p.name, p.resumeSummary),
       ],
     );
   }
@@ -252,7 +249,10 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
                   Text(
                     [
                       ...seen,
-                      if (a.nurture.knowsHidden(id, PublicDemoHiddenStat.talent))
+                      if (a.nurture.knowsHidden(
+                        id,
+                        PublicDemoHiddenStat.talent,
+                      ))
                         PublicDemoHidden.phrase(
                           PublicDemoHiddenStat.talent,
                           a.hiddenLevelOf(id, PublicDemoHiddenStat.talent),
@@ -412,7 +412,10 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
                   ),
                 ),
               ] else
-                const Text('待機中・参画決定（契約の質はまだない）', style: TextStyle(fontSize: 11)),
+                const Text(
+                  '待機中・参画決定（契約の質はまだない）',
+                  style: TextStyle(fontSize: 11),
+                ),
               if (salary != null)
                 Text(
                   '給与${publicDemoManYen(salary)}→会社の負担${publicDemoManYen((salary * 1.15).round())}'

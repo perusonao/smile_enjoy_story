@@ -148,7 +148,9 @@ class PublicDemoOffice {
     required PublicDemoWorkflowState workflow,
     required PublicDemoManagementState management,
   }) {
-    final ids = <String>{for (final engineer in workflow.engineers) engineer.id};
+    final ids = <String>{
+      for (final engineer in workflow.engineers) engineer.id,
+    };
     for (final applicant in workflow.applicants) {
       if (applicant.hasJoined || isCommitted(applicant)) ids.add(applicant.id);
     }

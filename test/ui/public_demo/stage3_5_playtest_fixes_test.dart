@@ -74,10 +74,7 @@ void main() {
       final title = find.text('待機中の佐藤 健を案件に入れる');
       expect(title, findsOneWidget);
       expect(tester.getSemantics(title).label, '待機中の佐藤 健を案件に入れる');
-      expect(
-        find.bySemanticsLabel(RegExp(r'^案件に提案する$')),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel(RegExp(r'^案件に提案する$')), findsOneWidget);
       handle.dispose();
     });
 
@@ -99,10 +96,7 @@ void main() {
       // オフィス4段階（Owner決定 2026-12-16）: 名札は姓だけ、状態は顔の縁の色.
       expect(find.text('佐藤'), findsWidgets);
       expect(find.text('待機'), findsNothing);
-      expect(
-        find.byKey(const Key('public-demo-office-stage')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('public-demo-office-stage')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

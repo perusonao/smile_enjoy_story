@@ -33,10 +33,15 @@ class GameEngine {
   /// milestones recorded internally below, and for the two purely
   /// UI-driven ones (`inspectEmployee`, `inspectSkillSheet`) that the
   /// controller calls directly when those screens are opened.
-  static GameState recordMilestone(GameState state, FoundingMilestone milestone) =>
-      state.copyWith(
-        foundingProgress: state.foundingProgress.withMilestone(milestone, state.week),
-      );
+  static GameState recordMilestone(
+    GameState state,
+    FoundingMilestone milestone,
+  ) => state.copyWith(
+    foundingProgress: state.foundingProgress.withMilestone(
+      milestone,
+      state.week,
+    ),
+  );
 
   /// Marks a one-time celebration/contextual-tutorial [event] as shown.
   static GameState markTutorialSeen(GameState state, OneTimeEvent event) =>
@@ -46,10 +51,9 @@ class GameEngine {
 
   /// "自由に開始" at new-game start (§41-42): unlocks every feature and
   /// hides the founding-mission guidance for the rest of the playthrough.
-  static GameState skipFoundingTutorial(GameState state) =>
-      state.copyWith(
-        foundingProgress: state.foundingProgress.withTutorialSkipped(),
-      );
+  static GameState skipFoundingTutorial(GameState state) => state.copyWith(
+    foundingProgress: state.foundingProgress.withTutorialSkipped(),
+  );
 
   /// The player tapped "経営を続ける" on the final founding-mission step
   /// (§27-28) — moves to free management.
@@ -96,29 +100,58 @@ class GameEngine {
           status: EngineerStatus.waiting,
           companyTrust: 55 + i * 10,
           morale: 60 + i * 8,
-          preference: EmployeePreference.values[i % EmployeePreference.values.length],
-          industryExperience: {Industry.values[i]: applicant.totalItExperienceMonths ~/ 2},
+          preference:
+              EmployeePreference.values[i % EmployeePreference.values.length],
+          industryExperience: {
+            Industry.values[i]: applicant.totalItExperienceMonths ~/ 2,
+          },
           residenceArea: ResidenceArea.values[i],
           talkSkill: 3 + i,
           mental: 3,
           toughness: 3 + i,
-          abilities: {i == 0 ? EmployeeAbility.clientFriendly : EmployeeAbility.fastLearner},
+          abilities: {
+            i == 0
+                ? EmployeeAbility.clientFriendly
+                : EmployeeAbility.fastLearner,
+          },
         ),
       );
     }
     final openProjects = founderProjects
         .map((p) => ProjectEntry(project: p, postedWeek: 1))
         .toList();
-    final skillSheets = engineers.map((e)=>SkillSheet.fromActual(employeeId:e.id,languageMonths:e.profile.languageSkills.map((k,v)=>MapEntry(k,v.actualExperienceMonths)),skills:e.profile.techSkills,industryExperience:e.industryExperience,week:1)).toList();
-    final equipment = engineers
-        .map((e) => EmployeeEquipment(
-              employeeId: e.id,
-              pcTier: PcTier.standardLaptop,
-              purchaseWeek: 1,
-              purchaseCost: pcTierConfigs[PcTier.standardLaptop]!.cost,
-            ))
+    final skillSheets = engineers
+        .map(
+          (e) => SkillSheet.fromActual(
+            employeeId: e.id,
+            languageMonths: e.profile.languageSkills.map(
+              (k, v) => MapEntry(k, v.actualExperienceMonths),
+            ),
+            skills: e.profile.techSkills,
+            industryExperience: e.industryExperience,
+            week: 1,
+          ),
+        )
         .toList();
-    final clientRelations = sampleClients.indexed.map((item)=>ClientRelation(clientId:item.$2.id,unlocked:item.$1<2,trust:item.$1<2?50:0)).toList();
+    final equipment = engineers
+        .map(
+          (e) => EmployeeEquipment(
+            employeeId: e.id,
+            pcTier: PcTier.standardLaptop,
+            purchaseWeek: 1,
+            purchaseCost: pcTierConfigs[PcTier.standardLaptop]!.cost,
+          ),
+        )
+        .toList();
+    final clientRelations = sampleClients.indexed
+        .map(
+          (item) => ClientRelation(
+            clientId: item.$2.id,
+            unlocked: item.$1 < 2,
+            trust: item.$1 < 2 ? 50 : 0,
+          ),
+        )
+        .toList();
 
     final initialClientIds = sampleClients.take(2).map((c) => c.id).toList();
     final company = Company(
@@ -170,39 +203,86 @@ class GameEngine {
   // ---------------------------------------------------------------------
 
   static GameState interviewApplicant(GameState state, String applicantId) {
-    if (state.interviewedApplicantIds.contains(applicantId) || state.recruitmentInterviews.any((s) => s.applicantId == applicantId)) return state;
+    if (state.interviewedApplicantIds.contains(applicantId) ||
+        state.recruitmentInterviews.any((s) => s.applicantId == applicantId))
+      return state;
     final entry = state.applicants.where((e) => e.applicant.id == applicantId);
     if (entry.isEmpty) return state;
-    final session = RecruitmentInterviewEngine.start(seed: state.seed, week: state.week, applicant: entry.first.applicant, companyCredit: state.company.credit, officeType: state.officeType, companySize: state.engineers.length);
+    final session = RecruitmentInterviewEngine.start(
+      seed: state.seed,
+      week: state.week,
+      applicant: entry.first.applicant,
+      companyCredit: state.company.credit,
+      officeType: state.officeType,
+      companySize: state.engineers.length,
+    );
     return state.copyWith(
       recruitmentInterviews: [...state.recruitmentInterviews, session],
       interviewedApplicantIds: {...state.interviewedApplicantIds, applicantId},
     );
   }
 
-  static GameState askRecruitmentQuestion(GameState state, String applicantId, InterviewQuestionCategory category) {
-    final sessionIndex = state.recruitmentInterviews.indexWhere((s) => s.applicantId == applicantId && !s.completed);
-    final applicant = state.applicants.where((e) => e.applicant.id == applicantId);
+  static GameState askRecruitmentQuestion(
+    GameState state,
+    String applicantId,
+    InterviewQuestionCategory category,
+  ) {
+    final sessionIndex = state.recruitmentInterviews.indexWhere(
+      (s) => s.applicantId == applicantId && !s.completed,
+    );
+    final applicant = state.applicants.where(
+      (e) => e.applicant.id == applicantId,
+    );
     if (sessionIndex < 0 || applicant.isEmpty) return state;
     final sessions = [...state.recruitmentInterviews];
-    sessions[sessionIndex] = RecruitmentInterviewEngine.ask(session: sessions[sessionIndex], applicant: applicant.first.applicant, seed: state.seed, category: category);
+    sessions[sessionIndex] = RecruitmentInterviewEngine.ask(
+      session: sessions[sessionIndex],
+      applicant: applicant.first.applicant,
+      seed: state.seed,
+      category: category,
+    );
     return state.copyWith(recruitmentInterviews: sessions);
   }
 
-  static GameState answerRecruitmentReverseQuestion(GameState state, String applicantId, int choiceIndex) {
-    final index = state.recruitmentInterviews.indexWhere((s) => s.applicantId == applicantId && !s.completed);
+  static GameState answerRecruitmentReverseQuestion(
+    GameState state,
+    String applicantId,
+    int choiceIndex,
+  ) {
+    final index = state.recruitmentInterviews.indexWhere(
+      (s) => s.applicantId == applicantId && !s.completed,
+    );
     if (index < 0) return state;
     final sessions = [...state.recruitmentInterviews];
-    sessions[index] = RecruitmentInterviewEngine.answerReverse(sessions[index], choiceIndex);
+    sessions[index] = RecruitmentInterviewEngine.answerReverse(
+      sessions[index],
+      choiceIndex,
+    );
     return state.copyWith(recruitmentInterviews: sessions);
   }
 
-  static GameState completeRecruitmentInterview(GameState state, String applicantId, InterviewOutcome outcome) {
-    final index = state.recruitmentInterviews.indexWhere((s) => s.applicantId == applicantId && !s.completed);
-    if (index < 0 || !state.recruitmentInterviews[index].conversationComplete) return state;
+  static GameState completeRecruitmentInterview(
+    GameState state,
+    String applicantId,
+    InterviewOutcome outcome,
+  ) {
+    final index = state.recruitmentInterviews.indexWhere(
+      (s) => s.applicantId == applicantId && !s.completed,
+    );
+    if (index < 0 || !state.recruitmentInterviews[index].conversationComplete)
+      return state;
     final sessions = [...state.recruitmentInterviews];
-    sessions[index] = sessions[index].copyWith(completed: true, outcome: outcome);
-    return recordMilestone(state, FoundingMilestone.firstRecruitmentInterview).copyWith(recruitmentInterviews: sessions, interviewedApplicantIds: {...state.interviewedApplicantIds, applicantId});
+    sessions[index] = sessions[index].copyWith(
+      completed: true,
+      outcome: outcome,
+    );
+    return recordMilestone(
+      state,
+      FoundingMilestone.firstRecruitmentInterview,
+    ).copyWith(
+      recruitmentInterviews: sessions,
+      interviewedApplicantIds: {...state.interviewedApplicantIds, applicantId},
+    );
   }
 
   static GameState rejectApplicant(GameState state, String applicantId) {
@@ -235,8 +315,13 @@ class GameEngine {
     final remainingApplicants = [...state.applicants]..removeAt(index);
     var next = state.copyWith(applicants: remainingApplicants);
 
-    final session = state.recruitmentInterviews.where((s) => s.applicantId == applicantId && s.completed).toList();
-    final rate = RecruitmentEngine.acceptanceRate(state.company.credit, companyImpression: session.isEmpty ? 50 : session.last.companyImpression);
+    final session = state.recruitmentInterviews
+        .where((s) => s.applicantId == applicantId && s.completed)
+        .toList();
+    final rate = RecruitmentEngine.acceptanceRate(
+      state.company.credit,
+      companyImpression: session.isEmpty ? 50 : session.last.companyImpression,
+    );
     final accepted = RecruitmentEngine.rollAcceptance(
       rate: rate,
       seed: state.seed,
@@ -403,7 +488,8 @@ class GameEngine {
     // `interviewing` forever, unable to restart sales or receive new
     // interview offers.
     final engineers = state.engineers.map((e) {
-      if (e.id != offer.employeeId || e.salesStatus != SalesStatus.interviewing) return e;
+      if (e.id != offer.employeeId || e.salesStatus != SalesStatus.interviewing)
+        return e;
       return e.copyWith(salesStatus: SalesStatus.selling);
     }).toList();
     return state
@@ -463,7 +549,8 @@ class GameEngine {
           // milestone needs a signal that survives the March founding
           // listing's later expiry.
           stats: afterMint.stats.copyWith(
-            recruitmentListingsPosted: afterMint.stats.recruitmentListingsPosted + 1,
+            recruitmentListingsPosted:
+                afterMint.stats.recruitmentListingsPosted + 1,
           ),
         )
         .withLog('${config.label} に掲載しました。(-¥${config.cost})');
@@ -474,7 +561,15 @@ class GameEngine {
   // ---------------------------------------------------------------------
 
   static GameState advanceWeek(GameState state) {
-    if (state.proposals.any((p)=>p.status==ApplicationStatus.active && p.currentStep==SelectionStep.clientInterview && !state.clientInterviews.any((s)=>s.applicationId==p.id && s.completed))) return state.withLog('客先面談が残っています。面談をプレイするか、社員に任せてください。');
+    if (state.proposals.any(
+      (p) =>
+          p.status == ApplicationStatus.active &&
+          p.currentStep == SelectionStep.clientInterview &&
+          !state.clientInterviews.any(
+            (s) => s.applicationId == p.id && s.completed,
+          ),
+    ))
+      return state.withLog('客先面談が残っています。面談をプレイするか、社員に任せてください。');
     if (state.status != GameStatus.playing) return state;
     final newWeek = state.week + 1;
     final seed = state.seed;
@@ -493,7 +588,7 @@ class GameEngine {
     final engineersById = <String, Engineer>{
       for (final e in state.engineers) e.id: e,
     };
-    final skillSheets=[...state.skillSheets];
+    final skillSheets = [...state.skillSheets];
 
     // 1. 新規応募者生成 -------------------------------------------------
     final activeListings = state.listings
@@ -577,13 +672,24 @@ class GameEngine {
             .values[preferenceRng.nextInt(EmployeePreference.values.length)],
       );
       engineersById[id] = engineer;
-      skillSheets.add(SkillSheet.fromActual(employeeId:id,languageMonths:hire.applicant.languageSkills.map((k,v)=>MapEntry(k,v.actualExperienceMonths)),skills:hire.applicant.techSkills,week:newWeek));
-      newEquipment.add(EmployeeEquipment(
-        employeeId: id,
-        pcTier: PcTier.standardLaptop,
-        purchaseWeek: newWeek,
-        purchaseCost: pcTierConfigs[PcTier.standardLaptop]!.cost,
-      ));
+      skillSheets.add(
+        SkillSheet.fromActual(
+          employeeId: id,
+          languageMonths: hire.applicant.languageSkills.map(
+            (k, v) => MapEntry(k, v.actualExperienceMonths),
+          ),
+          skills: hire.applicant.techSkills,
+          week: newWeek,
+        ),
+      );
+      newEquipment.add(
+        EmployeeEquipment(
+          employeeId: id,
+          pcTier: PcTier.standardLaptop,
+          purchaseWeek: newWeek,
+          purchaseCost: pcTierConfigs[PcTier.standardLaptop]!.cost,
+        ),
+      );
       hiresDelta++;
       log(
         '${hire.applicant.name} が入社しました(待機)。',
@@ -637,8 +743,11 @@ class GameEngine {
         // unreachable by new sales activity (Playable 0.4C.2 §4 case F).
         if (expired) {
           final engineer = engineersById[proposal.engineerId];
-          if (engineer != null && engineer.salesStatus == SalesStatus.interviewing) {
-            engineersById[proposal.engineerId] = engineer.copyWith(salesStatus: SalesStatus.selling);
+          if (engineer != null &&
+              engineer.salesStatus == SalesStatus.interviewing) {
+            engineersById[proposal.engineerId] = engineer.copyWith(
+              salesStatus: SalesStatus.selling,
+            );
           }
         }
         continue;
@@ -680,7 +789,9 @@ class GameEngine {
               : EngineerStatus.waiting,
         );
         engineersById[engineer.id] = engineer.copyWith(
-          status: passed ? EngineerStatus.interviewScheduled : EngineerStatus.waiting,
+          status: passed
+              ? EngineerStatus.interviewScheduled
+              : EngineerStatus.waiting,
           salesStatus: passed ? SalesStatus.interviewing : SalesStatus.selling,
         );
         log(
@@ -719,13 +830,12 @@ class GameEngine {
         );
         continue;
       }
-      var rate = SelectionEngine.successRate(
-        engineer,
-        proposal.project,
-        step,
-      );
+      var rate = SelectionEngine.successRate(engineer, proposal.project, step);
       if (proposal.fromInterviewOffer) {
-        final penalty = ProgressionEngine.guidedSafetyNetActive(state, engineer.id) ? 25 : 35;
+        final penalty =
+            ProgressionEngine.guidedSafetyNetActive(state, engineer.id)
+            ? 25
+            : 35;
         rate = (rate - penalty).clamp(5, 95);
       }
       final passed = SelectionEngine.roll(
@@ -791,7 +901,9 @@ class GameEngine {
             interviewSuccessRate: rate,
           ),
         );
-        engineersById[engineer.id] = engineer.copyWith(salesStatus: SalesStatus.selling);
+        engineersById[engineer.id] = engineer.copyWith(
+          salesStatus: SalesStatus.selling,
+        );
         log(
           '${engineer.profile.name} は「${proposal.project.title}」で不合格：$reason',
           GameLogCategory.interviewFailed,
@@ -860,7 +972,9 @@ class GameEngine {
       if (engineer != null) {
         engineersById[a.engineerId] = engineer.copyWith(
           status: EngineerStatus.waiting,
-          salesStatus: engineer.salesStatus == SalesStatus.selling ? SalesStatus.selling : SalesStatus.notSelling,
+          salesStatus: engineer.salesStatus == SalesStatus.selling
+              ? SalesStatus.selling
+              : SalesStatus.notSelling,
           availableFromWeek: newWeek,
         );
         log(
@@ -900,32 +1014,114 @@ class GameEngine {
     // itself disappearing was the actual root cause worth fixing here.
     final pendingOfferProjectIds = {
       for (final o in state.interviewOffers)
-        if (o.status == InterviewOfferStatus.pending && o.expiresWeek >= newWeek) o.projectId,
+        if (o.status == InterviewOfferStatus.pending &&
+            o.expiresWeek >= newWeek)
+          o.projectId,
     };
     final survivingOpenProjects = state.openProjects.where((entry) {
       final id = entry.project.id;
       if (activeProjectIds.contains(id)) return false;
-      if (inFlightProjectIds.contains(id) || pendingOfferProjectIds.contains(id)) return true;
+      if (inFlightProjectIds.contains(id) ||
+          pendingOfferProjectIds.contains(id))
+        return true;
       return entry.project.applicationDeadlineWeek >= newWeek;
     }).toList();
     final openProjects = [...survivingOpenProjects, ...newProjectEntries];
 
     final engineers = engineersById.values.toList();
-    var clientRelations=[...state.clientRelations];
-    for(final assignment in newAssignments){ final ri=clientRelations.indexWhere((r)=>r.clientId==assignment.project.clientId); if(ri>=0){ final r=clientRelations[ri]; clientRelations[ri]=r.copyWith(trust:(r.trust+5).clamp(0,100),totalDeals:r.totalDeals+1,successfulAssignments:r.successfulAssignments+1,lastDealWeek:newWeek); } }
+    var clientRelations = [...state.clientRelations];
+    for (final assignment in newAssignments) {
+      final ri = clientRelations.indexWhere(
+        (r) => r.clientId == assignment.project.clientId,
+      );
+      if (ri >= 0) {
+        final r = clientRelations[ri];
+        clientRelations[ri] = r.copyWith(
+          trust: (r.trust + 5).clamp(0, 100),
+          totalDeals: r.totalDeals + 1,
+          successfulAssignments: r.successfulAssignments + 1,
+          lastDealWeek: newWeek,
+        );
+      }
+    }
     // Field Lead (§32): trust (会社を信用しているか) drives whether an
     // engineer bothers bringing information back to the company at all;
     // morale contributes only a small nudge on top of that.
-    for(final a in stillActive){ final e=engineersById[a.engineerId]!; final rate=(e.companyTrust~/3 + e.morale~/10 + e.talkSkill*2 + (e.abilities.contains(EmployeeAbility.clientFriendly)?10:0)).clamp(1,60); if(newWeek-a.assignedWeek>=4 && ProjectInterviewEngine.roll(rate:rate,seed:seed,week:newWeek,salt:'field-lead:${e.id}')) log('${e.profile.name}さんから「現場で増員予定がある」と案件情報が届きました',GameLogCategory.fieldLead); }
-    for(var i=0;i<clientRelations.length;i++){
-      final r=clientRelations[i]; if(r.unlocked)continue;
-      final unlock=r.clientId=='client-nova-infra' ? engineers.length>=5 && engineers.any((e)=>e.profile.techSkills.infrastructure>=1) : r.clientId=='client-bright-solutions' ? clientRelations.firstWhere((x)=>x.clientId=='client-axis-soft').trust>=60 && clientRelations.fold<int>(0,(n,x)=>n+x.successfulAssignments)>=3 : false;
-      if(unlock){clientRelations[i]=r.copyWith(unlocked:true,trust:30);log('新規取引開始！ ${sampleClients.firstWhere((c)=>c.id==r.clientId).name}',GameLogCategory.clientUnlocked);}
+    for (final a in stillActive) {
+      final e = engineersById[a.engineerId]!;
+      final rate =
+          (e.companyTrust ~/ 3 +
+                  e.morale ~/ 10 +
+                  e.talkSkill * 2 +
+                  (e.abilities.contains(EmployeeAbility.clientFriendly)
+                      ? 10
+                      : 0))
+              .clamp(1, 60);
+      if (newWeek - a.assignedWeek >= 4 &&
+          ProjectInterviewEngine.roll(
+            rate: rate,
+            seed: seed,
+            week: newWeek,
+            salt: 'field-lead:${e.id}',
+          ))
+        log(
+          '${e.profile.name}さんから「現場で増員予定がある」と案件情報が届きました',
+          GameLogCategory.fieldLead,
+        );
     }
-    final expiredInterviewOffers=[for(final o in state.interviewOffers) if(o.status==InterviewOfferStatus.pending && o.expiresWeek<newWeek)o.copyWith(status:InterviewOfferStatus.expired) else o];
-    final salesSnapshot=state.copyWith(engineers:engineers,openProjects:openProjects,clientRelations:clientRelations,interviewOffers:expiredInterviewOffers,idCounter:idCounter);
-    final generatedInterviewOffers=SalesEngine.generateOffers(salesSnapshot,newWeek,mintId);
-    for(final o in generatedInterviewOffers){ final project=openProjects.firstWhere((e)=>e.project.id==o.projectId).project; log('面談依頼！ ${engineers.firstWhere((e)=>e.id==o.employeeId).profile.name}さん / ${project.title}',GameLogCategory.interviewOffer); }
+    for (var i = 0; i < clientRelations.length; i++) {
+      final r = clientRelations[i];
+      if (r.unlocked) continue;
+      final unlock = r.clientId == 'client-nova-infra'
+          ? engineers.length >= 5 &&
+                engineers.any((e) => e.profile.techSkills.infrastructure >= 1)
+          : r.clientId == 'client-bright-solutions'
+          ? clientRelations
+                        .firstWhere((x) => x.clientId == 'client-axis-soft')
+                        .trust >=
+                    60 &&
+                clientRelations.fold<int>(
+                      0,
+                      (n, x) => n + x.successfulAssignments,
+                    ) >=
+                    3
+          : false;
+      if (unlock) {
+        clientRelations[i] = r.copyWith(unlocked: true, trust: 30);
+        log(
+          '新規取引開始！ ${sampleClients.firstWhere((c) => c.id == r.clientId).name}',
+          GameLogCategory.clientUnlocked,
+        );
+      }
+    }
+    final expiredInterviewOffers = [
+      for (final o in state.interviewOffers)
+        if (o.status == InterviewOfferStatus.pending && o.expiresWeek < newWeek)
+          o.copyWith(status: InterviewOfferStatus.expired)
+        else
+          o,
+    ];
+    final salesSnapshot = state.copyWith(
+      engineers: engineers,
+      openProjects: openProjects,
+      clientRelations: clientRelations,
+      interviewOffers: expiredInterviewOffers,
+      idCounter: idCounter,
+    );
+    final generatedInterviewOffers = SalesEngine.generateOffers(
+      salesSnapshot,
+      newWeek,
+      mintId,
+    );
+    for (final o in generatedInterviewOffers) {
+      final project = openProjects
+          .firstWhere((e) => e.project.id == o.projectId)
+          .project;
+      log(
+        '面談依頼！ ${engineers.firstWhere((e) => e.id == o.employeeId).profile.name}さん / ${project.title}',
+        GameLogCategory.interviewOffer,
+      );
+    }
     final waitingCountThisWeek = engineersById.values
         .where((e) => e.status == EngineerStatus.waiting)
         .length;
@@ -989,9 +1185,7 @@ class GameEngine {
     // Morale / Trust: bounded weekly drift toward each engineer's current
     // conditions (office / waiting streak / assignment fit & commute),
     // always attributed to a concrete reason (Playable 0.4C §7-9, §30, §40).
-    final assignmentByEngineer = {
-      for (final a in stillActive) a.engineerId: a,
-    };
+    final assignmentByEngineer = {for (final a in stillActive) a.engineerId: a};
     final engineersWithMorale = MoraleEngine.weeklyUpdate(
       engineers: engineers,
       officeType: state.officeType,
@@ -1062,8 +1256,9 @@ class GameEngine {
         isPrologueActive: false,
         hasStartedPrologueAssignment: false,
       );
-      final salaryPaid =
-          PayrollEngine.calculateMonthly(payrollInput).totalSalary;
+      final salaryPaid = PayrollEngine.calculateMonthly(
+        payrollInput,
+      ).totalSalary;
       final rentPaid = officeConfigs[state.officeType]!.monthlyRent;
       const fixedCostPaid = otherMonthlyFixedCost;
 
@@ -1085,11 +1280,7 @@ class GameEngine {
       // today's actual cash, which already has this month's recruitment
       // spend baked in (postRecruitmentMedia deducted it immediately, well
       // before this settlement step runs).
-      final cashDelta =
-          cashCollected -
-          salaryPaid -
-          rentPaid -
-          fixedCostPaid;
+      final cashDelta = cashCollected - salaryPaid - rentPaid - fixedCostPaid;
       final cashAtSettlement = state.company.cash;
       final cashAfter = cashAtSettlement + cashDelta;
       newCash = cashAfter;
@@ -1198,7 +1389,7 @@ class GameEngine {
       offers: offers,
       clientRelations: clientRelations,
       equipment: [...state.equipment, ...newEquipment],
-      interviewOffers: [...expiredInterviewOffers,...generatedInterviewOffers],
+      interviewOffers: [...expiredInterviewOffers, ...generatedInterviewOffers],
       activeAssignments: stillActive,
       pendingHires: pendingHires,
       accountsReceivable: accountsReceivable,
@@ -1277,28 +1468,67 @@ class GameEngine {
     'totalFixedCost': state.stats.cumulativeFixedCost,
     'monthlyClosings': state.monthlyClosings.map((c) => c.toJson()).toList(),
     'hires': state.stats.hires,
-    'recruitmentInterviews': state.recruitmentInterviews.where((s) => s.completed).length,
-    'recruitmentQuestionsAsked': state.recruitmentInterviews.fold<int>(0, (n, s) => n + s.selectedQuestions.length),
-    'reverseQuestionCategories': state.recruitmentInterviews.where((s) => s.reverseQuestion != null).map((s) => s.reverseQuestion!.name).toList(),
-    'averageCandidateKnowledge': state.recruitmentInterviews.isEmpty ? 0 : state.recruitmentInterviews.fold<int>(0, (n, s) => n + s.candidateKnowledge) / state.recruitmentInterviews.length,
-    'averageCompanyImpression': state.recruitmentInterviews.isEmpty ? 0 : state.recruitmentInterviews.fold<int>(0, (n, s) => n + s.companyImpression) / state.recruitmentInterviews.length,
-    'offersMade': state.recruitmentInterviews.where((s) => s.outcome == InterviewOutcome.hired).length,
+    'recruitmentInterviews': state.recruitmentInterviews
+        .where((s) => s.completed)
+        .length,
+    'recruitmentQuestionsAsked': state.recruitmentInterviews.fold<int>(
+      0,
+      (n, s) => n + s.selectedQuestions.length,
+    ),
+    'reverseQuestionCategories': state.recruitmentInterviews
+        .where((s) => s.reverseQuestion != null)
+        .map((s) => s.reverseQuestion!.name)
+        .toList(),
+    'averageCandidateKnowledge': state.recruitmentInterviews.isEmpty
+        ? 0
+        : state.recruitmentInterviews.fold<int>(
+                0,
+                (n, s) => n + s.candidateKnowledge,
+              ) /
+              state.recruitmentInterviews.length,
+    'averageCompanyImpression': state.recruitmentInterviews.isEmpty
+        ? 0
+        : state.recruitmentInterviews.fold<int>(
+                0,
+                (n, s) => n + s.companyImpression,
+              ) /
+              state.recruitmentInterviews.length,
+    'offersMade': state.recruitmentInterviews
+        .where((s) => s.outcome == InterviewOutcome.hired)
+        .length,
     'offerAcceptanceRate': (() {
-      final made = state.recruitmentInterviews.where((s) => s.outcome == InterviewOutcome.hired).length;
+      final made = state.recruitmentInterviews
+          .where((s) => s.outcome == InterviewOutcome.hired)
+          .length;
       if (made == 0) return 0.0;
       final acceptedIds = <String>{
         ...state.pendingHires.map((h) => h.applicant.id),
         ...state.engineers.map((e) => e.sourceApplicantId),
       };
-      final accepted = state.recruitmentInterviews.where((s) => s.outcome == InterviewOutcome.hired && acceptedIds.contains(s.applicantId)).length;
+      final accepted = state.recruitmentInterviews
+          .where(
+            (s) =>
+                s.outcome == InterviewOutcome.hired &&
+                acceptedIds.contains(s.applicantId),
+          )
+          .length;
       return accepted / made;
     })(),
     'recruitmentQuestionCategoryCounts': {
       for (final category in InterviewQuestionCategory.values)
-        category.name: state.recruitmentInterviews.fold<int>(0, (count, session) => count + session.selectedQuestions.where((q) => q == category).length),
+        category.name: state.recruitmentInterviews.fold<int>(
+          0,
+          (count, session) =>
+              count +
+              session.selectedQuestions.where((q) => q == category).length,
+        ),
     },
-    'hiresAfterInterview': state.recruitmentInterviews.where((s) => s.outcome == InterviewOutcome.hired).length,
-    'rejectsAfterInterview': state.recruitmentInterviews.where((s) => s.outcome == InterviewOutcome.rejected).length,
+    'hiresAfterInterview': state.recruitmentInterviews
+        .where((s) => s.outcome == InterviewOutcome.hired)
+        .length,
+    'rejectsAfterInterview': state.recruitmentInterviews
+        .where((s) => s.outcome == InterviewOutcome.rejected)
+        .length,
     'proposalCount': state.stats.proposalCount,
     'totalProposals': state.stats.proposalCount,
     'parallelProposalPeak': state.stats.parallelProposalPeak,
@@ -1306,14 +1536,56 @@ class GameEngine {
     'upperCompanyInterviewPassed': state.stats.upperCompanyInterviewPassed,
     'technicalInterviewPassed': state.stats.technicalInterviewPassed,
     'clientInterviewPassed': state.stats.clientInterviewPassed,
-    'clientInterviewsPlayed': state.clientInterviews.where((s)=>s.completed&&s.playerFollowUps.any((f)=>f!=ClientInterviewFollowUp.letEmployeeHandle)).length,
-    'clientInterviewsAutoResolved': state.clientInterviews.where((s)=>s.completed&&s.playerFollowUps.every((f)=>f==ClientInterviewFollowUp.letEmployeeHandle)).length,
-    'clientInterviewPass': state.clientInterviews.where((s)=>s.result==ClientInterviewResult.passed).length,
-    'clientInterviewFail': state.clientInterviews.where((s)=>s.result==ClientInterviewResult.failed).length,
-    'followUpChoices': {for(final choice in ClientInterviewFollowUp.values)choice.name:state.clientInterviews.fold<int>(0,(n,s)=>n+s.playerFollowUps.where((f)=>f==choice).length)},
-    'deepDiveCount': state.clientInterviews.where((s)=>s.deepDiveOccurred).length,
-    'mismatchFailures': state.clientInterviews.where((s)=>s.mismatchFailure&&s.result==ClientInterviewResult.failed).length,
-    'trustChangesFromInterview': state.clientInterviews.fold<int>(0,(n,s)=>n+(s.mismatchFailure?-2:(s.result==ClientInterviewResult.passed&&s.questions.every((q)=>q.mismatch<2)?1:0))),
+    'clientInterviewsPlayed': state.clientInterviews
+        .where(
+          (s) =>
+              s.completed &&
+              s.playerFollowUps.any(
+                (f) => f != ClientInterviewFollowUp.letEmployeeHandle,
+              ),
+        )
+        .length,
+    'clientInterviewsAutoResolved': state.clientInterviews
+        .where(
+          (s) =>
+              s.completed &&
+              s.playerFollowUps.every(
+                (f) => f == ClientInterviewFollowUp.letEmployeeHandle,
+              ),
+        )
+        .length,
+    'clientInterviewPass': state.clientInterviews
+        .where((s) => s.result == ClientInterviewResult.passed)
+        .length,
+    'clientInterviewFail': state.clientInterviews
+        .where((s) => s.result == ClientInterviewResult.failed)
+        .length,
+    'followUpChoices': {
+      for (final choice in ClientInterviewFollowUp.values)
+        choice.name: state.clientInterviews.fold<int>(
+          0,
+          (n, s) => n + s.playerFollowUps.where((f) => f == choice).length,
+        ),
+    },
+    'deepDiveCount': state.clientInterviews
+        .where((s) => s.deepDiveOccurred)
+        .length,
+    'mismatchFailures': state.clientInterviews
+        .where(
+          (s) => s.mismatchFailure && s.result == ClientInterviewResult.failed,
+        )
+        .length,
+    'trustChangesFromInterview': state.clientInterviews.fold<int>(
+      0,
+      (n, s) =>
+          n +
+          (s.mismatchFailure
+              ? -2
+              : (s.result == ClientInterviewResult.passed &&
+                        s.questions.every((q) => q.mismatch < 2)
+                    ? 1
+                    : 0)),
+    ),
     'finalInterviewPassed': state.stats.finalInterviewPassed,
     'offersReceived': state.stats.offersReceived,
     'offersAccepted': state.stats.offersAccepted,
@@ -1325,17 +1597,42 @@ class GameEngine {
     'projectInterviewCount': state.stats.projectInterviewCount,
     'projectInterviewSuccess': state.stats.projectInterviewSuccess,
     'waitingWeeks': state.stats.waitingWeeks,
-    'skillSheetEdits': state.events.where((e)=>e.message.contains('スキルシート')).length,
-    'skillSheetInflationAverage': state.engineers.isEmpty?0:state.engineers.fold<int>(0,(n,e)=>n+SalesEngine.inflationPoints(e,state.skillSheetFor(e.id)))/state.engineers.length,
-    'employeeTrustChanges': state.engineers.fold<int>(0,(n,e)=>n+(60-e.companyTrust)),
-    'salesStarted': state.events.where((e)=>e.message.contains('営業を開始')).length,
+    'skillSheetEdits': state.events
+        .where((e) => e.message.contains('スキルシート'))
+        .length,
+    'skillSheetInflationAverage': state.engineers.isEmpty
+        ? 0
+        : state.engineers.fold<int>(
+                0,
+                (n, e) =>
+                    n +
+                    SalesEngine.inflationPoints(e, state.skillSheetFor(e.id)),
+              ) /
+              state.engineers.length,
+    'employeeTrustChanges': state.engineers.fold<int>(
+      0,
+      (n, e) => n + (60 - e.companyTrust),
+    ),
+    'salesStarted': state.events
+        .where((e) => e.message.contains('営業を開始'))
+        .length,
     'interviewOffersReceived': state.interviewOffers.length,
-    'interviewOffersAccepted': state.interviewOffers.where((o)=>o.status==InterviewOfferStatus.accepted).length,
-    'interviewOffersDeclined': state.interviewOffers.where((o)=>o.status==InterviewOfferStatus.declined).length,
-    'clientUnlocks': state.clientRelations.where((r)=>r.unlocked).length-2,
-    'fieldLeadsReceived': state.events.where((e)=>e.message.contains('増員予定')).length,
-    'contractExtensions': state.activeAssignments.where((a)=>a.contractDecision==ContractDecision.extend).length,
-    'contractWithdrawals': state.activeAssignments.where((a)=>a.contractDecision==ContractDecision.withdraw).length,
+    'interviewOffersAccepted': state.interviewOffers
+        .where((o) => o.status == InterviewOfferStatus.accepted)
+        .length,
+    'interviewOffersDeclined': state.interviewOffers
+        .where((o) => o.status == InterviewOfferStatus.declined)
+        .length,
+    'clientUnlocks': state.clientRelations.where((r) => r.unlocked).length - 2,
+    'fieldLeadsReceived': state.events
+        .where((e) => e.message.contains('増員予定'))
+        .length,
+    'contractExtensions': state.activeAssignments
+        .where((a) => a.contractDecision == ContractDecision.extend)
+        .length,
+    'contractWithdrawals': state.activeAssignments
+        .where((a) => a.contractDecision == ContractDecision.withdraw)
+        .length,
     'finalEmployees': state.engineers.length,
     'bankruptcy': state.status == GameStatus.bankrupt,
     if (state.bankruptWeek != null) 'bankruptWeek': state.bankruptWeek,
@@ -1346,78 +1643,372 @@ class GameEngine {
     // Guided founding (Playable 0.4C.1 §49) --------------------------------
     'tutorialEnabled': !state.foundingProgress.tutorialSkipped,
     'tutorialSkipped': state.foundingProgress.tutorialSkipped,
-    'tutorialCompleted': ProgressionEngine.currentStage(state) == FoundingStage.freeManagement,
-    'tutorialCompletionWeek': state.foundingProgress.milestoneWeeks[FoundingMilestone.freeManagement],
-    'timeToFirstSalesStart': state.foundingProgress.milestoneWeeks[FoundingMilestone.startSales],
-    'timeToFirstInterviewOffer': state.foundingProgress.milestoneWeeks[FoundingMilestone.receiveInterviewOffer],
-    'timeToFirstClientInterview': state.foundingProgress.milestoneWeeks[FoundingMilestone.completeClientInterview],
-    'timeToFirstAssignment': state.foundingProgress.milestoneWeeks[FoundingMilestone.firstAssignment],
-    'timeToRecruitmentUnlock': state.foundingProgress.milestoneWeeks[FoundingMilestone.firstAssignment],
+    'tutorialCompleted':
+        ProgressionEngine.currentStage(state) == FoundingStage.freeManagement,
+    'tutorialCompletionWeek':
+        state.foundingProgress.milestoneWeeks[FoundingMilestone.freeManagement],
+    'timeToFirstSalesStart':
+        state.foundingProgress.milestoneWeeks[FoundingMilestone.startSales],
+    'timeToFirstInterviewOffer': state
+        .foundingProgress
+        .milestoneWeeks[FoundingMilestone.receiveInterviewOffer],
+    'timeToFirstClientInterview': state
+        .foundingProgress
+        .milestoneWeeks[FoundingMilestone.completeClientInterview],
+    'timeToFirstAssignment': state
+        .foundingProgress
+        .milestoneWeeks[FoundingMilestone.firstAssignment],
+    'timeToRecruitmentUnlock': state
+        .foundingProgress
+        .milestoneWeeks[FoundingMilestone.firstAssignment],
     'timeToWelfareUnlock': (() {
-      final assignmentWeek = state.foundingProgress.milestoneWeeks[FoundingMilestone.firstAssignment];
-      final interviewWeek = state.foundingProgress.milestoneWeeks[FoundingMilestone.firstRecruitmentInterview];
+      final assignmentWeek = state
+          .foundingProgress
+          .milestoneWeeks[FoundingMilestone.firstAssignment];
+      final interviewWeek = state
+          .foundingProgress
+          .milestoneWeeks[FoundingMilestone.firstRecruitmentInterview];
       if (assignmentWeek == null || interviewWeek == null) return null;
       return assignmentWeek > interviewWeek ? assignmentWeek : interviewWeek;
     })(),
   };
   static GameState editSkillSheet(GameState state, SkillSheet requested) {
-    final index=state.engineers.indexWhere((e)=>e.id==requested.employeeId); if(index<0) return state;
-    final engineer=state.engineers[index]; final old=state.skillSheetFor(engineer.id); final sheet=SalesEngine.clampSheet(engineer,requested,state.week);
-    final increase=(SalesEngine.inflationPoints(engineer,sheet)-SalesEngine.inflationPoints(engineer,old)).clamp(0,99);
-    final trustLoss=increase==0?0:(increase<=2?1:increase<=6?3:increase<=12?7:12);
-    final engineers=[...state.engineers]; engineers[index]=engineer.copyWith(companyTrust:(engineer.companyTrust-trustLoss).clamp(0,100));
-    return state.copyWith(engineers:engineers,skillSheets:[for(final s in state.skillSheets) if(s.employeeId==sheet.employeeId) sheet else s]).withLog('${engineer.profile.name}さんのスキルシートを更新しました${trustLoss>0?'（記載差に懸念）':''}');
+    final index = state.engineers.indexWhere(
+      (e) => e.id == requested.employeeId,
+    );
+    if (index < 0) return state;
+    final engineer = state.engineers[index];
+    final old = state.skillSheetFor(engineer.id);
+    final sheet = SalesEngine.clampSheet(engineer, requested, state.week);
+    final increase =
+        (SalesEngine.inflationPoints(engineer, sheet) -
+                SalesEngine.inflationPoints(engineer, old))
+            .clamp(0, 99);
+    final trustLoss = increase == 0
+        ? 0
+        : (increase <= 2
+              ? 1
+              : increase <= 6
+              ? 3
+              : increase <= 12
+              ? 7
+              : 12);
+    final engineers = [...state.engineers];
+    engineers[index] = engineer.copyWith(
+      companyTrust: (engineer.companyTrust - trustLoss).clamp(0, 100),
+    );
+    return state
+        .copyWith(
+          engineers: engineers,
+          skillSheets: [
+            for (final s in state.skillSheets)
+              if (s.employeeId == sheet.employeeId) sheet else s,
+          ],
+        )
+        .withLog(
+          '${engineer.profile.name}さんのスキルシートを更新しました${trustLoss > 0 ? '（記載差に懸念）' : ''}',
+        );
   }
 
-  static GameState startSales(GameState state,String employeeId){
-    final index=state.engineers.indexWhere((e)=>e.id==employeeId); if(index<0) return state; final engineer=state.engineers[index];
-    if(engineer.salesStatus==SalesStatus.selling || engineer.salesStatus==SalesStatus.interviewing) return state;
-    final engineers=[...state.engineers]; engineers[index]=engineer.copyWith(salesStatus:SalesStatus.selling,availableFromWeek:engineer.status==EngineerStatus.assigned?state.assignmentForEngineer(employeeId)!.contractEndWeek+1:state.week);
-    return recordMilestone(state.copyWith(engineers:engineers),FoundingMilestone.startSales).withLog('${engineer.profile.name}さんの営業を開始しました（公開先 ${state.unlockedClientCount}社）');
+  static GameState startSales(GameState state, String employeeId) {
+    final index = state.engineers.indexWhere((e) => e.id == employeeId);
+    if (index < 0) return state;
+    final engineer = state.engineers[index];
+    if (engineer.salesStatus == SalesStatus.selling ||
+        engineer.salesStatus == SalesStatus.interviewing)
+      return state;
+    final engineers = [...state.engineers];
+    engineers[index] = engineer.copyWith(
+      salesStatus: SalesStatus.selling,
+      availableFromWeek: engineer.status == EngineerStatus.assigned
+          ? state.assignmentForEngineer(employeeId)!.contractEndWeek + 1
+          : state.week,
+    );
+    return recordMilestone(
+      state.copyWith(engineers: engineers),
+      FoundingMilestone.startSales,
+    ).withLog(
+      '${engineer.profile.name}さんの営業を開始しました（公開先 ${state.unlockedClientCount}社）',
+    );
   }
 
-  static GameState acceptInterviewOffer(GameState state,String offerId){
-    final offer=state.interviewOffers.where((o)=>o.id==offerId).firstOrNull; if(offer==null||offer.status!=InterviewOfferStatus.pending||state.week>offer.expiresWeek)return state;
-    final entry=state.openProjects.where((e)=>e.project.id==offer.projectId).firstOrNull;
-    if(entry==null){
+  static GameState acceptInterviewOffer(GameState state, String offerId) {
+    final offer = state.interviewOffers
+        .where((o) => o.id == offerId)
+        .firstOrNull;
+    if (offer == null ||
+        offer.status != InterviewOfferStatus.pending ||
+        state.week > offer.expiresWeek)
+      return state;
+    final entry = state.openProjects
+        .where((e) => e.project.id == offer.projectId)
+        .firstOrNull;
+    if (entry == null) {
       // The underlying project can leave the marketplace (deadline/filled)
       // between when this offer was generated and when the player acts on
       // it. Without this, accepting silently did nothing and the offer sat
       // "pending" forever with no feedback (Playable 0.4C.2 §4 case D).
-      return state.copyWith(interviewOffers:[for(final o in state.interviewOffers) if(o.id==offerId)o.copyWith(status:InterviewOfferStatus.expired) else o]).withLog('${FinanceEngine.clientById(offer.clientId).name}の面談依頼は案件の募集終了により無効になりました');
+      return state
+          .copyWith(
+            interviewOffers: [
+              for (final o in state.interviewOffers)
+                if (o.id == offerId)
+                  o.copyWith(status: InterviewOfferStatus.expired)
+                else
+                  o,
+            ],
+          )
+          .withLog(
+            '${FinanceEngine.clientById(offer.clientId).name}の面談依頼は案件の募集終了により無効になりました',
+          );
     }
-    final (next,id)=state.mintId('proposal'); final proposal=ProjectProposal(id:id,engineerId:offer.employeeId,project:entry.project,proposedWeek:state.week,stage:ProposalStage.proposed,currentStepIndex:entry.project.selectionFlow.steps.length>1?1:0,fitScore:offer.skillSheetMatch,fromInterviewOffer:true);
-    final engineers=[...next.engineers]; final i=engineers.indexWhere((e)=>e.id==offer.employeeId); engineers[i]=engineers[i].copyWith(salesStatus:SalesStatus.interviewing);
-    return next.copyWith(engineers:engineers,interviewOffers:[for(final o in next.interviewOffers) if(o.id==offerId)o.copyWith(status:InterviewOfferStatus.accepted) else o],proposals:[...next.proposals,proposal],stats:next.stats.copyWith(proposalCount:next.stats.proposalCount+1)).withLog('${entry.project.title} の面談依頼を受けました');
+    final (next, id) = state.mintId('proposal');
+    final proposal = ProjectProposal(
+      id: id,
+      engineerId: offer.employeeId,
+      project: entry.project,
+      proposedWeek: state.week,
+      stage: ProposalStage.proposed,
+      currentStepIndex: entry.project.selectionFlow.steps.length > 1 ? 1 : 0,
+      fitScore: offer.skillSheetMatch,
+      fromInterviewOffer: true,
+    );
+    final engineers = [...next.engineers];
+    final i = engineers.indexWhere((e) => e.id == offer.employeeId);
+    engineers[i] = engineers[i].copyWith(salesStatus: SalesStatus.interviewing);
+    return next
+        .copyWith(
+          engineers: engineers,
+          interviewOffers: [
+            for (final o in next.interviewOffers)
+              if (o.id == offerId)
+                o.copyWith(status: InterviewOfferStatus.accepted)
+              else
+                o,
+          ],
+          proposals: [...next.proposals, proposal],
+          stats: next.stats.copyWith(
+            proposalCount: next.stats.proposalCount + 1,
+          ),
+        )
+        .withLog('${entry.project.title} の面談依頼を受けました');
   }
 
-  static GameState declineInterviewOffer(GameState state,String offerId)=>state.copyWith(interviewOffers:[for(final o in state.interviewOffers) if(o.id==offerId)o.copyWith(status:InterviewOfferStatus.declined) else o]).withLog('面談依頼を辞退しました');
+  static GameState declineInterviewOffer(GameState state, String offerId) =>
+      state
+          .copyWith(
+            interviewOffers: [
+              for (final o in state.interviewOffers)
+                if (o.id == offerId)
+                  o.copyWith(status: InterviewOfferStatus.declined)
+                else
+                  o,
+            ],
+          )
+          .withLog('面談依頼を辞退しました');
 
-  static GameState startClientInterview(GameState state,String applicationId,{SelectionStep step=SelectionStep.clientInterview,int questionCount=3}){
-    final existing=state.clientInterviews.where((s)=>s.applicationId==applicationId&&!s.completed&&s.step==step).firstOrNull;if(existing!=null)return state;
-    final p=state.proposals.where((p)=>p.id==applicationId&&p.status==ApplicationStatus.active&&p.currentStep==step).firstOrNull;if(p==null)return state;
-    final e=state.engineerById(p.engineerId),sheet=state.skillSheetFor(e.id);final (next,id)=state.mintId('client-interview');
-    final qs=ClientInterviewEngine.questions(seed:state.seed,employee:e,project:p.project,sheet:sheet,count:questionCount);final first=ClientInterviewEngine.answer(e,p.project,qs.first);
-    final label=step==SelectionStep.upperCompanyInterview?'上位会社面談':'客先面談';
-    return next.copyWith(clientInterviews:[...next.clientInterviews,ClientInterviewSession(id:id,applicationId:p.id,employeeId:e.id,projectId:p.project.id,clientId:p.project.clientId,startedWeek:p.interviewWeek??state.week,questions:qs,employeeAnswers:[first],step:step)]).withLog('${e.profile.name}さんの$labelを開始しました');
+  static GameState startClientInterview(
+    GameState state,
+    String applicationId, {
+    SelectionStep step = SelectionStep.clientInterview,
+    int questionCount = 3,
+  }) {
+    final existing = state.clientInterviews
+        .where(
+          (s) =>
+              s.applicationId == applicationId &&
+              !s.completed &&
+              s.step == step,
+        )
+        .firstOrNull;
+    if (existing != null) return state;
+    final p = state.proposals
+        .where(
+          (p) =>
+              p.id == applicationId &&
+              p.status == ApplicationStatus.active &&
+              p.currentStep == step,
+        )
+        .firstOrNull;
+    if (p == null) return state;
+    final e = state.engineerById(p.engineerId),
+        sheet = state.skillSheetFor(e.id);
+    final (next, id) = state.mintId('client-interview');
+    final qs = ClientInterviewEngine.questions(
+      seed: state.seed,
+      employee: e,
+      project: p.project,
+      sheet: sheet,
+      count: questionCount,
+    );
+    final first = ClientInterviewEngine.answer(e, p.project, qs.first);
+    final label = step == SelectionStep.upperCompanyInterview
+        ? '上位会社面談'
+        : '客先面談';
+    return next
+        .copyWith(
+          clientInterviews: [
+            ...next.clientInterviews,
+            ClientInterviewSession(
+              id: id,
+              applicationId: p.id,
+              employeeId: e.id,
+              projectId: p.project.id,
+              clientId: p.project.clientId,
+              startedWeek: p.interviewWeek ?? state.week,
+              questions: qs,
+              employeeAnswers: [first],
+              step: step,
+            ),
+          ],
+        )
+        .withLog('${e.profile.name}さんの$labelを開始しました');
   }
 
   /// Convenience wrapper for the Founding Prologue's Upper Company
   /// Interview (Playable 0.5A §45-48): the same mechanism as
   /// [startClientInterview], shortened to one question and gated on the
   /// [SelectionStep.upperCompanyInterview] step instead.
-  static GameState startUpperCompanyInterview(GameState state,String applicationId)=>startClientInterview(state,applicationId,step:SelectionStep.upperCompanyInterview,questionCount:1);
+  static GameState startUpperCompanyInterview(
+    GameState state,
+    String applicationId,
+  ) => startClientInterview(
+    state,
+    applicationId,
+    step: SelectionStep.upperCompanyInterview,
+    questionCount: 1,
+  );
 
-  static GameState chooseClientInterviewFollowUp(GameState state,String sessionId,ClientInterviewFollowUp choice){
-    final s=state.clientInterviews.where((s)=>s.id==sessionId&&!s.completed).firstOrNull;if(s==null)return state;final p=state.proposals.firstWhere((p)=>p.id==s.applicationId),e=state.engineerById(s.employeeId),q=s.questions[s.currentQuestionIndex],a=s.employeeAnswers[s.currentQuestionIndex];
-    final outcome=ClientInterviewEngine.evaluate(e,q,a,choice,state.seed,s.id);var updated=s.copyWith(playerFollowUps:[...s.playerFollowUps,choice],interviewerReactions:[...s.interviewerReactions,outcome.reaction],accumulatedEvaluation:s.accumulatedEvaluation.add(technical:outcome.evaluation.technical,experience:outcome.evaluation.experience,communication:outcome.evaluation.communication,credibility:outcome.evaluation.credibility,clientFit:outcome.evaluation.clientFit),deepDiveOccurred:s.deepDiveOccurred||outcome.deepDive,mismatchFailure:s.mismatchFailure||(outcome.deepDive&&q.mismatch>=2),deepDiveText:outcome.deepDive?'「具体的な規模と、ご本人が担当した範囲を教えてください」':null);
-    if(s.currentQuestionIndex<s.questions.length-1){final nextIndex=s.currentQuestionIndex+1;updated=updated.copyWith(currentQuestionIndex:nextIndex,employeeAnswers:[...updated.employeeAnswers,ClientInterviewEngine.answer(e,p.project,s.questions[nextIndex])]);return state.copyWith(clientInterviews:[for(final x in state.clientInterviews)if(x.id==s.id)updated else x]);}
-    return _completeClientInterview(state,updated,p,e,played:true);
+  static GameState chooseClientInterviewFollowUp(
+    GameState state,
+    String sessionId,
+    ClientInterviewFollowUp choice,
+  ) {
+    final s = state.clientInterviews
+        .where((s) => s.id == sessionId && !s.completed)
+        .firstOrNull;
+    if (s == null) return state;
+    final p = state.proposals.firstWhere((p) => p.id == s.applicationId),
+        e = state.engineerById(s.employeeId),
+        q = s.questions[s.currentQuestionIndex],
+        a = s.employeeAnswers[s.currentQuestionIndex];
+    final outcome = ClientInterviewEngine.evaluate(
+      e,
+      q,
+      a,
+      choice,
+      state.seed,
+      s.id,
+    );
+    var updated = s.copyWith(
+      playerFollowUps: [...s.playerFollowUps, choice],
+      interviewerReactions: [...s.interviewerReactions, outcome.reaction],
+      accumulatedEvaluation: s.accumulatedEvaluation.add(
+        technical: outcome.evaluation.technical,
+        experience: outcome.evaluation.experience,
+        communication: outcome.evaluation.communication,
+        credibility: outcome.evaluation.credibility,
+        clientFit: outcome.evaluation.clientFit,
+      ),
+      deepDiveOccurred: s.deepDiveOccurred || outcome.deepDive,
+      mismatchFailure:
+          s.mismatchFailure || (outcome.deepDive && q.mismatch >= 2),
+      deepDiveText: outcome.deepDive ? '「具体的な規模と、ご本人が担当した範囲を教えてください」' : null,
+    );
+    if (s.currentQuestionIndex < s.questions.length - 1) {
+      final nextIndex = s.currentQuestionIndex + 1;
+      updated = updated.copyWith(
+        currentQuestionIndex: nextIndex,
+        employeeAnswers: [
+          ...updated.employeeAnswers,
+          ClientInterviewEngine.answer(e, p.project, s.questions[nextIndex]),
+        ],
+      );
+      return state.copyWith(
+        clientInterviews: [
+          for (final x in state.clientInterviews)
+            if (x.id == s.id) updated else x,
+        ],
+      );
+    }
+    return _completeClientInterview(state, updated, p, e, played: true);
   }
 
-  static GameState autoResolveClientInterview(GameState state,String applicationId,{SelectionStep step=SelectionStep.clientInterview,int questionCount=3}){final p=state.proposals.where((p)=>p.id==applicationId&&p.status==ApplicationStatus.active&&p.currentStep==step).firstOrNull;if(p==null)return state;final e=state.engineerById(p.engineerId),sheet=state.skillSheetFor(e.id);final (next,id)=state.mintId('client-interview');final qs=ClientInterviewEngine.questions(seed:state.seed,employee:e,project:p.project,sheet:sheet,count:questionCount);var s=ClientInterviewSession(id:id,applicationId:p.id,employeeId:e.id,projectId:p.project.id,clientId:p.project.clientId,startedWeek:state.week,questions:qs,step:step);for(var i=0;i<qs.length;i++){final a=ClientInterviewEngine.answer(e,p.project,qs[i]);final o=ClientInterviewEngine.evaluate(e,qs[i],a,ClientInterviewFollowUp.letEmployeeHandle,state.seed,id);s=s.copyWith(currentQuestionIndex:i,employeeAnswers:[...s.employeeAnswers,a],playerFollowUps:[...s.playerFollowUps,ClientInterviewFollowUp.letEmployeeHandle],interviewerReactions:[...s.interviewerReactions,o.reaction],accumulatedEvaluation:s.accumulatedEvaluation.add(technical:o.evaluation.technical,experience:o.evaluation.experience,communication:o.evaluation.communication,credibility:o.evaluation.credibility,clientFit:o.evaluation.clientFit));}return _completeClientInterview(next,s,p,e,played:false);}
+  static GameState autoResolveClientInterview(
+    GameState state,
+    String applicationId, {
+    SelectionStep step = SelectionStep.clientInterview,
+    int questionCount = 3,
+  }) {
+    final p = state.proposals
+        .where(
+          (p) =>
+              p.id == applicationId &&
+              p.status == ApplicationStatus.active &&
+              p.currentStep == step,
+        )
+        .firstOrNull;
+    if (p == null) return state;
+    final e = state.engineerById(p.engineerId),
+        sheet = state.skillSheetFor(e.id);
+    final (next, id) = state.mintId('client-interview');
+    final qs = ClientInterviewEngine.questions(
+      seed: state.seed,
+      employee: e,
+      project: p.project,
+      sheet: sheet,
+      count: questionCount,
+    );
+    var s = ClientInterviewSession(
+      id: id,
+      applicationId: p.id,
+      employeeId: e.id,
+      projectId: p.project.id,
+      clientId: p.project.clientId,
+      startedWeek: state.week,
+      questions: qs,
+      step: step,
+    );
+    for (var i = 0; i < qs.length; i++) {
+      final a = ClientInterviewEngine.answer(e, p.project, qs[i]);
+      final o = ClientInterviewEngine.evaluate(
+        e,
+        qs[i],
+        a,
+        ClientInterviewFollowUp.letEmployeeHandle,
+        state.seed,
+        id,
+      );
+      s = s.copyWith(
+        currentQuestionIndex: i,
+        employeeAnswers: [...s.employeeAnswers, a],
+        playerFollowUps: [
+          ...s.playerFollowUps,
+          ClientInterviewFollowUp.letEmployeeHandle,
+        ],
+        interviewerReactions: [...s.interviewerReactions, o.reaction],
+        accumulatedEvaluation: s.accumulatedEvaluation.add(
+          technical: o.evaluation.technical,
+          experience: o.evaluation.experience,
+          communication: o.evaluation.communication,
+          credibility: o.evaluation.credibility,
+          clientFit: o.evaluation.clientFit,
+        ),
+      );
+    }
+    return _completeClientInterview(next, s, p, e, played: false);
+  }
 
-  static GameState _completeClientInterview(GameState state,ClientInterviewSession s,ProjectProposal p,Engineer e,{required bool played}){final step=s.step;final interviewOfferPenalty=ProgressionEngine.guidedSafetyNetActive(state,e.id)?25:35;
+  static GameState _completeClientInterview(
+    GameState state,
+    ClientInterviewSession s,
+    ProjectProposal p,
+    Engineer e, {
+    required bool played,
+  }) {
+    final step = s.step;
+    final interviewOfferPenalty =
+        ProgressionEngine.guidedSafetyNetActive(state, e.id) ? 25 : 35;
     // Playable 0.5A §76-78 balance tuning (tool/simulate_prologue.dart):
     // a small, tightly-scoped bonus — Beginner Mode only, and only before
     // the Prologue's first assignment — on top of the existing
@@ -1429,21 +2020,175 @@ class GameEngine {
     // near 68%, short of §76's 80-90% target, even though each individual
     // roll was already genuinely non-scripted (§53). Never applies to Free
     // Mode (gameMode is never beginner there) or to any later project.
-    final beginnerFirstProjectBonus = state.gameMode==GameMode.beginner && !state.foundingProgress.has(FoundingMilestone.firstAssignment) ? 8 : 0;
-    final rate=(ClientInterviewEngine.finalRate(e,p.project,s,fromInterviewOffer:p.fromInterviewOffer,interviewOfferPenalty:interviewOfferPenalty,step:step)+beginnerFirstProjectBonus).clamp(5,95);final passed=SelectionEngine.roll(rate:rate,seed:state.seed,week:s.startedWeek,salt:'client-conversation:${s.id}:${s.playerFollowUps.map((e)=>e.name).join(',')}');final result=passed?ClientInterviewResult.passed:ClientInterviewResult.failed;final history=SelectionStepHistory(week:state.week,step:step,result:passed?SelectionStepResult.passed:SelectionStepResult.failed,successRate:rate);final completed=s.copyWith(completed:true,result:result,mismatchFailure:s.mismatchFailure||(!passed&&s.questions.any((q)=>q.mismatch>=2)));final trustDelta=completed.mismatchFailure?-2:(passed&&s.questions.every((q)=>q.mismatch<2)?1:0);final engineers=[for(final x in state.engineers)if(x.id==e.id)x.copyWith(companyTrust:(x.companyTrust+trustDelta).clamp(0,100),salesStatus:passed?SalesStatus.interviewing:SalesStatus.selling)else x];final proposals=[for(final x in state.proposals)if(x.id==p.id)x.copyWith(currentStepIndex:passed?x.currentStepIndex+1:x.currentStepIndex,status:passed?ApplicationStatus.active:ApplicationStatus.rejected,stage:passed?x.stage:ProposalStage.interviewFailed,stepHistory:[...x.stepHistory,history],interviewWeek:state.week,interviewSuccessRate:rate,rejectionReason:passed?null:(completed.mismatchFailure?'SkillSheet記載に対して具体的な経験が不足していました':'他候補がより案件要件に合致しました'))else x];final label=step==SelectionStep.upperCompanyInterview?'上位会社面談':'客先面談';final withMilestone=step==SelectionStep.clientInterview?recordMilestone(state,FoundingMilestone.completeClientInterview):state;return withMilestone.copyWith(clientInterviews:[...state.clientInterviews.where((x)=>x.id!=s.id),completed],proposals:proposals,engineers:engineers,stats:state.stats.copyWith(projectInterviewCount:state.stats.projectInterviewCount+1,projectInterviewSuccess:state.stats.projectInterviewSuccess+(passed?1:0),clientInterviewPassed:state.stats.clientInterviewPassed+(passed&&step==SelectionStep.clientInterview?1:0))).withLog('$label ${passed?'通過！':'不合格'} ${e.profile.name} / ${p.project.title}',category:passed?GameLogCategory.interviewPassed:GameLogCategory.interviewFailed);}
+    final beginnerFirstProjectBonus =
+        state.gameMode == GameMode.beginner &&
+            !state.foundingProgress.has(FoundingMilestone.firstAssignment)
+        ? 8
+        : 0;
+    final rate =
+        (ClientInterviewEngine.finalRate(
+                  e,
+                  p.project,
+                  s,
+                  fromInterviewOffer: p.fromInterviewOffer,
+                  interviewOfferPenalty: interviewOfferPenalty,
+                  step: step,
+                ) +
+                beginnerFirstProjectBonus)
+            .clamp(5, 95);
+    final passed = SelectionEngine.roll(
+      rate: rate,
+      seed: state.seed,
+      week: s.startedWeek,
+      salt:
+          'client-conversation:${s.id}:${s.playerFollowUps.map((e) => e.name).join(',')}',
+    );
+    final result = passed
+        ? ClientInterviewResult.passed
+        : ClientInterviewResult.failed;
+    final history = SelectionStepHistory(
+      week: state.week,
+      step: step,
+      result: passed ? SelectionStepResult.passed : SelectionStepResult.failed,
+      successRate: rate,
+    );
+    final completed = s.copyWith(
+      completed: true,
+      result: result,
+      mismatchFailure:
+          s.mismatchFailure ||
+          (!passed && s.questions.any((q) => q.mismatch >= 2)),
+    );
+    final trustDelta = completed.mismatchFailure
+        ? -2
+        : (passed && s.questions.every((q) => q.mismatch < 2) ? 1 : 0);
+    final engineers = [
+      for (final x in state.engineers)
+        if (x.id == e.id)
+          x.copyWith(
+            companyTrust: (x.companyTrust + trustDelta).clamp(0, 100),
+            salesStatus: passed
+                ? SalesStatus.interviewing
+                : SalesStatus.selling,
+          )
+        else
+          x,
+    ];
+    final proposals = [
+      for (final x in state.proposals)
+        if (x.id == p.id)
+          x.copyWith(
+            currentStepIndex: passed
+                ? x.currentStepIndex + 1
+                : x.currentStepIndex,
+            status: passed
+                ? ApplicationStatus.active
+                : ApplicationStatus.rejected,
+            stage: passed ? x.stage : ProposalStage.interviewFailed,
+            stepHistory: [...x.stepHistory, history],
+            interviewWeek: state.week,
+            interviewSuccessRate: rate,
+            rejectionReason: passed
+                ? null
+                : (completed.mismatchFailure
+                      ? 'SkillSheet記載に対して具体的な経験が不足していました'
+                      : '他候補がより案件要件に合致しました'),
+          )
+        else
+          x,
+    ];
+    final label = step == SelectionStep.upperCompanyInterview
+        ? '上位会社面談'
+        : '客先面談';
+    final withMilestone = step == SelectionStep.clientInterview
+        ? recordMilestone(state, FoundingMilestone.completeClientInterview)
+        : state;
+    return withMilestone
+        .copyWith(
+          clientInterviews: [
+            ...state.clientInterviews.where((x) => x.id != s.id),
+            completed,
+          ],
+          proposals: proposals,
+          engineers: engineers,
+          stats: state.stats.copyWith(
+            projectInterviewCount: state.stats.projectInterviewCount + 1,
+            projectInterviewSuccess:
+                state.stats.projectInterviewSuccess + (passed ? 1 : 0),
+            clientInterviewPassed:
+                state.stats.clientInterviewPassed +
+                (passed && step == SelectionStep.clientInterview ? 1 : 0),
+          ),
+        )
+        .withLog(
+          '$label ${passed ? '通過！' : '不合格'} ${e.profile.name} / ${p.project.title}',
+          category: passed
+              ? GameLogCategory.interviewPassed
+              : GameLogCategory.interviewFailed,
+        );
+  }
 
   /// §34-35: the player can override the employee's own preference (visible
   /// via [MoraleEngine.contractPreference] in the UI) — doing so is a
   /// legitimate management call, but it costs Morale/Trust.
-  static GameState decideContract(GameState state,String employeeId,bool extend){
-    final i=state.activeAssignments.indexWhere((a)=>a.engineerId==employeeId); if(i<0)return state; final a=state.activeAssignments[i]; if(a.remainingWeeks>4)return state;
-    final assignments=[...state.activeAssignments]; var engineers=[...state.engineers]; final ei=engineers.indexWhere((e)=>e.id==employeeId);
-    final preference = MoraleEngine.contractPreference(engineers[ei], a, state.week);
-    if(extend){ final weeks=a.contractTermMonths*4; assignments[i]=a.copyWith(remainingWeeks:a.remainingWeeks+weeks,contractEndWeek:a.contractEndWeek+weeks,contractDecision:ContractDecision.extend); engineers[ei]=engineers[ei].copyWith(availableFromWeek:a.contractEndWeek+weeks+1); }
-    else { assignments[i]=a.copyWith(contractDecision:ContractDecision.withdraw); engineers[ei]=engineers[ei].copyWith(availableFromWeek:a.contractEndWeek+1,salesStatus:SalesStatus.notSelling); }
-    if(extend && preference==ContractPreference.wantsLeave){ engineers[ei]=MoraleEngine.applyDelta(engineers[ei],week:state.week,reason:'本人の意向に反して延長',moraleDelta:-4,trustDelta:-3); }
-    else if(!extend && preference==ContractPreference.wantsExtend){ engineers[ei]=MoraleEngine.applyDelta(engineers[ei],week:state.week,reason:'延長希望を無視して撤退',moraleDelta:-3,trustDelta:-2); }
-    return state.copyWith(activeAssignments:assignments,engineers:engineers).withLog('${engineers[ei].profile.name}さんの契約を${extend?'延長':'満了で撤退'}します');
+  static GameState decideContract(
+    GameState state,
+    String employeeId,
+    bool extend,
+  ) {
+    final i = state.activeAssignments.indexWhere(
+      (a) => a.engineerId == employeeId,
+    );
+    if (i < 0) return state;
+    final a = state.activeAssignments[i];
+    if (a.remainingWeeks > 4) return state;
+    final assignments = [...state.activeAssignments];
+    var engineers = [...state.engineers];
+    final ei = engineers.indexWhere((e) => e.id == employeeId);
+    final preference = MoraleEngine.contractPreference(
+      engineers[ei],
+      a,
+      state.week,
+    );
+    if (extend) {
+      final weeks = a.contractTermMonths * 4;
+      assignments[i] = a.copyWith(
+        remainingWeeks: a.remainingWeeks + weeks,
+        contractEndWeek: a.contractEndWeek + weeks,
+        contractDecision: ContractDecision.extend,
+      );
+      engineers[ei] = engineers[ei].copyWith(
+        availableFromWeek: a.contractEndWeek + weeks + 1,
+      );
+    } else {
+      assignments[i] = a.copyWith(contractDecision: ContractDecision.withdraw);
+      engineers[ei] = engineers[ei].copyWith(
+        availableFromWeek: a.contractEndWeek + 1,
+        salesStatus: SalesStatus.notSelling,
+      );
+    }
+    if (extend && preference == ContractPreference.wantsLeave) {
+      engineers[ei] = MoraleEngine.applyDelta(
+        engineers[ei],
+        week: state.week,
+        reason: '本人の意向に反して延長',
+        moraleDelta: -4,
+        trustDelta: -3,
+      );
+    } else if (!extend && preference == ContractPreference.wantsExtend) {
+      engineers[ei] = MoraleEngine.applyDelta(
+        engineers[ei],
+        week: state.week,
+        reason: '延長希望を無視して撤退',
+        moraleDelta: -3,
+        trustDelta: -2,
+      );
+    }
+    return state
+        .copyWith(activeAssignments: assignments, engineers: engineers)
+        .withLog(
+          '${engineers[ei].profile.name}さんの契約を${extend ? '延長' : '満了で撤退'}します',
+        );
   }
 
   // ---------------------------------------------------------------------
@@ -1500,13 +2245,15 @@ class GameEngine {
     if (state.company.cash < cost) return state;
     final config = healthCheckConfigs[tier]!;
     final engineers = state.engineers
-        .map((e) => MoraleEngine.applyDelta(
-              e,
-              week: state.week,
-              reason: config.label,
-              moraleDelta: config.moraleEffect,
-              trustDelta: config.trustEffect,
-            ))
+        .map(
+          (e) => MoraleEngine.applyDelta(
+            e,
+            week: state.week,
+            reason: config.label,
+            moraleDelta: config.moraleEffect,
+            trustDelta: config.trustEffect,
+          ),
+        )
         .toList();
     return state
         .copyWith(
@@ -1526,7 +2273,10 @@ class GameEngine {
   /// state — this method is the actual, committed payout.
   static GameState payBonus(GameState state, BonusPlan plan) {
     if (state.engineers.isEmpty) return state;
-    final totalSalary = state.engineers.fold<int>(0, (sum, e) => sum + e.salary);
+    final totalSalary = state.engineers.fold<int>(
+      0,
+      (sum, e) => sum + e.salary,
+    );
     final cost = WelfareEngine.bonusCost(plan, totalSalary);
     final config = bonusPlanConfigs[plan]!;
     final engineers = state.engineers.map((e) {
@@ -1540,9 +2290,12 @@ class GameEngine {
         trustDelta: WelfareEngine.bonusTrustDelta(plan),
       );
     }).toList();
-    final sampleReactions = engineers.take(2).map(
-      (e) => '${e.profile.name}: ${WelfareEngine.bonusReaction(e.preference, plan)}',
-    );
+    final sampleReactions = engineers
+        .take(2)
+        .map(
+          (e) =>
+              '${e.profile.name}: ${WelfareEngine.bonusReaction(e.preference, plan)}',
+        );
     var next = state
         .copyWith(
           engineers: engineers,
@@ -1577,9 +2330,12 @@ class GameEngine {
         moraleDelta: moraleDelta,
       );
     }).toList();
-    final sampleReactions = engineers.take(2).map(
-      (e) => '${e.profile.name}: ${WelfareEngine.tripReaction(e.preference)}',
-    );
+    final sampleReactions = engineers
+        .take(2)
+        .map(
+          (e) =>
+              '${e.profile.name}: ${WelfareEngine.tripReaction(e.preference)}',
+        );
     var next = state
         .copyWith(
           engineers: engineers,

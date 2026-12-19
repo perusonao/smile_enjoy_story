@@ -45,7 +45,10 @@ Future<void> _pumpSalesTab(
     MaterialApp(
       theme: SesTheme.build(),
       home: MediaQuery(
-        data: MediaQueryData(size: size, textScaler: TextScaler.linear(textScale)),
+        data: MediaQueryData(
+          size: size,
+          textScaler: TextScaler.linear(textScale),
+        ),
         child: PublicDemo01PlaceholderScreen(
           saveService: _FixedSaveService(aggregate),
         ),
@@ -62,7 +65,9 @@ PublicDemoAggregate _mayWithResumeReviewedApplicant() {
   final started = PublicDemoAggregate.initial(
     runSeed: 1,
   ).closeApril(monthlyExpenses: _expense);
-  final recruited = started.recruit(PublicDemoRecruitmentMedium.engineer).aggregate!;
+  final recruited = started
+      .recruit(PublicDemoRecruitmentMedium.engineer)
+      .aggregate!;
   final applicantId = recruited.workflow.applicants.first.id;
   return recruited.reviewResume(applicantId);
 }
@@ -92,7 +97,9 @@ void main() {
       final applicantId = aggregate.workflow.applicants.first.id;
       await _pumpSalesTab(tester, aggregate);
 
-      await tester.tap(find.byKey(Key('public-demo-applicant-reject-$applicantId')));
+      await tester.tap(
+        find.byKey(Key('public-demo-applicant-reject-$applicantId')),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('不採用'), findsOneWidget);
@@ -110,7 +117,9 @@ void main() {
     final started = PublicDemoAggregate.initial(
       runSeed: 1,
     ).closeApril(monthlyExpenses: _expense);
-    final recruited = started.recruit(PublicDemoRecruitmentMedium.engineer).aggregate!;
+    final recruited = started
+        .recruit(PublicDemoRecruitmentMedium.engineer)
+        .aggregate!;
     final applicantId = recruited.workflow.applicants.first.id;
     await _pumpSalesTab(tester, recruited);
 
@@ -125,14 +134,20 @@ void main() {
       'reject button present', () {
     for (final size in [const Size(360, 800), const Size(390, 844)]) {
       for (final textScale in [1.0, 1.3]) {
-        testWidgets('${size.width.toInt()}x${size.height.toInt()} @${textScale}x', (
-          tester,
-        ) async {
-          final aggregate = _mayWithResumeReviewedApplicant();
-          await _pumpSalesTab(tester, aggregate, size: size, textScale: textScale);
+        testWidgets(
+          '${size.width.toInt()}x${size.height.toInt()} @${textScale}x',
+          (tester) async {
+            final aggregate = _mayWithResumeReviewedApplicant();
+            await _pumpSalesTab(
+              tester,
+              aggregate,
+              size: size,
+              textScale: textScale,
+            );
 
-          expect(tester.takeException(), isNull);
-        });
+            expect(tester.takeException(), isNull);
+          },
+        );
       }
     }
   });

@@ -57,11 +57,8 @@ extension _SFrame on _S {
       kind != HomeRecommendedActionKind.founderFollowUp &&
       kind != HomeRecommendedActionKind.recruitmentMedia;
 
-  List<String> get _hiyoriLines => PublicDemoHiyoriLines.of(
-    _game,
-    _pendingDecisions,
-    head: _headDecision,
-  );
+  List<String> get _hiyoriLines =>
+      PublicDemoHiyoriLines.of(_game, _pendingDecisions, head: _headDecision);
 
   /// 次に処理する1件（2026-12-20 テストプレイ）: ホームのカード・ガイドの
   /// 吹き出し・下部の「次は…」・判断キューの先頭は、すべてこの1件を指す.
@@ -609,10 +606,8 @@ extension _SFrame on _S {
     if (attend != null && mounted) await _openDecision(attend);
   }
 
-  PublicDemoSalesStage? _stageOf(String engineerId) => workflow.engineers
-      .where((e) => e.id == engineerId)
-      .firstOrNull
-      ?.stage;
+  PublicDemoSalesStage? _stageOf(String engineerId) =>
+      workflow.engineers.where((e) => e.id == engineerId).firstOrNull?.stage;
 
   /// 上位面談のミニゲームを開き、終わったら結果を反映する（Owner決定
   /// 2026-12-19）. 合格なら合格の演出 →「客先面談の結果を受ける」→ 上位会社の
@@ -652,7 +647,8 @@ extension _SFrame on _S {
         );
         // 上位面談の結果はここで保存する（合格後・結果連絡の前で閉じても、
         // 続きから再開できる）.
-        if (partnerResult != null && !identical(partnerResult!.aggregate, before)) {
+        if (partnerResult != null &&
+            !identical(partnerResult!.aggregate, before)) {
           _commitAggregate(partnerResult!.aggregate);
         }
         return partnerResult?.outcome;
@@ -671,10 +667,7 @@ extension _SFrame on _S {
     );
     if (!mounted || partnerResult == null) return true;
     if (identical(partnerResult!.aggregate, before)) return true;
-    await _afterInterview(
-      engineerId,
-      clientOutcome ?? partnerResult!.outcome,
-    );
+    await _afterInterview(engineerId, clientOutcome ?? partnerResult!.outcome);
     return true;
   }
 
@@ -691,8 +684,7 @@ extension _SFrame on _S {
       engineerId: engineerId,
       engineerName: PublicDemoSalesDecisions.nameOf(_game, engineerId),
       interviewerId:
-          partner?.interviewerId ??
-          PublicDemoInterviewPlan.clientInterviewerId,
+          partner?.interviewerId ?? PublicDemoInterviewPlan.clientInterviewerId,
       onReceive: () {
         final result = PublicDemoSalesDecisions.receiveClientResult(
           _game,
@@ -735,9 +727,9 @@ extension _SFrame on _S {
       context,
       aggregate: _game,
       engineerId: engineerId,
-      canProposeMore: _game.state.month <= PublicDemoContract.fiscalYearLastMonth &&
-          PublicDemoForcedSales.candidateProjects(_game, engineerId)
-              .isNotEmpty,
+      canProposeMore:
+          _game.state.month <= PublicDemoContract.fiscalYearLastMonth &&
+          PublicDemoForcedSales.candidateProjects(_game, engineerId).isNotEmpty,
       forced: forced,
     );
     if (!mounted || choice == null) return;
@@ -811,12 +803,62 @@ extension _SFrame on _S {
     if (decision != null) await _openDecision(decision);
   }
 
+  /// 候補者の一覧など、判断を選んで開くシート（ホームでは使わない）.
   Future<void> _openOtherDecisions(
     List<PublicDemoPendingDecision> decisions,
   ) async {
     final picked = await showPublicDemoPendingListSheet(context, decisions);
     if (!mounted || picked == null) return;
     await _openDecision(picked);
+  }
+
+  /// 判断を1件ずつイベントとして順に処理する（Owner決定 2026-12-20）.
+  ///
+  /// 先頭はホームのカード・ガイドと同じ [_headDecision]。「あとで」は次へ送る
+  /// （この周回だけ。判断は残る）。どちらかを必ず選ぶ判断は「あとで」を出さない。
+  /// [mustOnly] は月を進める前の確認で、必須の判断だけを1件ずつ処理する.
+  /// 処理したら `true`（判断が1件もなければ `false`）.
+  Future<bool> _runDecisionQueue({bool mustOnly = false}) async {
+    final deferred = <String>{};
+    List<PublicDemoPendingDecision> queue() => publicDemoDecisionQueue(
+      _listedDecisions,
+      head: _headDecision,
+      deferred: deferred,
+      mustOnly: mustOnly,
+    );
+    final first = queue();
+    if (first.isEmpty) return false;
+    var done = 0;
+    final startTotal = first.length;
+    while (mounted) {
+      final rest = queue();
+      if (rest.isEmpty) break;
+      final decision = rest.first;
+      final total = math.max(startTotal, done + rest.length);
+      // 必須が1件だけのときは、カードを挟まず判断シートを直接開く.
+      final PublicDemoQueueAnswer? answer = mustOnly && total == 1
+          ? PublicDemoQueueAnswer.decide
+          : await showPublicDemoDecisionEventCard(
+              context,
+              decision: decision,
+              position: done + 1,
+              total: total,
+            );
+      if (!mounted || answer == null) break;
+      if (answer == PublicDemoQueueAnswer.later) {
+        deferred.add(decision.id);
+        done++;
+        continue;
+      }
+      await _openDecision(decision);
+      if (!mounted) break;
+      // 選べたら次の1件へ。選ばずに閉じた・別のタブへ案内された判断は、
+      // そこで止める（判断は残る）.
+      final stillPending = _listedDecisions.any((d) => d.id == decision.id);
+      if (stillPending || _selectedTabIndex != _S._homeTabIndex) break;
+      done++;
+    }
+    return true;
   }
 
   Widget _buildNewHomeTab(BuildContext c) {
@@ -827,10 +869,6 @@ extension _SFrame on _S {
     final next = _homeCardDecision(listed, mission, hint);
     // 序盤の選択肢を絞る（2026-12-16）: 山場のカードは出さないので、
     // 山場の判断も「ほかの判断」に入れる.
-    final others = [
-      for (final decision in listed)
-        if (decision.id != next?.id) decision,
-    ];
     final monthly = _monthlyPrimaryAction;
     return PublicDemoHomeView(
       next: next == null ? null : PublicDemoNextActionData.of(_game, next),
@@ -838,9 +876,9 @@ extension _SFrame on _S {
       monthReady: mission.buttonReady,
       glowNext: _guideFocus(hint)?.spot == _GuideSpot.homeNext,
       glowMonth: _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
-      otherCount: others.length,
+      otherCount: listed.length,
       onNext: () => unawaited(_openDecision(next!)),
-      onOpenOthers: () => unawaited(_openOtherDecisions(others)),
+      onOpenOthers: () => unawaited(_runDecisionQueue()),
       roster: PublicDemoHomeRoster.of(_game, pending: pending),
       onOpenOffice: () {
         final move = PublicDemoOfficeDecisions.decisionFor(_game);

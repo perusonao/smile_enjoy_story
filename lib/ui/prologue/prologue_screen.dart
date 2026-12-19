@@ -34,7 +34,9 @@ class PrologueScreen extends StatelessWidget {
         final navigatorName = state.generalAffairsStaff?.name ?? '総務';
         return Scaffold(
           appBar: AppBar(
-            title: Text('創業プロローグ ・ 3月${state.prologueState.prologueWeek.clamp(1, 4)}週'),
+            title: Text(
+              '創業プロローグ ・ 3月${state.prologueState.prologueWeek.clamp(1, 4)}週',
+            ),
             actions: [
               IconButton(
                 icon: const Icon(Icons.restart_alt),
@@ -52,11 +54,21 @@ class PrologueScreen extends StatelessWidget {
                 // uses post-Prologue, just with a 3月N週 label instead of the
                 // fiscal-year WEEK counter (§83: `company.currentWeek` stays
                 // 1 through all of March).
-                ManagementHud(state: state, weekLabel: '3月${state.prologueState.prologueWeek.clamp(1, 4)}週'),
+                ManagementHud(
+                  state: state,
+                  weekLabel:
+                      '3月${state.prologueState.prologueWeek.clamp(1, 4)}週',
+                ),
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
-                    children: [_StageContent(stage: stage, state: state, navigatorName: navigatorName)],
+                    children: [
+                      _StageContent(
+                        stage: stage,
+                        state: state,
+                        navigatorName: navigatorName,
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -75,9 +87,14 @@ Future<void> _confirmRestart(BuildContext context) async {
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: const Text('初心者モードを最初からやり直しますか？'),
-      content: const Text('現在の創業プロローグの進行状況(社長名・会社名・採用状況など)はすべて失われます。この操作は取り消せません。'),
+      content: const Text(
+        '現在の創業プロローグの進行状況(社長名・会社名・採用状況など)はすべて失われます。この操作は取り消せません。',
+      ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('キャンセル')),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('キャンセル'),
+        ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: Colors.red.shade600),
           onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -92,7 +109,11 @@ Future<void> _confirmRestart(BuildContext context) async {
 }
 
 class _StageContent extends StatelessWidget {
-  const _StageContent({required this.stage, required this.state, required this.navigatorName});
+  const _StageContent({
+    required this.stage,
+    required this.state,
+    required this.navigatorName,
+  });
   final PrologueStage stage;
   final GameState state;
   final String navigatorName;
@@ -104,9 +125,16 @@ class _StageContent extends StatelessWidget {
       case PrologueStage.presidentNaming:
         return _CompanySetup(navigatorName: navigatorName, seed: state.seed);
       case PrologueStage.intro:
-        return _Intro(navigatorName: navigatorName, presidentName: state.company.presidentName, companyName: state.company.name);
+        return _Intro(
+          navigatorName: navigatorName,
+          presidentName: state.company.presidentName,
+          companyName: state.company.name,
+        );
       case PrologueStage.week1Recruitment:
-        return _RecruitmentMediaSelect(navigatorName: navigatorName, state: state);
+        return _RecruitmentMediaSelect(
+          navigatorName: navigatorName,
+          state: state,
+        );
       case PrologueStage.week2AwaitingReply:
         return NavigatorCard(
           navigatorName: navigatorName,
@@ -120,7 +148,11 @@ class _StageContent extends StatelessWidget {
       case PrologueStage.week2Interview:
       case PrologueStage.week2Decision:
         final id = state.prologueState.interviewingCandidateId;
-        if (id == null) return const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: CircularProgressIndicator()));
+        if (id == null)
+          return const Padding(
+            padding: EdgeInsets.only(top: 40),
+            child: Center(child: CircularProgressIndicator()),
+          );
         return _InterviewLauncher(applicantId: id);
       case PrologueStage.week3SkillSheet:
         return _SkillSheetConfirm(navigatorName: navigatorName, state: state);
@@ -207,12 +239,20 @@ class _InterviewLauncherState extends State<_InterviewLauncher> {
     _pushed = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => PrologueInterviewScreen(applicantId: widget.applicantId)));
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) =>
+              PrologueInterviewScreen(applicantId: widget.applicantId),
+        ),
+      );
     });
   }
 
   @override
-  Widget build(BuildContext context) => const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: CircularProgressIndicator()));
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(top: 40),
+    child: Center(child: CircularProgressIndicator()),
+  );
 }
 
 class _CompanySetup extends StatefulWidget {
@@ -239,8 +279,12 @@ class _CompanySetupState extends State<_CompanySetup> {
   @override
   void initState() {
     super.initState();
-    _presidentController.text = PrologueEngine.generateRandomPresidentName(widget.seed);
-    _companyController.text = PrologueEngine.generateRandomCompanyName(widget.seed);
+    _presidentController.text = PrologueEngine.generateRandomPresidentName(
+      widget.seed,
+    );
+    _companyController.text = PrologueEngine.generateRandomCompanyName(
+      widget.seed,
+    );
   }
 
   @override
@@ -271,21 +315,28 @@ class _CompanySetupState extends State<_CompanySetup> {
       children: [
         NavigatorCard(
           navigatorName: widget.navigatorName,
-          message: 'おはようございます。\n今日からいよいよ会社設立ですね。\n\n社長のお名前と会社名は仮の名前を入力しておきました。このまま設立しても、書き換えても大丈夫です。',
+          message:
+              'おはようございます。\n今日からいよいよ会社設立ですね。\n\n社長のお名前と会社名は仮の名前を入力しておきました。このまま設立しても、書き換えても大丈夫です。',
         ),
         const SizedBox(height: 14),
         TextField(
           key: const ValueKey('company-setup-president-name'),
           controller: _presidentController,
           maxLength: PrologueEngine.presidentNameMaxLength,
-          decoration: const InputDecoration(labelText: '社長のお名前', border: OutlineInputBorder()),
+          decoration: const InputDecoration(
+            labelText: '社長のお名前',
+            border: OutlineInputBorder(),
+          ),
         ),
         const SizedBox(height: 8),
         TextField(
           key: const ValueKey('company-setup-company-name'),
           controller: _companyController,
           maxLength: PrologueEngine.companyNameMaxLength,
-          decoration: const InputDecoration(labelText: '会社名', border: OutlineInputBorder()),
+          decoration: const InputDecoration(
+            labelText: '会社名',
+            border: OutlineInputBorder(),
+          ),
           onSubmitted: (_) => _submit(context),
         ),
         const SizedBox(height: 4),
@@ -298,19 +349,31 @@ class _CompanySetupState extends State<_CompanySetup> {
           ),
         ),
         const SizedBox(height: 6),
-        FilledButton(onPressed: () => _submit(context), child: const Text('会社を設立する')),
+        FilledButton(
+          onPressed: () => _submit(context),
+          child: const Text('会社を設立する'),
+        ),
       ],
     );
   }
 
   void _submit(BuildContext context) {
-    if (_presidentController.text.trim().isEmpty || _companyController.text.trim().isEmpty) return;
-    context.game.confirmPrologueCompanySetup(presidentName: _presidentController.text, companyName: _companyController.text);
+    if (_presidentController.text.trim().isEmpty ||
+        _companyController.text.trim().isEmpty)
+      return;
+    context.game.confirmPrologueCompanySetup(
+      presidentName: _presidentController.text,
+      companyName: _companyController.text,
+    );
   }
 }
 
 class _Intro extends StatefulWidget {
-  const _Intro({required this.navigatorName, required this.presidentName, required this.companyName});
+  const _Intro({
+    required this.navigatorName,
+    required this.presidentName,
+    required this.companyName,
+  });
   final String navigatorName, presidentName, companyName;
   @override
   State<_Intro> createState() => _IntroState();
@@ -357,7 +420,10 @@ class _IntroState extends State<_Intro> {
 /// *recommends* 無料求人 via [secondaryMessage]; every option below stays a
 /// real, tappable choice.
 class _RecruitmentMediaSelect extends StatelessWidget {
-  const _RecruitmentMediaSelect({required this.navigatorName, required this.state});
+  const _RecruitmentMediaSelect({
+    required this.navigatorName,
+    required this.state,
+  });
   final String navigatorName;
   final GameState state;
 
@@ -376,7 +442,8 @@ class _RecruitmentMediaSelect extends StatelessWidget {
       children: [
         NavigatorCard(
           navigatorName: navigatorName,
-          message: '${state.company.presidentName}社長、まずは案件に参画してもらう技術者を採用しましょう。\nどの募集方法を使いますか？',
+          message:
+              '${state.company.presidentName}社長、まずは案件に参画してもらう技術者を採用しましょう。\nどの募集方法を使いますか？',
           secondaryMessage: 'おすすめ: 最初は資金を節約できる「無料求人」から始めるのが安心です。ただし選ぶのは社長次第です。',
         ),
         const SizedBox(height: 12),
@@ -393,7 +460,12 @@ class _RecruitmentMediaSelect extends StatelessWidget {
 }
 
 class _MediaOptionCard extends StatelessWidget {
-  const _MediaOptionCard({required this.type, required this.tendency, required this.affordable, required this.onSelect});
+  const _MediaOptionCard({
+    required this.type,
+    required this.tendency,
+    required this.affordable,
+    required this.onSelect,
+  });
   final RecruitmentMediaType type;
   final String tendency;
   final bool affordable;
@@ -417,12 +489,31 @@ class _MediaOptionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text(_labels[type]!, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
-                Text(config.cost == 0 ? '無料' : formatCompactYen(config.cost), style: TextStyle(fontWeight: FontWeight.bold, color: config.cost == 0 ? Colors.green.shade700 : Colors.black87)),
+                Expanded(
+                  child: Text(
+                    _labels[type]!,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                Text(
+                  config.cost == 0 ? '無料' : formatCompactYen(config.cost),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: config.cost == 0
+                        ? Colors.green.shade700
+                        : Colors.black87,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 4),
-            Text(tendency, style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+            Text(
+              tendency,
+              style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+            ),
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
@@ -460,11 +551,19 @@ class _CandidateSelect extends StatelessWidget {
       children: [
         NavigatorCard(
           navigatorName: navigatorName,
-          message: single ? '候補者が1名届きました。スキルシートを確認してから、面談するか決めましょう。' : '応募者が2名届きました。\n今週面談できるのは1人です。どちらと会うか決めましょう。',
-          secondaryMessage: canInterview ? null : '今週はすでに面談を1件行いました。残りの候補者とは来週以降に面談できます。',
+          message: single
+              ? '候補者が1名届きました。スキルシートを確認してから、面談するか決めましょう。'
+              : '応募者が2名届きました。\n今週面談できるのは1人です。どちらと会うか決めましょう。',
+          secondaryMessage: canInterview
+              ? null
+              : '今週はすでに面談を1件行いました。残りの候補者とは来週以降に面談できます。',
         ),
         const SizedBox(height: 12),
-        for (final entry in state.applicants) _CandidateCard(applicant: entry.applicant, canInterview: canInterview),
+        for (final entry in state.applicants)
+          _CandidateCard(
+            applicant: entry.applicant,
+            canInterview: canInterview,
+          ),
         const SizedBox(height: 4),
         OutlinedButton(
           onPressed: () => context.game.advancePrologueWeek(),
@@ -489,23 +588,39 @@ class _CandidateCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(applicant.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-            Text('${applicant.age}歳 / ${languageLabels[applicant.mainLanguage] ?? applicant.mainLanguage.jsonValue} 経験${(skill.displayedExperienceMonths / 12).toStringAsFixed(1)}年'),
-            Text('希望年収: ${formatCompactYen(applicant.desiredMonthlySalary * 12)}'),
-            Text('コミュニケーション: ${'★' * applicant.personality.communication}${'☆' * (5 - applicant.personality.communication)}'),
+            Text(
+              applicant.name,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            ),
+            Text(
+              '${applicant.age}歳 / ${languageLabels[applicant.mainLanguage] ?? applicant.mainLanguage.jsonValue} 経験${(skill.displayedExperienceMonths / 12).toStringAsFixed(1)}年',
+            ),
+            Text(
+              '希望年収: ${formatCompactYen(applicant.desiredMonthlySalary * 12)}',
+            ),
+            Text(
+              'コミュニケーション: ${'★' * applicant.personality.communication}${'☆' * (5 - applicant.personality.communication)}',
+            ),
             const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => showCandidateSkillSheetDialog(context, applicant, canInterview: canInterview),
+                    onPressed: () => showCandidateSkillSheetDialog(
+                      context,
+                      applicant,
+                      canInterview: canInterview,
+                    ),
                     child: const Text('スキルシートを見る'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: FilledButton(
-                    onPressed: canInterview ? () => context.game.selectPrologueCandidate(applicant.id) : null,
+                    onPressed: canInterview
+                        ? () =>
+                              context.game.selectPrologueCandidate(applicant.id)
+                        : null,
                     child: const Text('面接する'),
                   ),
                 ),
@@ -523,7 +638,11 @@ class _CandidateCard extends StatelessWidget {
 /// player can look at the SkillSheet first and decide from inside the modal
 /// (§4's flow), without losing the option to just tap 面接する on the card
 /// directly.
-Future<void> showCandidateSkillSheetDialog(BuildContext context, Applicant applicant, {required bool canInterview}) {
+Future<void> showCandidateSkillSheetDialog(
+  BuildContext context,
+  Applicant applicant, {
+  required bool canInterview,
+}) {
   final tech = applicant.techSkills;
   String stars(int level) => '${'★' * level}${'☆' * (5 - level)}';
   final topDomain = [
@@ -543,15 +662,33 @@ Future<void> showCandidateSkillSheetDialog(BuildContext context, Applicant appli
             mainAxisSize: MainAxisSize.min,
             children: [
               _SheetRow('年齢', '${applicant.age}歳'),
-              _SheetRow('希望年収', formatCompactYen(applicant.desiredMonthlySalary * 12)),
-              _SheetRow('経験年数', formatExperience(applicant.totalItExperienceMonths)),
+              _SheetRow(
+                '希望年収',
+                formatCompactYen(applicant.desiredMonthlySalary * 12),
+              ),
+              _SheetRow(
+                '経験年数',
+                formatExperience(applicant.totalItExperienceMonths),
+              ),
               const Divider(),
               const Text('言語', style: TextStyle(fontWeight: FontWeight.bold)),
-              _SheetRow(languageLabels[applicant.mainLanguage] ?? applicant.mainLanguage.name, '${formatExperience(applicant.skillFor(applicant.mainLanguage).displayedExperienceMonths)} / ${stars((applicant.skillFor(applicant.mainLanguage).actualSkill / 20).round().clamp(0, 5))}'),
+              _SheetRow(
+                languageLabels[applicant.mainLanguage] ??
+                    applicant.mainLanguage.name,
+                '${formatExperience(applicant.skillFor(applicant.mainLanguage).displayedExperienceMonths)} / ${stars((applicant.skillFor(applicant.mainLanguage).actualSkill / 20).round().clamp(0, 5))}',
+              ),
               for (final lang in applicant.subLanguages)
-                _SheetRow(languageLabels[lang] ?? lang.name, formatExperience(applicant.skillFor(lang).displayedExperienceMonths)),
+                _SheetRow(
+                  languageLabels[lang] ?? lang.name,
+                  formatExperience(
+                    applicant.skillFor(lang).displayedExperienceMonths,
+                  ),
+                ),
               const Divider(),
-              const Text('DB / Infrastructure 等', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'DB / Infrastructure 等',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               _SheetRow('DB', stars(tech.database)),
               _SheetRow('Network', stars(tech.network)),
               _SheetRow('Infrastructure', stars(tech.infrastructure)),
@@ -559,8 +696,14 @@ Future<void> showCandidateSkillSheetDialog(BuildContext context, Applicant appli
               _SheetRow('Backend', stars(tech.backend)),
               const Divider(),
               const Text('業界経験', style: TextStyle(fontWeight: FontWeight.bold)),
-              _SheetRow('区分', applicantTypeLabels[applicant.type] ?? applicant.type.name),
-              _SheetRow('IT業界経験', formatExperience(applicant.totalItExperienceMonths)),
+              _SheetRow(
+                '区分',
+                applicantTypeLabels[applicant.type] ?? applicant.type.name,
+              ),
+              _SheetRow(
+                'IT業界経験',
+                formatExperience(applicant.totalItExperienceMonths),
+              ),
               _SheetRow('転職回数', '${applicant.jobChangeCount}回'),
               const Divider(),
               const Text('役割経験', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -572,7 +715,10 @@ Future<void> showCandidateSkillSheetDialog(BuildContext context, Applicant appli
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('閉じる')),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('閉じる'),
+        ),
         FilledButton(
           onPressed: canInterview
               ? () {
@@ -595,7 +741,13 @@ class _SheetRow extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 3),
     child: Row(
       children: [
-        SizedBox(width: 96, child: Text(label, style: const TextStyle(color: Colors.black54, fontSize: 12.5))),
+        SizedBox(
+          width: 96,
+          child: Text(
+            label,
+            style: const TextStyle(color: Colors.black54, fontSize: 12.5),
+          ),
+        ),
         Expanded(child: Text(value, style: const TextStyle(fontSize: 13))),
       ],
     ),
@@ -625,18 +777,31 @@ class _SkillSheetConfirm extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('SkillSheet(営業用経歴)', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  'SkillSheet(営業用経歴)',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 6),
-                Text('主な技術: ${languageLabels[engineer.profile.mainLanguage] ?? engineer.profile.mainLanguage.jsonValue}'),
-                Text('Backend: ${sheet.displayedBackend} / DB: ${sheet.displayedDatabase} / Frontend: ${sheet.displayedFrontend}'),
+                Text(
+                  '主な技術: ${languageLabels[engineer.profile.mainLanguage] ?? engineer.profile.mainLanguage.jsonValue}',
+                ),
+                Text(
+                  'Backend: ${sheet.displayedBackend} / DB: ${sheet.displayedDatabase} / Frontend: ${sheet.displayedFrontend}',
+                ),
                 const SizedBox(height: 8),
-                const Text('取引先へ見せる営業用経歴です。実態より強く記載することもできますが、差が大きいと面談リスクや信頼低下につながります。\n最初は実態に忠実な内容で営業してみましょう。', style: TextStyle(fontSize: 12.5, color: Colors.black54)),
+                const Text(
+                  '取引先へ見せる営業用経歴です。実態より強く記載することもできますが、差が大きいと面談リスクや信頼低下につながります。\n最初は実態に忠実な内容で営業してみましょう。',
+                  style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                ),
               ],
             ),
           ),
         ),
         const SizedBox(height: 12),
-        FilledButton(onPressed: () => context.game.confirmPrologueSkillSheet(), child: const Text('SkillSheetを確認しました')),
+        FilledButton(
+          onPressed: () => context.game.confirmPrologueSkillSheet(),
+          child: const Text('SkillSheetを確認しました'),
+        ),
       ],
     );
   }
@@ -649,13 +814,25 @@ class _InterviewRequest extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final engineer = state.engineers.first;
-    final offer = state.interviewOffers.where((o) => o.employeeId == engineer.id && o.status == InterviewOfferStatus.pending).first;
-    final project = state.openProjects.firstWhere((e) => e.project.id == offer.projectId).project;
+    final offer = state.interviewOffers
+        .where(
+          (o) =>
+              o.employeeId == engineer.id &&
+              o.status == InterviewOfferStatus.pending,
+        )
+        .first;
+    final project = state.openProjects
+        .firstWhere((e) => e.project.id == offer.projectId)
+        .project;
     final client = FinanceEngine.clientById(project.clientId);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        NavigatorCard(navigatorName: navigatorName, message: '${client.name}から面談依頼が届きました。\nこの案件は面談が2回あります(上位会社面談 → 客先面談)。今回はこの案件で進めてみましょう。'),
+        NavigatorCard(
+          navigatorName: navigatorName,
+          message:
+              '${client.name}から面談依頼が届きました。\nこの案件は面談が2回あります(上位会社面談 → 客先面談)。今回はこの案件で進めてみましょう。',
+        ),
         const SizedBox(height: 12),
         Card(
           child: Padding(
@@ -663,7 +840,13 @@ class _InterviewRequest extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(project.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                Text(
+                  project.title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
                 Text('会社: ${client.name}'),
                 Text('月単価: ${formatCompactYen(project.monthlyRate)}'),
                 Text('契約期間: ${project.durationWeeks}週'),
@@ -674,26 +857,36 @@ class _InterviewRequest extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        FilledButton(onPressed: () => context.game.acceptPrologueInterviewRequest(), child: const Text('面談へ進む')),
+        FilledButton(
+          onPressed: () => context.game.acceptPrologueInterviewRequest(),
+          child: const Text('面談へ進む'),
+        ),
       ],
     );
   }
 }
 
 class _UpperInterviewIntro extends StatelessWidget {
-  const _UpperInterviewIntro({required this.navigatorName, required this.state});
+  const _UpperInterviewIntro({
+    required this.navigatorName,
+    required this.state,
+  });
   final String navigatorName;
   final GameState state;
   @override
   Widget build(BuildContext context) {
     final engineer = state.engineers.first;
-    final proposal = state.proposals.firstWhere((p) => p.engineerId == engineer.id && p.status == ApplicationStatus.active);
+    final proposal = state.proposals.firstWhere(
+      (p) =>
+          p.engineerId == engineer.id && p.status == ApplicationStatus.active,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         NavigatorCard(
           navigatorName: navigatorName,
-          message: 'まずは上位会社(協力会社)との面談です。\n${engineer.profile.name}さんが質問へ回答します。あなたは営業として、必要に応じてフォローしてください。',
+          message:
+              'まずは上位会社(協力会社)との面談です。\n${engineer.profile.name}さんが質問へ回答します。あなたは営業として、必要に応じてフォローしてください。',
           ctaLabel: '面談へ進む',
           onCta: () {
             // Capture the NavigatorState once, up front — not the
@@ -712,15 +905,17 @@ class _UpperInterviewIntro extends StatelessWidget {
             // checking `.mounted` — the same pattern PrologueInterviewScreen
             // already uses for the identical hazard below — sidesteps it.
             final navigator = Navigator.of(context);
-            navigator.push(MaterialPageRoute(
-              builder: (_) => ClientInterviewScreen(
-                applicationId: proposal.id,
-                step: SelectionStep.upperCompanyInterview,
-                onResultContinue: () {
-                  if (navigator.mounted) navigator.pop();
-                },
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => ClientInterviewScreen(
+                  applicationId: proposal.id,
+                  step: SelectionStep.upperCompanyInterview,
+                  onResultContinue: () {
+                    if (navigator.mounted) navigator.pop();
+                  },
+                ),
               ),
-            ));
+            );
           },
         ),
       ],
@@ -738,7 +933,10 @@ class _UpperInterviewIntro extends StatelessWidget {
 /// 操作 → 総務のリアクション, §2) is what makes the client interview read
 /// as a real, distinct step instead of a flash between two messages.
 class _ClientInterviewAuto extends StatefulWidget {
-  const _ClientInterviewAuto({required this.navigatorName, required this.state});
+  const _ClientInterviewAuto({
+    required this.navigatorName,
+    required this.state,
+  });
   final String navigatorName;
   final GameState state;
   @override
@@ -752,15 +950,25 @@ class _ClientInterviewAutoState extends State<_ClientInterviewAuto> {
   Widget build(BuildContext context) {
     final state = widget.state;
     final engineer = state.engineers.first;
-    final proposal = state.proposals.firstWhere((p) => p.engineerId == engineer.id && p.status == ApplicationStatus.active);
-    final session = state.clientInterviews.where((s) => s.applicationId == proposal.id && s.step == SelectionStep.clientInterview).toList();
+    final proposal = state.proposals.firstWhere(
+      (p) =>
+          p.engineerId == engineer.id && p.status == ApplicationStatus.active,
+    );
+    final session = state.clientInterviews
+        .where(
+          (s) =>
+              s.applicationId == proposal.id &&
+              s.step == SelectionStep.clientInterview,
+        )
+        .toList();
     if (session.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           NavigatorCard(
             navigatorName: widget.navigatorName,
-            message: '上位会社面談 通過！\n\n次は客先面談です。社長であるあなたはこの面談に同席できません。${engineer.profile.name}さんに任せましょう。',
+            message:
+                '上位会社面談 通過！\n\n次は客先面談です。社長であるあなたはこの面談に同席できません。${engineer.profile.name}さんに任せましょう。',
             ctaLabel: _resolving ? '結果を確認しています…' : '結果を確認する',
             onCta: _resolving
                 ? null
@@ -797,14 +1005,23 @@ class _Contract extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final engineer = state.engineers.first;
-    final offerReady = state.proposals.any((p) => p.engineerId == engineer.id && p.status == ApplicationStatus.accepted);
+    final offerReady = state.proposals.any(
+      (p) =>
+          p.engineerId == engineer.id && p.status == ApplicationStatus.accepted,
+    );
     if (!offerReady) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) context.game.finalizePrologueContractIfReady();
       });
-      return const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: CircularProgressIndicator()));
+      return const Padding(
+        padding: EdgeInsets.only(top: 40),
+        child: Center(child: CircularProgressIndicator()),
+      );
     }
-    final proposal = state.proposals.firstWhere((p) => p.engineerId == engineer.id && p.status == ApplicationStatus.accepted);
+    final proposal = state.proposals.firstWhere(
+      (p) =>
+          p.engineerId == engineer.id && p.status == ApplicationStatus.accepted,
+    );
     final client = FinanceEngine.clientById(proposal.project.clientId);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -821,9 +1038,19 @@ class _Contract extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('契約成立', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.green)),
+                const Text(
+                  '契約成立',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    color: Colors.green,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                Text(proposal.project.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(
+                  proposal.project.title,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
                 Text('会社: ${client.name}'),
                 Text('月単価: ${formatCompactYen(proposal.project.monthlyRate)}'),
                 Text('契約期間: ${proposal.project.durationWeeks}週'),
@@ -834,7 +1061,10 @@ class _Contract extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        FilledButton(onPressed: () => context.game.advancePrologueWeek(), child: const Text('次の週へ')),
+        FilledButton(
+          onPressed: () => context.game.advancePrologueWeek(),
+          child: const Text('次の週へ'),
+        ),
       ],
     );
   }
@@ -857,7 +1087,11 @@ class _Complete extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FirstContractCelebration(assignment: assignment, employee: engineer, showPhaseTransition: false),
+        FirstContractCelebration(
+          assignment: assignment,
+          employee: engineer,
+          showPhaseTransition: false,
+        ),
         const SizedBox(height: 16),
         Center(
           child: Text(
@@ -882,7 +1116,9 @@ class _Complete extends StatelessWidget {
             // fire again the next time this player advances a week from
             // Home — this exact beat, shown a second time, right after
             // they already saw it above.
-            context.game.markTutorialSeen(OneTimeEvent.firstAssignmentCelebration);
+            context.game.markTutorialSeen(
+              OneTimeEvent.firstAssignmentCelebration,
+            );
             context.game.completePrologue();
           },
           child: const Text('経営を始める'),

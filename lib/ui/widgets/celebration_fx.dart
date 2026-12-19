@@ -19,7 +19,11 @@ import 'package:flutter/material.dart';
 /// intentionally not looping or repeating, so it reads as "this just
 /// happened" rather than a decorative idle animation.
 class SuccessEntrance extends StatelessWidget {
-  const SuccessEntrance({super.key, required this.child, this.duration = const Duration(milliseconds: 380)});
+  const SuccessEntrance({
+    super.key,
+    required this.child,
+    this.duration = const Duration(milliseconds: 380),
+  });
 
   final Widget child;
   final Duration duration;
@@ -59,7 +63,8 @@ class ConfettiBurst extends StatefulWidget {
   State<ConfettiBurst> createState() => _ConfettiBurstState();
 }
 
-class _ConfettiBurstState extends State<ConfettiBurst> with SingleTickerProviderStateMixin {
+class _ConfettiBurstState extends State<ConfettiBurst>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final List<_Particle> _particles;
 
@@ -86,7 +91,10 @@ class _ConfettiBurstState extends State<ConfettiBurst> with SingleTickerProvider
         spin: rng.nextDouble() * pi * 2,
       );
     });
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..forward();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..forward();
   }
 
   @override
@@ -103,7 +111,8 @@ class _ConfettiBurstState extends State<ConfettiBurst> with SingleTickerProvider
         builder: (context, _) => LayoutBuilder(
           builder: (context, constraints) => Stack(
             children: [
-              for (final p in _particles) p.build(constraints, _controller.value),
+              for (final p in _particles)
+                p.build(constraints, _controller.value),
             ],
           ),
         ),
@@ -136,7 +145,9 @@ class _Particle {
     final eased = Curves.easeIn.transform(local);
     final top = constraints.maxHeight * fallDistance * eased;
     final left = (startX + drift * eased) * constraints.maxWidth;
-    final opacity = local < 0.75 ? 1.0 : (1 - (local - 0.75) / 0.25).clamp(0.0, 1.0);
+    final opacity = local < 0.75
+        ? 1.0
+        : (1 - (local - 0.75) / 0.25).clamp(0.0, 1.0);
     return Positioned(
       left: left.clamp(0, max(0, constraints.maxWidth - size)),
       top: top,

@@ -58,4 +58,3 @@ List<int> worstOneOnOneChoices(PublicDemoOneOnOneSubject subject) {
   }
   return worst!;
 }
-

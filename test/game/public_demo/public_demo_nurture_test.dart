@@ -58,11 +58,7 @@ void main() {
   /// 特訓できる特性（そのまま伸びる余地がある）の最初のもの.
   PublicDemoTrait? trainableTrait(PublicDemoAggregate a, String id) {
     for (final trait in PublicDemoNurtureCommands.trainableTraits) {
-      if (a.trainingBlockReason(
-            id,
-            trait,
-            PublicDemoTrainingMode.intensive,
-          ) ==
+      if (a.trainingBlockReason(id, trait, PublicDemoTrainingMode.intensive) ==
           null) {
         return trait;
       }
@@ -110,8 +106,16 @@ void main() {
     test('隠れステータスは (seed, 社員) で決まり、創業メンバーは固定', () {
       for (final stat in PublicDemoHiddenStat.values) {
         expect(
-          PublicDemoHidden.levelOf(runSeed: 3, engineerId: 'eng-05', stat: stat),
-          PublicDemoHidden.levelOf(runSeed: 3, engineerId: 'eng-05', stat: stat),
+          PublicDemoHidden.levelOf(
+            runSeed: 3,
+            engineerId: 'eng-05',
+            stat: stat,
+          ),
+          PublicDemoHidden.levelOf(
+            runSeed: 3,
+            engineerId: 'eng-05',
+            stat: stat,
+          ),
         );
       }
       expect(
@@ -263,7 +267,10 @@ void main() {
       expect(PublicDemoNurture.empty.toJson(), isEmpty);
       final n = PublicDemoNurture(
         growth: {
-          'eng-03': {PublicDemoTrait.techDev: 60, PublicDemoTrait.patience: -40},
+          'eng-03': {
+            PublicDemoTrait.techDev: 60,
+            PublicDemoTrait.patience: -40,
+          },
         },
         trainedMonths: {'eng-03': 8},
         trainCounts: {'eng-03': 2},
@@ -294,12 +301,30 @@ void main() {
     test('壊れた記録は読めずに止まる（黙って捨てない）', () {
       for (final bad in <Object?>[
         'x',
-        {'growth': {'e': {'nope': 10}}},
-        {'growth': {'e': {'techDev': 9999}}},
+        {
+          'growth': {
+            'e': {'nope': 10},
+          },
+        },
+        {
+          'growth': {
+            'e': {'techDev': 9999},
+          },
+        },
         {'education': 'nothing'},
-        {'specialties': {'e': 'sociability'}},
-        {'episodes': [{'engineerId': 'e', 'kind': 'zzz', 'month': 8}]},
-        {'hiddenRevealed': {'e': ['zzz']}},
+        {
+          'specialties': {'e': 'sociability'},
+        },
+        {
+          'episodes': [
+            {'engineerId': 'e', 'kind': 'zzz', 'month': 8},
+          ],
+        },
+        {
+          'hiddenRevealed': {
+            'e': ['zzz'],
+          },
+        },
       ]) {
         expect(() => PublicDemoNurture.fromJson(bad), throwsFormatException);
       }
@@ -341,7 +366,8 @@ void main() {
   group('特訓・自習支援', () {
     test('特訓は行動1とお金で成長ポイントが貯まり、分かった値になる', () {
       final a = board(
-        (a) => quiet(a) && trainableTrait(a, a.workflow.engineers.last.id) != null,
+        (a) =>
+            quiet(a) && trainableTrait(a, a.workflow.engineers.last.id) != null,
       );
       final id = a.workflow.engineers.last.id;
       final trait = trainableTrait(a, id)!;
@@ -379,7 +405,8 @@ void main() {
 
     test('自習支援は行動を使わず、特訓より安く小さく伸びる', () {
       final a = board(
-        (a) => quiet(a) && trainableTrait(a, a.workflow.engineers.last.id) != null,
+        (a) =>
+            quiet(a) && trainableTrait(a, a.workflow.engineers.last.id) != null,
       );
       final id = a.workflow.engineers.last.id;
       final trait = trainableTrait(a, id)!;
@@ -389,7 +416,11 @@ void main() {
         a.trainingCostOf(PublicDemoTrainingMode.study),
         lessThan(a.trainingCostOf(PublicDemoTrainingMode.intensive)),
       );
-      final intensive = a.trainSpecial(id, trait, PublicDemoTrainingMode.intensive);
+      final intensive = a.trainSpecial(
+        id,
+        trait,
+        PublicDemoTrainingMode.intensive,
+      );
       expect(
         study.growthViewOf(id, trait).points,
         lessThan(intensive.growthViewOf(id, trait).points),
@@ -398,7 +429,8 @@ void main() {
 
     test('行動やお金が足りないとき・最高ランクのときは選べない', () {
       final a = board(
-        (a) => quiet(a) && trainableTrait(a, a.workflow.engineers.last.id) != null,
+        (a) =>
+            quiet(a) && trainableTrait(a, a.workflow.engineers.last.id) != null,
       );
       final id = a.workflow.engineers.last.id;
       final trait = trainableTrait(a, id)!;
@@ -411,7 +443,11 @@ void main() {
         },
       });
       expect(
-        noAction.trainingBlockReason(id, trait, PublicDemoTrainingMode.intensive),
+        noAction.trainingBlockReason(
+          id,
+          trait,
+          PublicDemoTrainingMode.intensive,
+        ),
         contains('行動'),
       );
       expect(
@@ -474,9 +510,15 @@ void main() {
       expect(PublicDemoEpisodeKind.values.length, 9);
       for (final kind in PublicDemoEpisodeKind.values) {
         final script = PublicDemoEpisodes.scriptOf(kind);
-        expect(script.options.length, inInclusiveRange(2, 3), reason: kind.name);
         expect(
-          script.options.any((o) => o.leave || o.id == 'hold' || o.id == 'later'),
+          script.options.length,
+          inInclusiveRange(2, 3),
+          reason: kind.name,
+        );
+        expect(
+          script.options.any(
+            (o) => o.leave || o.id == 'hold' || o.id == 'later',
+          ),
           isTrue,
           reason: kind.name,
         );
@@ -494,8 +536,16 @@ void main() {
     test('抽選は同じ入力なら同じ結果', () {
       for (var seed = 0; seed < 10; seed++) {
         expect(
-          PublicDemoEpisodes.roll(runSeed: seed, month: 8, engineerId: 'eng-04'),
-          PublicDemoEpisodes.roll(runSeed: seed, month: 8, engineerId: 'eng-04'),
+          PublicDemoEpisodes.roll(
+            runSeed: seed,
+            month: 8,
+            engineerId: 'eng-04',
+          ),
+          PublicDemoEpisodes.roll(
+            runSeed: seed,
+            month: 8,
+            engineerId: 'eng-04',
+          ),
         );
       }
       var hits = 0;
@@ -543,8 +593,7 @@ void main() {
       final script = PublicDemoEpisodes.scriptOf(episode.kind);
       final choice = script.options.firstWhere(
         (o) =>
-            !o.leave &&
-            a.episodeBlockReason(episode.engineerId, o.id) == null,
+            !o.leave && a.episodeBlockReason(episode.engineerId, o.id) == null,
         orElse: () => script.options.last,
       );
       final next = a.respondToEpisode(episode.engineerId, choice.id);
@@ -615,7 +664,10 @@ void main() {
       final on = a.setEducation(PublicDemoEducationPolicy.tech);
       expect(on.nurture.education, PublicDemoEducationPolicy.tech);
       // 同じ方針には変えられない.
-      expect(on.educationBlockReason(PublicDemoEducationPolicy.tech), isNotNull);
+      expect(
+        on.educationBlockReason(PublicDemoEducationPolicy.tech),
+        isNotNull,
+      );
       final closed = on.closeMonthAsPlayed();
       var grown = 0;
       for (final e in on.workflow.engineers) {
@@ -647,7 +699,8 @@ void main() {
             a.workflow.engineers.any(
               (e) =>
                   a.troubleSiteOf(e.id) == null &&
-                  a.jobChangeBlockReason(e.id, PublicDemoTrait.techOps) == null &&
+                  a.jobChangeBlockReason(e.id, PublicDemoTrait.techOps) ==
+                      null &&
                   a.specialtyOf(e.id) != PublicDemoTrait.techOps,
             ),
       );
@@ -662,8 +715,14 @@ void main() {
       final old = a.specialtyOf(id);
       final next = a.changeJob(id, PublicDemoTrait.techOps);
       expect(next.specialtyOf(id), PublicDemoTrait.techOps);
-      expect(next.nurture.pointsOf(id, PublicDemoTrait.techOps), greaterThan(a.nurture.pointsOf(id, PublicDemoTrait.techOps)));
-      expect(next.nurture.pointsOf(id, old), lessThanOrEqualTo(a.nurture.pointsOf(id, old)));
+      expect(
+        next.nurture.pointsOf(id, PublicDemoTrait.techOps),
+        greaterThan(a.nurture.pointsOf(id, PublicDemoTrait.techOps)),
+      );
+      expect(
+        next.nurture.pointsOf(id, old),
+        lessThanOrEqualTo(a.nurture.pointsOf(id, old)),
+      );
       expect(next.state.salesRemaining, a.state.salesRemaining - 1);
       // 半年に1回まで・同じ専門には変えられない.
       expect(
@@ -682,7 +741,9 @@ void main() {
             a.state.cash > 3000000,
         seeds: 120,
       );
-      final a = recruiting.recruit(PublicDemoRecruitmentMedium.engineer).aggregate!;
+      final a = recruiting
+          .recruit(PublicDemoRecruitmentMedium.engineer)
+          .aggregate!;
       final applicant = a.workflow.applicants.firstWhere(
         (p) => a.scoutBlockReason(p.id) == null,
       );

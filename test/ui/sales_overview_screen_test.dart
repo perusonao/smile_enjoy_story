@@ -37,7 +37,9 @@ List<SkillSheet> _skillSheetsFor(List<Engineer> engineers, int week) => [
   for (final e in engineers)
     SkillSheet.fromActual(
       employeeId: e.id,
-      languageMonths: e.profile.languageSkills.map((k, v) => MapEntry(k, v.actualExperienceMonths)),
+      languageMonths: e.profile.languageSkills.map(
+        (k, v) => MapEntry(k, v.actualExperienceMonths),
+      ),
       skills: e.profile.techSkills,
       week: week,
     ),
@@ -50,23 +52,83 @@ List<SkillSheet> _skillSheetsFor(List<Engineer> engineers, int week) => [
 GameState _mixedSalesState() {
   var state = GameEngine.skipFoundingTutorial(GameEngine.newGame(seed: 91));
 
-  final projectInterview = buildProject(id: 'proj-interview', clientId: sampleClients[0].id, title: '客先面談中の案件');
-  final projectOfferA = buildProject(id: 'proj-offer-a', clientId: sampleClients[0].id, title: 'オファーA案件');
-  final projectOfferB = buildProject(id: 'proj-offer-b', clientId: sampleClients[1].id, title: 'オファーB案件');
-  final projectOfferC = buildProject(id: 'proj-offer-c', clientId: sampleClients[0].id, title: 'オファーC案件');
-  final projectAssignedA = buildProject(id: 'proj-assigned-a', clientId: sampleClients[0].id, title: '稼働中の案件A');
-  final projectAssignedB = buildProject(id: 'proj-assigned-b', clientId: sampleClients[1].id, title: '稼働中の案件B');
-  final projectAssignedC = buildProject(id: 'proj-assigned-c', clientId: sampleClients[0].id, title: '稼働中の案件C');
+  final projectInterview = buildProject(
+    id: 'proj-interview',
+    clientId: sampleClients[0].id,
+    title: '客先面談中の案件',
+  );
+  final projectOfferA = buildProject(
+    id: 'proj-offer-a',
+    clientId: sampleClients[0].id,
+    title: 'オファーA案件',
+  );
+  final projectOfferB = buildProject(
+    id: 'proj-offer-b',
+    clientId: sampleClients[1].id,
+    title: 'オファーB案件',
+  );
+  final projectOfferC = buildProject(
+    id: 'proj-offer-c',
+    clientId: sampleClients[0].id,
+    title: 'オファーC案件',
+  );
+  final projectAssignedA = buildProject(
+    id: 'proj-assigned-a',
+    clientId: sampleClients[0].id,
+    title: '稼働中の案件A',
+  );
+  final projectAssignedB = buildProject(
+    id: 'proj-assigned-b',
+    clientId: sampleClients[1].id,
+    title: '稼働中の案件B',
+  );
+  final projectAssignedC = buildProject(
+    id: 'proj-assigned-c',
+    clientId: sampleClients[0].id,
+    title: '稼働中の案件C',
+  );
 
-  final eInterview = buildEngineer(id: 'e-interview', profile: buildApplicant(id: 'a-interview', name: '鈴木 花子'));
-  final eOfferTwo = buildEngineer(id: 'e-offer-two', profile: buildApplicant(id: 'a-offer-two', name: '山田 太郎'));
-  final eOfferOne = buildEngineer(id: 'e-offer-one', profile: buildApplicant(id: 'a-offer-one', name: '中村 五郎'));
-  final eAssignedA = buildEngineer(id: 'e-assigned-a', profile: buildApplicant(id: 'a-assigned-a', name: '佐藤 次郎'), status: EngineerStatus.assigned);
-  final eAssignedB = buildEngineer(id: 'e-assigned-b', profile: buildApplicant(id: 'a-assigned-b', name: '高橋 三郎'), status: EngineerStatus.assigned);
-  final eAssignedC = buildEngineer(id: 'e-assigned-c', profile: buildApplicant(id: 'a-assigned-c', name: '伊藤 六郎'), status: EngineerStatus.assigned);
-  final eWaiting = buildEngineer(id: 'e-waiting', profile: buildApplicant(id: 'a-waiting', name: '渡辺 七郎'));
+  final eInterview = buildEngineer(
+    id: 'e-interview',
+    profile: buildApplicant(id: 'a-interview', name: '鈴木 花子'),
+  );
+  final eOfferTwo = buildEngineer(
+    id: 'e-offer-two',
+    profile: buildApplicant(id: 'a-offer-two', name: '山田 太郎'),
+  );
+  final eOfferOne = buildEngineer(
+    id: 'e-offer-one',
+    profile: buildApplicant(id: 'a-offer-one', name: '中村 五郎'),
+  );
+  final eAssignedA = buildEngineer(
+    id: 'e-assigned-a',
+    profile: buildApplicant(id: 'a-assigned-a', name: '佐藤 次郎'),
+    status: EngineerStatus.assigned,
+  );
+  final eAssignedB = buildEngineer(
+    id: 'e-assigned-b',
+    profile: buildApplicant(id: 'a-assigned-b', name: '高橋 三郎'),
+    status: EngineerStatus.assigned,
+  );
+  final eAssignedC = buildEngineer(
+    id: 'e-assigned-c',
+    profile: buildApplicant(id: 'a-assigned-c', name: '伊藤 六郎'),
+    status: EngineerStatus.assigned,
+  );
+  final eWaiting = buildEngineer(
+    id: 'e-waiting',
+    profile: buildApplicant(id: 'a-waiting', name: '渡辺 七郎'),
+  );
 
-  final engineers = [eInterview, eOfferTwo, eOfferOne, eAssignedA, eAssignedB, eAssignedC, eWaiting];
+  final engineers = [
+    eInterview,
+    eOfferTwo,
+    eOfferOne,
+    eAssignedA,
+    eAssignedB,
+    eAssignedC,
+    eWaiting,
+  ];
 
   final proposalInterview = ProjectProposal(
     id: 'proposal-interview',
@@ -74,7 +136,9 @@ GameState _mixedSalesState() {
     project: projectInterview,
     proposedWeek: state.week,
     stage: ProposalStage.proposed,
-    currentStepIndex: projectInterview.selectionFlow.steps.indexOf(SelectionStep.clientInterview),
+    currentStepIndex: projectInterview.selectionFlow.steps.indexOf(
+      SelectionStep.clientInterview,
+    ),
     status: ApplicationStatus.active,
   );
   final proposalOfferA = ProjectProposal(
@@ -107,9 +171,16 @@ GameState _mixedSalesState() {
 
   return state.copyWith(
     engineers: engineers,
-    company: state.company.copyWith(engineerIds: engineers.map((e) => e.id).toList()),
+    company: state.company.copyWith(
+      engineerIds: engineers.map((e) => e.id).toList(),
+    ),
     skillSheets: _skillSheetsFor(engineers, state.week),
-    proposals: [proposalInterview, proposalOfferA, proposalOfferB, proposalOfferC],
+    proposals: [
+      proposalInterview,
+      proposalOfferA,
+      proposalOfferB,
+      proposalOfferC,
+    ],
     offers: [
       Offer(
         id: 'offer-a',
@@ -140,9 +211,24 @@ GameState _mixedSalesState() {
       ),
     ],
     activeAssignments: [
-      ActiveAssignment(engineerId: eAssignedA.id, project: projectAssignedA, remainingWeeks: 6, assignedWeek: 1),
-      ActiveAssignment(engineerId: eAssignedB.id, project: projectAssignedB, remainingWeeks: 9, assignedWeek: 1),
-      ActiveAssignment(engineerId: eAssignedC.id, project: projectAssignedC, remainingWeeks: 3, assignedWeek: 1),
+      ActiveAssignment(
+        engineerId: eAssignedA.id,
+        project: projectAssignedA,
+        remainingWeeks: 6,
+        assignedWeek: 1,
+      ),
+      ActiveAssignment(
+        engineerId: eAssignedB.id,
+        project: projectAssignedB,
+        remainingWeeks: 9,
+        assignedWeek: 1,
+      ),
+      ActiveAssignment(
+        engineerId: eAssignedC.id,
+        project: projectAssignedC,
+        remainingWeeks: 3,
+        assignedWeek: 1,
+      ),
     ],
   );
 }
@@ -151,7 +237,10 @@ GameState _mixedSalesState() {
 /// 参画中セクションは非表示、営業状況は空メッセージのみ。
 GameState _noSalesActivityState() {
   var state = GameEngine.skipFoundingTutorial(GameEngine.newGame(seed: 92));
-  final engineer = buildEngineer(id: 'e-idle', profile: buildApplicant(id: 'a-idle', name: '空 太郎'));
+  final engineer = buildEngineer(
+    id: 'e-idle',
+    profile: buildApplicant(id: 'a-idle', name: '空 太郎'),
+  );
   return state.copyWith(
     engineers: [engineer],
     company: state.company.copyWith(engineerIds: [engineer.id]),
@@ -215,7 +304,9 @@ GameState _longStringsState() {
 
   return state.copyWith(
     engineers: engineers,
-    company: state.company.copyWith(engineerIds: engineers.map((e) => e.id).toList()),
+    company: state.company.copyWith(
+      engineerIds: engineers.map((e) => e.id).toList(),
+    ),
     skillSheets: _skillSheetsFor(engineers, state.week),
     proposals: [proposalA, proposalB],
     offers: [
@@ -239,7 +330,12 @@ GameState _longStringsState() {
       ),
     ],
     activeAssignments: [
-      ActiveAssignment(engineerId: eAssigned.id, project: projectAssigned, remainingWeeks: 4, assignedWeek: 1),
+      ActiveAssignment(
+        engineerId: eAssigned.id,
+        project: projectAssigned,
+        remainingWeeks: 4,
+        assignedWeek: 1,
+      ),
     ],
   );
 }
@@ -252,8 +348,15 @@ GameState _manyEngineersState() {
   final proposals = <ProjectProposal>[];
   final assignments = <ActiveAssignment>[];
   for (var i = 0; i < 6; i++) {
-    final project = buildProject(id: 'proj-many-selection-$i', clientId: sampleClients[i % sampleClients.length].id, title: '選考中案件$i');
-    final engineer = buildEngineer(id: 'e-many-selection-$i', profile: buildApplicant(id: 'a-many-selection-$i', name: '選考社員$i'));
+    final project = buildProject(
+      id: 'proj-many-selection-$i',
+      clientId: sampleClients[i % sampleClients.length].id,
+      title: '選考中案件$i',
+    );
+    final engineer = buildEngineer(
+      id: 'e-many-selection-$i',
+      profile: buildApplicant(id: 'a-many-selection-$i', name: '選考社員$i'),
+    );
     engineers.add(engineer);
     proposals.add(
       ProjectProposal(
@@ -268,14 +371,31 @@ GameState _manyEngineersState() {
     );
   }
   for (var i = 0; i < 6; i++) {
-    final project = buildProject(id: 'proj-many-assigned-$i', clientId: sampleClients[i % sampleClients.length].id, title: '参画中案件$i');
-    final engineer = buildEngineer(id: 'e-many-assigned-$i', profile: buildApplicant(id: 'a-many-assigned-$i', name: '参画社員$i'), status: EngineerStatus.assigned);
+    final project = buildProject(
+      id: 'proj-many-assigned-$i',
+      clientId: sampleClients[i % sampleClients.length].id,
+      title: '参画中案件$i',
+    );
+    final engineer = buildEngineer(
+      id: 'e-many-assigned-$i',
+      profile: buildApplicant(id: 'a-many-assigned-$i', name: '参画社員$i'),
+      status: EngineerStatus.assigned,
+    );
     engineers.add(engineer);
-    assignments.add(ActiveAssignment(engineerId: engineer.id, project: project, remainingWeeks: 5, assignedWeek: 1));
+    assignments.add(
+      ActiveAssignment(
+        engineerId: engineer.id,
+        project: project,
+        remainingWeeks: 5,
+        assignedWeek: 1,
+      ),
+    );
   }
   return state.copyWith(
     engineers: engineers,
-    company: state.company.copyWith(engineerIds: engineers.map((e) => e.id).toList()),
+    company: state.company.copyWith(
+      engineerIds: engineers.map((e) => e.id).toList(),
+    ),
     skillSheets: _skillSheetsFor(engineers, state.week),
     proposals: proposals,
     activeAssignments: assignments,
@@ -289,8 +409,16 @@ GameState _manyEngineersState() {
 /// の社員に対して次契約の営業・オファー受諾を禁止していない。
 GameState _assignedWithNextOfferState() {
   var state = GameEngine.skipFoundingTutorial(GameEngine.newGame(seed: 95));
-  final currentProject = buildProject(id: 'proj-current', clientId: sampleClients[0].id, title: '現在稼働中の案件');
-  final nextProject = buildProject(id: 'proj-next', clientId: sampleClients[1].id, title: '次契約の案件');
+  final currentProject = buildProject(
+    id: 'proj-current',
+    clientId: sampleClients[0].id,
+    title: '現在稼働中の案件',
+  );
+  final nextProject = buildProject(
+    id: 'proj-next',
+    clientId: sampleClients[1].id,
+    title: '次契約の案件',
+  );
   final engineer = buildEngineer(
     id: 'e-assigned-next-offer',
     profile: buildApplicant(id: 'a-assigned-next-offer', name: '木村 八郎'),
@@ -322,7 +450,12 @@ GameState _assignedWithNextOfferState() {
       ),
     ],
     activeAssignments: [
-      ActiveAssignment(engineerId: engineer.id, project: currentProject, remainingWeeks: 4, assignedWeek: 1),
+      ActiveAssignment(
+        engineerId: engineer.id,
+        project: currentProject,
+        remainingWeeks: 4,
+        assignedWeek: 1,
+      ),
     ],
   );
 }
@@ -332,8 +465,15 @@ GameState _assignedWithNextOfferState() {
 /// カウントに含めるなら「参画中の案件」セクションにもカードが必要。
 GameState _assignmentScheduledState() {
   var state = GameEngine.skipFoundingTutorial(GameEngine.newGame(seed: 96));
-  final project = buildProject(id: 'proj-scheduled', clientId: sampleClients[0].id, title: '参画予定の案件');
-  final engineer = buildEngineer(id: 'e-scheduled', profile: buildApplicant(id: 'a-scheduled', name: '林 九郎'));
+  final project = buildProject(
+    id: 'proj-scheduled',
+    clientId: sampleClients[0].id,
+    title: '参画予定の案件',
+  );
+  final engineer = buildEngineer(
+    id: 'e-scheduled',
+    profile: buildApplicant(id: 'a-scheduled', name: '林 九郎'),
+  );
   final proposal = ProjectProposal(
     id: 'proposal-scheduled',
     engineerId: engineer.id,
@@ -353,12 +493,18 @@ GameState _assignmentScheduledState() {
   );
 }
 
-Future<GameController> _pumpScreen(WidgetTester tester, GameState state, {double width = 390}) async {
+Future<GameController> _pumpScreen(
+  WidgetTester tester,
+  GameState state, {
+  double width = 390,
+}) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  SharedPreferences.setMockInitialValues({'ses_playable_save_v1': jsonEncode(state.toJson())});
+  SharedPreferences.setMockInitialValues({
+    'ses_playable_save_v1': jsonEncode(state.toJson()),
+  });
   final controller = GameController();
   await tester.pumpWidget(
     GameScope(
@@ -376,7 +522,11 @@ Future<GameController> _pumpScreen(WidgetTester tester, GameState state, {double
 /// viewport, so content below the fold isn't in the Element tree yet on a
 /// fresh pump.
 Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
-  await tester.dragUntilVisible(finder, find.byType(ListView), const Offset(0, -300));
+  await tester.dragUntilVisible(
+    finder,
+    find.byType(ListView),
+    const Offset(0, -300),
+  );
 }
 
 void main() {
@@ -408,18 +558,23 @@ void main() {
     });
   });
 
-  group('F/G: pendingOffers >= 2 shows a 案件比較 CTA reaching ProjectComparisonScreen', () {
-    testWidgets('山田太郎 (2件のオファー) gets a 案件を比較する button; 中村五郎 (1件) does not', (tester) async {
-      await _pumpScreen(tester, _mixedSalesState());
-      expect(find.textContaining('オファーが2件届いています'), findsOneWidget);
-      expect(find.textContaining('オファーが届いています'), findsOneWidget);
-      expect(find.text('案件を比較する'), findsOneWidget);
+  group(
+    'F/G: pendingOffers >= 2 shows a 案件比較 CTA reaching ProjectComparisonScreen',
+    () {
+      testWidgets('山田太郎 (2件のオファー) gets a 案件を比較する button; 中村五郎 (1件) does not', (
+        tester,
+      ) async {
+        await _pumpScreen(tester, _mixedSalesState());
+        expect(find.textContaining('オファーが2件届いています'), findsOneWidget);
+        expect(find.textContaining('オファーが届いています'), findsOneWidget);
+        expect(find.text('案件を比較する'), findsOneWidget);
 
-      await tester.tap(find.text('案件を比較する'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ProjectComparisonScreen), findsOneWidget);
-    });
-  });
+        await tester.tap(find.text('案件を比較する'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ProjectComparisonScreen), findsOneWidget);
+      });
+    },
+  );
 
   group('H: a 営業状況 card shows engineer/project/client/status', () {
     testWidgets('鈴木花子の客先面談カードに社員/案件/顧客/状態が表示される', (tester) async {
@@ -455,16 +610,19 @@ void main() {
     });
   });
 
-  group('§16 営業案件0件: empty pipeline shows a calm message, no 要対応/参画中 sections', () {
-    testWidgets('no sales activity at all', (tester) async {
-      await _pumpScreen(tester, _noSalesActivityState());
-      expect(find.text('0名'), findsNWidgets(4));
-      expect(find.text('要対応'), findsNothing);
-      expect(find.text('参画中の案件'), findsNothing);
-      expect(find.text('該当する営業案件はありません。'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  });
+  group(
+    '§16 営業案件0件: empty pipeline shows a calm message, no 要対応/参画中 sections',
+    () {
+      testWidgets('no sales activity at all', (tester) async {
+        await _pumpScreen(tester, _noSalesActivityState());
+        expect(find.text('0名'), findsNWidgets(4));
+        expect(find.text('要対応'), findsNothing);
+        expect(find.text('参画中の案件'), findsNothing);
+        expect(find.text('該当する営業案件はありません。'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    },
+  );
 
   group('I/J: no overflow at 360px/390px', () {
     for (final width in _widths) {
@@ -486,7 +644,9 @@ void main() {
 
   group('§16 営業案件多数/参画案件多数: many cards at 360px/390px', () {
     for (final width in _widths) {
-      testWidgets('6 selling + 6 assigned engineers at ${width.toInt()}px', (tester) async {
+      testWidgets('6 selling + 6 assigned engineers at ${width.toInt()}px', (
+        tester,
+      ) async {
         await _pumpScreen(tester, _manyEngineersState(), width: width);
         expect(tester.takeException(), isNull);
       });
@@ -494,59 +654,74 @@ void main() {
   });
 
   group('L: Beginner Mode keeps the existing sales flow reachable', () {
-    testWidgets('a Beginner Mode journey renders this screen, and 案件を探す still reaches the unchanged market list', (tester) async {
-      final state = playThroughPrologue(31);
-      expect(BeginnerModeEngine.isBeginnerJourney(state), isTrue);
-      await _pumpScreen(tester, state);
-      expect(find.byType(SalesOverviewScreen), findsOneWidget);
-      expect(tester.takeException(), isNull);
+    testWidgets(
+      'a Beginner Mode journey renders this screen, and 案件を探す still reaches the unchanged market list',
+      (tester) async {
+        final state = playThroughPrologue(31);
+        expect(BeginnerModeEngine.isBeginnerJourney(state), isTrue);
+        await _pumpScreen(tester, state);
+        expect(find.byType(SalesOverviewScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('案件一覧を見る'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ProjectListScreen), findsOneWidget);
-      // Playable 0.4C.3 §140-152 (parallel_sales_ux_test.dart): the market
-      // list must never gain a direct proposal action — verify the new
-      // entry point still reaches that same, unchanged screen.
-      expect(find.text('提案する'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+        await tester.tap(find.text('案件一覧を見る'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ProjectListScreen), findsOneWidget);
+        // Playable 0.4C.3 §140-152 (parallel_sales_ux_test.dart): the market
+        // list must never gain a direct proposal action — verify the new
+        // entry point still reaches that same, unchanged screen.
+        expect(find.text('提案する'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
-  group('M: Free Mode renders multiple engineers/projects/offers mixed together', () {
-    testWidgets('a free-management save with a full mix of states renders with no exception', (tester) async {
-      final state = _mixedSalesState();
-      expect(BeginnerModeEngine.isBeginnerJourney(state), isFalse);
-      await _pumpScreen(tester, state);
-      expect(find.byType(SalesOverviewScreen), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  });
+  group(
+    'M: Free Mode renders multiple engineers/projects/offers mixed together',
+    () {
+      testWidgets(
+        'a free-management save with a full mix of states renders with no exception',
+        (tester) async {
+          final state = _mixedSalesState();
+          expect(BeginnerModeEngine.isBeginnerJourney(state), isFalse);
+          await _pumpScreen(tester, state);
+          expect(find.byType(SalesOverviewScreen), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    },
+  );
 
   group('N: viewing/filtering never mutates GameState', () {
-    testWidgets('GameState is byte-identical (toJson) before and after filter taps', (tester) async {
-      final controller = await _pumpScreen(tester, _mixedSalesState());
-      final baseline = jsonEncode(controller.state.toJson());
+    testWidgets(
+      'GameState is byte-identical (toJson) before and after filter taps',
+      (tester) async {
+        final controller = await _pumpScreen(tester, _mixedSalesState());
+        final baseline = jsonEncode(controller.state.toJson());
 
-      for (final label in ['営業中 0', '選考中 1', 'オファー 2', 'すべて 3']) {
-        final finder = find.text(label);
-        expect(finder, findsOneWidget);
-        await tester.tap(finder);
-        await tester.pumpAndSettle();
-        expect(jsonEncode(controller.state.toJson()), baseline);
-      }
-    });
+        for (final label in ['営業中 0', '選考中 1', 'オファー 2', 'すべて 3']) {
+          final finder = find.text(label);
+          expect(finder, findsOneWidget);
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+          expect(jsonEncode(controller.state.toJson()), baseline);
+        }
+      },
+    );
   });
 
   group('O: Fit is shown only as ◎○△×, never a raw score', () {
-    testWidgets('the 営業状況 card with a known project shows FitBadge but no raw score', (tester) async {
-      await _pumpScreen(tester, _mixedSalesState());
-      await _scrollTo(tester, find.text('客先面談中の案件'));
-      expect(find.byType(FitBadge), findsWidgets);
-      // PR #18 policy: never a bare fraction/points score in list context.
-      expect(find.textContaining('/20'), findsNothing);
-      expect(find.textContaining('/100'), findsNothing);
-      expect(find.textContaining('点'), findsNothing);
-    });
+    testWidgets(
+      'the 営業状況 card with a known project shows FitBadge but no raw score',
+      (tester) async {
+        await _pumpScreen(tester, _mixedSalesState());
+        await _scrollTo(tester, find.text('客先面談中の案件'));
+        expect(find.byType(FitBadge), findsWidgets);
+        // PR #18 policy: never a bare fraction/points score in list context.
+        expect(find.textContaining('/20'), findsNothing);
+        expect(find.textContaining('/100'), findsNothing);
+        expect(find.textContaining('点'), findsNothing);
+      },
+    );
   });
 
   group('タップ導線: cards navigate to EngineerDetailScreen', () {

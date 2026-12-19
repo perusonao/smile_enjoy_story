@@ -249,9 +249,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
               '募集が開いた後、求人を出すと営業の応募が来ることがある'
               '（面接→採用の提示。${publicDemoMonthLabel(PublicDemoSalesRep.lastHireMonth)}まで）'
         : '${publicDemoMonthLabel(hiredMonth)}に${aggregate.salesRepName}を採用済み';
-    return _block('営業担当', [
-      Text(text, style: const TextStyle(fontSize: 12)),
-    ]);
+    return _block('営業担当', [Text(text, style: const TextStyle(fontSize: 12))]);
   }
 
   Widget _archetypes(

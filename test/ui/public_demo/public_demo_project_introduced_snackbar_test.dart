@@ -84,23 +84,20 @@ Future<void> _tapIntroduceProject(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets(
-    'same-month: 案件紹介 shows the SnackBar with the real project name/'
-    'client/rate',
-    (tester) async {
-      var aggregate = PublicDemoAggregate.initial(runSeed: 3);
-      aggregate = aggregate.startSkillSheetReview('eng-01');
-      aggregate = aggregate.beginSelling('eng-01');
-      await _pumpEmployeesTab(tester, aggregate);
+  testWidgets('same-month: 案件紹介 shows the SnackBar with the real project name/'
+      'client/rate', (tester) async {
+    var aggregate = PublicDemoAggregate.initial(runSeed: 3);
+    aggregate = aggregate.startSkillSheetReview('eng-01');
+    aggregate = aggregate.beginSelling('eng-01');
+    await _pumpEmployeesTab(tester, aggregate);
 
-      await _tapIntroduceProject(tester);
+    await _tapIntroduceProject(tester);
 
-      expect(
-        find.byKey(const Key('public-demo-project-introduced-snackbar')),
-        findsOneWidget,
-      );
-    },
-  );
+    expect(
+      find.byKey(const Key('public-demo-project-introduced-snackbar')),
+      findsOneWidget,
+    );
+  });
 
   testWidgets(
     'cross-month regression (Codex PRRT_kwDOT2htY86hiMIf): a proposal made '
@@ -133,27 +130,24 @@ void main() {
     },
   );
 
-  testWidgets(
-    'cross-month regression: the resolved candidate is genuinely the '
-    'proposal\'s own April project id, not a same-named coincidence from '
-    'May\'s own pool',
-    (tester) async {
-      final fixture = mayWithAprilProposalStillSelling(runSeed: 11);
-      // Sanity: the April candidate's id is not present in May's own pool —
-      // this is exactly the condition that made the pre-fix lookup fail.
-      final mayIds = fixture.aggregate
-          .projectCandidatesForMonth(fixture.aggregate.state.month)
-          .map((c) => c.id)
-          .toSet();
-      expect(mayIds.contains(fixture.aprilCandidate.id), isFalse);
+  testWidgets('cross-month regression: the resolved candidate is genuinely the '
+      'proposal\'s own April project id, not a same-named coincidence from '
+      'May\'s own pool', (tester) async {
+    final fixture = mayWithAprilProposalStillSelling(runSeed: 11);
+    // Sanity: the April candidate's id is not present in May's own pool —
+    // this is exactly the condition that made the pre-fix lookup fail.
+    final mayIds = fixture.aggregate
+        .projectCandidatesForMonth(fixture.aggregate.state.month)
+        .map((c) => c.id)
+        .toSet();
+    expect(mayIds.contains(fixture.aprilCandidate.id), isFalse);
 
-      await _pumpEmployeesTab(tester, fixture.aggregate);
-      await _tapIntroduceProject(tester);
+    await _pumpEmployeesTab(tester, fixture.aggregate);
+    await _tapIntroduceProject(tester);
 
-      expect(
-        find.byKey(const Key('public-demo-project-introduced-snackbar')),
-        findsOneWidget,
-      );
-    },
-  );
+    expect(
+      find.byKey(const Key('public-demo-project-introduced-snackbar')),
+      findsOneWidget,
+    );
+  });
 }

@@ -149,37 +149,28 @@ void main() {
     });
   });
 
-  group(
-    'Fresh Audit §3/§6 fix: trainingSelections is not a resolver input at '
-    'all — it can never override label or tone',
-    () {
-      test(
-        'a field-sales-ready waiting engineer stays 営業可能/readyForSales '
+  group('Fresh Audit §3/§6 fix: trainingSelections is not a resolver input at '
+      'all — it can never override label or tone', () {
+    test('a field-sales-ready waiting engineer stays 営業可能/readyForSales '
         'regardless of any month-training-selection fact the caller may '
         'separately hold — the resolver has no parameter through which '
-        'trainingSelections could reach it, so this cannot regress',
-        () {
-          final display = resolveFor(
-            stage: PublicDemoSalesStage.waiting,
-            isReadyForFieldSales: true,
-            fieldSalesActionReachableThisMonth: true,
-          );
-          expect(display.label, '営業可能');
-          expect(display.tone, PublicDemoEmployeeStatusTone.readyForSales);
-        },
+        'trainingSelections could reach it, so this cannot regress', () {
+      final display = resolveFor(
+        stage: PublicDemoSalesStage.waiting,
+        isReadyForFieldSales: true,
+        fieldSalesActionReachableThisMonth: true,
       );
+      expect(display.label, '営業可能');
+      expect(display.tone, PublicDemoEmployeeStatusTone.readyForSales);
+    });
 
-      test(
-        'an engineer genuinely on the 営業中 pipeline (e.g. selling) stays '
+    test('an engineer genuinely on the 営業中 pipeline (e.g. selling) stays '
         '営業中/waiting tone regardless of any month-training-selection '
         'fact — the resolver has no way to paint a training tone over a '
-        'pipeline sub-stage label',
-        () {
-          final display = resolveFor(stage: PublicDemoSalesStage.selling);
-          expect(display.label, '営業中');
-          expect(display.tone, PublicDemoEmployeeStatusTone.waiting);
-        },
-      );
-    },
-  );
+        'pipeline sub-stage label', () {
+      final display = resolveFor(stage: PublicDemoSalesStage.selling);
+      expect(display.label, '営業中');
+      expect(display.tone, PublicDemoEmployeeStatusTone.waiting);
+    });
+  });
 }

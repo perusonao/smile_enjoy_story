@@ -122,11 +122,15 @@ PublicDemoAggregate _hireApplicant(
 /// exercises `PublicDemoEngineerRuntime.fromApplicant`/
 /// `PublicDemoApplicant.acceptedMonthlySalary` rather than the founding
 /// literal constants.
-({PublicDemoAggregate aggregate, String recruitedId}) recruitedEmployeeFixture() {
+({PublicDemoAggregate aggregate, String recruitedId})
+recruitedEmployeeFixture() {
   var aggregate = PublicDemoAggregate.initial();
   aggregate = aggregate.closeApril(monthlyExpenses: 800000);
   final recruited = aggregate.recruit(PublicDemoRecruitmentMedium.engineer);
-  assert(recruited.isSuccess, 'fixture sanity: April cash affords engineer medium');
+  assert(
+    recruited.isSuccess,
+    'fixture sanity: April cash affords engineer medium',
+  );
   aggregate = recruited.aggregate!;
   final applicantId = recruited.generatedApplicants.first.id;
   aggregate = _hireApplicant(aggregate, applicantId);
@@ -185,12 +189,15 @@ PublicDemoAggregate _runInterviewToConclusion(PublicDemoAggregate aggregate) {
 /// private to its own file). Returns `null` if no seed in range passes —
 /// callers should treat that as a fixture problem, not silently skip the
 /// assertion.
-({PublicDemoAggregate aggregate, String projectId})? genuineProjectBackedFixture({
-  int maxSeed = 40,
-}) {
+({PublicDemoAggregate aggregate, String projectId})?
+genuineProjectBackedFixture({int maxSeed = 40}) {
   for (var seed = 0; seed < maxSeed; seed++) {
-    var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: seed));
-    final projectId = aggregate.workflow.matchingProposalFor('eng-01')!.projectId;
+    var aggregate = _withRealProposal(
+      PublicDemoAggregate.initial(runSeed: seed),
+    );
+    final projectId = aggregate.workflow
+        .matchingProposalFor('eng-01')!
+        .projectId;
     aggregate = _runInterviewToConclusion(aggregate);
     final engineer = aggregate.workflow.engineers.firstWhere(
       (e) => e.id == 'eng-01',
@@ -213,84 +220,78 @@ const _targetSizes = <Size>[Size(360, 800), Size(390, 844)];
 
 void main() {
   group('founding employee: compensation line reads existing authority', () {
-    testWidgets(
-      'April, eng-01 (waiting): 経験年数/月給 read '
-      'PublicDemoEngineerRuntime/PublicDemoSalary verbatim, 単金 is "—" '
-      '(no per-employee unit-price authority exists)',
-      (tester) async {
-        final aggregate = PublicDemoAggregate.initial();
-        await pumpDemoWith(tester, aggregate);
+    testWidgets('April, eng-01 (waiting): 経験年数/月給 read '
+        'PublicDemoEngineerRuntime/PublicDemoSalary verbatim, 単金 is "—" '
+        '(no per-employee unit-price authority exists)', (tester) async {
+      final aggregate = PublicDemoAggregate.initial();
+      await pumpDemoWith(tester, aggregate);
 
-        final runtime = aggregate.state.runtimeForOrNull('eng-01')!;
-        final salary = PublicDemoSalary.currentMonthlySalaryFor(
-          'eng-01',
-          applicants: aggregate.workflow.applicants,
-          month: aggregate.state.month,
-        )!;
-        expect(runtime.totalItExperienceMonths, 36);
-        expect(salary, PublicDemoSalary.satoMonthlySalary);
+      final runtime = aggregate.state.runtimeForOrNull('eng-01')!;
+      final salary = PublicDemoSalary.currentMonthlySalaryFor(
+        'eng-01',
+        applicants: aggregate.workflow.applicants,
+        month: aggregate.state.month,
+      )!;
+      expect(runtime.totalItExperienceMonths, 36);
+      expect(salary, PublicDemoSalary.satoMonthlySalary);
 
-        final expectedText =
-            '経験 ${formatExperience(36)} ｜ 月給 ${salary ~/ 10000}万円 ｜ 単金 —';
-        expect(
-          find.descendant(
-            of: find.byKey(rosterRowKey('eng-01')),
-            matching: find.byKey(compensationKey('eng-01')),
-          ),
-          findsOneWidget,
-        );
-        expect(compensationTextFor(tester, 'eng-01'), expectedText);
-      },
-    );
+      final expectedText =
+          '経験 ${formatExperience(36)} ｜ 月給 ${salary ~/ 10000}万円 ｜ 単金 —';
+      expect(
+        find.descendant(
+          of: find.byKey(rosterRowKey('eng-01')),
+          matching: find.byKey(compensationKey('eng-01')),
+        ),
+        findsOneWidget,
+      );
+      expect(compensationTextFor(tester, 'eng-01'), expectedText);
+    });
   });
 
   group('recruited employee: compensation line reads applicant-sourced '
       'authority, not the founding literal', () {
-    testWidgets(
-      'a hired applicant shows their own accepted salary/experience, '
-      'distinct from eng-01/eng-02\'s founding constants', (tester) async {
-        final fixture = recruitedEmployeeFixture();
-        await pumpDemoWith(tester, fixture.aggregate);
+    testWidgets('a hired applicant shows their own accepted salary/experience, '
+        'distinct from eng-01/eng-02\'s founding constants', (tester) async {
+      final fixture = recruitedEmployeeFixture();
+      await pumpDemoWith(tester, fixture.aggregate);
 
-        final recruitedId = fixture.recruitedId;
-        final applicant = fixture.aggregate.workflow.applicants.firstWhere(
-          (a) => a.id == recruitedId,
-        );
-        final runtime = fixture.aggregate.state.runtimeForOrNull(recruitedId)!;
-        final salary = PublicDemoSalary.currentMonthlySalaryFor(
-          recruitedId,
-          applicants: fixture.aggregate.workflow.applicants,
-          month: fixture.aggregate.state.month,
-        )!;
-        expect(salary, applicant.acceptedMonthlySalary);
-        expect(runtime.totalItExperienceMonths, applicant.experienceMonths);
+      final recruitedId = fixture.recruitedId;
+      final applicant = fixture.aggregate.workflow.applicants.firstWhere(
+        (a) => a.id == recruitedId,
+      );
+      final runtime = fixture.aggregate.state.runtimeForOrNull(recruitedId)!;
+      final salary = PublicDemoSalary.currentMonthlySalaryFor(
+        recruitedId,
+        applicants: fixture.aggregate.workflow.applicants,
+        month: fixture.aggregate.state.month,
+      )!;
+      expect(salary, applicant.acceptedMonthlySalary);
+      expect(runtime.totalItExperienceMonths, applicant.experienceMonths);
 
-        final expectedText =
-            '経験 ${formatExperience(runtime.totalItExperienceMonths)} ｜ '
-            '月給 ${salary ~/ 10000}万円 ｜ 単金 —';
-        expect(
-          compensationTextFor(tester, recruitedId),
-          expectedText,
-          reason:
-              'a recruited employee must read their own applicant-sourced '
-              'salary/experience, not eng-01/eng-02\'s hardcoded literals',
-        );
-      },
-    );
+      final expectedText =
+          '経験 ${formatExperience(runtime.totalItExperienceMonths)} ｜ '
+          '月給 ${salary ~/ 10000}万円 ｜ 単金 —';
+      expect(
+        compensationTextFor(tester, recruitedId),
+        expectedText,
+        reason:
+            'a recruited employee must read their own applicant-sourced '
+            'salary/experience, not eng-01/eng-02\'s hardcoded literals',
+      );
+    });
   });
 
   group('単金: waiting employee shows "—"', () {
-    testWidgets(
-      'April, both founding engineers waiting: 単金 is "—" for both — '
-      'nobody is assigned, so there is nothing to resolve a rate from',
-      (tester) async {
-        final aggregate = PublicDemoAggregate.initial();
-        await pumpDemoWith(tester, aggregate);
+    testWidgets('April, both founding engineers waiting: 単金 is "—" for both — '
+        'nobody is assigned, so there is nothing to resolve a rate from', (
+      tester,
+    ) async {
+      final aggregate = PublicDemoAggregate.initial();
+      await pumpDemoWith(tester, aggregate);
 
-        expect(compensationTextFor(tester, 'eng-01'), contains('単金 —'));
-        expect(compensationTextFor(tester, 'eng-02'), contains('単金 —'));
-      },
-    );
+      expect(compensationTextFor(tester, 'eng-01'), contains('単金 —'));
+      expect(compensationTextFor(tester, 'eng-02'), contains('単金 —'));
+    });
   });
 
   group('単金: legacy/generic assignment (projectId == null) shows "—"', () {
@@ -379,10 +380,7 @@ void main() {
           compensationTextFor(tester, 'eng-01'),
           contains('単金 ${candidate.monthlyRate ~/ 10000}万円'),
         );
-        expect(
-          compensationTextFor(tester, 'eng-01'),
-          isNot(contains('単金 —')),
-        );
+        expect(compensationTextFor(tester, 'eng-01'), isNot(contains('単金 —')));
         // Never the flat per-headcount constant either.
         expect(compensationTextFor(tester, 'eng-01'), isNot(contains('60万')));
       },
@@ -401,7 +399,11 @@ void main() {
 
         const codec = PublicDemoSaveCodec();
         final decoded = codec.decode(codec.encode(aggregate));
-        expect(decoded, isNotNull, reason: 'fixture sanity: round trip must decode');
+        expect(
+          decoded,
+          isNotNull,
+          reason: 'fixture sanity: round trip must decode',
+        );
 
         await pumpDemoWith(tester, decoded!);
 
@@ -443,24 +445,23 @@ void main() {
   });
 
   group('salary display', () {
-    testWidgets(
-      'eng-01/eng-02 show their own distinct founding salaries '
-      '(30万円 / 25万円), not a shared/duplicated value', (tester) async {
-        final aggregate = PublicDemoAggregate.initial();
-        await pumpDemoWith(tester, aggregate);
+    testWidgets('eng-01/eng-02 show their own distinct founding salaries '
+        '(30万円 / 25万円), not a shared/duplicated value', (tester) async {
+      final aggregate = PublicDemoAggregate.initial();
+      await pumpDemoWith(tester, aggregate);
 
-        expect(PublicDemoSalary.satoMonthlySalary, 300000);
-        expect(PublicDemoSalary.suzukiMonthlySalary, 250000);
-        expect(compensationTextFor(tester, 'eng-01'), contains('月給 30万円'));
-        expect(compensationTextFor(tester, 'eng-02'), contains('月給 25万円'));
-      },
-    );
+      expect(PublicDemoSalary.satoMonthlySalary, 300000);
+      expect(PublicDemoSalary.suzukiMonthlySalary, 250000);
+      expect(compensationTextFor(tester, 'eng-01'), contains('月給 30万円'));
+      expect(compensationTextFor(tester, 'eng-02'), contains('月給 25万円'));
+    });
   });
 
   group('experience display', () {
     testWidgets(
       'eng-01 (36 months) and eng-02 (24 months) show their own distinct '
-      'formatExperience()-formatted values', (tester) async {
+      'formatExperience()-formatted values',
+      (tester) async {
         final aggregate = PublicDemoAggregate.initial();
         await pumpDemoWith(tester, aggregate);
 
@@ -479,7 +480,8 @@ void main() {
   group('skill display: unchanged by this phase', () {
     testWidgets(
       'the existing primary-skill capability bar keeps rendering alongside '
-      'the new compensation line, not replaced by it', (tester) async {
+      'the new compensation line, not replaced by it',
+      (tester) async {
         final aggregate = PublicDemoAggregate.initial();
         await pumpDemoWith(tester, aggregate);
 
@@ -502,167 +504,162 @@ void main() {
   });
 
   group('Package B (営業可能/研修が必要 caption) coexistence', () {
-    testWidgets(
-      'April: 氏名/参画状況(営業可能・研修が必要・理由caption)/スキル/経験年数/'
-      '月給/単金 all coexist on the same roster row without dropping any '
-      'existing text — eng-01 (ready) reads 営業可能, eng-02 (not ready) '
-      'reads 研修が必要 plus its existing reason caption, and Section 2\'s '
-      '営業準備OK/lock banner clarity this issue\'s regression rule protects '
-      'still renders unchanged',
-      (tester) async {
-        final aggregate = PublicDemoAggregate.initial();
-        await pumpDemoWith(tester, aggregate);
+    testWidgets('April: 氏名/参画状況(営業可能・研修が必要・理由caption)/スキル/経験年数/'
+        '月給/単金 all coexist on the same roster row without dropping any '
+        'existing text — eng-01 (ready) reads 営業可能, eng-02 (not ready) '
+        'reads 研修が必要 plus its existing reason caption, and Section 2\'s '
+        '営業準備OK/lock banner clarity this issue\'s regression rule protects '
+        'still renders unchanged', (tester) async {
+      final aggregate = PublicDemoAggregate.initial();
+      await pumpDemoWith(tester, aggregate);
 
-        // eng-01 (founding capability 78) is ready for field sales —
-        // PR #233's own `_currentEmployeeStatusLabel` split.
-        expect(
-          find.descendant(
-            of: find.byKey(rosterRowKey('eng-01')),
-            matching: find.text('営業可能'),
-          ),
-          findsOneWidget,
-        );
-        // eng-02 (founding capability 52, below the 60 threshold) is not —
-        // both the badge label and PR #233's own reason caption line.
-        expect(
-          find.descendant(
-            of: find.byKey(rosterRowKey('eng-02')),
-            matching: find.text('研修が必要'),
-          ),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(
-            of: find.byKey(rosterRowKey('eng-02')),
-            matching: find.textContaining('営業には実力'),
-          ),
-          findsOneWidget,
-          reason:
-              'PR #233\'s own not-ready reason caption must still render '
-              'alongside Phase B-1\'s compensation line, not be displaced '
-              'by it',
-        );
-        // Phase B-1's own compensation line is still present on both rows.
-        expect(compensationTextFor(tester, 'eng-01'), contains('月給 30万円'));
-        expect(compensationTextFor(tester, 'eng-02'), contains('月給 25万円'));
+      // eng-01 (founding capability 78) is ready for field sales —
+      // PR #233's own `_currentEmployeeStatusLabel` split.
+      expect(
+        find.descendant(
+          of: find.byKey(rosterRowKey('eng-01')),
+          matching: find.text('営業可能'),
+        ),
+        findsOneWidget,
+      );
+      // eng-02 (founding capability 52, below the 60 threshold) is not —
+      // both the badge label and PR #233's own reason caption line.
+      expect(
+        find.descendant(
+          of: find.byKey(rosterRowKey('eng-02')),
+          matching: find.text('研修が必要'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(rosterRowKey('eng-02')),
+          matching: find.textContaining('営業には実力'),
+        ),
+        findsOneWidget,
+        reason:
+            'PR #233\'s own not-ready reason caption must still render '
+            'alongside Phase B-1\'s compensation line, not be displaced '
+            'by it',
+      );
+      // Phase B-1's own compensation line is still present on both rows.
+      expect(compensationTextFor(tester, 'eng-01'), contains('月給 30万円'));
+      expect(compensationTextFor(tester, 'eng-02'), contains('月給 25万円'));
 
-        // Section 2's own, independent sales-readiness clarity (unchanged
-        // by either PR) still renders.
-        expect(find.text('営業準備OK'), findsOneWidget);
-        expect(
-          find.byKey(const Key('public-demo-field-sales-lock-eng-02')),
-          findsOneWidget,
-        );
-      },
-    );
+      // Section 2's own, independent sales-readiness clarity (unchanged
+      // by either PR) still renders.
+      expect(find.text('営業準備OK'), findsOneWidget);
+      expect(
+        find.byKey(const Key('public-demo-field-sales-lock-eng-02')),
+        findsOneWidget,
+      );
+    });
 
     for (final size in _targetSizes) {
       for (final textScale in [1.0, 1.3]) {
-        testWidgets(
-          '${size.width.toInt()}x${size.height.toInt()} / textScale '
-          '$textScale: eng-01 (営業可能) and eng-02 (研修が必要 + reason '
-          'caption + compensation line) both render with no overflow',
-          (tester) async {
-            tester.view.physicalSize = size;
-            tester.view.devicePixelRatio = 1.0;
-            addTearDown(tester.view.reset);
+        testWidgets('${size.width.toInt()}x${size.height.toInt()} / textScale '
+            '$textScale: eng-01 (営業可能) and eng-02 (研修が必要 + reason '
+            'caption + compensation line) both render with no overflow', (
+          tester,
+        ) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
 
-            final aggregate = PublicDemoAggregate.initial();
-            await tester.pumpWidget(
-              MaterialApp(
-                home: MediaQuery(
-                  data: MediaQueryData(
-                    size: size,
-                    textScaler: TextScaler.linear(textScale),
-                  ),
-                  child: PublicDemo01PlaceholderScreen(
-                    saveService: _FixedSaveService(aggregate),
-                  ),
+          final aggregate = PublicDemoAggregate.initial();
+          await tester.pumpWidget(
+            MaterialApp(
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: size,
+                  textScaler: TextScaler.linear(textScale),
+                ),
+                child: PublicDemo01PlaceholderScreen(
+                  saveService: _FixedSaveService(aggregate),
                 ),
               ),
-            );
-            await tester.pumpAndSettle();
-            await switchPublicDemoTab(tester, PublicDemoTab.employees);
+            ),
+          );
+          await tester.pumpAndSettle();
+          await switchPublicDemoTab(tester, PublicDemoTab.employees);
 
-            expect(tester.takeException(), isNull);
+          expect(tester.takeException(), isNull);
 
-            for (final id in ['eng-01', 'eng-02']) {
-              final rowRect = tester.getRect(find.byKey(rosterRowKey(id)));
-              expect(rowRect.left, greaterThanOrEqualTo(0.0));
-              expect(rowRect.right, lessThanOrEqualTo(size.width));
-            }
-          },
-        );
+          for (final id in ['eng-01', 'eng-02']) {
+            final rowRect = tester.getRect(find.byKey(rosterRowKey(id)));
+            expect(rowRect.left, greaterThanOrEqualTo(0.0));
+            expect(rowRect.right, lessThanOrEqualTo(size.width));
+          }
+        });
       }
     }
   });
 
   group('save/reload: compensation line survives a round trip', () {
-    testWidgets(
-      'decoding a fresh save and re-pumping shows the exact same '
-      'compensation text as the pre-save aggregate', (tester) async {
-        final aggregate = oneAssignedOneWaitingAtMonth(8);
-        const codec = PublicDemoSaveCodec();
-        final json = codec.encode(aggregate);
-        final decoded = codec.decode(json);
-        expect(decoded, isNotNull, reason: 'fixture sanity: round trip must decode');
+    testWidgets('decoding a fresh save and re-pumping shows the exact same '
+        'compensation text as the pre-save aggregate', (tester) async {
+      final aggregate = oneAssignedOneWaitingAtMonth(8);
+      const codec = PublicDemoSaveCodec();
+      final json = codec.encode(aggregate);
+      final decoded = codec.decode(json);
+      expect(
+        decoded,
+        isNotNull,
+        reason: 'fixture sanity: round trip must decode',
+      );
 
-        await pumpDemoWith(tester, decoded!);
+      await pumpDemoWith(tester, decoded!);
 
-        expect(compensationTextFor(tester, 'eng-01'), contains('単金 —'));
-        expect(compensationTextFor(tester, 'eng-01'), contains('月給 30万円'));
-        expect(
-          compensationTextFor(tester, 'eng-01'),
-          contains(formatExperience(36)),
-        );
-      },
-    );
+      expect(compensationTextFor(tester, 'eng-01'), contains('単金 —'));
+      expect(compensationTextFor(tester, 'eng-01'), contains('月給 30万円'));
+      expect(
+        compensationTextFor(tester, 'eng-01'),
+        contains(formatExperience(36)),
+      );
+    });
   });
 
   group('360x800 / 390x844, TextScaler 1.0/1.3: no overflow with the new '
       'compensation line', () {
     for (final size in _targetSizes) {
       for (final textScale in [1.0, 1.3]) {
-        testWidgets(
-          '${size.width.toInt()}x${size.height.toInt()} / textScale '
-          '$textScale: compensation line stays within the roster row width',
-          (tester) async {
-            tester.view.physicalSize = size;
-            tester.view.devicePixelRatio = 1.0;
-            addTearDown(tester.view.reset);
+        testWidgets('${size.width.toInt()}x${size.height.toInt()} / textScale '
+            '$textScale: compensation line stays within the roster row width', (
+          tester,
+        ) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
 
-            final aggregate = oneAssignedOneWaitingAtMonth(8);
-            await tester.pumpWidget(
-              MaterialApp(
-                home: MediaQuery(
-                  data: MediaQueryData(
-                    size: size,
-                    textScaler: TextScaler.linear(textScale),
-                  ),
-                  child: PublicDemo01PlaceholderScreen(
-                    saveService: _FixedSaveService(aggregate),
-                  ),
+          final aggregate = oneAssignedOneWaitingAtMonth(8);
+          await tester.pumpWidget(
+            MaterialApp(
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: size,
+                  textScaler: TextScaler.linear(textScale),
+                ),
+                child: PublicDemo01PlaceholderScreen(
+                  saveService: _FixedSaveService(aggregate),
                 ),
               ),
-            );
-            await tester.pumpAndSettle();
-            await switchPublicDemoTab(tester, PublicDemoTab.employees);
+            ),
+          );
+          await tester.pumpAndSettle();
+          await switchPublicDemoTab(tester, PublicDemoTab.employees);
 
-            expect(tester.takeException(), isNull);
+          expect(tester.takeException(), isNull);
 
-            for (final id in ['eng-01', 'eng-02']) {
-              final rowRect = tester.getRect(find.byKey(rosterRowKey(id)));
-              expect(rowRect.left, greaterThanOrEqualTo(0.0));
-              expect(rowRect.right, lessThanOrEqualTo(size.width));
+          for (final id in ['eng-01', 'eng-02']) {
+            final rowRect = tester.getRect(find.byKey(rosterRowKey(id)));
+            expect(rowRect.left, greaterThanOrEqualTo(0.0));
+            expect(rowRect.right, lessThanOrEqualTo(size.width));
 
-              final compRect = tester.getRect(
-                find.byKey(compensationKey(id)),
-              );
-              expect(compRect.left, greaterThanOrEqualTo(0.0));
-              expect(compRect.right, lessThanOrEqualTo(size.width));
-            }
-          },
-        );
+            final compRect = tester.getRect(find.byKey(compensationKey(id)));
+            expect(compRect.left, greaterThanOrEqualTo(0.0));
+            expect(compRect.right, lessThanOrEqualTo(size.width));
+          }
+        });
       }
     }
   });

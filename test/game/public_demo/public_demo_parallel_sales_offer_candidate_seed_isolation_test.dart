@@ -41,64 +41,58 @@ void main() {
     return aggregate.concludePartnerInterview(engineerId);
   }
 
-  test(
-    'REPRO: proposing project B for an engineer who already genuinely '
-    'passed the PARTNER interview for project A seeds candidate B '
-    'already at partnerInterviewPassed, skipping its own partner '
-    'interview entirely (cross-project stage/score leakage)',
-    () {
-      PublicDemoAggregate? found;
-      String? projA;
-      String? projB;
-      for (var seed = 0; seed < 60; seed++) {
-        var aggregate = PublicDemoAggregate.initial(runSeed: seed);
-        final projects = aggregate.projectCandidatesForMonth(4);
-        final projectA = projects[0];
-        final projectB = projects[1];
-        aggregate = aggregate.proposeMatch(
-          engineerId: 'eng-01',
-          projectId: projectA.id,
-        );
-        aggregate = advanceToIntroduced(aggregate, 'eng-01');
-        aggregate = runPartnerInterviewToConclusion(aggregate, 'eng-01');
-        if (engineer(aggregate, 'eng-01').stage !=
-            PublicDemoSalesStage.partnerInterviewPassed) {
-          continue;
-        }
-        found = aggregate;
-        projA = projectA.id;
-        projB = projectB.id;
-        break;
-      }
-      expect(found, isNotNull, reason: 'need a genuine partner pass seed');
-      var aggregate = found!;
-
-      // Sanity: candidate A really did pass its own partner interview.
-      final candidateABefore = aggregate.offerCandidateFor('eng-01', projA!);
-      expect(
-        candidateABefore!.stage,
-        PublicDemoOfferCandidateStage.partnerInterviewPassed,
-      );
-
-      // Now propose the SAME engineer for a brand-new, never-interviewed
-      // project B via the real production proposeMatch path.
+  test('REPRO: proposing project B for an engineer who already genuinely '
+      'passed the PARTNER interview for project A seeds candidate B '
+      'already at partnerInterviewPassed, skipping its own partner '
+      'interview entirely (cross-project stage/score leakage)', () {
+    PublicDemoAggregate? found;
+    String? projA;
+    String? projB;
+    for (var seed = 0; seed < 60; seed++) {
+      var aggregate = PublicDemoAggregate.initial(runSeed: seed);
+      final projects = aggregate.projectCandidatesForMonth(4);
+      final projectA = projects[0];
+      final projectB = projects[1];
       aggregate = aggregate.proposeMatch(
         engineerId: 'eng-01',
-        projectId: projB!,
+        projectId: projectA.id,
       );
+      aggregate = advanceToIntroduced(aggregate, 'eng-01');
+      aggregate = runPartnerInterviewToConclusion(aggregate, 'eng-01');
+      if (engineer(aggregate, 'eng-01').stage !=
+          PublicDemoSalesStage.partnerInterviewPassed) {
+        continue;
+      }
+      found = aggregate;
+      projA = projectA.id;
+      projB = projectB.id;
+      break;
+    }
+    expect(found, isNotNull, reason: 'need a genuine partner pass seed');
+    var aggregate = found!;
 
-      final candidateB = aggregate.offerCandidateFor('eng-01', projB);
+    // Sanity: candidate A really did pass its own partner interview.
+    final candidateABefore = aggregate.offerCandidateFor('eng-01', projA!);
+    expect(
+      candidateABefore!.stage,
+      PublicDemoOfferCandidateStage.partnerInterviewPassed,
+    );
 
-      // EXPECTED (correct) behavior: candidate B, never interviewed for
-      // itself, should start at `proposed`.
-      expect(
-        candidateB!.stage,
-        PublicDemoOfferCandidateStage.proposed,
-        reason:
-            'candidate B must start at `proposed` since ITS OWN partner '
-            'interview was never conducted — if this fails, candidate B '
-            'inherited an unrelated project\'s genuine interview outcome',
-      );
-    },
-  );
+    // Now propose the SAME engineer for a brand-new, never-interviewed
+    // project B via the real production proposeMatch path.
+    aggregate = aggregate.proposeMatch(engineerId: 'eng-01', projectId: projB!);
+
+    final candidateB = aggregate.offerCandidateFor('eng-01', projB);
+
+    // EXPECTED (correct) behavior: candidate B, never interviewed for
+    // itself, should start at `proposed`.
+    expect(
+      candidateB!.stage,
+      PublicDemoOfferCandidateStage.proposed,
+      reason:
+          'candidate B must start at `proposed` since ITS OWN partner '
+          'interview was never conducted — if this fails, candidate B '
+          'inherited an unrelated project\'s genuine interview outcome',
+    );
+  });
 }

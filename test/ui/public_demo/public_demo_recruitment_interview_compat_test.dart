@@ -106,13 +106,18 @@ _preUpdateSaveWithDecidedHiredApplicant() {
   final decidedApplicant = aggregate.workflow.applicants.firstWhere(
     (a) => a.id == id,
   );
-  expect(decidedApplicant.qaEvaluationApplies, isTrue, reason: 'fixture sanity');
+  expect(
+    decidedApplicant.qaEvaluationApplies,
+    isTrue,
+    reason: 'fixture sanity',
+  );
 
   final json = aggregate.toJson();
   final workflow = Map<String, dynamic>.from(json['workflow'] as Map);
   final applicants = (workflow['applicants'] as List)
       .map(
-        (a) => Map<String, dynamic>.from(a as Map)..remove('qaEvaluationApplies'),
+        (a) =>
+            Map<String, dynamic>.from(a as Map)..remove('qaEvaluationApplies'),
       )
       .toList();
   workflow['applicants'] = applicants;
@@ -149,7 +154,6 @@ Future<void> _pumpScreen(
 }
 
 void main() {
-
   testWidgets(
     '4. Sales direct route: the same pre-update-save candidate\'s own '
     '合格・給与提示 button stays enabled on 営業',
@@ -164,7 +168,8 @@ void main() {
       expect(
         offerButton.onPressed,
         isNotNull,
-        reason: 'the grandfathered candidate\'s offer button must stay '
+        reason:
+            'the grandfathered candidate\'s offer button must stay '
             'legally pressable',
       );
       await tester.tap(find.widgetWithText(FilledButton, '合格・給与提示'));

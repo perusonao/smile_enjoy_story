@@ -50,9 +50,14 @@ void main() {
           if (proposed.paddingProbedFor('eng-01', projectId)) continue;
           final result = PublicDemoSalesDecisions.attend(proposed, 'eng-01');
           if (result.outcome?.success != true) continue;
-          final may = PublicDemoSalesDecisions.decideRateOffer(result.aggregate, 'eng-01', negotiate: false).aggregate.closeApril(
-            monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-          );
+          final may =
+              PublicDemoSalesDecisions.decideRateOffer(
+                result.aggregate,
+                'eng-01',
+                negotiate: false,
+              ).aggregate.closeApril(
+                monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+              );
           final row = may.workflow.assignments
               .where((a) => a.engineerId == 'eng-01')
               .firstOrNull;
@@ -69,9 +74,14 @@ void main() {
               'eng-01',
             );
             if (honestResult.outcome?.success != true) continue;
-            final honestMay = PublicDemoSalesDecisions.decideRateOffer(honestResult.aggregate, 'eng-01', negotiate: false).aggregate.closeApril(
-              monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-            );
+            final honestMay =
+                PublicDemoSalesDecisions.decideRateOffer(
+                  honestResult.aggregate,
+                  'eng-01',
+                  negotiate: false,
+                ).aggregate.closeApril(
+                  monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+                );
             final honestRow = honestMay.workflow.assignments.firstWhere(
               (a) => a.engineerId == 'eng-01',
             );

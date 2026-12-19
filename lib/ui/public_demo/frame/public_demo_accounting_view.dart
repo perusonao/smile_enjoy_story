@@ -81,7 +81,11 @@ class PublicDemoAccountingDisplay {
     final points = <PublicDemoCashPoint>[
       // 期首（4月の始まり）.
       if (offset == 0)
-        PublicDemoCashPoint(3, PublicDemoState.aprilStart().cash, future: false),
+        PublicDemoCashPoint(
+          3,
+          PublicDemoState.aprilStart().cash,
+          future: false,
+        ),
       for (final entry
           in history.entries.toList()
             ..sort((a, b) => int.parse(a.key).compareTo(int.parse(b.key))))

@@ -168,7 +168,10 @@ void main() {
       final runtime = PublicDemoEngineerRuntime.fromApplicant(
         experiencedApplicant(experienceMonths: 60),
       );
-      expect(runtime.confirmedLanguages, isEmpty); // unchanged pre-existing fact
+      expect(
+        runtime.confirmedLanguages,
+        isEmpty,
+      ); // unchanged pre-existing fact
       expect(runtime.totalItExperienceMonths, 60);
     });
 
@@ -245,7 +248,9 @@ void main() {
         // Ground-truth authored value, unaffected by the fix.
         expect(
           runtime.totalItExperienceMonths,
-          runtime.languageSkills[runtime.primaryLanguage]!.actualExperienceMonths,
+          runtime
+              .languageSkills[runtime.primaryLanguage]!
+              .actualExperienceMonths,
         );
       }
     });
@@ -274,10 +279,8 @@ void main() {
   });
 
   group('PublicDemoMatchingProspect.fromDetails', () {
-    FitDetailItem detail(PlayerVisibleFit rating) => FitDetailItem(
-      dimension: FitDimension.experience,
-      rating: rating,
-    );
+    FitDetailItem detail(PlayerVisibleFit rating) =>
+        FitDetailItem(dimension: FitDimension.experience, rating: rating);
 
     test('empty details -> medium (no truthful signal to judge by)', () {
       expect(
@@ -321,10 +324,10 @@ void main() {
     test('availableEngineersForMatching lists both founding engineers '
         'before anyone is assigned', () {
       final aggregate = PublicDemoAggregate.initial();
-      expect(
-        aggregate.availableEngineersForMatching.map((e) => e.id).toSet(),
-        {'eng-01', 'eng-02'},
-      );
+      expect(aggregate.availableEngineersForMatching.map((e) => e.id).toSet(), {
+        'eng-01',
+        'eng-02',
+      });
     });
 
     test('availableEngineersForMatching excludes an engineer actually '
@@ -335,28 +338,30 @@ void main() {
       aggregate = aggregate.closeMay(week: 9, monthlyExpenses: 10000);
       expect(aggregate.workflow.assignments, hasLength(1));
 
-      expect(
-        aggregate.availableEngineersForMatching.map((e) => e.id).toSet(),
-        {'eng-02'},
-      );
+      expect(aggregate.availableEngineersForMatching.map((e) => e.id).toSet(), {
+        'eng-02',
+      });
     });
 
-    test('proposeMatch records a proposal resolvable via matchingProposalFor', () {
-      final aggregate = PublicDemoAggregate.initial();
-      final candidate = aggregate.projectCandidatesForMonth(4).first;
+    test(
+      'proposeMatch records a proposal resolvable via matchingProposalFor',
+      () {
+        final aggregate = PublicDemoAggregate.initial();
+        final candidate = aggregate.projectCandidatesForMonth(4).first;
 
-      final next = aggregate.proposeMatch(
-        engineerId: 'eng-01',
-        projectId: candidate.id,
-      );
+        final next = aggregate.proposeMatch(
+          engineerId: 'eng-01',
+          projectId: candidate.id,
+        );
 
-      final proposal = next.matchingProposalFor('eng-01');
-      expect(proposal, isNotNull);
-      expect(proposal!.projectId, candidate.id);
-      expect(proposal.decidedMonth, 4);
-      // The other engineer is untouched.
-      expect(next.matchingProposalFor('eng-02'), isNull);
-    });
+        final proposal = next.matchingProposalFor('eng-01');
+        expect(proposal, isNotNull);
+        expect(proposal!.projectId, candidate.id);
+        expect(proposal.decidedMonth, 4);
+        // The other engineer is untouched.
+        expect(next.matchingProposalFor('eng-02'), isNull);
+      },
+    );
 
     test('a later proposeMatch for the same engineer replaces the earlier '
         'one rather than accumulating', () {
@@ -453,9 +458,9 @@ void main() {
       aggregate = publicDemoAdvanceEngineerToOrdered(aggregate, 'eng-01');
       aggregate = aggregate.closeApril(monthlyExpenses: 10000);
       aggregate = aggregate.closeMay(week: 9, monthlyExpenses: 10000);
-      final candidate = aggregate.projectCandidatesForMonth(
-        aggregate.state.month,
-      ).first;
+      final candidate = aggregate
+          .projectCandidatesForMonth(aggregate.state.month)
+          .first;
 
       final next = aggregate.proposeMatch(
         engineerId: 'eng-01',

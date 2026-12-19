@@ -480,4 +480,3 @@ enum PublicDemoInterviewKeyFactor {
         declinedBefore => '響いたこと：前にオファーを断った件で、先方の心証が悪かった',
       };
 }
-

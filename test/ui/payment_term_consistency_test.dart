@@ -24,63 +24,85 @@ import 'package:smile_enjoy_story/ui/widgets/labels.dart';
 import '../game/test_helpers.dart';
 
 void main() {
-  test('paymentTermDaysById is the canonical source, and at least one sample client uses 60 days', () {
-    final sixtyDayClient = sampleClients.firstWhere((c) => c.paymentTermDays == 60);
-    expect(paymentTermDaysById(sixtyDayClient.id), 60);
-  });
+  test(
+    'paymentTermDaysById is the canonical source, and at least one sample client uses 60 days',
+    () {
+      final sixtyDayClient = sampleClients.firstWhere(
+        (c) => c.paymentTermDays == 60,
+      );
+      expect(paymentTermDaysById(sixtyDayClient.id), 60);
+    },
+  );
 
-  testWidgets('the interview-request card shows the client\'s real payment term, not the dead Project field', (tester) async {
-    var state = GameEngine.newGame(seed: 4);
-    final employee = state.engineers.first;
-    final sixtyDayClient = sampleClients.firstWhere((c) => c.paymentTermDays == 60);
+  testWidgets(
+    'the interview-request card shows the client\'s real payment term, not the dead Project field',
+    (tester) async {
+      var state = GameEngine.newGame(seed: 4);
+      final employee = state.engineers.first;
+      final sixtyDayClient = sampleClients.firstWhere(
+        (c) => c.paymentTermDays == 60,
+      );
 
-    // A project whose `paymentTermDays` field is left at its class default
-    // (30) — exactly what ProjectGenerator always produces — but whose
-    // *client* genuinely charges 60-day terms.
-    final project = buildProject(
-      id: state.openProjects.first.project.id,
-      clientId: sixtyDayClient.id,
-      title: state.openProjects.first.project.title,
-    );
-    expect(project.paymentTermDays, 30, reason: 'sanity: the dead field really is still 30');
-    expect(paymentTermDaysById(project.clientId), 60, reason: 'sanity: the canonical client term really is 60');
+      // A project whose `paymentTermDays` field is left at its class default
+      // (30) — exactly what ProjectGenerator always produces — but whose
+      // *client* genuinely charges 60-day terms.
+      final project = buildProject(
+        id: state.openProjects.first.project.id,
+        clientId: sixtyDayClient.id,
+        title: state.openProjects.first.project.title,
+      );
+      expect(
+        project.paymentTermDays,
+        30,
+        reason: 'sanity: the dead field really is still 30',
+      );
+      expect(
+        paymentTermDaysById(project.clientId),
+        60,
+        reason: 'sanity: the canonical client term really is 60',
+      );
 
-    final (afterMint, offerId) = state.mintId('interview-offer');
-    state = afterMint.copyWith(
-      openProjects: [
-        ProjectEntry(project: project, postedWeek: 1),
-        ...state.openProjects.skip(1),
-      ],
-      interviewOffers: [
-        InterviewOffer(
-          id: offerId,
-          employeeId: employee.id,
-          projectId: project.id,
-          clientId: project.clientId,
-          generatedWeek: 1,
-          expiresWeek: 10,
-          skillSheetMatch: 75,
+      final (afterMint, offerId) = state.mintId('interview-offer');
+      state = afterMint.copyWith(
+        openProjects: [
+          ProjectEntry(project: project, postedWeek: 1),
+          ...state.openProjects.skip(1),
+        ],
+        interviewOffers: [
+          InterviewOffer(
+            id: offerId,
+            employeeId: employee.id,
+            projectId: project.id,
+            clientId: project.clientId,
+            generatedWeek: 1,
+            expiresWeek: 10,
+            skillSheetMatch: 75,
+          ),
+        ],
+      );
+
+      SharedPreferences.setMockInitialValues({
+        'ses_playable_save_v1': jsonEncode(state.toJson()),
+      });
+      final controller = GameController();
+      await tester.pumpWidget(
+        GameScope(
+          controller: controller,
+          child: MaterialApp(
+            home: EngineerDetailScreen(engineerId: employee.id),
+          ),
         ),
-      ],
-    );
+      );
+      await tester.pumpAndSettle();
+      await tester.dragUntilVisible(
+        find.textContaining('面談依頼！'),
+        find.byType(ListView),
+        const Offset(0, -300),
+      );
 
-    SharedPreferences.setMockInitialValues({'ses_playable_save_v1': jsonEncode(state.toJson())});
-    final controller = GameController();
-    await tester.pumpWidget(
-      GameScope(
-        controller: controller,
-        child: MaterialApp(home: EngineerDetailScreen(engineerId: employee.id)),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.dragUntilVisible(
-      find.textContaining('面談依頼！'),
-      find.byType(ListView),
-      const Offset(0, -300),
-    );
-
-    expect(find.textContaining('面談依頼！'), findsOneWidget);
-    expect(find.textContaining('支払 60日'), findsOneWidget);
-    expect(find.textContaining('支払 30日'), findsNothing);
-  });
+      expect(find.textContaining('面談依頼！'), findsOneWidget);
+      expect(find.textContaining('支払 60日'), findsOneWidget);
+      expect(find.textContaining('支払 30日'), findsNothing);
+    },
+  );
 }

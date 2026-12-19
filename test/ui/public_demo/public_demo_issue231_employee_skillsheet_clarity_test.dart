@@ -145,9 +145,10 @@ void main() {
             aggregate.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
             isTrue,
           );
-          expect(aggregate.workflow.applicants.any(
-            (a) => a.id == 'eng-01',
-          ), isFalse);
+          expect(
+            aggregate.workflow.applicants.any((a) => a.id == 'eng-01'),
+            isFalse,
+          );
 
           await _pumpDemoWith(tester, aggregate);
 
@@ -168,53 +169,49 @@ void main() {
         },
       );
 
-      testWidgets(
-        'July (month 8, inside the RECOVERY-LOOP-1 window): the same '
-        'still-waiting, ready eng-01 now DOES read 営業可能 — proving the '
-        'gate is month/reachability-specific, not a blanket suppression',
-        (tester) async {
-          final aggregate = publicDemoAggregateAtMonth(8);
-          expect(
-            aggregate.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
-            isTrue,
-          );
+      testWidgets('July (month 8, inside the RECOVERY-LOOP-1 window): the same '
+          'still-waiting, ready eng-01 now DOES read 営業可能 — proving the '
+          'gate is month/reachability-specific, not a blanket suppression', (
+        tester,
+      ) async {
+        final aggregate = publicDemoAggregateAtMonth(8);
+        expect(
+          aggregate.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
+          isTrue,
+        );
 
-          await _pumpDemoWith(tester, aggregate);
+        await _pumpDemoWith(tester, aggregate);
 
-          expect(
-            find.descendant(
-              of: find.byKey(_rosterRowKey('eng-01')),
-              matching: find.text('営業可能'),
-            ),
-            findsOneWidget,
-          );
-        },
-      );
+        expect(
+          find.descendant(
+            of: find.byKey(_rosterRowKey('eng-01')),
+            matching: find.text('営業可能'),
+          ),
+          findsOneWidget,
+        );
+      });
     });
 
-    test(
-      'save/reload (PublicDemoSaveCodec round trip) preserves the same '
-      'readiness fact the roster label is derived from — no UI-local state '
-      'is persisted or duplicated for this label',
-      () {
-        const codec = PublicDemoSaveCodec();
-        final aggregate = PublicDemoAggregate.initial();
-        final before = (
-          eng01: aggregate.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
-          eng02: aggregate.state.runtimeForOrNull('eng-02')!.isReadyForFieldSales,
-        );
+    test('save/reload (PublicDemoSaveCodec round trip) preserves the same '
+        'readiness fact the roster label is derived from — no UI-local state '
+        'is persisted or duplicated for this label', () {
+      const codec = PublicDemoSaveCodec();
+      final aggregate = PublicDemoAggregate.initial();
+      final before = (
+        eng01: aggregate.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
+        eng02: aggregate.state.runtimeForOrNull('eng-02')!.isReadyForFieldSales,
+      );
 
-        final restored = codec.decode(codec.encode(aggregate));
-        expect(restored, isNotNull);
-        final after = (
-          eng01: restored!.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
-          eng02: restored.state.runtimeForOrNull('eng-02')!.isReadyForFieldSales,
-        );
+      final restored = codec.decode(codec.encode(aggregate));
+      expect(restored, isNotNull);
+      final after = (
+        eng01: restored!.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,
+        eng02: restored.state.runtimeForOrNull('eng-02')!.isReadyForFieldSales,
+      );
 
-        expect(after, equals(before));
-        expect(before.eng01, isTrue);
-        expect(before.eng02, isTrue);
-      },
-    );
+      expect(after, equals(before));
+      expect(before.eng01, isTrue);
+      expect(before.eng02, isTrue);
+    });
   });
 }

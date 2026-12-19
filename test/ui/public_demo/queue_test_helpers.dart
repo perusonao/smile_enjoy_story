@@ -1,0 +1,52 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// ホームの「判断がN件あります」から1件ずつ進め、題名が [title]（または
+/// 判断の id が [id]）の判断のカードで「判断する」を押す（Owner決定
+/// 2026-12-20: 判断は一覧ではなく1件ずつのイベントで出る）。見つかれば true.
+/// 目的の判断でないカードは「あとで」で次へ送る。必須の判断のカード
+/// （「あとで」がない）は、その場で決めずに閉じて false.
+Future<bool> openQueuedDecision(
+  WidgetTester tester, {
+  String? title,
+  String? id,
+}) async {
+  assert(title != null || id != null);
+  final more = find.byKey(const Key('public-demo-more-decisions'));
+  if (more.evaluate().isEmpty) return false;
+  await tester.ensureVisible(more);
+  await tester.tap(more);
+  await tester.pumpAndSettle();
+  for (var i = 0; i < 60; i++) {
+    final titleFinder = find.byKey(const Key('public-demo-queue-title'));
+    if (titleFinder.evaluate().isEmpty) return false;
+    final shown = (tester.widget<Text>(titleFinder).data) ?? '';
+    final shownId = _cardId(tester);
+    final match = id != null ? shownId == id : shown.contains(title!);
+    if (match) {
+      await tester.tap(find.byKey(const Key('public-demo-queue-decide')));
+      await tester.pumpAndSettle();
+      return true;
+    }
+    final later = find.byKey(const Key('public-demo-queue-later'));
+    if (later.evaluate().isEmpty) {
+      await tester.tap(find.byKey(const Key('public-demo-queue-close')));
+      await tester.pumpAndSettle();
+      return false;
+    }
+    await tester.tap(later);
+    await tester.pumpAndSettle();
+  }
+  return false;
+}
+
+String? _cardId(WidgetTester tester) {
+  const prefix = 'public-demo-queue-card-';
+  for (final e in find.byWidgetPredicate((w) {
+    final k = w.key;
+    return k is ValueKey<String> && k.value.startsWith(prefix);
+  }).evaluate()) {
+    return (e.widget.key! as ValueKey<String>).value.substring(prefix.length);
+  }
+  return null;
+}

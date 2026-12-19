@@ -77,7 +77,8 @@ class BeginnerModeEngine {
   /// only journey Phase 3A's continued guidance applies to. A "自由に開始"
   /// (Free Mode) player already has every system unlocked from turn one and
   /// never goes through this teaching arc.
-  static bool isBeginnerJourney(GameState state) => state.gameMode == GameMode.beginner;
+  static bool isBeginnerJourney(GameState state) =>
+      state.gameMode == GameMode.beginner;
 
   /// True while Home should keep showing Phase 3A's continued guidance (the
   /// "初心者経営期間" card, the softened non-mandatory recommendation
@@ -133,7 +134,9 @@ class BeginnerModeEngine {
         // and/or first-AR tutorial (Playable 0.4C.3/0.4C.4) — reusing that
         // signal instead of showing a second, near-identical dialog (§0:
         // don't reimplement what the app already does).
-        return state.foundingProgress.hasSeen(OneTimeEvent.firstAssignmentCelebration) ||
+        return state.foundingProgress.hasSeen(
+              OneTimeEvent.firstAssignmentCelebration,
+            ) ||
             state.foundingProgress.hasSeen(OneTimeEvent.firstArTutorial);
       case BeginnerMilestone.waitingCostExplained:
         return state.foundingProgress.has(FoundingMilestone.firstAssignment) &&
@@ -166,7 +169,8 @@ class BeginnerModeEngine {
         // same one-week-late reasoning `BeginnerModeEngine.lastWeek`'s own
         // doc comment uses elsewhere): the player should see the whole of
         // June, including its month-end close, before the recap.
-        return state.foundingProgress.has(FoundingMilestone.firstAssignment) && state.week > lastWeek;
+        return state.foundingProgress.has(FoundingMilestone.firstAssignment) &&
+            state.week > lastWeek;
       case BeginnerMilestone.fitReasonViewed:
       case BeginnerMilestone.projectComparisonUsed:
         // Unlike every case above, these aren't "did an accounting/roster
@@ -223,7 +227,10 @@ class BeginnerModeEngine {
   /// Every [BeginnerMilestone] among [candidates] that has become true and
   /// hasn't been shown to the player yet, in declaration order — mirrors
   /// [ProgressionEngine.pendingEvents].
-  static List<BeginnerMilestone> pendingMilestones(GameState state, List<BeginnerMilestone> candidates) {
+  static List<BeginnerMilestone> pendingMilestones(
+    GameState state,
+    List<BeginnerMilestone> candidates,
+  ) {
     if (!isBeginnerJourney(state)) return const [];
     return [
       for (final m in candidates)
@@ -249,7 +256,12 @@ class BeginnerModeEngine {
   /// Marks [milestone] as shown — the only mutation this engine exposes;
   /// everything else above is pure derivation.
   static GameState markShown(GameState state, BeginnerMilestone milestone) =>
-      state.copyWith(beginnerModeState: state.beginnerModeState.withMilestone(milestone, state.week));
+      state.copyWith(
+        beginnerModeState: state.beginnerModeState.withMilestone(
+          milestone,
+          state.week,
+        ),
+      );
 
   // -------------------------------------------------------------------
   // Cash-flow summary helpers (§10 of the Phase 3A brief: only what
@@ -262,8 +274,11 @@ class BeginnerModeEngine {
   /// straight from existing AR records, never a guessed "in N.N weeks"
   /// estimate.
   static AccountsReceivable? nextExpectedCollection(GameState state) {
-    final pending = state.accountsReceivable.where((ar) => ar.status == ArStatus.pending).toList()
-      ..sort((a, b) => a.dueMonth.compareTo(b.dueMonth));
+    final pending =
+        state.accountsReceivable
+            .where((ar) => ar.status == ArStatus.pending)
+            .toList()
+          ..sort((a, b) => a.dueMonth.compareTo(b.dueMonth));
     return pending.isEmpty ? null : pending.first;
   }
 
@@ -282,16 +297,22 @@ class BeginnerModeEngine {
   /// enough that the card reads as "this week's lesson", not a generic,
   /// always-identical info box that blends into the rest of the screen.
   static String currentThemeLabel(GameState state) {
-    if (!state.beginnerModeState.has(BeginnerMilestone.revenueVsCashExplained)) {
+    if (!state.beginnerModeState.has(
+      BeginnerMilestone.revenueVsCashExplained,
+    )) {
       return '売上と現金の違いに注目しましょう';
     }
-    if (!state.beginnerModeState.has(BeginnerMilestone.firstCollectionCelebrated)) {
+    if (!state.beginnerModeState.has(
+      BeginnerMilestone.firstCollectionCelebrated,
+    )) {
       return '入金予定を確認しましょう';
     }
     if (state.waitingEngineerCount > 0) {
       return '待機社員のコストに注意しましょう';
     }
-    final runway = FinanceEngine.classifyRunway(FinanceEngine.cashRunwayMonths(state));
+    final runway = FinanceEngine.classifyRunway(
+      FinanceEngine.cashRunwayMonths(state),
+    );
     if (runway != RunwayLevel.safe) {
       return '資金繰りを意識しましょう';
     }

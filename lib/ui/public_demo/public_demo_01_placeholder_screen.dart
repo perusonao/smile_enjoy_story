@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../../game/public_demo/public_demo_aggregate.dart';
@@ -49,6 +50,7 @@ import '../theme.dart';
 import '../widgets/labels.dart';
 import 'frame/public_demo_decision_sheet.dart';
 import 'frame/public_demo_decisions.dart';
+import 'frame/public_demo_decision_queue.dart';
 import 'frame/public_demo_forced_sales.dart';
 import 'frame/public_demo_office_decisions.dart';
 import '../../game/public_demo/public_demo_welfare.dart';
@@ -705,18 +707,19 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         enabled: true,
         onPressed: () => unawaited(july()),
       ),
-      final month when month == s.runEndMonth => PublicDemoMonthlyPrimaryCtaModel(
-        label: s.playMode.isProduct
-            ? '3月を終了して${s.year}年目を完了'
-            : '3月を終了して第1期を完了',
-        description: s.playMode.isGoal
-            ? '年度末の企業価値が目標に届けば達成です。'
-            : s.playMode.isProduct
-            ? '最後の年の収支を確定します。'
-            : '今期最後の収支を確定します。',
-        enabled: true,
-        onPressed: () => unawaited(closeOrdinaryMonth()),
-      ),
+      final month when month == s.runEndMonth =>
+        PublicDemoMonthlyPrimaryCtaModel(
+          label: s.playMode.isProduct
+              ? '3月を終了して${s.year}年目を完了'
+              : '3月を終了して第1期を完了',
+          description: s.playMode.isGoal
+              ? '年度末の企業価値が目標に届けば達成です。'
+              : s.playMode.isProduct
+              ? '最後の年の収支を確定します。'
+              : '今期最後の収支を確定します。',
+          enabled: true,
+          onPressed: () => unawaited(closeOrdinaryMonth()),
+        ),
       // 製品版3モード: 年度の途中の3月は締めて次の年の4月へ.
       final month when PublicDemoCalendar.isFiscalYearEnd(month) =>
         PublicDemoMonthlyPrimaryCtaModel(

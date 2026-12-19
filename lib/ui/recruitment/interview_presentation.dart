@@ -14,28 +14,53 @@ import '../../game/game.dart';
 enum ObservationTag { goodImpression, digDeeper, concerning, stillUnsure }
 
 class ObservationTagStyle {
-  const ObservationTagStyle({required this.label, required this.icon, required this.color});
+  const ObservationTagStyle({
+    required this.label,
+    required this.icon,
+    required this.color,
+  });
   final String label;
   final IconData icon;
   final Color color;
 }
 
 const _observationTagStyles = <ObservationTag, ObservationTagStyle>{
-  ObservationTag.goodImpression: ObservationTagStyle(label: '好印象', icon: Icons.thumb_up_outlined, color: Color(0xFF2E7D32)),
-  ObservationTag.digDeeper: ObservationTagStyle(label: '深掘りしたい', icon: Icons.search, color: Color(0xFF1565C0)),
-  ObservationTag.concerning: ObservationTagStyle(label: '気になる', icon: Icons.error_outline, color: Color(0xFFE65100)),
-  ObservationTag.stillUnsure: ObservationTagStyle(label: 'まだ不確か', icon: Icons.help_outline, color: Colors.blueGrey),
+  ObservationTag.goodImpression: ObservationTagStyle(
+    label: '好印象',
+    icon: Icons.thumb_up_outlined,
+    color: Color(0xFF2E7D32),
+  ),
+  ObservationTag.digDeeper: ObservationTagStyle(
+    label: '深掘りしたい',
+    icon: Icons.search,
+    color: Color(0xFF1565C0),
+  ),
+  ObservationTag.concerning: ObservationTagStyle(
+    label: '気になる',
+    icon: Icons.error_outline,
+    color: Color(0xFFE65100),
+  ),
+  ObservationTag.stillUnsure: ObservationTagStyle(
+    label: 'まだ不確か',
+    icon: Icons.help_outline,
+    color: Colors.blueGrey,
+  ),
 };
 
-ObservationTagStyle observationTagStyle(ObservationTag tag) => _observationTagStyles[tag]!;
+ObservationTagStyle observationTagStyle(ObservationTag tag) =>
+    _observationTagStyles[tag]!;
 
 /// Derives a tag from the answer's own confidence/specificity gap and the
 /// engine's [InterviewObservation.confidence] bucket — the same signals the
 /// existing free-text observation already speaks from (see
 /// `RecruitmentInterviewEngine.observe`), just surfaced as a short tag a
 /// player can scan across 3 questions at a glance.
-ObservationTag observationTagFor(ApplicantAnswer answer, InterviewObservation observation) {
-  if (answer.confidence - answer.specificity > 28) return ObservationTag.digDeeper;
+ObservationTag observationTagFor(
+  ApplicantAnswer answer,
+  InterviewObservation observation,
+) {
+  if (answer.confidence - answer.specificity > 28)
+    return ObservationTag.digDeeper;
   return switch (observation.confidence) {
     ObservationConfidence.high => ObservationTag.goodImpression,
     ObservationConfidence.low => ObservationTag.concerning,
@@ -126,7 +151,10 @@ const _secondaryDimensionFor = <InterviewQuestionCategory, InfoDimension>{
 /// entirely from what the player already asked and saw during this
 /// interview.
 class DimensionInfo {
-  const DimensionInfo({required this.confidenceLevel, required this.impression});
+  const DimensionInfo({
+    required this.confidenceLevel,
+    required this.impression,
+  });
   final int confidenceLevel;
   final ObservationTag? impression;
 }
@@ -135,20 +163,44 @@ const int _fullConfidence = 5;
 const int _partialConfidence = 3;
 const int _minimalConfidence = 1;
 
-Map<InfoDimension, DimensionInfo> computeInfoDimensions(RecruitmentInterviewSession session) {
-  final confidence = {for (final d in InfoDimension.values) d: _minimalConfidence};
-  final impression = <InfoDimension, ObservationTag?>{for (final d in InfoDimension.values) d: null};
-  for (var i = 0; i < session.observations.length && i < session.applicantAnswers.length; i++) {
+Map<InfoDimension, DimensionInfo> computeInfoDimensions(
+  RecruitmentInterviewSession session,
+) {
+  final confidence = {
+    for (final d in InfoDimension.values) d: _minimalConfidence,
+  };
+  final impression = <InfoDimension, ObservationTag?>{
+    for (final d in InfoDimension.values) d: null,
+  };
+  for (
+    var i = 0;
+    i < session.observations.length && i < session.applicantAnswers.length;
+    i++
+  ) {
     final category = session.observations[i].category;
-    final tag = observationTagFor(session.applicantAnswers[i], session.observations[i]);
+    final tag = observationTagFor(
+      session.applicantAnswers[i],
+      session.observations[i],
+    );
     final primary = _primaryDimensionFor[category]!;
     final secondary = _secondaryDimensionFor[category]!;
     confidence[primary] = _fullConfidence;
     impression[primary] = tag;
-    if (confidence[secondary]! < _partialConfidence) confidence[secondary] = _partialConfidence;
+    if (confidence[secondary]! < _partialConfidence)
+      confidence[secondary] = _partialConfidence;
     impression[secondary] ??= tag;
   }
-  return {for (final d in InfoDimension.values) d: DimensionInfo(confidenceLevel: confidence[d]!, impression: impression[d])};
+  return {
+    for (final d in InfoDimension.values)
+      d: DimensionInfo(
+        confidenceLevel: confidence[d]!,
+        impression: impression[d],
+      ),
+  };
 }
 
-String confidenceLabel(int level) => level >= _fullConfidence ? 'かなり把握' : level >= _partialConfidence ? 'やや把握' : '情報不足';
+String confidenceLabel(int level) => level >= _fullConfidence
+    ? 'かなり把握'
+    : level >= _partialConfidence
+    ? 'やや把握'
+    : '情報不足';

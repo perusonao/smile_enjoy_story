@@ -152,9 +152,8 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
   static const Color passColor = PublicDemoInterviewGameView.passColor;
 
   /// 担当の一言（手応えが高いほど前向き）.
-  static String lineFor(int? gauge) => (gauge ?? 0) >= 80
-      ? 'ぜひ客先に推薦したい人材です！'
-      : 'いい面談でした。客先へ推薦します。';
+  static String lineFor(int? gauge) =>
+      (gauge ?? 0) >= 80 ? 'ぜひ客先に推薦したい人材です！' : 'いい面談でした。客先へ推薦します。';
 
   @override
   Widget build(BuildContext context) {

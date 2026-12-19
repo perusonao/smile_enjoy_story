@@ -89,10 +89,7 @@ void main() {
     expect(board.canOfferSalesApplicant, isFalse);
     expect(identical(board.offerSalesApplicant(), board), isTrue);
     final interviewed = board.interviewSalesApplicant();
-    expect(
-      interviewed.state.salesRemaining,
-      board.state.salesRemaining - 1,
-    );
+    expect(interviewed.state.salesRemaining, board.state.salesRemaining - 1);
     expect(interviewed.management.salesApplicant!.interviewed, isTrue);
     expect(interviewed.canOfferSalesApplicant, isTrue);
   });

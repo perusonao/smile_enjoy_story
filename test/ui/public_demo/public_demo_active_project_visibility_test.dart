@@ -166,10 +166,7 @@ void main() {
         // not-yet-assigned engineer — see `activeProjectStatusCard`'s own
         // doc) — an eighth Text widget, still not a new fact line.
         expect(
-          find.descendant(
-            of: find.byKey(cardKey),
-            matching: find.byType(Text),
-          ),
+          find.descendant(of: find.byKey(cardKey), matching: find.byType(Text)),
           findsNWidgets(8),
         );
       },
@@ -214,107 +211,97 @@ void main() {
       },
     );
 
-    testWidgets(
-      'assigned continuously from August through March (real '
-      'closeOrdinaryMonth chain, not a reconstruction shortcut): the card '
-      'is present at every one of those months',
-      (tester) async {
-        var aggregate = oneFounderParticipatingAtMonth(8);
-        for (var month = 8; month <= 15; month++) {
-          expect(aggregate.state.month, month);
-          expect(
-            aggregate.workflow.assignedEngineerIds(month: month),
-            {'eng-01'},
-            reason: 'month $month',
-          );
-          await pumpDemoWith(tester, aggregate);
-          expect(
-            find.byKey(activeProjectStatusKey('eng-01')),
-            findsOneWidget,
-            reason: 'month $month',
-          );
-          if (month < 15) {
-            aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000);
-          }
-        }
-      },
-    );
-  });
-
-  group(
-    'SES ACTIVE-PROJECT-VISIBILITY Phase 1: coexistence with Issue #167 '
-    'founder follow-up',
-    () {
-      testWidgets(
-        'August: the project status card and the founder follow-up card '
-        'both render for the same still-undecided assigned founding '
-        'engineer',
-        (tester) async {
-          final aggregate = oneFounderParticipatingAtMonth(8);
-          expect(
-            aggregate.workflow.engineers
-                .firstWhere((e) => e.id == 'eng-01')
-                .founderFollowUpMonth,
-            isNull,
-            reason: 'no follow-up decision made yet this fiscal year',
-          );
-
-          await pumpDemoWith(tester, aggregate);
-
-          expect(find.byKey(activeProjectStatusKey('eng-01')), findsOneWidget);
-          expect(
-            find.byKey(
-              const Key('public-demo-founder-follow-up-card-eng-01'),
-            ),
-            findsOneWidget,
-          );
-        },
-      );
-    },
-  );
-
-  group('SES ACTIVE-PROJECT-VISIBILITY Phase 1: regressions', () {
-    testWidgets(
-      'HOME Freeze: switching to ホーム still shows the unchanged HOME '
-      'dashboard, and the new employee-tab card never leaks into it',
-      (tester) async {
-        final aggregate = oneFounderParticipatingAtMonth(8);
+    testWidgets('assigned continuously from August through March (real '
+        'closeOrdinaryMonth chain, not a reconstruction shortcut): the card '
+        'is present at every one of those months', (tester) async {
+      var aggregate = oneFounderParticipatingAtMonth(8);
+      for (var month = 8; month <= 15; month++) {
+        expect(aggregate.state.month, month);
+        expect(
+          aggregate.workflow.assignedEngineerIds(month: month),
+          {'eng-01'},
+          reason: 'month $month',
+        );
         await pumpDemoWith(tester, aggregate);
-        expect(find.byKey(activeProjectStatusKey('eng-01')), findsOneWidget);
-
-        await switchPublicDemoTab(tester, PublicDemoTab.home);
-        expect(find.byType(PublicDemoHomeView), findsOneWidget);
-        expect(find.byKey(activeProjectStatusKey('eng-01')), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'Year-End: at March fiscal-year completion, the accounting tab '
-      'year-end card still renders unaffected by the new employee-tab card',
-      (tester) async {
-        var aggregate = oneFounderParticipatingAtMonth(8);
-        while (aggregate.state.month < 15) {
+        expect(
+          find.byKey(activeProjectStatusKey('eng-01')),
+          findsOneWidget,
+          reason: 'month $month',
+        );
+        if (month < 15) {
           aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000);
         }
-        aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000);
-        expect(aggregate.state.fiscalYearCompleted, isTrue);
+      }
+    });
+  });
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: PublicDemo01PlaceholderScreen(
-              saveService: _FixedSaveService(aggregate),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        await switchPublicDemoTab(tester, PublicDemoTab.accounting);
+  group('SES ACTIVE-PROJECT-VISIBILITY Phase 1: coexistence with Issue #167 '
+      'founder follow-up', () {
+    testWidgets(
+      'August: the project status card and the founder follow-up card '
+      'both render for the same still-undecided assigned founding '
+      'engineer',
+      (tester) async {
+        final aggregate = oneFounderParticipatingAtMonth(8);
         expect(
-          find.byKey(const Key('public-demo-fiscal-year-complete')),
+          aggregate.workflow.engineers
+              .firstWhere((e) => e.id == 'eng-01')
+              .founderFollowUpMonth,
+          isNull,
+          reason: 'no follow-up decision made yet this fiscal year',
+        );
+
+        await pumpDemoWith(tester, aggregate);
+
+        expect(find.byKey(activeProjectStatusKey('eng-01')), findsOneWidget);
+        expect(
+          find.byKey(const Key('public-demo-founder-follow-up-card-eng-01')),
           findsOneWidget,
         );
       },
     );
+  });
+
+  group('SES ACTIVE-PROJECT-VISIBILITY Phase 1: regressions', () {
+    testWidgets('HOME Freeze: switching to ホーム still shows the unchanged HOME '
+        'dashboard, and the new employee-tab card never leaks into it', (
+      tester,
+    ) async {
+      final aggregate = oneFounderParticipatingAtMonth(8);
+      await pumpDemoWith(tester, aggregate);
+      expect(find.byKey(activeProjectStatusKey('eng-01')), findsOneWidget);
+
+      await switchPublicDemoTab(tester, PublicDemoTab.home);
+      expect(find.byType(PublicDemoHomeView), findsOneWidget);
+      expect(find.byKey(activeProjectStatusKey('eng-01')), findsNothing);
+    });
+
+    testWidgets('Year-End: at March fiscal-year completion, the accounting tab '
+        'year-end card still renders unaffected by the new employee-tab card', (
+      tester,
+    ) async {
+      var aggregate = oneFounderParticipatingAtMonth(8);
+      while (aggregate.state.month < 15) {
+        aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000);
+      }
+      aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 10000);
+      expect(aggregate.state.fiscalYearCompleted, isTrue);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PublicDemo01PlaceholderScreen(
+            saveService: _FixedSaveService(aggregate),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await switchPublicDemoTab(tester, PublicDemoTab.accounting);
+      expect(
+        find.byKey(const Key('public-demo-fiscal-year-complete')),
+        findsOneWidget,
+      );
+    });
 
     testWidgets(
       '#167 regression: an assigned founding engineer whose follow-up '

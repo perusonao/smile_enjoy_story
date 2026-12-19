@@ -17,7 +17,12 @@ import '../widgets/result_reveal.dart';
 /// — "面接官", "客先面談", "上位会社面談", "合格"/"不合格", "続ける",
 /// `follow-${choice.name}` — stays exactly as it was.
 class ClientInterviewScreen extends StatelessWidget {
-  const ClientInterviewScreen({super.key, required this.applicationId, this.step = SelectionStep.clientInterview, this.onResultContinue});
+  const ClientInterviewScreen({
+    super.key,
+    required this.applicationId,
+    this.step = SelectionStep.clientInterview,
+    this.onResultContinue,
+  });
   final String applicationId;
 
   /// [SelectionStep.upperCompanyInterview] reuses this exact screen for the
@@ -45,7 +50,9 @@ class ClientInterviewScreen extends StatelessWidget {
     // loading).
     if (p == null) return const Scaffold(body: SizedBox.shrink());
     final e = state.engineerById(p.engineerId);
-    final sessions = state.clientInterviews.where((s) => s.applicationId == applicationId && s.step == step).toList();
+    final sessions = state.clientInterviews
+        .where((s) => s.applicationId == applicationId && s.step == step)
+        .toList();
     if (sessions.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         context.game.startClientInterview(applicationId, step: step);
@@ -56,7 +63,10 @@ class ClientInterviewScreen extends StatelessWidget {
     final label = _isUpper ? '上位会社面談' : '客先面談';
 
     if (s.completed) {
-      if (!_isUpper && !state.foundingProgress.hasSeen(OneTimeEvent.clientInterviewCelebration)) {
+      if (!_isUpper &&
+          !state.foundingProgress.hasSeen(
+            OneTimeEvent.clientInterviewCelebration,
+          )) {
         WidgetsBinding.instance.addPostFrameCallback((_) async {
           // Wait out the ResultReveal suspense beat first — otherwise this
           // tutorial dialog pops up over the still-pending "判定しています…"
@@ -66,9 +76,13 @@ class ClientInterviewScreen extends StatelessWidget {
           await Future.delayed(ResultReveal.defaultDuration);
           if (!context.mounted) return;
           final controller = context.game;
-          final dialog = buildFoundingEventDialog(OneTimeEvent.clientInterviewCelebration, controller.state);
+          final dialog = buildFoundingEventDialog(
+            OneTimeEvent.clientInterviewCelebration,
+            controller.state,
+          );
           controller.markTutorialSeen(OneTimeEvent.clientInterviewCelebration);
-          if (dialog != null && context.mounted) await showFoundingEventDialog(context, dialog);
+          if (dialog != null && context.mounted)
+            await showFoundingEventDialog(context, dialog);
         });
       }
       return Scaffold(
@@ -76,7 +90,13 @@ class ClientInterviewScreen extends StatelessWidget {
         body: SafeArea(
           child: ResultReveal(
             pendingLabel: '$labelの結果を確認しています…',
-            builder: (_) => _Result(session: s, employeeName: e.profile.name, projectTitle: p.project.title, label: label, onContinue: onResultContinue),
+            builder: (_) => _Result(
+              session: s,
+              employeeName: e.profile.name,
+              projectTitle: p.project.title,
+              label: label,
+              onContinue: onResultContinue,
+            ),
           ),
         ),
       );
@@ -90,11 +110,18 @@ class ClientInterviewScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
-            _ClientInterviewHeader(employeeName: e.profile.name, projectTitle: p.project.title, label: label),
+            _ClientInterviewHeader(
+              employeeName: e.profile.name,
+              projectTitle: p.project.title,
+              label: label,
+            ),
             const SizedBox(height: 12),
             Row(
               children: [
-                Text('質問 ${s.currentQuestionIndex + 1} / ${s.questions.length}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(
+                  '質問 ${s.currentQuestionIndex + 1} / ${s.questions.length}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -104,10 +131,16 @@ class ClientInterviewScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('面接官', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text(
+                      '面接官',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     Text('「${q.text}」'),
                     const SizedBox(height: 12),
-                    Text(e.profile.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    Text(
+                      e.profile.name,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     Text('「${a.text}」'),
                   ],
                 ),
@@ -117,15 +150,24 @@ class ClientInterviewScreen extends StatelessWidget {
               const SizedBox(height: 10),
               Card(
                 color: Colors.orange.shade50,
-                child: Padding(padding: const EdgeInsets.all(12), child: Text(s.interviewerReactions.last)),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(s.interviewerReactions.last),
+                ),
               ),
               if (s.deepDiveText != null) ...[
                 const SizedBox(height: 6),
-                Text('深掘り: ${s.deepDiveText}', style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+                Text(
+                  '深掘り: ${s.deepDiveText}',
+                  style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+                ),
               ],
             ],
             const SizedBox(height: 12),
-            const Text('営業として何を補足しますか？', style: TextStyle(fontWeight: FontWeight.bold)),
+            const Text(
+              '営業として何を補足しますか？',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             for (final choice in ClientInterviewEngine.choices(q))
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -136,7 +178,8 @@ class ClientInterviewScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(14),
                     minimumSize: const Size(0, 48),
                   ),
-                  onPressed: () => context.game.chooseClientInterviewFollowUp(s.id, choice),
+                  onPressed: () =>
+                      context.game.chooseClientInterviewFollowUp(s.id, choice),
                   child: Text(clientInterviewFollowUpLabels[choice]!),
                 ),
               ),
@@ -144,7 +187,11 @@ class ClientInterviewScreen extends StatelessWidget {
               ExpansionTile(
                 title: Text('過去の質問 (${s.currentQuestionIndex})'),
                 children: [
-                  for (var i = 0; i < s.currentQuestionIndex; i++) ListTile(title: Text(s.questions[i].text), subtitle: Text(s.employeeAnswers[i].text)),
+                  for (var i = 0; i < s.currentQuestionIndex; i++)
+                    ListTile(
+                      title: Text(s.questions[i].text),
+                      subtitle: Text(s.employeeAnswers[i].text),
+                    ),
                 ],
               ),
           ],
@@ -158,7 +205,11 @@ class ClientInterviewScreen extends StatelessWidget {
 /// what" framing the recruitment interview's [ApplicantPersonaHeader]
 /// gives, sized for an employee + client pairing rather than a candidate.
 class _ClientInterviewHeader extends StatelessWidget {
-  const _ClientInterviewHeader({required this.employeeName, required this.projectTitle, required this.label});
+  const _ClientInterviewHeader({
+    required this.employeeName,
+    required this.projectTitle,
+    required this.label,
+  });
   final String employeeName;
   final String projectTitle;
   final String label;
@@ -167,14 +218,31 @@ class _ClientInterviewHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const CircleAvatar(radius: 20, backgroundColor: Color(0xFFB3E5FC), child: Icon(Icons.badge_outlined, color: SesTheme.primaryBlue, size: 20)),
+        const CircleAvatar(
+          radius: 20,
+          backgroundColor: Color(0xFFB3E5FC),
+          child: Icon(
+            Icons.badge_outlined,
+            color: SesTheme.primaryBlue,
+            size: 20,
+          ),
+        ),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(employeeName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5)),
-              Text('$projectTitle ・ $label', style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+              Text(
+                employeeName,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15.5,
+                ),
+              ),
+              Text(
+                '$projectTitle ・ $label',
+                style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+              ),
             ],
           ),
         ),
@@ -187,7 +255,13 @@ class _ClientInterviewHeader extends StatelessWidget {
 /// failed selection round always says where the employee goes next, not
 /// just "不合格" and a red headline.
 class _Result extends StatelessWidget {
-  const _Result({required this.session, required this.employeeName, required this.projectTitle, required this.label, this.onContinue});
+  const _Result({
+    required this.session,
+    required this.employeeName,
+    required this.projectTitle,
+    required this.label,
+    this.onContinue,
+  });
   final ClientInterviewSession session;
   final String employeeName, projectTitle, label;
   final VoidCallback? onContinue;
@@ -198,7 +272,11 @@ class _Result extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
       children: [
-        _ClientInterviewHeader(employeeName: employeeName, projectTitle: projectTitle, label: label),
+        _ClientInterviewHeader(
+          employeeName: employeeName,
+          projectTitle: projectTitle,
+          label: label,
+        ),
         const SizedBox(height: 18),
         OutcomeCard(
           success: passed,
@@ -206,7 +284,9 @@ class _Result extends StatelessWidget {
           details: passed
               ? '評価:\n・案件に沿った経験が評価された\n・受け答えが安定していた'
               : '主な理由:\n・${session.mismatchFailure ? 'SkillSheet記載に対して具体的な経験が不足' : '他候補がより案件要件に合致'}\n\n営業メモ:\n「強調する経験の見せ方を見直しましょう」',
-          nextStep: passed ? '次: 選考の次ステップへ進みます。' : '$employeeNameさんは営業状態へ戻ります。SkillSheetを見直すか、次の面談依頼を待つことができます。',
+          nextStep: passed
+              ? '次: 選考の次ステップへ進みます。'
+              : '$employeeNameさんは営業状態へ戻ります。SkillSheetを見直すか、次の面談依頼を待つことができます。',
         ),
         const SizedBox(height: 20),
         SizedBox(

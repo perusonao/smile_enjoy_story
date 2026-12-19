@@ -39,10 +39,7 @@ void main() {
 
         // 第3段階: 旧HOMEの推奨行動は廃止。人タブの「スキルシート確認」から開く。
         await switchPublicDemoTab(tester, PublicDemoTab.employees);
-        await tapVisible(
-          tester,
-          find.widgetWithText(FilledButton, 'スキルシート確認'),
-        );
+        await tapVisible(tester, find.widgetWithText(FilledButton, 'スキルシート確認'));
 
         expect(
           find.byKey(Key('public-demo-skill-sheet-${engineer.id}')),
@@ -53,10 +50,7 @@ void main() {
         // Onboarding), Fresh Audit §6.3: the SkillSheet gate now states WHY
         // to check it, not just what it is — connecting confirmation to the
         // player's actual next decision (fit before selling).
-        expect(
-          find.textContaining('案件との相性を自分で判断するために'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('案件との相性を自分で判断するために'), findsOneWidget);
         expect(find.text('経歴・スキル要約'), findsOneWidget);
         expect(find.text(engineer.summary), findsWidgets);
         expect(find.text('営業・面談プロフィール'), findsOneWidget);
@@ -96,10 +90,7 @@ void main() {
         );
         expect(find.widgetWithText(FilledButton, '営業開始'), findsNothing);
 
-        await tapVisible(
-          tester,
-          find.widgetWithText(FilledButton, 'スキルシート確認'),
-        );
+        await tapVisible(tester, find.widgetWithText(FilledButton, 'スキルシート確認'));
         expect(
           find.byKey(Key('public-demo-skill-sheet-${engineer.id}')),
           findsOneWidget,
@@ -121,10 +112,7 @@ void main() {
         // HOME route share the same inspect-before-advance behavior. The
         // employee card now lives on the 社員 tab (PUBLIC-DEMO-HOME-UI-3B).
         await switchPublicDemoTab(tester, PublicDemoTab.employees);
-        final skillSheetButton = find.widgetWithText(
-          FilledButton,
-          'スキルシート確認',
-        );
+        final skillSheetButton = find.widgetWithText(FilledButton, 'スキルシート確認');
         await tapVisible(tester, skillSheetButton);
         expect(
           currentWorkflow(tester).engineers.first.stage,
@@ -170,10 +158,7 @@ void main() {
           findsNothing,
         );
 
-        await tapVisible(
-          tester,
-          find.widgetWithText(FilledButton, 'スキルシート確認'),
-        );
+        await tapVisible(tester, find.widgetWithText(FilledButton, 'スキルシート確認'));
         await tapVisible(
           tester,
           find.byKey(Key('public-demo-skill-sheet-confirm-${engineer.id}')),
@@ -195,10 +180,7 @@ void main() {
         final engineer = currentWorkflow(tester).engineers.first;
 
         await switchPublicDemoTab(tester, PublicDemoTab.employees);
-        await tapVisible(
-          tester,
-          find.widgetWithText(FilledButton, 'スキルシート確認'),
-        );
+        await tapVisible(tester, find.widgetWithText(FilledButton, 'スキルシート確認'));
         await tapVisible(
           tester,
           find.byKey(Key('public-demo-skill-sheet-confirm-${engineer.id}')),
@@ -219,7 +201,9 @@ void main() {
         );
 
         final beforeStage = currentWorkflow(tester).engineers.first.stage;
-        final beforeProfile = currentWorkflow(tester).engineers.first.interviewProfile;
+        final beforeProfile = currentWorkflow(
+          tester,
+        ).engineers.first.interviewProfile;
 
         // Now genuinely save a change.
         await tapVisible(
@@ -228,7 +212,9 @@ void main() {
         );
         await tapVisible(
           tester,
-          find.byKey(Key('public-demo-skill-sheet-edit-increment-${engineer.id}')),
+          find.byKey(
+            Key('public-demo-skill-sheet-edit-increment-${engineer.id}'),
+          ),
         );
         await tapVisible(
           tester,
@@ -241,9 +227,11 @@ void main() {
         expect(afterEngineer.interviewProfile.skillFit, beforeProfile.skillFit);
         expect(afterEngineer.interviewProfile.humanity, beforeProfile.humanity);
         expect(afterEngineer.interviewProfile.morale, beforeProfile.morale);
-        expect(afterEngineer.interviewProfile.clientTrust, beforeProfile.clientTrust);
+        expect(
+          afterEngineer.interviewProfile.clientTrust,
+          beforeProfile.clientTrust,
+        );
       },
     );
-
   });
 }

@@ -789,6 +789,9 @@ extension _SMonthFlow on _S {
       dismissed: _dismissedThisMonth,
     ).firstOrNull;
     if (forced == null) return false;
+    // 2026-12-20: 必須の判断が複数残っていれば、1件ずつ（n/N件目）処理する.
+    if (await _runDecisionQueue(mustOnly: true)) return true;
+    // 一覧に出ない必須の判断（念のため）は、直接シートを開く.
     await _openDecision(forced);
     return true;
   }

@@ -721,17 +721,11 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
             : null,
         acceptsRequested:
             !clear ||
-            PublicDemoHiringInterview.scoreAt(
-                  run.subject,
-                  0,
-                  run.rapportStep,
-                ) >=
+            PublicDemoHiringInterview.scoreAt(run.subject, 0, run.rapportStep) >=
                 PublicDemoHiringInterview.acceptScore,
         salaryHint: salary == PublicDemoHiringClarity.faint
-            ? PublicDemoHiringInterview.salaryLine(
-                run,
-                salary,
-              )?.replaceFirst('給与 ', '')
+            ? PublicDemoHiringInterview.salaryLine(run, salary)
+                  ?.replaceFirst('給与 ', '')
             : null,
       );
     }

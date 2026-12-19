@@ -23,9 +23,10 @@ int publicDemoBandIndex(PublicDemoTraitBand band) => switch (band) {
   PublicDemoTraitBand.high => 2,
 };
 
-PublicDemoTraitBand publicDemoBandOfIndex(int index) => PublicDemoTraitBand
-    .values
-    .firstWhere((band) => publicDemoBandIndex(band) == index.clamp(0, 2));
+PublicDemoTraitBand publicDemoBandOfIndex(int index) =>
+    PublicDemoTraitBand.values.firstWhere(
+      (band) => publicDemoBandIndex(band) == index.clamp(0, 2),
+    );
 
 /// 帯 → ランク（高=A・中=B・低=C）.
 String publicDemoBandLetter(PublicDemoTraitBand band) => switch (band) {
@@ -161,20 +162,21 @@ class PublicDemoHidden {
         : PublicDemoHiddenLevel.low;
   }
 
-  static String phrase(
-    PublicDemoHiddenStat stat,
-    PublicDemoHiddenLevel level,
-  ) => switch ((stat, level)) {
-    (PublicDemoHiddenStat.talent, PublicDemoHiddenLevel.high) => '大器の素質（伸びが速い）',
-    (PublicDemoHiddenStat.talent, PublicDemoHiddenLevel.normal) => 'ふつうの素質',
-    (PublicDemoHiddenStat.talent, PublicDemoHiddenLevel.low) =>
-      'コツコツ型（伸びはゆっくり）',
-    (PublicDemoHiddenStat.mentoring, PublicDemoHiddenLevel.high) =>
-      '教え上手（教わる人が伸びる）',
-    (PublicDemoHiddenStat.mentoring, PublicDemoHiddenLevel.normal) =>
-      '人並みに教えられる',
-    (PublicDemoHiddenStat.mentoring, PublicDemoHiddenLevel.low) => '教えるのは苦手',
-  };
+  static String phrase(PublicDemoHiddenStat stat, PublicDemoHiddenLevel level) =>
+      switch ((stat, level)) {
+        (PublicDemoHiddenStat.talent, PublicDemoHiddenLevel.high) =>
+          '大器の素質（伸びが速い）',
+        (PublicDemoHiddenStat.talent, PublicDemoHiddenLevel.normal) =>
+          'ふつうの素質',
+        (PublicDemoHiddenStat.talent, PublicDemoHiddenLevel.low) =>
+          'コツコツ型（伸びはゆっくり）',
+        (PublicDemoHiddenStat.mentoring, PublicDemoHiddenLevel.high) =>
+          '教え上手（教わる人が伸びる）',
+        (PublicDemoHiddenStat.mentoring, PublicDemoHiddenLevel.normal) =>
+          '人並みに教えられる',
+        (PublicDemoHiddenStat.mentoring, PublicDemoHiddenLevel.low) =>
+          '教えるのは苦手',
+      };
 
   /// 成長ポイントにかかる倍率（素質）.
   static double talentFactor(PublicDemoHiddenLevel level) => switch (level) {
@@ -559,10 +561,7 @@ class PublicDemoEpisodes {
               label: '社内で発表の場をつくる',
               usesAction: true,
               satisfaction: 5,
-              growth: {
-                PublicDemoTrait.proposal: 40,
-                PublicDemoTrait.sociability: 20,
-              },
+              growth: {PublicDemoTrait.proposal: 40, PublicDemoTrait.sociability: 20},
               result: '社内で発表の場をつくった。提案力が付いた',
             ),
             PublicDemoEpisodeOption(
@@ -668,10 +667,7 @@ class PublicDemoEpisodes {
               label: '勉強会を開かせる',
               cost: 20000,
               satisfaction: 4,
-              growth: {
-                PublicDemoTrait.sociability: 30,
-                PublicDemoTrait.proposal: 20,
-              },
+              growth: {PublicDemoTrait.sociability: 30, PublicDemoTrait.proposal: 20},
               result: '勉強会を開かせた。教える側も力が付いた',
             ),
             PublicDemoEpisodeOption(
@@ -725,7 +721,8 @@ class PublicDemoEpisodes {
       PublicDemoEpisodeKind.certification =>
         ambition != PublicDemoTraitBand.low,
       PublicDemoEpisodeKind.mentorRequest => hasMentor,
-      PublicDemoEpisodeKind.clientPraise => onSite && satisfaction >= 40,
+      PublicDemoEpisodeKind.clientPraise =>
+        onSite && satisfaction >= 40,
       PublicDemoEpisodeKind.slump =>
         onSite &&
             (traits.bandOf(PublicDemoTrait.patience) ==
@@ -733,7 +730,8 @@ class PublicDemoEpisodes {
                 satisfaction < 45),
       PublicDemoEpisodeKind.sideProject => ambition == PublicDemoTraitBand.high,
       PublicDemoEpisodeKind.rivalry => hasPartner,
-      PublicDemoEpisodeKind.payTalk => growthSteps >= 1 && satisfaction < 80,
+      PublicDemoEpisodeKind.payTalk =>
+        growthSteps >= 1 && satisfaction < 80,
       PublicDemoEpisodeKind.careerChange => hasBetterOtherTech && !onSite,
       PublicDemoEpisodeKind.studyGroup =>
         traits.bandOf(PublicDemoTrait.sociability) ==
@@ -959,7 +957,10 @@ class PublicDemoNurture {
     final map = growth[engineerId];
     if (map == null) return 0;
     for (final entry in map.entries) {
-      total += PublicDemoGrowth.view(base.bandOf(entry.key), entry.value).steps;
+      total += PublicDemoGrowth.view(
+        base.bandOf(entry.key),
+        entry.value,
+      ).steps;
     }
     return total;
   }
@@ -967,11 +968,12 @@ class PublicDemoNurture {
   bool knowsHidden(String engineerId, PublicDemoHiddenStat stat) =>
       hiddenRevealed[engineerId]?.contains(stat) ?? false;
 
-  PublicDemoEpisode? openEpisodeOf(String engineerId, int month) => episodes
-      .where(
-        (e) => e.engineerId == engineerId && e.month == month && !e.answered,
-      )
-      .firstOrNull;
+  PublicDemoEpisode? openEpisodeOf(String engineerId, int month) =>
+      episodes
+          .where(
+            (e) => e.engineerId == engineerId && e.month == month && !e.answered,
+          )
+          .firstOrNull;
 
   List<PublicDemoEpisode> storyOf(String engineerId) => [
     for (final e in episodes)
@@ -1189,8 +1191,7 @@ class PublicDemoTrainingMath {
     var factor =
         ambitionFactor(ambition) * PublicDemoHidden.talentFactor(talent);
     if (compat != null) factor *= compat.factor;
-    if (mentoring != null)
-      factor *= PublicDemoHidden.mentoringFactor(mentoring);
+    if (mentoring != null) factor *= PublicDemoHidden.mentoringFactor(mentoring);
     if (educationMatches) factor *= 1.2;
     return max(5, min(120, (mode.basePoints * factor).round()));
   }

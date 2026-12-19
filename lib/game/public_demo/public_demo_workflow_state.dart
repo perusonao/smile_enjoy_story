@@ -673,6 +673,30 @@ class PublicDemoWorkflowState {
   // Applicants
   // ---------------------------------------------------------------------
 
+  /// 社員エディット（2026-12-18）: [engineerId] の名前を書き換える。社員・
+  /// （同じ id の）応募者・契約の名前だけを変え、段階・契約・日付などは
+  /// 何も変えない。名前の付いた人がいなければ何もしない.
+  PublicDemoWorkflowState withPersonRenamed(String engineerId, String name) {
+    if (!engineers.any((e) => e.id == engineerId && e.name != name) &&
+        !applicants.any((a) => a.id == engineerId && a.name != name)) {
+      return this;
+    }
+    return _copyWith(
+      applicants: [
+        for (final a in applicants)
+          if (a.id == engineerId) a.copyWith(name: name) else a,
+      ],
+      engineers: [
+        for (final e in engineers)
+          if (e.id == engineerId) e.copyWith(name: name) else e,
+      ],
+      assignments: [
+        for (final a in assignments)
+          if (a.engineerId == engineerId) a.renamed(name) else a,
+      ],
+    );
+  }
+
   /// Replaces the applicant identified by [applicantId] using [update].
   /// A missing id is a no-op — every call site already has the applicant's
   /// current record in hand, so a missing id would indicate a caller bug

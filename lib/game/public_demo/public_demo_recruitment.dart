@@ -171,6 +171,7 @@ class PublicDemoApplicant {
   final bool qaEvaluationApplies;
 
   PublicDemoApplicant copyWith({
+    String? name,
     PublicDemoApplicantStage? stage,
     int? acceptedMonthlySalary,
     int? salaryMotivationDelta,
@@ -189,7 +190,7 @@ class PublicDemoApplicant {
     bool? qaEvaluationApplies,
   }) => PublicDemoApplicant(
     id: id,
-    name: name,
+    name: name ?? this.name,
     resumeSummary: resumeSummary,
     interviewScore: interviewScore,
     acceptanceScore: acceptanceScore,

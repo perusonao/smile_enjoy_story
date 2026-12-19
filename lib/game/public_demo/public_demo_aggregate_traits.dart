@@ -13,11 +13,15 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
     final applicant = workflow.applicants
         .where((a) => a.id == engineerId)
         .firstOrNull;
-    return PublicDemoEmployeeTraits.of(
+    final generated = PublicDemoEmployeeTraits.of(
       runSeed: runSeed,
       engineerId: engineerId,
       interviewScore: applicant?.interviewScore,
     );
+    // 社員エディット（2026-12-18）: 自分で決めた能力が元の能力になる.
+    return management.editor.of(engineerId)?.abilities == null
+        ? generated
+        : generated.withAuthored(management.editor.of(engineerId)!.abilities!);
   }
 
   /// [engineerId] のパラメータ（真の値。画面には分かった分だけ出す）。

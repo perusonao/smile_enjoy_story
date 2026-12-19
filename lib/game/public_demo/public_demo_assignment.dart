@@ -152,7 +152,12 @@ class PublicDemoAssignment {
   PublicDemoAssignment withoutPricing() =>
       isPriced ? _rebuild(clearPricing: true) : this;
 
+  /// 社員エディット（2026-12-18）: 名前だけを変えた同じ契約.
+  PublicDemoAssignment renamed(String name) =>
+      name == engineerName ? this : _rebuild(engineerName: name);
+
   PublicDemoAssignment _rebuild({
+    String? engineerName,
     PublicDemoPriceTier? priceTier,
     int? monthlyRate,
     bool clearPricing = false,
@@ -162,7 +167,7 @@ class PublicDemoAssignment {
     int? renewalCount,
   }) => PublicDemoAssignment(
     engineerId: engineerId,
-    engineerName: engineerName,
+    engineerName: engineerName ?? this.engineerName,
     projectName: projectName,
     deliveryPressure: deliveryPressure,
     budgetHealth: budgetHealth,

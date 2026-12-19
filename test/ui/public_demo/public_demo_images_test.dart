@@ -95,13 +95,9 @@ void main() {
     );
   });
 
-  testWidgets('every registered image decodes (except the known broken one)', (
-    tester,
-  ) async {
+  testWidgets('every registered image decodes', (tester) async {
     await tester.runAsync(() async {
       for (final path in AssetPaths.all.toSet()) {
-        // 壊れた JPEG（手を付けていない. asset_paths.dart の注記を参照）.
-        if (path == AssetPaths.eventFirstAssignment) continue;
         final data = await rootBundle.load(path);
         final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
         final frame = await codec.getNextFrame();

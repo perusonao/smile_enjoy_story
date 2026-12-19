@@ -1007,7 +1007,7 @@ class PublicDemoSalesDecisions {
           id: 'alone',
           label: '同席せず本人だけで受ける',
           cost: 'なし',
-          outcome: '本人がそのまま答え、合否まで自動で進む',
+          outcome: '本人が3問に答える。ボタンで1問ずつ進めて合否を見る',
           chance: aloneChance,
           chanceReason: reason,
           ifDeclined: '行動を使わない',

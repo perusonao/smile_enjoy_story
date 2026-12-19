@@ -193,7 +193,7 @@ class _PublicDemoHiringInterviewViewState
             _TopBar(
               title: '${_subject.name}さんの面談',
               trailing: _stage == _Stage.question || _stage == _Stage.reaction
-                  ? '${_run.turns.length.clamp(0, 3)}/3問'
+                  ? '${(_stage == _Stage.question ? _run.turns.length + 1 : _run.turns.length).clamp(1, 3)}/3問目'
                   : null,
               closeLabel: _stage == _Stage.result ? '閉じる' : '中断',
             ),

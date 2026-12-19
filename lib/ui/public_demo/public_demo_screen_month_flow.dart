@@ -112,8 +112,24 @@ extension _SMonthFlow on _S {
   /// `partnerInterviewPassed` without ever using Matching (including every
   /// pre-Phase-6 save) has no proposal at all and keeps the exact existing
   /// [ei] behavior unchanged.
+  /// 帳簿の案件の面談は、どの入口からも同じ判断シート→面談の場面で進める.
+  /// 帳簿の案件でなければ false（従来の面談ダイアログへ）.
+  Future<bool> _openLedgerInterview(String engineerId) async {
+    if (_game.proposedOfferFitFor(engineerId) == null) return false;
+    final decision = PublicDemoSalesDecisions.attendDecisionFor(
+      _game,
+      engineerId,
+    );
+    if (decision == null) return false;
+    await _openDecision(decision);
+    return true;
+  }
+
   Future<void> _startClientInterview(int i) async {
     final engineer = workflow.engineers[i];
+    // 2026-12-20: 判断シートの面談と同じ流れに統一する（同席の選択 → 面談の
+    // 場面 → 結果連絡）。以前はここだけ別の面談ダイアログが開いていた.
+    if (await _openLedgerInterview(engineer.id)) return;
     if (_game.projectInterviewCandidateFor(engineer.id) != null) {
       await _openProjectInterview(
         engineer.id,
@@ -136,6 +152,7 @@ extension _SMonthFlow on _S {
   /// own doc).
   Future<void> _startPartnerInterview(int i) async {
     final engineer = workflow.engineers[i];
+    if (await _openLedgerInterview(engineer.id)) return;
     if (_game.projectInterviewCandidateFor(engineer.id) != null) {
       await _openProjectInterview(
         engineer.id,

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_interview_game.dart';
@@ -15,7 +13,8 @@ import 'public_demo_return_day_view.dart' show PublicDemoInterviewFormatBadge;
 /// 顔が主役: 相手の担当（質問する人）と社員（答える人）を大きな顔で並べ、
 /// 吹き出しで質問と答えを見せる。数字は手応えの1つだけ、大きく出す.
 /// 同席していれば、下の大きなボタンで振る舞いを選ぶ。同席していない面談
-/// （本人だけの上位会社面談、客先面談）は、質問と答えが自動で進む.
+/// （本人だけの上位会社面談）も、自動では進まない。「答えを聞く」「次の
+/// 質問へ」「結果を見る」を押したときだけ進む（2026-12-20 テストプレイ）.
 ///
 /// Owner決定 2026-12-19: この面談は「上位会社との面談」。客先（エンド）の
 /// 面談には同席できないので、客先の結果は、上位面談に合格したあと
@@ -63,9 +62,6 @@ class PublicDemoInterviewGameView extends StatefulWidget {
   onPartnerFinished;
   final PublicDemoDecisionOutcome? Function() onReceiveClientResult;
 
-  /// 自動で進む面談の、1場面の長さ.
-  static const Duration autoStep = Duration(milliseconds: 1400);
-
   /// 手応えの色: 合否ライン以上は緑、未満は橙.
   static const Color passColor = Color(0xFF2E7D32);
   static const Color belowColor = Color(0xFFEF6C00);
@@ -84,34 +80,12 @@ class _PublicDemoInterviewGameViewState
   final List<PublicDemoInterviewMove> _partnerMoves = [];
   PublicDemoDecisionOutcome? _outcome;
   PublicDemoInterviewRun? _partnerRun;
-  Timer? _timer;
 
   PublicDemoInterviewPlan get _plan => widget.partner;
 
   bool get _interactive => widget.partner.attended;
 
   PublicDemoInterviewRun get _run => widget.partner.play(_partnerMoves);
-
-  @override
-  void initState() {
-    super.initState();
-    _scheduleAuto();
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  void _scheduleAuto() {
-    _timer?.cancel();
-    if (_phase == _Phase.result || _phase == _Phase.passed) return;
-    if (_interactive && _phase == _Phase.asking) return;
-    // 同席した面談は、答えのあと「次へ」を押すまで待つ.
-    if (_interactive) return;
-    _timer = Timer(PublicDemoInterviewGameView.autoStep, _advance);
-  }
 
   void _choose(PublicDemoInterviewMove move) {
     if (_phase != _Phase.asking || !_interactive) return;
@@ -123,7 +97,6 @@ class _PublicDemoInterviewGameViewState
 
   void _advance() {
     if (!mounted) return;
-    _timer?.cancel();
     if (_phase == _Phase.answered && _index + 1 >= _plan.questions.length) {
       // 3問目のあと: 上位面談の結果を確定して保存する（合格なら、客先の結果を
       // 受ける前の段階で保存される）。setState の外で呼ぶ.
@@ -152,7 +125,6 @@ class _PublicDemoInterviewGameViewState
       _index++;
       _phase = _Phase.asking;
     });
-    _scheduleAuto();
   }
 
   @override
@@ -420,6 +392,18 @@ class _Header extends StatelessWidget {
                 ),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.only(right: 2),
+              child: Text(
+                '質問 ${index + 1}/$total',
+                key: const Key('public-demo-interview-progress'),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black54,
+                ),
+              ),
+            ),
             for (var i = 0; i < total; i++)
               Container(
                 width: 14,
@@ -559,7 +543,7 @@ class PublicDemoInterviewGauge extends StatelessWidget {
 }
 
 /// 大きな顔と吹き出し（質問する人・答える人）.
-class _Speaker extends StatelessWidget {
+class _Speaker extends StatefulWidget {
   const _Speaker({
     super.key,
     required this.personId,
@@ -588,7 +572,30 @@ class _Speaker extends StatelessWidget {
   final bool rightSide;
 
   @override
+  State<_Speaker> createState() => _SpeakerState();
+}
+
+class _SpeakerState extends State<_Speaker> {
+  bool _hintOpen = false;
+
+  String get _moodWord => switch (widget.mouth) {
+    PublicDemoMouth.smile => '好感触',
+    PublicDemoMouth.flat => 'ふつう',
+    PublicDemoMouth.frown => 'いまいち',
+  };
+
+  @override
   Widget build(BuildContext context) {
+    final personId = widget.personId;
+    final name = widget.name;
+    final mouth = widget.mouth;
+    final text = widget.text;
+    final textKey = widget.textKey;
+    final reply = widget.reply;
+    final replyKey = widget.replyKey;
+    final hint = widget.hint;
+    final rightSide = widget.rightSide;
+    final bubbleColor = widget.bubbleColor;
     final face = Column(
       children: [
         Stack(
@@ -604,25 +611,30 @@ class _Speaker extends StatelessWidget {
               Positioned(
                 right: -6,
                 top: -4,
-                child: Container(
-                  key: const Key('public-demo-interview-hint'),
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(
+                child: GestureDetector(
+                  key: const Key('public-demo-interview-hint-tap'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _hintOpen = !_hintOpen),
+                  child: Container(
+                    key: const Key('public-demo-interview-hint'),
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: confident
+                            ? PublicDemoInterviewGameView.passColor
+                            : PublicDemoInterviewGameView.belowColor,
+                        width: 2,
+                      ),
+                    ),
+                    child: Icon(
+                      confident ? Icons.thumb_up : Icons.help,
+                      size: 20,
                       color: confident
                           ? PublicDemoInterviewGameView.passColor
                           : PublicDemoInterviewGameView.belowColor,
-                      width: 2,
                     ),
-                  ),
-                  child: Icon(
-                    confident ? Icons.thumb_up : Icons.help,
-                    size: 20,
-                    color: confident
-                        ? PublicDemoInterviewGameView.passColor
-                        : PublicDemoInterviewGameView.belowColor,
                   ),
                 ),
               ),
@@ -632,13 +644,29 @@ class _Speaker extends StatelessWidget {
         SizedBox(
           width: 104,
           child: Text(
-            name,
+            name.isEmpty ? '担当者' : name,
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 11, color: Colors.black54),
           ),
         ),
+        // 顔の下の色帯が何かを言葉で添える（緑＝好感触／灰＝ふつう／赤＝いまいち）.
+        Text(
+          '表情：$_moodWord',
+          key: const Key('public-demo-interview-mood-caption'),
+          style: const TextStyle(fontSize: 11, color: Colors.black45),
+        ),
+        if (hint != null && _hintOpen)
+          SizedBox(
+            width: 104,
+            child: Text(
+              hint ? '親指＝この質問は答えられそう' : '？＝この質問は詰まりそう（同席すると補足できる）',
+              key: const Key('public-demo-interview-hint-note'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 10.5, color: Colors.black54),
+            ),
+          ),
       ],
     );
     final bubbles = Expanded(

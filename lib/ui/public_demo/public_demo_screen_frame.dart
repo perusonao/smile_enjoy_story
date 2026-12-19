@@ -215,12 +215,123 @@ extension _SFrame on _S {
     });
   }
 
+  /// 序盤の強制イベント（Owner決定 2026-12-19）を、画面が落ち着いたあとに
+  /// 確認する。ビルドのたびに予約するが、強制の場面でなければ何もしない.
+  void _scheduleForcedSales() {
+    if (_forcedSalesScheduled || _forcedSalesBusy) return;
+    _forcedSalesScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _forcedSalesScheduled = false;
+      if (mounted) unawaited(_runForcedSales());
+    });
+  }
+
+  /// 強制の場面を開ける状態か（開始画面・ほかのダイアログの上では開かない）.
+  bool get _forcedSalesReady =>
+      mounted &&
+      !_isRestoring &&
+      !_isRestarting &&
+      !_showOpening &&
+      !_showModeSelect &&
+      !_tabDetails &&
+      PublicDemo01PlaceholderScreen.forcedSalesEventsForTesting &&
+      (ModalRoute.of(context)?.isCurrent ?? true);
+
+  /// 最初の2人の「提案→面談」を、選ぶ→進むの繰り返しで進める.
+  /// 提案の判断シートも面談の判断シートも、選ぶまで閉じられない.
+  Future<void> _runForcedSales() async {
+    if (_forcedSalesBusy || !_forcedSalesReady) return;
+    _forcedSalesBusy = true;
+    try {
+      // 1周で提案→面談まで進む。2人分で足りるが、念のため上限を置く.
+      for (var round = 0; round < 6 && _forcedSalesReady; round++) {
+        final before = _game;
+        final proposal = PublicDemoForcedSales.nextProposal(_game);
+        if (proposal != null) {
+          await _forcedProposal(proposal.engineerId, proposal.projects);
+        } else if (PublicDemoForcedSales.nextInterview(_game)
+            case final decision?) {
+          await _forcedInterview(decision);
+        } else {
+          break;
+        }
+        // 何も進まなかったとき（面談ミニゲームを途中で閉じたなど）は止める。
+        // 判断はホームの「次にやること」に残る.
+        if (identical(before, _game)) break;
+      }
+    } finally {
+      _forcedSalesBusy = false;
+    }
+  }
+
+  /// 強制の提案: 案件を選ぶと、盛らずにそのまま提案する.
+  Future<void> _forcedProposal(
+    String engineerId,
+    List<PublicDemoProjectCandidate> projects,
+  ) async {
+    final choice = await showPublicDemoDecisionSheet(
+      context,
+      PublicDemoForcedSales.proposalSpec(
+        _game,
+        engineerId: engineerId,
+        projects: projects,
+      ),
+      forced: true,
+    );
+    if (!mounted || choice == null || !choice.startsWith('propose:')) return;
+    final result = PublicDemoSalesDecisions.propose(
+      _game,
+      engineerId: engineerId,
+      projectId: choice.substring('propose:'.length),
+    );
+    if (identical(result.aggregate, _game)) return;
+    _setState(() => _highlightProjectId = null);
+    _commitAggregate(result.aggregate);
+  }
+
+  /// 強制の面談: 同席するかどうかだけ選んで、面談ミニゲームから合否へ進む.
+  Future<void> _forcedInterview(PublicDemoPendingDecision decision) async {
+    final engineerId = decision.engineerId;
+    if (engineerId == null) return;
+    final choice = await showPublicDemoDecisionSheet(
+      context,
+      PublicDemoForcedSales.interviewSpec(_game, decision),
+      forced: true,
+    );
+    if (!mounted || choice == null) return;
+    if (await _playInterviewGame(engineerId, attended: choice == 'attend')) {
+      return;
+    }
+    // 面談ミニゲームを開けないとき（行動が足りない等）は、通常の面談と同じ
+    // コマンドで合否まで進める.
+    final result = PublicDemoDecisions.apply(_game, decision, choice);
+    if (identical(result.aggregate, _game)) return;
+    _commitAggregate(result.aggregate);
+    if (result.outcome case final outcome? when mounted) {
+      await showPublicDemoOutcomeSheet(
+        context,
+        success: outcome.success,
+        title: outcome.title,
+        line: outcome.line,
+        personId: outcome.personId,
+        detail: outcome.detail,
+      );
+      await _openRateOfferIfAny(engineerId);
+    }
+  }
+
   /// Opens the 判断シート of [decision] and applies the choice.
   ///
   /// 第3.5段階: 判断シートのない判断（待機中の人を案件に入れる・昇給・
   /// 創業メンバーのフォロー）は、営業タブの該当案件へ誘導するか、その判断の
   /// ダイアログを開く。旧画面（案件マッチング・オファー比較）へは遷移しない。
   Future<void> _openDecision(PublicDemoPendingDecision decision) async {
+    await _openDecisionSheet(decision);
+    // 序盤の強制イベント: この判断で2人目の提案ができるようになったときなど.
+    _scheduleForcedSales();
+  }
+
+  Future<void> _openDecisionSheet(PublicDemoPendingDecision decision) async {
     // 1年目のガイド: 初めての判断の1行は、その判断を開いたら出し終える.
     final hint = _guideHint;
     if (hint?.tipKey case final tip? when hint!.decisionId == decision.id) {

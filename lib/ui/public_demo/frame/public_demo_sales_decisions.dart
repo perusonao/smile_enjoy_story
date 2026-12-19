@@ -48,6 +48,9 @@ class PublicDemoSalesDecisions {
 
   static const String _skip = PublicDemoStoryEvent.skipOptionId;
 
+  static String nameOf(PublicDemoAggregate aggregate, String engineerId) =>
+      _nameOf(aggregate, engineerId);
+
   static String _nameOf(PublicDemoAggregate aggregate, String engineerId) =>
       aggregate.workflow.engineers
           .where((engineer) => engineer.id == engineerId)

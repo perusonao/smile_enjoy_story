@@ -95,9 +95,7 @@ PublicDemoAggregate _withKnowledge(PublicDemoAggregate game, String id) {
 }
 
 void main() {
-  testWidgets('社員タブは360×800でスクロールなし、カードから分かったことが見える', (
-    tester,
-  ) async {
+  testWidgets('社員タブは360×800でスクロールなし、カードから分かったことが見える', (tester) async {
     final base = _botMonth(9);
     final id = base.workflow.engineers
         .map((e) => e.id)
@@ -106,11 +104,7 @@ void main() {
     await _pump(tester, game);
     await tester.tap(find.byKey(const Key('public-demo-nav-employees')));
     await tester.pumpAndSettle();
-    expect(
-      _scrollExtents(tester).every((s) => s == 0),
-      isTrue,
-      reason: '社員タブ',
-    );
+    expect(_scrollExtents(tester).every((s) => s == 0), isTrue, reason: '社員タブ');
     // 履歴書・社員カードにパラメータ11種は出さない.
     expect(find.textContaining('社交性'), findsNothing);
 
@@ -126,6 +120,9 @@ void main() {
       findsOneWidget,
     );
     expect(_scrollExtents(tester).every((s) => s == 0), isTrue);
+    // 能力ランク表示（2026-12-18）: ランクと特徴名は常に出し、パラメータは
+    // タイル（ランク・バー・効果の色）. 一言と分かる条件はタイルの詳細に出す.
+    expect(find.byKey(const Key('public-demo-ability-header')), findsOneWidget);
     await tester.tap(find.byKey(const Key('public-demo-profile-tab-params')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('public-demo-profile-params')), findsOneWidget);
@@ -133,18 +130,45 @@ void main() {
     final rows = PublicDemoPersonProfile.paramRows(game, id);
     final social = rows.firstWhere((r) => r.label == '社交性');
     expect(['高', '中', '低'], contains(social.mark));
-    expect(find.text(social.line), findsOneWidget);
     final ops = rows.firstWhere((r) => r.label == '運用・保守');
     expect(ops.mark, endsWith('？'), reason: 'うっすら分かったもの');
     expect(rows.any((r) => r.label == '本音' && r.known), isTrue);
-    // 未判明は「？」と分かる条件.
+    // タイル: 分かったものはランク（A/B/C）、うっすらは「？」付き、未判明は「？」.
+    final tiles = {
+      for (final tile in PublicDemoPersonProfile.ofEmployee(
+        game,
+        id,
+      ).ability.tiles)
+        tile.key: tile,
+    };
+    expect(tiles, hasLength(12));
+    for (final tile in tiles.values) {
+      expect(
+        find.byKey(Key('public-demo-ability-tile-${tile.key}')),
+        findsOneWidget,
+        reason: tile.key,
+      );
+    }
+    expect(['A', 'B', 'C'], contains(tiles['sociability']!.mark));
+    expect(tiles['techOps']!.mark, endsWith('？'));
+    expect(tiles['feelings']!.known, isTrue);
+    // 未判明は「？」と分かる条件（詳細に出る）.
     final unknown = rows.where((r) => !r.known).toList();
     expect(unknown, isNotEmpty);
     for (final row in unknown) {
       expect(row.mark, '？');
       expect(row.line, endsWith('分かる'));
-      expect(find.text(row.line), findsOneWidget);
     }
+    final attendance = tiles['attendance']!;
+    expect(attendance.known, isFalse);
+    expect(attendance.mark, '？');
+    await tester.tap(
+      find.byKey(const Key('public-demo-ability-tile-attendance')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(attendance.how), findsOneWidget);
+    await tester.tap(find.byKey(const Key('public-demo-ability-detail-close')));
+    await tester.pumpAndSettle();
     // 分かったものの一言に数字の「力」は出さない.
     for (final row in rows.where((r) => r.known && !r.faint)) {
       expect(RegExp(r'[0-9]').hasMatch(row.line), isFalse, reason: row.line);

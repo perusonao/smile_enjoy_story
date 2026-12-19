@@ -6,10 +6,12 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_office.dart';
 import '../../../game/public_demo/public_demo_random_event.dart';
+import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
 import 'public_demo_decisions.dart';
+import 'public_demo_dispatch_board.dart';
 import 'public_demo_face.dart';
 import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
@@ -789,9 +791,19 @@ class PublicDemoHomeRoster {
     this.headcount = 0,
     this.waitingIds = const {},
     this.returnDay,
+    this.board = PublicDemoDispatchBoard.empty,
+    this.gatheredIds = const {},
   });
 
+  /// オフィスの机に座る社員（待機・営業・帰社日に集まった人）。客先に出て
+  /// いる人（参画中・参画決定）は座らず、[board]（ホワイトボード）に載る.
   final List<PublicDemoFaceDisplay> faces;
+
+  /// 出向先ボード（Owner決定 2026-12-18）: 参画中・参画決定の人.
+  final PublicDemoDispatchBoard board;
+
+  /// 帰社日で、客先から会社に集まっている参画中の人.
+  final Set<String> gatheredIds;
 
   /// 帰社日（2026-12-17）: 今月の方針の札（決められない月は null）.
   final PublicDemoReturnDayStatus? returnDay;
@@ -810,24 +822,67 @@ class PublicDemoHomeRoster {
     PublicDemoAggregate aggregate, {
     List<PublicDemoPendingDecision> pending = const [],
   }) {
-    final faces = PublicDemoFrameDisplay.facesOf(aggregate);
+    final allFaces = PublicDemoFrameDisplay.facesOf(aggregate);
+    final gathered = gatheredOf(aggregate);
+    final faces = [
+      for (final face in allFaces)
+        if (seatedInOffice(aggregate, face, gathered)) face,
+    ];
+    final waiting = {
+      for (final decision in pending)
+        if (decision.listed) ...[
+          if (decision.personId != null) decision.personId!,
+          if (decision.engineerId != null) decision.engineerId!,
+        ],
+    };
     return PublicDemoHomeRoster(
       faces: faces,
+      board: PublicDemoDispatchBoard.of(aggregate, decisionIds: waiting),
+      gatheredIds: gathered,
       staff: staffOf(
         aggregate,
-        engineerIds: {for (final f in faces) f.engineerId},
+        // 客先に出ている人は入社前の行（[staffOf]）に重ねて出さない.
+        engineerIds: {for (final f in allFaces) f.engineerId},
       ),
       stage: aggregate.officeStage,
       headcount: aggregate.officeHeadcount,
       returnDay: PublicDemoReturnDayStatus.of(aggregate),
-      waitingIds: {
-        for (final decision in pending)
-          if (decision.listed) ...[
-            if (decision.personId != null) decision.personId!,
-            if (decision.engineerId != null) decision.engineerId!,
-          ],
-      },
+      waitingIds: waiting,
     );
+  }
+
+  /// 帰社日（強制・任意）の今月、会社に来ている参画中の人.
+  /// オンライン併用は画面越しなので集めない. 帰社日がない月・方針が未定の
+  /// 月・廃止は空.
+  static Set<String> gatheredOf(PublicDemoAggregate aggregate) {
+    if (!aggregate.returnDayActive) return const {};
+    final policy = aggregate.returnDayPolicy;
+    if (policy != PublicDemoReturnDayPolicy.forced &&
+        policy != PublicDemoReturnDayPolicy.voluntary) {
+      return const {};
+    }
+    return {
+      for (final person in aggregate.returnDayPreview())
+        if (person.attends) person.engineerId,
+    };
+  }
+
+  /// オフィスの机に座るか（Owner決定 2026-12-18）: 待機中と営業（配置転換）の
+  /// 社員だけ. 参画中・参画決定は客先に出ているので座らず、帰社日に集まった
+  /// 参画中の人だけ座る.
+  static bool seatedInOffice(
+    PublicDemoAggregate aggregate,
+    PublicDemoFaceDisplay face,
+    Set<String> gathered,
+  ) {
+    if (PublicDemoFrameDisplay.isInSales(aggregate, face.engineerId)) {
+      return true;
+    }
+    return switch (face.workState) {
+      PublicDemoFaceState.waiting || PublicDemoFaceState.danger => true,
+      PublicDemoFaceState.working => gathered.contains(face.engineerId),
+      PublicDemoFaceState.pending => false,
+    };
   }
 
   /// 総務のひより・雇った営業担当・入社を待っている人（[PublicDemoOffice.headcount]
@@ -885,6 +940,7 @@ class PublicDemoHomeView extends StatelessWidget {
     this.onOpenPerson,
     this.onOpenOffice,
     this.onOpenReturnDay,
+    this.onOpenBoard,
     this.mission,
     this.monthReady = true,
     this.glowNext = false,
@@ -929,6 +985,9 @@ class PublicDemoHomeView extends StatelessWidget {
   /// 帰社日の札を押したとき（帰社日シート）.
   final VoidCallback? onOpenReturnDay;
 
+  /// 壁のホワイトボード（出向先ボード）を押したとき.
+  final VoidCallback? onOpenBoard;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     key: const Key('public-demo-home-view'),
@@ -971,6 +1030,8 @@ class PublicDemoHomeView extends StatelessWidget {
               onOpenOffice: onOpenOffice,
               returnDay: roster?.returnDay,
               onOpenReturnDay: onOpenReturnDay,
+              board: roster?.board ?? PublicDemoDispatchBoard.empty,
+              onOpenBoard: onOpenBoard,
             ),
           ),
           const SizedBox(height: 8),
@@ -1281,8 +1342,15 @@ class PublicDemoOfficePicture extends StatelessWidget {
     this.onOpenOffice,
     this.returnDay,
     this.onOpenReturnDay,
+    this.board = PublicDemoDispatchBoard.empty,
+    this.onOpenBoard,
   });
 
+  /// 壁のホワイトボード（出向先ボード）に並べる、客先に出ている人.
+  final PublicDemoDispatchBoard board;
+  final VoidCallback? onOpenBoard;
+
+  /// 机に座っている社員（待機・営業・帰社日に集まった人）.
   final List<PublicDemoFaceDisplay> faces;
 
   /// 帰社日（2026-12-17）: 右上の札（null なら出さない）.
@@ -1372,6 +1440,23 @@ class PublicDemoOfficePicture extends StatelessWidget {
   /// 部屋の上の段階の札の高さ.
   static const double chipHeight = 24;
 
+  /// 壁のホワイトボード（出向先ボード）の位置と高さ. 札の下に掛け、机の列は
+  /// その下から始める（絵が重ならない）.
+  static const double boardTop = chipHeight + 6;
+  static const double boardHeight = 46;
+
+  /// 絵の高さがこれより低い（資金不足の案内などで狭い）ときは、ホワイト
+  /// ボードを見出しの1行だけにして、机の絵を潰さない.
+  static const double compactBoardBelow = 200;
+  static const double compactBoardHeight = 26;
+
+  static double boardHeightFor(double height) =>
+      height < compactBoardBelow ? compactBoardHeight : boardHeight;
+
+  /// 上の札とホワイトボードが占める高さ.
+  static double topReserveFor(double height) =>
+      boardTop + boardHeightFor(height) + 4;
+
   static double _fit(
     PublicDemoOfficeStage stage,
     int columns, {
@@ -1385,7 +1470,7 @@ class PublicDemoOfficePicture extends StatelessWidget {
     final byWidth = roomWidth / widthUnits / PublicDemoChibiLayout.aspect;
     // rows 行が (1-overlap) ずつ重なって [height - chip] に入る.
     final byHeight =
-        (height - chipHeight - 2) / (1 + (rows - 1) * (1 - rowOverlap));
+        (height - topReserveFor(height)) / (1 + (rows - 1) * (1 - rowOverlap));
     return math.min(byWidth, byHeight);
   }
 
@@ -1470,10 +1555,11 @@ class PublicDemoOfficePicture extends StatelessWidget {
     final rowStep = figure * (1 - rowOverlap);
     // 机の列の全体の高さ. 余りは上（壁）と下に分けて、空白を大きくしない.
     final block = figure + (rows - 1) * rowStep;
-    final spare = math.max(0.0, height - chipHeight - 2 - block);
-    final blockTop = chipHeight + spare * 0.6;
+    final topReserve = topReserveFor(height);
+    final spare = math.max(0.0, height - topReserve - block);
+    final blockTop = topReserve + spare * 0.6;
     final wallHeight = math.max(
-      chipHeight + 12,
+      topReserve + 10,
       math.min(height * 0.45, blockTop + figure * 0.42),
     );
     final full = headcount >= stage.capacity;
@@ -1503,7 +1589,7 @@ class PublicDemoOfficePicture extends StatelessWidget {
           width: figureWidth,
           height: figure,
           child: member == null
-              ? _emptyDesk(occupied: index < occupants, size: figure)
+              ? _emptyDesk(occupied: false, size: figure)
               : _seat(member, figure),
         ),
       ));
@@ -1537,6 +1623,8 @@ class PublicDemoOfficePicture extends StatelessWidget {
             ),
           ),
         ),
+        // 壁のホワイトボード（出向先ボード）. 机の人は手前に座る.
+        _board(roomLeft: roomLeft, roomWidth: roomWidth, height: height),
         for (final seat in seats) seat.child,
         // 名札と吹き出しは絵の上にまとめて描く（手前の人に隠れない）.
         ...overlays,
@@ -1554,6 +1642,19 @@ class PublicDemoOfficePicture extends StatelessWidget {
       ],
     );
   }
+
+  /// 部屋の壁に掛けたホワイトボード. 段階の札・帰社日の札の下に置く.
+  Widget _board({
+    required double roomLeft,
+    required double roomWidth,
+    required double height,
+  }) => Positioned(
+    left: roomLeft + roomWidth * 0.06,
+    width: roomWidth * 0.88,
+    top: boardTop,
+    height: boardHeightFor(height),
+    child: PublicDemoWhiteboard(board: board, onTap: onOpenBoard),
+  );
 
   Widget _stageChip(bool full) => Material(
     key: const Key('public-demo-office-stage'),

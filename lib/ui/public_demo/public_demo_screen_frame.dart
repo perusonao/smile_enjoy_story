@@ -347,8 +347,7 @@ extension _SFrame on _S {
       case PublicDemoDecisionKind.hireDecision:
         return decision.applicantId;
       case PublicDemoDecisionKind.salesRep
-          when decision.id == 'sales-candidate' ||
-              decision.id == 'sales-hire':
+          when decision.id == 'sales-candidate' || decision.id == 'sales-hire':
         return _game.management.salesApplicant?.id;
       default:
         return null;
@@ -369,6 +368,24 @@ extension _SFrame on _S {
   }
 
   /// 帰社日（2026-12-17）: 帰社日シートで今月の方針を決める（行動は使わない）.
+  /// 出向先ボード（2026-12-18）: 壁のホワイトボードを押すとモーダル. 人の行を
+  /// 押すと、その人の判断待ちがあれば開き、なければ社員タブへ.
+  Future<void> _openDispatchBoard(
+    List<PublicDemoPendingDecision> pending,
+  ) async {
+    final board = PublicDemoHomeRoster.of(_game, pending: pending).board;
+    final id = await showPublicDemoDispatchBoard(context, board);
+    if (!mounted || id == null) return;
+    final decision = pending
+        .where((d) => d.engineerId == id || d.personId == id)
+        .firstOrNull;
+    if (decision != null) {
+      await _openDecision(decision);
+    } else {
+      _switchTab(_S._employeesTabIndex);
+    }
+  }
+
   Future<void> _openReturnDay() async {
     if (_game.returnDayBlockReason != null) return;
     final policy = await showPublicDemoReturnDaySheet(context, _game);
@@ -523,6 +540,7 @@ extension _SFrame on _S {
         if (move != null) unawaited(_openDecision(move));
       },
       onOpenReturnDay: () => unawaited(_openReturnDay()),
+      onOpenBoard: () => unawaited(_openDispatchBoard(pending)),
       onOpenPeople: () => _switchTab(_S._employeesTabIndex),
       onOpenPerson: (id) {
         final decision = pending

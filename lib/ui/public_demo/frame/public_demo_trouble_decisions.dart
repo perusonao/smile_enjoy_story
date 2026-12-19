@@ -175,12 +175,30 @@ class PublicDemoTroubleDecisions {
     PublicDemoPendingDecision decision,
   ) {
     final cost = aggregate.securityTrainingCost;
+    // 受ける前に分かる数字: 元の確率（1人・1か月あたり）と研修後.
+    final security = [
+      for (final k in PublicDemoTroubleKind.values)
+        if (k.isSecurity) k,
+    ];
+    String percent(int bpTotal) {
+      final v = bpTotal / 100;
+      return v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+    }
+
+    final lowBp = security.fold<int>(0, (a, k) => a + k.bp[0]);
+    final midBp = security.fold<int>(0, (a, k) => a + k.bp[1]);
+    final after = PublicDemoTroubles.trainedChancePercent;
+    final chanceLine = security.isEmpty
+        ? null
+        : '起きる確率（1人・1か月）：素行の低い人 ${percent(lowBp)}％ → ${percent(lowBp * after ~/ 100)}％、'
+              'ふつうの人 ${percent(midBp)}％ → ${percent(midBp * after ~/ 100)}％';
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: 'セキュリティ研修を受けさせるか',
       situation:
           '全員に情報管理と端末の扱いを教える。費用は${_man(cost)}（今月の締めで払う）。'
-          '来月から1年のあいだ、効く',
+          '来月から1年のあいだ、効く'
+          '${chanceLine == null ? '' : '\n$chanceLine'}',
       hiyoriOpinion: '素行に不安のある人がいるなら、受けておくと安心です。',
       salesOpinion: '',
       salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(aggregate),

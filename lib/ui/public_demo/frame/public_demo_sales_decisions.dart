@@ -24,6 +24,7 @@ import '../../../game/public_demo/public_demo_recruitment_medium.dart';
 import '../../../game/public_demo/public_demo_recruitment_season.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_salary.dart';
+import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_salary_finance.dart';
 import '../../../game/public_demo/public_demo_salary_offer.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
@@ -1188,7 +1189,7 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '入社前の${applicant?.name ?? ''}を案件に出すか',
-      situation: '入社と同時に稼働させる',
+      situation: ['入社と同時に稼働させる', ?_rateReferenceLine(aggregate)].join('\n'),
       hiyoriOpinion: '入社前の面談は少し厳しめです。',
       salesOpinion: '待機なしで入れば一番得です。',
       salesVoiceName: _voice(aggregate),
@@ -1379,6 +1380,22 @@ class PublicDemoSalesDecisions {
         '＝月${publicDemoManYen(PublicDemoSalary.laborCostFor(salary))}';
   }
 
+  /// 採用の前に分かる「売れそうな単価」: 今月の案件の単価の幅（人件費との差が粗利）.
+  static String? _rateReferenceLine(PublicDemoAggregate aggregate) {
+    final rates = [
+      for (final c in aggregate.projectCandidatesForMonth(
+        aggregate.state.month,
+      ))
+        c.monthlyRate,
+    ]..sort();
+    if (rates.isEmpty) return null;
+    final low = publicDemoManYen(rates.first);
+    final high = publicDemoManYen(rates.last);
+    return rates.first == rates.last
+        ? '今月の案件の単価は月$low（人件費との差が粗利）'
+        : '今月の案件の単価は月$low〜$high（人件費との差が粗利）';
+  }
+
   static PublicDemoDecisionSpec _hireSpec(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
@@ -1404,6 +1421,7 @@ class PublicDemoSalesDecisions {
         if (resume?.impression != null) '人柄：${resume!.impression}',
         if (resume?.negotiationLine != null) resume!.negotiationLine!,
         laborCostLine(salary),
+        ?_rateReferenceLine(aggregate),
       ].join('\n'),
       hiyoriOpinion: '待機が増えるなら、急がなくて大丈夫です。',
       salesOpinion: '人がいないと上の案件は取れません。',
@@ -1609,7 +1627,9 @@ class PublicDemoSalesDecisions {
         cost: plan == PublicDemoSummerBonusPlan.none
             ? 'なし'
             : publicDemoManYen(preview.bonusAmount),
-        outcome: '月末の現金 ${publicDemoManYen(preview.projectedCash)}',
+        outcome: plan == PublicDemoSummerBonusPlan.none
+            ? '月末の現金 ${publicDemoManYen(preview.projectedCash)}。満足度は変わらない'
+            : '月末の現金 ${publicDemoManYen(preview.projectedCash)}。全員の満足度+${PublicDemoSatisfaction.summerBonusDelta}',
         ifDeclined: '',
       );
     }
@@ -1617,7 +1637,7 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '夏の賞与',
-      situation: '7月末に支払う',
+      situation: '7月末に支払う。0.5か月分でも1か月分でも、満足度の上がりは同じ（払う額だけ変わる）',
       hiyoriOpinion: '払えば満足度が上がります。',
       salesOpinion: '現金は営業と採用に回したいです。',
       salesVoiceName: _voice(aggregate),
@@ -1927,7 +1947,9 @@ class PublicDemoSalesDecisions {
       situation: withdraw
           ? '今月末で引き上げ、来月は待機になります。評判と取引先の関係が下がります'
           : '満了の月で契約が終わり、待機に戻ります。あとで取り消せます',
-      hiyoriOpinion: withdraw ? '取引先との関係に響きます。よく考えて決めましょう。' : '待機中は人件費だけがかかります。',
+      hiyoriOpinion: withdraw
+          ? '取引先との関係に響きます。よく考えて決めましょう。'
+          : '待機中は人件費だけがかかります。',
       salesOpinion: '次の案件の見込みがあるなら、決めても大丈夫です。',
       salesVoiceName: _voice(aggregate),
       options: [

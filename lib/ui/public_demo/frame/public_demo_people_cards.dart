@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_offer_candidate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
@@ -977,58 +978,67 @@ class PublicDemoProjectCardData {
       for (final f in PublicDemoFrameDisplay.facesOf(aggregate))
         f.engineerId: f.mood.mouth,
     };
+    // 受注済みの案件は、もう出せない（営業タブに「今出せる人なし」で残さない）.
+    final takenProjectIds = <String>{
+      for (final c in aggregate.offerCandidates)
+        if (c.stage == PublicDemoOfferCandidateStage.ordered &&
+            aggregate.orderedOfferCandidateProjectIdFor(c.engineerId) ==
+                c.projectId)
+          c.projectId,
+    };
     return [
       for (final candidate in aggregate.projectCandidatesForMonth(state.month))
-        () {
-          // 序盤の選択肢を絞る（2026-12-16）: 力や相性の点数ではなく、
-          // 経験・技術と案件の条件の差（「Java 3年（求める経験4年）」）で示す.
-          final fits = <(String, PublicDemoOfferFit)>[
-            for (final engineer in engineers)
-              if (aggregate.offerFitFor(engineer.id, candidate.id)
-                  case final fit?)
-                (engineer.id, fit),
-          ]..sort((a, b) => b.$2.chance.compareTo(a.$2.chance));
-          final able = [
-            for (final fit in fits)
-              if (aggregate.proposalBlockReason(fit.$1, candidate.id) == null)
-                fit,
-          ];
-          final best = able.firstOrNull;
-          final blockReason = fits.isEmpty
-              ? null
-              : aggregate.proposalBlockReason(fits.first.$1, candidate.id);
-          final persona = PublicDemoClientPersona.forClientId(
-            candidate.client.id,
-          );
-          final parsed = PublicDemoClientBook.parseId(candidate.id);
-          final trust = parsed == null
-              ? null
-              : aggregate.clientBook.trustOf(parsed.clientId);
-          return PublicDemoProjectCardData(
-            projectId: candidate.id,
-            clientId: candidate.client.id,
-            title: candidate.title,
-            clientName: trust == null
-                ? candidate.clientName
-                : '${candidate.clientName}・${trust.label}',
-            contact: persona?.contactName ?? candidate.clientName,
-            rateBand: rateBandFor(candidate.monthlyRate),
-            workStyle: PublicDemoWorkStyle.of(candidate.project.remotePolicy),
-            fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),
-            condition: best == null ? null : _conditionWithNote(best.$2),
-            staffable: able.isNotEmpty,
-            staffIds: [for (final fit in able.take(3)) fit.$1],
-            staffMouths: {
-              for (final fit in able.take(3))
-                if (mouths[fit.$1] case final mouth?) fit.$1: mouth,
-            },
-            gap: able.isNotEmpty
+        if (!takenProjectIds.contains(candidate.id))
+          () {
+            // 序盤の選択肢を絞る（2026-12-16）: 力や相性の点数ではなく、
+            // 経験・技術と案件の条件の差（「Java 3年（求める経験4年）」）で示す.
+            final fits = <(String, PublicDemoOfferFit)>[
+              for (final engineer in engineers)
+                if (aggregate.offerFitFor(engineer.id, candidate.id)
+                    case final fit?)
+                  (engineer.id, fit),
+            ]..sort((a, b) => b.$2.chance.compareTo(a.$2.chance));
+            final able = [
+              for (final fit in fits)
+                if (aggregate.proposalBlockReason(fit.$1, candidate.id) == null)
+                  fit,
+            ];
+            final best = able.firstOrNull;
+            final blockReason = fits.isEmpty
                 ? null
-                : engineers.isEmpty
-                ? '今出せる人なし'
-                : blockReason ?? '今月は出せない',
-          );
-        }(),
+                : aggregate.proposalBlockReason(fits.first.$1, candidate.id);
+            final persona = PublicDemoClientPersona.forClientId(
+              candidate.client.id,
+            );
+            final parsed = PublicDemoClientBook.parseId(candidate.id);
+            final trust = parsed == null
+                ? null
+                : aggregate.clientBook.trustOf(parsed.clientId);
+            return PublicDemoProjectCardData(
+              projectId: candidate.id,
+              clientId: candidate.client.id,
+              title: candidate.title,
+              clientName: trust == null
+                  ? candidate.clientName
+                  : '${candidate.clientName}・${trust.label}',
+              contact: persona?.contactName ?? candidate.clientName,
+              rateBand: rateBandFor(candidate.monthlyRate),
+              workStyle: PublicDemoWorkStyle.of(candidate.project.remotePolicy),
+              fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),
+              condition: best == null ? null : _conditionWithNote(best.$2),
+              staffable: able.isNotEmpty,
+              staffIds: [for (final fit in able.take(3)) fit.$1],
+              staffMouths: {
+                for (final fit in able.take(3))
+                  if (mouths[fit.$1] case final mouth?) fit.$1: mouth,
+              },
+              gap: able.isNotEmpty
+                  ? null
+                  : engineers.isEmpty
+                  ? '今出せる人なし'
+                  : blockReason ?? '今月は出せない',
+            );
+          }(),
     ];
   }
 

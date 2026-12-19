@@ -1489,16 +1489,21 @@ extension _SFrameTabs on _S {
         ],
         _stage3SectionTitle(
           '進行中',
-          trailing: rows.isEmpty
-              ? null
-              : [
-                  if (rows.where((r) => r.phase.isSelling).length case final n
-                      when n > 0)
-                    '営業中$n件',
-                  if (rows.where((r) => !r.phase.isSelling).length case final n
-                      when n > 0)
-                    '参画中$n人',
-                ].join('・'),
+          trailing: () {
+            final prospect = _game.state.management.clientBook.prospect;
+            final parts = [
+              if (rows.where((r) => r.phase.isSelling).length case final n
+                  when n > 0)
+                '営業中$n件',
+              if (rows.where((r) => !r.phase.isSelling).length case final n
+                  when n > 0)
+                '参画中$n人',
+              // 開拓の進み（2026-12-20: 何か月で終わるのか見えなかった）.
+              if (prospect != null)
+                '開拓中 ${prospect.progress}/${PublicDemoClientBook.prospectGoal}',
+            ];
+            return parts.isEmpty ? null : parts.join('・');
+          }(),
         ),
         PublicDemoSalesPipeline(rows: rows),
         const SizedBox(height: 6),

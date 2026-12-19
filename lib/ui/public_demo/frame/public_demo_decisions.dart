@@ -896,7 +896,7 @@ class PublicDemoDecisions {
             for (final option in options)
               storyOption(
                 option,
-                outcome: option.result,
+                outcome: '${option.result}（記録に残るだけ。お金や満足度は変わらない）',
                 ifDeclined: '別の方針で来期を始める',
               ),
           ],

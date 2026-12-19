@@ -502,13 +502,18 @@ extension _SMonthFlow on _S {
         .toList();
     if (!mounted) return;
     if (first.isNotEmpty) {
-      await _precacheEventImage(AssetPaths.eventFirstAssignment);
+      // 入社する本人の顔を出す（固定の場面絵だと、別の人に見えた）.
+      PublicDemoPortraits.rememberNames({first.first.id: first.first.name});
+      final joinImage =
+          PublicDemoPortraits.forPersonId(first.first.id) ??
+          AssetPaths.eventFirstAssignment;
+      await _precacheEventImage(joinImage);
       if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (context) => PublicDemoEventDialog(
           title: '入社・初参画！',
-          imageAsset: AssetPaths.eventFirstAssignment,
+          imageAsset: joinImage,
           imageKey: const Key('public-demo-first-assignment-image'),
           message: '${first.first.name}さんが入社し、案件への参画を開始しました。',
           nextAction: '参画中メンバーの翌月発注を確認しましょう。',

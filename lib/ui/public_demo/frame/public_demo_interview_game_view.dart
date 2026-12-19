@@ -190,7 +190,7 @@ class _PublicDemoInterviewGameViewState
             total: plan.questions.length,
           ),
           const SizedBox(height: 8),
-          _Gauge(value: turn?.gaugeAfter ?? run.gauge),
+          PublicDemoInterviewGauge(value: turn?.gaugeAfter ?? run.gauge),
           const Spacer(),
           _Speaker(
             key: const Key('public-demo-interview-asker'),
@@ -446,8 +446,10 @@ class _Header extends StatelessWidget {
 }
 
 /// 手応えゲージ（合否ラインで色が変わる）.
-class _Gauge extends StatelessWidget {
-  const _Gauge({required this.value});
+/// テストから幅と折り返しを確かめるため公開（画面の外からは使わない）.
+@visibleForTesting
+class PublicDemoInterviewGauge extends StatelessWidget {
+  const PublicDemoInterviewGauge({super.key, required this.value});
 
   final int value;
 
@@ -508,16 +510,25 @@ class _Gauge extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
+          // 「100」が44幅で「10」「0」に折り返して見切れた（Owner実プレイ指摘
+          // 2026-12-19）。3桁が1行で収まる幅にし、端末の文字拡大で足りない
+          // ときも折り返さず縮めて1行に収める.
           SizedBox(
-            width: 44,
-            child: Text(
-              '$value',
-              key: const Key('public-demo-interview-gauge-value'),
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w900,
-                color: color,
+            width: 60,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                '$value',
+                key: const Key('public-demo-interview-gauge-value'),
+                maxLines: 1,
+                softWrap: false,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w900,
+                  color: color,
+                ),
               ),
             ),
           ),

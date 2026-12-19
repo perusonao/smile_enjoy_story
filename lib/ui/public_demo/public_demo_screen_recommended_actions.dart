@@ -323,6 +323,8 @@ extension _SRecommendedActions on _S {
         );
       case PublicDemoSalesStage.partnerInterviewFailed:
       case PublicDemoSalesStage.clientInterviewFailed:
+        // Owner実プレイ指摘 2026-12-19: 参画が決まった人には再営業を案内しない.
+        if (!_game.canResumeSelling(e.id)) return;
         emit(
           HomeRecommendedActionKind.employeeResumeSelling,
           () => _beginSelling(e.id),

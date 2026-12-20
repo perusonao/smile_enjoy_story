@@ -100,7 +100,7 @@ class PublicDemoRandomEventDecisions {
       PublicDemoRandomEventKind.summerHeat =>
         '猛暑が続き、出社の案件に通う${_people(aggregate, event)}がばてている',
       PublicDemoRandomEventKind.companyTrip =>
-        '紅葉の季節。${event.memberIds.length}人で社員旅行に行こうという声が出ている（年1回）',
+        '紅葉の季節。${event.memberIds.length}人で社員旅行（年1回）に行こうという声が出ている',
       PublicDemoRandomEventKind.yearEndParty =>
         '年の瀬。${event.memberIds.length}人で忘年会を開こうという声が出ている',
       PublicDemoRandomEventKind.fiscalRush =>
@@ -209,8 +209,8 @@ class PublicDemoRandomEventDecisions {
         '行動は営業に使いたいです。寸志で済ませましょう。',
       ),
       PublicDemoRandomEventKind.companyTrip => (
-        '行った人の気持ちが上向き、辞めにくくなります。やらない年が続くと、期待していた人ががっかりします。',
-        '現場に入っている人は客先との調整が要ります。関係が良いほど行けますが、費用は行った人数ぶんかかります。',
+        '行った人は辞めにくくなります。やらないと期待していた人ががっかりします。',
+        '現場の人は客先との調整が要ります。費用は行った人数ぶんです。',
       ),
     };
   }
@@ -257,8 +257,11 @@ class PublicDemoRandomEventDecisions {
       },
       ifNothingBad: declined != '何も起きない',
       options: [
+        // 社員旅行（2026-12-20）だけは、行き先3つ＋「今年はやらない」の4つ.
         for (final option in options.take(
-          PublicDemoDecisionSpec.maxOptions - 1,
+          event.kind == PublicDemoRandomEventKind.companyTrip
+              ? PublicDemoDecisionSpec.maxOptions
+              : PublicDemoDecisionSpec.maxOptions - 1,
         ))
           PublicDemoDecisionOption(
             id: option.id,
@@ -281,7 +284,9 @@ class PublicDemoRandomEventDecisions {
           ),
         PublicDemoDecisionOption(
           id: _skip,
-          label: '何もしない',
+          label: event.kind == PublicDemoRandomEventKind.companyTrip
+              ? '今年はやらない'
+              : '何もしない',
           cost: 'なし',
           outcome: event.kind.isBad
               ? '月末に$declined'

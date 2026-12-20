@@ -69,6 +69,10 @@ void main() {
         )) {
           if (aggregate.currentRandomEvent == null) continue;
           final options = aggregate.randomEventOptions;
+          // 社員旅行（2026-12-20）は、お金が人数ぶんかかる.
+          final isTrip =
+              aggregate.currentRandomEvent!.kind ==
+              PublicDemoRandomEventKind.companyTrip;
           expect(options.length, inInclusiveRange(1, 3));
           for (final option in options) {
             if (option.chancePercent == null) {
@@ -78,7 +82,9 @@ void main() {
               expect(option.chanceReason, isNotNull, reason: option.id);
               expect(option.failOutcome, isNotNull, reason: option.id);
             }
-            expect(option.cost.abs(), lessThanOrEqualTo(300000));
+            if (!isTrip) {
+              expect(option.cost.abs(), lessThanOrEqualTo(300000));
+            }
           }
         }
       }

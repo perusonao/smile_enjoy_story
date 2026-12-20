@@ -6,7 +6,6 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_company_trip.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_employee_traits.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_milestones.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_welfare.dart';
@@ -79,27 +78,30 @@ void main() {
         PublicDemoStrategyPolicy.growthWithLoan,
         playMode: PublicDemoPlayMode.fixedYears(2),
       ).finalAggregate.state.management.randomEvents.values;
-      final months = [for (final e in events) if (e.kind == trip) e.month];
+      final months = [
+        for (final e in events)
+          if (e.kind == trip) e.month,
+      ];
       if (months.length < 2) continue;
       checked++;
-      expect(months.map(PublicDemoCalendar.yearOf).toSet().length, months.length);
+      expect(
+        months.map(PublicDemoCalendar.yearOf).toSet().length,
+        months.length,
+      );
     }
     expect(checked, greaterThan(0));
   });
 
-  test('選択肢は近場・温泉・遠方・やらないの4つで、得と損が言葉で書いてある', () {
+  test('選択肢は近場・温泉・遠方の3つ（画面の「今年はやらない」は選ばない場合）で、'
+      '得と損が言葉で書いてある', () {
     for (final a in starts.take(8)) {
       final options = a.randomEventOptions;
-      expect(
-        [for (final o in options) o.id],
-        ['near', 'onsen', 'far', 'skip'],
-      );
+      expect([for (final o in options) o.id], ['near', 'onsen', 'far']);
       for (final o in options) {
         expect(o.merit, isNotEmpty);
         expect(o.demerit, isNotEmpty);
         expect(o.resultDetail, isNotEmpty);
       }
-      expect(options.last.cost, 0);
       expect(PublicDemoRandomEvent.ifDeclinedFor(trip), isNotEmpty);
       expect(PublicDemoRandomEvent.ifDeclinedMeaningFor(trip), isNotEmpty);
     }
@@ -115,8 +117,10 @@ void main() {
         );
         expect(welfare, PublicDemoWelfarePackage.basic);
         expect(r.cost, d.costPerPerson * r.attendees.length);
-        expect(r.attendees.length + r.blocked.length,
-            a.currentRandomEvent!.memberIds.length);
+        expect(
+          r.attendees.length + r.blocked.length,
+          a.currentRandomEvent!.memberIds.length,
+        );
       }
     }
   });
@@ -144,12 +148,14 @@ void main() {
     }
   });
 
-  test('行った人は満足度が上がり、行けなかった人は上がらない（下がることがある）',
-      () {
+  test('行った人は満足度が上がり、行けなかった人は上がらない（下がることがある）', () {
     for (final a in starts.take(10)) {
       final r = resolve(a, PublicDemoTripDestination.onsen);
       for (final id in r.attendees) {
-        expect(r.satisfaction[id], PublicDemoTripDestination.onsen.satisfaction);
+        expect(
+          r.satisfaction[id],
+          PublicDemoTripDestination.onsen.satisfaction,
+        );
       }
       for (final id in r.blocked) {
         expect(r.satisfaction[id] ?? 0, lessThanOrEqualTo(0));
@@ -171,7 +177,10 @@ void main() {
       for (final d in PublicDemoTripDestination.values) {
         final plain = resolve(a, d);
         final rich = resolve(a, d, state: generousState);
-        expect(rich.attendees.length, greaterThanOrEqualTo(plain.attendees.length));
+        expect(
+          rich.attendees.length,
+          greaterThanOrEqualTo(plain.attendees.length),
+        );
         expect(rich.attendees.toSet().containsAll(plain.attendees), isTrue);
         final gross = d.costPerPerson * rich.attendees.length;
         expect(rich.cost, gross * 70 ~/ 100);
@@ -201,7 +210,10 @@ void main() {
         choices['$past'] = 'skip';
       }
       return a.state.withManagement(
-        a.management.copyWith(randomEvents: events, randomEventChoices: choices),
+        a.management.copyWith(
+          randomEvents: events,
+          randomEventChoices: choices,
+        ),
       );
     }
 
@@ -234,9 +246,18 @@ void main() {
     final a = starts.first;
     final month = a.state.month;
     final events = {
-      '${month - 36}': PublicDemoRandomEventInstance(kind: trip, month: month - 36),
-      '${month - 24}': PublicDemoRandomEventInstance(kind: trip, month: month - 24),
-      '${month - 12}': PublicDemoRandomEventInstance(kind: trip, month: month - 12),
+      '${month - 36}': PublicDemoRandomEventInstance(
+        kind: trip,
+        month: month - 36,
+      ),
+      '${month - 24}': PublicDemoRandomEventInstance(
+        kind: trip,
+        month: month - 24,
+      ),
+      '${month - 12}': PublicDemoRandomEventInstance(
+        kind: trip,
+        month: month - 12,
+      ),
     };
     final m = a.management.copyWith(
       randomEvents: events,
@@ -276,10 +297,11 @@ void main() {
       expect(scene!.month, month);
       expect(scene.figure, expected.attendees.length);
       expect(
-        [for (final l in scene.lines) l.engineerId].toSet(),
-        expected.attendees
-            .where((id) => closed.workflow.engineers.any((e) => e.id == id))
-            .toSet(),
+        {for (final l in scene.lines) l.engineerId},
+        {
+          for (final id in expected.attendees)
+            if (closed.workflow.engineers.any((e) => e.id == id)) id,
+        },
       );
       for (final line in scene.lines) {
         expect(line.text, isNotEmpty);
@@ -287,13 +309,12 @@ void main() {
     }
   });
 
-  test('やらないを選ぶとお金はかからず、旅行の場面も出ない', () {
+  test('選ばないまま月末を迎えると、お金はかからず、旅行の場面も出ない', () {
     final a = starts.first;
     final month = a.state.month;
-    final chosen = a.chooseRandomEventOption('skip');
-    expect(chosen.management.eventCashFor(month), 0);
-    expect(chosen.management.randomEventFor(month)!.attendeeIds, isEmpty);
-    final closed = chosen.closeMonthAsPlayed();
+    expect(a.management.eventCashFor(month), 0);
+    final closed = a.closeMonthAsPlayed();
+    expect(closed.management.randomEventFor(month)!.attendeeIds, isEmpty);
     expect(
       closed.milestones.pending.where(
         (s) => s.kind == PublicDemoMilestoneKind.companyTrip,
@@ -354,14 +375,14 @@ void main() {
         reloaded!.management.randomEventFor(a.state.month)!.attendeeIds,
         chosen.management.randomEventFor(a.state.month)!.attendeeIds,
       );
-      expect(
-        reloaded.management.randomEventChoiceFor(a.state.month),
-        'near',
-      );
+      expect(reloaded.management.randomEventChoiceFor(a.state.month), 'near');
       final closed = reloaded.closeMonthAsPlayed();
       final again = codec.decode(codec.encode(closed));
       expect(again, isNotNull);
-      expect(again!.milestones.pending.length, closed.milestones.pending.length);
+      expect(
+        again!.milestones.pending.length,
+        closed.milestones.pending.length,
+      );
       expect(again.state.month, a.state.month + 1);
     });
 
@@ -396,7 +417,7 @@ void main() {
           ];
           if (november) {
             // 2人以上なら必ず出る。1人以下なら出ない.
-            expect(event?.kind == trip, people.length >= 2, reason: '$fixture');
+            expect(event?.kind == trip, people.length >= 2, reason: fixture);
           }
           if (event?.kind == trip && loaded.randomEventIsOpen) {
             sawTrip = true;

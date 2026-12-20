@@ -1459,17 +1459,15 @@ class PublicDemoRandomEvent {
     );
   }
 
-  /// 社員旅行の判断シート（近場・温泉・遠方・やらない）.
+  /// 社員旅行の判断シート（近場・温泉・遠方。画面の「今年はやらない」は選ばない場合）.
   static List<PublicDemoRandomEventOption> _tripOptions({
     required PublicDemoRandomEventInstance event,
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
     required PublicDemoTraitBand Function(String id) sociabilityOf,
   }) {
-    final generous = PublicDemoWelfare.packageIn(
-          state.management,
-          event.month,
-        ) ==
+    final generous =
+        PublicDemoWelfare.packageIn(state.management, event.month) ==
         PublicDemoWelfarePackage.generous;
     final options = <PublicDemoRandomEventOption>[];
     for (final destination in PublicDemoTripDestination.values) {
@@ -1487,28 +1485,16 @@ class PublicDemoRandomEvent {
           id: destination.optionId,
           label: destination.label,
           cost: result.cost,
-          outcome: '参加$n人の満足度+${destination.satisfaction}',
-          merit:
-              '${destination.scene}。行った人の満足度+${destination.satisfaction}'
-              '・私生活や本音が聞ける'
-              '${generous ? '・福利厚生『手厚い』で費用の${PublicDemoCompanyTrip.generousSubsidyPercent}％を補助' : ''}',
+          outcome: '参加$n人・満足度+${destination.satisfaction}',
+          merit: '${destination.scene}・本音が聞ける',
           demerit:
-              '1人${_man(destination.costPerPerson)}×参加$n人で${_man(result.cost)}'
-              '${missed == 0 ? '' : '。参画中の$missed人は客先との調整がつかず行けない（満足度が少し下がることがある）'}',
+              '${destination.costPerPerson ~/ 10000}万×$n人＝${result.cost ~/ 10000}万'
+              '${missed == 0 ? '' : '・$missed人は調整がつかず不参加'}'
+              '${generous ? '・補助${PublicDemoCompanyTrip.generousSubsidyPercent}％' : ''}',
           resultDetail: '旅先では、仕事の話より私生活の話がはずんだ',
         ),
       );
     }
-    options.add(
-      PublicDemoRandomEventOption(
-        id: PublicDemoCompanyTrip.skipOptionId,
-        label: '今年はやらない',
-        outcome: 'お金はかからない',
-        merit: 'お金も行動もかからない',
-        demerit: '旅行を期待していた人の満足度が下がる。やらない年が続くほど大きい',
-        resultDetail: '今年は旅行の話は出なかった',
-      ),
-    );
     return options;
   }
 

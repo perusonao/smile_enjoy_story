@@ -94,9 +94,6 @@ class PublicDemoCompanyTrip {
   /// 出る月（年の中の月。11月＝紅葉の季節）.
   static const int monthOfYear = 11;
 
-  /// 選択肢 id: やらない.
-  static const String skipOptionId = 'skip';
-
   /// 費用のうち、福利厚生『手厚い』が出す割合（％）.
   static const int generousSubsidyPercent = 30;
 
@@ -240,14 +237,15 @@ class PublicDemoCompanyTrip {
     final blocked = <String>[];
     final satisfaction = <String, int>{};
     for (final id in members) {
-      if (!working.contains(id) || _coordinated(
-        state: state,
-        workflow: workflow,
-        month: month,
-        id: id,
-        destination: destination,
-        generous: generous,
-      )) {
+      if (!working.contains(id) ||
+          _coordinated(
+            state: state,
+            workflow: workflow,
+            month: month,
+            id: id,
+            destination: destination,
+            generous: generous,
+          )) {
         attendees.add(id);
         satisfaction[id] = destination.satisfaction;
       } else {
@@ -258,7 +256,9 @@ class PublicDemoCompanyTrip {
       }
     }
     final gross = destination.costPerPerson * attendees.length;
-    final cost = generous ? gross * (100 - generousSubsidyPercent) ~/ 100 : gross;
+    final cost = generous
+        ? gross * (100 - generousSubsidyPercent) ~/ 100
+        : gross;
     return PublicDemoTripResult(
       destination: destination,
       attendees: attendees,

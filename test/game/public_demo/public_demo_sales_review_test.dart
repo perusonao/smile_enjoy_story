@@ -65,7 +65,11 @@ void main() {
     final before = a.satisfactionByEngineerId;
     final r = a.answerSalesReview('sales-rep', raise: true);
     final after = r.satisfactionByEngineerId;
-    for (final entry in before.entries) {
+    // 社員旅行（2026-12-20）: やらない年は満足度の底（0）に張りつく人がいる。
+    // 底の人は下がりようがないので、下がる余地のある人で確かめる.
+    final room = before.entries.where((e) => e.value > 0).toList();
+    expect(room, isNotEmpty);
+    for (final entry in room) {
       expect(
         after[entry.key],
         lessThan(entry.value),

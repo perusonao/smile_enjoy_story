@@ -1,4 +1,6 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_contract.dart';
 import '../../../game/public_demo/public_demo_founding_loan.dart';
@@ -676,13 +678,27 @@ class PublicDemoDecisions {
     final negotiate = outlook.chance;
     final rate = assignment.monthlyRate ?? 0;
     final raised = aggregate.renewalRaisedRateFor(assignment);
+    // ポジションと単価を並べる（2026-12-20）.
+    final position =
+        assignment.priceTier ??
+        PublicDemoClientBook.positionFor(assignment.projectId, rate);
+    final line = PublicDemoPosition.lineFor(rate, position: position);
+    final raisedLine = PublicDemoPosition.lineFor(raised, position: position);
+    final engineerPosition = PublicDemoEngineerPosition.forEngineer(
+      state: aggregate.state,
+      workflow: aggregate.workflow,
+      engineerId: id,
+    );
+    final gapNote = engineerPosition == null
+        ? ''
+        : '（${PublicDemoPositionRules.noteFor(engineerPosition, position)}）';
     final reason =
         '客先との関係${publicDemoRelationLabel(relation)}・満足度$sat${repActive ? '・営業担当あり' : ''}';
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${assignment.engineerName}の契約をどうするか',
       situation:
-          '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}（単価${publicDemoManYen(rate)}）が今月末で期限。決めなければ同条件で更新を申し込む',
+          '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}（$line）が今月末で期限$gapNote。決めなければ同条件で更新を申し込む',
       hiyoriOpinion: '同条件なら通りやすいです。交渉で関係を崩すと、更新そのものが危うくなります。',
       salesOpinion: '+5万円は半年で30万円の差です。関係が良いうちに単価を上げましょう。',
       salesVoiceName: salesVoiceNameFor(aggregate),
@@ -691,7 +707,7 @@ class PublicDemoDecisions {
           id: PublicDemoRenewalChoice.renewSame.name,
           label: '同条件で更新',
           cost: 'なし',
-          outcome: '単価${publicDemoManYen(rate)}のまま続ける',
+          outcome: '$lineのまま続ける',
           chance: PublicDemoChance.ofPercent(same),
           chanceNote: '$same%',
           chanceReason: reason,
@@ -702,7 +718,7 @@ class PublicDemoDecisions {
           label: '単価交渉して更新',
           cost: '行動1',
           outcome:
-              '通れば単価${publicDemoManYen(raised)}で更新。だめなら同条件で更新か終了で、客先との関係が下がる（−${PublicDemoContract.failedNegotiationRelationPenalty}）',
+              '通れば$raisedLineで更新。だめなら同条件で更新か終了で、客先との関係が下がる（−${PublicDemoContract.failedNegotiationRelationPenalty}）',
           chance: PublicDemoChance.ofPercent(negotiate),
           chanceNote: '$negotiate%',
           chanceReason: outlook.reason,
@@ -750,7 +766,7 @@ class PublicDemoDecisions {
       id: decision.id,
       title: '${kind.label}に提案するか',
       situation:
-          '1人${publicDemoManYen(tier.minRate)}〜・${tier.headcount}名で半年。${members == null ? '体制がそろっていない' : '${members.map((id) => _nameOf(aggregate, id)).join('・')}で組める'}',
+          '${tier.short}／1人${publicDemoManYen(tier.minRate)}〜・${tier.headcount}名で半年。${members == null ? '体制がそろっていない' : '${members.map((id) => _nameOf(aggregate, id)).join('・')}で組める'}',
       hiyoriOpinion: '${tier.headcount}名を半年まとめて出すので、外れると待機が一気に増えます。',
       salesOpinion: 'ここを取れば稼ぐ力が一段上がります。来期の顔ぶれが変わる案件です。',
       salesVoiceName: salesVoiceNameFor(aggregate),

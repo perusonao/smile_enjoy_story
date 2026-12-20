@@ -6,7 +6,6 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_contract.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_position.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_price_tier.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_rate_negotiation.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';

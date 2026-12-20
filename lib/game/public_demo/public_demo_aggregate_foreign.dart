@@ -171,9 +171,7 @@ extension PublicDemoForeignCommands on PublicDemoAggregate {
       engineerId: engineerId,
     );
     // 期限の月から数えて延ばす（切れていたときは今月から）.
-    final base = profile.visaLapsed
-        ? state.month
-        : profile.visaExpiryMonth!;
+    final base = profile.visaLapsed ? state.month : profile.visaExpiryMonth!;
     final lapsed = profile.visaLapsed;
     final m = management
         .withEventCash(state.month, cost)

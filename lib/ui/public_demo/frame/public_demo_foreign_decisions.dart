@@ -72,9 +72,7 @@ class PublicDemoForeignDecisions {
       hiyoriOpinion: '在留資格が切れると働けません。早めに手続きしておくと安心です。',
       salesOpinion: '切れたあとの再申請は費用が重く、そのあいだ案件にも出せません。',
       salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(a),
-      ifNothing: lapsed
-          ? '待機のまま。再申請するまで案件に出せない'
-          : '期限の月の締めで参画が止まり、待機になる',
+      ifNothing: lapsed ? '待機のまま。再申請するまで案件に出せない' : '期限の月の締めで参画が止まり、待機になる',
       ifNothingBad: true,
       options: [
         PublicDemoDecisionOption(

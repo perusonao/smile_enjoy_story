@@ -130,6 +130,10 @@ void main() {
     // （ボットは状況を見て答える）・客先担当者の接待・営業の応募者ごとの能力で
     // 戦略ボットの結果が変わり、測り直した（1000シードの合格4件は維持。
     // docs/reports/SES_PEOPLE-STORY-MILESTONES_Result.md）.
+    // 外国籍エンジニアの仕組み（2026-12-20）: 応募者の約22%が外国籍で、同じ経験
+    // なら希望給与が約8%低くなる（人件費が変わる）。ボットは在留資格を期限までに
+    // 更新するので、結果の差は主に給与の割引から来る。測り直した（1000シードの
+    // 合格4件は維持。docs/reports/SES_FOREIGN-ENGINEERS_Result.md）.
     // ポジション＝単価帯（Owner決定 2026-12-20）: 帯の組み替え（SL 70〜85・
     // PL 90〜100・PM 100〜110）、案件の種類で決まるポジション、格の差の満足度で
     // 戦略ボットの結果が変わり、測り直した（1000シードの合格4件は維持）.
@@ -145,16 +149,16 @@ void main() {
       },
       PublicDemoStrategyKind.standard: {
         0: (reachedMarch: true, terminal: null, finalCash: 3951000),
-        1: (reachedMarch: true, terminal: null, finalCash: 1097500),
+        1: (reachedMarch: true, terminal: null, finalCash: 1288000),
         42: (reachedMarch: true, terminal: null, finalCash: 1052000),
         13: (reachedMarch: true, terminal: null, finalCash: 3604500),
-        666: (reachedMarch: true, terminal: null, finalCash: 2410000),
+        666: (reachedMarch: true, terminal: null, finalCash: 3597500),
         315: (reachedMarch: true, terminal: null, finalCash: 1300000),
         2147483000: (reachedMarch: true, terminal: null, finalCash: 2068000),
       },
       PublicDemoStrategyKind.growthWithLoan: {
-        0: (reachedMarch: true, terminal: null, finalCash: 6191500),
-        1: (reachedMarch: true, terminal: null, finalCash: 2731500),
+        0: (reachedMarch: true, terminal: null, finalCash: 6513500),
+        1: (reachedMarch: true, terminal: null, finalCash: 2972000),
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
@@ -164,7 +168,7 @@ void main() {
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1726000,
+          finalCash: -1461500,
         ),
         315: (reachedMarch: true, terminal: null, finalCash: 4140000),
         2147483000: (reachedMarch: true, terminal: null, finalCash: 3756000),
@@ -173,12 +177,12 @@ void main() {
         0: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -648000,
+          finalCash: -556000,
         ),
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -3954500,
+          finalCash: -3805000,
         ),
         42: (
           reachedMarch: false,
@@ -193,7 +197,7 @@ void main() {
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -2131500,
+          finalCash: -2039500,
         ),
         315: (
           reachedMarch: false,
@@ -211,7 +215,7 @@ void main() {
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -381500,
+          finalCash: -243500,
         ),
         42: (
           reachedMarch: false,
@@ -226,7 +230,7 @@ void main() {
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -667500,
+          finalCash: -483500,
         ),
         315: (reachedMarch: true, terminal: null, finalCash: 2190000),
         2147483000: (

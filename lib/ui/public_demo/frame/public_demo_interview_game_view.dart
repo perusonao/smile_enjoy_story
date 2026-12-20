@@ -805,6 +805,7 @@ class _BigButton extends StatelessWidget {
     child: FilledButton(
       style: FilledButton.styleFrom(
         backgroundColor: color,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       onPressed: onTap,
@@ -827,10 +828,13 @@ class _BigButton extends StatelessWidget {
                   ),
                 ),
                 if (hint case final hint?)
-                  Text(
-                    hint,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 11, height: 1.15),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      hint,
+                      maxLines: 1,
+                      style: const TextStyle(fontSize: 11, height: 1.15),
+                    ),
                   ),
               ],
             ),

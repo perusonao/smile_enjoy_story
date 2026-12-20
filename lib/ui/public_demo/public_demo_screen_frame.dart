@@ -1607,8 +1607,24 @@ extension _SFrameTabs on _S {
         _stage3SectionTitle(
           '進行中',
           // 営業職の募集の常設の入口（見送ったあとでも再開できる）.
-          action: _game.salesRecruitShown
-              ? TextButton.icon(
+          action: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton.icon(
+                key: const Key('public-demo-sales-clients-entry'),
+                onPressed: () =>
+                    unawaited(showPublicDemoClientDirectory(context, _game)),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.business, size: 16),
+                label: const Text('取引先', style: TextStyle(fontSize: 12)),
+              ),
+              if (_game.salesRecruitShown)
+                TextButton.icon(
                   key: const Key('public-demo-sales-recruit-entry'),
                   onPressed: () => unawaited(
                     _openDecision(PublicDemoSalesDecisions.salesRecruitDecision),
@@ -1627,8 +1643,9 @@ extension _SFrameTabs on _S {
                         : '営業の募集',
                     style: const TextStyle(fontSize: 12),
                   ),
-                )
-              : null,
+                ),
+            ],
+          ),
           trailing: () {
             final prospect = _game.state.management.clientBook.prospect;
             final parts = [

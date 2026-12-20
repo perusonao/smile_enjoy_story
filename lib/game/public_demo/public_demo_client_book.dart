@@ -348,6 +348,20 @@ class PublicDemoClientBook {
   /// 研修で上がる満足度.
   static const int trainingSatisfaction = 3;
 
+  /// 取引先の得意分野（2026-12-20）: その会社が出す案件の分野. 同じ会社に
+  /// 通い続けると、その分野の経験が積み上がって面談に効く（新規開拓で開く
+  /// 会社を選ぶことが、育てたい分野を選ぶことにもなる）.
+  static Industry specialtyFieldFor(String clientId) => switch (clientId) {
+    // 最初の取引先と入り口の会社は、経験がなくても厳しくない分野にする.
+    // 金融・官公庁（経験がないと少し厳しい）は、高単価の会社と直契約だけ.
+    'client-axis-soft' => Industry.manufacturing,
+    'client-future-web' => Industry.finance,
+    'client-nova-infra' => Industry.telecom,
+    'client-bright-solutions' => Industry.ecommerce,
+    directClientId => Industry.publicSector,
+    _ => Industry.other,
+  };
+
   /// 取引先の順番（id の十の位）.
   static const List<String> clientOrder = [
     'client-axis-soft',

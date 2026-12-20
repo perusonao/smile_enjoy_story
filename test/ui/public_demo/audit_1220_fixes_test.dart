@@ -12,6 +12,7 @@ import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_client_directory.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decision_queue.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_person_profile.dart';
@@ -187,6 +188,80 @@ void main() {
       find.byKey(const Key('public-demo-year-end-page-next')),
       findsNothing,
     );
+  });
+
+  testWidgets('取引先一覧: 上位会社とBPを分け、一覧から詳細へ（360×800・スクロールなし）', (tester) async {
+    PublicDemoAggregate? game;
+    PublicDemoStrategyBot.run(
+      1,
+      PublicDemoStrategyPolicy.growthWithLoan,
+      continueYears: 2,
+      onMonthStart: (a) {
+        if (a.state.month <= 22) game = a;
+      },
+    );
+    final g = game!;
+    final entries = PublicDemoUpperClientEntry.of(g);
+    expect(entries, isNotEmpty);
+    // 新規開拓で増えた取引先も同じ一覧に入る.
+    expect(
+      entries.map((e) => e.clientId),
+      containsAll(g.state.management.clientBook.trust.keys),
+    );
+    await _pump(tester, g);
+    await tester.tap(find.byKey(const Key('public-demo-nav-sales')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('public-demo-sales-clients-entry')));
+    await tester.pumpAndSettle();
+    final sheet = find.byKey(const Key('public-demo-client-directory-sheet'));
+    expect(sheet, findsOneWidget);
+    expect(find.textContaining('上位会社（'), findsOneWidget);
+    expect(find.textContaining('BP協力会社（'), findsOneWidget);
+    void noScroll(String reason) {
+      for (final e
+          in find
+              .descendant(of: sheet, matching: find.byType(Scrollable))
+              .evaluate()) {
+        final st = (e as StatefulElement).state as ScrollableState;
+        if (st.position.axis == Axis.vertical) {
+          expect(st.position.maxScrollExtent, 0, reason: reason);
+        }
+      }
+      expect(tester.takeException(), isNull, reason: reason);
+    }
+
+    noScroll('list');
+    final first = entries.first;
+    await tester.tap(
+      find.byKey(Key('public-demo-client-row-${first.clientId}')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(Key('public-demo-client-detail-${first.clientId}')),
+      findsOneWidget,
+    );
+    expect(find.text(first.trust.label), findsWidgets);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(Key('public-demo-client-tab-$i')));
+      await tester.pumpAndSettle();
+      noScroll('upper tab $i');
+    }
+    await tester.tap(find.byKey(const Key('public-demo-client-back')));
+    await tester.pumpAndSettle();
+    final partners = PublicDemoPartnerCompanyEntry.of(g);
+    if (partners.isNotEmpty) {
+      await tester.tap(
+        find.byKey(
+          Key('public-demo-partner-row-${partners.first.companyName}'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byKey(Key('public-demo-client-tab-$i')));
+        await tester.pumpAndSettle();
+        noScroll('partner tab $i');
+      }
+    }
   });
 
   test('freshRun: 遊び方は同じまま、年ごとの記録と縮んだ最後の月を戻す', () {

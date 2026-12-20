@@ -172,8 +172,8 @@ void main() {
 
       final summary = publicDemoYearEndHiyoriSummary(data);
 
-      expect(summary, contains('¥4,000,000'));
-      expect(summary, contains('¥5,000,000'));
+      expect(summary, contains('400万円'));
+      expect(summary, contains('500万円'));
       expect(summary, contains('1名を新たに採用'));
       expect(summary, contains('2名が案件に参画'));
       expect(summary, contains('1名が待機中'));
@@ -211,7 +211,7 @@ void main() {
 
       final summary = publicDemoYearEndHiyoriSummary(data);
 
-      expect(summary, contains('¥1,000,000減って'));
+      expect(summary, contains('100万円減って'));
       expect(summary, contains('新規採用はありませんでした'));
       expect(summary, contains('0名が案件に参画'));
       expect(summary, contains('大きくは変わっていません'));

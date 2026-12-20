@@ -155,7 +155,8 @@ class PublicDemoSeededProjectGenerator {
       selectionFlow: base.selectionFlow,
       competitionLevel: base.competitionLevel,
       difficulty: base.difficulty,
-      industry: base.industry,
+      // 分野（2026-12-20）: 取引先の得意分野の案件を出す.
+      industry: PublicDemoClientBook.specialtyFieldFor(clientId),
       location: base.location,
       availableStartWeek: base.availableStartWeek,
       plannedDurationMonths: base.plannedDurationMonths,

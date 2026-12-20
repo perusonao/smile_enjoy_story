@@ -4,6 +4,7 @@ import '../../domain/domain.dart';
 import 'public_demo_client_catalog.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_engineer_runtime.dart';
+import 'public_demo_industry_news.dart';
 import 'public_demo_position.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_skill_sheet_padding.dart';
@@ -908,10 +909,59 @@ class PublicDemoClientBook {
   static const int partnerProspectGain = 30;
 
   /// 今の帳簿で [month] に出ている案件の id.
-  List<String> projectIdsFor(int month) => [
+  ///
+  /// 業界ニュース（2026-12-20）: [runSeed] を渡すと、その月のニュースで取引先
+  /// ごとの案件が1件増える／減る（[log] の対応済みの悪いニュースは外す）.
+  List<String> projectIdsFor(
+    int month, {
+    int? runSeed,
+    PublicDemoNewsLog log = PublicDemoNewsLog.empty,
+  }) => [
     for (final clientId in clientIds)
-      for (final kind in kindsFor(clientId)) idFor(month, clientId, kind),
+      for (final kind in kindsWithNews(clientId, month, runSeed, log))
+        idFor(month, clientId, kind),
   ];
+
+  /// [kindsFor] に、[month] の業界ニュースの案件数の増減を重ねたもの.
+  ///
+  /// 減るときは一番通りにくい案件を外す（一番通りやすい案件は残すので、
+  /// 案件が全部なくなって行き詰まることはない）。増えるときは、まだない
+  /// 易しめの案件（画面まわりの改修・テストと運用）を足す.
+  List<PublicDemoOfferKind> kindsWithNews(
+    String clientId,
+    int month,
+    int? runSeed,
+    PublicDemoNewsLog log,
+  ) {
+    final kinds = kindsFor(clientId);
+    if (runSeed == null || kinds.isEmpty) return kinds;
+    final delta = PublicDemoIndustryNews.offerDeltaFor(
+      runSeed: runSeed,
+      month: month,
+      field: specialtyFieldFor(clientId),
+      log: log,
+    );
+    if (delta < 0 && kinds.length > 1) {
+      final easiest = kinds.reduce(
+        (a, b) => b.baseChance > a.baseChance ? b : a,
+      );
+      final hardest = kinds
+          .where((k) => k != easiest)
+          .reduce((a, b) => b.baseChance < a.baseChance ? b : a);
+      return [
+        for (final k in kinds)
+          if (k != hardest) k,
+      ];
+    }
+    if (delta > 0) {
+      final extra = [
+        PublicDemoOfferKind.familiarExtra,
+        PublicDemoOfferKind.prospectEasy,
+      ].where((k) => !kinds.contains(k)).firstOrNull;
+      if (extra != null) return [...kinds, extra];
+    }
+    return kinds;
+  }
 
   static String idFor(int month, String clientId, PublicDemoOfferKind kind) =>
       kind == PublicDemoOfferKind.directPrime
@@ -978,8 +1028,18 @@ class PublicDemoClientBook {
     // 会社ごとの単価傾向（2026-12-20）: 会社のカタログの%を、ポジションの帯の
     // 中で掛ける（最初の4社は0%で、これまでの単価のまま）.
     final percent = PublicDemoCompanyCatalog.byId(clientId)?.ratePercent ?? 0;
-    if (percent == 0) return base;
-    final shifted = ((base * (100 + percent) / 100) / 10000).round() * 10000;
+    // 業界ニュース（2026-12-20）: 月・分野の市況で、新しく出る案件の単価が動く
+    // （ニュースがない月は0%で、これまでの単価のまま）.
+    final newsPercent = PublicDemoIndustryNews.ratePercentFor(
+      runSeed: runSeed,
+      month: month,
+      field: specialtyFieldFor(clientId),
+    );
+    if (percent == 0 && newsPercent == 0) return base;
+    final shifted = PublicDemoIndustryNews.adjustRate(
+      PublicDemoIndustryNews.adjustRate(base, percent),
+      newsPercent,
+    );
     final position = kind.position;
     return shifted.clamp(position.minRate, position.maxRate);
   }

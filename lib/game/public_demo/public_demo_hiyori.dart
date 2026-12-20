@@ -192,8 +192,8 @@ class PublicDemoHiyoriRules {
 
   /// 進路ごとの月給（段階1〜4）。総務はゆるやか、マネージャーは大きく伸びる.
   static const Map<PublicDemoHiyoriPath, List<int>> salaryByStage = {
-    PublicDemoHiyoriPath.general: [210000, 220000, 235000, 250000],
-    PublicDemoHiyoriPath.sales: [250000, 280000, 320000, 365000],
+    PublicDemoHiyoriPath.general: [205000, 212000, 225000, 240000],
+    PublicDemoHiyoriPath.sales: [270000, 300000, 345000, 395000],
     PublicDemoHiyoriPath.manager: [230000, 250000, 280000, 310000],
   };
 
@@ -259,6 +259,14 @@ class PublicDemoHiyoriRules {
       ? _at(generalReturnDayBonus, h.effectiveStageIn(month))
       : 0;
 
+  /// 総務の経費の見直しで、毎月浮く額（段階1〜4）.
+  static const List<int> generalSaving = [30000, 50000, 80000, 110000];
+
+  static int generalSavingIn(PublicDemoHiyori h, int month) =>
+      h.path == PublicDemoHiyoriPath.general
+      ? _at(generalSaving, h.effectiveStageIn(month))
+      : 0;
+
   // ---- 営業へ ----
 
   /// 段階ごとの営業の能力（交渉力・社交性・提案力）.
@@ -275,13 +283,13 @@ class PublicDemoHiyoriRules {
     ),
     PublicDemoSalesProfile(
       negotiation: PublicDemoTraitBand.low,
-      sociability: PublicDemoTraitBand.high,
-      proposal: PublicDemoTraitBand.medium,
+      sociability: PublicDemoTraitBand.medium,
+      proposal: PublicDemoTraitBand.low,
     ),
     PublicDemoSalesProfile(
-      negotiation: PublicDemoTraitBand.medium,
+      negotiation: PublicDemoTraitBand.low,
       sociability: PublicDemoTraitBand.high,
-      proposal: PublicDemoTraitBand.medium,
+      proposal: PublicDemoTraitBand.low,
     ),
   ];
 

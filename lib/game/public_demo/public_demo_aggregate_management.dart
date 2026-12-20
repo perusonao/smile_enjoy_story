@@ -654,6 +654,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               ),
         ) -
         PublicDemoSalary.laborCostFor(PublicDemoHiyoriRules.baseSalary);
+    // ひより（総務）の経費の見直し: 備品・手続き・外注の無駄を減らす（進路調整 2026-12-20）.
+    adjustment -= PublicDemoHiyoriRules.generalSavingIn(
+      management.journey.hiyori,
+      month,
+    );
     // 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
     adjustment += welfareCostFor(month);
     // Pマーク／ISMS（2026-12-20）: 申請費用・維持費（締めで払う）.

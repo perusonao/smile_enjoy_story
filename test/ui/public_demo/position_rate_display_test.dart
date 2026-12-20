@@ -3,7 +3,6 @@
 // （もったいない／格どおり／格より上に挑戦）が出る.
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_join_offer_view.dart';

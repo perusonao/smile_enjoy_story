@@ -34,8 +34,33 @@ extension PublicDemoSalesReviewCommands on PublicDemoAggregate {
   List<int> salesRecordOf(String id) =>
       PublicDemoSalesReview.recordOf(management, id);
 
-  PublicDemoSalesGrade salesGradeOf(String id) =>
-      PublicDemoSalesReview.gradeOf(salesRecordOf(id));
+  PublicDemoSalesGrade salesGradeOf(String id) {
+    // ひより: 営業へ進んだときは営業の成績、総務・マネージャーは満足度と退職.
+    if (id == PublicDemoHiyori.personId &&
+        hiyori.path != PublicDemoHiyoriPath.sales) {
+      return PublicDemoSalesGrade
+          .values[PublicDemoHiyoriRules.gradeIndexOfPoints(hiyoriReviewPoints)];
+    }
+    return PublicDemoSalesReview.gradeOf(salesRecordOf(id));
+  }
+
+  /// 評価の画面に出す成績の1行（ひよりが総務・マネージャーのときは満足度と退職）.
+  String salesRecordLineOf(String id, String Function(List<int>) salesLine) {
+    if (id == PublicDemoHiyori.personId &&
+        hiyori.path != PublicDemoHiyoriPath.sales) {
+      final avg = PublicDemoSatisfaction.averageOf(satisfactionByEngineerId);
+      final dep = management.departures
+          .where(
+            (d) =>
+                PublicDemoCalendar.yearOf(d.month) ==
+                PublicDemoCalendar.yearOf(state.month),
+          )
+          .length;
+      return '社員の満足度の平均${avg.round()}・今年の退職$dep人'
+          '・退職の予兆${management.warningMonths.length}人（$hiyoriReviewPoints点）';
+    }
+    return salesLine(salesRecordOf(id));
+  }
 
   /// 営業の人 [id] の給与改定の答え（上げる＝true／据え置き＝false）.
   /// 成績は評価のあとに0へ戻る.
@@ -49,10 +74,17 @@ extension PublicDemoSalesReviewCommands on PublicDemoAggregate {
     var m = management;
     var next = this;
     final events = <PublicDemoManagementEvent>[];
+    final isHiyori = id == PublicDemoHiyori.personId;
     if (raise) {
       final amount = PublicDemoSalesReview.raiseAmountFor(grade);
       final team = m.journey.salesTeam;
-      if (person.memberId == null) {
+      if (isHiyori) {
+        m = m.copyWith(
+          journey: m.journey.copyWith(
+            hiyori: hiyori.copyWith(reviewRaise: hiyori.reviewRaise + amount),
+          ),
+        );
+      } else if (person.memberId == null) {
         m = m.copyWith(
           journey: m.journey.copyWith(
             salesTeam: team.copyWith(legacySalary: person.salary + amount),
@@ -105,6 +137,20 @@ extension PublicDemoSalesReviewCommands on PublicDemoAggregate {
         );
       }
       m = m.copyWith(salesUnhappy: {...m.salesUnhappy}..remove(id));
+    } else if (grade.isGood && isHiyori) {
+      // ひよりは退職しない. 代わりに、半年のあいだ効きがひと段階弱まる.
+      m = m.copyWith(
+        journey: m.journey.copyWith(
+          hiyori: hiyori.copyWith(sulkUntil: state.month + 7),
+        ),
+      );
+      events.add(
+        PublicDemoManagementEvent(
+          month: state.month,
+          kind: PublicDemoManagementEventKind.journey,
+          text: 'ひよりは成績がよいのに据え置かれて、少しむくれている（半年、効きがひと段階弱まる）',
+        ),
+      );
     } else if (grade.isGood) {
       // 成績がよいのに据え置いた: 本人の不満（退職予兆）.
       m = m.copyWith(salesUnhappy: {...m.salesUnhappy, id: state.month});
@@ -123,6 +169,13 @@ extension PublicDemoSalesReviewCommands on PublicDemoAggregate {
         id: const [0, 0, 0, 0],
       },
     );
+    if (isHiyori && raise) {
+      m = m.copyWith(
+        journey: m.journey.copyWith(
+          hiyori: m.journey.hiyori.copyWith(clearSulk: true),
+        ),
+      );
+    }
     for (final event in events) {
       m = m.withEvent(event);
     }

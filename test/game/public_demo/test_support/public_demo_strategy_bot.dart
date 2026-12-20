@@ -23,6 +23,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_finance.da
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_offer.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_skill_sheet_padding.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_hiyori.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_privacy_cert.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_welfare.dart';
 
@@ -360,6 +361,26 @@ class PublicDemoStrategyBot {
 
   /// Pマーク／ISMS（2026-12-20）: [policy] の認証の方針で、今月申請できるなら
   /// 申請する（申請では行動を使わない）.
+  static PublicDemoAggregate _applyHiyori(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    final path = policy.hiyoriPath;
+    if (path == null) return aggregate;
+    var current = aggregate;
+    if (current.hiyoriOfferOpen) {
+      current = current.chooseHiyoriPath(path);
+    }
+    for (final person in current.salesReviewPending) {
+      if (person.id != PublicDemoHiyori.personId) continue;
+      current = current.answerSalesReview(
+        person.id,
+        raise: current.salesGradeOf(person.id).isGood,
+      );
+    }
+    return current;
+  }
+
   static PublicDemoAggregate _applyPrivacy(
     PublicDemoAggregate aggregate,
     PublicDemoStrategyPolicy policy,
@@ -409,6 +430,8 @@ class PublicDemoStrategyBot {
     }
     // Pマーク／ISMS（2026-12-20）: 方針に合わせて申請する.
     current = _applyPrivacy(current, policy);
+    // ひよりの成長（2026-12-20）: 進路イベントで選び、評価ではよい成績なら上げる.
+    current = _applyHiyori(current, policy);
     // BP人材（2026-12-18）: いつもBP優先なら、自社の営業より先に出す.
     if (policy.partnerStyle == PublicDemoPartnerStyle.always) {
       current = _proposePartners(current);
@@ -1509,7 +1532,45 @@ class PublicDemoStrategyPolicy {
     this.welfare = PublicDemoWelfarePackage.basic,
     this.rateStyle = PublicDemoRateStyle.accept,
     this.privacy = PublicDemoPrivacyStyle.none,
+    this.hiyoriPath,
   });
+
+  /// ひよりの成長（2026-12-20）: 進路イベントで選ぶ進路（null＝選ばない＝今までと同じ）.
+  final PublicDemoHiyoriPath? hiyoriPath;
+
+  /// This policy with ひより's [path] chosen at the 進路イベント (検証用).
+  PublicDemoStrategyPolicy withHiyori(PublicDemoHiyoriPath? path) =>
+      PublicDemoStrategyPolicy(
+        kind: kind,
+        recruitMonths: recruitMonths,
+        selectiveHiring: selectiveHiring,
+        minQualityForHire: minQualityForHire,
+        maxSalaryForHire: maxSalaryForHire,
+        cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+        trainWaitingEngineers: trainWaitingEngineers,
+        releaseDeclinedAssignments: releaseDeclinedAssignments,
+        ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+        takeFoundingLoan: takeFoundingLoan,
+        maxTotalHires: maxTotalHires,
+        minExperienceMonthsForHire: minExperienceMonthsForHire,
+        renewalStyle: renewalStyle,
+        useOneOnOne: useOneOnOne,
+        oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+        pursueTeamProjects: pursueTeamProjects,
+        salesRepHireMonth: salesRepHireMonth,
+        maxIdleForOffer: maxIdleForOffer,
+        ignoreRandomEvents: ignoreRandomEvents,
+        officeMoveReserveMonths: officeMoveReserveMonths,
+        padding: padding,
+        attendStyle: attendStyle,
+        returnDay: returnDay,
+        partnerStyle: partnerStyle,
+        welfare: welfare,
+        rateStyle: rateStyle,
+        privacy: privacy,
+        hiyoriPath: path,
+        label: path == null ? name : '$name(ひより:${path.label})',
+      );
 
   /// Pマーク／ISMS（2026-12-20）: 認証を取るか.
   final PublicDemoPrivacyStyle privacy;

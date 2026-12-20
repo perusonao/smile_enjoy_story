@@ -305,9 +305,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _shot(tester, '07_may_prospect_sheet');
-    expect(find.text('通りやすいが低単価'), findsOneWidget);
-    expect(find.text('高単価だが厳しい'), findsOneWidget);
-    expect(find.text('人数で大きな案件'), findsOneWidget);
+    // 開拓する会社を、具体的な会社名で選ぶ.
+    expect(find.text('Bright Solutions'), findsOneWidget);
+    expect(find.text('Future Web'), findsOneWidget);
+    expect(find.text('Nova Infra'), findsOneWidget);
   });
 
   testWidgets('序盤: 履歴書と面談・採用の判断', (tester) async {

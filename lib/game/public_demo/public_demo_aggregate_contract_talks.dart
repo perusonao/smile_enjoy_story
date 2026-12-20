@@ -129,10 +129,19 @@ extension PublicDemoContractTalkCommands on PublicDemoAggregate {
   /// 話を聞く（行動1）. 理由が分かる.
   PublicDemoAggregate listenToConsultation(String engineerId) {
     final c = consultationOf(engineerId);
-    if (!_canAnswer(c) || c!.heard || state.salesRemaining <= 0) return this;
+    // ひよりの成長（マネージャーへ・3段階から）: 話を聞くのに行動を使わない.
+    final freeListen = PublicDemoHiyoriRules.freeListenIn(
+      management.journey.hiyori,
+      state.month,
+    );
+    if (!_canAnswer(c) ||
+        c!.heard ||
+        (state.salesRemaining <= 0 && !freeListen)) {
+      return this;
+    }
     final next = _withTalks(
       contractTalks.withConsultation(c.copyWith(heard: true)),
-      base: state.useSalesSlot(),
+      base: freeListen ? state : state.useSalesSlot(),
     );
     return next._copyWith(
       state: next.state.withManagement(

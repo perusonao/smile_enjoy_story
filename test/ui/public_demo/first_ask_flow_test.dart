@@ -144,16 +144,19 @@ void main() {
       await confirmQueueCard(tester);
       await tester.tap(_option(PublicDemoSalesDecisions.prospectYesOptionId));
       await tester.pumpAndSettle();
-      // タイプを選ぶシート.
-      expect(find.text('通りやすいが低単価'), findsOneWidget);
-      expect(find.text('高単価だが厳しい'), findsOneWidget);
-      expect(find.text('人数で大きな案件'), findsOneWidget);
+      // 開拓する会社を名前で選ぶシート（具体的な会社名）.
+      expect(find.text('Bright Solutions'), findsOneWidget);
+      expect(find.text('Future Web'), findsOneWidget);
+      expect(find.text('Nova Infra'), findsOneWidget);
       expect(service.aggregate.clientBook.prospect, isNull);
       expect(tester.takeException(), isNull);
 
-      await tester.tap(_option('prospect:easy'));
+      await tester.tap(_option('prospect:client-bright-solutions'));
       await tester.pumpAndSettle();
-      expect(service.aggregate.clientBook.prospect, isNotNull);
+      expect(
+        service.aggregate.clientBook.prospect?.clientId,
+        'client-bright-solutions',
+      );
       expect(
         service.aggregate.firstAskAnswered(PublicDemoFirstAsk.clients),
         isTrue,

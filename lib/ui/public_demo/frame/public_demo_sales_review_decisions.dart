@@ -1,4 +1,5 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_hiyori.dart';
 import '../../../game/public_demo/public_demo_sales_review.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_decisions.dart';
@@ -22,7 +23,7 @@ class PublicDemoSalesReviewDecisions {
         id: '$idPrefix${person.id}',
         kind: PublicDemoDecisionKind.salesReview,
         title: '${person.name}の評価と給与（${a.salesGradeOf(person.id).label}）',
-        detail: recordLine(a.salesRecordOf(person.id)),
+        detail: a.salesRecordLineOf(person.id, recordLine),
         costLabel: 'なし',
         importance: importance,
         personId: person.id,
@@ -36,14 +37,13 @@ class PublicDemoSalesReviewDecisions {
   ) {
     final id = decision.id.substring(idPrefix.length);
     final person = a.salesPersonById(id);
-    final record = a.salesRecordOf(id);
-    final grade = PublicDemoSalesReview.gradeOf(record);
+    final grade = a.salesGradeOf(id);
     final amount = PublicDemoSalesReview.raiseAmountFor(grade);
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${person?.name ?? '営業'}の評価：${grade.label}',
       situation:
-          '今年の成績：${recordLine(record)}（${PublicDemoSalesReview.pointsOf(record)}点）。'
+          '今年の成績：${a.salesRecordLineOf(id, (r) => '${recordLine(r)}（${PublicDemoSalesReview.pointsOf(r)}点）')}。'
           '月給は${publicDemoManYen(person?.salary ?? 0)}',
       hiyoriOpinion: grade.isGood
           ? '成績がいいので、据え置くと本人はがっかりします。'
@@ -65,7 +65,9 @@ class PublicDemoSalesReviewDecisions {
           id: 'review:hold',
           label: '据え置く',
           cost: 'なし',
-          outcome: grade.isGood
+          outcome: grade.isGood && id == PublicDemoHiyori.personId
+              ? '成績がよいのに据え置くと、ひよりがむくれて半年は効きがひと段階弱まる'
+              : grade.isGood
               ? '成績がよいのに据え置くと、本人の満足度が下がり退職の予兆が出る'
               : '給与はそのまま。波風は立たない',
           ifDeclined: '',

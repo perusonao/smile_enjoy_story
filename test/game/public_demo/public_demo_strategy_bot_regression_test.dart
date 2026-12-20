@@ -154,7 +154,7 @@ void main() {
       },
       PublicDemoStrategyKind.growthWithLoan: {
         0: (reachedMarch: true, terminal: null, finalCash: 6191500),
-        1: (reachedMarch: true, terminal: null, finalCash: 2611500),
+        1: (reachedMarch: true, terminal: null, finalCash: 2731500),
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,

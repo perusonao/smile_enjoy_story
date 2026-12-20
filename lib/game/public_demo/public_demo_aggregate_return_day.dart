@@ -311,9 +311,13 @@ extension PublicDemoReturnDayCommands on PublicDemoAggregate {
     var revealed = 0;
     for (final person in people) {
       if (!stillHere(person.engineerId)) continue;
-      if (person.satisfactionDelta != 0) {
-        deltas[person.engineerId] =
-            (deltas[person.engineerId] ?? 0) + person.satisfactionDelta;
+      // ひよりの成長（総務のまま）: 帰社日に来た人の満足度が上がりやすい.
+      final hiyoriBonus = person.attends
+          ? PublicDemoHiyoriRules.returnDayBonusIn(hiyori, month)
+          : 0;
+      final gain = person.satisfactionDelta + hiyoriBonus;
+      if (gain != 0) {
+        deltas[person.engineerId] = (deltas[person.engineerId] ?? 0) + gain;
       }
       if (!person.attends || person.revealChance <= 0) continue;
       final known = next.knowledgeOf(person.engineerId);

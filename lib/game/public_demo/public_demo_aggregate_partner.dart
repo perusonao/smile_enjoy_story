@@ -33,8 +33,16 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
       runSeed: runSeed,
       month: state.month,
       languages: languages,
+      partnerPoints: partnerPoints,
     );
   }
+
+  /// 協力会社ごとの信頼度（取引前の会社は入っていない）.
+  Map<String, int> get partnerPoints => {
+    for (final company in PublicDemoCompanyCatalog.partners)
+      if (clientBook.trustPoints.containsKey(company.id))
+        company.id: clientBook.pointsOf(company.id),
+  };
 
   PublicDemoPartnerCandidate? partnerCandidate(String candidateId) =>
       partnerCandidates.where((c) => c.id == candidateId).firstOrNull;
@@ -148,9 +156,7 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
   ) {
     final rate = partnerRateFor(projectId);
     final parsed = PublicDemoClientBook.parseId(projectId)!;
-    final client =
-        sampleClients.where((c) => c.id == parsed.clientId).firstOrNull?.name ??
-        parsed.clientId;
+    final client = PublicDemoCompanyCatalog.nameOf(parsed.clientId);
     final language = PublicDemoClientBook.languageFor(
       parsed.clientId,
       parsed.kind,

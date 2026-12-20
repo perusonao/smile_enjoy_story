@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/generation/sample_clients.dart' show sampleClients;
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_assignment_pricing.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_client_catalog.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_partner_staff.dart';
@@ -38,6 +38,10 @@ class PublicDemoUpperClientEntry {
     required this.declineStrain,
     required this.projects,
     required this.isProspecting,
+    required this.points,
+    required this.nextLine,
+    required this.referral,
+    required this.traitLine,
   });
 
   final String clientId;
@@ -57,6 +61,15 @@ class PublicDemoUpperClientEntry {
   final int declineStrain;
   final List<String> projects;
   final bool isProspecting;
+
+  /// 信頼度の数値（0〜100）・次に開くもの・紹介の傾向・会社の特徴.
+  final int points;
+  final String nextLine;
+  final String referral;
+  final String traitLine;
+
+  /// 「信頼度 42/100」.
+  String get pointsLabel => '信頼度 $points/100';
 
   /// 「関係値 65」「関係値 約55（目安）」.
   String get relationLabel =>
@@ -82,8 +95,7 @@ class PublicDemoUpperClientEntry {
           id,
     ];
     final candidates = game.projectCandidatesForMonth(month);
-    String nameOf(String id) =>
-        sampleClients.where((c) => c.id == id).firstOrNull?.name ?? id;
+    String nameOf(String id) => PublicDemoCompanyCatalog.nameOf(id);
     return [
       for (final id in ids)
         () {
@@ -100,11 +112,9 @@ class PublicDemoUpperClientEntry {
             for (final a in mine)
               if (a.clientRelation != null) a.clientRelation!,
           ];
-          final estimate = switch (trust) {
-            PublicDemoClientTrust.firstDeal => 40,
-            PublicDemoClientTrust.familiar => 60,
-            PublicDemoClientTrust.trusted => 80,
-          };
+          // 関係値の目安は、信頼度の数値から（段階ごとの固定値をやめた）.
+          final estimate = 20 + book.pointsOf(id) ~/ 2;
+          final company = PublicDemoCompanyCatalog.byId(id);
           final past = <String>[];
           for (final e in game.workflow.engineers) {
             final runtime = game.state.runtimeForOrNull(e.id);
@@ -121,9 +131,9 @@ class PublicDemoUpperClientEntry {
           return PublicDemoUpperClientEntry(
             clientId: id,
             name: name,
-            contactName: persona?.contactName ?? '担当者',
-            role: persona?.role ?? '',
-            memo: persona?.memo ?? '',
+            contactName: persona?.contactName ?? company?.contactName ?? '担当者',
+            role: persona?.role ?? company?.role ?? '',
+            memo: persona?.memo ?? company?.memo ?? '',
             trust: trust,
             fieldLabel: PublicDemoField.label(
               PublicDemoClientBook.specialtyFieldFor(id),
@@ -153,6 +163,10 @@ class PublicDemoUpperClientEntry {
                       '・${PublicDemoField.label(c.project.industry)}',
             ],
             isProspecting: book.prospect?.clientId == id,
+            points: book.pointsOf(id),
+            nextLine: book.nextUnlockLine(id),
+            referral: company?.referral ?? persona?.memo ?? '',
+            traitLine: company?.traitLine ?? '',
           );
         }(),
     ];
@@ -172,6 +186,10 @@ class PublicDemoPartnerCompanyEntry {
     required this.current,
     required this.past,
     required this.available,
+    required this.points,
+    required this.nextLine,
+    required this.referral,
+    required this.traitLine,
   });
 
   final String companyName;
@@ -190,6 +208,10 @@ class PublicDemoPartnerCompanyEntry {
   final List<String> current;
   final List<String> past;
   final int available;
+  final int points;
+  final String nextLine;
+  final String referral;
+  final String traitLine;
 
   static const _families = ['石川', '森', '池田', '橋本', '山崎', '阿部', '藤田', '岡田'];
   static const _givens = ['拓也', '真由', '健二', '美咲', '悠斗', '千夏', '剛', '香織'];
@@ -271,6 +293,17 @@ class PublicDemoPartnerCompanyEntry {
                       '・${c.endMonth - c.startMonth + 1}か月・契約満了',
             ],
             available: mine.length,
+            points: game.clientBook.pointsOf(
+              PublicDemoCompanyCatalog.partnerIdFor(company),
+            ),
+            nextLine: game.clientBook.nextUnlockLine(
+              PublicDemoCompanyCatalog.partnerIdFor(company),
+            ),
+            referral:
+                PublicDemoCompanyCatalog.partnerByName(company)?.referral ?? '',
+            traitLine:
+                PublicDemoCompanyCatalog.partnerByName(company)?.traitLine ??
+                '',
           );
         }(),
     ];
@@ -388,7 +421,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
             ),
             title: u.name,
             sub:
-                '${u.trust.label}・得意 ${u.fieldLabel}・参画${u.current.length}人'
+                '${u.pointsLabel}（${u.trust.label}）・得意 ${u.fieldLabel}・参画${u.current.length}人'
                 '${u.isProspecting ? '・開拓中' : ''}',
             onTap: () => setState(() => _upper = u),
           ),
@@ -413,7 +446,8 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
               ),
             ),
             title: p.companyName,
-            sub: '${p.positions}・${p.rateBand}・参画${p.current.length}人',
+            sub:
+                '信頼度 ${p.points}・${p.positions}・${p.rateBand}・参画${p.current.length}人',
             onTap: () => setState(() => _partner = p),
           ),
         _more(partners.length - _maxRows),
@@ -551,8 +585,15 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
             ],
           ),
           const SizedBox(height: 10),
-          _kv('信頼度', u.trust.label),
+          _kv('信頼度', '${u.points}/100（${u.trust.label}）'),
+          PublicDemoTrustBar(
+            points: u.points,
+            key: Key('public-demo-trust-bar-${u.clientId}'),
+          ),
+          _kv('次に開く', u.nextLine),
           _kv('得意分野', u.fieldLabel),
+          if (u.traitLine.isNotEmpty) _kv('特徴', u.traitLine),
+          if (u.referral.isNotEmpty) _kv('紹介の傾向', u.referral),
           _kv('関係値', u.relationLabel.replaceFirst('関係値 ', '')),
           _kv('断り', u.declineLine),
           if (u.memo.isNotEmpty) _kv('メモ', u.memo),
@@ -618,6 +659,13 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
             ],
           ),
           const SizedBox(height: 10),
+          _kv('信頼度', '${p.points}/100'),
+          PublicDemoTrustBar(
+            points: p.points,
+            key: Key('public-demo-trust-bar-partner-${p.companyName}'),
+          ),
+          _kv('次に開く', p.nextLine),
+          if (p.referral.isNotEmpty) _kv('紹介の傾向', p.referral),
           _kv('ポジション', p.positions),
           _kv('得意分野', p.fieldLabel),
           _kv('単価帯', p.rateBand),
@@ -637,6 +685,54 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
         _tabs(const ['概要', '参画中', '実績']),
         Expanded(child: body),
       ],
+    );
+  }
+}
+
+/// 信頼度のバー（0〜100。40と70に段階の目印）.
+class PublicDemoTrustBar extends StatelessWidget {
+  const PublicDemoTrustBar({super.key, required this.points, this.height = 8});
+
+  final int points;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = points >= 70
+        ? const Color(0xFF2E7D32)
+        : points >= 40
+        ? const Color(0xFF1565C0)
+        : const Color(0xFFEF6C00);
+    return LayoutBuilder(
+      builder: (context, box) => SizedBox(
+        height: height,
+        child: Stack(
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.black12,
+                borderRadius: BorderRadius.circular(height),
+              ),
+            ),
+            FractionallySizedBox(
+              widthFactor: (points / 100).clamp(0.0, 1.0),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(height),
+                ),
+              ),
+            ),
+            for (final mark in const [40, 70])
+              Positioned(
+                left: box.maxWidth * mark / 100,
+                top: 0,
+                bottom: 0,
+                child: Container(width: 1.5, color: Colors.white),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

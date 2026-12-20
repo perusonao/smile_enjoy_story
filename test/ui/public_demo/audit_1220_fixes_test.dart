@@ -241,7 +241,9 @@ void main() {
       find.byKey(Key('public-demo-client-detail-${first.clientId}')),
       findsOneWidget,
     );
-    expect(find.text(first.trust.label), findsWidgets);
+    // 信頼度は数値（0〜100）で出て、段階の名前も添える.
+    expect(find.textContaining('/100'), findsWidgets);
+    expect(find.textContaining(first.trust.label), findsWidgets);
     for (var i = 0; i < 3; i++) {
       await tester.tap(find.byKey(Key('public-demo-client-tab-$i')));
       await tester.pumpAndSettle();

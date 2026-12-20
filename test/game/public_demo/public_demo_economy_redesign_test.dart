@@ -5,6 +5,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_reputation.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_founding_loan.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_position.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_price_tier.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_revenue.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
@@ -32,7 +33,7 @@ void main() {
     test('bands match the Owner decision', () {
       expect(
         [
-          for (final t in PublicDemoPriceTier.values)
+          for (final t in PublicDemoPosition.values)
             (t.minRate, t.maxRate, t.requiredLevel, t.headcount),
         ],
         [
@@ -45,10 +46,10 @@ void main() {
           (950000, 1100000, 4, 1),
         ],
       );
-      expect(PublicDemoPriceTier.lead.availableFromMonth, 9);
-      expect(PublicDemoPriceTier.team.availableFromMonth, 10);
+      expect(PublicDemoPosition.tl.availableFromMonth, 9);
+      expect(PublicDemoPosition.pl.availableFromMonth, 10);
       // 2年目の4月から（1年目の体験版には出ない）.
-      expect(PublicDemoPriceTier.prime.availableFromMonth, 16);
+      expect(PublicDemoPosition.pm.availableFromMonth, 16);
     });
 
     test('Lv comes from capability: <70 Lv1, 70s Lv2, 80s Lv3, 90+ Lv4', () {
@@ -63,33 +64,33 @@ void main() {
     test('entry has no condition; standard needs Lv2', () {
       expect(
         PublicDemoPriceTierEligibility.bestSinglePersonTier(ctx(level: 1)),
-        PublicDemoPriceTier.entry,
+        PublicDemoPosition.pg,
       );
       expect(
         PublicDemoPriceTierEligibility.bestSinglePersonTier(ctx(level: 2)),
-        PublicDemoPriceTier.standard,
+        PublicDemoPosition.se,
       );
     });
 
     test('upper needs Lv3 and a coworker at the client or 5 engineers', () {
       expect(
         PublicDemoPriceTierEligibility.bestSinglePersonTier(ctx(level: 3)),
-        PublicDemoPriceTier.standard,
+        PublicDemoPosition.se,
       );
       expect(
         PublicDemoPriceTierEligibility.bestSinglePersonTier(
           ctx(level: 3, coworker: true),
         ),
-        PublicDemoPriceTier.upper,
+        PublicDemoPosition.sl,
       );
       expect(
         PublicDemoPriceTierEligibility.bestSinglePersonTier(
           ctx(level: 3, headcount: 5),
         ),
-        PublicDemoPriceTier.upper,
+        PublicDemoPosition.sl,
       );
       final judged = PublicDemoPriceTierEligibility.judge(
-        PublicDemoPriceTier.upper,
+        PublicDemoPosition.sl,
         ctx(level: 2),
       );
       expect(judged.isEligible, isFalse);
@@ -105,21 +106,21 @@ void main() {
     test('lead: Lv4 leader plus one member, from September', () {
       expect(
         PublicDemoPriceTierEligibility.judge(
-          PublicDemoPriceTier.lead,
+          PublicDemoPosition.tl,
           ctx(month: 8, level: 4, team: const [4, 2]),
         ).blockers,
         [PublicDemoPriceTierBlocker.notYetAvailable],
       );
       expect(
         PublicDemoPriceTierEligibility.judge(
-          PublicDemoPriceTier.lead,
+          PublicDemoPosition.tl,
           ctx(month: 9, level: 4, team: const [4, 1]),
         ).isEligible,
         isTrue,
       );
       expect(
         PublicDemoPriceTierEligibility.judge(
-          PublicDemoPriceTier.lead,
+          PublicDemoPosition.tl,
           ctx(month: 9, level: 3, team: const [3, 3]),
         ).isEligible,
         isFalse,
@@ -129,14 +130,14 @@ void main() {
     test('team: three members including a Lv4, from October', () {
       expect(
         PublicDemoPriceTierEligibility.judge(
-          PublicDemoPriceTier.team,
+          PublicDemoPosition.pl,
           ctx(month: 10, level: 4, team: const [4, 2, 2]),
         ).isEligible,
         isTrue,
       );
       expect(
         PublicDemoPriceTierEligibility.judge(
-          PublicDemoPriceTier.team,
+          PublicDemoPosition.pl,
           ctx(month: 10, level: 4, team: const [4, 2]),
         ).isEligible,
         isFalse,
@@ -144,7 +145,7 @@ void main() {
     });
 
     test('a drawn rate is deterministic, inside its band, in 1万 steps', () {
-      for (final tier in PublicDemoPriceTier.values) {
+      for (final tier in PublicDemoPosition.values) {
         for (var i = 0; i < 50; i++) {
           final rate = PublicDemoPriceTierRate.draw(
             tier: tier,

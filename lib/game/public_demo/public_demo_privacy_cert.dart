@@ -1,6 +1,6 @@
 import 'public_demo_management_state.dart';
 import 'public_demo_play_mode.dart';
-import 'public_demo_price_tier.dart';
+import 'public_demo_position.dart';
 
 /// Pマーク（プライバシーマーク）とISMS（ISO27001）の取得（Owner決定 2026-12-20）.
 ///
@@ -273,7 +273,7 @@ class PublicDemoPrivacy {
 
   /// 直契約に必要なLv4の人数（取得していると少ない）.
   static int primeLevel4CountIn(PublicDemoManagementState m, int month) =>
-      PublicDemoPriceTier.primeTierLevel4Count -
+      PublicDemoPosition.pmLevel4Count -
       (m.privacy.heldIn(month)?.primeLevel4Relief ?? 0);
 
   /// 求人の応募人数の抽選に足す点.

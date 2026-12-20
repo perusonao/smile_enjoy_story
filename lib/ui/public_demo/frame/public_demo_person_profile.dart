@@ -182,7 +182,11 @@ class PublicDemoCareerRow {
           padded:
               projectId != null &&
               aggregate.clientBook.isPadded(engineerId, projectId),
-          position: rate == null ? '' : PublicDemoPosition.forRate(rate).short,
+          position: rate == null
+              ? ''
+              : (a.priceTier ??
+                        PublicDemoClientBook.positionFor(projectId, rate))
+                    .short,
           field: project == null
               ? ''
               : PublicDemoField.label(project.project.industry),

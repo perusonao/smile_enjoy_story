@@ -4,6 +4,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode_result.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_position.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_price_tier.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
@@ -313,12 +314,12 @@ void main() {
 
   group('調整1: 直契約・プライム帯', () {
     test('帯は95〜110万円、Lv4、2年目から', () {
-      expect(PublicDemoPriceTier.prime.minRate, 950000);
-      expect(PublicDemoPriceTier.prime.maxRate, 1100000);
-      expect(PublicDemoPriceTier.prime.requiredLevel, 4);
-      expect(PublicDemoPriceTier.prime.availableFromMonth, 16);
-      expect(PublicDemoPriceTier.primeTierCompanyHeadcount, 8);
-      expect(PublicDemoPriceTier.primeTierLevel4Count, 2);
+      expect(PublicDemoPosition.pm.minRate, 950000);
+      expect(PublicDemoPosition.pm.maxRate, 1100000);
+      expect(PublicDemoPosition.pm.requiredLevel, 4);
+      expect(PublicDemoPosition.pm.availableFromMonth, 16);
+      expect(PublicDemoPosition.pmCompanyHeadcount, 8);
+      expect(PublicDemoPosition.pmLevel4Count, 2);
     });
 
     test('1年目は開かない、2年目は8名とLv4が2名で開く', () {

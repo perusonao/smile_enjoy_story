@@ -1030,7 +1030,7 @@ class PublicDemoProjectCardData {
                   ? candidate.clientName
                   : aggregate.contactNameOf(candidate.client.id),
               // 募集ポジションが単価帯の主軸（2026-12-20）: 「SE／単価70万円」.
-              rateBand: PublicDemoPosition.lineFor(candidate.monthlyRate),
+              rateBand: PublicDemoPosition.lineFor(candidate.monthlyRate, position: PublicDemoClientBook.positionFor(candidate.id, candidate.monthlyRate)),
               fieldLabel: PublicDemoField.label(candidate.project.industry),
               workStyle: PublicDemoWorkStyle.of(candidate.project.remotePolicy),
               fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),

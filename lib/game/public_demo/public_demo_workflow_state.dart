@@ -11,7 +11,7 @@ import 'public_demo_interview.dart';
 import 'public_demo_join.dart';
 import 'public_demo_matching_proposal.dart';
 import 'public_demo_offer_candidate.dart';
-import 'public_demo_price_tier.dart';
+import 'public_demo_position.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_project_interview.dart';
 import 'public_demo_raise_transaction.dart';
@@ -1614,7 +1614,7 @@ class PublicDemoWorkflowState {
   /// remove or otherwise change an assignment. The sole production caller
   /// is [PublicDemoAssignmentPricing.priceUnpriced].
   PublicDemoWorkflowState withAssignmentPricing(
-    Map<String, (PublicDemoPriceTier, int)> pricing,
+    Map<String, (PublicDemoPosition, int)> pricing,
   ) {
     if (pricing.isEmpty) return this;
     var changed = false;
@@ -1721,7 +1721,7 @@ class PublicDemoWorkflowState {
   PublicDemoWorkflowState startTeamContract({
     required List<String> memberIds,
     required String projectName,
-    required PublicDemoPriceTier tier,
+    required PublicDemoPosition tier,
     required Map<String, int> rates,
     required int endMonth,
     required int termMonths,

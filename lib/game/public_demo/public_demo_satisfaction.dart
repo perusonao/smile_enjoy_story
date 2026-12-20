@@ -1,6 +1,7 @@
 import 'public_demo_assignment.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_office.dart';
+import 'public_demo_position.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_sales_rep.dart';
@@ -58,7 +59,6 @@ class PublicDemoSatisfaction {
 
   // Monthly deltas (資料「満足度の変動」).
   static const int assignedFitDelta = 0;
-  static const int underusedDelta = -2;
   static const int waitingDelta = -6;
 
   /// Idle months hurt less for someone who tends to stay (hidden
@@ -185,8 +185,18 @@ class PublicDemoSatisfaction {
           .where((a) => a.engineerId == engineerId)
           .firstOrNull;
       final tier = assignment?.priceTier;
-      if (tier != null && level >= tier.requiredLevel + 2) {
-        delta += underusedDelta;
+      // 格が入っているポジションより上だと、もったいない使い方（2026-12-20）.
+      final engineerPosition = PublicDemoEngineerPosition.forEngineer(
+        state: state,
+        workflow: workflow,
+        engineerId: engineerId,
+      );
+      final gap = tier == null || engineerPosition == null
+          ? 0
+          : PublicDemoPositionRules.gap(engineerPosition, tier);
+      final underused = PublicDemoPositionRules.underusedDeltaFor(gap);
+      if (underused < 0) {
+        delta += underused;
         reasons.add(reasonUnderused);
       } else {
         delta += assignedFitDelta;

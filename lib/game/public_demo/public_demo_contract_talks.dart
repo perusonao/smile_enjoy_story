@@ -1,4 +1,4 @@
-import 'public_demo_price_tier.dart';
+import 'public_demo_position.dart';
 import 'public_demo_rng.dart';
 
 /// 撤退・契約終了・相談イベント（Owner決定 2026-12-18）.
@@ -453,7 +453,7 @@ class PublicDemoVacancy {
   final int clientRelation;
   final String? clientId;
   final String? projectId;
-  final PublicDemoPriceTier? tier;
+  final PublicDemoPosition? tier;
 
   /// 当てた人（'staff:社員id' か 'partner:候補id'）.
   final String? fill;
@@ -507,7 +507,7 @@ class PublicDemoVacancy {
     final clientId = raw['clientId'];
     final projectId = raw['projectId'];
     final tierRaw = raw['tier'];
-    final tier = PublicDemoPriceTier.fromName(tierRaw);
+    final tier = PublicDemoPosition.fromName(tierRaw);
     final fill = raw['fill'];
     if (key is! String ||
         month is! int ||

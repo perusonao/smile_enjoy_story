@@ -1867,7 +1867,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           .where((a) => a.engineerId == randomEvent.clientEngineerId)
           .firstOrNull;
       if (stillWaiting) {
-        const tier = PublicDemoPriceTier.entry;
+        const tier = PublicDemoPosition.pg;
         final start = month + 1;
         nextWorkflow = nextWorkflow.startTeamContract(
           memberIds: [id],
@@ -1927,7 +1927,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           memberIds: [staffId],
           projectName: vacancy.projectName,
           projectId: vacancy.projectId,
-          tier: vacancy.tier ?? PublicDemoPriceTier.entry,
+          tier: vacancy.tier ?? PublicDemoPosition.pg,
           rates: {staffId: vacancy.rate},
           endMonth: endMonth,
           termMonths: vacancy.termMonths,

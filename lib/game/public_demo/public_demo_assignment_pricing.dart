@@ -1,6 +1,7 @@
 import 'public_demo_assignment.dart';
 import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
+import 'public_demo_position.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_project_generator.dart';
@@ -30,7 +31,7 @@ class PublicDemoAssignmentPricing {
   /// matching assignment row. The entry band's midpoint: the cheapest
   /// honest price, never an inflated one.
   static int get unpricedAssignmentRate =>
-      PublicDemoPriceTierRate.midpoint(PublicDemoPriceTier.entry);
+      PublicDemoPriceTierRate.midpoint(PublicDemoPosition.pg);
 
   /// Lv of [engineerId] right now, from its runtime capability. An engineer
   /// with no runtime yet (never expected for an assigned engineer once the
@@ -141,7 +142,7 @@ class PublicDemoAssignmentPricing {
   /// 盛り（+1段）・期待値の下げすぎ（−1段）・営業担当の上乗せを足したもの.
   /// [withNegotiation] が true なら、面談直後の単価交渉が通った分も足す
   /// （単価帯の上限+5万円まで）. 受注の前に「提示単価」を見せるときは false.
-  static (PublicDemoPriceTier, int)? bookContractPrice({
+  static (PublicDemoPosition, int)? bookContractPrice({
     required PublicDemoState state,
     required String engineerId,
     required String? projectId,
@@ -165,15 +166,8 @@ class PublicDemoAssignmentPricing {
         offerRate +
         (padded ? PublicDemoSkillSheetPadding.rateBump : 0) -
         (lowered ? PublicDemoSkillSheetPadding.rateBump : 0);
-    // 単価が入る帯で契約する（帳簿の案件の単価は、どれかの帯の中にある）.
-    final bookTier =
-        PublicDemoClientBook.parseId(projectId)?.kind ==
-            PublicDemoOfferKind.directPrime
-        ? PublicDemoPriceTier.prime
-        : PublicDemoPriceTier.singlePersonTiers.lastWhere(
-            (t) => contractRate >= t.minRate,
-            orElse: () => PublicDemoPriceTier.entry,
-          );
+    // 募集ポジションの帯で契約する（帳簿の案件のポジションは、種類で決まる）.
+    final bookTier = PublicDemoClientBook.parseId(projectId)!.kind.position;
     final offered =
         contractRate +
         PublicDemoSalesRep.newContractPremiumIn(state, month: state.month);
@@ -193,7 +187,7 @@ class PublicDemoAssignmentPricing {
     required PublicDemoWorkflowState workflow,
   }) {
     if (workflow.assignments.every((a) => a.isPriced)) return workflow;
-    final pricing = <String, (PublicDemoPriceTier, int)>{};
+    final pricing = <String, (PublicDemoPosition, int)>{};
     for (final assignment in workflow.assignments) {
       if (assignment.isPriced) continue;
       final tier = PublicDemoPriceTierEligibility.bestSinglePersonTier(

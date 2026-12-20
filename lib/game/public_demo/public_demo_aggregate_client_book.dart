@@ -130,7 +130,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   /// 直契約の相手はLv4の2名まで.
   int clientCapacity(String clientId) =>
       clientId == PublicDemoClientBook.directClientId
-      ? PublicDemoPriceTier.primeTierLevel4Count
+      ? PublicDemoPosition.pmLevel4Count
       : (clientBook.trustOf(clientId) ?? PublicDemoClientTrust.firstDeal)
             .headcountFor(clientBook.clientTypes[clientId]);
 
@@ -149,7 +149,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (!state.playMode.isProduct || state.year < 2) return '2年目から';
     // Pマーク／ISMS（2026-12-20）: 取得していると、少ない人数で開く.
     final primeHeadcount =
-        PublicDemoPriceTier.primeTierCompanyHeadcount -
+        PublicDemoPosition.pmCompanyHeadcount -
         PublicDemoPrivacy.headcountReliefIn(management, state.month);
     if (state.engineerCount < primeHeadcount) {
       return 'エンジニア$primeHeadcount名以上で開く';
@@ -258,7 +258,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       contactBonus: contacts.proposalBonusOf(parsed.clientId),
       projectPosition: candidate == null
           ? null
-          : PublicDemoPosition.forRate(candidate.monthlyRate),
+          : PublicDemoClientBook.positionFor(candidate.id, candidate.monthlyRate),
       engineerPosition: PublicDemoEngineerPosition.ofRuntime(
         runtime,
         currentAssignedMonths: currentMonths,

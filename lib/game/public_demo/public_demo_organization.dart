@@ -425,6 +425,12 @@ class PublicDemoOrgRules {
   static const int dissolveDelta = -6;
   static const int leaveDelta = -8;
 
+  /// 好調なグループの効き（開発部）: メンバーの満足度（偶数月に）・満足度の下限・
+  /// 案件面談の見込み.
+  static const int goodMemberDelta = 1;
+  static const int goodFloorBonus = 1;
+  static const int goodInterviewBonus = 1;
+
   /// 客先が忙しい時期（年の中の月）. 参画中のリーダーの負荷が増える.
   static const Set<int> busyMonthsOfYear = {3, 9, 12};
 
@@ -514,8 +520,8 @@ class PublicDemoOrgRules {
     final memberDelta = leaderless
         ? 0
         : switch (state) {
-                PublicDemoOrgState.good => 3,
-                PublicDemoOrgState.normal => band == PublicDemoLeaderFit.low ? 0 : 1,
+                PublicDemoOrgState.good => month.isEven ? goodMemberDelta : 0,
+                PublicDemoOrgState.normal => 0,
                 PublicDemoOrgState.bad => -3,
               } -
               (over > 2 ? 2 : over) -
@@ -523,14 +529,14 @@ class PublicDemoOrgRules {
     final floorBonus = leaderless
         ? 0
         : switch (state) {
-            PublicDemoOrgState.good => 5,
-            PublicDemoOrgState.normal => band == PublicDemoLeaderFit.mid ? 2 : 0,
+            PublicDemoOrgState.good => goodFloorBonus,
+            PublicDemoOrgState.normal => band == PublicDemoLeaderFit.mid ? 1 : 0,
             PublicDemoOrgState.bad => 0,
           };
     final interviewBonus = leaderless
         ? 0
         : switch (state) {
-            PublicDemoOrgState.good => 4,
+            PublicDemoOrgState.good => goodInterviewBonus,
             PublicDemoOrgState.normal => band == PublicDemoLeaderFit.mid ? 1 : 0,
             PublicDemoOrgState.bad => -4,
           };

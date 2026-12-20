@@ -772,6 +772,15 @@ class PublicDemoStrategyBot {
   /// people, a premium one wants an experienced engineer.
   static PublicDemoAggregate _maybeProspect(PublicDemoAggregate aggregate) {
     if (!aggregate.canStartProspecting) return aggregate;
+    // 分野の狙い（2026-12-20・検証用）: 決めた分野の会社が開拓できるなら、まず
+    // その会社を開拓する（いつもその分野を育てる人）.
+    final focus = PublicDemoFieldFocus.current;
+    if (focus != null) {
+      final pick = aggregate.prospectCandidates
+          .where((c) => !c.isPartner && c.field == focus)
+          .firstOrNull;
+      if (pick != null) return aggregate.startProspectingCompany(pick.id);
+    }
     final idle = _idleHeadcount(aggregate);
     final type = idle >= 2
         ? PublicDemoProspectType.team

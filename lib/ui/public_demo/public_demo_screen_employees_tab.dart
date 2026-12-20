@@ -92,7 +92,7 @@ extension _SEmployeesTab on _S {
           _employeeStatusFilterChips(engineers.length),
           const SizedBox(height: 6),
           Text(
-            '技術者: 待機 ${s.engineersWaiting}・参画中 ${s.engineersAssigned}'
+            '技術者：待機 ${s.engineersWaiting}・参画中 ${s.engineersAssigned}'
             '・合計 ${engineers.length}',
             style: const TextStyle(fontSize: 12),
           ),
@@ -112,7 +112,7 @@ extension _SEmployeesTab on _S {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'HOMEの「社員 ${engineers.length + s.adminCount}名」には、上の技術者'
+              'ホームの「社員 ${engineers.length + s.adminCount}名」には、上の技術者'
               '${engineers.length}名に加えて総務の${HomeNavigatorIdentity.name}'
               '（${s.adminCount}名）が含まれます。総務はこの一覧には表示されません。',
               style: TextStyle(

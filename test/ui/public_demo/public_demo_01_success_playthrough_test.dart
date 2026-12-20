@@ -227,9 +227,9 @@ void main() {
     // -- it would reveal the pass/fail read before the interactive
     // interview (and its real effect on the outcome) has even happened.
     // It only appears once the interview is actually decided below.
-    expect(find.textContaining('評価:'), findsNothing);
+    expect(find.textContaining('評価：'), findsNothing);
     await driveRecruitmentInterviewToHireDecision(tester);
-    expect(find.text('評価: 採用基準を満たしています'), findsOneWidget);
+    expect(find.text('評価：採用基準を満たしています'), findsOneWidget);
     await tapAndSettle(tester, '合格・給与提示');
     expect(find.text('給与を提示'), findsOneWidget);
     expect(find.text('月給 ¥37万'), findsWidgets);

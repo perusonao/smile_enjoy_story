@@ -541,7 +541,7 @@ class PublicDemoDecisions {
     return switch (kind) {
       PublicDemoStoryEventKind.foundingLoan => '公庫が300万円を利息なしで貸してくれる。借りるのは今月だけ',
       PublicDemoStoryEventKind.firstHire => '応募者と面接して「この人に賭ける」か決める',
-      PublicDemoStoryEventKind.teamProject => '1人85万円以上・3名＋Lv4のリーダーが条件',
+      PublicDemoStoryEventKind.teamProject => '1人85万円/月以上・3名＋Lv4のリーダーが条件',
       PublicDemoStoryEventKind.poaching =>
         '${target == null ? '' : _nameOf(aggregate, target)}に他社から声がかかった',
       PublicDemoStoryEventKind.founderBranch => '佐藤 健が「独立したい」と打ち明けた',
@@ -638,7 +638,7 @@ class PublicDemoDecisions {
       id: decision.id,
       title: '$nameと話すか',
       situation:
-          '満足度$sat（${PublicDemoMoodLevel.of(satisfaction: sat, warned: aggregate.management.isWarned(id)).label}）。${decision.detail}',
+          '満足度$sat/100（${PublicDemoMoodLevel.of(satisfaction: sat, warned: aggregate.management.isWarned(id)).label}）。${decision.detail}',
       hiyoriOpinion: '$nameさん、最近お昼を一人で食べています。辞めてしまう前に話を聞きましょう。',
       salesOpinion: '1on1に行動を使うと営業が1件減ります。案件に入れて稼働させる方が早いです。',
       salesVoiceName: salesVoiceNameFor(aggregate),
@@ -648,7 +648,7 @@ class PublicDemoDecisions {
           label: pending ? '1on1の続き' : '1on1で話す',
           cost: pending ? '行動は使用済み' : '行動1',
           outcome:
-              '顔と様子を見て聞き方を選ぶ（途中終了OK）。うまく聞けると月末に満足度が最大+$gain（満足度$after・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
+              '顔と様子を見て聞き方を選ぶ（途中終了OK）。うまく聞けると月末に満足度が最大+$gain（満足度$after/100・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
           ifDeclined: '満足度は下がり続け、予兆から2か月で退職することがある',
           disabledReason: canTalk
               ? null
@@ -659,7 +659,7 @@ class PublicDemoDecisions {
           label: '今月は話さずに様子を見る',
           cost: 'なし',
           outcome: '行動を営業に回せる',
-          ifDeclined: '行動1を使って1on1をすることになる',
+          ifDeclined: '行動を1回使って1on1をすることになる',
         ),
       ],
     );
@@ -707,7 +707,7 @@ class PublicDemoDecisions {
         ? ''
         : '（${PublicDemoPositionRules.noteFor(engineerPosition, position)}）';
     final reason =
-        '客先との関係${publicDemoRelationLabel(relation)}・満足度$sat${repActive ? '・営業担当あり' : ''}';
+        '客先との関係${publicDemoRelationLabel(relation)}・満足度$sat/100${repActive ? '・営業担当あり' : ''}';
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${assignment.engineerName}の契約をどうするか',
@@ -801,7 +801,7 @@ class PublicDemoDecisions {
           label: '今月はこの提案を見送る',
           cost: 'なし',
           outcome: '行動を他の営業に回せる',
-          ifDeclined: '行動1を使って提案する',
+          ifDeclined: '行動を1回使って提案する',
         ),
       ],
     );
@@ -911,7 +911,7 @@ class PublicDemoDecisions {
         return PublicDemoDecisionSpec(
           id: decision.id,
           title: '$targetNameを引き留めるか',
-          situation: '他社が$targetNameに今より高い給与を提示した。満足度$sat',
+          situation: '他社が$targetNameに今より高い給与を提示した。満足度$sat/100',
           hiyoriOpinion: '$targetNameさん、迷っているようです。話を聞くなら今です。',
           salesOpinion: '引き留めに行動を使うより、その分で新しい案件を取りましょう。',
           salesVoiceName: voice,
@@ -924,7 +924,7 @@ class PublicDemoDecisions {
               ),
               chanceNote: '満足${sat + options[0].satisfactionDelta}',
               chanceReason:
-                  '満足度$sat＋${options[0].satisfactionDelta}。50以上なら気持ちが残る',
+                  '満足度$sat/100（+${options[0].satisfactionDelta}）。50以上なら気持ちが残る',
               ifDeclined: '話を聞かないまま2月を迎える',
             ),
             storyOption(
@@ -944,7 +944,7 @@ class PublicDemoDecisions {
         return PublicDemoDecisionSpec(
           id: decision.id,
           title: '佐藤 健にどう応えるか',
-          situation: '創業から支えてきた佐藤 健が「独立したい」と打ち明けた。満足度$sat',
+          situation: '創業から支えてきた佐藤 健が「独立したい」と打ち明けた。満足度$sat/100',
           hiyoriOpinion: '佐藤さんが抜けると稼ぎ頭がいなくなります。まずは気持ちを受け止めましょう。',
           salesOpinion: 'リーダーを任せれば、チーム案件の芯になります。背中を押しましょう。',
           salesVoiceName: voice,

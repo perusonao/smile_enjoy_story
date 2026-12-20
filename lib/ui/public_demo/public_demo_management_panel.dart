@@ -107,8 +107,8 @@ class PublicDemoManagementPanel extends StatelessWidget {
               Text(
                 '${assignment.engineerName}｜${assignment.projectName}'
                 '｜単価${formatYen(assignment.monthlyRate ?? 0)}'
-                '｜客先関係${assignment.clientRelation ?? 50}'
-                '｜満足度${satisfaction[assignment.engineerId] ?? 50}',
+                '｜客先との関係${assignment.clientRelation ?? 50}/100'
+                '｜満足度${satisfaction[assignment.engineerId] ?? 50}/100',
                 style: const TextStyle(fontSize: 12),
               ),
               Wrap(
@@ -151,7 +151,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
   Widget _satisfaction(BuildContext context) {
     final satisfaction = aggregate.satisfactionByEngineerId;
     final warnings = aggregate.management.warningMonths;
-    return _block('社員の満足度（1on1は行動1、1人につき月1回）', [
+    return _block('社員の満足度（1on1は行動1回、1人につき月1回）', [
       for (final engineer in aggregate.workflow.engineers)
         Row(
           children: [
@@ -245,7 +245,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
     final text = transferMonth != null && hiredMonth == null
         ? '${publicDemoMonthLabel(transferMonth)}に$transferNameを営業へ配置転換済み'
         : hiredMonth == null
-        ? '3名まで。月給18万〜40万円（能力しだい）、'
+        ? '3名まで。月給18〜40万円（能力しだい）、'
               '入社した翌月から毎月の行動回数+1〜3、'
               '新規契約の単価・更新交渉・担当者との関係が有利になる（2人目以降は効きが小さい）。'
               '募集が開いた後、営業職の求人を出すと応募が来ることがある'

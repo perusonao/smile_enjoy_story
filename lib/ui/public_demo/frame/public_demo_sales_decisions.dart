@@ -1064,7 +1064,7 @@ class PublicDemoSalesDecisions {
           id: 'withdraw',
           label: '提案を取り下げる',
           cost: 'なし',
-          outcome: 'この案件には出さない。今月ほかの案件に出し直せる',
+          outcome: 'この案件には提案しない。今月ほかの案件に提案し直せる',
           ifDeclined: '面談に進む',
           pass: true,
         ),

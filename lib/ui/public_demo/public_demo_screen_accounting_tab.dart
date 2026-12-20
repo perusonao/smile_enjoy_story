@@ -514,7 +514,7 @@ extension _SAccountingTab on _S {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('月次結果 / Year-End', icon: Icons.flag_outlined),
+          _sectionHeader('月次結果 / 年度末', icon: Icons.flag_outlined),
           if (hasAugustResult)
             PublicDemoAccountingCard(
               child: Column(

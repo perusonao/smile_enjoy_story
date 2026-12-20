@@ -320,7 +320,7 @@ class HomeNavigatorSection extends StatelessWidget {
                     // rationale line was — at a larger text scale the card
                     // grows to hold it instead.
                     Semantics(
-                      label: 'ひよりからの案内: ${advice.message}',
+                      label: 'ひよりからの案内：${advice.message}',
                       child: Text(
                         advice.message,
                         key: const Key('home-navigator-message'),

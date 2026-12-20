@@ -170,7 +170,7 @@ class _PublicDemoSkillSheetEditSheetState
                         icon: const Icon(Icons.remove_circle_outline),
                       ),
                       Text(
-                        '$_years 年 0 ヶ月',
+                        '$_years 年 0 か月',
                         key: Key(
                           'public-demo-skill-sheet-edit-value-'
                           '${widget.engineerId}',

@@ -672,7 +672,7 @@ class PublicDemoEpisodes {
             ),
             PublicDemoEpisodeOption(
               id: 'invite',
-              label: '全員参加で開く（行動1）',
+              label: '全員参加で開く（行動1回）',
               usesAction: true,
               satisfaction: 3,
               specialty: 30,

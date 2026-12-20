@@ -189,7 +189,7 @@ enum _ApplicantLifecycleBucket { active, awaitingJoin, closed }
 /// This function's own `>= 60` line is unchanged; only what callers feed it
 /// changed.
 String publicDemoApplicantEvaluationLabel(int evaluationScore) =>
-    evaluationScore >= 60 ? '評価: 採用基準を満たしています' : '評価: 採用基準を下回っています';
+    evaluationScore >= 60 ? '評価：採用基準を満たしています' : '評価：採用基準を下回っています';
 
 // ---------------------------------------------------------------------------
 // PUBLIC-DEMO-HOME-UI-3A P2 fix (PR #150 review): "今月の重要タスク"'s 営業/採用
@@ -1125,12 +1125,12 @@ class _RecruitmentMediumOption extends StatelessWidget {
           children: [
             Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(
-              '費用: ${formatYen(medium.cost)} / 応募: '
+              '費用：${formatYen(medium.cost)} / 応募：'
               '${PublicDemoRecruitmentSeason.applicantCountFor(medium, state.month)}名',
             ),
             Text(description),
             if (medium.cost > 0)
-              Text('利用後の現金: ${formatYen(state.cash - medium.cost)}'),
+              Text('利用後の現金：${formatYen(state.cash - medium.cost)}'),
             if (unavailable != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),

@@ -45,6 +45,7 @@ import 'public_demo_contract_talks.dart';
 import 'public_demo_client_contacts.dart';
 import 'public_demo_life_events.dart';
 import 'public_demo_hiyori.dart';
+import 'public_demo_industry_news.dart';
 import 'public_demo_milestones.dart';
 import 'public_demo_troubles.dart';
 import 'public_demo_month_label.dart';
@@ -77,6 +78,7 @@ import 'public_demo_welfare.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 
 part 'public_demo_aggregate_management.dart';
+part 'public_demo_aggregate_news.dart';
 part 'public_demo_aggregate_client_book.dart';
 part 'public_demo_aggregate_offers.dart';
 part 'public_demo_aggregate_money.dart';
@@ -210,7 +212,11 @@ class PublicDemoAggregate {
     int count = PublicDemoSeededProjectGenerator.defaultSlotsPerMonth,
   }) => [
     for (final id in [
-      ...state.management.clientBook.projectIdsFor(month),
+      ...state.management.clientBook.projectIdsFor(
+        month,
+        runSeed: runSeed,
+        log: state.management.industryNews,
+      ),
       // 製品版 調整1: 条件がそろうと直契約のプライム案件が出る.
       if (month == state.month && directPrimeOpen)
         PublicDemoClientBook.idFor(
@@ -2806,6 +2812,12 @@ class PublicDemoRecruitmentCalculation {
                 // Pマーク／ISMS（2026-12-20）: 応募が少し増える.
                 PublicDemoPrivacy.applicantRollBonusIn(
                   state.management,
+                  state.month,
+                ) +
+                // 業界ニュース（2026-12-20）: 転職市場・大手の採用で応募が動く.
+                PublicDemoIndustryNews.applicantRollIn(
+                  state.management,
+                  state.runSeed,
                   state.month,
                 ),
             extraApplicants: PublicDemoWelfare.packageIn(

@@ -92,6 +92,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         salesRepBonus: repBonus,
         trustBonus: factors.trustBonus,
         padded: factors.padded,
+        newsPoints: renewalNewsPointsFor(assignment),
       ),
       reason: PublicDemoRateNegotiation.reasonLine(
         trust: factors.trust,
@@ -1274,6 +1275,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           assignment,
           book: m.clientBook,
         ).padded,
+        // 業界ニュース（2026-12-20）: 分野の需要で、更新の通りやすさが動く.
+        newsPoints: renewalNewsPointsFor(assignment, month: month),
       );
       final name = assignment.engineerName;
       if (outcome.continues) {

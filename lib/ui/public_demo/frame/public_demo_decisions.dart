@@ -683,7 +683,8 @@ class PublicDemoDecisions {
                   clientRelation: relation,
                   satisfaction: sat,
                 ) +
-                (repActive ? PublicDemoContract.salesRepRenewalBonus : 0))
+                (repActive ? PublicDemoContract.salesRepRenewalBonus : 0) +
+                aggregate.renewalNewsPointsFor(assignment))
             .clamp(15, 97);
     // 単価交渉（Owner決定 2026-12-18）: 交渉の見込みは、営業担当・取引先との
     // 関係（初取引・顔なじみ・信頼）・盛りでも変わる.

@@ -89,6 +89,7 @@ import 'frame/public_demo_people_cards.dart';
 import 'frame/public_demo_person_profile.dart';
 import 'frame/public_demo_person_profile_view.dart';
 import 'frame/public_demo_reputation_sheet.dart';
+import 'frame/public_demo_news_view.dart';
 import 'frame/public_demo_return_day_view.dart';
 import 'public_demo_event_dialog.dart';
 import 'public_demo_opening_context_screen.dart';

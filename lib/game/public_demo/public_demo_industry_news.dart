@@ -189,6 +189,19 @@ enum PublicDemoNewsKind {
     ].join('・');
   }
 
+  /// ホームの1行に入れる短い効き（例: 「EC・小売・通信 単価+7%・案件+1」）.
+  String get brief {
+    final names = [
+      for (final f in fields) PublicDemoCompanyCatalog.fieldLabel(f),
+    ].join('・');
+    return [
+      if (ratePercent != 0) '単価${_signed(ratePercent)}%',
+      if (fieldRatePercent != 0) '$names 単価${_signed(fieldRatePercent)}%',
+      if (offerDelta != 0) '案件${_signed(offerDelta)}',
+      if (applicantRoll != 0) '応募${applicantRoll > 0 ? '増' : '減'}',
+    ].join('・');
+  }
+
   static String _signed(int v) => v > 0 ? '+$v' : '$v';
 
   static PublicDemoNewsKind? fromName(Object? name) =>

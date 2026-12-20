@@ -64,6 +64,7 @@ import 'public_demo_privacy_card.dart';
 import '../../game/public_demo/public_demo_welfare.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_editor_sheet.dart';
+import 'frame/public_demo_org_chart.dart';
 import 'frame/public_demo_nurture_board.dart';
 import 'frame/public_demo_watch_view.dart';
 import 'frame/public_demo_frame_widgets.dart';

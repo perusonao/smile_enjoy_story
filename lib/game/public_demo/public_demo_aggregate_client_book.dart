@@ -253,6 +253,13 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         management,
         state.month,
       ),
+      // 業界ニュース（2026-12-20）: 分野の需要.
+      newsChanceBonus: PublicDemoIndustryNews.chanceBonusIn(
+        management,
+        runSeed,
+        state.month,
+        PublicDemoClientBook.specialtyFieldFor(parsed.clientId),
+      ),
       // 社員パラメータ（2026-12-16）: 技術力・社交性・満足度・勤怠が効く.
       traits: interviewTraitsFor(engineerId, projectId),
       padded: padded ?? clientBook.isPadded(engineerId, projectId),

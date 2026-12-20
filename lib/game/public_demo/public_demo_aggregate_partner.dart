@@ -137,6 +137,13 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
         management,
         state.month,
       ),
+      // 業界ニュース（2026-12-20）: 分野の需要.
+      newsChanceBonus: PublicDemoIndustryNews.chanceBonusIn(
+        management,
+        runSeed,
+        state.month,
+        PublicDemoClientBook.specialtyFieldFor(parsed.clientId),
+      ),
     );
     return (chance + favoriteBonus).clamp(5, 95);
   }

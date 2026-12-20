@@ -7,6 +7,7 @@ import 'package:smile_enjoy_story/domain/domain.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_contract.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_industry_news.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 
@@ -173,7 +174,7 @@ void main() {
       expect(PublicDemoIndustryNews.applicantRollFor(runSeed: 3, month: 4), 0);
     });
 
-    test('合計は上限でそろえる（単価 -12〜+14%、案件 ±1、応募 ±35）', () {
+    test('合計は上限でそろえる（単価 -15〜+18%、案件 ±1、応募 ±35、面談 ±12）', () {
       for (var seed = 0; seed < 300; seed++) {
         for (var month = 5; month <= 30; month++) {
           for (final field in Industry.values) {
@@ -182,7 +183,7 @@ void main() {
               month: month,
               field: field,
             );
-            expect(rate, inInclusiveRange(-12, 14));
+            expect(rate, inInclusiveRange(-15, 18));
             expect(
               PublicDemoIndustryNews.offerDeltaFor(
                 runSeed: seed,
@@ -203,7 +204,7 @@ void main() {
       }
     });
 
-    test('対応すると、悪いニュースの応募の落ち込みが半分になる（-25 → -12）', () {
+    test('対応すると、悪いニュースの応募の落ち込みが半分になる（-30 → -15）', () {
       var found = 0;
       for (var seed = 0; seed < 200 && found < 20; seed++) {
         for (var month = 5; month <= 16; month++) {
@@ -218,9 +219,9 @@ void main() {
             month: month,
             log: PublicDemoNewsLog(responded: [month]),
           );
-          // 重なった別のニュースがあっても、このニュース分だけが 13 点戻る
+          // 重なった別のニュースがあっても、このニュース分だけが 15 点戻る
           // （上限でそろう場合を除く）.
-          if (plain > -35 && plain < 35) expect(eased - plain, 13);
+          if (plain > -35 && plain < 35) expect(eased - plain, 15);
           found++;
         }
       }
@@ -354,13 +355,13 @@ void main() {
   });
 
   group('対応のコマンド', () {
-    test('対応すると行動1回と10万円（今月の締め）を使い、記録が残る', () {
+    test('対応すると5万円（今月の締め）だけを使い、行動は使わず、記録が残る', () {
       final game = _scene(_respondable);
       final item = game.newsThisMonth!;
       final before = game.state.salesRemaining;
       final cashDue = game.management.eventCashFor(game.state.month);
       final next = game.respondToNews(item.startMonth);
-      expect(next.state.salesRemaining, before - 1);
+      expect(next.state.salesRemaining, before);
       expect(
         next.management.eventCashFor(game.state.month),
         cashDue + PublicDemoIndustryNews.responseCost,
@@ -370,6 +371,7 @@ void main() {
       // 二重には使えない.
       final again = next.respondToNews(item.startMonth);
       expect(again.state.salesRemaining, next.state.salesRemaining);
+      expect(PublicDemoIndustryNews.responseCost, 50000);
       expect(
         again.management.eventCashFor(game.state.month),
         next.management.eventCashFor(game.state.month),
@@ -413,6 +415,61 @@ void main() {
           .partnerProjectIds
           .length;
       expect(after, greaterThan(before));
+    });
+  });
+
+  group('面談・更新の通りやすさ（分野の需要）', () {
+    test('悪いニュースの面談・更新の通りにくさは、対応すると半分になる', () {
+      var checked = 0;
+      for (var seed = 0; seed < 100 && checked < 10; seed++) {
+        for (var month = 5; month <= 14; month++) {
+          final item = PublicDemoIndustryNews.startingIn(seed, month)!;
+          if (!item.kind.isBad || item.kind.chancePoints == 0) continue;
+          final field = item.kind.fields.isEmpty
+              ? Industry.finance
+              : item.kind.fields.first;
+          final plain = PublicDemoIndustryNews.chanceBonusFor(
+            runSeed: seed,
+            month: month,
+            field: field,
+          );
+          final eased = PublicDemoIndustryNews.chanceBonusFor(
+            runSeed: seed,
+            month: month,
+            field: field,
+            log: PublicDemoNewsLog(responded: [month]),
+          );
+          expect(plain, inInclusiveRange(-12, 12));
+          if (plain < 0 && plain > -12) expect(eased, greaterThan(plain));
+          checked++;
+        }
+      }
+      expect(checked, greaterThan(0));
+    });
+
+    test('更新・単価交渉の見込みは、ニュースの点だけ動く', () {
+      int chance(int points) => PublicDemoContract.negotiateChance(
+        clientRelation: 60,
+        satisfaction: 60,
+        salesRepBonus: 0,
+        newsPoints: points,
+      );
+      expect(chance(-8), lessThan(chance(0)));
+      expect(chance(5), greaterThan(chance(0)));
+      expect(chance(0) - chance(-8), 8);
+    });
+
+    test('契約の客先の分野のニュースが、更新の見込みの点になる', () {
+      final game = _scene(
+        (a) =>
+            a.state.month >= 6 &&
+            a.workflow.assignments.any((x) => x.hasContractTerm),
+      );
+      final assignment = game.workflow.assignments.firstWhere(
+        (x) => x.hasContractTerm,
+      );
+      final points = game.renewalNewsPointsFor(assignment);
+      expect(points, inInclusiveRange(-12, 12));
     });
   });
 

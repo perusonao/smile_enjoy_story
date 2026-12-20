@@ -125,7 +125,7 @@ void main() {
       Key('public-demo-news-respond-${item.startMonth}'),
     );
     expect(respond, findsOneWidget);
-    expect(find.textContaining('行動1回'), findsOneWidget);
+    expect(find.textContaining('万円'), findsWidgets);
     await tester.tap(respond);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('public-demo-news-sheet')), findsNothing);

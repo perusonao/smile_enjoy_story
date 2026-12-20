@@ -182,7 +182,7 @@ class PublicDemoNewsSheet extends StatelessWidget {
               const SizedBox(height: 8),
             ],
             const Text(
-              '悪いニュースは、対応すると案件の減りを防ぎ、応募の落ち込みを半分にできます。'
+              '悪いニュースは、対応すると案件の減りを防ぎ、面談の通りにくさと応募の落ち込みを半分にできます。'
               '単価の動きは市況なので防げません。',
               style: TextStyle(fontSize: 11),
             ),
@@ -249,7 +249,7 @@ class _NewsRow extends StatelessWidget {
             const SizedBox(height: 6),
             if (eased)
               const Text(
-                '対応済み：案件の減りを防ぎ、応募の落ち込みは半分です',
+                '対応済み：案件の減りを防ぎ、面談・応募への悪影響は半分です',
                 style: TextStyle(fontSize: 12),
               )
             else
@@ -262,7 +262,7 @@ class _NewsRow extends StatelessWidget {
                       : () => Navigator.of(context).pop(item.startMonth),
                   child: Text(
                     reason ??
-                        '対応する（行動1回・${aggregate.newsResponseCost ~/ 10000}万円）',
+                        '対応する（${aggregate.newsResponseCost ~/ 10000}万円・締めで払う）',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

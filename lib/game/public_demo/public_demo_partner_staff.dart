@@ -203,6 +203,7 @@ class PublicDemoPartnerStaff {
     int officeUpperBandBonus = 0,
     int certTrustBonus = 0,
     int certUpperBandBonus = 0,
+    int newsChanceBonus = 0,
   }) {
     final language = PublicDemoClientBook.languageFor(clientId, kind);
     // 技術が違えば、見られる経験は3分の1（自社社員のIT経験の扱いと同じ）.
@@ -220,6 +221,7 @@ class PublicDemoPartnerStaff {
     chance += salesRepBonus;
     if (kind.isUpperBand) chance += officeUpperBandBonus;
     chance += certTrustBonus + (kind.isUpperBand ? certUpperBandBonus : 0);
+    chance += newsChanceBonus;
     chance -= interviewPenalty;
     return chance.round().clamp(5, 95);
   }

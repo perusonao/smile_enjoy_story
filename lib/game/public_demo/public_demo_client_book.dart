@@ -1064,6 +1064,7 @@ class PublicDemoClientBook {
     int officeUpperBandBonus = 0,
     int certTrustBonus = 0,
     int certUpperBandBonus = 0,
+    int newsChanceBonus = 0,
     PublicDemoInterviewTraitInput? traits,
     bool padded = false,
     int declineStrain = 0,
@@ -1113,6 +1114,8 @@ class PublicDemoClientBook {
     final certBonus =
         certTrustBonus + (kind.isUpperBand ? certUpperBandBonus : 0);
     chance += certBonus;
+    // 業界ニュース（2026-12-20）: 分野の需要で、客先の面談の通りやすさが動く.
+    chance += newsChanceBonus;
     final helped = <(PublicDemoInterviewKeyFactor, double)>[];
     final hurt = <(PublicDemoInterviewKeyFactor, double)>[];
     // 表示している経験（技術力で動かす前）が条件に届いているか.

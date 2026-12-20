@@ -127,12 +127,15 @@ class PublicDemoContract {
     required int salesRepBonus,
     int trustBonus = 0,
     bool padded = false,
+    int newsPoints = 0,
   }) =>
       (15 +
               (clientRelation - 55) * 1.0 +
               (satisfaction - 55) * 0.5 +
               salesRepBonus +
-              trustBonus -
+              trustBonus +
+              // 業界ニュース（2026-12-20）: 分野の需要で、客先の更新・交渉の通りやすさが動く.
+              newsPoints -
               (padded ? PublicDemoRateNegotiation.renewalPaddedPenalty : 0))
           .round()
           .clamp(5, 80);
@@ -154,6 +157,7 @@ class PublicDemoContract {
     required int salesRepBonus,
     int trustBonus = 0,
     bool padded = false,
+    int newsPoints = 0,
   }) {
     if (choice == PublicDemoRenewalChoice.end) {
       return PublicDemoRenewalOutcome.ended;
@@ -173,7 +177,8 @@ class PublicDemoContract {
     final repActive = salesRepBonus > 0;
     final same =
         (renewSameChance(clientRelation: relation, satisfaction: satisfaction) +
-                (repActive ? salesRepRenewalBonus : 0))
+                (repActive ? salesRepRenewalBonus : 0) +
+                newsPoints)
             .clamp(15, 97);
     if (choice == PublicDemoRenewalChoice.renewSame) {
       return rng.nextInt(100) < same
@@ -186,6 +191,7 @@ class PublicDemoContract {
       salesRepBonus: salesRepBonus,
       trustBonus: trustBonus,
       padded: padded,
+      newsPoints: newsPoints,
     );
     if (rng.nextInt(100) < negotiate) return PublicDemoRenewalOutcome.raised;
     final fallback = repActive
@@ -194,7 +200,8 @@ class PublicDemoContract {
                     clientRelation: relation - failedNegotiationRelationPenalty,
                     satisfaction: satisfaction,
                   ) -
-                  afterFailedNegotiationPenalty)
+                  afterFailedNegotiationPenalty +
+              newsPoints)
               .clamp(5, 95);
     return rng.nextInt(100) < fallback
         ? PublicDemoRenewalOutcome.negotiationFailedButRenewed

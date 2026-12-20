@@ -18,8 +18,12 @@ import 'public_demo_rng.dart';
 /// - 分野の需要: 上の3つを、その分野の取引先（[PublicDemoClientBook
 ///   .specialtyFieldFor]）に絞ってかける.
 ///
-/// 悪いニュースは「対応する」（行動1回＋費用）で、案件数と応募者数への悪影響を
-/// 防げる／半分にできる。単価の下落は市況なので防げない.
+/// - 客先の通りやすさ: 面談の合格見込み・契約更新・単価交渉（%ポイント。需要が
+///   冷えると通りにくい。すでに働いている現場の更新にも効く）.
+///
+/// 悪いニュースは「対応する」（5万円・その月の締めで払う。行動は使わない）で、
+/// 案件数の減りを防ぎ、面談の通りにくさと応募者数の落ち込みを半分にできる。
+/// 単価の下落は市況なので防げない.
 ///
 /// ニュースの種類・月・効果は (runSeed, 月) だけで決まり、セーブには持たない。
 /// セーブに残るのは、どのニュースに対応したか（出た月）だけ.
@@ -31,17 +35,19 @@ enum PublicDemoNewsKind {
     isBad: false,
     duration: 3,
     fields: {Industry.ecommerce, Industry.telecom},
-    fieldRatePercent: 7,
+    fieldRatePercent: 10,
     offerDelta: 1,
+    chancePoints: 5,
   ),
   recovery(
     title: '景気が上向き、IT投資が戻る',
     short: '景気回復',
     isBad: false,
     duration: 3,
-    ratePercent: 3,
+    ratePercent: 4,
     offerDelta: 1,
     applicantRoll: -10,
+    chancePoints: 4,
   ),
   lawReform(
     title: '法改正で官公庁・金融の更新が進む',
@@ -49,8 +55,9 @@ enum PublicDemoNewsKind {
     isBad: false,
     duration: 3,
     fields: {Industry.publicSector, Industry.finance},
-    fieldRatePercent: 6,
+    fieldRatePercent: 9,
     offerDelta: 1,
+    chancePoints: 5,
   ),
   dxBoom(
     title: '製造・物流でDX投資が加速',
@@ -58,15 +65,16 @@ enum PublicDemoNewsKind {
     isBad: false,
     duration: 3,
     fields: {Industry.manufacturing, Industry.logistics},
-    fieldRatePercent: 5,
+    fieldRatePercent: 7,
     offerDelta: 1,
+    chancePoints: 5,
   ),
   careerBoom(
     title: '転職市場が活況、応募が増える',
     short: '転職ブーム',
     isBad: false,
     duration: 3,
-    applicantRoll: 25,
+    applicantRoll: 30,
   ),
   healthSubsidy(
     title: '医療DXの補助金で医療の依頼が増える',
@@ -74,8 +82,9 @@ enum PublicDemoNewsKind {
     isBad: false,
     duration: 3,
     fields: {Industry.healthcare},
-    fieldRatePercent: 6,
+    fieldRatePercent: 8,
     offerDelta: 1,
+    chancePoints: 5,
   ),
 
   // ---- 悪いニュース ----
@@ -84,15 +93,16 @@ enum PublicDemoNewsKind {
     short: '景気後退',
     isBad: true,
     duration: 4,
-    ratePercent: -4,
+    ratePercent: -6,
     offerDelta: -1,
+    chancePoints: -7,
   ),
   bigHiring(
     title: '大手が採用を強化、人材の取り合いに',
     short: '大手の採用強化',
     isBad: true,
     duration: 3,
-    applicantRoll: -25,
+    applicantRoll: -30,
   ),
   financeRegulation(
     title: '金融の規制強化で案件が凍結',
@@ -100,8 +110,9 @@ enum PublicDemoNewsKind {
     isBad: true,
     duration: 3,
     fields: {Industry.finance},
-    fieldRatePercent: -5,
+    fieldRatePercent: -7,
     offerDelta: -1,
+    chancePoints: -10,
   ),
   aiReplace(
     title: 'AIで定型の開発が置き換わる',
@@ -109,9 +120,10 @@ enum PublicDemoNewsKind {
     isBad: true,
     duration: 3,
     fields: {Industry.ecommerce, Industry.telecom},
-    fieldRatePercent: -6,
+    fieldRatePercent: -8,
     offerDelta: -1,
     applicantRoll: -10,
+    chancePoints: -8,
   ),
   logisticsCrunch(
     title: '物流・製造が設備投資を先送り',
@@ -119,8 +131,9 @@ enum PublicDemoNewsKind {
     isBad: true,
     duration: 3,
     fields: {Industry.manufacturing, Industry.logistics},
-    fieldRatePercent: -5,
+    fieldRatePercent: -7,
     offerDelta: -1,
+    chancePoints: -8,
   ),
   budgetFreeze(
     title: '官公庁・医療の予算が凍結',
@@ -128,8 +141,9 @@ enum PublicDemoNewsKind {
     isBad: true,
     duration: 2,
     fields: {Industry.publicSector, Industry.healthcare},
-    fieldRatePercent: -5,
+    fieldRatePercent: -7,
     offerDelta: -1,
+    chancePoints: -10,
   );
 
   const PublicDemoNewsKind({
@@ -142,6 +156,7 @@ enum PublicDemoNewsKind {
     this.fieldRatePercent = 0,
     this.offerDelta = 0,
     this.applicantRoll = 0,
+    this.chancePoints = 0,
   });
 
   /// 見出し.
@@ -170,10 +185,16 @@ enum PublicDemoNewsKind {
   /// 求人の応募人数の抽選に足す点.
   final int applicantRoll;
 
+  /// 客先の面談・契約更新・単価交渉の通りやすさ（%ポイント）: [fields] があれば
+  /// その分野の会社だけ、なければ全ての会社。需要が冷えると客先が慎重になり、
+  /// 熱いと通りやすい.
+  final int chancePoints;
+
   bool affects(Industry field) => fields.isEmpty || fields.contains(field);
 
   /// 対応できる（悪いニュースで、防げる効きがある）.
-  bool get canRespond => isBad && (offerDelta != 0 || applicantRoll != 0);
+  bool get canRespond =>
+      isBad && (offerDelta != 0 || applicantRoll != 0 || chancePoints != 0);
 
   /// 一言: 何に効くか（見出しの下に出す）.
   String get effectLine {
@@ -185,6 +206,7 @@ enum PublicDemoNewsKind {
       if (ratePercent != 0) '単価${_signed(ratePercent)}%（全体）',
       if (fieldRatePercent != 0) '$scopeの単価${_signed(fieldRatePercent)}%',
       if (offerDelta != 0) '$scopeの案件${_signed(offerDelta)}件',
+      if (chancePoints != 0) '$scopeの面談${_signed(chancePoints)}点',
       if (applicantRoll != 0) '応募${applicantRoll > 0 ? '増' : '減'}',
     ].join('・');
   }
@@ -198,6 +220,7 @@ enum PublicDemoNewsKind {
       if (ratePercent != 0) '単価${_signed(ratePercent)}%',
       if (fieldRatePercent != 0) '$names 単価${_signed(fieldRatePercent)}%',
       if (offerDelta != 0) '案件${_signed(offerDelta)}',
+      if (chancePoints != 0) '面談${_signed(chancePoints)}',
       if (applicantRoll != 0) '応募${applicantRoll > 0 ? '増' : '減'}',
     ].join('・');
   }
@@ -277,13 +300,14 @@ class PublicDemoIndustryNews {
   /// 最初のニュースが出る月（4月は最初の案内で手一杯なので、5月から）.
   static const int firstMonth = 5;
 
-  /// 対応の費用（その月の締めで払う）と行動.
-  static const int responseCost = 100000;
+  /// 対応の費用（その月の締めで払う。行動は使わない）.
+  static const int responseCost = 50000;
 
   /// 重なったときの上限.
-  static const int maxRatePercent = 14;
-  static const int minRatePercent = -12;
+  static const int maxRatePercent = 18;
+  static const int minRatePercent = -15;
   static const int maxApplicantRoll = 35;
+  static const int maxChancePoints = 12;
 
   /// [month] に出るニュース（5月より前は null）.
   static PublicDemoNewsItem? startingIn(int runSeed, int month) {
@@ -360,6 +384,36 @@ class PublicDemoIndustryNews {
     }
     return sum.clamp(-1, 1);
   }
+
+  /// 客先の面談の合格見込みに足す点（会社の分野 [field] で変わる）。対応済みの
+  /// 悪いニュースは半分.
+  static int chanceBonusFor({
+    required int runSeed,
+    required int month,
+    required Industry field,
+    PublicDemoNewsLog log = PublicDemoNewsLog.empty,
+  }) {
+    var sum = 0;
+    for (final item in activeIn(runSeed, month)) {
+      final points = item.kind.chancePoints;
+      if (points == 0 || !item.kind.affects(field)) continue;
+      sum += _eased(log, item) ? (points / 2).truncate() : points;
+    }
+    return sum.clamp(-maxChancePoints, maxChancePoints);
+  }
+
+  /// 状態から読む入口（取引先 [clientId] の面談の合格見込みに足す点）.
+  static int chanceBonusIn(
+    PublicDemoManagementState m,
+    int runSeed,
+    int month,
+    Industry field,
+  ) => chanceBonusFor(
+    runSeed: runSeed,
+    month: month,
+    field: field,
+    log: m.industryNews,
+  );
 
   /// 求人の応募人数の抽選に足す点。対応済みの悪いニュースは半分.
   static int applicantRollFor({

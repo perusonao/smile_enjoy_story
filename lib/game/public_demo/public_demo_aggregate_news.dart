@@ -14,6 +14,19 @@ extension PublicDemoIndustryNewsCommands on PublicDemoAggregate {
       ? const []
       : PublicDemoIndustryNews.activeIn(runSeed, state.month);
 
+  /// 業界ニュース: [assignment] の客先の分野のニュースで、契約更新・単価交渉の
+  /// 見込み（%ポイント）がどれだけ動くか（分野が分からない契約は0）.
+  int renewalNewsPointsFor(PublicDemoAssignment assignment, {int? month}) {
+    final clientId = PublicDemoAssignmentPricing.clientIdFor(state, assignment);
+    if (clientId == null) return 0;
+    return PublicDemoIndustryNews.chanceBonusIn(
+      management,
+      runSeed,
+      month ?? state.month,
+      PublicDemoClientBook.specialtyFieldFor(clientId),
+    );
+  }
+
   bool newsResponded(PublicDemoNewsItem item) =>
       newsLog.hasResponded(item.startMonth);
 
@@ -26,13 +39,12 @@ extension PublicDemoIndustryNewsCommands on PublicDemoAggregate {
     if (!item.kind.canRespond) return '対応が要らないニュース';
     if (!item.activeIn(state.month)) return 'もう終わったニュース';
     if (newsResponded(item)) return '対応済み';
-    if (state.salesRemaining <= 0) return '今月の行動が残っていません';
     if (newsResponseCost > _spendableCash) return 'お金が足りない';
     return null;
   }
 
-  /// 悪いニュースに対応する（行動1回＋費用。費用は今月の締めで払う）。案件数の
-  /// 減りを防ぎ、応募の落ち込みを半分にする。単価の下落は市況なので防げない.
+  /// 悪いニュースに対応する（費用だけ。行動は使わない。費用は今月の締めで払う）。案件数の
+  /// 減りを防ぎ、面談の通りにくさと応募の落ち込みを半分にする。単価の下落は市況なので防げない.
   PublicDemoAggregate respondToNews(int startMonth) {
     final item = activeNews
         .where((i) => i.startMonth == startMonth)
@@ -41,10 +53,11 @@ extension PublicDemoIndustryNewsCommands on PublicDemoAggregate {
     final kind = item.kind;
     final eased = [
       if (kind.offerDelta != 0) '案件の減りを防いだ',
+      if (kind.chancePoints != 0) '面談・更新の通りにくさを半分にした',
       if (kind.applicantRoll != 0) '応募の落ち込みを半分にした',
     ].join('・');
     return _copyWith(
-      state: state.useSalesSlot().withManagement(
+      state: state.withManagement(
         management
             .withEventCash(state.month, newsResponseCost)
             .copyWith(industryNews: newsLog.withResponded(startMonth))
@@ -54,7 +67,7 @@ extension PublicDemoIndustryNewsCommands on PublicDemoAggregate {
                 kind: PublicDemoManagementEventKind.industryNews,
                 text:
                     '「${kind.short}」に対応した'
-                    '（行動1回・${newsResponseCost ~/ 10000}万円）。$eased',
+                    '（${newsResponseCost ~/ 10000}万円）。$eased',
               ),
             ),
       ),

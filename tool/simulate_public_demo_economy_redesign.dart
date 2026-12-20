@@ -13,7 +13,7 @@
 // `rep` runs the 営業あり variants.
 //
 // Run with:
-//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|privacy|modes|rate|hiyori]
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|privacy|modes|rate|hiyori|news]
 //
 // 帰社日（2026-12-17）: `return` runs the four main strategies with each
 // 帰社日 policy fixed for the year and with the situational choice, and
@@ -54,6 +54,14 @@
 // 3-year modes, and prints which 進路 gave the highest final enterprise value
 // seed by seed (どの進路も常に最適にならないかを見る).
 //
+// 業界ニュース（2026-12-20）: `news` runs the four main strategies (1-year trial and
+// the 2-year mode) with each way of answering the bad news (状況を見て・いつも・
+// しない) and with each 分野の狙い (市況を見る・金融・製造・物流・通信・EC・医療),
+// and prints, per strategy and mode, which one gave the highest final
+// enterprise value seed by seed (いつも同じ対応・同じ分野が最適にならないかを見る).
+// The default (no argument) run is the Owner's pass-conditions check: the news
+// is part of the game, so it is always on there.
+//
 // 単価交渉（2026-12-18）: `rate` runs the four main strategies with the
 // new-contract negotiation style (提示単価で受ける・いつも交渉・状況を見て
 // 交渉) and with every renewal negotiated too, and prints, per strategy,
@@ -62,7 +70,10 @@
 // ignore_for_file: avoid_print
 import 'dart:isolate';
 
+import 'package:smile_enjoy_story/domain/domain.dart' show Industry;
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_client_catalog.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_industry_news.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_hiyori.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
@@ -177,6 +188,31 @@ Future<void> main(List<String> args) async {
     ]);
     print('');
     print('=== 福利厚生: シードごとに一番よかった段階（最後の企業価値、破産=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
+  // 業界ニュース（2026-12-20）: `news` は1年・2年を回す.
+  if (args.length > 2 && args[2] == 'news') {
+    final shares = await Future.wait([
+      for (final playMode in [
+        PublicDemoPlayMode.trial,
+        PublicDemoPlayMode.fixedYears(2),
+      ])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4)) ...[
+          if (args.length < 4 || args[3] == 'style')
+            Isolate.run(
+              () => _newsStyleBestShare(base, seedCount, seedOffset, playMode),
+            ),
+          if (args.length < 4 || args[3] == 'field')
+            Isolate.run(
+              () => _fieldBestShare(base, seedCount, seedOffset, playMode),
+            ),
+        ],
+    ]);
+    print('');
+    print('=== 業界ニュース: シードごとに一番よかった対応・分野（最後の企業価値、破産=0） ===');
     for (final line in shares) {
       print(line);
     }
@@ -593,6 +629,110 @@ String _hiyoriBestShare(
       '  完走: ${row((p) => pct(done[p] ?? 0))} ／ 破産: ${row((p) => pct(bankrupt[p] ?? 0))}\n'
       '  退職予兆/回: ${row((p) => avg(warnings[p] ?? 0))} ／ 退職/回: ${row((p) => avg(departures[p] ?? 0))}'
       ' ／ 終了時の段階: ${row((p) => avg(stages[p] ?? 0))}';
+}
+
+/// 業界ニュース（2026-12-20）: [base] を悪いニュースへの対応の仕方それぞれで回し、
+/// シードごとに最後の企業価値（破産・未完走=0）が一番高かった仕方を数える
+/// （同じ値は「同点」）.
+String _newsStyleBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  final wins = <String, int>{};
+  final sums = <PublicDemoNewsStyle, int>{};
+  final bankrupt = <PublicDemoNewsStyle, int>{};
+  final responses = <PublicDemoNewsStyle, int>{};
+  var badNews = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoNewsStyle, int>{};
+    for (final style in PublicDemoNewsStyle.values) {
+      final r = PublicDemoNewsStyle.using(
+        style,
+        () => PublicDemoStrategyBot.run(offset + i, base, playMode: playMode),
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      final done = aggregate.state.fiscalYearCompleted || terminal;
+      values[style] = terminal || !done ? 0 : aggregate.enterpriseValue.value;
+      sums[style] = (sums[style] ?? 0) + values[style]!;
+      if (terminal) bankrupt[style] = (bankrupt[style] ?? 0) + 1;
+      responses[style] =
+          (responses[style] ?? 0) +
+          aggregate.state.management.industryNews.responded.length;
+      if (style == PublicDemoNewsStyle.never) {
+        final last = aggregate.state.month;
+        badNews += [
+          for (var m = PublicDemoIndustryNews.firstMonth; m <= last; m++)
+            if (PublicDemoIndustryNews.startingIn(offset + i, m)!.kind.isBad) m,
+        ].length;
+      }
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  final styles = PublicDemoNewsStyle.values;
+  return '${base.name}［${playMode.label}］対応の仕方: '
+      '${[for (final s in styles) '${s.label} ${pct(wins[s.label] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}\n'
+      '  平均企業価値: ${[for (final s in styles) '${s.label} ${((sums[s] ?? 0) / count / 10000).round()}万'].join(' / ')}\n'
+      '  破産: ${[for (final s in styles) '${s.label} ${pct(bankrupt[s] ?? 0)}'].join(' / ')}'
+      ' ／ 対応回数/回: ${[for (final s in styles) '${s.label} ${((responses[s] ?? 0) / count).toStringAsFixed(2)}'].join(' / ')}'
+      ' ／ 悪いニュース/回: ${(badNews / count).toStringAsFixed(1)}';
+}
+
+/// 業界ニュース（2026-12-20）: [base] を分野の狙いそれぞれで回し（null＝市況を
+/// 見る）、シードごとに最後の企業価値（破産・未完走=0）が一番高かった狙いを数える.
+String _fieldBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  const foci = <Industry?>[
+    null,
+    Industry.finance,
+    Industry.manufacturing,
+    Industry.logistics,
+    Industry.telecom,
+    Industry.ecommerce,
+    Industry.healthcare,
+  ];
+  String label(Industry? f) =>
+      f == null ? '市況を見る' : PublicDemoCompanyCatalog.fieldLabel(f);
+  final wins = <String, int>{};
+  final sums = <Industry?, int>{};
+  for (var i = 0; i < count; i++) {
+    final values = <Industry?, int>{};
+    for (final focus in foci) {
+      final r = PublicDemoFieldFocus.using(
+        focus,
+        () => PublicDemoStrategyBot.run(offset + i, base, playMode: playMode),
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      final done = aggregate.state.fiscalYearCompleted || terminal;
+      values[focus] = terminal || !done ? 0 : aggregate.enterpriseValue.value;
+      sums[focus] = (sums[focus] ?? 0) + values[focus]!;
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? label(best.single) : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  return '${base.name}［${playMode.label}］分野の狙い: '
+      '${[for (final f in foci) '${label(f)} ${pct(wins[label(f)] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}\n'
+      '  平均企業価値: ${[for (final f in foci) '${label(f)} ${((sums[f] ?? 0) / count / 10000).round()}万'].join(' / ')}';
 }
 
 /// Pマーク／ISMS（2026-12-20）: [base] を認証の方針それぞれで回し、シードごとに

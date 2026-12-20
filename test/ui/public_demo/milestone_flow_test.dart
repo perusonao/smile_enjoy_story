@@ -35,12 +35,18 @@ PublicDemoAggregate _partyBoard() {
       PublicDemoStrategyPolicy.growthWithLoan,
       playMode: PublicDemoPlayMode.fixedYears(3),
       onMonthStart: (a) {
-        final s = a.pendingScene;
+        // 社員旅行（2026-12-20）の演出などが先に並んでいたら、見せ終えて
+        // 忘年会の演出を先頭にする.
+        var board = a;
+        while (board.pendingScene != null &&
+            board.pendingScene!.kind != PublicDemoMilestoneKind.yearEndParty) {
+          board = board.acknowledgeScene();
+        }
+        final s = board.pendingScene;
         if (s != null &&
-            s.kind == PublicDemoMilestoneKind.yearEndParty &&
             (best == null ||
                 s.lines.length > best!.pendingScene!.lines.length)) {
-          best = a;
+          best = board;
         }
       },
     );

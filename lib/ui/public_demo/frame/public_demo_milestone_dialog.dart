@@ -43,6 +43,8 @@ class PublicDemoMilestoneDialog extends StatelessWidget {
       path ?? PublicDemoHiyoriPath.general,
       scene.figure,
     ),
+    PublicDemoMilestoneKind.companyTrip =>
+      '社員旅行、おつかれさまでした！ 旅先では、普段は聞けない本音や私生活の話もこぼれていましたよ。',
   };
 
   /// 大きく見せる数字.
@@ -54,6 +56,7 @@ class PublicDemoMilestoneDialog extends StatelessWidget {
     PublicDemoMilestoneKind.yearEndParty =>
       '企業価値 ${publicDemoManYen(scene.figure)}',
     PublicDemoMilestoneKind.hiyoriGrowth => '成長 ${scene.figure}段階',
+    PublicDemoMilestoneKind.companyTrip => '参加 ${scene.figure}人',
   };
 
   String _nameOf(String id) =>
@@ -62,7 +65,9 @@ class PublicDemoMilestoneDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final party = scene.kind == PublicDemoMilestoneKind.yearEndParty;
+    final party =
+        scene.kind == PublicDemoMilestoneKind.yearEndParty ||
+        scene.kind == PublicDemoMilestoneKind.companyTrip;
     final ids = [for (final e in aggregate.workflow.engineers) e.id];
     final lines = scene.lines.take(maxParty).toList();
     final more = scene.lines.length - lines.length;
@@ -147,7 +152,9 @@ class PublicDemoMilestoneDialog extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                    'ほか$more人も、それぞれ杯を傾けた',
+                    scene.kind == PublicDemoMilestoneKind.companyTrip
+                        ? 'ほか$more人も、それぞれ旅を楽しんだ'
+                        : 'ほか$more人も、それぞれ杯を傾けた',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 12, color: Colors.black54),
                   ),

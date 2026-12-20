@@ -21,7 +21,10 @@ void main() {
 
   final added = [
     for (final kind in PublicDemoRandomEventKind.values)
-      if (kind.index >= PublicDemoRandomEvent.firstAddedKindIndex) kind,
+      // 社員旅行（2026-12-20）は毎年11月に必ず出る別の判断で、残り8件には数えない.
+      if (kind.index >= PublicDemoRandomEvent.firstAddedKindIndex &&
+          kind != PublicDemoRandomEventKind.companyTrip)
+        kind,
   ];
 
   /// The first month start (seed order) whose open event satisfies [test].

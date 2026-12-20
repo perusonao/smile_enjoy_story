@@ -1219,6 +1219,10 @@ class PublicDemoClientBook {
         client -= penalty;
         hurt.add((PublicDemoInterviewKeyFactor.lowSatisfaction, penalty + 0.0));
       }
+      if (traits.orgBonus != 0) {
+        partner += traits.orgBonus;
+        client += traits.orgBonus;
+      }
       if (traits.attendanceIssue) {
         const penalty = PublicDemoInterviewFactors.attendancePenalty;
         partner -= penalty;

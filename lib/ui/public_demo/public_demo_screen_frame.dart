@@ -1352,6 +1352,20 @@ extension _SFrameTabs on _S {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (nurture != null) nurture,
+        // 組織編成（2026-12-20）: 社員が6人になると組織図が開く.
+        if (_game.orgOpen)
+          icon(
+            const Key('public-demo-org-entry'),
+            Icons.account_tree,
+            _game.orgAlerts.isEmpty ? '組織図' : '組織図（気になる点あり）',
+            () => unawaited(
+              showPublicDemoOrgChart(
+                context,
+                read: () => _game,
+                commit: _commitAggregate,
+              ),
+            ),
+          ),
         icon(
           const Key('public-demo-editor-entry'),
           Icons.face_retouching_natural,

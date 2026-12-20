@@ -1,6 +1,7 @@
 import 'public_demo_employee_traits.dart';
 import 'public_demo_hiyori.dart';
 import 'public_demo_nurture.dart';
+import 'public_demo_organization_effects.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_sales_team.dart';
@@ -119,8 +120,13 @@ class PublicDemoSalesRep {
   }
 
   /// 取引先の開拓の進みに足す分（営業がいなければ0. 標準＝2）.
-  static int developmentBonusIn(PublicDemoState state, {required int month}) =>
-      memberCapacityIn(state, month: month);
+  static int developmentBonusIn(PublicDemoState state, {required int month}) {
+    final base = memberCapacityIn(state, month: month);
+    if (base == 0) return 0;
+    // 組織編成: 営業部のリーダーの効き.
+    final v = base + PublicDemoOrgEffects.salesEffectIn(state, month).development;
+    return v < 0 ? 0 : v;
+  }
 
   /// 客先担当者との関係の上がり方への上乗せ（社交性の高い営業ほど大きい）.
   static int contactGainBonusIn(PublicDemoState state, {required int month}) {
@@ -130,7 +136,8 @@ class PublicDemoSalesRep {
     for (final p in profiles) {
       if (p.contactGainBonus > best) best = p.contactGainBonus;
     }
-    return best;
+    final v = best + PublicDemoOrgEffects.salesEffectIn(state, month).contact;
+    return v < 0 ? 0 : v;
   }
 
   /// いま動いている・入社が決まっている営業に [profile] の人が加わったとき、
@@ -159,19 +166,29 @@ class PublicDemoSalesRep {
       profilesIn(state, month: month).length;
 
   /// 案件面談・リード／チーム案件に営業が足す分（いなければ0）.
-  static int proposalBonusIn(PublicDemoState state, {required int month}) =>
-      _weighted(
-        profilesIn(state, month: month),
-        (p) => PublicDemoInterviewFactors.salesRepProposalBonus(p.proposal),
-      );
+  static int proposalBonusIn(PublicDemoState state, {required int month}) {
+    final profiles = profilesIn(state, month: month);
+    final base = _weighted(
+      profiles,
+      (p) => PublicDemoInterviewFactors.salesRepProposalBonus(p.proposal),
+    );
+    if (profiles.isEmpty) return base;
+    final v = base + PublicDemoOrgEffects.salesEffectIn(state, month).proposal;
+    return v < 0 ? 0 : v;
+  }
 
   /// 単価交渉（+5万円）に営業が足す分（いなければ0）.
-  static int negotiationBonusIn(PublicDemoState state, {required int month}) =>
-      _weighted(
-        profilesIn(state, month: month),
-        (p) =>
-            PublicDemoInterviewFactors.salesRepNegotiationBonus(p.negotiation),
-      );
+  static int negotiationBonusIn(PublicDemoState state, {required int month}) {
+    final profiles = profilesIn(state, month: month);
+    final base = _weighted(
+      profiles,
+      (p) => PublicDemoInterviewFactors.salesRepNegotiationBonus(p.negotiation),
+    );
+    if (profiles.isEmpty) return base;
+    final v =
+        base + PublicDemoOrgEffects.salesEffectIn(state, month).negotiation;
+    return v < 0 ? 0 : v;
+  }
 
   /// 新しい契約の単価に営業が上乗せする分（いなければ0。中＝これまでの3万円）.
   static int newContractPremiumIn(

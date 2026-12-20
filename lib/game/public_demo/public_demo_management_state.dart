@@ -112,6 +112,9 @@ enum PublicDemoManagementEventKind {
   /// Pマーク／ISMS（2026-12-20）: 申請・取得・維持費.
   privacyCert,
 
+  /// 組織編成（2026-12-20）: グループ・リーダー・昇進・降格・休職の記録.
+  organization,
+
   /// 業界ニュース（2026-12-20）: 悪いニュースへの対応の記録.
   industryNews;
 

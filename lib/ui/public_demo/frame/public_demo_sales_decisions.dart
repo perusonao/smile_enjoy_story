@@ -603,17 +603,7 @@ class PublicDemoSalesDecisions {
         aggregate.salesRecruitShown &&
         !aggregate.salesTeam.recruitedMonths.contains(aggregate.state.month) &&
         !aggregate.state.isCloseBlocked) {
-      items.add(
-        const PublicDemoPendingDecision(
-          id: salesRecruitDecisionId,
-          kind: PublicDemoDecisionKind.recruit,
-          title: '営業職の求人を出すか',
-          detail: '月給18〜40万円・能力に幅がある。来ない月もある',
-          costLabel: '10万円〜',
-          importance: 46,
-          buttonLabel: '求人を決める',
-        ),
-      );
+      items.add(salesRecruitDecision);
     }
 
     // 新規開拓（佐藤健の参画後。タイプを選ぶと、進みが月末にたまる）.
@@ -751,6 +741,19 @@ class PublicDemoSalesDecisions {
 
   /// 営業職の求人の判断の id.
   static const String salesRecruitDecisionId = 'recruit-sales';
+
+  /// 営業職の求人の判断. 判断待ちに並ぶほか、営業タブの常設の入口（見送った
+  /// あとも、枠が空いている間はいつでも募集を再開できる）からも開く.
+  static const PublicDemoPendingDecision salesRecruitDecision =
+      PublicDemoPendingDecision(
+        id: salesRecruitDecisionId,
+        kind: PublicDemoDecisionKind.recruit,
+        title: '営業職の求人を出すか',
+        detail: '月給18〜40万円・能力に幅がある。来ない月もある',
+        costLabel: '10万円〜',
+        importance: 46,
+        buttonLabel: '求人を決める',
+      );
 
   static bool canRecruit(PublicDemoAggregate aggregate) {
     final state = aggregate.state;

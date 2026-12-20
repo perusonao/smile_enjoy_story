@@ -88,6 +88,7 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
   final int total;
 
   /// 「あとで」を出すか。月を進める前の確認（必須の判断だけ）では出さない.
+  /// 判断そのものが必須（[PublicDemoPendingDecision.mustDecide]）のときも出さない.
   final bool canDefer;
 
   @override
@@ -167,7 +168,7 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
               if (must) ...[
                 const SizedBox(height: 8),
                 const Text(
-                  '月を進める前に必ず決めます',
+                  '月を進める前に必ず決めるため、「あとで」は出しません',
                   key: Key('public-demo-queue-must'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -210,7 +211,8 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
                   ),
                 ),
               ],
-              if (canDefer) ...[
+              // 必須の判断は「あとで」と併記しない（2026-12-20 公開版通し検証）.
+              if (canDefer && !must) ...[
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 44,

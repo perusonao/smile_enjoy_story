@@ -16,6 +16,18 @@ class PublicDemoGuideAnchors {
 
   void _remove(BuildContext context) => _targets.remove(context);
 
+  // 吹き出しで隠してはいけない場所（今月のミッションのカードなど）.
+  final List<BuildContext> _keepClear = [];
+
+  /// 吹き出しが覆ってはいけない場所の描画（いま画面にあるものだけ）.
+  List<RenderBox> get keepClear => [
+    for (final context in _keepClear)
+      if (context.mounted)
+        if (context.findRenderObject() case final RenderBox box
+            when box.attached && box.hasSize)
+          box,
+  ];
+
   /// 今光っているボタンの描画（なければ null）.
   RenderBox? get target {
     for (final context in _targets) {
@@ -118,6 +130,45 @@ class _PublicDemoGuideGlowState extends State<PublicDemoGuideGlow> {
   }
 }
 
+/// ガイドの吹き出しが覆ってはいけない場所（今月のミッションのカード）.
+/// 2026-12-20 公開版通し検証: 吹き出しがミッションの題名と進み具合を覆い、
+/// 案内の対象とミッションが同時に見えなかった。吹き出しはここを避けて出る.
+class PublicDemoGuideKeepClear extends StatefulWidget {
+  const PublicDemoGuideKeepClear({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<PublicDemoGuideKeepClear> createState() =>
+      _PublicDemoGuideKeepClearState();
+}
+
+class _PublicDemoGuideKeepClearState extends State<PublicDemoGuideKeepClear> {
+  PublicDemoGuideAnchors? _anchors;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final anchors = PublicDemoGuideAnchorScope.maybeOf(context);
+    if (anchors != _anchors) {
+      _anchors?._keepClear.remove(context);
+      _anchors = anchors;
+      if (anchors != null && !anchors._keepClear.contains(context)) {
+        anchors._keepClear.add(context);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _anchors?._keepClear.remove(context);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// 1年目のガイドの吹き出し（Owner決定 2026-12-18 で作り直し）.
 ///
 /// ひよりの大きな吹き出しを、光っているボタンのすぐ上か下に出し、矢印で
@@ -166,6 +217,9 @@ class PublicDemoGuideCallout extends StatefulWidget {
   static const double arrowWidth = 26;
   static const double margin = 8;
 
+  /// 吹き出しの高さの見積もり（上下どちらに出すかの判断用）.
+  static const double bubbleHeight = 104;
+
   @override
   State<PublicDemoGuideCallout> createState() => _PublicDemoGuideCalloutState();
 }
@@ -173,19 +227,35 @@ class PublicDemoGuideCallout extends StatefulWidget {
 class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
   Rect? _target;
 
+  /// 覆ってはいけない場所（ミッションのカード）. 指す場所を含むなら、それごと
+  /// 避ける（吹き出しはカードの外に出す）.
+  Rect? _clear;
+
   void _measure() {
     if (!mounted) return;
     Rect? rect;
+    Rect? clear;
     final self = context.findRenderObject();
     final target = widget.pointing ? widget.anchors.target : null;
-    if (self is RenderBox && self.hasSize && target != null) {
-      final offset =
-          target.localToGlobal(Offset.zero) - self.localToGlobal(Offset.zero);
-      rect = offset & target.size;
-      // 中央の枠の外（上の帯・下のナビ）なら指さない.
-      if (!(Offset.zero & self.size).overlaps(rect)) rect = null;
+    if (self is RenderBox && self.hasSize) {
+      final origin = self.localToGlobal(Offset.zero);
+      if (target != null) {
+        rect = (target.localToGlobal(Offset.zero) - origin) & target.size;
+        // 中央の枠の外（上の帯・下のナビ）なら指さない.
+        if (!(Offset.zero & self.size).overlaps(rect)) rect = null;
+      }
+      for (final box in widget.anchors.keepClear) {
+        final r = (box.localToGlobal(Offset.zero) - origin) & box.size;
+        if (!(Offset.zero & self.size).overlaps(r)) continue;
+        clear = clear == null ? r : clear.expandToInclude(r);
+      }
     }
-    if (rect != _target) setState(() => _target = rect);
+    if (rect != _target || clear != _clear) {
+      setState(() {
+        _target = rect;
+        _clear = clear;
+      });
+    }
   }
 
   @override
@@ -208,8 +278,28 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
             children: [Positioned(left: m, right: m, bottom: m, child: bubble)],
           );
         }
-        // ボタンが画面の下半分なら上に、上半分なら下に出す.
-        final above = target.center.dy > area.height / 2;
+        // 吹き出しは「指す場所」と「覆ってはいけない場所（ミッション）」の
+        // かたまりの外に出す. 上に収まれば上、収まらなければ下.
+        // （かたまりが画面の下半分なら上を先に、上半分なら下を先に試す）
+        final clear = _clear;
+        final block = clear == null ? target : target.expandToInclude(clear);
+        const need = PublicDemoGuideCallout.bubbleHeight + arrowH + 4;
+        final roomAbove = block.top;
+        final roomBelow = area.height - block.bottom;
+        final preferAbove = block.center.dy > area.height / 2;
+        final above = preferAbove
+            ? (roomAbove >= need || roomBelow < need)
+            : (roomBelow < need && roomAbove >= need);
+        final edge = above ? block.top : block.bottom;
+        // 指す場所までが遠いとき（月を進めるボタンなど）は矢印を出さない
+        // （光っているので分かる）.
+        // （指す場所がミッションのカードの中なら、カードを指す）.
+        final inClear = clear != null && clear.contains(target.center);
+        final far =
+            !inClear &&
+            (above
+                ? target.top - block.top > 60
+                : block.bottom - target.bottom > 60);
         final arrowLeft = (target.center.dx - arrowW / 2).clamp(
           m + 12,
           area.width - m - 12 - arrowW,
@@ -220,29 +310,28 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
               Positioned(
                 left: m,
                 right: m,
-                bottom: (area.height - target.top + arrowH + 2).clamp(
-                  0,
-                  area.height,
-                ),
+                bottom: (area.height - edge + arrowH + 2).clamp(0, area.height),
                 child: bubble,
               ),
-              Positioned(
-                left: arrowLeft,
-                top: target.top - arrowH - 3,
-                child: const _Arrow(down: true),
-              ),
+              if (!far)
+                Positioned(
+                  left: arrowLeft,
+                  top: edge - arrowH - 3,
+                  child: const _Arrow(down: true),
+                ),
             ] else ...[
               Positioned(
                 left: m,
                 right: m,
-                top: target.bottom + arrowH + 2,
+                top: edge + arrowH + 2,
                 child: bubble,
               ),
-              Positioned(
-                left: arrowLeft,
-                top: target.bottom + 3,
-                child: const _Arrow(down: false),
-              ),
+              if (!far)
+                Positioned(
+                  left: arrowLeft,
+                  top: edge + 3,
+                  child: const _Arrow(down: false),
+                ),
             ],
           ],
         );
@@ -319,7 +408,7 @@ class _Bubble extends StatelessWidget {
       side: const BorderSide(color: PublicDemoGuideCallout.accent, width: 2.5),
     ),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(10, 4, 2, 10),
+      padding: const EdgeInsets.fromLTRB(10, 2, 2, 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -327,7 +416,7 @@ class _Bubble extends StatelessWidget {
             padding: EdgeInsets.only(top: 6),
             child: PublicDemoHiyoriFace(
               mood: PublicDemoHiyoriMood.normal,
-              size: 44,
+              size: 38,
             ),
           ),
           const SizedBox(width: 8),
@@ -390,7 +479,7 @@ class _Bubble extends StatelessWidget {
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: 14,
                       height: 1.35,
                       fontWeight: FontWeight.w700,
                       color: Colors.black87,

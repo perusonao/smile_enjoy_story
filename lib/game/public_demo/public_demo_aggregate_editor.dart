@@ -33,7 +33,7 @@ extension PublicDemoEditorCommands on PublicDemoAggregate {
 
   /// エディットを決められない理由（決められるなら null）.
   String? editBlockReason(String engineerId) {
-    if (state.isCloseBlocked) return '今は決められない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     if (!_isOnRoster(engineerId)) return 'この社員はいない';
     return null;
   }

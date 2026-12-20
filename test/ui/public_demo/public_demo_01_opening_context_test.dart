@@ -189,7 +189,7 @@ void main() {
       );
       expect(find.textContaining('MISSION'), findsNothing);
       // 4月の目標は佐藤1人（2人ではない）。ボタン1つと、すぐ下のガイド切替.
-      expect(find.textContaining('佐藤を案件に入れる'), findsOneWidget);
+      expect(find.textContaining('佐藤を案件に提案する'), findsOneWidget);
       expect(find.textContaining('2人を案件'), findsNothing);
       expect(
         find.byKey(const Key('public-demo-opening-guide-toggle')),

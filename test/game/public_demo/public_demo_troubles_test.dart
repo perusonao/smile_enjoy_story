@@ -475,14 +475,14 @@ void main() {
         ),
         (s) => s['salesUsed'] = s['salesCapacity'],
       );
-      expect(tired.troubleBlockReason(id, 'apologize'), '今月の行動が残っていません');
+      expect(tired.troubleBlockReason(id, 'apologize'), '今月の行動は使い切り（来月回復）');
       expect(tired.troubleBlockReason(id, 'compensate'), isNull);
       final done = tired.respondToTrouble(id, 'compensate');
       expect(done.state.salesRemaining, 0);
       expect(done.troubleOf(id)!.responseId, 'compensate');
     });
 
-    test('お金が足りない対応は選べない', () {
+    test('現金が足りない対応は選べない', () {
       final a = board((a) => quiet(a) && workerOf(a) != null);
       final id = workerOf(a)!;
       final broke = editState(
@@ -494,8 +494,8 @@ void main() {
         ),
         (s) => s['cash'] = 100000,
       );
-      expect(broke.troubleBlockReason(id, 'compensate'), 'お金が足りない');
-      expect(broke.troubleBlockReason(id, 'apologize'), 'お金が足りない');
+      expect(broke.troubleBlockReason(id, 'compensate'), startsWith('現金が足りません'));
+      expect(broke.troubleBlockReason(id, 'apologize'), startsWith('現金が足りません'));
       expect(broke.troubleBlockReason(id, 'leave'), isNull);
     });
 
@@ -780,7 +780,7 @@ void main() {
             a.state.cash > 3000000,
       );
       final broke = editState(a, (s) => s['cash'] = 100000);
-      expect(broke.securityTrainingBlockReason, 'お金が足りない');
+      expect(broke.securityTrainingBlockReason, startsWith('現金が足りません'));
       expect(identical(broke.trainSecurity(), broke), isTrue);
     });
   });

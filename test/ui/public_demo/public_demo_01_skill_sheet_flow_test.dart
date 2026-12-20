@@ -70,7 +70,7 @@ void main() {
           find.text('${engineer.interviewProfile.humanity}'),
           findsWidgets,
         );
-        expect(find.text('モチベーション'), findsOneWidget);
+        expect(find.text('満足度'), findsOneWidget);
         expect(find.text('${engineer.interviewProfile.morale}'), findsWidgets);
         expect(find.text('取引先からの信頼'), findsOneWidget);
         expect(

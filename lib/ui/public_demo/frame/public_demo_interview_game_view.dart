@@ -775,6 +775,7 @@ class _MoveButton extends StatelessWidget {
     return _BigButton(
       key: Key('public-demo-interview-move-${move.name}'),
       label: move.label,
+      hint: move.hint,
       icon: icon,
       color: color,
       onTap: onTap,
@@ -789,9 +790,11 @@ class _BigButton extends StatelessWidget {
     required this.color,
     required this.onTap,
     this.icon,
+    this.hint,
   });
 
   final String label;
+  final String? hint;
   final Color color;
   final VoidCallback onTap;
   final IconData? icon;
@@ -802,6 +805,7 @@ class _BigButton extends StatelessWidget {
     child: FilledButton(
       style: FilledButton.styleFrom(
         backgroundColor: color,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       onPressed: onTap,
@@ -812,9 +816,28 @@ class _BigButton extends StatelessWidget {
             Icon(icon, size: 24),
             const SizedBox(width: 8),
           ],
-          Text(
-            label,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: hint == null ? 18 : 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (hint case final hint?)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      hint,
+                      maxLines: 1,
+                      style: const TextStyle(fontSize: 11, height: 1.15),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),

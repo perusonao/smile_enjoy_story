@@ -76,7 +76,7 @@ class PublicDemoSalesReview {
   ];
 
   /// 3つの軸の名前（表示用）.
-  static const List<String> axisLabels = ['新規開拓', '取引先との信頼関係', '技術者を案件に入れる'];
+  static const List<String> axisLabels = ['新規開拓', '取引先との信頼関係', '技術者を案件に提案する'];
 
   /// この成績にいちばん合う営業（得意な能力が高い人）.
   static int weightFor(

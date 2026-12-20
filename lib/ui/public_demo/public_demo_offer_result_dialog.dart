@@ -53,7 +53,7 @@ class PublicDemoOfferResultDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resultLabel = accepted ? '内定承諾' : '内定辞退';
-    final nextAction = accepted ? '入社に向けた準備に進みます。' : '他の候補者の選考を進めましょう。';
+    final nextAction = accepted ? '入社に向けた準備に進みます。' : '他の応募者の選考を進めましょう。';
     return AlertDialog(
       key: Key('public-demo-offer-result-dialog-$applicantName'),
       title: Text(resultLabel),

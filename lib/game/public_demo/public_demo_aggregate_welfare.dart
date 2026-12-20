@@ -31,7 +31,7 @@ extension PublicDemoWelfareCommands on PublicDemoAggregate {
           : '変えられるのは4月と10月だけです',
     if (to == welfarePackage) '今と同じ段階です',
     if (to.level > welfarePackage.level && state.isFinanciallyRestricted)
-      '資金が足りないあいだは上げられません',
+      '資金不足のあいだは上げられません',
   ];
 
   /// 福利厚生を [to] に変える（行動は使わない）。今月の締めから新しい費用に

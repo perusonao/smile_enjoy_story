@@ -151,7 +151,7 @@ class _PublicDemoHiringInterviewViewState
         _resultGood = hired;
         _resultTitle = hired ? '採用決定' : '入社を断られた';
         _resultLine = hired
-            ? '${applicant.name}が来月入社します（行動+$gain）'
+            ? '${applicant.name}が来月入社します（毎月の行動回数+$gain）'
             : '${applicant.name}は他の会社に決めた';
       });
       return;

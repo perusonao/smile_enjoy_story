@@ -152,7 +152,7 @@ enum PublicDemoPosition {
   /// 「SE／単価70万円」（案件カード・提案・面談・オファー比較の短い表示）.
   /// [position] を渡すと、単価ではなく、その案件のポジションで出す.
   static String lineFor(int rate, {PublicDemoPosition? position}) =>
-      '${(position ?? forRate(rate)).short}／単価${(rate / 10000).round()}万円';
+      '${(position ?? forRate(rate)).short}／単価${(rate / 10000).round()}万円/月';
 
   /// セーブに書く名前. 以前の帯の名前（entry／standard／upper／lead／team／
   /// prime）のまま書く: 古いセーブは1バイトも変えずに書き戻せ、前の版でも読める.

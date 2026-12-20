@@ -36,7 +36,7 @@ class PublicDemoContactDecisions {
         id: '$_idPrefix$clientId',
         kind: PublicDemoDecisionKind.contact,
         title: '$nameさん（客先担当）を接待する',
-        detail: '関係：${tier.label}。深まると面談と単価交渉が通りやすい',
+        detail: '担当者との関係：${tier.label}。深まると面談と単価交渉が通りやすい',
         costLabel: '行動1・${publicDemoManYen(aggregate.entertainCost)}',
         importance: contactImportance,
         personId: clientId,
@@ -78,7 +78,7 @@ class PublicDemoContactDecisions {
           label: '接待する',
           cost: '行動1・${publicDemoManYen(aggregate.entertainCost)}',
           outcome:
-              '関係+${aggregate.entertainGainNow}'
+              '担当者との関係+${aggregate.entertainGainNow}'
               '${next == tier ? '' : '（${tier.label}→${next.label}）'}'
               '。面談の合格見込み+${next.proposalBonus}・単価交渉+${next.negotiationBonus}',
           ifDeclined: '',

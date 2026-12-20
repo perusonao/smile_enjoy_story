@@ -99,7 +99,7 @@ class PublicDemoTalkDecisions {
             ifDeclined: '理由が分からないまま答える',
             disabledReason: aggregate.state.salesRemaining > 0
                 ? null
-                : '今月の行動が残っていません',
+                : '今月の行動は使い切り（来月回復）',
           ),
           PublicDemoDecisionOption(
             id: PublicDemoConsultationResponse.keepGoing.name,
@@ -202,7 +202,7 @@ class PublicDemoTalkDecisions {
       id: decision.id,
       title: '${vacancy.projectName}の穴をどう埋めるか',
       situation:
-          '${vacancy.quitterName}が急に辞めた。単価${publicDemoManYen(vacancy.rate)}$warning',
+          '${vacancy.quitterName}が急に辞めた。単価${publicDemoManYen(vacancy.rate)}/月$warning',
       hiyoriOpinion: '取引先はかなりお怒りです。すぐに代わりの人を出しましょう。',
       salesOpinion: '',
       ifNothing: '契約が終わり、取引先の信頼が大きく下がる',
@@ -213,7 +213,7 @@ class PublicDemoTalkDecisions {
               ? '待機中の社員を当てる'
               : '${_nameOf(aggregate, staff)}を当てる',
           cost: '行動1',
-          outcome: '来月から単価${publicDemoManYen(vacancy.rate)}で参画。信頼は1段下がる',
+          outcome: '来月から単価${publicDemoManYen(vacancy.rate)}/月で参画。信頼は1段下がる',
           ifDeclined: '',
           personId: staff,
           disabledReason: block ?? (staff == null ? '待機中の社員がいない' : null),
@@ -225,8 +225,8 @@ class PublicDemoTalkDecisions {
               : 'BPの${partner.name}（${partner.companyName}）を当てる',
           cost: '行動1',
           outcome: partner == null
-              ? '協力会社の人を出す'
-              : '来月から。粗利 月${publicDemoManYen(vacancy.rate - PublicDemoPartnerStaff.paymentFor(vacancy.rate, partner.sharePercent))}。信頼は1段下がる',
+              ? '協力会社（BP）の人を案件に提案する'
+              : '来月から。粗利${publicDemoManYen(vacancy.rate - PublicDemoPartnerStaff.paymentFor(vacancy.rate, partner.sharePercent))}。信頼は1段下がる',
           ifDeclined: '',
           disabledReason:
               block ??

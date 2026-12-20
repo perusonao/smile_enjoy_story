@@ -138,7 +138,7 @@ class PublicDemoTeamProject {
     if (management.hasWon(kind)) reasons.add('今年度はすでに受注済み');
     if (management.pendingTeamContract != null) reasons.add('開始待ちの案件がある');
     if (management.proposedIn(kind, state.month)) reasons.add('今月は提案済み');
-    if (state.salesRemaining <= 0) reasons.add('今月の行動が残っていない');
+    if (state.salesRemaining <= 0) reasons.add('今月の行動は使い切り（来月回復）');
     if (memberIds.toSet().length != memberIds.length) reasons.add('同じ人が重複');
     for (final id in memberIds) {
       if (!isAvailableMember(

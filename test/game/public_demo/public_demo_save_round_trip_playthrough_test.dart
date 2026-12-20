@@ -124,7 +124,12 @@ void main() {
 
     test('受注したがまだ契約の行がない人（7月入社の内定者）', () {
       expectRoundTrip(
-        firstMonthStart('standard', 7, orderedWithoutRow),
+        // 佐藤が全案件で見送られても鈴木が出せるようになり（2026-12-20）、
+        // ボットの動きが変わったため、シードを探す.
+        firstMonthStartInSeeds(
+          'standard',
+          (a) => a.state.month == 7 && orderedWithoutRow(a),
+        ),
         'ordered without row',
       );
     });
@@ -195,7 +200,10 @@ void main() {
 
     test('clientInterviewPassed still needs its own interview record, '
         'even with a team-contract row', () {
-      final aggregate = firstMonthStartInSeeds('standard', orderedByTeamContract);
+      final aggregate = firstMonthStartInSeeds(
+        'standard',
+        orderedByTeamContract,
+      );
       final json = mutableJson(aggregate);
       final member = engineersOf(json).firstWhere(
         (e) =>

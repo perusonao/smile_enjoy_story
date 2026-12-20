@@ -5,6 +5,7 @@ import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import 'public_demo_decisions.dart';
+import 'public_demo_sales_decisions.dart';
 import 'public_demo_home_view.dart';
 
 /// 1年目のガイド（Owner決定 2026-12-17、2026-12-18 作り直し）: 吹き出し＋
@@ -138,6 +139,8 @@ class PublicDemoGuide {
       find((d) => d.id == 'place-$suzukiId'),
       progress.isDone(3)
           ? '$satoNameさんの参画が決まりました。$suzukiNameさんも提案するなら、$pressThis'
+          : aggregate.satoExhaustedThisMonth
+          ? '$satoNameさんは今月の案件すべてで見送りでした。$suzukiNameさんを提案するなら、$pressThis'
           : '$suzukiNameさんも案件に提案するなら、$pressThis',
     );
     add(4, find((d) => d.id == 'attend-$suzukiId'), attendTextFor(suzukiName));
@@ -230,6 +233,24 @@ class PublicDemoGuide {
           tipKey: key,
         );
       }
+    }
+
+    // 提案できる案件が1件もない月は、再営業ではなく待つことを案内する
+    // （Owner実プレイ指摘 2026-12-20）.
+    if (mission.buttonReady &&
+        state.month >= 4 &&
+        PublicDemoSalesDecisions.idleEngineers(aggregate).isNotEmpty &&
+        PublicDemoSalesDecisions.idleEngineers(aggregate).every(
+          (e) =>
+              PublicDemoSalesDecisions.bestProjectFor(aggregate, e.id) == null,
+        ) &&
+        listed.every((d) => d.kind != PublicDemoDecisionKind.placeIdle)) {
+      return PublicDemoGuideHint(
+        step: 0,
+        doneCount: progress.doneCount,
+        text: '今月は提案できる案件がありません。来月の案件を待ちましょう。次の月へ進むなら、$pressThis',
+        target: PublicDemoGuideTarget.month,
+      );
     }
 
     // 山場は前の月に1行で予告.
@@ -487,12 +508,18 @@ class PublicDemoMonthMission {
                     d.kind == PublicDemoDecisionKind.startWork),
           )
           .firstOrNull;
+      // 佐藤が全案件で見送られたら、ミッションは鈴木の提案に切り替える.
+      final suzukiPlace = listed
+          .where((d) => d.id == 'place-${PublicDemoGuide.suzukiId}')
+          .firstOrNull;
+      final decision2 =
+          decision ?? (aggregate.satoExhaustedThisMonth ? suzukiPlace : null);
       final done = progress.isDone(3);
       final failed = progress.failedThisMonth(PublicDemoGuide.satoId);
       return PublicDemoMonthMission(
         title: '$label：$satoを案件に入れる',
         done: done,
-        decision: done ? null : decision,
+        decision: done ? null : decision2,
         steps: const ['提案', '面談', '参画'],
         stepIndex: done
             ? 3

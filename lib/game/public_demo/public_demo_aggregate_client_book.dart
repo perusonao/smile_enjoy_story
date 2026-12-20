@@ -23,7 +23,29 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       (e) => e.id == PublicDemoClientBook.firstEngineerId,
     );
     return !firstPresent ||
-        clientBook.hasOrdered(PublicDemoClientBook.firstEngineerId);
+        clientBook.hasOrdered(PublicDemoClientBook.firstEngineerId) ||
+        satoExhaustedThisMonth;
+  }
+
+  /// 佐藤が今月の案件すべてで見送られ、もう出せる案件が残っていないか
+  /// （Owner実プレイ指摘 2026-12-20）. 真なら、参画決定を待たずに鈴木の提案と
+  /// 新規開拓を開く（詰み防止）. 佐藤本人の案件探しは [proposalBlockReason] の
+  /// 佐藤の分だけを見るので、鈴木側の判定とは循環しない.
+  bool get satoExhaustedThisMonth {
+    const satoId = PublicDemoClientBook.firstEngineerId;
+    if (clientBook.hasOrdered(satoId)) return false;
+    if (clientBook.lastFailMonth[satoId] != state.month) return false;
+    final sato = workflow.engineers.where((e) => e.id == satoId).firstOrNull;
+    if (sato == null) return false;
+    if (sato.stage != PublicDemoSalesStage.partnerInterviewFailed &&
+        sato.stage != PublicDemoSalesStage.clientInterviewFailed &&
+        sato.stage != PublicDemoSalesStage.selling) {
+      return false;
+    }
+    if (hasSecuredPlacement(satoId)) return false;
+    return projectCandidatesForMonth(
+      state.month,
+    ).every((c) => proposalBlockReason(satoId, c.id) != null);
   }
 
   /// [projectId] に今入っている（提案中〜参画の）人数.
@@ -152,7 +174,14 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (!canProposeEngineer(engineerId)) {
       return '佐藤健が参画すると提案できる';
     }
-    if (clientBook.failedProjects.containsKey(projectId)) {
+    // 佐藤が全案件で見送られた月は、鈴木は同じ案件に出し直せる（見送りは
+    // 本人のもの）. 鈴木自身が今月落ちたあとは、通常どおり出せない.
+    final satoOpensForOthers =
+        engineerId != PublicDemoClientBook.firstEngineerId &&
+        clientBook.lastFailMonth[engineerId] != state.month &&
+        satoExhaustedThisMonth;
+    if (clientBook.failedProjects.containsKey(projectId) &&
+        !satoOpensForOthers) {
       return '今月はこの案件で見送られた';
     }
     if (heldOffersFor(engineerId).any((c) => c.projectId == projectId)) {
@@ -591,6 +620,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   /// 新規開拓を始められない理由（始められるなら null）.
   String? prospectBlockReason() {
     if (!clientBook.hasOrdered(PublicDemoClientBook.firstEngineerId) &&
+        !satoExhaustedThisMonth &&
         workflow.engineers.any(
           (e) => e.id == PublicDemoClientBook.firstEngineerId,
         )) {
@@ -748,11 +778,17 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
             : null,
         acceptsRequested:
             !clear ||
-            PublicDemoHiringInterview.scoreAt(run.subject, 0, run.rapportStep) >=
+            PublicDemoHiringInterview.scoreAt(
+                  run.subject,
+                  0,
+                  run.rapportStep,
+                ) >=
                 PublicDemoHiringInterview.acceptScore,
         salaryHint: salary == PublicDemoHiringClarity.faint
-            ? PublicDemoHiringInterview.salaryLine(run, salary)
-                  ?.replaceFirst('給与 ', '')
+            ? PublicDemoHiringInterview.salaryLine(
+                run,
+                salary,
+              )?.replaceFirst('給与 ', '')
             : null,
       );
     }

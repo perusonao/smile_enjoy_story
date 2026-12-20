@@ -1108,6 +1108,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     final relationDeltas = <String, int>{};
     final renewals = <String, int>{};
     final endedIds = <String>{};
+    // スキルシートの案件履歴（2026-12-20）: 契約の終わり方.
+    final endReasons = <String, String>{};
     for (final assignment in nextWorkflow.assignments) {
       if (!billedIds.contains(assignment.engineerId) ||
           !assignment.hasContractTerm) {
@@ -1128,6 +1130,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             engineerId: assignment.engineerId,
           )) {
         endedIds.add(assignment.engineerId);
+        endReasons[assignment.engineerId] = '盛りがばれて終了';
         eventReputation -= PublicDemoSkillSheetPadding.exposureReputation;
         final clientId = PublicDemoAssignmentPricing.clientIdFor(
           state,
@@ -1201,6 +1204,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         }
       } else {
         endedIds.add(assignment.engineerId);
+        endReasons[assignment.engineerId] = '更新せず契約満了';
       }
       events.add(
         PublicDemoManagementEvent(
@@ -1245,6 +1249,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           continue;
         }
         endedIds.add(id);
+        endReasons[id] = withdrawing ? '途中で引き上げ' : '配置転換で終了';
         if (withdrawing) {
           eventReputation -= PublicDemoContractTalks.withdrawalReputation;
           shakeColleagues(
@@ -1300,6 +1305,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ];
         for (final a in members) {
           endedIds.add(a.engineerId);
+          endReasons[a.engineerId] = '取引先の信頼が下がり終了';
           renewals.remove(a.engineerId);
         }
         final partners = <PublicDemoPartnerContract>[];
@@ -1451,7 +1457,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         if (hasContract(id) && !endedIds.contains(id)) rateDeltas[id] = delta;
       });
       for (final id in eventEffect.endContract) {
-        if (hasContract(id) && !renewals.containsKey(id)) endedIds.add(id);
+        if (hasContract(id) && !renewals.containsKey(id)) {
+          endedIds.add(id);
+          endReasons[id] = '出来事で契約終了';
+        }
       }
       eventEffect.extendContract.forEach((id, raise) {
         if (hasContract(id) &&
@@ -1475,6 +1484,13 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         endedIds: endedIds,
         rateDeltas: rateDeltas,
       );
+      // 案件履歴に残す「盛り」は、印を外す前に控える.
+      final paddedEnded = {
+        for (final a in ended)
+          if (a.projectId != null &&
+              m.clientBook.isPadded(a.engineerId, a.projectId!))
+            a.engineerId,
+      };
       // 契約が終わった人の盛りの印は外す.
       for (final id in endedIds) {
         if (m.clientBook.paddedSkillSheets.containsKey(id)) {
@@ -1504,6 +1520,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                       endedRow,
                       runtime,
                       endedRow.monthsCredited,
+                      endReason: endReasons[endedRow.engineerId],
+                      padded: paddedEnded.contains(endedRow.engineerId),
                     ),
                   ],
                 );

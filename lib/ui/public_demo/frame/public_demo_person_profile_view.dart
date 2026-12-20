@@ -236,8 +236,109 @@ class _SkillSheetSection extends StatelessWidget {
         value: sheet.paddingLine,
         color: sheet.padded ? PublicDemoFrameColors.danger : null,
       ),
+      const SizedBox(height: 4),
+      _CareerHistory(rows: sheet.history),
     ],
   );
+}
+
+/// スキルシートの案件履歴（直近 [PublicDemoCareerRow.maxRows] 件＋残り件数）.
+class _CareerHistory extends StatelessWidget {
+  const _CareerHistory({required this.rows});
+
+  final List<PublicDemoCareerRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = rows.take(PublicDemoCareerRow.maxRows).toList();
+    final rest = rows.length - shown.length;
+    return Column(
+      key: const Key('public-demo-career-history'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          rows.isEmpty ? '案件経歴　まだなし' : '案件経歴（${rows.length}件）',
+          style: const TextStyle(fontSize: 12, color: Colors.black54),
+        ),
+        for (final (i, row) in shown.indexed)
+          Container(
+            key: Key('public-demo-career-row-$i'),
+            margin: const EdgeInsets.only(top: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: row.current ? const Color(0xFFE8F5E9) : Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.black12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      row.status,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: row.current
+                            ? PublicDemoFrameColors.positive
+                            : Colors.black54,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        [
+                          if (row.clientName.isNotEmpty) row.clientName,
+                          row.title,
+                        ].join('／'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (row.padded)
+                      const Text(
+                        '盛り',
+                        key: Key('public-demo-career-padded'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: PublicDemoFrameColors.danger,
+                        ),
+                      ),
+                  ],
+                ),
+                Text(
+                  [
+                    if (row.rate.isNotEmpty) row.rate,
+                    row.period,
+                    if (row.workStyle.isNotEmpty) row.workStyle,
+                    row.ending,
+                  ].join('・'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: Colors.black87),
+                ),
+              ],
+            ),
+          ),
+        if (rest > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(
+              'ほか$rest件',
+              key: const Key('public-demo-career-more'),
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// 「エンジニア歴　3年」の1行（ラベルは左、値は大きめ）.

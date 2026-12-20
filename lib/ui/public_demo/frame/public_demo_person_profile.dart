@@ -3,6 +3,8 @@ import 'dart:math';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_employee_traits.dart';
+import '../../../game/public_demo/public_demo_month_label.dart';
+import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_skill_sheet_padding.dart';
 import 'public_demo_ability_rank.dart';
 import 'public_demo_nurture_card.dart';
@@ -83,6 +85,122 @@ class PublicDemoSkillLine {
   String toString() => '$language $years';
 }
 
+/// スキルシートの案件履歴の1行（Owner決定 2026-12-20）: 客先・案件名・単価・
+/// 期間・勤務形態・契約の終わり方. 参画中・参画決定済みの案件も並ぶ.
+class PublicDemoCareerRow {
+  const PublicDemoCareerRow({
+    required this.status,
+    required this.clientName,
+    required this.title,
+    required this.rate,
+    required this.period,
+    required this.workStyle,
+    required this.ending,
+    required this.padded,
+    this.current = false,
+  });
+
+  /// 「参画中」「参画決定」「終了」.
+  final String status;
+  final String clientName;
+  final String title;
+
+  /// 「70万円/月」（分からなければ空）.
+  final String rate;
+
+  /// 「4か月」「〜9月・4か月」.
+  final String period;
+
+  /// 「出社」「ハイブリッド」「リモート」（分からなければ空）.
+  final String workStyle;
+
+  /// 契約の終わり方（「契約満了で終了」「9月まで」など）.
+  final String ending;
+
+  /// 盛って出した案件か.
+  final bool padded;
+
+  /// 参画中・参画決定済み（終わっていない案件）.
+  final bool current;
+
+  /// 360×800 でスクロールなしに収める行数の上限（残りは「ほかN件」）.
+  static const int maxRows = 3;
+
+  static String _man(int yen) => '${(yen / 10000).round()}万円/月';
+
+  static String _style(String? name) =>
+      PublicDemoWorkStyle.values
+          .where((s) => s.name == name)
+          .map((s) => s.label)
+          .firstOrNull ??
+      '';
+
+  /// [engineerId] の履歴を、今の案件 → 新しい順に. 履歴のない社員は空.
+  static List<PublicDemoCareerRow> of(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+  ) {
+    final rows = <PublicDemoCareerRow>[];
+    final billed = aggregate.workflow.assignedEngineerIds(
+      month: aggregate.state.month,
+    );
+    for (final a in aggregate.workflow.assignments) {
+      if (a.engineerId != engineerId) continue;
+      final projectId = a.projectId;
+      final project = projectId == null
+          ? null
+          : PublicDemoSalesDecisions.projectById(aggregate, projectId);
+      final rate = a.monthlyRate ?? project?.monthlyRate;
+      final end = a.contractEndMonth;
+      rows.add(
+        PublicDemoCareerRow(
+          status: billed.contains(engineerId) ? '参画中' : '参画決定',
+          clientName: project?.clientName ?? '',
+          title: project?.title ?? a.projectName,
+          rate: rate == null ? '' : _man(rate),
+          period: billed.contains(engineerId)
+              ? (a.monthsCredited > 0 ? '${a.monthsCredited}か月〜' : '今月から')
+              : '来月から',
+          workStyle: projectId == null
+              ? ''
+              : _style(
+                  PublicDemoWorkStyle.ofProject(
+                    runSeed: aggregate.state.runSeed,
+                    projectId: projectId,
+                  )?.name,
+                ),
+          ending: end == null ? '契約中' : '${publicDemoMonthLabel(end)}まで',
+          padded:
+              projectId != null &&
+              aggregate.clientBook.isPadded(engineerId, projectId),
+          current: true,
+        ),
+      );
+    }
+    final runtime = aggregate.state.runtimeForOrNull(engineerId);
+    if (runtime != null) {
+      for (final e in runtime.careerHistory.reversed) {
+        final end = e.endMonth;
+        rows.add(
+          PublicDemoCareerRow(
+            status: '終了',
+            clientName: e.clientNameSnapshot ?? '',
+            title: e.projectName,
+            rate: e.monthlyRate == null ? '' : _man(e.monthlyRate!),
+            period:
+                '${e.experienceMonths}か月'
+                '${end == null ? '' : '（${publicDemoMonthLabel(end)}まで）'}',
+            workStyle: _style(e.workStyle),
+            ending: e.endReason ?? '契約終了',
+            padded: e.padded,
+          ),
+        );
+      }
+    }
+    return rows;
+  }
+}
+
 /// 社員のスキルシート欄: エンジニア歴・使える技術と経験年数・盛りの有無.
 class PublicDemoSkillSheetSummary {
   const PublicDemoSkillSheetSummary({
@@ -90,7 +208,11 @@ class PublicDemoSkillSheetSummary {
     required this.skills,
     required this.padded,
     required this.paddingLine,
+    this.history = const [],
   });
+
+  /// 案件の履歴（今の案件 → 新しい順）. 古いセーブの社員は空.
+  final List<PublicDemoCareerRow> history;
 
   /// 「3年」「なし」.
   final String career;
@@ -144,6 +266,7 @@ class PublicDemoSkillSheetSummary {
             years: PublicDemoClientBook.yearsLabel(months),
           ),
       ],
+      history: PublicDemoCareerRow.of(aggregate, engineerId),
       padded: projectId != null,
       paddingLine: projectId == null
           ? 'なし（経歴どおりに出している）'

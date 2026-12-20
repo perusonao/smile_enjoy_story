@@ -1921,7 +1921,10 @@ class PublicDemoAggregate {
   /// immediately instead (this method's own precondition already excludes
   /// `notOffered` from that month's filtered `assignedEngineerIds`), so
   /// `ended.monthsCredited` is already final there — no adjustment needed.
-  PublicDemoAggregate endAssignment(String engineerId) {
+  PublicDemoAggregate endAssignment(
+    String engineerId, {
+    String endReason = '契約満了で終了',
+  }) {
     final ended = workflow.assignments
         .where((assignment) => assignment.engineerId == engineerId)
         .firstOrNull;
@@ -1945,7 +1948,12 @@ class PublicDemoAggregate {
                 runtime.copyWith(
                   careerHistory: [
                     ...runtime.careerHistory,
-                    _careerHistoryEntryFor(ended, runtime, experienceMonths),
+                    _careerHistoryEntryFor(
+                      ended,
+                      runtime,
+                      experienceMonths,
+                      endReason: endReason,
+                    ),
                   ],
                 )
               else
@@ -1978,8 +1986,10 @@ class PublicDemoAggregate {
   CareerHistoryEntry _careerHistoryEntryFor(
     PublicDemoAssignment assignment,
     PublicDemoEngineerRuntime runtime,
-    int experienceMonths,
-  ) {
+    int experienceMonths, {
+    String? endReason,
+    bool? padded,
+  }) {
     final projectId = assignment.projectId;
     final candidate = projectId == null
         ? null
@@ -1998,6 +2008,19 @@ class PublicDemoAggregate {
       industry: project?.industry,
       clientNameSnapshot: candidate?.client.name,
       summary: '$projectNameに$experienceMonthsか月間参画し、実務経験を積んだ。',
+      monthlyRate: assignment.monthlyRate,
+      endMonth: state.month,
+      workStyle: project == null
+          ? null
+          : PublicDemoWorkStyle.of(project.remotePolicy).name,
+      endReason: endReason,
+      padded:
+          padded ??
+          (projectId != null &&
+              management.clientBook.isPadded(
+                assignment.engineerId,
+                projectId,
+              )),
     );
   }
 

@@ -20,6 +20,16 @@ class CareerHistoryEntry {
   final String? clientNameSnapshot;
   final String summary;
 
+  /// 公開版（Owner決定 2026-12-20）: スキルシートの案件履歴に出す、その案件の
+  /// 単価（円/月）・終わった月（内部月）・勤務形態（`onsite`/`hybrid`/
+  /// `remote`）・契約の終わり方・盛って出した案件か. 古いセーブには無いので
+  /// すべて省略可（無ければ画面は出せる項目だけ出す）.
+  final int? monthlyRate;
+  final int? endMonth;
+  final String? workStyle;
+  final String? endReason;
+  final bool padded;
+
   const CareerHistoryEntry({
     required this.id,
     required this.projectName,
@@ -34,6 +44,11 @@ class CareerHistoryEntry {
     this.endWeek,
     this.clientNameSnapshot,
     this.summary = '',
+    this.monthlyRate,
+    this.endMonth,
+    this.workStyle,
+    this.endReason,
+    this.padded = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -50,6 +65,11 @@ class CareerHistoryEntry {
     'endWeek': endWeek,
     'clientNameSnapshot': clientNameSnapshot,
     'summary': summary,
+    if (monthlyRate != null) 'monthlyRate': monthlyRate,
+    if (endMonth != null) 'endMonth': endMonth,
+    if (workStyle != null) 'workStyle': workStyle,
+    if (endReason != null) 'endReason': endReason,
+    if (padded) 'padded': true,
   };
 
   factory CareerHistoryEntry.fromJson(Map<String, dynamic> json) =>
@@ -69,6 +89,17 @@ class CareerHistoryEntry {
         endWeek: json['endWeek'] as int?,
         clientNameSnapshot: json['clientNameSnapshot'] as String?,
         summary: json['summary'] as String? ?? '',
+        monthlyRate: json['monthlyRate'] is int
+            ? json['monthlyRate'] as int
+            : null,
+        endMonth: json['endMonth'] is int ? json['endMonth'] as int : null,
+        workStyle: json['workStyle'] is String
+            ? json['workStyle'] as String
+            : null,
+        endReason: json['endReason'] is String
+            ? json['endReason'] as String
+            : null,
+        padded: json['padded'] == true,
       );
 }
 

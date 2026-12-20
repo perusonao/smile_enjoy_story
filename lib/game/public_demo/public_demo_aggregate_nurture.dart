@@ -142,7 +142,7 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
     PublicDemoTrainingMode mode, {
     String? mentorId,
   }) {
-    if (state.isCloseBlocked) return '今は決められない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     if (state.month < PublicDemoSatisfaction.firstEffectiveMonth ||
         state.month >= state.runEndMonth) {
       return '今は育成できない';
@@ -162,9 +162,11 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
       }
     }
     if (mode.usesAction && state.salesRemaining <= 0) {
-      return '今月の行動が残っていません';
+      return '今月の行動を使い切りました。月を進めると回復します';
     }
-    if (trainingCostOf(mode) > _spendableCash) return 'お金が足りない';
+    if (trainingCostOf(mode) > _spendableCash) {
+      return publicDemoShortCashReason(trainingCostOf(mode));
+    }
     return null;
   }
 
@@ -302,11 +304,11 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
 
   /// 方針を変えられない理由（変えられるなら null）.
   String? educationBlockReason(PublicDemoEducationPolicy? policy) {
-    if (state.isCloseBlocked) return '今は決められない';
-    if (state.month < PublicDemoSatisfaction.firstEffectiveMonth ||
-        state.month >= state.runEndMonth) {
-      return '今は決められない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
+    if (state.month < PublicDemoSatisfaction.firstEffectiveMonth) {
+      return '教育方針は${PublicDemoSatisfaction.firstEffectiveMonth}月から決められます';
     }
+    if (state.month >= state.runEndMonth) return '最後の月は決められません';
     if (workflow.engineers.isEmpty) return '社員がいない';
     if (nurture.education == policy) return '今の方針のまま';
     return null;
@@ -347,7 +349,7 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
     PublicDemoTrait target, {
     bool byEpisode = false,
   }) {
-    if (state.isCloseBlocked) return '今は決められない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     if (!_isOnRoster(engineerId)) return 'この社員はいない';
     if (!target.isTech) return '技術のパラメータだけ';
     if (specialtyOf(engineerId) == target) return 'もうその専門';
@@ -357,8 +359,10 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
       return '職種変更は$jobChangeCooldownか月に1回まで';
     }
     if (!byEpisode) {
-      if (state.salesRemaining <= 0) return '今月の行動が残っていません';
-      if (_scaledCost(jobChangeCost) > _spendableCash) return 'お金が足りない';
+      if (state.salesRemaining <= 0) return '今月の行動を使い切りました。月を進めると回復します';
+      if (_scaledCost(jobChangeCost) > _spendableCash) {
+      return publicDemoShortCashReason(_scaledCost(jobChangeCost));
+    }
     }
     return null;
   }
@@ -431,13 +435,16 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
   /// 選択肢を選べない理由（選べるなら null）.
   String? episodeBlockReason(String engineerId, String optionId) {
     final episode = episodeOf(engineerId);
-    if (episode == null || state.isCloseBlocked) return '今は決められない';
+    if (episode == null) return '今は対象の出来事がありません';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     final option = PublicDemoEpisodes.optionOf(episode.kind, optionId);
     if (option == null) return 'この選択肢はない';
     if (option.usesAction && state.salesRemaining <= 0) {
-      return '今月の行動が残っていません';
+      return '今月の行動を使い切りました。月を進めると回復します';
     }
-    if (episodeCostOf(option) > _spendableCash) return 'お金が足りない';
+    if (episodeCostOf(option) > _spendableCash) {
+      return publicDemoShortCashReason(episodeCostOf(option));
+    }
     if (option.jobChange) {
       final target = episode.targetTrait;
       if (target == null) return '行き先が決まっていない';
@@ -538,7 +545,7 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
 
   /// スカウトできない理由（できるなら null）.
   String? scoutBlockReason(String applicantId) {
-    if (state.isCloseBlocked) return '今は決められない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     final applicant = workflow.applicants
         .where((a) => a.id == applicantId)
         .firstOrNull;
@@ -548,8 +555,10 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
       return '面談のあとはスカウトできない';
     }
     if (nurture.scouted.contains(applicantId)) return 'もうスカウトした';
-    if (state.salesRemaining <= 0) return '今月の行動が残っていません';
-    if (scoutCostYen > _spendableCash) return 'お金が足りない';
+    if (state.salesRemaining <= 0) return '今月の行動を使い切りました。月を進めると回復します';
+    if (scoutCostYen > _spendableCash) {
+      return publicDemoShortCashReason(scoutCostYen);
+    }
     return null;
   }
 
@@ -630,7 +639,7 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
 
   /// 「また頼みたい」と記録できない理由（できるなら null）.
   String? bpFavoriteBlockReason(String companyName) {
-    if (state.isCloseBlocked) return '今は決められない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     if (!bpTrials.any((t) => t.contract.companyName == companyName)) {
       return '試した実績がない';
     }

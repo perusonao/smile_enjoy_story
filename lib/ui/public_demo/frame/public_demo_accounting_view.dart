@@ -640,8 +640,18 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   value.officeDeposit > 0 ? '純資金（敷金込み）' : '純資金',
                   value.netCash,
                 ),
-                legend(_earningColor, '稼ぐ力', value.earningPower, term: '稼ぐ力'),
-                legend(_waitingColor, '待機', -value.waitingCost, term: '待機コスト'),
+                legend(
+                  _earningColor,
+                  '稼ぐ力（6か月分）',
+                  value.earningPower,
+                  term: '稼ぐ力',
+                ),
+                legend(
+                  _waitingColor,
+                  '待機コスト（6か月分）',
+                  -value.waitingCost,
+                  term: '待機コスト',
+                ),
                 if (value.departureCount > 0)
                   KeyedSubtree(
                     key: const Key('public-demo-accounting-departure-loss'),

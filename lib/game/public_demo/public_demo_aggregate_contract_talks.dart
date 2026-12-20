@@ -35,7 +35,7 @@ extension PublicDemoContractTalkCommands on PublicDemoAggregate {
 
   /// 「契約を延長しない」を選べない理由（選べるなら null）.
   String? nonRenewalBlockReason(String engineerId) {
-    if (state.isCloseBlocked) return '今は決められない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     final contract = workingContractOf(engineerId);
     if (contract == null) return '参画中の契約がない';
     if (contract.contractEndMonth! >= state.runEndMonth) {
@@ -80,7 +80,7 @@ extension PublicDemoContractTalkCommands on PublicDemoAggregate {
 
   /// 途中で撤退できない理由（できるなら null）.
   String? withdrawalBlockReason(String engineerId) {
-    if (state.isCloseBlocked) return '今は決められない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     if (state.month >= state.runEndMonth) return '最後の月は撤退しない';
     final contract = workingContractOf(engineerId);
     if (contract == null) return '参画中の契約がない';
@@ -174,7 +174,9 @@ extension PublicDemoContractTalkCommands on PublicDemoAggregate {
         return null;
       case PublicDemoRetentionRemedy.training:
         if (state.cash < PublicDemoContractTalks.trainingCost) {
-          return 'お金が足りない';
+          return publicDemoShortCashReason(
+            PublicDemoContractTalks.trainingCost,
+          );
         }
         return null;
       case PublicDemoRetentionRemedy.raise:
@@ -327,10 +329,10 @@ extension PublicDemoContractTalkCommands on PublicDemoAggregate {
   }
 
   String? vacancyBlockReason(PublicDemoVacancy vacancy) {
-    if (state.isCloseBlocked) return '今は決められない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     if (state.month >= state.runEndMonth) return '最後の月は当てられない';
     if (vacancy.fill != null) return 'もう当てた';
-    if (state.salesRemaining <= 0) return '今月の行動が残っていません';
+    if (state.salesRemaining <= 0) return '今月の行動を使い切りました。月を進めると回復します';
     return null;
   }
 

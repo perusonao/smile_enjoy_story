@@ -713,12 +713,12 @@ class PublicDemoRandomEvent {
             chancePercent: chance,
             chanceReason: relationReason,
             outcome: '単価はそのまま（客先との関係が少し良くなる）',
-            failOutcome: '単価−3万円・客先との関係が少し悪くなる',
+            failOutcome: '単価−3万円/月・客先との関係が少し悪くなる',
           ),
           const PublicDemoRandomEventOption(
             id: 'meetHalfway',
             label: '1万円だけ下げる',
-            outcome: '単価−1万円・客先との関係が少し良くなる',
+            outcome: '単価−1万円/月・客先との関係が少し良くなる',
           ),
         ];
       case PublicDemoRandomEventKind.staffRequest:
@@ -772,7 +772,7 @@ class PublicDemoRandomEvent {
           const PublicDemoRandomEventOption(
             id: 'discount',
             label: '2万円下げて続けてもらう',
-            outcome: '単価−2万円で更新（客先との関係が少し良くなる）',
+            outcome: '単価−2万円/月で更新（客先との関係が少し良くなる）',
           ),
         ];
       case PublicDemoRandomEventKind.taxAdvice:
@@ -827,7 +827,7 @@ class PublicDemoRandomEvent {
             outcome: '暑い時間の通勤を避けられる（満足度が下がらない）',
             failOutcome: '一部だけ認められた（満足度−3）',
             merit: 'お金をかけずに夏バテを防げる',
-            demerit: '行動を1つ使う。だめなら不満が半分残る（満足度−3）',
+            demerit: '行動1回使う。だめなら不満が半分残る（満足度−3）',
             resultDetail: '時差出勤が認められ、朝夕の涼しい時間に通えるようになった',
             failDetail: '時差出勤は一部だけ。暑さの不満が少し残った',
           ),
@@ -854,8 +854,8 @@ class PublicDemoRandomEvent {
             cost: cost,
             usesTurn: true,
             outcome: '全員の満足度+3・客先との関係が少し良くなる',
-            merit: '客先と打ち解けて、次の更新が楽になる（関係+3）',
-            demerit: '行動を1つ使う。社員は気をつかい満足度は+3どまり',
+            merit: '客先と打ち解けて、次の更新が楽になる（客先との関係+3）',
+            demerit: '行動1回使う。社員は気をつかい満足度は+3どまり',
             resultDetail: '客先の担当者とも打ち解けた。来年の話も出た',
             disabledReason: anyWorking ? null : '案件に入っている人がいない',
           ),
@@ -873,7 +873,7 @@ class PublicDemoRandomEvent {
             cost: -rushWaitingPay,
             outcome: '作業代+30万円（待機の人が稼ぐ）',
             merit: '待機の人がお金を生む。3月の現金に余裕ができる（+30万円）',
-            demerit: '行動を1つ使う',
+            demerit: '行動1回使う',
             resultDetail: '年度内に終わらせたい作業を引き受け、とても感謝された',
             disabledReason: event.targetId == null ? '待機している人がいない' : null,
           ),
@@ -902,8 +902,8 @@ class PublicDemoRandomEvent {
             chanceReason: relationReason,
             outcome: '顔を覚えてもらえる（客先との関係+3）',
             failOutcome: '話がかみ合わない（客先との関係−3）',
-            merit: 'うまくいけば前より仲良くなれる（関係+3）',
-            demerit: '行動を1つ使う。だめでも放っておくよりずっと軽い（関係−3）',
+            merit: 'うまくいけば前より仲良くなれる（客先との関係+3）',
+            demerit: '行動1回使う。だめでも放っておくよりずっと軽い（客先との関係−3）',
             resultDetail: '新しい担当者に顔と名前を覚えてもらえた',
             failDetail: '新しい担当者とは話がかみ合わなかった',
           ),
@@ -935,7 +935,7 @@ class PublicDemoRandomEvent {
             usesTurn: true,
             outcome: working ? '満足度+8・評判+2（客先との関係が少し悪くなる）' : '満足度+8・評判+2',
             merit: '働きやすい会社だと評判になる（満足度+8・評判+2）',
-            demerit: working ? '行動を1つ使う。休む間、客先が少し困る（関係−2）' : '行動を1つ使う',
+            demerit: working ? '行動1回使う。休む間、客先が少し困る（客先との関係−2）' : '行動1回使う',
             resultDetail: '休みの段取りを一緒に考えた。家族からもお礼が届いた',
           ),
         ];
@@ -950,7 +950,7 @@ class PublicDemoRandomEvent {
             outcome: '来月から単価+2万円',
             failOutcome: '今回は見送り（損はない）',
             merit: '月の売上が2万円増え、契約が続くあいだずっと効く',
-            demerit: '行動を1つ使う。だめでも損はない',
+            demerit: '行動1回使う。だめでも損はない',
             resultDetail: '資格が評価され、来月から単価が2万円上がる',
             failDetail: '「次の更新で考えます」と言われた',
             disabledReason: event.clientEngineerId == null
@@ -987,7 +987,7 @@ class PublicDemoRandomEvent {
             outcome: '先にお金をもらい、倒れても引き継ぎ先と契約が続く',
             failOutcome: '断られた（倒れたら30万円の損と契約終了）',
             merit: 'お金をかけずに損を防ぎ、倒れても契約は続く',
-            demerit: '行動を1つ使う。断られたら放っておくのと同じ',
+            demerit: '行動1回使う。断られたら放っておくのと同じ',
             resultDetail: '今月分を先に払ってもらえた。もし倒れても、引き継ぎ先と話がついている',
             failDetail: '前倒しは断られた。あとは倒れないことを祈るしかない',
           ),
@@ -1002,7 +1002,7 @@ class PublicDemoRandomEvent {
             usesTurn: true,
             outcome: '$n人とも気持ちが離れない（満足度+2）',
             merit: 'お金をかけずに全員を引き止められる',
-            demerit: '行動を1つ使う',
+            demerit: '行動1回使う',
             resultDetail: '一人ひとりと話した。「声をかけてくれてうれしい」と言われた',
           ),
           PublicDemoRandomEventOption(
@@ -1024,7 +1024,7 @@ class PublicDemoRandomEvent {
     PublicDemoRandomEventKind.referral => '何も起きない',
     PublicDemoRandomEventKind.illness => '満足度−12・客先との関係が悪くなる・評判−1',
     PublicDemoRandomEventKind.certification => '満足度−3',
-    PublicDemoRandomEventKind.budgetCut => '単価−3万円',
+    PublicDemoRandomEventKind.budgetCut => '単価−3万円/月',
     PublicDemoRandomEventKind.staffRequest => '客先との関係が少し悪くなる',
     PublicDemoRandomEventKind.fireSupport => '客先との関係が悪くなる',
     PublicDemoRandomEventKind.earlyEnd => '今月で契約終了',
@@ -1134,7 +1134,7 @@ class PublicDemoRandomEvent {
         ),
         PublicDemoRandomEventKind.budgetCut => PublicDemoRandomEventEffect(
           rate: {c!: -30000},
-          text: '予算削減を受け入れた（単価−3万円）',
+          text: '予算削減を受け入れた（単価−3万円/月）',
         ),
         PublicDemoRandomEventKind.staffRequest => PublicDemoRandomEventEffect(
           relation: {c!: -3},

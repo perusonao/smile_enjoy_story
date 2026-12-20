@@ -156,7 +156,7 @@ void main() {
               PublicDemoFounderFollowUpDecision.investSupport,
             ),
       );
-      expect(invest.disabledReason, '現金が足りません');
+      expect(invest.disabledReason, startsWith('現金が足りません'));
       final rich = PublicDemoFollowUpSheet.spec(
         engineer,
         canAffordInvestSupport: true,

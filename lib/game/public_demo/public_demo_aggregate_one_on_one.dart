@@ -57,7 +57,7 @@ extension PublicDemoOneOnOneCommands on PublicDemoAggregate {
     if (management.hadOneOnOne(engineerId, state.month)) return '今月はもう話した';
     if (state.isCloseBlocked) return '月末の決めごとを先に済ませる';
     if (state.month < 5) return '1on1は5月から';
-    if (state.salesRemaining <= 0) return '今月の行動が残っていません';
+    if (state.salesRemaining <= 0) return '今月の行動を使い切りました。月を進めると回復します';
     return null;
   }
 

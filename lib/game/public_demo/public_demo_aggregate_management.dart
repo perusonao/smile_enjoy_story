@@ -540,7 +540,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               PublicDemoManagementEvent(
                 month: state.month,
                 kind: PublicDemoManagementEventKind.salesRepHired,
-                text: '${kind.label}の採用が決まった（来月から行動+2）',
+                text: '${kind.label}の採用が決まった（来月から毎月の行動回数+2）',
               ),
             ),
       ),
@@ -734,9 +734,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       kind: PublicDemoManagementEventKind.salesRepJoined,
       engineerId: transferId,
       text: transferId == null
-          ? '営業担当が入社した（今月の行動+$capacity）'
+          ? '営業担当が入社した（今月から毎月の行動回数+$capacity）'
           : '${_engineerName(transferId)}が営業として動き始めた'
-                '（今月の行動+$capacity）',
+                '（今月から毎月の行動回数+$capacity）',
     );
   }
 
@@ -1739,8 +1739,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                 kind: PublicDemoManagementEventKind.departureWarning,
                 engineerId: id,
                 text:
-                    '${engineer.name}に退職の予兆（満足度$sat）。'
-                    '${PublicDemoSatisfaction.graceMonths}か月以内に持ち直さないと退職',
+                    '${engineer.name}に退職の予兆（満足度$sat/100）。'
+                    '${PublicDemoSatisfaction.graceMonths}か月以内に満足度${PublicDemoSatisfaction.departureThreshold}以上へ戻さないと退職',
               ),
             );
             continue;
@@ -1760,8 +1760,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                 kind: PublicDemoManagementEventKind.departureWarning,
                 engineerId: id,
                 text:
-                    '${engineer.name}に退職の予兆（満足度$sat）。'
-                    '${PublicDemoSatisfaction.graceMonths}か月以内に持ち直さないと退職',
+                    '${engineer.name}に退職の予兆（満足度$sat/100）。'
+                    '${PublicDemoSatisfaction.graceMonths}か月以内に満足度${PublicDemoSatisfaction.departureThreshold}以上へ戻さないと退職',
               ),
             );
           }

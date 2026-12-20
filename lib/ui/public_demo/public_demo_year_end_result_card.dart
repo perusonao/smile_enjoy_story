@@ -359,8 +359,8 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
         const SizedBox(height: 10),
         Text(
           '企業価値の内訳  純資金 ${publicDemoYearEndMan(value.netCash)}'
-          ' ＋ 稼ぐ力 ${publicDemoYearEndMan(value.earningPower)}'
-          ' − 待機 ${publicDemoYearEndMan(value.waitingCost)}'
+          ' ＋ 稼ぐ力（6か月分）${publicDemoYearEndMan(value.earningPower)}'
+          ' − 待機コスト（6か月分）${publicDemoYearEndMan(value.waitingCost)}'
           '${value.departureCount > 0 ? ' − 退職 ${publicDemoYearEndMan(value.departureLoss)}' : ''}',
           key: const Key('public-demo-year-end-breakdown'),
           textAlign: TextAlign.center,

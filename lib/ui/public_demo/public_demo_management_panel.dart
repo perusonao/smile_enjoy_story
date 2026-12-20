@@ -246,7 +246,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
         ? '${publicDemoMonthLabel(transferMonth)}に$transferNameを営業へ配置転換済み'
         : hiredMonth == null
         ? '3名まで。月給18万〜40万円（能力しだい）、'
-              '入社した翌月から行動+1〜3、'
+              '入社した翌月から毎月の行動回数+1〜3、'
               '新規契約の単価・更新交渉・担当者との関係が有利になる（2人目以降は効きが小さい）。'
               '募集が開いた後、営業職の求人を出すと応募が来ることがある'
               '（面接で能力が分かる。${publicDemoMonthLabel(PublicDemoSalesRep.lastHireMonth)}まで）'

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import 'public_demo_face.dart';
+import 'public_demo_frame_display.dart';
 import 'public_demo_glossary.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_person_profile.dart';
@@ -574,7 +575,7 @@ class _OptionButton extends StatelessWidget {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          _Chip(text: option.cost),
+                          _Chip(text: publicDemoCostChipText(option.cost)),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(

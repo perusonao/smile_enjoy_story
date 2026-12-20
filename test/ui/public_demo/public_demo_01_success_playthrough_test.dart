@@ -292,7 +292,7 @@ void main() {
     // Employee condition is employee detail — on 社員 now.
     await switchPublicDemoTab(tester, PublicDemoTab.employees);
     expect(find.text('社員コンディション'), findsOneWidget);
-    expect(find.text('モチベーション：高い'), findsOneWidget);
+    expect(find.text('満足度：高い'), findsOneWidget);
     expect(find.text('会社への信頼：高い'), findsOneWidget);
     // Scoped to the 社員コンディション card itself (Issue #231 FIRST-FUN-YEAR
     // P1 added a genuinely unrelated '60' elsewhere on this tab: eng-02

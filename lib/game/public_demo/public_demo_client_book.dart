@@ -685,18 +685,18 @@ class PublicDemoClientBook {
     final points = pointsOf(clientId);
     if (PublicDemoCompanyCatalog.isPartnerId(clientId)) {
       if (points >= 80) return 'いちばんよい人材を、安い取り分で出してくれる';
-      if (points >= 50) return '80で、経験の長い人を安く出してくれる';
-      return '50で、経験のある人を紹介してくれる';
+      if (points >= 50) return '信頼度80で、経験の長い人を安く出してくれる';
+      return '信頼度50で、経験のある人を紹介してくれる';
     }
     final level = trust[clientId];
     if (level == null) return 'まだ取引がない';
     return switch (level) {
-      PublicDemoClientTrust.firstDeal => '40で顔なじみ: 案件が1件増える（あと${40 - points}）',
-      PublicDemoClientTrust.familiar => '70で信頼: 高単価の案件が開く（あと${70 - points}）',
+      PublicDemoClientTrust.firstDeal => '信頼度40で「顔なじみ」: 案件が1件増える（あと${40 - points}点）',
+      PublicDemoClientTrust.familiar => '信頼度70で「信頼」: 高単価の案件が開く（あと${70 - points}点）',
       PublicDemoClientTrust.trusted =>
         points >= leadPoints
             ? 'リードを任される案件も出る'
-            : '$leadPointsで、リードを任される案件が開く（あと${leadPoints - points}）',
+            : '信頼度$leadPointsで、リードを任される案件が開く（あと${leadPoints - points}点）',
     };
   }
 

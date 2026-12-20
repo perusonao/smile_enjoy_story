@@ -287,10 +287,10 @@ extension _SAccountingTab on _S {
                 Text(
                   '純資金 ${formatYen(value.netCash)}'
                   '${value.officeDeposit > 0 ? '（うち敷金 ${formatYen(value.officeDeposit)}）' : ''}'
-                  ' ＋ 稼ぐ力 ${formatYen(value.earningPower)}'
-                  ' − 待機 ${formatYen(value.waitingCost)}'
+                  ' ＋ 稼ぐ力（6か月分）${formatYen(value.earningPower)}'
+                  ' − 待機コスト（6か月分）${formatYen(value.waitingCost)}'
                   '${value.departureCount > 0 ? ' − 退職 ${formatYen(value.departureLoss)}' : ''}'
-                  '（定着係数 ${value.retentionCoefficient}）',
+                  '（稼ぐ力には、社員の満足度の平均で決まる定着係数 ${value.retentionCoefficient} を掛けています）',
                 ),
               ],
             ),

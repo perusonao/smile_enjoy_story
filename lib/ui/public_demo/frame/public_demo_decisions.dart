@@ -395,8 +395,8 @@ class PublicDemoDecisions {
           kind: PublicDemoDecisionKind.departureWarning,
           title: '${_nameOf(aggregate, id)}の様子',
           detail: warnedAt == null
-              ? '満足度${satisfaction[id]}。このままだと退職の予兆が出る'
-              : '退職の予兆。${publicDemoMonthLabel(warnedAt + PublicDemoSatisfaction.graceMonths)}末までに持ち直さないと退職',
+              ? '満足度${satisfaction[id]}/100。${PublicDemoSatisfaction.warningThreshold}を下回ると退職の予兆が出る'
+              : '退職の予兆。${publicDemoMonthLabel(warnedAt + PublicDemoSatisfaction.graceMonths)}末までに満足度${PublicDemoSatisfaction.departureThreshold}以上へ戻さないと退職',
           costLabel: '行動1',
           importance: 20,
           engineerId: id,
@@ -416,7 +416,7 @@ class PublicDemoDecisions {
           kind: PublicDemoDecisionKind.renewal,
           title: '${assignment.engineerName}の契約更新',
           detail:
-              '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}。今月末で期限',
+              '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}/月。今月末で期限',
           costLabel: '交渉は行動1',
           importance: 30,
           engineerId: assignment.engineerId,
@@ -614,7 +614,7 @@ class PublicDemoDecisions {
   };
 
   static String? _noTurn(PublicDemoAggregate aggregate) =>
-      aggregate.state.salesRemaining > 0 ? null : '今月の行動が残っていません';
+      aggregate.state.salesRemaining > 0 ? null : '今月の行動を使い切りました。月を進めると回復します';
 
   static PublicDemoDecisionSpec _warningSpec(
     PublicDemoAggregate aggregate,

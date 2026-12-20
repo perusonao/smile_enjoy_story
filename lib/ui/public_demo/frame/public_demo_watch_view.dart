@@ -287,7 +287,7 @@ class _PublicDemoWatchViewState extends State<PublicDemoWatchView>
     if (a == null) return const SizedBox.shrink();
     final bits = <String>[
       _roleLabel(a),
-      if (a.monthlyRate != null) '単価${publicDemoManYen(a.monthlyRate!)}',
+      if (a.monthlyRate != null) '単価${publicDemoManYen(a.monthlyRate!)}/月',
       if (a.remainingMonths != null) '残り${a.remainingMonths}か月',
       if (a.chance != null) '面談の見込み${a.chance}%',
       '成長＋${a.growthSteps}段',

@@ -370,7 +370,7 @@ extension _SStatusCards on _S {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
-            Text('モチベーション：${PublicDemoEmployeeCondition.label(morale)}'),
+            Text('満足度：${PublicDemoEmployeeCondition.label(morale)}'),
             Text('会社への信頼：${PublicDemoEmployeeCondition.label(trust)}'),
             const SizedBox(height: 4),
             Text(reason, style: Theme.of(context).textTheme.bodySmall),

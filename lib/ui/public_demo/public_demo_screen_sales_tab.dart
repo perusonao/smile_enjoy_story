@@ -17,7 +17,7 @@ extension _SSalesTab on _S {
   /// [PublicDemoState.salesRemaining]/`salesCapacity`, the in-pipeline
   /// applicant count (`workflow.applicants` not yet [PublicDemoApplicant.
   /// hasJoined]), and the assignment/case count with how many still await a
-  /// decision this month), 2) 今やるべき営業アクション
+  /// decision this month), 2) 今やるべき営業の行動
   /// ([_salesNextActionCards] — the recruitment-media card, May's own
   /// company-level lever to start the funnel), 3) 採用・候補者進捗
   /// ([_salesApplicantProgressCards] — the applicant funnel, `ac(i)`), and
@@ -69,7 +69,7 @@ extension _SSalesTab on _S {
               if (actionCards.isNotEmpty)
                 _salesSection(
                   key: 'public-demo-sales-next-actions-section',
-                  title: '今やるべき営業アクション',
+                  title: '今やるべき営業の行動',
                   icon: Icons.campaign_outlined,
                   cards: actionCards,
                 ),
@@ -281,7 +281,7 @@ extension _SSalesTab on _S {
     );
   }
 
-  /// Section 2 — 今やるべき営業アクション: the recruitment-media card (same
+  /// Section 2 — 今やるべき営業の行動: the recruitment-media card (same
   /// widget, same key, same [_openRecruitmentMedia] handler as the prior
   /// flat [_salesTabItems]). CORE-GAMEPLAY Phase 4.5 (merge-blocker fix):
   /// this used to be fixed to `s.month == 5`, which dead-ended recruiting
@@ -509,7 +509,7 @@ extension _SSalesTab on _S {
                 // coverage).
                 const Expanded(
                   child: Text(
-                    '営業・採用のアクションは現在ありません',
+                    '営業・採用の行動は現在ありません',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),

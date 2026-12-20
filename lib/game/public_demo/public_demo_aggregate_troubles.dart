@@ -79,14 +79,17 @@ extension PublicDemoTroubleCommands on PublicDemoAggregate {
   /// この対応を選べない理由（選べるなら null）.
   String? troubleBlockReason(String engineerId, String responseId) {
     final trouble = troubleOf(engineerId);
-    if (trouble == null || state.isCloseBlocked) return '今は決められない';
+    if (trouble == null) return '今は対象の出来事がありません';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     if (trouble.answered) return 'もう答えた';
     final response = trouble.kind.responseFor(responseId);
     if (response == null) return 'この対応は選べない';
     if (response.usesAction && state.salesRemaining <= 0) {
-      return '今月の行動が残っていません';
+      return '今月の行動を使い切りました。月を進めると回復します';
     }
-    if (troubleCostOf(trouble, response) > _spendableCash) return 'お金が足りない';
+    if (troubleCostOf(trouble, response) > _spendableCash) {
+      return publicDemoShortCashReason(troubleCostOf(trouble, response));
+    }
     return null;
   }
 
@@ -148,7 +151,9 @@ extension PublicDemoTroubleCommands on PublicDemoAggregate {
 
   String? get securityTrainingBlockReason {
     if (!canOfferSecurityTraining) return '今は受けられない';
-    if (securityTrainingCost > _spendableCash) return 'お金が足りない';
+    if (securityTrainingCost > _spendableCash) {
+      return publicDemoShortCashReason(securityTrainingCost);
+    }
     return null;
   }
 

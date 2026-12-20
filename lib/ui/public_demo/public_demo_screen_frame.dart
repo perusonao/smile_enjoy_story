@@ -1210,8 +1210,8 @@ extension _SFrameTabs on _S {
       disabledReason: decision != null
           ? null
           : _game.state.salesRemaining <= 0
-          ? '今月の行動が残っていません'
-          : '今は面接できません',
+          ? '今月の行動を使い切りました。月を進めると回復します'
+          : 'この応募者は、今の状態では面接できません',
     );
     if (!picked || !mounted || decision == null) return;
     // 2026-12-20: 履歴書で「面接する」を押したのに、判断シートでもう一度
@@ -1259,7 +1259,7 @@ extension _SFrameTabs on _S {
               Text(
                 c.startMonth > s.month
                     ? '${publicDemoMonthLabel(c.startMonth)}から'
-                    : '粗利${c.gross ~/ 10000}万・${publicDemoMonthLabel(c.endMonth)}まで',
+                    : '粗利${c.gross ~/ 10000}万円/月・${publicDemoMonthLabel(c.endMonth)}まで',
                 style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
             ],

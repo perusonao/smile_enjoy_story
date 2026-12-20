@@ -318,3 +318,12 @@ String publicDemoManYen(int yen, {bool signed = false}) {
   final sign = yen < 0 ? '−' : (signed ? '＋' : '');
   return '$sign$man万円';
 }
+
+/// 選択肢・判断一覧の「費用」チップの表示用の言い換え.
+/// 元の文字列（`行動1`・`なし`）はそのまま持ち、画面に出すときだけ、
+/// 「何が減るのか」「何もかからないのか」が単体で読める形にする.
+String publicDemoCostChipText(String raw) {
+  if (raw == 'なし' || raw == '行動なし') return '行動・費用なし';
+  if (raw == '行動1') return '行動1回使う';
+  return raw.replaceAll(RegExp(r'行動1(?![0-9回])'), '行動1回');
+}

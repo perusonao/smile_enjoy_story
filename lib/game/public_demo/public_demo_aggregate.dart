@@ -153,6 +153,11 @@ part 'public_demo_aggregate_one_on_one.dart';
 /// by chaining these same real commands from [initial] — exactly as
 /// production code does — never via a reconstruction shortcut this file
 /// does not expose.
+/// お金が足りないときの「選べない理由」. 不足の言い方は「現金が足りません」に
+/// 揃え、いくら要るのかを必ず添える（[costYen] は円）.
+String publicDemoShortCashReason(int costYen) =>
+    '現金が足りません（必要${(costYen / 10000).ceil()}万円）';
+
 class PublicDemoAggregate {
   const PublicDemoAggregate._({required this.state, required this.workflow});
 

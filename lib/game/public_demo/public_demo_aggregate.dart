@@ -80,6 +80,7 @@ part 'public_demo_aggregate_money.dart';
 part 'public_demo_aggregate_office.dart';
 part 'public_demo_aggregate_traits.dart';
 part 'public_demo_aggregate_return_day.dart';
+part 'public_demo_aggregate_continue.dart';
 part 'public_demo_aggregate_partner.dart';
 part 'public_demo_aggregate_welfare.dart';
 part 'public_demo_aggregate_privacy.dart';

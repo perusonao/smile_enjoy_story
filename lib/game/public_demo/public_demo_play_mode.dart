@@ -92,6 +92,8 @@ class PublicDemoPlayMode {
     required this.goal,
     required this.runEndMonth,
     this.yearValues = const [],
+    this.yearStartCashes = const [],
+    this.yearStartHires = const [],
   });
 
   /// 1年目の体験版. 3月で終わる.
@@ -153,6 +155,21 @@ class PublicDemoPlayMode {
   /// 最後の結果に使う.
   final List<int> yearValues;
 
+  /// 2年目以降の、各年の初め（4月）の現金と、そこまでの採用数（1年目から順に.
+  /// 1年目は入らない＝創業時の値）. 年度結果の「期首→期末」に使う.
+  final List<int> yearStartCashes;
+  final List<int> yearStartHires;
+
+  /// [year] 年目の期首の現金（記録がなければ null）.
+  int? startCashOf(int year) => year >= 2 && year - 2 < yearStartCashes.length
+      ? yearStartCashes[year - 2]
+      : null;
+
+  /// [year] 年目の期首までの採用数（記録がなければ null）.
+  int? startHiresOf(int year) => year >= 2 && year - 2 < yearStartHires.length
+      ? yearStartHires[year - 2]
+      : null;
+
   bool get isTrial => kind == PublicDemoPlayModeKind.trial;
 
   /// 製品版のモード（体験版以外）.
@@ -175,7 +192,37 @@ class PublicDemoPlayMode {
     goal: goal,
     runEndMonth: month,
     yearValues: yearValues,
+    yearStartCashes: yearStartCashes,
+    yearStartHires: yearStartHires,
   );
+
+  /// 年度の終わりで「次の年へ進める」遊び方か（体験版と年数を決めるモードの
+  /// 3年目まで）. 目的達成・破産までは、もともと続けて遊ぶ.
+  bool get canContinueAfterYearEnd =>
+      (kind == PublicDemoPlayModeKind.trial ||
+          kind == PublicDemoPlayModeKind.fixedYears) &&
+      lastYear < fixedYearChoices.last;
+
+  /// 年度の終わりから、もう1年続けるモード（年ごとの記録を引き継ぐ）.
+  /// [year] 年目の企業価値 [value] を残し、次の年の期首の現金と採用数を記録する.
+  PublicDemoPlayMode continuedFrom({
+    required int year,
+    required int value,
+    required int startCash,
+    required int startHires,
+  }) {
+    final next = PublicDemoPlayMode.fixedYears(lastYear + 1);
+    final withValue = withYearValue(year, value);
+    return PublicDemoPlayMode._(
+      kind: next.kind,
+      years: next.years,
+      goal: null,
+      runEndMonth: next.runEndMonth,
+      yearValues: withValue.yearValues,
+      yearStartCashes: [...yearStartCashes, startCash],
+      yearStartHires: [...yearStartHires, startHires],
+    );
+  }
 
   /// 締め終えた年の企業価値を足したもの.
   PublicDemoPlayMode withYearValue(int year, int value) => PublicDemoPlayMode._(
@@ -188,6 +235,8 @@ class PublicDemoPlayMode {
         i < yearValues.length ? yearValues[i] : 0,
       value,
     ],
+    yearStartCashes: yearStartCashes,
+    yearStartHires: yearStartHires,
   );
 
   /// 同じ遊び方で新しい期を始めるときの、まっさらなモード（年ごとの記録と、
@@ -215,7 +264,16 @@ class PublicDemoPlayMode {
     if (goal != null) 'goal': goal!.name,
     'runEndMonth': runEndMonth,
     if (yearValues.isNotEmpty) 'yearValues': yearValues,
+    if (yearStartCashes.isNotEmpty) 'yearStartCashes': yearStartCashes,
+    if (yearStartHires.isNotEmpty) 'yearStartHires': yearStartHires,
   };
+
+  static List<int> _intList(Object? raw) => raw is List
+      ? List.unmodifiable([
+          for (final value in raw)
+            if (value is int) value,
+        ])
+      : const <int>[];
 
   /// 古いセーブ（モードがない）は体験版.
   static PublicDemoPlayMode fromJson(Object? raw) {
@@ -253,6 +311,8 @@ class PublicDemoPlayMode {
           ? end
           : base.runEndMonth,
       yearValues: List.unmodifiable(values),
+      yearStartCashes: _intList(raw['yearStartCashes']),
+      yearStartHires: _intList(raw['yearStartHires']),
     );
   }
 
@@ -263,7 +323,9 @@ class PublicDemoPlayMode {
       other.years == years &&
       other.goal == goal &&
       other.runEndMonth == runEndMonth &&
-      _sameValues(other.yearValues, yearValues);
+      _sameValues(other.yearValues, yearValues) &&
+      _sameValues(other.yearStartCashes, yearStartCashes) &&
+      _sameValues(other.yearStartHires, yearStartHires);
 
   static bool _sameValues(List<int> a, List<int> b) {
     if (a.length != b.length) return false;
@@ -274,6 +336,13 @@ class PublicDemoPlayMode {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(kind, years, goal, runEndMonth, Object.hashAll(yearValues));
+  int get hashCode => Object.hash(
+    kind,
+    years,
+    goal,
+    runEndMonth,
+    Object.hashAll(yearValues),
+    Object.hashAll(yearStartCashes),
+    Object.hashAll(yearStartHires),
+  );
 }

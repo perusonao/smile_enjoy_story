@@ -72,6 +72,9 @@ class PublicDemoStrategyBot {
     void Function(PublicDemoAggregate aggregate)? onStep,
     // 製品版3モード: 遊び方（体験版は今までと同じ1年）.
     PublicDemoPlayMode playMode = PublicDemoPlayMode.trial,
+    // 公開版でも2年目へ: 年度の終わりで「次の年へ進む」を選んで、この年数まで
+    // 続ける（1なら今までどおり1年で終わる）.
+    int continueYears = 1,
   }) {
     _onStep = onStep;
     var aggregate = PublicDemoAggregate.start(
@@ -262,6 +265,10 @@ class PublicDemoStrategyBot {
 
       onStep?.call(aggregate);
       cashByMonth[month] = aggregate.state.cash;
+      if (aggregate.canContinueToNextYear && year < continueYears) {
+        aggregate = aggregate.continueToNextYear();
+        onStep?.call(aggregate);
+      }
       if (terminalMonth == null && aggregate.state.financialStatus.isTerminal) {
         terminalMonth = month;
         terminalStatus = aggregate.state.financialStatus;

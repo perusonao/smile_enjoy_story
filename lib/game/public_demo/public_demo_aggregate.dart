@@ -37,7 +37,7 @@ import 'public_demo_summer_bonus_plan.dart';
 import 'public_demo_workflow_state.dart';
 import 'public_demo_candidate_archetype.dart';
 import 'public_demo_client_book.dart';
-import '../../domain/generation/sample_clients.dart' show sampleClients;
+import 'public_demo_client_catalog.dart';
 import '../../domain/models/programming_language.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';

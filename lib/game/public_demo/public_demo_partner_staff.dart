@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../domain/domain.dart';
 import 'public_demo_client_book.dart';
+import 'public_demo_client_catalog.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_rng.dart';
@@ -62,15 +63,6 @@ class PublicDemoPartnerStaff {
     '由香',
   ];
 
-  static const List<String> _companies = [
-    'ネクストリンク',
-    '青葉システム',
-    'ミライテック',
-    '北斗ソリューションズ',
-    'さくらソフト',
-    'みなと開発',
-  ];
-
   /// 開いていない理由（開いていれば null）.
   static String? unlockReason({required int year, required int engineerCount}) {
     if (year >= unlockYear || engineerCount >= unlockEngineerCount) {
@@ -85,13 +77,20 @@ class PublicDemoPartnerStaff {
     required int runSeed,
     required int month,
     required List<ProgrammingLanguage> languages,
+    Map<String, int> partnerPoints = const {},
   }) {
     final pool = languages.isEmpty
         ? const [ProgrammingLanguage.java]
         : languages;
     return [
       for (var index = 0; index < candidatesPerMonth; index++)
-        _candidate(runSeed: runSeed, month: month, index: index, pool: pool),
+        _candidate(
+          runSeed: runSeed,
+          month: month,
+          index: index,
+          pool: pool,
+          partnerPoints: partnerPoints,
+        ),
     ];
   }
 
@@ -100,6 +99,7 @@ class PublicDemoPartnerStaff {
     required int month,
     required int index,
     required List<ProgrammingLanguage> pool,
+    Map<String, int> partnerPoints = const {},
   }) {
     final random = PublicDemoRng.random(
       runSeed: runSeed,
@@ -112,14 +112,15 @@ class PublicDemoPartnerStaff {
     final name =
         '${_familyNames[random.nextInt(_familyNames.length)]} '
         '${_givenNames[random.nextInt(_givenNames.length)]}';
-    final company = _companies[random.nextInt(_companies.length)];
-    return PublicDemoPartnerCandidate(
+    final company = PublicDemoCompanyCatalog
+        .partners[random.nextInt(PublicDemoCompanyCatalog.partners.length)];
+    return _build(
       id: 'bp-$month-${index + 1}',
       name: name,
-      companyName: company,
+      company: company,
       language: language,
-      experienceYears: years,
-      sharePercent: baseSharePercent + years,
+      baseYears: years,
+      points: partnerPoints[company.id],
     );
   }
 
@@ -130,6 +131,7 @@ class PublicDemoPartnerStaff {
     required int month,
     required String key,
     required ProgrammingLanguage language,
+    Map<String, int> partnerPoints = const {},
   }) {
     final random = PublicDemoRng.random(
       runSeed: runSeed,
@@ -141,16 +143,45 @@ class PublicDemoPartnerStaff {
     final name =
         '${_familyNames[random.nextInt(_familyNames.length)]} '
         '${_givenNames[random.nextInt(_givenNames.length)]}';
-    final company = _companies[random.nextInt(_companies.length)];
-    return PublicDemoPartnerCandidate(
+    final company = PublicDemoCompanyCatalog
+        .partners[random.nextInt(PublicDemoCompanyCatalog.partners.length)];
+    return _build(
       id: 'bp-$month-r-$key',
       name: name,
-      companyName: company,
+      company: company,
       language: language,
-      experienceYears: years,
-      sharePercent: baseSharePercent + years,
+      baseYears: years,
+      points: partnerPoints[company.id],
     );
   }
+
+  /// 協力会社の信頼度（2026-12-20）で、紹介される人の経験年数と取り分が変わる.
+  /// 信頼度20（取引前）は補正なし。50で+1年・80で+2年、取り分は信頼が上がる
+  /// ほど下がる（20ごとに-1%）。会社ごとの単価傾向（[ratePercent]）も加わる.
+  static PublicDemoPartnerCandidate _build({
+    required String id,
+    required String name,
+    required PublicDemoCompanyProfile company,
+    required ProgrammingLanguage language,
+    required int baseYears,
+    int? points,
+  }) {
+    final p = points ?? PublicDemoClientBook.partnerStartPoints;
+    final years = (baseYears + qualityShiftFor(p)).clamp(1, 9);
+    final share =
+        baseSharePercent + years + company.ratePercent - (p - 20) ~/ 20;
+    return PublicDemoPartnerCandidate(
+      id: id,
+      name: name,
+      companyName: company.name,
+      language: language,
+      experienceYears: years,
+      sharePercent: share.clamp(70, 98),
+    );
+  }
+
+  /// 信頼度による経験年数の補正（-1〜+2）.
+  static int qualityShiftFor(int points) => ((points - 20) / 30).floor();
 
   /// 単価 [rate] のうち協力会社へ払う額（1万円単位で切り上げ）.
   static int paymentFor(int rate, int sharePercent) {

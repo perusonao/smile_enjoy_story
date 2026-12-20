@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../domain/domain.dart';
+import 'public_demo_client_catalog.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_position.dart';
@@ -34,6 +35,34 @@ enum PublicDemoClientTrust {
     PublicDemoClientTrust.firstDeal => 0,
     PublicDemoClientTrust.familiar => 4,
     PublicDemoClientTrust.trusted => 8,
+  };
+
+  /// 信頼度（0〜100）のうち、この段階が受け持つ範囲（Owner決定 2026-12-20:
+  /// 3段階は数値と連動する。数値が正で、段階はその帯の名前）.
+  int get minPoints => switch (this) {
+    PublicDemoClientTrust.firstDeal => 0,
+    PublicDemoClientTrust.familiar => 40,
+    PublicDemoClientTrust.trusted => 70,
+  };
+
+  int get maxPoints => switch (this) {
+    PublicDemoClientTrust.firstDeal => 39,
+    PublicDemoClientTrust.familiar => 69,
+    PublicDemoClientTrust.trusted => 100,
+  };
+
+  /// その段階に入った直後の数値.
+  int get basePoints => switch (this) {
+    PublicDemoClientTrust.firstDeal => 20,
+    PublicDemoClientTrust.familiar => 40,
+    PublicDemoClientTrust.trusted => 70,
+  };
+
+  /// 次の段階が開く数値（信頼は最後なので null）.
+  int? get nextAt => switch (this) {
+    PublicDemoClientTrust.firstDeal => 40,
+    PublicDemoClientTrust.familiar => 70,
+    PublicDemoClientTrust.trusted => null,
   };
 
   static PublicDemoClientTrust? fromName(Object? name) =>
@@ -78,7 +107,10 @@ enum PublicDemoOfferKind {
   prospectTeam(7, '大きな開発チーム', 2, 520000, 550000, 66, 2, false),
 
   /// 製品版 調整1: 直契約のプライム案件（PMの帯 100〜110万円、Lv4の人だけ）.
-  directPrime(8, '直契約のプライム案件', 4, 1000000, 1100000, 58, 1, false);
+  directPrime(8, '直契約のプライム案件', 4, 1000000, 1100000, 58, 1, false),
+
+  /// 信頼度90以上の会社だけが出す、リードを任される案件（Owner決定 2026-12-20）.
+  trustedLead(9, 'リードを任される案件', 4, 740000, 820000, 60, 1, false);
 
   const PublicDemoOfferKind(
     this.code,
@@ -113,16 +145,23 @@ enum PublicDemoOfferKind {
   /// 募集ポジション（2026-12-20）: 案件の単価帯の主軸。単価は、このポジションの
   /// 帯（[PublicDemoPosition.minRate]〜[PublicDemoPosition.maxRate]）の中にある.
   PublicDemoPosition get position => switch (this) {
-    firstEasy || familiarExtra || prospectEasy || prospectTeam =>
-      PublicDemoPosition.pg,
+    firstEasy ||
+    familiarExtra ||
+    prospectEasy ||
+    prospectTeam => PublicDemoPosition.pg,
     firstStrict || trustedPremium || prospectPremium => PublicDemoPosition.se,
+    trustedLead => PublicDemoPosition.sl,
     directPrime => PublicDemoPosition.pm,
   };
 
   /// 上位帯（単価の高い案件）。オフィス4段階のグレード効果（客先からの信頼）
   /// で通りやすくなる.
   bool get isUpperBand => switch (this) {
-    firstStrict || trustedPremium || prospectPremium || directPrime => true,
+    firstStrict ||
+    trustedPremium ||
+    prospectPremium ||
+    directPrime ||
+    trustedLead => true,
     firstEasy || familiarExtra || prospectEasy || prospectTeam => false,
   };
 }
@@ -338,6 +377,7 @@ class PublicDemoClientBook {
     this.negotiatedRates = const {},
     this.failedNegotiations = const {},
     this.declinedMonths = const {},
+    this.trustPoints = const {},
   });
 
   static const PublicDemoClientBook initial = PublicDemoClientBook();
@@ -368,7 +408,7 @@ class PublicDemoClientBook {
     'client-nova-infra' => Industry.telecom,
     'client-bright-solutions' => Industry.ecommerce,
     directClientId => Industry.publicSector,
-    _ => Industry.other,
+    _ => PublicDemoCompanyCatalog.byId(clientId)?.field ?? Industry.other,
   };
 
   /// 取引先の順番（id の十の位）.
@@ -377,6 +417,11 @@ class PublicDemoClientBook {
     'client-future-web',
     'client-nova-infra',
     'client-bright-solutions',
+    // 具体的な会社の開拓（2026-12-20）: 追加分は末尾（古い案件 id を変えない）.
+    'client-orbit-retail',
+    'client-crest-bank',
+    'client-delta-logistics',
+    'client-maple-health',
   ];
 
   /// 製品版 調整1: 直契約の相手（帳簿の取引先には入らない）.
@@ -404,6 +449,12 @@ class PublicDemoClientBook {
   };
 
   final Map<String, PublicDemoClientTrust> trust;
+
+  /// 信頼度の数値（0〜100。2026-12-20）. 段階（[trust]）の範囲に収まり、
+  /// 段階に入った直後の値（[PublicDemoClientTrust.basePoints]）のときは
+  /// 持たない（古いセーブは空のまま、二重管理にならない）。BP協力会社
+  /// （`partner:` で始まる id）は段階を持たず、数値だけを持つ.
+  final Map<String, int> trustPoints;
 
   /// 新規開拓で加わった取引先 → 選んだタイプ.
   final Map<String, PublicDemoProspectType> clientTypes;
@@ -497,7 +548,9 @@ class PublicDemoClientBook {
         : PublicDemoClientTrust.values[level.index - 1];
     final next = {...declinedMonths}..remove(clientId);
     return copyWith(
-      trust: trust.containsKey(clientId) ? {...trust, clientId: lowered} : trust,
+      trust: trust.containsKey(clientId)
+          ? {...trust, clientId: lowered}
+          : trust,
       declinedMonths: next,
     );
   }
@@ -574,11 +627,81 @@ class PublicDemoClientBook {
       loweredRates.isEmpty &&
       negotiatedRates.isEmpty &&
       failedNegotiations.isEmpty &&
-      declinedMonths.isEmpty;
+      declinedMonths.isEmpty &&
+      trustPoints.isEmpty;
 
   bool hasOrdered(String engineerId) => orderedEngineerIds.contains(engineerId);
 
   PublicDemoClientTrust? trustOf(String clientId) => trust[clientId];
+
+  /// BP協力会社の、取引前の信頼度（ふつう）.
+  static const int partnerStartPoints = 20;
+
+  /// 信頼度の数値（0〜100）. まだ取引のない上位会社は 0.
+  int pointsOf(String clientId) {
+    if (PublicDemoCompanyCatalog.isPartnerId(clientId)) {
+      return (trustPoints[clientId] ?? partnerStartPoints).clamp(0, 100);
+    }
+    final level = trust[clientId];
+    if (level == null) return 0;
+    return (trustPoints[clientId] ?? level.basePoints).clamp(
+      level.minPoints,
+      level.maxPoints,
+    );
+  }
+
+  /// 信頼度による合格見込みへの上乗せ（20で0、40で+3、70で+8、100で+13）.
+  static int chanceBonusForPoints(int points) =>
+      ((points - 20) * 8 / 50).round();
+
+  /// 信頼度を [points] にする（段階の範囲に収める。基準値なら持たない）.
+  PublicDemoClientBook withPoints(String clientId, int points) {
+    final next = {...trustPoints};
+    if (PublicDemoCompanyCatalog.isPartnerId(clientId)) {
+      final value = points.clamp(0, 100);
+      if (value == partnerStartPoints) {
+        next.remove(clientId);
+      } else {
+        next[clientId] = value;
+      }
+      return copyWith(trustPoints: next);
+    }
+    final level = trust[clientId];
+    if (level == null) return this;
+    final value = points.clamp(level.minPoints, level.maxPoints);
+    if (value == level.basePoints) {
+      next.remove(clientId);
+    } else {
+      next[clientId] = value;
+    }
+    return copyWith(trustPoints: next);
+  }
+
+  PublicDemoClientBook withPointsAdded(String clientId, int delta) =>
+      withPoints(clientId, pointsOf(clientId) + delta);
+
+  /// 次に何が開くか（画面の1行）.
+  String nextUnlockLine(String clientId) {
+    final points = pointsOf(clientId);
+    if (PublicDemoCompanyCatalog.isPartnerId(clientId)) {
+      if (points >= 80) return 'いちばんよい人材を、安い取り分で出してくれる';
+      if (points >= 50) return '80で、経験の長い人を安く出してくれる';
+      return '50で、経験のある人を紹介してくれる';
+    }
+    final level = trust[clientId];
+    if (level == null) return 'まだ取引がない';
+    return switch (level) {
+      PublicDemoClientTrust.firstDeal => '40で顔なじみ: 案件が1件増える（あと${40 - points}）',
+      PublicDemoClientTrust.familiar => '70で信頼: 高単価の案件が開く（あと${70 - points}）',
+      PublicDemoClientTrust.trusted =>
+        points >= leadPoints
+            ? 'リードを任される案件も出る'
+            : '$leadPointsで、リードを任される案件が開く（あと${leadPoints - points}）',
+    };
+  }
+
+  /// リードを任される案件が開く信頼度.
+  static const int leadPoints = 90;
 
   List<String> get clientIds => [
     for (final id in clientOrder)
@@ -612,6 +735,7 @@ class PublicDemoClientBook {
     Map<String, String>? negotiatedRates,
     Map<String, String>? failedNegotiations,
     Map<String, List<int>>? declinedMonths,
+    Map<String, int>? trustPoints,
   }) => PublicDemoClientBook(
     trust: Map.unmodifiable(trust ?? this.trust),
     clientTypes: Map.unmodifiable(clientTypes ?? this.clientTypes),
@@ -635,6 +759,7 @@ class PublicDemoClientBook {
       failedNegotiations ?? this.failedNegotiations,
     ),
     declinedMonths: Map.unmodifiable(declinedMonths ?? this.declinedMonths),
+    trustPoints: Map.unmodifiable(trustPoints ?? this.trustPoints),
   );
 
   /// 参画（受注）: その取引先は顔なじみになる（信頼ならそのまま）.
@@ -649,23 +774,40 @@ class PublicDemoClientBook {
           : copyWith(orderedEngineerIds: [...orderedEngineerIds, engineerId]);
     }
     final current = trust[clientId];
-    return copyWith(
+    final promoted =
+        current == null || current == PublicDemoClientTrust.firstDeal;
+    final ordered = copyWith(
       trust: {
         ...trust,
-        clientId: current == null || current == PublicDemoClientTrust.firstDeal
-            ? PublicDemoClientTrust.familiar
-            : current,
+        clientId: promoted ? PublicDemoClientTrust.familiar : current,
       },
       orderedEngineerIds: orderedEngineerIds.contains(engineerId)
           ? orderedEngineerIds
           : [...orderedEngineerIds, engineerId],
     );
+    // 参画で数値も上がる（顔なじみの入り口は40、その後は1件ごとに+4）.
+    return promoted
+        ? ordered.withPoints(
+            clientId,
+            PublicDemoClientTrust.familiar.basePoints,
+          )
+        : ordered.withPointsAdded(clientId, 4);
   }
 
   /// 契約更新: その取引先は信頼になる.
   PublicDemoClientBook withRenewal(String clientId) {
     if (!trust.containsKey(clientId)) return this;
-    return copyWith(trust: {...trust, clientId: PublicDemoClientTrust.trusted});
+    final already = trust[clientId] == PublicDemoClientTrust.trusted;
+    final renewed = copyWith(
+      trust: {...trust, clientId: PublicDemoClientTrust.trusted},
+    );
+    // 更新で信頼（70）。すでに信頼なら、更新のたびに+8（上限100）.
+    return already
+        ? renewed.withPointsAdded(clientId, 8)
+        : renewed.withPoints(
+            clientId,
+            PublicDemoClientTrust.trusted.basePoints,
+          );
   }
 
   PublicDemoClientBook withFailure({
@@ -702,11 +844,31 @@ class PublicDemoClientBook {
       final progress = current.progress + 1 + salesDevelopmentBonus;
       if (progress >= prospectGoal) {
         added = current.clientId;
-        next = next.copyWith(
-          trust: {...trust, current.clientId: PublicDemoClientTrust.firstDeal},
-          clientTypes: {...clientTypes, current.clientId: current.type},
-          clearProspect: true,
-        );
+        if (PublicDemoCompanyCatalog.isPartnerId(current.clientId)) {
+          // BP協力会社: 取引先の帳簿には入らず、信頼度だけが上がる.
+          next = next
+              .copyWith(clearProspect: true)
+              .withPointsAdded(
+                current.clientId,
+                partnerProspectGain + 4 * salesDevelopmentBonus,
+              );
+        } else {
+          next = next
+              .copyWith(
+                trust: {
+                  ...trust,
+                  current.clientId: PublicDemoClientTrust.firstDeal,
+                },
+                clientTypes: {...clientTypes, current.clientId: current.type},
+                clearProspect: true,
+              )
+              // 営業の力が高いほど、取引の入り口の信頼度が高い（20〜32）.
+              .withPoints(
+                current.clientId,
+                PublicDemoClientTrust.firstDeal.basePoints +
+                    4 * salesDevelopmentBonus.clamp(0, 3),
+              );
+        }
       } else {
         next = next.copyWith(prospect: current.withProgress(progress));
       }
@@ -735,8 +897,15 @@ class PublicDemoClientBook {
         PublicDemoOfferKind.familiarExtra,
       if (level == PublicDemoClientTrust.trusted)
         PublicDemoOfferKind.trustedPremium,
+      // 信頼度90以上: リードを任される案件が加わる（2026-12-20）.
+      if (level == PublicDemoClientTrust.trusted &&
+          pointsOf(clientId) >= leadPoints)
+        PublicDemoOfferKind.trustedLead,
     ];
   }
+
+  /// BP協力会社の開拓が終わったときに上がる信頼度.
+  static const int partnerProspectGain = 30;
 
   /// 今の帳簿で [month] に出ている案件の id.
   List<String> projectIdsFor(int month) => [
@@ -786,6 +955,7 @@ class PublicDemoClientBook {
   ) {
     final pair =
         clientLanguages[clientId] ??
+        PublicDemoCompanyCatalog.byId(clientId)?.languages ??
         (ProgrammingLanguage.java, ProgrammingLanguage.javascript);
     return kind.usesSecondaryLanguage ? pair.$2 : pair.$1;
   }
@@ -804,7 +974,14 @@ class PublicDemoClientBook {
       identifier: 'rate:$clientId:${kind.name}',
     );
     final steps = (kind.maxRate - kind.minRate) ~/ 10000;
-    return kind.minRate + random.nextInt(steps + 1) * 10000;
+    final base = kind.minRate + random.nextInt(steps + 1) * 10000;
+    // 会社ごとの単価傾向（2026-12-20）: 会社のカタログの%を、ポジションの帯の
+    // 中で掛ける（最初の4社は0%で、これまでの単価のまま）.
+    final percent = PublicDemoCompanyCatalog.byId(clientId)?.ratePercent ?? 0;
+    if (percent == 0) return base;
+    final shifted = ((base * (100 + percent) / 100) / 10000).round() * 10000;
+    final position = kind.position;
+    return shifted.clamp(position.minRate, position.maxRate);
   }
 
   /// 求める経験（年）に近い案件ランク（旧画面の表示用）.
@@ -822,6 +999,7 @@ class PublicDemoClientBook {
     required String clientId,
     required PublicDemoOfferKind kind,
     required PublicDemoClientTrust trust,
+    int? trustPoints,
     int salesRepBonus = 0,
     int officeUpperBandBonus = 0,
     int certTrustBonus = 0,
@@ -858,7 +1036,11 @@ class PublicDemoClientBook {
     } else {
       chance += 4 * min(-gap, 2);
     }
-    chance += trust.chanceBonus;
+    // 信頼度の数値で連続的に（2026-12-20）. 会社ごとの厳しさも加わる.
+    chance += trustPoints == null
+        ? trust.chanceBonus
+        : chanceBonusForPoints(trustPoints);
+    chance += PublicDemoCompanyCatalog.byId(clientId)?.strictness ?? 0;
     chance += salesRepBonus;
     // 客先担当者（2026-12-20）: 関係が深い担当者は優先して紹介してくれる.
     chance += contactBonus;
@@ -1065,6 +1247,8 @@ class PublicDemoClientBook {
     if (failedNegotiations.isNotEmpty) 'failedNegotiations': failedNegotiations,
     // 合格オファーの断り（2026-12-19）: これより前のセーブにはない（空のまま）.
     if (declinedMonths.isNotEmpty) 'declinedMonths': declinedMonths,
+    // 信頼度の数値（2026-12-20）: これより前のセーブにはない（空のまま）.
+    if (trustPoints.isNotEmpty) 'trustPoints': trustPoints,
   };
 
   factory PublicDemoClientBook.fromJson(Map<String, dynamic> json) {
@@ -1157,6 +1341,7 @@ class PublicDemoClientBook {
           ),
       }),
       trust: Map.unmodifiable(trust),
+      trustPoints: Map.unmodifiable(intMap(json['trustPoints'])),
       clientTypes: Map.unmodifiable(types),
       prospect: prospectRaw == null
           ? null

@@ -84,6 +84,7 @@ import 'frame/public_demo_sales_decisions.dart';
 import 'frame/public_demo_accounting_view.dart';
 import 'public_demo_mode_select_screen.dart';
 import 'frame/public_demo_client_directory.dart';
+import 'frame/public_demo_client_strip.dart';
 import 'frame/public_demo_people_cards.dart';
 import 'frame/public_demo_person_profile.dart';
 import 'frame/public_demo_person_profile_view.dart';

@@ -1,0 +1,241 @@
+import 'package:flutter/material.dart';
+
+import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_client_catalog.dart';
+import '../../../game/public_demo/public_demo_sales_rep.dart';
+import 'public_demo_client_directory.dart' show PublicDemoTrustBar;
+import 'public_demo_face.dart';
+import 'public_demo_home_view.dart' show PublicDemoClientColors;
+
+/// 営業タブの取引先（Owner決定 2026-12-20）: 会社ごとのカード（会社名・
+/// 得意分野・信頼度バーと数値・紹介の一言）、開拓中の会社の進捗バー（月単位）、
+/// 営業の成績は件数（開拓○社・信頼関係・参画○件）、下に大きな開拓ボタン.
+class PublicDemoClientStrip extends StatelessWidget {
+  const PublicDemoClientStrip({
+    super.key,
+    required this.aggregate,
+    required this.onOpenDirectory,
+    required this.onProspect,
+  });
+
+  final PublicDemoAggregate aggregate;
+  final VoidCallback onOpenDirectory;
+  final VoidCallback? onProspect;
+
+  /// 並べる会社の上限（360幅で読める数）.
+  static const int maxCompanies = 4;
+
+  /// 開拓があと何か月で終わるか（月単位。営業の力で進みが変わる）.
+  static int monthsLeft(PublicDemoAggregate aggregate) {
+    final prospect = aggregate.clientBook.prospect;
+    if (prospect == null) return 0;
+    final pace =
+        1 +
+        PublicDemoSalesRep.developmentBonusIn(
+          aggregate.state,
+          month: aggregate.state.month,
+        );
+    final left = PublicDemoClientBook.prospectGoal - prospect.progress;
+    return left <= 0 ? 0 : (left / pace).ceil();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final book = aggregate.clientBook;
+    final scheme = Theme.of(context).colorScheme;
+    final ids = book.clientIds;
+    final shown = ids.take(maxCompanies).toList();
+    final trustedCount = [
+      for (final id in ids)
+        if (book.pointsOf(id) >= 40) id,
+    ].length;
+    final orders = aggregate.workflow.assignments.length;
+    final prospect = book.prospect;
+    final block = aggregate.prospectBlockReason();
+    return Column(
+      key: const Key('public-demo-client-strip'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          key: const Key('public-demo-client-strip-header'),
+          onTap: onOpenDirectory,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              children: [
+                const Text(
+                  '取引先',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '開拓${ids.length}社・信頼関係$trustedCount社・参画$orders件',
+                    key: const Key('public-demo-client-strip-counts'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Icon(Icons.chevron_right, size: 16, color: scheme.primary),
+              ],
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            for (final (i, id) in shown.indexed) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Expanded(
+                child: _CompanyTile(
+                  key: Key('public-demo-client-tile-$id'),
+                  clientId: id,
+                  points: book.pointsOf(id),
+                  prospecting: prospect?.clientId == id,
+                  onTap: onOpenDirectory,
+                ),
+              ),
+            ],
+          ],
+        ),
+        if (prospect != null) ...[
+          const SizedBox(height: 4),
+          Row(
+            key: const Key('public-demo-prospect-progress'),
+            children: [
+              Text(
+                '開拓中 ${PublicDemoCompanyCatalog.nameOf(prospect.clientId)}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    minHeight: 6,
+                    value:
+                        (prospect.progress / PublicDemoClientBook.prospectGoal)
+                            .clamp(0.0, 1.0),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                monthsLeft(aggregate) <= 1
+                    ? '今月末まで'
+                    : 'あと${monthsLeft(aggregate)}か月',
+                key: const Key('public-demo-prospect-months'),
+                style: const TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 4),
+        FilledButton.icon(
+          key: const Key('public-demo-prospect-button'),
+          onPressed: onProspect,
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
+          icon: const Icon(Icons.add_business, size: 18),
+          label: Text(
+            block == null ? '新しい会社を開拓する' : '新しい会社を開拓する（$block）',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CompanyTile extends StatelessWidget {
+  const _CompanyTile({
+    super.key,
+    required this.clientId,
+    required this.points,
+    required this.prospecting,
+    required this.onTap,
+  });
+
+  final String clientId;
+  final int points;
+  final bool prospecting;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final company = PublicDemoCompanyCatalog.byId(clientId);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(5, 4, 5, 4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: PublicDemoClientColors.of(clientId).withValues(alpha: 0.6),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                PublicDemoFace(
+                  personId: clientId,
+                  size: 20,
+                  ringColor: PublicDemoClientColors.of(clientId),
+                ),
+                const SizedBox(width: 3),
+                Expanded(
+                  child: Text(
+                    PublicDemoCompanyCatalog.nameOf(clientId),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              company == null
+                  ? ''
+                  : '${PublicDemoCompanyCatalog.fieldLabel(company.field)}'
+                        '・${company.scale.label}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 9.5, color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                Expanded(child: PublicDemoTrustBar(points: points, height: 6)),
+                const SizedBox(width: 3),
+                Text(
+                  '$points',
+                  key: Key('public-demo-client-tile-points-$clientId'),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

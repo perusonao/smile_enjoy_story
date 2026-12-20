@@ -1,6 +1,7 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_client_catalog.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_contract_talks.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
@@ -1597,29 +1598,34 @@ class PublicDemoSalesDecisions {
     );
     final pace = rep ? '月末ごとに進み3（営業担当）' : '月末ごとに進み1';
     final block = aggregate.prospectBlockReason();
-    PublicDemoDecisionOption option(
-      PublicDemoProspectType type,
-      String outcome,
-    ) => PublicDemoDecisionOption(
-      id: 'prospect:${type.name}',
-      label: type.label,
-      cost: '行動1',
-      outcome: outcome,
-      ifDeclined: '取引先は今のまま',
-      disabledReason: block,
-    );
+    // 具体的な会社名で選ぶ（Owner決定 2026-12-20）. 会社ごとに得意分野・規模・
+    // 単価・厳しさ・紹介の傾向が違い、信頼度（数値）が上がるほどよい案件・人材が
+    // 紹介される.
+    PublicDemoDecisionOption option(PublicDemoCompanyProfile company) {
+      final points = aggregate.clientBook.pointsOf(company.id);
+      final partner = company.isPartner;
+      return PublicDemoDecisionOption(
+        id: 'prospect:${company.id}',
+        label: partner ? '${company.name}（BP協力会社）' : company.name,
+        cost: '行動1',
+        outcome: company.traitLine,
+        merit: company.referral,
+        demerit: partner
+            ? '今の信頼度$points → 開拓で+${PublicDemoClientBook.partnerProspectGain}'
+            : '信頼度は20前後から始まる。上げるには受注と更新',
+        ifDeclined: '取引先は今のまま',
+        disabledReason: block,
+      );
+    }
+
     return PublicDemoDecisionSpec(
       id: decision.id,
-      title: '新しい取引先を開拓するか',
-      situation: '開拓する会社のタイプを選ぶ。$pace、$goalたまると取引開始',
+      title: '開拓する会社を選ぶ',
+      situation: '会社を指定して開拓する。$pace、$goalたまると取引開始',
       hiyoriOpinion: 'まずは通りやすい会社が安心です。',
       salesOpinion: '高い単価の会社を取れば、売上が一気に伸びます。',
       salesVoiceName: _voice(aggregate),
-      options: [
-        option(PublicDemoProspectType.easy, '経験が浅くても通りやすい。単価は低め'),
-        option(PublicDemoProspectType.premium, '単価は高いが、経験が長い人でないと厳しい'),
-        option(PublicDemoProspectType.team, '同じ案件に2人まで入れる'),
-      ],
+      options: [for (final c in aggregate.prospectCandidates) option(c)],
     );
   }
 
@@ -2294,14 +2300,25 @@ class PublicDemoSalesDecisions {
             aggregate.answerFirstAsk(PublicDemoFirstAsk.clients),
           );
         }
+        // 会社名の指定（2026-12-20）. 旧来のタイプ指定（prospect:easy など）も受ける.
+        final companyId = optionId.startsWith('prospect:')
+            ? optionId.substring('prospect:'.length)
+            : null;
         final type = PublicDemoProspectType.values
             .where((t) => 'prospect:${t.name}' == optionId)
             .firstOrNull;
-        if (type == null) return PublicDemoDecisionResult(aggregate);
-        final next = aggregate.startProspecting(type);
+        final next = type != null
+            ? aggregate.startProspecting(type)
+            : companyId == null
+            ? aggregate
+            : aggregate.startProspectingCompany(companyId);
         if (identical(next, aggregate)) {
           return PublicDemoDecisionResult(aggregate);
         }
+        final started = next.clientBook.prospect?.clientId;
+        final startedName = started == null
+            ? ''
+            : PublicDemoCompanyCatalog.nameOf(started);
         return PublicDemoDecisionResult(
           next.answerFirstAsk(PublicDemoFirstAsk.clients),
           PublicDemoDecisionFollowUp.none,
@@ -2309,7 +2326,7 @@ class PublicDemoSalesDecisions {
             success: true,
             title: '開拓を始めた',
             line:
-                '${type.label}の会社。進みが${PublicDemoClientBook.prospectGoal}たまると取引開始',
+                '$startedNameを開拓中。進みが${PublicDemoClientBook.prospectGoal}たまると取引開始',
           ),
         );
       case PublicDemoDecisionKind.summerBonus:

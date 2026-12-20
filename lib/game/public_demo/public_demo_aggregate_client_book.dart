@@ -239,6 +239,9 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       trust:
           clientBook.trustOf(parsed.clientId) ??
           PublicDemoClientTrust.firstDeal,
+      trustPoints: clientBook.trustOf(parsed.clientId) == null
+          ? null
+          : clientBook.pointsOf(parsed.clientId),
       // 営業担当がいる月は、通りやすさが少し上がる（リード/チーム案件と同じ）.
       salesRepBonus: PublicDemoSalesRep.proposalBonusIn(
         state,
@@ -258,7 +261,10 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       contactBonus: contacts.proposalBonusOf(parsed.clientId),
       projectPosition: candidate == null
           ? null
-          : PublicDemoClientBook.positionFor(candidate.id, candidate.monthlyRate),
+          : PublicDemoClientBook.positionFor(
+              candidate.id,
+              candidate.monthlyRate,
+            ),
       engineerPosition: PublicDemoEngineerPosition.ofRuntime(
         runtime,
         currentAssignedMonths: currentMonths,
@@ -653,7 +659,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       return '佐藤健が参画すると開拓できる';
     }
     if (clientBook.prospect != null) return '開拓中の会社がある';
-    if (!clientBook.hasUnmetClient) return '開拓できる会社が残っていない';
+    if (prospectCandidates.isEmpty) return '開拓できる会社が残っていない';
     if (state.fiscalYearCompleted || state.salesRemaining <= 0) {
       return '今月の行動が残っていません';
     }
@@ -661,6 +667,56 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   }
 
   bool get canStartProspecting => prospectBlockReason() == null;
+
+  /// 開拓の候補（具体的な会社名。2026-12-20）. 取引のない上位会社と、
+  /// 開いていればBP協力会社（信頼度の低い順）。画面に収まるよう最大5社.
+  List<PublicDemoCompanyProfile> get prospectCandidates {
+    final uppers = [
+      for (final id in PublicDemoClientBook.clientOrder)
+        if (!clientBook.trust.containsKey(id))
+          ?PublicDemoCompanyCatalog.byId(id),
+    ];
+    final partners = partnerUnlocked
+        ? ([...PublicDemoCompanyCatalog.partners]..sort(
+            (a, b) =>
+                clientBook.pointsOf(a.id).compareTo(clientBook.pointsOf(b.id)),
+          ))
+        : <PublicDemoCompanyProfile>[];
+    final partnerCount = partners.isEmpty ? 0 : (uppers.length >= 4 ? 1 : 2);
+    final upperCount =
+        5 - (partners.length < partnerCount ? partners.length : partnerCount);
+    return [
+      ...uppers.take(upperCount),
+      ...partners.take(partnerCount),
+    ].take(5).toList();
+  }
+
+  /// 開拓する会社を名前で指定して始める（行動1）.
+  PublicDemoAggregate startProspectingCompany(String clientId) {
+    if (!canStartProspecting) return this;
+    final company = prospectCandidates
+        .where((c) => c.id == clientId)
+        .firstOrNull;
+    if (company == null) return this;
+    final type = switch (company.upperType) {
+      PublicDemoCompanyUpperType.premium => PublicDemoProspectType.premium,
+      PublicDemoCompanyUpperType.team => PublicDemoProspectType.team,
+      _ => PublicDemoProspectType.easy,
+    };
+    return _copyWith(
+      state: state.useSalesSlot().withManagement(
+        state.management.copyWith(
+          clientBook: clientBook.copyWith(
+            prospect: PublicDemoProspect(
+              type: type,
+              clientId: clientId,
+              startedMonth: state.month,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   // -------------------------------------------------------------------------
   // 初回だけ強制のイベント（Owner決定 2026-12-19）
@@ -896,13 +952,15 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         month: closedMonth,
         kind: PublicDemoSalesCredit.prospect,
       );
-      final name =
-          sampleClients.where((c) => c.id == added).firstOrNull?.name ?? added;
+      final name = PublicDemoCompanyCatalog.nameOf(added);
+      final partner = PublicDemoCompanyCatalog.isPartnerId(added);
       management = management.withEvent(
         PublicDemoManagementEvent(
           month: closedMonth,
           kind: PublicDemoManagementEventKind.story,
-          text: '新規開拓：$nameと取引が始まった（初取引）',
+          text: partner
+              ? '新規開拓：$nameとの関係が深まった（信頼度${result.book.pointsOf(added)}）'
+              : '新規開拓：$nameと取引が始まった（信頼度${result.book.pointsOf(added)}）',
         ),
       );
     }

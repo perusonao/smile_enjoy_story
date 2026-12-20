@@ -1,5 +1,4 @@
 import '../../domain/domain.dart';
-import '../../domain/models/sales_profile.dart' show Industry;
 
 /// 取引先カタログ（Owner決定 2026-12-20）: 開拓できる具体的な会社（架空）.
 ///
@@ -294,6 +293,12 @@ class PublicDemoCompanyCatalog {
 
   static PublicDemoCompanyProfile? byId(String id) =>
       all.where((c) => c.id == id).firstOrNull;
+
+  /// 画面に出す会社名（カタログにない id は、旧プロトタイプの取引先名）.
+  static String nameOf(String id) =>
+      byId(id)?.name ??
+      sampleClients.where((c) => c.id == id).firstOrNull?.name ??
+      id;
 
   static PublicDemoCompanyProfile? partnerByName(String name) =>
       partners.where((c) => c.name == name).firstOrNull;

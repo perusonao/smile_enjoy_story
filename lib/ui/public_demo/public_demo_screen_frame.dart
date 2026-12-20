@@ -1404,11 +1404,17 @@ extension _SFrameTabs on _S {
     for (final e in _shownEmployees()) e.engineerId,
   };
 
+  /// 社員タブに並ぶ人数（社員＋総務のひより）から表示の大きさを決める.
+  PublicDemoPeopleDensity _peopleDensity() => PublicDemoPeopleDensity.forCount(
+    PublicDemoEmployeeCardData.ofAll(_game).length + 1,
+  );
+
   /// 社員タブにカードで並ぶ候補者の数（人数が多いと1行にたたむ）.
-  int _candidateCardCount() =>
-      PublicDemoEmployeeCardData.ofAll(_game).length > 6
-      ? 0
-      : PublicDemoCardMetrics.candidateLimit;
+  int _candidateCardCount() => switch (_peopleDensity()) {
+    PublicDemoPeopleDensity.large => PublicDemoCardMetrics.candidateLimit,
+    PublicDemoPeopleDensity.medium => 1,
+    PublicDemoPeopleDensity.compact => 0,
+  };
 
   Set<String> _shownCandidateIds() => {
     for (final c in PublicDemoCandidateCardData.ofAll(
@@ -1451,6 +1457,87 @@ extension _SFrameTabs on _S {
     ];
   }
 
+  /// 判断が必要な人に出す行動ボタンの名前（その人に実際にできる行動だけ）.
+  String? _employeeActionLabel(
+    String engineerId,
+    Map<String?, PublicDemoPendingDecision> warned,
+  ) {
+    final decision = warned[engineerId];
+    if (decision != null) {
+      return switch (decision.kind) {
+        PublicDemoDecisionKind.departureWarning => '1on1する',
+        PublicDemoDecisionKind.consultation => '相談に乗る',
+        PublicDemoDecisionKind.trouble => '対応する',
+        PublicDemoDecisionKind.life => '声をかける',
+        _ => '話を聞く',
+      };
+    }
+    if (_game.trainingUnlockedFor(engineerId) &&
+        !PublicDemoFrameDisplay.isWorking(_game, engineerId) &&
+        !PublicDemoFrameDisplay.isInSales(_game, engineerId)) {
+      return '研修させる';
+    }
+    return null;
+  }
+
+  /// 総務（佐倉ひより）の行（状態バッジは紫）. 進路を選ぶ前後で一言が変わる.
+  Widget _hiyoriRow(PublicDemoPeopleDensity density) {
+    final pathPending = _pendingDecisions.any(
+      (d) => d.kind == PublicDemoDecisionKind.hiyoriPath,
+    );
+    final comment = pathPending
+        ? '私の進路、決めてもらえますか？'
+        : switch (_game.hiyori.path) {
+            final path? when _game.hiyoriStage >= 2 =>
+              PublicDemoHiyoriVoice.growthLine(path, _game.hiyoriStage),
+            _ => '案内役の総務です。迷ったら、まず私に聞いてくださいね。',
+          };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: PublicDemoStaffRow(
+        personId: 'hiyori',
+        name: '佐倉 ひより',
+        badge: _game.hiyoriTitle,
+        comment: comment,
+        density: density,
+        attention: pathPending,
+        onTap: pathPending
+            ? () => unawaited(
+                _openDecision(
+                  _pendingDecisions.firstWhere(
+                    (d) => d.kind == PublicDemoDecisionKind.hiyoriPath,
+                  ),
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+
+  /// 社員タブの下の大きな「募集する」ボタン.
+  Widget _recruitButton() {
+    final pending = _pendingDecisions
+        .where(
+          (d) => d.kind == PublicDemoDecisionKind.recruit && d.id == 'recruit',
+        )
+        .firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 4),
+      child: FilledButton.icon(
+        key: const Key('public-demo-people-recruit-button'),
+        onPressed: pending == null
+            ? null
+            : () => unawaited(_openDecision(pending)),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+        icon: const Icon(Icons.person_add_alt_1, size: 20),
+        label: Text(
+          pending == null ? '募集する（今は出せない）' : '募集する',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
+      ),
+    );
+  }
+
   Widget _peopleTopSection() {
     final employees = PublicDemoEmployeeCardData.ofAll(_game);
     final candidates = PublicDemoCandidateCardData.ofAll(_game);
@@ -1479,6 +1566,7 @@ extension _SFrameTabs on _S {
     final shownCandidates = candidates.take(candidateCards).toList();
     final hiddenCandidates = candidates.skip(candidateCards).toList();
     final office = _game.officeStage;
+    final density = _peopleDensity();
     return Column(
       key: const Key('public-demo-people-top'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1496,11 +1584,14 @@ extension _SFrameTabs on _S {
             radius: 10,
             child: PublicDemoEmployeeRow(
               data: data,
+              density: density,
+              actionLabel: _employeeActionLabel(data.engineerId, warned),
               onTap: () => tapEmployee(data.engineerId),
             ),
           ),
           const SizedBox(height: 4),
         ],
+        _hiyoriRow(density),
         if (employees.length > shownEmployees.length)
           Text(
             'ほか${employees.length - shownEmployees.length}名',
@@ -1509,6 +1600,7 @@ extension _SFrameTabs on _S {
         ..._pendingJoinRows(),
         ..._partnerRows(),
         ..._welfareRows(),
+        _recruitButton(),
         if (candidates.isNotEmpty) ...[
           const SizedBox(height: 4),
           _stage3SectionTitle('候補者', trailing: '${candidates.length}名'),
@@ -1668,6 +1760,32 @@ extension _SFrameTabs on _S {
         ),
         PublicDemoSalesPipeline(rows: rows),
         const SizedBox(height: 6),
+        PublicDemoClientStrip(
+          aggregate: _game,
+          onOpenDirectory: () =>
+              unawaited(showPublicDemoClientDirectory(context, _game)),
+          onProspect: _game.canStartProspecting
+              ? () => unawaited(
+                  _openDecision(
+                    _pendingDecisions
+                            .where(
+                              (d) => d.kind == PublicDemoDecisionKind.prospect,
+                            )
+                            .firstOrNull ??
+                        const PublicDemoPendingDecision(
+                          id: 'prospect',
+                          kind: PublicDemoDecisionKind.prospect,
+                          title: '新しい取引先を開拓するか',
+                          detail: '開拓が終わると、その会社の案件に出せる',
+                          costLabel: '行動1',
+                          importance: 40,
+                          buttonLabel: '開拓先を選ぶ',
+                        ),
+                  ),
+                )
+              : null,
+        ),
+        const SizedBox(height: 6),
         _stage3SectionTitle(
           '今月の案件',
           trailing: '${all.length}件',
@@ -1710,7 +1828,7 @@ extension _SFrameTabs on _S {
   static const int _maxEmployeeRows = 10;
 
   /// 営業タブに並べる案件カードの上限（360×800 でスクロールしない数）.
-  static const int _maxProjectCards = 4;
+  static const int _maxProjectCards = 3;
 
   /// 会計タブ: 現金推移・収支・企業価値の内訳（グラフと大きな数字）.
   Widget _accountingTopSection() => Column(

@@ -329,16 +329,117 @@ class PublicDemoEmployeeCard extends StatelessWidget {
   }
 }
 
-/// レイアウトレビュー（2026-12-17）: 社員タブの1人1行（10人がスクロール
-/// なしに収まる高さ）。顔・名前と満足度・今の仕事・月の金額.
+/// 社員タブの表示の大きさ（Owner決定 2026-12-20）: 人数が多いほど小さくする.
+///
+/// 6人まではカード（顔を大きく・満足度のハート・一言）、7〜10人は
+/// 顔＋名前＋状態だけの行にして、スクロールなしに収める.
+enum PublicDemoPeopleDensity {
+  large(80, 44),
+  medium(58, 34),
+  compact(34, 26);
+
+  const PublicDemoPeopleDensity(this.height, this.face);
+
+  /// 1枚の高さの上限.
+  final double height;
+  final double face;
+
+  /// 並べる人数（社員＋総務のひより）から大きさを決める.
+  static PublicDemoPeopleDensity forCount(int count) => count <= 4
+      ? large
+      : count <= 6
+      ? medium
+      : compact;
+}
+
+/// 状態バッジ（参画中は緑・待機は灰・危険は赤・総務は紫）.
+class PublicDemoStatusBadge extends StatelessWidget {
+  const PublicDemoStatusBadge({
+    super.key,
+    required this.label,
+    required this.color,
+  });
+
+  final String label;
+  final Color color;
+
+  /// 総務（ひより）の紫.
+  static const Color generalAffairs = Color(0xFF7B1FA2);
+  static const Color waitingGrey = Color(0xFF757575);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      label,
+      maxLines: 1,
+      style: const TextStyle(
+        fontSize: 10,
+        height: 1.3,
+        color: Colors.white,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+}
+
+/// 満足度のハート（5個。20ごとに1つ）.
+class PublicDemoHearts extends StatelessWidget {
+  const PublicDemoHearts({
+    super.key,
+    required this.satisfaction,
+    this.size = 12,
+  });
+
+  final int satisfaction;
+  final double size;
+
+  static int filledOf(int satisfaction) =>
+      (satisfaction / 20).round().clamp(0, 5);
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = filledOf(satisfaction);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 5; i++)
+          Icon(
+            i < filled ? Icons.favorite : Icons.favorite_border,
+            size: size,
+            color: i < filled
+                ? const Color(0xFFE91E63)
+                : const Color(0xFFBDBDBD),
+          ),
+      ],
+    );
+  }
+}
+
+/// 社員タブの1人（顔カード＋状態バッジ＋一言。人数が多いと行にたたむ）.
 class PublicDemoEmployeeRow extends StatelessWidget {
-  const PublicDemoEmployeeRow({super.key, required this.data, this.onTap});
+  const PublicDemoEmployeeRow({
+    super.key,
+    required this.data,
+    this.onTap,
+    this.density = PublicDemoPeopleDensity.large,
+    this.actionLabel,
+  });
 
   final PublicDemoEmployeeCardData data;
   final VoidCallback? onTap;
+  final PublicDemoPeopleDensity density;
 
-  /// 1行の高さ（文字の大きさに合わせて伸びる上限）.
-  static const double height = 42;
+  /// 判断が必要な人だけ: その人に実際にできる行動（「1on1する」「研修させる」…）.
+  /// あれば「！」と行動ボタンを出す.
+  final String? actionLabel;
+
+  /// 1行の高さ（大きい表示）.
+  static const double height = 88;
 
   /// 待機中を先に、次に参画決定、営業、稼働中の順に並べる.
   static List<PublicDemoEmployeeCardData> sorted(
@@ -354,6 +455,34 @@ class PublicDemoEmployeeRow extends StatelessWidget {
     return [...employees]..sort((a, b) => rank(a).compareTo(rank(b)));
   }
 
+  ({String label, Color color}) get _badge {
+    if (data.mood == PublicDemoMoodLevel.danger) {
+      return (label: '危険', color: PublicDemoFacePalette.danger);
+    }
+    if (data.inSales) return (label: '営業', color: const Color(0xFF1565C0));
+    if (data.working) {
+      return (label: '参画中', color: PublicDemoFacePalette.working);
+    }
+    if (data.place == '参画決定・来月から稼働') {
+      return (label: '参画決定', color: PublicDemoFacePalette.working);
+    }
+    return (label: '待機', color: PublicDemoStatusBadge.waitingGrey);
+  }
+
+  /// 一言コメント（いまの状態から）.
+  String get comment => switch (data.mood) {
+    PublicDemoMoodLevel.danger => '最近、つらそう…。話を聞きたい',
+    PublicDemoMoodLevel.watch => '少し元気がないみたい',
+    PublicDemoMoodLevel.stable =>
+      data.inSales
+          ? '営業でがんばっています'
+          : data.working
+          ? '${data.place}、順調です'
+          : data.place == '参画決定・来月から稼働'
+          ? data.place
+          : '次の案件を待っています',
+  };
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -361,138 +490,390 @@ class PublicDemoEmployeeRow extends StatelessWidget {
     final money = earning ? data.grossProfit : -data.laborCost;
     final waiting = !data.working && !data.inSales;
     final danger = data.mood == PublicDemoMoodLevel.danger;
+    final needs = actionLabel != null;
+    final badge = _badge;
+    final compact = density == PublicDemoPeopleDensity.compact;
+    final large = density == PublicDemoPeopleDensity.large;
+    final face = PublicDemoFace(
+      personId: data.engineerId,
+      mouth: data.mood.mouth,
+      ring: data.ring,
+      size: density.face,
+      showMoodBand: true,
+      semanticLabel: '${data.name}（${data.mood.label}）',
+    );
+    final alert = needs
+        ? Container(
+            key: Key('public-demo-employee-alert-${data.engineerId}'),
+            width: 18,
+            height: 18,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: PublicDemoFacePalette.danger,
+              shape: BoxShape.circle,
+            ),
+            child: const Text(
+              '！',
+              style: TextStyle(
+                fontSize: 11,
+                height: 1,
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          )
+        : null;
+    final nameText = Flexible(
+      child: Text(
+        data.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: compact ? 13 : 14,
+          height: 1.2,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+    final moodKey = Key(
+      'public-demo-employee-mood-${data.engineerId}-${data.mood.name}',
+    );
+    final Widget content;
+    if (compact) {
+      // 縮小表示: 顔＋名前＋状態だけ（判断が必要な人は「！」で目立たせる）.
+      content = Row(
+        children: [
+          face,
+          const SizedBox(width: 8),
+          nameText,
+          const SizedBox(width: 6),
+          PublicDemoStatusBadge(label: badge.label, color: badge.color),
+          const SizedBox(width: 4),
+          // 満足度の見出しは行に出さない（テストと読み上げ用に幅0で残す）.
+          SizedBox(
+            width: 0,
+            height: 0,
+            child: Text(data.mood.label, key: moodKey),
+          ),
+          const Spacer(),
+          ?alert,
+        ],
+      );
+    } else {
+      content = Row(
+        children: [
+          face,
+          const SizedBox(width: 10),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                width: 190,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        nameText,
+                        const SizedBox(width: 6),
+                        PublicDemoStatusBadge(
+                          label: badge.label,
+                          color: badge.color,
+                        ),
+                        const SizedBox(width: 4),
+                        ?alert,
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        PublicDemoHearts(satisfaction: data.satisfaction),
+                        const SizedBox(width: 4),
+                        Text(
+                          data.mood.label,
+                          key: moodKey,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: _moodColor(data.mood),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      comment,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.25,
+                        fontWeight: waiting ? FontWeight.w700 : null,
+                        color: waiting
+                            ? const Color(0xFFE65100)
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 104),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      '${publicDemoManYen(money, signed: true)}/月',
+                      key: earning
+                          ? Key('public-demo-employee-gross-${data.engineerId}')
+                          : Key(
+                              'public-demo-employee-waiting-${data.engineerId}',
+                            ),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: large ? 16 : 14,
+                        fontWeight: FontWeight.w800,
+                        color: money >= 0
+                            ? PublicDemoFacePalette.working
+                            : PublicDemoFacePalette.danger,
+                      ),
+                    ),
+                  ),
+                  if (needs)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: SizedBox(
+                        height: 26,
+                        child: FilledButton(
+                          key: Key(
+                            'public-demo-employee-action-${data.engineerId}',
+                          ),
+                          onPressed: onTap,
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(0, 26),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            backgroundColor: PublicDemoFacePalette.danger,
+                          ),
+                          child: Text(
+                            actionLabel!,
+                            maxLines: 1,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Text(
+                      earning
+                          ? '粗利'
+                          : data.inSales
+                          ? '人件費'
+                          : '待機',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: publicDemoScaledMaxHeight(context, height),
+        maxHeight: publicDemoScaledMaxHeight(context, density.height),
       ),
       child: Material(
-        color: waiting ? const Color(0xFFFFF8E1) : scheme.surface,
-        borderRadius: BorderRadius.circular(10),
+        color: needs
+            ? const Color(0xFFFFEBEE)
+            : waiting
+            ? const Color(0xFFFFF8E1)
+            : scheme.surface,
+        borderRadius: BorderRadius.circular(compact ? 8 : 12),
         child: InkWell(
           key: Key('public-demo-employee-card-${data.engineerId}'),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(compact ? 8 : 12),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 8 : 10,
+              vertical: compact ? 3 : 6,
+            ),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(compact ? 8 : 12),
               border: Border.all(
-                color: danger
+                color: danger || needs
                     ? PublicDemoFacePalette.danger
                     : scheme.outlineVariant,
-                width: danger ? 2 : 1,
+                width: danger || needs ? 2 : 1,
+              ),
+            ),
+            child: content,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 社員タブの総務（佐倉ひより）の行. 状態バッジは紫.
+class PublicDemoStaffRow extends StatelessWidget {
+  const PublicDemoStaffRow({
+    super.key,
+    required this.personId,
+    required this.name,
+    required this.badge,
+    required this.comment,
+    required this.density,
+    this.onTap,
+    this.attention = false,
+  });
+
+  final String personId;
+  final String name;
+  final String badge;
+  final String comment;
+  final PublicDemoPeopleDensity density;
+  final VoidCallback? onTap;
+
+  /// 進路を選ぶなど、判断が必要なとき.
+  final bool attention;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final compact = density == PublicDemoPeopleDensity.compact;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: publicDemoScaledMaxHeight(context, density.height),
+      ),
+      child: Material(
+        color: attention ? const Color(0xFFFFEBEE) : const Color(0xFFF8F0FB),
+        borderRadius: BorderRadius.circular(compact ? 8 : 12),
+        child: InkWell(
+          key: Key('public-demo-staff-row-$personId'),
+          borderRadius: BorderRadius.circular(compact ? 8 : 12),
+          onTap: onTap,
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 8 : 10,
+              vertical: compact ? 3 : 6,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(compact ? 8 : 12),
+              border: Border.all(
+                color: attention
+                    ? PublicDemoFacePalette.danger
+                    : PublicDemoStatusBadge.generalAffairs.withValues(
+                        alpha: 0.4,
+                      ),
+                width: attention ? 2 : 1,
               ),
             ),
             child: Row(
               children: [
-                PublicDemoFace(
-                  personId: data.engineerId,
-                  mouth: data.mood.mouth,
-                  ring: data.ring,
-                  size: 30,
-                  showMoodBand: true,
-                  semanticLabel: '${data.name}（${data.mood.label}）',
-                ),
-                const SizedBox(width: 8),
+                PublicDemoFace(personId: personId, size: density.face),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
+                  child: compact
+                      ? Row(
                           children: [
-                            Text(
-                              data.name,
-                              maxLines: 1,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                height: 1.2,
-                                fontWeight: FontWeight.w700,
+                            Flexible(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              data.mood.label,
-                              key: Key(
-                                'public-demo-employee-mood-${data.engineerId}-${data.mood.name}',
-                              ),
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: _moodColor(data.mood),
-                              ),
+                            PublicDemoStatusBadge(
+                              label: badge,
+                              color: PublicDemoStatusBadge.generalAffairs,
                             ),
                           ],
-                        ),
-                        Text(
-                          data.place,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: 10,
-                            height: 1.2,
-                            fontWeight: waiting ? FontWeight.w700 : null,
-                            color: waiting
-                                ? const Color(0xFFE65100)
-                                : scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 110),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          earning
-                              ? '粗利'
-                              : data.inSales
-                              ? '人件費'
-                              : '待機',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${publicDemoManYen(money, signed: true)}/月',
-                          key: earning
-                              ? Key(
-                                  'public-demo-employee-gross-${data.engineerId}',
-                                )
-                              : Key(
-                                  'public-demo-employee-waiting-${data.engineerId}',
+                        )
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: SizedBox(
+                            width: 220,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    PublicDemoStatusBadge(
+                                      label: badge,
+                                      color:
+                                          PublicDemoStatusBadge.generalAffairs,
+                                    ),
+                                  ],
                                 ),
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: money >= 0
-                                ? PublicDemoFacePalette.working
-                                : PublicDemoFacePalette.danger,
+                                const SizedBox(height: 2),
+                                Text(
+                                  comment,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    height: 1.25,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ],
+                ),
+                if (attention)
+                  Container(
+                    width: 18,
+                    height: 18,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: PublicDemoFacePalette.danger,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Text(
+                      '！',
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
-                ),
-                Icon(
-                  Icons.chevron_right,
-                  size: 16,
-                  color: scheme.onSurfaceVariant,
-                ),
               ],
             ),
           ),

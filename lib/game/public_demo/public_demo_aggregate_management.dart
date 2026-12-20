@@ -305,6 +305,18 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       currentRandomEvent != null &&
       management.randomEventChoiceFor(state.month) == null;
 
+  /// 社員旅行（2026-12-20）: [destination] を選んだとき（null ならやらない）の結果.
+  PublicDemoTripResult tripResultFor(
+    PublicDemoRandomEventInstance event,
+    PublicDemoTripDestination? destination,
+  ) => PublicDemoCompanyTrip.resolve(
+    state: state,
+    workflow: workflow,
+    event: event,
+    destination: destination,
+    sociabilityOf: (id) => traitsOf(id).bandOf(PublicDemoTrait.sociability),
+  );
+
   /// The options of this month's random event.
   List<PublicDemoRandomEventOption> get randomEventOptions {
     final event = currentRandomEvent;
@@ -314,8 +326,21 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             event: event,
             state: state,
             workflow: workflow,
+            sociabilityOf: (id) =>
+                traitsOf(id).bandOf(PublicDemoTrait.sociability),
           ))
-            option.id == 'borrow' && state.isFinanciallyRestricted
+            event.kind == PublicDemoRandomEventKind.companyTrip &&
+                    option.cost > _spendableCash
+                ? PublicDemoRandomEventOption(
+                    id: option.id,
+                    label: option.label,
+                    outcome: option.outcome,
+                    cost: option.cost,
+                    merit: option.merit,
+                    demerit: option.demerit,
+                    disabledReason: 'お金が足りない',
+                  )
+                : option.id == 'borrow' && state.isFinanciallyRestricted
                 ? PublicDemoRandomEventOption(
                     id: option.id,
                     label: option.label,
@@ -355,6 +380,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     final targetWorking = workflow
         .assignedEngineerIds(month: state.month)
         .contains(event.targetId);
+    final trip = event.kind == PublicDemoRandomEventKind.companyTrip
+        ? tripResultFor(event, PublicDemoTripDestination.fromOptionId(optionId))
+        : null;
     final effect = PublicDemoRandomEvent.scaledEffect(
       PublicDemoRandomEvent.effectFor(
         event: event,
@@ -365,6 +393,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           runSeed: state.runSeed,
           event: event,
         ),
+        trip: trip,
       ),
       PublicDemoRandomEvent.moneyScalePercentFor(state),
     );
@@ -384,6 +413,13 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                 ? optionId
                 : '$optionId${PublicDemoRandomEvent.failSuffix}',
           },
+          // 社員旅行: 実際に行った人を残す（締めの演出で使う）.
+          randomEvents: trip == null
+              ? null
+              : {
+                  ...m.randomEvents,
+                  '${state.month}': event.withAttendees(trip.attendees),
+                },
         )
         .withEventCash(state.month, effect.cashAtClose);
     if (effect.laterCash != 0 && effect.laterCashMonth != null) {
@@ -924,6 +960,12 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               .assignedEngineerIds(month: month)
               .contains(randomEvent.targetId),
           misfortune: misfortune,
+          trip: randomEvent.kind == PublicDemoRandomEventKind.companyTrip
+              ? tripResultFor(
+                  randomEvent,
+                  PublicDemoTripDestination.fromOptionId(optionId),
+                )
+              : null,
         ),
         PublicDemoRandomEvent.moneyScalePercentFor(state),
       );

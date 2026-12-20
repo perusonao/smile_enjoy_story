@@ -1,11 +1,14 @@
 import 'public_demo_assignment.dart';
 import 'public_demo_candidate_archetype.dart';
+import 'public_demo_company_trip.dart';
+import 'public_demo_employee_traits.dart';
 import 'public_demo_return_day.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_sales.dart';
 import 'public_demo_satisfaction.dart';
 import 'public_demo_stage4_rules.dart';
 import 'public_demo_state.dart';
+import 'public_demo_welfare.dart';
 import 'public_demo_workflow_state.dart';
 
 /// 再設計 第4段階: 月1件のランダムイベント（10種）.
@@ -39,7 +42,11 @@ enum PublicDemoRandomEventKind {
   lifeEvent('社員の結婚・出産', isBad: false),
   certPassed('資格試験の合格発表', isBad: false),
   clientBankruptcy('取引先の倒産リスク', isBad: true),
-  poachDrive('競合の引き抜き強化', isBad: true);
+  poachDrive('競合の引き抜き強化', isBad: true),
+
+  /// 社員旅行（2026-12-20）: 毎年11月に必ず出る年1回の判断（抽選ではない）.
+  /// 行き先と予算を選ぶか、やらない。[PublicDemoCompanyTrip]
+  companyTrip('社員旅行', isBad: false);
 
   const PublicDemoRandomEventKind(this.title, {required this.isBad});
 
@@ -59,6 +66,7 @@ class PublicDemoRandomEventInstance {
     this.clientEngineerId,
     this.archetypeKey,
     this.memberIds = const [],
+    this.attendeeIds = const [],
   });
 
   final PublicDemoRandomEventKind kind;
@@ -78,6 +86,21 @@ class PublicDemoRandomEventInstance {
   /// 全員、引き抜き強化＝狙われやすい人). Empty for the other kinds.
   final List<String> memberIds;
 
+  /// 社員旅行: 実際に行った人（選んだときに決まる。古いセーブには無い）.
+  final List<String> attendeeIds;
+
+  /// 行った人を記録した同じ出来事.
+  PublicDemoRandomEventInstance withAttendees(List<String> ids) =>
+      PublicDemoRandomEventInstance(
+        kind: kind,
+        month: month,
+        targetId: targetId,
+        clientEngineerId: clientEngineerId,
+        archetypeKey: archetypeKey,
+        memberIds: memberIds,
+        attendeeIds: List.unmodifiable(ids),
+      );
+
   Map<String, dynamic> toJson() => {
     'kind': kind.name,
     'month': month,
@@ -85,6 +108,7 @@ class PublicDemoRandomEventInstance {
     if (clientEngineerId != null) 'clientEngineerId': clientEngineerId,
     if (archetypeKey != null) 'archetypeKey': archetypeKey,
     if (memberIds.isNotEmpty) 'memberIds': memberIds,
+    if (attendeeIds.isNotEmpty) 'attendeeIds': attendeeIds,
   };
 
   factory PublicDemoRandomEventInstance.fromJson(Map<String, dynamic> json) {
@@ -96,6 +120,10 @@ class PublicDemoRandomEventInstance {
     final members = json['memberIds'] ?? const <Object?>[];
     if (members is! List || members.any((id) => id is! String)) {
       throw const FormatException('Invalid random event members');
+    }
+    final attendees = json['attendeeIds'] ?? const <Object?>[];
+    if (attendees is! List || attendees.any((id) => id is! String)) {
+      throw const FormatException('Invalid random event attendees');
     }
     if (kind == null ||
         month is! int ||
@@ -111,6 +139,7 @@ class PublicDemoRandomEventInstance {
       clientEngineerId: client as String?,
       archetypeKey: archetype as String?,
       memberIds: List.unmodifiable(members.cast<String>()),
+      attendeeIds: List.unmodifiable(attendees.cast<String>()),
     );
   }
 }
@@ -269,8 +298,21 @@ class PublicDemoRandomEvent {
       identifier: 'draw',
     );
     final happened = alreadyHappened.toSet();
+    // 社員旅行（2026-12-20）: 毎年11月に必ず出す（ほかの出来事の抽選より先）.
+    if (PublicDemoCompanyTrip.isTripMonth(month) &&
+        !happened.contains(PublicDemoRandomEventKind.companyTrip)) {
+      final trip = _candidateFor(
+        kind: PublicDemoRandomEventKind.companyTrip,
+        state: state,
+        workflow: workflow,
+        reputation: reputation,
+        randomPick: 0,
+      );
+      if (trip != null) return trip;
+    }
     final candidates = <PublicDemoRandomEventInstance>[];
     for (final kind in PublicDemoRandomEventKind.values) {
+      if (kind == PublicDemoRandomEventKind.companyTrip) continue;
       if (happened.contains(kind)) continue;
       final instance = _candidateFor(
         kind: kind,
@@ -560,6 +602,14 @@ class PublicDemoRandomEvent {
         if (continuing.length < 2) return null;
         final client = pick(continuing);
         return client == null ? null : make(client: client);
+      case PublicDemoRandomEventKind.companyTrip:
+        final everyone = [
+          for (final engineer in workflow.engineers)
+            if (!state.management.isTransferredToSales(engineer.id))
+              engineer.id,
+        ];
+        if (everyone.length < 2 || month >= state.runEndMonth) return null;
+        return make(target: lowestOf(everyone), members: everyone);
       case PublicDemoRandomEventKind.poachDrive:
         final targets = [
           for (final engineer in workflow.engineers)
@@ -617,6 +667,7 @@ class PublicDemoRandomEvent {
     required PublicDemoRandomEventInstance event,
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
+    PublicDemoTraitBand Function(String id)? sociabilityOf,
   }) {
     final sat = event.targetId == null
         ? 50
@@ -860,6 +911,13 @@ class PublicDemoRandomEvent {
             disabledReason: anyWorking ? null : '案件に入っている人がいない',
           ),
         ];
+      case PublicDemoRandomEventKind.companyTrip:
+        return _tripOptions(
+          event: event,
+          state: state,
+          workflow: workflow,
+          sociabilityOf: sociabilityOf ?? (_) => PublicDemoTraitBand.medium,
+        );
       case PublicDemoRandomEventKind.fiscalRush:
         final waitingName = nameOf(workflow, event.targetId);
         final workerName = nameOf(workflow, event.clientEngineerId);
@@ -1038,6 +1096,7 @@ class PublicDemoRandomEvent {
     PublicDemoRandomEventKind.certPassed => '満足度−2',
     PublicDemoRandomEventKind.clientBankruptcy => '4割の確率で倒産し、30万円が入らず契約も終わる',
     PublicDemoRandomEventKind.poachDrive => '狙われた人の満足度−6・評判−1',
+    PublicDemoRandomEventKind.companyTrip => '旅行を期待していた人の満足度が下がる',
   };
 
   /// 残り8件: 「選ばない場合」を言葉で（数値だけにしない）. ほかは null.
@@ -1051,6 +1110,8 @@ class PublicDemoRandomEvent {
         PublicDemoRandomEventKind.poachDrive => '他社の誘いに気持ちが揺れ、辞める人が出やすくなる',
         PublicDemoRandomEventKind.yearEndParty => '今年は忘年会なし。損はない',
         PublicDemoRandomEventKind.fiscalRush => '作業は他社に回る。損はない',
+        PublicDemoRandomEventKind.companyTrip =>
+          '今年は旅行なし。期待していた人は少しがっかりする（やらない年が続くほど大きい）',
         _ => null,
       };
 
@@ -1080,6 +1141,7 @@ class PublicDemoRandomEvent {
     required bool success,
     required bool targetWorking,
     bool misfortune = false,
+    PublicDemoTripResult? trip,
   }) {
     final t = event.targetId;
     final c = event.clientEngineerId;
@@ -1148,6 +1210,7 @@ class PublicDemoRandomEvent {
           endContract: {c!},
           text: '契約が今月で終わった',
         ),
+        PublicDemoRandomEventKind.companyTrip => _tripEffect(trip),
         _ => PublicDemoRandomEventEffect(text: '${kind.title}は見送った'),
       };
     }
@@ -1365,9 +1428,88 @@ class PublicDemoRandomEvent {
           loan: extraLoanPrincipal,
           text: '銀行から200万円を追加で借りた',
         );
+      case (PublicDemoRandomEventKind.companyTrip, _):
+        return _tripEffect(trip);
       default:
         return PublicDemoRandomEventEffect(text: '${kind.title}は見送った');
     }
+  }
+
+  /// 社員旅行の効果（[trip] は [PublicDemoCompanyTrip.resolve] の結果）.
+  static PublicDemoRandomEventEffect _tripEffect(PublicDemoTripResult? trip) {
+    if (trip == null) {
+      return const PublicDemoRandomEventEffect(text: '社員旅行は見送った');
+    }
+    final destination = trip.destination;
+    if (destination == null) {
+      return PublicDemoRandomEventEffect(
+        satisfaction: trip.satisfaction,
+        text: trip.expecters.isEmpty
+            ? '今年は社員旅行をやらなかった'
+            : '今年は社員旅行をやらなかった。期待していた${trip.expecters.length}人が少しがっかりした',
+      );
+    }
+    return PublicDemoRandomEventEffect(
+      satisfaction: trip.satisfaction,
+      relation: const {},
+      cashAtClose: trip.cost,
+      text:
+          '社員旅行（${destination.label}）に${trip.attendees.length}人が行った'
+          '${trip.blocked.isEmpty ? '' : '（客先との調整がつかず${trip.blocked.length}人は不参加）'}',
+    );
+  }
+
+  /// 社員旅行の判断シート（近場・温泉・遠方・やらない）.
+  static List<PublicDemoRandomEventOption> _tripOptions({
+    required PublicDemoRandomEventInstance event,
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+    required PublicDemoTraitBand Function(String id) sociabilityOf,
+  }) {
+    final generous = PublicDemoWelfare.packageIn(
+          state.management,
+          event.month,
+        ) ==
+        PublicDemoWelfarePackage.generous;
+    final options = <PublicDemoRandomEventOption>[];
+    for (final destination in PublicDemoTripDestination.values) {
+      final result = PublicDemoCompanyTrip.resolve(
+        state: state,
+        workflow: workflow,
+        event: event,
+        destination: destination,
+        sociabilityOf: sociabilityOf,
+      );
+      final n = result.attendees.length;
+      final missed = result.blocked.length;
+      options.add(
+        PublicDemoRandomEventOption(
+          id: destination.optionId,
+          label: destination.label,
+          cost: result.cost,
+          outcome: '参加$n人の満足度+${destination.satisfaction}',
+          merit:
+              '${destination.scene}。行った人の満足度+${destination.satisfaction}'
+              '・私生活や本音が聞ける'
+              '${generous ? '・福利厚生『手厚い』で費用の${PublicDemoCompanyTrip.generousSubsidyPercent}％を補助' : ''}',
+          demerit:
+              '1人${_man(destination.costPerPerson)}×参加$n人で${_man(result.cost)}'
+              '${missed == 0 ? '' : '。参画中の$missed人は客先との調整がつかず行けない（満足度が少し下がることがある）'}',
+          resultDetail: '旅先では、仕事の話より私生活の話がはずんだ',
+        ),
+      );
+    }
+    options.add(
+      PublicDemoRandomEventOption(
+        id: PublicDemoCompanyTrip.skipOptionId,
+        label: '今年はやらない',
+        outcome: 'お金はかからない',
+        merit: 'お金も行動もかからない',
+        demerit: '旅行を期待していた人の満足度が下がる。やらない年が続くほど大きい',
+        resultDetail: '今年は旅行の話は出なかった',
+      ),
+    );
+    return options;
   }
 
   /// 取引先の倒産リスク: 月末に分かった結末の1行（判断していたとき）.

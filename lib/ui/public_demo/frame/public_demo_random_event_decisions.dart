@@ -72,6 +72,7 @@ class PublicDemoRandomEventDecisions {
         PublicDemoRandomEventKind.certPassed => '単価+2万円',
         PublicDemoRandomEventKind.clientBankruptcy => '−30万円',
         PublicDemoRandomEventKind.poachDrive => '満足度−6',
+        PublicDemoRandomEventKind.companyTrip => '年1回の社員旅行',
       };
 
   /// 状況の1行.
@@ -98,6 +99,8 @@ class PublicDemoRandomEventDecisions {
       PublicDemoRandomEventKind.extraLoan => '銀行が200万円の追加融資を案内してきた',
       PublicDemoRandomEventKind.summerHeat =>
         '猛暑が続き、出社の案件に通う${_people(aggregate, event)}がばてている',
+      PublicDemoRandomEventKind.companyTrip =>
+        '紅葉の季節。${event.memberIds.length}人で社員旅行に行こうという声が出ている（年1回）',
       PublicDemoRandomEventKind.yearEndParty =>
         '年の瀬。${event.memberIds.length}人で忘年会を開こうという声が出ている',
       PublicDemoRandomEventKind.fiscalRush =>
@@ -204,6 +207,10 @@ class PublicDemoRandomEventDecisions {
       PublicDemoRandomEventKind.poachDrive => (
         'みんなの話を聞きましょう。声をかけるだけで違います。',
         '行動は営業に使いたいです。寸志で済ませましょう。',
+      ),
+      PublicDemoRandomEventKind.companyTrip => (
+        '行った人の気持ちが上向き、辞めにくくなります。やらない年が続くと、期待していた人ががっかりします。',
+        '現場に入っている人は客先との調整が要ります。関係が良いほど行けますが、費用は行った人数ぶんかかります。',
       ),
     };
   }

@@ -111,7 +111,7 @@ void main() {
       final state = currentState(tester);
 
       expect(find.byKey(_fundStatusKey), findsOneWidget);
-      expect(find.textContaining('現在の現預金'), findsOneWidget);
+      expect(find.textContaining('現在の現金'), findsOneWidget);
       expect(
         find.textContaining(formatYen(state.cash)),
         findsWidgets,
@@ -265,7 +265,7 @@ void main() {
         );
         expect(
           find.textContaining(
-            '${publicDemoMonthLabel(month.month)}末 現預金見込み',
+            '${publicDemoMonthLabel(month.month)}末 現金見込み',
           ),
           findsOneWidget,
         );

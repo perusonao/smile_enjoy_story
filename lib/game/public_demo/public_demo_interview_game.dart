@@ -469,7 +469,7 @@ class PublicDemoInterviewPlan {
           gaugeAfter: shownAfter,
           mood: mood,
           reaction: isProbe
-              ? '経歴書の内容と、少し合わないですね…。'
+              ? 'スキルシートの内容と、少し合わないですね…。'
               : overSupport
               ? '社長さんではなく、ご本人に伺っています。'
               : overAdjust

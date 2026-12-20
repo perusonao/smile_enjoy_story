@@ -998,7 +998,7 @@ class PublicDemoRandomEvent {
             label: '合格祝いを出す',
             cost: certBonus,
             outcome: '満足度+5・評判+2',
-            merit: '本人のやる気が上がり、会社の評判も上がる',
+            merit: '本人の満足度が上がり、会社の評判も上がる',
             demerit: '3万円かかる',
             resultDetail: '合格祝いを渡した。次の資格にも挑戦したいそうだ',
           ),

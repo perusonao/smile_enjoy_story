@@ -174,17 +174,17 @@ class PublicDemoStoryEvent {
   static const yearEndOptions = [
     PublicDemoStoryOption(
       id: 'attack',
-      label: '来期は攻める（採用を増やす）',
+      label: '攻める：採用を増やして上を狙う',
       result: '来期は採用を増やして上の単価帯を狙う',
     ),
     PublicDemoStoryOption(
       id: 'solidify',
-      label: '来期は固める（今の顧客を守る）',
-      result: '来期は今の顧客と社員を守る',
+      label: '固める：今の取引先と社員を守る',
+      result: '来期は今の取引先と社員を守る',
     ),
     PublicDemoStoryOption(
       id: 'grow',
-      label: '来期は育てる（研修と1on1）',
+      label: '育てる：研修と1on1で社員を伸ばす',
       result: '来期は研修と1on1で社員を育てる',
     ),
   ];

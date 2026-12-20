@@ -29,16 +29,16 @@ class PublicDemoMonthlyCashFlowCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '$monthLabel 月次決算：現預金の内訳',
+              '$monthLabel 月次決算：現金の内訳',
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            _Row('月初現預金', formatYen(flow.openingCash)),
+            _Row('月初現金', formatYen(flow.openingCash)),
             _Row('入金', '+${formatYen(flow.cashReceived)}'),
             _Row('支出合計', '-${formatYen(flow.totalOutflow)}'),
             const Divider(height: 16),
             _Row(
-              '月末現預金',
+              '月末現金',
               formatYen(flow.closingCash),
               emphasis: true,
               color: flow.closingCash >= 0

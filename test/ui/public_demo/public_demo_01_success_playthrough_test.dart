@@ -291,7 +291,7 @@ void main() {
     expect(bandFaces('working'), findsNWidgets(2));
     // Employee condition is employee detail — on 社員 now.
     await switchPublicDemoTab(tester, PublicDemoTab.employees);
-    expect(find.text('社員コンディション'), findsOneWidget);
+    expect(find.text('社員の満足度'), findsOneWidget);
     expect(find.text('満足度：高い'), findsOneWidget);
     expect(find.text('会社への信頼：高い'), findsOneWidget);
     // Scoped to the 社員コンディション card itself (Issue #231 FIRST-FUN-YEAR
@@ -302,7 +302,7 @@ void main() {
     // the condition card states morale/trust as 高い/低い labels and never
     // leaks the underlying raw score, is unaffected and still checked here).
     final conditionCard = find.ancestor(
-      of: find.text('社員コンディション'),
+      of: find.text('社員の満足度'),
       matching: find.byType(Card),
     );
     expect(

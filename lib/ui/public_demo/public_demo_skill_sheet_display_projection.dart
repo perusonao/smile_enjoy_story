@@ -123,7 +123,7 @@ const Map<EmployeeAbility, String> _abilityLabels = {
   EmployeeAbility.fastLearner: '成長が早い',
   EmployeeAbility.toughUnderPressure: 'プレッシャーに強い',
   EmployeeAbility.leaderType: 'リーダー気質',
-  EmployeeAbility.clientFriendly: '顧客受けが良い',
+  EmployeeAbility.clientFriendly: '客先受けが良い',
   EmployeeAbility.interviewPoor: '面談がやや苦手',
   EmployeeAbility.commuteSensitive: '通勤条件に敏感',
 };

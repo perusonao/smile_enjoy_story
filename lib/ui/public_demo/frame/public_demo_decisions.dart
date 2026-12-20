@@ -870,7 +870,7 @@ class PublicDemoDecisions {
               id: _skip,
               label: '融資は借りない',
               cost: 'なし',
-              outcome: '返済なし。採用は手元資金の範囲で',
+              outcome: '返済なし。採用は現金の範囲で',
               ifDeclined: '借入残が企業価値から引かれる',
             ),
           ],
@@ -972,14 +972,14 @@ class PublicDemoDecisions {
           id: decision.id,
           title: '来期の方針を1つ選ぶ',
           situation: '決算の月。選んだ方針は年度末の振り返りに残る',
-          hiyoriOpinion: '来期は今の顧客と社員を守るのが安全です。',
+          hiyoriOpinion: '来期は今の取引先と社員を守るのが安全です。',
           salesOpinion: '称号を上げるなら、採用を増やして上の単価帯を狙いましょう。',
           salesVoiceName: voice,
           options: [
             for (final option in options)
               storyOption(
                 option,
-                outcome: '${option.result}（記録に残るだけ。お金や満足度は変わらない）',
+                outcome: '${option.result}（振り返りに残るだけ。現金や満足度は変わらない）',
                 ifDeclined: '別の方針で来期を始める',
               ),
           ],

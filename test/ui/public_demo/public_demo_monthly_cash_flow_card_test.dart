@@ -47,13 +47,13 @@ void main() {
 
   testWidgets('shows opening cash', (tester) async {
     await pump(tester, flow(openingCash: 2200000));
-    expect(find.text('月初現預金'), findsOneWidget);
+    expect(find.text('月初現金'), findsOneWidget);
     expect(find.text('¥2,200,000'), findsOneWidget);
   });
 
   testWidgets('shows closing cash', (tester) async {
     await pump(tester, flow(closingCash: 1400000));
-    expect(find.text('月末現預金'), findsOneWidget);
+    expect(find.text('月末現金'), findsOneWidget);
     expect(find.text('¥1,400,000'), findsOneWidget);
   });
 

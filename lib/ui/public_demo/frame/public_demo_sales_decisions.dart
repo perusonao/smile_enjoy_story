@@ -2581,7 +2581,7 @@ class PublicDemoSalesDecisions {
         PublicDemoDecisionFollowUp.none,
         PublicDemoDecisionOutcome(
           success: false,
-          title: probed ? '盛った経歴を突っ込まれた' : '上位面談で見送り',
+          title: probed ? '盛った経歴を突っ込まれた' : '上位会社面談で見送り',
           line: failureLine(
             current,
             engineerId,
@@ -2597,7 +2597,7 @@ class PublicDemoSalesDecisions {
       PublicDemoDecisionFollowUp.none,
       PublicDemoDecisionOutcome(
         success: true,
-        title: '上位面談に合格',
+        title: '上位会社面談に合格',
         line: '客先面談の結果は、上位会社の担当から連絡が来ます',
         personId: engineerId,
       ),

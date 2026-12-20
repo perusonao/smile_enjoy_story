@@ -139,7 +139,7 @@ extension _SAccountingTab on _S {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 PublicDemoAccountingCashHero(
-                  label: '現在の現預金',
+                  label: '現在の現金',
                   cashText: formatYen(s.cash),
                   deltaText: deltaText,
                   deltaPositive: deltaPositive,
@@ -390,7 +390,7 @@ extension _SAccountingTab on _S {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${publicDemoMonthLabel(month.month)}末 現預金見込み '
+                          '${publicDemoMonthLabel(month.month)}末 現金見込み '
                           '${formatYen(month.closingCash)}',
                           style: TextStyle(
                             fontSize: 12,

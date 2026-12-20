@@ -508,7 +508,7 @@ extension _SCommands on _S {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _dialogRow('現在の現預金', formatYen(s.cash)),
+              _dialogRow('現在の現金', formatYen(s.cash)),
               _dialogRow('不足額', formatYen(deficit)),
               _dialogRow('次回入金予定（売掛金）', formatYen(s.pendingRevenue)),
               _dialogRow(
@@ -605,7 +605,7 @@ extension _SCommands on _S {
             Text(reason),
             const SizedBox(height: 10),
             Text(
-              '最終現預金: ${formatYen(s.cash)}',
+              '最終現金: ${formatYen(s.cash)}',
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             if (s.latestMonthlyCashFlow != null)

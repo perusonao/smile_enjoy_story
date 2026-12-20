@@ -146,7 +146,7 @@ class PublicDemoRandomEventDecisions {
         '休ませると客先が困ります。業務量の相談で乗り切りましょう。',
       ),
       PublicDemoRandomEventKind.certification => (
-        '資格は本人のやる気につながります。応援しましょう。',
+        '資格は本人の満足度につながります。応援しましょう。',
         '受かれば単価交渉の材料になります。受験費くらいは安いものです。',
       ),
       PublicDemoRandomEventKind.budgetCut => (
@@ -194,7 +194,7 @@ class PublicDemoRandomEventDecisions {
         'お祝い金なら行動を使いません。営業は続けられます。',
       ),
       PublicDemoRandomEventKind.certPassed => (
-        'まずはお祝いしましょう。本人のやる気が上がります。',
+        'まずはお祝いしましょう。本人の満足度が上がります。',
         '資格は単価交渉の材料です。今のうちに客先に伝えましょう。',
       ),
       PublicDemoRandomEventKind.clientBankruptcy => (

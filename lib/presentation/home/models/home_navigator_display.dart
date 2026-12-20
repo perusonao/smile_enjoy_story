@@ -246,8 +246,8 @@ _guidanceCopyFor(HomeRecommendedActionKind kind) => switch (kind) {
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.applicantReviewResume => (
-    message: '経歴書の内容を確認しましょう。',
-    explanation: '経歴書は、応募者の経験や経歴を確認するための資料です。内容を読んで次の手続きに進みます。',
+    message: '履歴書の内容を確認しましょう。',
+    explanation: '履歴書は、応募者のこれまでの経歴を確認するための資料です。内容を読んで採用面接に進みます。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.assignmentConfirmNextOrder => (

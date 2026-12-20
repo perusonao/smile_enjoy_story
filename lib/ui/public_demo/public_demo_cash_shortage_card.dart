@@ -103,7 +103,7 @@ class PublicDemoCashShortageCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: _Tile('現在の現預金', formatYen(state.cash))),
+                Expanded(child: _Tile('現在の現金', formatYen(state.cash))),
                 const SizedBox(width: 6),
                 Expanded(child: _Tile('不足額', formatYen(deficit))),
                 const SizedBox(width: 6),
@@ -201,7 +201,7 @@ class PublicDemoCashShortageOutlook {
         projectedClosingCash: nextClose.closingCash,
         willRecover: true,
         headline:
-            '次回の月次決算で現預金が${formatYen(nextClose.closingCash)}となり、'
+            '次回の月次決算で現金が${formatYen(nextClose.closingCash)}となり、'
             '資金不足から回復する見込みです。',
       );
     }

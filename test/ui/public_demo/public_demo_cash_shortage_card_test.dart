@@ -102,7 +102,7 @@ void main() {
       ),
     );
 
-    expect(find.text('現在の現預金'), findsOneWidget);
+    expect(find.text('現在の現金'), findsOneWidget);
     expect(find.text('-¥400,000'), findsOneWidget);
     expect(find.text('不足額'), findsOneWidget);
     expect(find.text('¥400,000'), findsOneWidget);
@@ -180,7 +180,7 @@ void main() {
         expect(find.text('¥265,000'), findsOneWidget);
         expect(
           find.textContaining(
-            '次回の月次決算で現預金が¥265,000となり、資金不足から回復する見込みです。',
+            '次回の月次決算で現金が¥265,000となり、資金不足から回復する見込みです。',
             findRichText: true,
           ),
           findsOneWidget,

@@ -507,7 +507,7 @@ class PublicDemoEpisodes {
               cost: 50000,
               satisfaction: 8,
               growth: {PublicDemoTrait.ambition: 30},
-              result: '臨時の賞与を出した。やる気に火がついた',
+              result: '臨時の賞与を出した。満足度と成長意欲が上がった',
             ),
             PublicDemoEpisodeOption(
               id: 'praise',

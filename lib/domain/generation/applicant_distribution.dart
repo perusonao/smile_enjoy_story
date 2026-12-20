@@ -250,7 +250,8 @@ const int actualSkillBase = 30;
 const int actualSkillExperienceYearMultiplier = 6;
 const IntRange actualSkillVarianceRange = IntRange(-20, 20);
 
-/// Pool of nationalities used for flavor only — never used to bias ability.
+/// 以前の国籍の候補（乱数の引き数を変えないために残してある。外国籍かどうかは
+/// [foreignApplicantChance] と [foreignNationalityPool] で別に決める）.
 const List<String> nationalityPool = [
   '日本',
   'ベトナム',
@@ -263,6 +264,49 @@ const List<String> nationalityPool = [
   'インドネシア',
   'ブラジル',
 ];
+
+/// 外国籍の仕組み（2026-12-20）. 応募者のうち外国籍になる割合.
+/// 国籍で能力は決めない（経験・スキル・性格は国籍と無関係）.
+const double foreignApplicantChance = 0.22;
+
+/// 日本人の国籍の表示.
+const String nativeNationality = '日本';
+
+/// 日本人の日本語レベル（母語。Lv5＝N1相当）.
+const int nativeJapaneseLevel = 5;
+
+/// 外国籍の候補（日本を除く9か国）.
+const List<String> foreignNationalityPool = [
+  'ベトナム',
+  '中国',
+  'インド',
+  'フィリピン',
+  'ネパール',
+  '韓国',
+  'ミャンマー',
+  'インドネシア',
+  'ブラジル',
+];
+
+/// 外国籍の人の日本語レベル（Lv1＝N5 … Lv5＝N1）。国籍ごとの差は付けない
+/// （日本語レベルと経験で決まる）.
+const Map<int, double> foreignJapaneseLevelDistribution = {
+  1: 0.10,
+  2: 0.20,
+  3: 0.30,
+  4: 0.27,
+  5: 0.13,
+};
+
+/// 同じ経験なら、外国籍の希望給与は少し安め（倍率）.
+const double foreignSalaryFactor = 0.92;
+
+/// 外国籍の人の希望給与（1000円単位）.
+int foreignDesiredSalary(int salary) =>
+    ((salary * foreignSalaryFactor) / 1000).round() * 1000;
+
+/// 日本語レベル（1〜5）をJLPTの級で言う（Lv1＝N5 … Lv5＝N1）.
+String japaneseLevelLabel(int level) => 'N${6 - level.clamp(1, 5)}';
 
 /// Pool of light-weight qualifications an applicant may list.
 const List<String> qualificationPool = [
@@ -283,9 +327,10 @@ const IntRange qualificationCountRange = IntRange(0, 2);
 
 const IntRange jobChangeCountRange = IntRange(0, 4);
 
-/// Japanese/English proficiency (1-5) distributions. Deliberately *not*
-/// derived from [nationalityPool] — nationality is flavor-only, see the
-/// Phase 0 design doc, section 13.
+/// 以前の日本語/英語レベル（1-5）の分布。日本語は乱数の引き数を変えない
+/// ために引くだけで、実際の日本語レベルは外国籍の仕組み（2026-12-20）で
+/// 決める（日本人はLv5、外国籍は [foreignJapaneseLevelDistribution]）.
+/// 英語は国籍と無関係.
 const Map<int, double> japaneseLevelDistribution = {
   1: 0.05,
   2: 0.10,

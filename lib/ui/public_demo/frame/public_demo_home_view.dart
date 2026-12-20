@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_sales_applicant.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_office.dart';
+import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_random_event.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
@@ -447,7 +448,7 @@ class PublicDemoNextActionData {
       projectTitle: project?.title,
       rateBand: project == null
           ? null
-          : '${PublicDemoPosition.lineFor(project.monthlyRate)}'
+          : '${PublicDemoPosition.lineFor(project.monthlyRate, position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate))}'
                 '・${PublicDemoField.label(project.project.industry)}',
       clientName: project?.clientName,
       contactName: project == null

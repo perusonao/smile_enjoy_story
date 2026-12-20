@@ -533,7 +533,15 @@ extension PublicDemoContractTalkCommands on PublicDemoAggregate {
     final tier = site.priceTier;
     if (tier == null) return null;
     final level = _levelOf(s, id);
-    if (level >= tier.requiredLevel + 2) {
+    // 格が入っているポジションより2段以上上なら、もったいない（2026-12-20）.
+    final engineerPosition = PublicDemoEngineerPosition.forEngineer(
+      state: s,
+      workflow: w,
+      engineerId: id,
+    );
+    if (engineerPosition != null &&
+        PublicDemoPositionRules.gap(engineerPosition, tier) >=
+            PublicDemoPositionRules.underusedConsultGap) {
       return PublicDemoConsultationReason.underused;
     }
     if (level < tier.requiredLevel) {

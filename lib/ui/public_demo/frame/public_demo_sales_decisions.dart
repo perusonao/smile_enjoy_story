@@ -221,7 +221,7 @@ class PublicDemoSalesDecisions {
         : aggregate.clientBook.trustOf(parsed.clientId);
     // 帰社日（2026-12-17）: 勤務形態（出社／ハイブリッド／リモート）も添える.
     return '${project.clientName}${trust == null ? '' : '（${trust.label}）'}'
-        '・${PublicDemoPosition.lineFor(project.monthlyRate)}'
+        '・${PublicDemoPosition.lineFor(project.monthlyRate, position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate))}'
         '・${PublicDemoField.label(project.project.industry)}'
         '・${PublicDemoWorkStyle.of(project.project.remotePolicy).label}';
   }
@@ -2701,15 +2701,30 @@ class PublicDemoSalesDecisions {
     final name = _nameOf(aggregate, id);
     final offer = aggregate.newContractOfferFor(id)!;
     final project = proposedProjectTitle(aggregate, id);
-    final offered = publicDemoManYen(offer.offeredRate);
-    final raised = publicDemoManYen(offer.raisedRate);
+    // ポジションと単価を並べる（2026-12-20）.
+    final offered = PublicDemoPosition.lineFor(
+      offer.offeredRate,
+      position: offer.tier,
+    );
+    final raised = PublicDemoPosition.lineFor(
+      offer.raisedRate,
+      position: offer.tier,
+    );
+    final engineerPosition = PublicDemoEngineerPosition.forEngineer(
+      state: aggregate.state,
+      workflow: aggregate.workflow,
+      engineerId: id,
+    );
+    final gapNote = engineerPosition == null
+        ? ''
+        : '（${PublicDemoPositionRules.noteFor(engineerPosition, offer.tier)}）';
     final chance = PublicDemoChance.ofPercent(offer.chance);
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '$nameの単価をどうするか',
       situation:
           '客先面談に合格${project == null ? '' : '：$project'}。'
-          '提示単価は$offered',
+          '提示は$offered$gapNote',
       hiyoriOpinion: switch (chance) {
         PublicDemoChance.high => '話が通りやすい相手です。交渉してみましょう。',
         PublicDemoChance.medium => '五分五分です。関係を大事にするなら、そのまま受けましょう。',

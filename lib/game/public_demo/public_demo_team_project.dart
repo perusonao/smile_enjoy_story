@@ -3,6 +3,7 @@ import 'public_demo_employee_traits.dart';
 import 'public_demo_nurture.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_management_state.dart';
+import 'public_demo_position.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_sales.dart';
@@ -26,10 +27,10 @@ import 'public_demo_workflow_state.dart';
 class PublicDemoTeamProject {
   const PublicDemoTeamProject._();
 
-  static PublicDemoPriceTier tierFor(PublicDemoTeamProjectKind kind) =>
+  static PublicDemoPosition tierFor(PublicDemoTeamProjectKind kind) =>
       switch (kind) {
-        PublicDemoTeamProjectKind.lead => PublicDemoPriceTier.lead,
-        PublicDemoTeamProjectKind.team => PublicDemoPriceTier.team,
+        PublicDemoTeamProjectKind.lead => PublicDemoPosition.tl,
+        PublicDemoTeamProjectKind.team => PublicDemoPosition.pl,
       };
 
   /// Last month a proposal can be made (the project must start before

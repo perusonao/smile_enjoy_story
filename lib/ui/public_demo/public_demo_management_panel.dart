@@ -211,7 +211,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${kind.label}（${publicDemoMonthLabel(tier.availableFromMonth)}から・'
-                  '${formatYen(tier.minRate)}〜/人）：$status',
+                  '${tier.short}／${formatYen(tier.minRate)}〜/人）：$status',
                   style: const TextStyle(fontSize: 12),
                 ),
               ),

@@ -73,7 +73,15 @@ class _PublicDemoHiringInterviewViewState
 
   String get _id => widget.applicantId;
 
-  PublicDemoHiringSubject get _subject => _game.hiringSubjectFor(_id)!;
+  /// 面接している人（営業の応募者は、採否を決めると記録から消える。結果の
+  /// 画面でも名前と職種が要るので、決める前の分を覚えておく）.
+  late PublicDemoHiringSubject _lastSubject;
+
+  PublicDemoHiringSubject get _subject {
+    final live = _game.hiringSubjectFor(_id);
+    if (live != null) _lastSubject = live;
+    return _lastSubject;
+  }
 
   PublicDemoHiringRun get _run =>
       _game.hiringRunFor(_id) ??
@@ -85,6 +93,7 @@ class _PublicDemoHiringInterviewViewState
   void initState() {
     super.initState();
     _game = widget.game;
+    _lastSubject = _game.hiringSubjectFor(_id)!;
     _stage = _game.hiringInterviewComplete(_id)
         ? _Stage.summary
         : _Stage.question;

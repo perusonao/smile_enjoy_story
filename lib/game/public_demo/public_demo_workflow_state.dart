@@ -11,7 +11,7 @@ import 'public_demo_interview.dart';
 import 'public_demo_join.dart';
 import 'public_demo_matching_proposal.dart';
 import 'public_demo_offer_candidate.dart';
-import 'public_demo_price_tier.dart';
+import 'public_demo_position.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_project_interview.dart';
 import 'public_demo_raise_transaction.dart';
@@ -1614,7 +1614,7 @@ class PublicDemoWorkflowState {
   /// remove or otherwise change an assignment. The sole production caller
   /// is [PublicDemoAssignmentPricing.priceUnpriced].
   PublicDemoWorkflowState withAssignmentPricing(
-    Map<String, (PublicDemoPriceTier, int)> pricing,
+    Map<String, (PublicDemoPosition, int)> pricing,
   ) {
     if (pricing.isEmpty) return this;
     var changed = false;
@@ -1721,7 +1721,7 @@ class PublicDemoWorkflowState {
   PublicDemoWorkflowState startTeamContract({
     required List<String> memberIds,
     required String projectName,
-    required PublicDemoPriceTier tier,
+    required PublicDemoPosition tier,
     required Map<String, int> rates,
     required int endMonth,
     required int termMonths,
@@ -1775,6 +1775,22 @@ class PublicDemoWorkflowState {
             candidate.decline()
           else
             candidate,
+        // 案件の決まった契約（空いた現場を埋める）は、案件の候補としても
+        // 「受注」で記録する。記録しないと、セーブを読み直したときに
+        // 受注の記録が1件増えて、書き戻しが一致しなくなる.
+        if (projectId != null)
+          for (final engineer in engineers)
+            if (members.contains(engineer.id) &&
+                !offerCandidates.any(
+                  (c) =>
+                      c.engineerId == engineer.id && c.projectId == projectId,
+                ))
+              _offerCandidateFromLegacy(
+                engineer: engineer.orderedByContract(),
+                projectId: projectId,
+                proposedMonth: 0,
+                legacyStage: PublicDemoOfferCandidateStage.ordered,
+              ),
       ],
     );
   }

@@ -1,5 +1,5 @@
 import 'public_demo_play_mode.dart';
-import 'public_demo_price_tier.dart';
+import 'public_demo_position.dart';
 
 enum PublicDemoNextOrderStatus { undecided, offered, accepted, notOffered }
 
@@ -78,7 +78,7 @@ class PublicDemoAssignment {
   /// [PublicDemoAssignmentPricing.priceUnpriced]). `null` only for an
   /// assignment created before stage 1 (legacy save) or one created in the
   /// same transition that has not been priced yet.
-  final PublicDemoPriceTier? priceTier;
+  final PublicDemoPosition? priceTier;
 
   /// 再設計 第1段階: ¥/month this assignment bills — the revenue this
   /// engineer generates while assigned. Fixed for the contract's life
@@ -143,7 +143,7 @@ class PublicDemoAssignment {
 
   /// Returns this assignment billed at [rate] in [tier]. Identity and
   /// order-state fields are carried forward unchanged.
-  PublicDemoAssignment withPricing(PublicDemoPriceTier tier, int rate) =>
+  PublicDemoAssignment withPricing(PublicDemoPosition tier, int rate) =>
       _rebuild(priceTier: tier, monthlyRate: rate);
 
   /// Returns this assignment with its price cleared, so the next pricing
@@ -158,7 +158,7 @@ class PublicDemoAssignment {
 
   PublicDemoAssignment _rebuild({
     String? engineerName,
-    PublicDemoPriceTier? priceTier,
+    PublicDemoPosition? priceTier,
     int? monthlyRate,
     bool clearPricing = false,
     int? contractEndMonth,
@@ -256,7 +256,7 @@ class PublicDemoAssignment {
     // Additive (CORE-GAMEPLAY Phase 7B): see [monthsCredited]'s own doc.
     'monthsCredited': monthsCredited,
     // Additive (再設計 第1段階): `null` for an unpriced/legacy assignment.
-    'priceTier': priceTier?.name,
+    'priceTier': priceTier?.saveName,
     'monthlyRate': monthlyRate,
     // Additive (再設計 第2段階): omitted for an assignment with no term yet.
     if (contractEndMonth != null) 'contractEndMonth': contractEndMonth,
@@ -321,7 +321,7 @@ class PublicDemoAssignment {
     // its band's floor 3万 below it, a state the game itself creates and
     // must be able to save and reload.
     final priceTierRaw = json['priceTier'];
-    final priceTier = PublicDemoPriceTier.fromName(priceTierRaw);
+    final priceTier = PublicDemoPosition.fromName(priceTierRaw);
     if (priceTierRaw != null && priceTier == null) {
       throw const FormatException('Invalid assignment priceTier');
     }

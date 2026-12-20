@@ -27,7 +27,16 @@ class PublicDemoOfferSummary {
     required this.style,
     required this.termMonths,
     this.fieldLabel = '',
+    this.position,
+    this.gapLabel = '',
   });
+
+  /// 募集ポジション（単価帯の主軸。「SE／単価70万円」の「SE」）.
+  final PublicDemoPosition? position;
+
+  /// 技術者の格との差（「格どおり」「もったいない（格が上）」など。格が
+  /// 分からなければ空）.
+  final String gapLabel;
 
   /// 分野（「金融」など）.
   final String fieldLabel;
@@ -73,7 +82,22 @@ class PublicDemoOfferSummary {
     final trust = parsed == null
         ? null
         : aggregate.clientBook.trustOf(parsed.clientId);
+    final position = PublicDemoClientBook.positionFor(
+      projectId,
+      project.monthlyRate,
+    );
+    final engineerPosition = PublicDemoEngineerPosition.forEngineer(
+      state: aggregate.state,
+      workflow: aggregate.workflow,
+      engineerId: engineerId,
+    );
     return PublicDemoOfferSummary(
+      position: position,
+      gapLabel: engineerPosition == null
+          ? ''
+          : PublicDemoPositionRules.gapLabel(
+              PublicDemoPositionRules.gap(engineerPosition, position),
+            ),
       projectId: projectId,
       clientId: parsed?.clientId ?? projectId,
       clientName: project.clientName,
@@ -309,7 +333,7 @@ class _OfferCard extends StatelessWidget {
                   style: const TextStyle(fontSize: 11, color: Colors.black54),
                 ),
                 Text(
-                  PublicDemoPosition.forRate(offer.rate).short,
+                  (offer.position ?? PublicDemoPosition.forRate(offer.rate)).short,
                   key: Key('public-demo-join-offer-position-${offer.projectId}'),
                   style: const TextStyle(
                     fontSize: 12,
@@ -368,6 +392,18 @@ class _OfferCard extends StatelessWidget {
                         ),
                       ),
                     PublicDemoWorkStyleBadge(style: offer.style),
+                    if (offer.gapLabel.isNotEmpty)
+                      Text(
+                        offer.gapLabel,
+                        key: Key('public-demo-join-offer-gap-${offer.projectId}'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: offer.gapLabel.startsWith('もったいない')
+                              ? const Color(0xFFE65100)
+                              : Colors.black54,
+                        ),
+                      ),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,

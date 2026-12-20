@@ -1,5 +1,5 @@
 import 'public_demo_client_book.dart';
-import 'public_demo_price_tier.dart';
+import 'public_demo_position.dart';
 import 'public_demo_rng.dart';
 
 /// 単価交渉（Owner決定 2026-12-18）.
@@ -56,13 +56,13 @@ class PublicDemoRateNegotiation {
   static const int renewalPaddedPenalty = 15;
 
   /// 交渉で上げられる単価の上限.
-  static int ceilingFor(PublicDemoPriceTier tier) =>
+  static int ceilingFor(PublicDemoPosition tier) =>
       tier.maxRate + ceilingOverBand;
 
   /// [rate] を交渉で上げた後の単価（上限で止まる）.
   static int raisedRate({
     required int rate,
-    required PublicDemoPriceTier tier,
+    required PublicDemoPosition tier,
   }) {
     final ceiling = ceilingFor(tier);
     if (rate >= ceiling) return rate;
@@ -71,11 +71,11 @@ class PublicDemoRateNegotiation {
   }
 
   /// [rate] から交渉で上がる分（上限なら0）.
-  static int raiseFor({required int rate, required PublicDemoPriceTier tier}) =>
+  static int raiseFor({required int rate, required PublicDemoPosition tier}) =>
       raisedRate(rate: rate, tier: tier) - rate;
 
   /// まだ上げる余地があるか.
-  static bool hasRoom({required int rate, required PublicDemoPriceTier tier}) =>
+  static bool hasRoom({required int rate, required PublicDemoPosition tier}) =>
       rate < ceilingFor(tier);
 
   /// 面談合格直後の交渉の成功率（%）.
@@ -144,7 +144,7 @@ class PublicDemoNewContractOffer {
 
   final String engineerId;
   final String projectId;
-  final PublicDemoPriceTier tier;
+  final PublicDemoPosition tier;
 
   /// 提示単価（このまま受けたときの単価）.
   final int offeredRate;

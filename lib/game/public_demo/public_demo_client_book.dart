@@ -77,8 +77,8 @@ enum PublicDemoOfferKind {
   prospectPremium(6, '新サービスの立ち上げ', 4, 660000, 750000, 48, 1, false),
   prospectTeam(7, '大きな開発チーム', 2, 520000, 550000, 66, 2, false),
 
-  /// 製品版 調整1: 直契約のプライム案件（95〜110万円、Lv4の人だけ）.
-  directPrime(8, '直契約のプライム案件', 4, 950000, 1100000, 58, 1, false);
+  /// 製品版 調整1: 直契約のプライム案件（PMの帯 100〜110万円、Lv4の人だけ）.
+  directPrime(8, '直契約のプライム案件', 4, 1000000, 1100000, 58, 1, false);
 
   const PublicDemoOfferKind(
     this.code,
@@ -109,6 +109,15 @@ enum PublicDemoOfferKind {
 
   static PublicDemoOfferKind? fromCode(int code) =>
       values.where((value) => value.code == code).firstOrNull;
+
+  /// 募集ポジション（2026-12-20）: 案件の単価帯の主軸。単価は、このポジションの
+  /// 帯（[PublicDemoPosition.minRate]〜[PublicDemoPosition.maxRate]）の中にある.
+  PublicDemoPosition get position => switch (this) {
+    firstEasy || familiarExtra || prospectEasy || prospectTeam =>
+      PublicDemoPosition.pg,
+    firstStrict || trustedPremium || prospectPremium => PublicDemoPosition.se,
+    directPrime => PublicDemoPosition.pm,
+  };
 
   /// 上位帯（単価の高い案件）。オフィス4段階のグレード効果（客先からの信頼）
   /// で通りやすくなる.
@@ -765,6 +774,11 @@ class PublicDemoClientBook {
   }
 
   static bool isBookProjectId(String projectId) => parseId(projectId) != null;
+
+  /// 案件の募集ポジション: 帳簿の案件は種類のポジション、それ以外は単価から.
+  static PublicDemoPosition positionFor(String? projectId, int rate) =>
+      (projectId == null ? null : parseId(projectId)?.kind.position) ??
+      PublicDemoPosition.forRate(rate);
 
   static ProgrammingLanguage languageFor(
     String clientId,

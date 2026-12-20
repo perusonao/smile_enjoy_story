@@ -5,7 +5,7 @@ import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_contract.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_price_tier.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_position.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_rate_negotiation.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
@@ -122,7 +122,7 @@ void main() {
     });
 
     test('上げられるのは単価帯の上限+5万円まで', () {
-      const tier = PublicDemoPriceTier.standard;
+      const tier = PublicDemoPosition.se;
       final ceiling = tier.maxRate + 50000;
       expect(PublicDemoRateNegotiation.ceilingFor(tier), ceiling);
       expect(
@@ -282,7 +282,7 @@ void main() {
   group('契約更新の3択', () {
     /// 契約更新の判断がある盤面と、その契約の単価を [rate] にした盤面.
     PublicDemoAggregate renewalBoard({
-      int? Function(PublicDemoPriceTier)? rate,
+      int? Function(PublicDemoPosition)? rate,
     }) {
       for (var seed = 0; seed < 40; seed++) {
         PublicDemoAggregate? found;

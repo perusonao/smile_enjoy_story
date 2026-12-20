@@ -81,11 +81,11 @@ class PublicDemoPartnerDecisions {
             id: optionIdFor(plan),
             label:
                 '${plan.candidate.name}（${plan.candidate.companyName}・'
-                '${plan.candidate.experienceLabel}）を提案する',
+                '${plan.candidate.experienceLabel}）を提案',
             cost: '行動1',
             outcome:
                 '${_withoutLanguage(plan.projectName)}。粗利${_man(plan.gross)}/月'
-                '（単価${_man(plan.rate)}/月−支払い${_man(plan.payment)}/月）',
+                '（単価${_man(plan.rate)}−支払い${_man(plan.payment)}）',
             chance: PublicDemoChance.ofPercent(plan.chance),
             chanceReason: '求める経験${plan.requiredYears}年。同席できず社員より通りにくい',
             ifDeclined: '',

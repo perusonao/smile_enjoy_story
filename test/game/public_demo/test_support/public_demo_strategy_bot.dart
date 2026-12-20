@@ -1297,11 +1297,40 @@ class PublicDemoStrategyBot {
         if (freeTurn && relation >= 60) return 'prepay';
         if (spareCash('insurance')) return 'insurance';
         return turns ? 'prepay' : null;
+      case PublicDemoRandomEventKind.companyTrip:
+        return _tripChoice(policy.tripStyle, peopleCare, spareCash, options);
       case PublicDemoRandomEventKind.poachDrive:
         if (!peopleCare) return null;
         if (freeTurn) return 'talkAll';
         if (spareCash('bonusAll')) return 'bonusAll';
         return turns ? 'talkAll' : null;
+    }
+  }
+
+  /// 社員旅行（2026-12-20）: 方針に合う行き先（やらないなら null＝見送り）.
+  static String? _tripChoice(
+    PublicDemoTripStyle style,
+    bool peopleCare,
+    bool Function(String id) spareCash,
+    Map<String, PublicDemoRandomEventOption> options,
+  ) {
+    switch (style) {
+      case PublicDemoTripStyle.skip:
+        return null;
+      case PublicDemoTripStyle.near:
+        return options.containsKey('near') ? 'near' : null;
+      case PublicDemoTripStyle.onsen:
+        return options.containsKey('onsen') ? 'onsen' : null;
+      case PublicDemoTripStyle.far:
+        return options.containsKey('far') ? 'far' : null;
+      case PublicDemoTripStyle.situational:
+        // 人を大事にする方針で、手元資金に余裕がある年だけやる（余裕に合わせて
+        // 行き先を選ぶ）.
+        if (!peopleCare) return null;
+        for (final id in const ['onsen', 'near']) {
+          if (spareCash(id)) return id;
+        }
+        return null;
     }
   }
 
@@ -1496,6 +1525,27 @@ enum PublicDemoPrivacyStyle {
   final String label;
 }
 
+/// 社員旅行（2026-12-20）: 戦略ボットが社員旅行をどうするか.
+enum PublicDemoTripStyle {
+  /// いつもやらない.
+  skip('旅行なし'),
+
+  /// いつも近場の日帰り.
+  near('いつも近場'),
+
+  /// いつも温泉.
+  onsen('いつも温泉'),
+
+  /// いつも遠方.
+  far('いつも遠方'),
+
+  /// 人を大事にする方針で、資金に余裕がある年だけやる（余裕に合わせて行き先を選ぶ）.
+  situational('状況を見て');
+
+  const PublicDemoTripStyle(this.label);
+  final String label;
+}
+
 enum PublicDemoPartnerStyle {
   /// 出さない（これまでどおり）.
   none('BPなし'),
@@ -1589,7 +1639,46 @@ class PublicDemoStrategyPolicy {
     this.rateStyle = PublicDemoRateStyle.accept,
     this.privacy = PublicDemoPrivacyStyle.none,
     this.hiyoriPath,
+    this.tripStyle = PublicDemoTripStyle.situational,
   });
+
+  /// 社員旅行（2026-12-20）: 毎年11月の判断（初期値は状況を見て）.
+  final PublicDemoTripStyle tripStyle;
+
+  /// This policy with a different [tripStyle] (検証用).
+  PublicDemoStrategyPolicy withTrip(PublicDemoTripStyle style) =>
+      PublicDemoStrategyPolicy(
+        kind: kind,
+        recruitMonths: recruitMonths,
+        selectiveHiring: selectiveHiring,
+        minQualityForHire: minQualityForHire,
+        maxSalaryForHire: maxSalaryForHire,
+        cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+        trainWaitingEngineers: trainWaitingEngineers,
+        releaseDeclinedAssignments: releaseDeclinedAssignments,
+        ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+        takeFoundingLoan: takeFoundingLoan,
+        maxTotalHires: maxTotalHires,
+        minExperienceMonthsForHire: minExperienceMonthsForHire,
+        renewalStyle: renewalStyle,
+        useOneOnOne: useOneOnOne,
+        oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+        pursueTeamProjects: pursueTeamProjects,
+        salesRepHireMonth: salesRepHireMonth,
+        maxIdleForOffer: maxIdleForOffer,
+        ignoreRandomEvents: ignoreRandomEvents,
+        officeMoveReserveMonths: officeMoveReserveMonths,
+        padding: padding,
+        attendStyle: attendStyle,
+        returnDay: returnDay,
+        partnerStyle: partnerStyle,
+        welfare: welfare,
+        rateStyle: rateStyle,
+        privacy: privacy,
+        hiyoriPath: hiyoriPath,
+        tripStyle: style,
+        label: '$name(${style.label})',
+      );
 
   /// ひよりの成長（2026-12-20）: 進路イベントで選ぶ進路（null＝選ばない＝今までと同じ）.
   final PublicDemoHiyoriPath? hiyoriPath;

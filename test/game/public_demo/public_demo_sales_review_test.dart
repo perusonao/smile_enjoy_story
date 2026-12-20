@@ -21,6 +21,11 @@ PublicDemoAggregate _february(List<int> record) {
     ...((state['management'] as Map?)?.cast<String, dynamic>() ?? {}),
     'salesRepHiredMonth': 5,
     'salesRecords': {'sales-rep': record},
+    // 何も決めずに月を閉じ続けた盤面では、全員の満足度が底（0）に張りついて
+    // 下がりようがない（社員旅行をやらない年の不満も重なる）。下がる余地を足す.
+    'satisfactionDeltas': {
+      for (final engineer in base.workflow.engineers) engineer.id: 12,
+    },
   };
   state['management'] = management;
   return PublicDemoAggregate.fromJson(json);

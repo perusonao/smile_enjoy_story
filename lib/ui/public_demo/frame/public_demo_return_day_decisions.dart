@@ -68,23 +68,20 @@ class PublicDemoReturnDayDecisions {
     PublicDemoAggregate aggregate,
     PublicDemoReturnDayActivity activity,
   ) {
-    final policy = aggregate.returnDayPolicy;
-    final attendees = policy == null
-        ? 0
-        : aggregate.returnDayPreview(policy).where((p) => p.attends).length;
+    // 費用は選択肢の札（cost）に出るので、1行には効果だけを短く書く
+    // （7択が 360×800 でスクロールなしに収まるように）.
     return switch (activity) {
       PublicDemoReturnDayActivity.introduction =>
-        '効果：新人の満足度+${PublicDemoReturnDayActivity.introductionDelta}（定着）／費用：なし',
+        '新人の満足度+${PublicDemoReturnDayActivity.introductionDelta}（定着する）',
       PublicDemoReturnDayActivity.fieldShare =>
-        '効果：客先担当者との関係+${PublicDemoReturnDayActivity.fieldShareRelationGain}・来た人が別の現場の分野を学ぶ／費用：なし',
+        '客先担当者との関係+${PublicDemoReturnDayActivity.fieldShareRelationGain}・分野を学ぶ',
       PublicDemoReturnDayActivity.meeting =>
-        '効果：不満をためている人の満足度+${PublicDemoReturnDayActivity.meetingDelta}（制度への不満が解ける）／費用：なし',
-      PublicDemoReturnDayActivity.presentation =>
-        '効果：発表者のパラメータが1つ分かり、分野の経験がつく／費用：なし',
+        '不満をためた人の満足度+${PublicDemoReturnDayActivity.meetingDelta}',
+      PublicDemoReturnDayActivity.presentation => '発表者の能力が1つ分かり、分野の経験がつく',
       PublicDemoReturnDayActivity.party =>
-        '効果：来た人の満足度+${PublicDemoReturnDayActivity.partyDelta}／費用：${publicDemoManYen(PublicDemoReturnDayActivity.partyCostPerAttendee * attendees)}',
+        '来た人の満足度+${PublicDemoReturnDayActivity.partyDelta}',
       PublicDemoReturnDayActivity.farewell =>
-        '効果：残る人の満足度+${PublicDemoReturnDayActivity.farewellDelta}・退職理由が分かる（選ばないと逆に-${PublicDemoReturnDayActivity.farewellDelta}）／費用：なし',
+        '残る人の満足度+${PublicDemoReturnDayActivity.farewellDelta}・退職理由が分かる',
     };
   }
 
@@ -94,10 +91,9 @@ class PublicDemoReturnDayDecisions {
   ) => PublicDemoDecisionSpec(
     id: decision.id,
     title: '帰社日にやること',
-    situation: '決め方は「${aggregate.returnDayPolicy?.label}」。この日にやることを1つ選びます',
-    hiyoriOpinion: '毎月同じでなくて大丈夫です。新人や退職者がいる月は、その人たちのための時間を取りましょう。',
-    salesOpinion: '現場の話を持ち寄ると、客先への提案の材料になります。',
-    salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(aggregate),
+    situation: '決め方は「${aggregate.returnDayPolicy?.label}」。やることを1つ選ぶ',
+    hiyoriOpinion: '新人・退職者の月は、その人のために。',
+    salesOpinion: '',
     options: [
       for (final activity in PublicDemoReturnDayActivity.values)
         PublicDemoDecisionOption(
@@ -114,7 +110,7 @@ class PublicDemoReturnDayDecisions {
         id: '${_activityPrefix}none',
         label: 'とくにやらない',
         cost: 'なし',
-        outcome: '集まるだけ（退職する人がいると、挨拶なしで去る）',
+        outcome: '集まるだけ（退職者は挨拶なし）',
         ifDeclined: '',
         pass: true,
       ),

@@ -257,8 +257,8 @@ void main() {
         ..['cash'] = 10000
         ..['salesUsed'] = (json['state'] as Map)['salesCapacity'];
       final poor = PublicDemoAggregate.fromJson({...json, 'state': state});
-      expect(poor.lifeBlockReason(id, 'gift'), 'お金が足りない');
-      expect(poor.lifeBlockReason(id, 'leave'), '今月の行動が残っていません');
+      expect(poor.lifeBlockReason(id, 'gift'), startsWith('現金が足りません'));
+      expect(poor.lifeBlockReason(id, 'leave'), '今月の行動は使い切り（来月回復）');
       expect(poor.lifeBlockReason(id, 'none'), isNull);
     });
   });

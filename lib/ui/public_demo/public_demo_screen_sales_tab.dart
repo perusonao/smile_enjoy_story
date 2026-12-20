@@ -17,7 +17,7 @@ extension _SSalesTab on _S {
   /// [PublicDemoState.salesRemaining]/`salesCapacity`, the in-pipeline
   /// applicant count (`workflow.applicants` not yet [PublicDemoApplicant.
   /// hasJoined]), and the assignment/case count with how many still await a
-  /// decision this month), 2) 今やるべき営業アクション
+  /// decision this month), 2) 今やるべき営業の行動
   /// ([_salesNextActionCards] — the recruitment-media card, May's own
   /// company-level lever to start the funnel), 3) 採用・候補者進捗
   /// ([_salesApplicantProgressCards] — the applicant funnel, `ac(i)`), and
@@ -69,14 +69,14 @@ extension _SSalesTab on _S {
               if (actionCards.isNotEmpty)
                 _salesSection(
                   key: 'public-demo-sales-next-actions-section',
-                  title: '今やるべき営業アクション',
+                  title: '今やるべき営業の行動',
                   icon: Icons.campaign_outlined,
                   cards: actionCards,
                 ),
               if (applicantCards.isNotEmpty)
                 _salesSection(
                   key: 'public-demo-sales-applicant-progress-section',
-                  title: '採用・候補者進捗',
+                  title: '採用・応募者進捗',
                   icon: Icons.groups_outlined,
                   cards: applicantCards,
                 ),
@@ -113,7 +113,7 @@ extension _SSalesTab on _S {
               if (PublicDemoPrivacyCard.visible(_game))
                 _salesSection(
                   key: 'public-demo-sales-privacy-section',
-                  title: 'Pマーク・ISMS',
+                  title: 'セキュリティ認証（Pマーク・ISMS）',
                   icon: Icons.verified_user_outlined,
                   cards: [
                     PublicDemoSalesCard(
@@ -142,7 +142,7 @@ extension _SSalesTab on _S {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          '実在する案件を見て、社員のFitを確認できます。',
+          '実在する案件を見て、社員との相性を確認できます。',
           style: TextStyle(fontSize: 12.5, color: Colors.black54),
         ),
         const SizedBox(height: 8),
@@ -229,7 +229,7 @@ extension _SSalesTab on _S {
               Expanded(
                 child: PublicDemoSalesStatTile(
                   icon: Icons.person_search_outlined,
-                  primaryText: '候補者 $pipelineApplicantCount名',
+                  primaryText: '応募者 $pipelineApplicantCount名',
                 ),
               ),
               const SizedBox(width: 8),
@@ -281,7 +281,7 @@ extension _SSalesTab on _S {
     );
   }
 
-  /// Section 2 — 今やるべき営業アクション: the recruitment-media card (same
+  /// Section 2 — 今やるべき営業の行動: the recruitment-media card (same
   /// widget, same key, same [_openRecruitmentMedia] handler as the prior
   /// flat [_salesTabItems]). CORE-GAMEPLAY Phase 4.5 (merge-blocker fix):
   /// this used to be fixed to `s.month == 5`, which dead-ended recruiting
@@ -369,7 +369,7 @@ extension _SSalesTab on _S {
       }
     }
     return [
-      ..._applicantLifecycleGroup('対応が必要な候補者', active),
+      ..._applicantLifecycleGroup('対応が必要な応募者', active),
       ..._applicantLifecycleGroup('結果待ち・入社予定', awaitingJoin),
       ..._applicantLifecycleGroup('結果確定（不採用・辞退）', closed),
     ];
@@ -509,7 +509,7 @@ extension _SSalesTab on _S {
                 // coverage).
                 const Expanded(
                   child: Text(
-                    '営業・採用のアクションは現在ありません',
+                    '営業・採用の行動は現在ありません',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),

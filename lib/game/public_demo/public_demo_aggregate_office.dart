@@ -24,10 +24,10 @@ extension PublicDemoOfficeCommands on PublicDemoAggregate {
     if (state.isCloseBlocked) '年度が終わっています',
     if (to.level <= officeStage.level) '今より広いオフィスにだけ移れます',
     if (PublicDemoOffice.movedIn(management, state.month)) '今月はもう移転しました',
-    if (state.isFinanciallyRestricted) '資金が足りないあいだは移転できません',
-    if (state.salesRemaining <= 0) '今月の行動が残っていません',
+    if (state.isFinanciallyRestricted) '資金不足のあいだは移転できません',
+    if (state.salesRemaining <= 0) '今月の行動は使い切り（来月回復）',
     if (state.cash < officeMoveCostTo(to))
-      '現金が足りません（移転費用${officeMoveCostTo(to) ~/ 10000}万円）',
+      publicDemoShortCashReason(officeMoveCostTo(to)),
   ];
 
   /// [to] へ移転する（行動を1回使う）。家賃は今月の締めから新しい額になり、

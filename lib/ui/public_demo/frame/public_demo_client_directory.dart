@@ -71,9 +71,9 @@ class PublicDemoUpperClientEntry {
   /// 「信頼度 42/100」.
   String get pointsLabel => '信頼度 $points/100';
 
-  /// 「関係値 65」「関係値 約55（目安）」.
+  /// 「担当者との関係 65」「担当者との関係 約55（目安）」.
   String get relationLabel =>
-      relationIsEstimate ? '関係値 約$relation（目安）' : '関係値 $relation';
+      relationIsEstimate ? '担当者との関係 約$relation（目安）' : '担当者との関係 $relation';
 
   /// 断りの説明（1行）.
   String get declineLine => recentDeclines == 0
@@ -426,7 +426,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
             onTap: () => setState(() => _upper = u),
           ),
         _more(uppers.length - _maxRows),
-        _section('BP協力会社', partners.length),
+        _section('協力会社のBP', partners.length),
         if (partners.isEmpty)
           const Padding(
             padding: EdgeInsets.only(left: 4, bottom: 4),
@@ -594,7 +594,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
           _kv('得意分野', u.fieldLabel),
           if (u.traitLine.isNotEmpty) _kv('特徴', u.traitLine),
           if (u.referral.isNotEmpty) _kv('紹介の傾向', u.referral),
-          _kv('関係値', u.relationLabel.replaceFirst('関係値 ', '')),
+          _kv('担当者との関係', u.relationLabel.replaceFirst('担当者との関係 ', '')),
           _kv('断り', u.declineLine),
           if (u.memo.isNotEmpty) _kv('メモ', u.memo),
         ],
@@ -652,7 +652,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const Text('BP協力会社の営業', style: TextStyle(fontSize: 12)),
+                    const Text('協力会社のBPの営業', style: TextStyle(fontSize: 12)),
                   ],
                 ),
               ),
@@ -670,7 +670,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
           _kv('得意分野', p.fieldLabel),
           _kv('単価帯', p.rateBand),
           _kv('技術', p.languages.isEmpty ? '—' : p.languages),
-          _kv('取り分', p.share),
+          _kv('BPの取り分', p.share),
           _kv('今月の紹介', '${p.available}人'),
         ],
       ),

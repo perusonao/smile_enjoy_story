@@ -1,6 +1,6 @@
 // SES EMPLOYEE-UI-PHASE-1: the 社員タブ is reorganized into four
 // information-hierarchy sections — 1) 社員一覧・現在状態 (`_employeeRosterSection`,
-// new), 2) 今やるべき社員アクション (`_employeeNextActionsSection`), 3) 参画中案件
+// new), 2) 今やるべき社員の行動 (`_employeeNextActionsSection`), 3) 参画中案件
 // (`_employeeActiveProjectsSection`, the existing SES ACTIVE-PROJECT-VISIBILITY
 // Phase 1 card), 4) 成長・スキルシート・研修 (`_employeeGrowthSection`) — instead of
 // one flat stack of cards. Every card/key/eligibility check moved verbatim
@@ -266,7 +266,7 @@ void main() {
     );
   });
 
-  group('Section 2 (今やるべき社員アクション): next actionable employee state', () {
+  group('Section 2 (今やるべき社員の行動): next actionable employee state', () {
     testWidgets(
       'April: the ready engineer (capability >= 60) gets 営業準備OK and a '
       'スキルシート確認 action; the not-yet-ready one gets the truthful lock '
@@ -275,7 +275,7 @@ void main() {
         final aggregate = PublicDemoAggregate.initial();
         await pumpDemoWith(tester, aggregate);
 
-        expect(find.text('今やるべき社員アクション'), findsOneWidget);
+        expect(find.text('今やるべき社員の行動'), findsOneWidget);
         expect(find.text('営業準備OK'), findsOneWidget);
         expect(find.text('スキルシート確認'), findsOneWidget);
         expect(find.byKey(const Key('public-demo-field-sales-lock-eng-02')), findsOneWidget);
@@ -371,7 +371,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('社員一覧・現在状態'), findsNothing);
-        expect(find.text('今やるべき社員アクション'), findsNothing);
+        expect(find.text('今やるべき社員の行動'), findsNothing);
         expect(find.text('参画中案件'), findsNothing);
         expect(find.text('成長・スキルシート・研修'), findsNothing);
         expect(

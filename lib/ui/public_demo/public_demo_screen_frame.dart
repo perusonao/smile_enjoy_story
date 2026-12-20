@@ -609,6 +609,18 @@ extension _SFrame on _S {
     }
   }
 
+  /// 業界ニュースの詳細。悪いニュースに対応を選んだら実行する.
+  Future<void> _openIndustryNews() async {
+    final startMonth = await showPublicDemoNewsSheet(context, _game);
+    if (!mounted || startMonth == null) return;
+    final next = _game.respondToNews(startMonth);
+    if (identical(next, _game)) return;
+    _commitAggregate(next);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')),
+    );
+  }
+
   Future<void> _openReturnDay() async {
     if (_game.returnDayBlockReason != null) return;
     final policy = await showPublicDemoReturnDaySheet(context, _game);
@@ -963,6 +975,12 @@ extension _SFrame on _S {
       onOpenReturnDay: () => unawaited(_openReturnDay()),
       onOpenBoard: () => unawaited(_openDispatchBoard(pending)),
       onOpenCert: () => unawaited(_openPrivacyCert()),
+      newsStrip: PublicDemoNewsStrip.visible(_game)
+          ? PublicDemoNewsStrip(
+              aggregate: _game,
+              onOpen: () => unawaited(_openIndustryNews()),
+            )
+          : null,
       onOpenPeople: () => _switchTab(_S._employeesTabIndex),
       onOpenPerson: (id) {
         final decision = pending
@@ -1210,8 +1228,8 @@ extension _SFrameTabs on _S {
       disabledReason: decision != null
           ? null
           : _game.state.salesRemaining <= 0
-          ? '今月の行動が残っていません'
-          : '今は面接できません',
+          ? '今月の行動は使い切り（来月回復）'
+          : 'この応募者は、今の状態では面接できません',
     );
     if (!picked || !mounted || decision == null) return;
     // 2026-12-20: 履歴書で「面接する」を押したのに、判断シートでもう一度
@@ -1259,7 +1277,7 @@ extension _SFrameTabs on _S {
               Text(
                 c.startMonth > s.month
                     ? '${publicDemoMonthLabel(c.startMonth)}から'
-                    : '粗利${c.gross ~/ 10000}万・${publicDemoMonthLabel(c.endMonth)}まで',
+                    : '粗利${c.gross ~/ 10000}万円/月・${publicDemoMonthLabel(c.endMonth)}まで',
                 style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
             ],
@@ -1617,7 +1635,7 @@ extension _SFrameTabs on _S {
         _recruitButton(),
         if (candidates.isNotEmpty) ...[
           const SizedBox(height: 4),
-          _stage3SectionTitle('候補者', trailing: '${candidates.length}名'),
+          _stage3SectionTitle('応募者', trailing: '${candidates.length}名'),
           for (final data in shownCandidates) ...[
             PublicDemoCandidateCard(
               data: data,
@@ -1648,7 +1666,7 @@ extension _SFrameTabs on _S {
                 ),
                 child: Text(
                   shownCandidates.isEmpty
-                      ? '候補者を見る（${hiddenCandidates.length}名）'
+                      ? '応募者を見る（${hiddenCandidates.length}名）'
                       : 'ほか${hiddenCandidates.length}名',
                   style: const TextStyle(fontSize: 13),
                 ),
@@ -1790,7 +1808,7 @@ extension _SFrameTabs on _S {
                           id: 'prospect',
                           kind: PublicDemoDecisionKind.prospect,
                           title: '新しい取引先を開拓するか',
-                          detail: '開拓が終わると、その会社の案件に出せる',
+                          detail: '開拓が終わると、その会社の案件に提案できる',
                           costLabel: '行動1',
                           importance: 40,
                           buttonLabel: '開拓先を選ぶ',

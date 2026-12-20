@@ -243,7 +243,7 @@ class _SkillSheetSection extends StatelessWidget {
       ),
       _InfoRow(
         rowKey: const Key('public-demo-sheet-padding'),
-        label: '盛り',
+        label: '経歴の盛り',
         value: sheet.paddingLine,
         color: sheet.padded ? PublicDemoFrameColors.danger : null,
       ),
@@ -463,7 +463,7 @@ class PublicDemoResumeSheet extends StatelessWidget {
                 personId: data.applicantId,
                 ring: PublicDemoFaceRing.pending,
                 size: 64,
-                semanticLabel: '候補者 ${data.name}',
+                semanticLabel: '応募者 ${data.name}',
               ),
               const SizedBox(width: 12),
               Expanded(

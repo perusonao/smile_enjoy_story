@@ -52,6 +52,7 @@ import '../theme.dart';
 import '../widgets/labels.dart';
 import 'frame/public_demo_decision_sheet.dart';
 import 'frame/public_demo_face.dart';
+import 'frame/public_demo_glossary.dart';
 import 'frame/public_demo_decisions.dart';
 import '../../game/public_demo/public_demo_management_state.dart';
 import '../../game/public_demo/public_demo_story_event.dart';
@@ -90,6 +91,7 @@ import 'frame/public_demo_people_cards.dart';
 import 'frame/public_demo_person_profile.dart';
 import 'frame/public_demo_person_profile_view.dart';
 import 'frame/public_demo_reputation_sheet.dart';
+import 'frame/public_demo_news_view.dart';
 import 'frame/public_demo_return_day_view.dart';
 import 'public_demo_event_dialog.dart';
 import 'public_demo_opening_context_screen.dart';
@@ -1048,7 +1050,7 @@ class _RecruitmentMediaCard extends StatelessWidget {
               const SizedBox(width: 6),
               const Expanded(
                 child: Text(
-                  '候補者を追加募集',
+                  '応募者を追加募集',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),

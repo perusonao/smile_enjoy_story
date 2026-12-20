@@ -237,11 +237,11 @@ void main() {
         expect(text, contains(candidate.title));
 
         // The roster's own minimal addition for 参画予定 (title + rate,
-        // since 単金 itself is still "—" at this not-yet-earning stage).
+        // since 単価 itself is still "—" at this not-yet-earning stage).
         final compensation = tester
             .widget<Text>(find.byKey(rosterCompensationKey('eng-01')))
             .data;
-        expect(compensation, contains('単金 —'));
+        expect(compensation, contains('単価 —'));
         expect(compensation, contains('案件 ${candidate.title}'));
         expect(compensation, contains('月額${candidate.monthlyRate ~/ 10000}万円'));
       },
@@ -253,7 +253,7 @@ void main() {
     final genuineAssignedFixture = _genuineAssignedFixture;
 
     testWidgets('参画中: roster shows 案件 {real title} without repeating the rate '
-        '単金 already shows, and the Sales-pipeline card no longer renders '
+        '単価 already shows, and the Sales-pipeline card no longer renders '
         'for this engineer at all', (tester) async {
       final fixture = genuineAssignedFixture();
       expect(fixture, isNotNull, reason: 'fixture sanity');
@@ -268,7 +268,7 @@ void main() {
       final compensation = tester
           .widget<Text>(find.byKey(rosterCompensationKey('eng-01')))
           .data;
-      expect(compensation, contains('単金 ${candidate.monthlyRate ~/ 10000}万円'));
+      expect(compensation, contains('単価 ${candidate.monthlyRate ~/ 10000}万円'));
       expect(compensation, contains('案件 ${candidate.title}'));
       // No repeated rate parenthetical for the already-assigned case.
       expect(compensation, isNot(contains('（月額')));
@@ -537,7 +537,7 @@ void main() {
       'the existing generic fallback', () {
     testWidgets(
       'eng-01 ordered+assigned via the generic pipeline only (never real '
-      'Phase 5/6 matching) — roster shows no 案件 segment (単金 already "—" '
+      'Phase 5/6 matching) — roster shows no 案件 segment (単価 already "—" '
       'covers this case), activeProjectStatusCard falls back to the '
       'generic PublicDemoAssignment.projectName unchanged',
       (tester) async {

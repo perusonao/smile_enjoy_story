@@ -69,6 +69,9 @@ enum PublicDemoRngNamespace {
   /// 面白さ追加（2026-12-20）: 節目の演出（忘年会の本音）.
   milestones,
   salesTeam,
+
+  /// 業界ニュース（2026-12-20）: 月の始まりに出るニュースの並び（良い・悪い・種類）.
+  industryNews,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

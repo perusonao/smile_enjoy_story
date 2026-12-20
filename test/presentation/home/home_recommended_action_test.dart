@@ -328,7 +328,7 @@ void main() {
       const action = HomeRecommendedAction(
         kind: HomeRecommendedActionKind.recruitmentMedia,
       );
-      expect(action.headline, '求人媒体で候補者を追加');
+      expect(action.headline, '求人媒体で応募者を追加');
       expect(action.kind.isSubjectSpecific, isFalse);
     });
 
@@ -354,7 +354,7 @@ void main() {
         '客先面談',
         '受注',
         '再営業',
-        '採用面談',
+        '採用面接',
         '合格・給与提示',
         '入社前スキルシートを確認',
         '入社前営業',

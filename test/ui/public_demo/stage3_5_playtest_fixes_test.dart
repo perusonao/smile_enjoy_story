@@ -71,9 +71,9 @@ void main() {
       // 1つのボタンにまとまると、どちらも見つからなくなる.
       final handle = tester.ensureSemantics();
       await _pump(tester);
-      final title = find.text('待機中の佐藤 健を案件に入れる');
+      final title = find.text('待機中の佐藤 健を案件に提案する');
       expect(title, findsOneWidget);
-      expect(tester.getSemantics(title).label, '待機中の佐藤 健を案件に入れる');
+      expect(tester.getSemantics(title).label, '待機中の佐藤 健を案件に提案する');
       expect(
         find.bySemanticsLabel(RegExp(r'^案件に提案する$')),
         findsOneWidget,
@@ -156,7 +156,7 @@ void main() {
               PublicDemoFounderFollowUpDecision.investSupport,
             ),
       );
-      expect(invest.disabledReason, '現金が足りません');
+      expect(invest.disabledReason, startsWith('現金が足りません'));
       final rich = PublicDemoFollowUpSheet.spec(
         engineer,
         canAffordInvestSupport: true,
@@ -192,7 +192,7 @@ void main() {
       final sato = PublicDemoSalesDecisions.waitingNote(game, 'eng-01')!;
       final suzuki = PublicDemoSalesDecisions.waitingNote(game, 'eng-02')!;
       expect(sato.ok, isTrue);
-      expect(sato.text, startsWith('案件に出せる'));
+      expect(sato.text, startsWith('提案できる案件'));
       // 序盤の選択肢を絞る（Owner決定 2026-12-16）: 4月は佐藤だけが提案できる.
       expect(suzuki.ok, isFalse);
       expect(suzuki.text, '佐藤健が参画すると提案できる');

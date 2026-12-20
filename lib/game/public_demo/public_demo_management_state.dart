@@ -10,6 +10,7 @@ import 'public_demo_troubles.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_play_mode.dart';
+import 'public_demo_industry_news.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_random_event.dart';
 import 'public_demo_reputation.dart';
@@ -112,7 +113,10 @@ enum PublicDemoManagementEventKind {
   privacyCert,
 
   /// 組織編成（2026-12-20）: グループ・リーダー・昇進・降格・休職の記録.
-  organization;
+  organization,
+
+  /// 業界ニュース（2026-12-20）: 悪いニュースへの対応の記録.
+  industryNews;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -315,6 +319,7 @@ class PublicDemoManagementState {
     this.firstAsks = const [],
     this.journeyValue,
     this.privacyValue,
+    this.industryNewsValue,
   });
 
   static const initial = PublicDemoManagementState();
@@ -414,6 +419,12 @@ class PublicDemoManagementState {
 
   PublicDemoPrivacyCert get privacy =>
       privacyValue ?? PublicDemoPrivacyCert.empty;
+
+  /// 業界ニュース（2026-12-20）: 対応した月の記録。空なら null（セーブに書かない）.
+  final PublicDemoNewsLog? industryNewsValue;
+
+  PublicDemoNewsLog get industryNews =>
+      industryNewsValue ?? PublicDemoNewsLog.empty;
 
   PublicDemoTroubles get troubles => troublesValue ?? PublicDemoTroubles.empty;
 
@@ -733,6 +744,7 @@ class PublicDemoManagementState {
     List<String>? firstAsks,
     PublicDemoJourney? journey,
     PublicDemoPrivacyCert? privacy,
+    PublicDemoNewsLog? industryNews,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -820,6 +832,9 @@ class PublicDemoManagementState {
     privacyValue: privacy == null
         ? privacyValue
         : (privacy.isEmpty ? null : privacy),
+    industryNewsValue: industryNews == null
+        ? industryNewsValue
+        : (industryNews.isEmpty ? null : industryNews),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -882,7 +897,8 @@ class PublicDemoManagementState {
       editorValue == null &&
       journeyValue == null &&
       firstAsks.isEmpty &&
-      privacyValue == null;
+      privacyValue == null &&
+      industryNewsValue == null;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -975,6 +991,8 @@ class PublicDemoManagementState {
     if (firstAsks.isNotEmpty) 'firstAsks': firstAsks,
     // Pマーク／ISMS（2026-12-20）: same rule — only when present.
     if (privacyValue != null) 'privacy': privacyValue!.toJson(),
+    // 業界ニュース（2026-12-20）: same rule — only when present.
+    if (industryNewsValue != null) 'industryNews': industryNewsValue!.toJson(),
   };
 
   /// 福利厚生パッケージ: 変えた月が数字で、段階が1〜3のときだけ読む.
@@ -1355,6 +1373,14 @@ class PublicDemoManagementState {
           return privacy.isEmpty ? null : privacy;
         }(),
         _ => throw const FormatException('Invalid privacy cert'),
+      },
+      industryNewsValue: switch (json['industryNews']) {
+        null => null,
+        final Map raw => () {
+          final log = PublicDemoNewsLog.fromJson(raw);
+          return log.isEmpty ? null : log;
+        }(),
+        _ => throw const FormatException('Invalid industry news'),
       },
     );
   }

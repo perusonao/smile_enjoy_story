@@ -108,7 +108,7 @@ class PublicDemoModeSelectScreen extends StatelessWidget {
               section(
                 key: const Key('public-demo-mode-fixed'),
                 title: '年数を決める',
-                description: '決めた年数の最後の3月の企業価値で称号が決まります。',
+                description: '決めた年数の最後の3月の企業価値（現金＋これから稼げる力）で称号が決まります。',
                 buttons: [
                   for (final years in PublicDemoPlayMode.fixedYearChoices)
                     choice(
@@ -123,7 +123,7 @@ class PublicDemoModeSelectScreen extends StatelessWidget {
                 key: const Key('public-demo-mode-goal'),
                 title: '目的達成',
                 description:
-                    '3月の締めで企業価値が目標に届いたら達成。早いほど称号が上がります'
+                    '3月の決算で企業価値が目標に届いたら達成。早いほど称号が上がります'
                     '（最長${PublicDemoPlayMode.goalMaxYears}年）。',
                 buttons: [
                   for (final level in PublicDemoGoalLevel.values)

@@ -178,7 +178,7 @@ class PublicDemoNurtureCard {
         '会社の負担：${publicDemoManYen((salary * 1.15).round())}／月（社会保険など＋15%）',
         if (quality != null)
           '売上：${publicDemoManYen(quality.rate)}／月'
-              '（粗利 ${publicDemoManYen(quality.rate - (salary * 1.15).round())}）'
+              '（粗利 ${publicDemoManYen(quality.rate - (salary * 1.15).round())}／月）'
         else
           '売上：なし（待機中）',
       ] else

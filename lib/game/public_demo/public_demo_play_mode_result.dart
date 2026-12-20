@@ -28,12 +28,12 @@ class PublicDemoPlayModeResult {
         final left = target - value;
         return left > 0
             ? '${mode.label}：あと${_man(left)}（$year/${PublicDemoPlayMode.goalMaxYears}年目）'
-            : '${mode.label}：目標に届いている。3月の締めで決まる';
+            : '${mode.label}：企業価値は目標に届いています。3月の決算で達成が確定します';
       }(),
       PublicDemoPlayModeKind.untilBankruptcy =>
         '${mode.label}：$year年目（最長${PublicDemoPlayMode.untilBankruptcyMaxYears}年）・'
-            '今年の称号Sは${_man(top)}から',
-      _ => '${mode.label}：$year/${mode.years}年目・今年の称号Sは${_man(top)}から',
+            '企業価値${_man(top)}以上で今年の称号S',
+      _ => '${mode.label}：$year/${mode.years}年目・企業価値${_man(top)}以上で今年の称号S',
     };
   }
 

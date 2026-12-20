@@ -296,7 +296,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
           '協力会社（BP）の人を案件に出してみた結果。気に入った会社は「また頼む」にすると、'
           '次からその会社の人の面談の見込みが+${PublicDemoBpTrial.favoriteBonus}％。',
         ),
-        if (trials.isEmpty) _note('まだ試したBPはいない（BPの人を案件に出すと、ここに出る）。'),
+        if (trials.isEmpty) _note('まだ試したBPはいない（BPの人を案件に提案すると、ここに出る）。'),
         for (final t in trials)
           Container(
             key: Key('public-demo-bp-trial-${t.contract.companyName}'),

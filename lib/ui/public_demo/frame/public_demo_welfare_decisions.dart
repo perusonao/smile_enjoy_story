@@ -35,7 +35,7 @@ class PublicDemoWelfareDecisions {
       id: decisionId,
       kind: PublicDemoDecisionKind.welfare,
       title: '福利厚生を見直せる月（今は${current.label}）',
-      detail: '変えられるのは4月と10月だけ。上げると満足度が下がりにくく応募が増える',
+      detail: '変えられるのは4月と10月だけ。上げると満足度が下がりにくく応募が増える（費用は全員分を毎月）',
       costLabel: 'なし',
       importance: importance,
       buttonLabel: '段階を選ぶ',

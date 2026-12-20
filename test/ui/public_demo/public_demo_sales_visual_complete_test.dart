@@ -157,7 +157,7 @@ void main() {
             .widgetList<PublicDemoSalesStatTile>(tiles)
             .toList();
         expect(widgets.any((w) => w.primaryText.startsWith('営業残')), isTrue);
-        expect(widgets.any((w) => w.primaryText.startsWith('候補者')), isTrue);
+        expect(widgets.any((w) => w.primaryText.startsWith('応募者')), isTrue);
         // Issue #245 Finding #11: relabeled from ambiguous "案件 N件" to
         // explicit "受注案件 N件" — this tile only ever counted assignment
         // records (受注済み/検討中), never 紹介された案件数.
@@ -189,7 +189,7 @@ void main() {
     );
   });
 
-  group('求人媒体 card (今やるべき営業アクション)', () {
+  group('求人媒体 card (今やるべき営業の行動)', () {
     testWidgets('carries the campaign icon inside its own card', (
       tester,
     ) async {
@@ -208,7 +208,7 @@ void main() {
     });
   });
 
-  group('採用・候補者進捗 applicant card visual structure', () {
+  group('採用・応募者進捗 applicant card visual structure', () {
     testWidgets('May recruited applicant (未対応/応募 stage): avatar + status '
         'badge render, badge label matches the exact authoritative status '
         'text and tone reads inProgress (still moving through the '

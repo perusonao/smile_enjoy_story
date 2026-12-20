@@ -693,7 +693,7 @@ class _UpperInterviewIntro extends StatelessWidget {
       children: [
         NavigatorCard(
           navigatorName: navigatorName,
-          message: 'まずは上位会社(協力会社)との面談です。\n${engineer.profile.name}さんが質問へ回答します。あなたは営業として、必要に応じてフォローしてください。',
+          message: 'まずは上位会社との面談です。\n${engineer.profile.name}さんが質問へ回答します。あなたは営業として、必要に応じてフォローしてください。',
           ctaLabel: '面談へ進む',
           onCta: () {
             // Capture the NavigatorState once, up front — not the

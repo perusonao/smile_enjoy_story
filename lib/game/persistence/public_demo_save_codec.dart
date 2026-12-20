@@ -650,7 +650,12 @@ class PublicDemoSaveCodec {
       // simply never captured its project link yet), and remains fully
       // loadable.
       final assignmentProjectId = assignmentProjectIdByEngineer[id];
-      if (assignmentProjectId != null &&
+      // 空いた現場を埋める契約（[PublicDemoWorkflowState.startTeamContract] の
+      // projectId つき）は面談の記録がなく、行だけが案件を持つ。記録があるときだけ
+      // 突き合わせる（以前は記録なしの行まで不一致にして、セーブを壊れたものと
+      // 見なしていた）.
+      if (recordProjectId != null &&
+          assignmentProjectId != null &&
           assignmentProjectId != recordProjectId) {
         return false;
       }

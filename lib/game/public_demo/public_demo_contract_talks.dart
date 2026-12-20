@@ -490,7 +490,7 @@ class PublicDemoVacancy {
     'clientRelation': clientRelation,
     if (clientId != null) 'clientId': clientId,
     if (projectId != null) 'projectId': projectId,
-    if (tier != null) 'tier': tier!.name,
+    if (tier != null) 'tier': tier!.saveName,
     if (fill != null) 'fill': fill,
   };
 

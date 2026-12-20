@@ -154,8 +154,19 @@ enum PublicDemoPosition {
   static String lineFor(int rate, {PublicDemoPosition? position}) =>
       '${(position ?? forRate(rate)).short}／単価${(rate / 10000).round()}万円';
 
-  /// セーブの名前から読む。古いセーブの帯の名前（入門／標準／上位／リード／
-  /// チーム／直契約）は、対応するポジションに読み替える.
+  /// セーブに書く名前. 以前の帯の名前（entry／standard／upper／lead／team／
+  /// prime）のまま書く: 古いセーブは1バイトも変えずに書き戻せ、前の版でも読める.
+  String get saveName => switch (this) {
+    pg => 'entry',
+    se => 'standard',
+    sl => 'upper',
+    tl => 'lead',
+    pl => 'team',
+    pm => 'prime',
+  };
+
+  /// セーブの名前から読む。以前の帯の名前（入門／標準／上位／リード／
+  /// チーム／直契約）も、新しいポジション名も、対応するポジションに読む.
   static PublicDemoPosition? fromName(Object? raw) {
     if (raw is! String) return null;
     const legacy = {

@@ -256,7 +256,7 @@ class PublicDemoAssignment {
     // Additive (CORE-GAMEPLAY Phase 7B): see [monthsCredited]'s own doc.
     'monthsCredited': monthsCredited,
     // Additive (再設計 第1段階): `null` for an unpriced/legacy assignment.
-    'priceTier': priceTier?.name,
+    'priceTier': priceTier?.saveName,
     'monthlyRate': monthlyRate,
     // Additive (再設計 第2段階): omitted for an assignment with no term yet.
     if (contractEndMonth != null) 'contractEndMonth': contractEndMonth,

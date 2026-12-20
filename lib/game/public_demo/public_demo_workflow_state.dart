@@ -1775,6 +1775,22 @@ class PublicDemoWorkflowState {
             candidate.decline()
           else
             candidate,
+        // 案件の決まった契約（空いた現場を埋める）は、案件の候補としても
+        // 「受注」で記録する。記録しないと、セーブを読み直したときに
+        // 受注の記録が1件増えて、書き戻しが一致しなくなる.
+        if (projectId != null)
+          for (final engineer in engineers)
+            if (members.contains(engineer.id) &&
+                !offerCandidates.any(
+                  (c) =>
+                      c.engineerId == engineer.id && c.projectId == projectId,
+                ))
+              _offerCandidateFromLegacy(
+                engineer: engineer.orderedByContract(),
+                projectId: projectId,
+                proposedMonth: 0,
+                legacyStage: PublicDemoOfferCandidateStage.ordered,
+              ),
       ],
     );
   }

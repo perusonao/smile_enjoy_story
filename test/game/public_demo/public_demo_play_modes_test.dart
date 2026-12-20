@@ -312,8 +312,8 @@ void main() {
   });
 
   group('調整1: 直契約・プライム帯', () {
-    test('帯は95〜110万円、Lv4、2年目から', () {
-      expect(PublicDemoPosition.pm.minRate, 950000);
+    test('帯は100〜110万円（PM）、Lv4、2年目から', () {
+      expect(PublicDemoPosition.pm.minRate, 1000000);
       expect(PublicDemoPosition.pm.maxRate, 1100000);
       expect(PublicDemoPosition.pm.requiredLevel, 4);
       expect(PublicDemoPosition.pm.availableFromMonth, 16);

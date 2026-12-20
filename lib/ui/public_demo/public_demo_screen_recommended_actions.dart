@@ -119,7 +119,7 @@ extension _SRecommendedActions on _S {
     if (s.financialStatus == PublicDemoFinancialStatus.cashShortage) {
       add(
         HomeRecommendedActionKind.cashShortageResponse,
-        () => unawaited(_showCashShortageExplanation()),
+        () => unawaited(_runRescueEvent()),
       );
     }
 

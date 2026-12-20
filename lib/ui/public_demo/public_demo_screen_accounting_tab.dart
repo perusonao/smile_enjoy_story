@@ -184,7 +184,7 @@ extension _SAccountingTab on _S {
   String _financialStatusLabel(PublicDemoFinancialStatus status) =>
       switch (status) {
         PublicDemoFinancialStatus.normal => '健全',
-        PublicDemoFinancialStatus.cashShortage => '資金不足（猶予期間中）',
+        PublicDemoFinancialStatus.cashShortage => '資金不足（融資の判断待ち）',
         PublicDemoFinancialStatus.bankruptcy => '倒産（第1期終了）',
         PublicDemoFinancialStatus.marchCashShortageFailure => '年度末資金不足（第1期終了）',
       };

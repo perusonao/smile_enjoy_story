@@ -90,6 +90,8 @@ Future<void> scrollToEnd(WidgetTester tester) async {
 }
 
 void main() {
+  // 月末の資金ショートの判断: この通しは終わり方（ゲームオーバー）を調べる.
+  rescueAnswer = RescueAnswer.gameOver;
   testWidgets(
     'after reaching a terminal financial state, '
     'the internal-training mutation CTA is hidden and read-only content '

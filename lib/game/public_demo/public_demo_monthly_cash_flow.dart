@@ -36,7 +36,32 @@ class PublicDemoMonthlyCashFlow {
     required this.receivables,
     this.loanReceived = 0,
     this.loanRepaid = 0,
+    this.interestPaid = 0,
   });
+
+  /// 月末の資金ショート（2026-12-20）: 緊急融資の利息（この月の締めで払った
+  /// 分）. 支払利息なので費用として [totalOutflow]/[netIncome] に入る.
+  final int interestPaid;
+
+  /// 緊急融資を受けた月の結果にする: 借入 +[amount]、月末の現金 +[amount]
+  /// （受けた融資は、締めた月の最終的な現金に含める）.
+  PublicDemoMonthlyCashFlow withEmergencyLoan(int amount) =>
+      PublicDemoMonthlyCashFlow(
+        month: month,
+        openingCash: openingCash,
+        cashReceived: cashReceived,
+        salaryPaid: salaryPaid,
+        fixedCostsPaid: fixedCostsPaid,
+        bonusPaid: bonusPaid,
+        trainingCost: trainingCost,
+        recruitmentCost: recruitmentCost,
+        closingCash: closingCash + amount,
+        revenue: revenue,
+        receivables: receivables,
+        loanReceived: loanReceived + amount,
+        loanRepaid: loanRepaid,
+        interestPaid: interestPaid,
+      );
 
   /// 再設計 第1段階: founding-loan principal received this month (May only,
   /// when taken). Financing, not revenue — never part of [netIncome].
@@ -72,7 +97,12 @@ class PublicDemoMonthlyCashFlow {
   final int receivables;
 
   int get totalOutflow =>
-      salaryPaid + fixedCostsPaid + bonusPaid + trainingCost + recruitmentCost;
+      salaryPaid +
+      fixedCostsPaid +
+      bonusPaid +
+      trainingCost +
+      recruitmentCost +
+      interestPaid;
 
   int get netCashMovement => closingCash - openingCash;
 
@@ -105,6 +135,7 @@ class PublicDemoMonthlyCashFlow {
     // loan movement (and every pre-loan save) round-trips unchanged.
     if (loanReceived != 0) 'loanReceived': loanReceived,
     if (loanRepaid != 0) 'loanRepaid': loanRepaid,
+    if (interestPaid != 0) 'interestPaid': interestPaid,
   };
 
   factory PublicDemoMonthlyCashFlow.fromJson(Map<String, dynamic> json) =>
@@ -126,5 +157,8 @@ class PublicDemoMonthlyCashFlow {
             ? json['loanReceived'] as int
             : 0,
         loanRepaid: json['loanRepaid'] is int ? json['loanRepaid'] as int : 0,
+        interestPaid: json['interestPaid'] is int
+            ? json['interestPaid'] as int
+            : 0,
       );
 }

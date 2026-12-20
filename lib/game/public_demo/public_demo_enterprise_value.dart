@@ -1,3 +1,4 @@
+import 'public_demo_emergency_loan.dart';
 import 'public_demo_office.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_reputation.dart';
@@ -13,7 +14,8 @@ import 'public_demo_workflow_state.dart';
 ///
 /// 企業価値 = 純資金 + 参画粗利 × 6 × 定着係数 − 待機コスト
 ///
-/// * 純資金 = 現金 + 売掛金 − 借入残 ([PublicDemoState.foundingLoanBalance])
+/// * 純資金 = 現金 + 売掛金 − 借入残 ([PublicDemoState.totalLoanBalance]、創業融資と
+///   緊急融資の合計)
 ///   ＋ オフィスの敷金（オフィス4段階 2026-12-16 Owner決定: 敷金は資産として
 ///   数える）.
 /// * 参画粗利 = 稼働中の各契約の（単価 − 人件費）の月額合計. 人件費 =
@@ -28,6 +30,10 @@ import 'public_demo_workflow_state.dart';
 /// * 退職の損失（第3段階 2026-12-15 Owner決定）= 退職者数 × 採用費相当
 ///   ([replacementCostPerDeparture])。1人を埋め直すのに要る求人費と採用面接の
 ///   手番を円に換算したもの。現金は減らさず、評価にだけ効かせる。
+///
+/// * 資金ショート歴（2026-12-20 Owner決定）= 緊急融資を受けた会社は
+///   [PublicDemoEmergencyLoan.creditPenalty] を差し引く. 借入残の減点・利息の
+///   支払い（現金の減り）に加えた、銀行の信用が落ちた分の評価.
 ///
 /// Read at any month as a running projection (会計の「評価見込み」); the
 /// figure at the March close is the year-end evaluation.
@@ -124,7 +130,10 @@ class PublicDemoEnterpriseValue {
       monthClosed: state.fiscalYearCompleted,
     );
     final netCash =
-        state.cash + state.pendingRevenue - state.foundingLoanBalance + deposit;
+        state.cash + state.pendingRevenue - state.totalLoanBalance + deposit;
+    final creditPenalty = state.emergencyLoanTaken
+        ? PublicDemoEmergencyLoan.creditPenalty
+        : 0;
     final earningPower = (grossProfit * earningPowerMonths * coefficient)
         .round();
     final waitingCost = waitingMonthlyCost * earningPowerMonths;
@@ -140,7 +149,8 @@ class PublicDemoEnterpriseValue {
     return PublicDemoEnterpriseValueBreakdown(
       cash: state.cash,
       pendingRevenue: state.pendingRevenue,
-      loanBalance: state.foundingLoanBalance,
+      loanBalance: state.totalLoanBalance,
+      creditPenalty: creditPenalty,
       officeDeposit: deposit,
       monthlyGrossProfit: grossProfit,
       monthlyWaitingCost: waitingMonthlyCost,
@@ -157,7 +167,8 @@ class PublicDemoEnterpriseValue {
           earningPower +
           partnerEarningPower -
           waitingCost -
-          departureLoss,
+          departureLoss -
+          creditPenalty,
       // 製品版3モード 調整5: 称号の線は年数で変わる.
       year: year ?? PublicDemoCalendar.yearOf(state.month),
     );
@@ -169,6 +180,7 @@ class PublicDemoEnterpriseValueBreakdown {
     required this.cash,
     required this.pendingRevenue,
     required this.loanBalance,
+    this.creditPenalty = 0,
     this.officeDeposit = 0,
     required this.monthlyGrossProfit,
     required this.monthlyWaitingCost,
@@ -187,6 +199,9 @@ class PublicDemoEnterpriseValueBreakdown {
   final int cash;
   final int pendingRevenue;
   final int loanBalance;
+
+  /// 資金ショート歴（緊急融資を受けた）の減点（円）. 受けていなければ 0.
+  final int creditPenalty;
 
   /// オフィスの敷金（資産。オフィス4段階）.
   final int officeDeposit;

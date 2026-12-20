@@ -232,6 +232,8 @@ Future<void> _runAppOneSalesPipelineToOrdered(WidgetTester tester) async {
 }
 
 void main() {
+  // 月末の資金ショート: この通しはゲームオーバーまたは3月まで進む（受けない側）.
+  rescueAnswer = RescueAnswer.gameOver;
   testWidgets(
     'a Recovery-eligible waiting engineer shows the sales-pipeline UI in '
     'July, 案件へ復帰 appears only once ordered, and tapping it converts '

@@ -67,6 +67,7 @@ const _namedKinds = [
   PublicDemoMoneyItemKind.bonus,
   PublicDemoMoneyItemKind.training,
   PublicDemoMoneyItemKind.loanRepaid,
+  PublicDemoMoneyItemKind.interest,
   PublicDemoMoneyItemKind.office,
   PublicDemoMoneyItemKind.welfare,
   PublicDemoMoneyItemKind.partner,

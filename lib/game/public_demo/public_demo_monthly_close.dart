@@ -63,7 +63,7 @@ class PublicDemoMonthlyClose {
     required int orderedEngineers,
   }) {
     final closedMonth = state.month;
-    final isApril = closedMonth == 4 && !state.isCloseBlocked;
+    final isApril = closedMonth == 4 && !state.isMonthCloseBlocked;
     final revenueResult = isApril
         ? PublicDemoRevenuePayment.apply(
             state: state,
@@ -80,7 +80,8 @@ class PublicDemoMonthlyClose {
         _cashFlow(
           closedMonth: closedMonth,
           openingCash: state.monthOpeningCash,
-          openingLoanBalance: state.foundingLoanBalance,
+          openingLoanBalance: state.totalLoanBalance,
+          openingInterest: state.emergencyLoanInterestDue,
           revenueResult: revenueResult!,
           monthlyExpenses: monthlyExpenses,
           bonusPaid: 0,
@@ -123,7 +124,7 @@ class PublicDemoMonthlyClose {
     required int hiredWithOrders,
   }) {
     final closedMonth = state.month;
-    final isMay = closedMonth == 5 && !state.isCloseBlocked;
+    final isMay = closedMonth == 5 && !state.isMonthCloseBlocked;
     final revenueResult = isMay
         ? PublicDemoRevenuePayment.apply(
             state: state,
@@ -142,7 +143,8 @@ class PublicDemoMonthlyClose {
         _cashFlow(
           closedMonth: closedMonth,
           openingCash: state.monthOpeningCash,
-          openingLoanBalance: state.foundingLoanBalance,
+          openingLoanBalance: state.totalLoanBalance,
+          openingInterest: state.emergencyLoanInterestDue,
           revenueResult: revenueResult!,
           monthlyExpenses: monthlyExpenses,
           bonusPaid: 0,
@@ -170,7 +172,7 @@ class PublicDemoMonthlyClose {
     required int assignedInJuly,
   }) {
     final closedMonth = state.month;
-    final isJune = closedMonth == 6 && !state.isCloseBlocked;
+    final isJune = closedMonth == 6 && !state.isMonthCloseBlocked;
     final revenueResult = isJune
         ? PublicDemoRevenuePayment.apply(
             state: state,
@@ -187,7 +189,8 @@ class PublicDemoMonthlyClose {
         _cashFlow(
           closedMonth: closedMonth,
           openingCash: state.monthOpeningCash,
-          openingLoanBalance: state.foundingLoanBalance,
+          openingLoanBalance: state.totalLoanBalance,
+          openingInterest: state.emergencyLoanInterestDue,
           revenueResult: revenueResult!,
           monthlyExpenses: monthlyExpenses,
           bonusPaid: 0,
@@ -234,7 +237,7 @@ class PublicDemoMonthlyClose {
     required PublicDemoSummerBonusPlan plan,
   }) {
     final revenueEligible =
-        state.month == 7 && !state.summerBonusPaid && !state.isCloseBlocked;
+        state.month == 7 && !state.summerBonusPaid && !state.isMonthCloseBlocked;
     final revenueApplied = revenueEligible
         ? PublicDemoRevenuePayment.apply(
             state: state,
@@ -274,7 +277,7 @@ class PublicDemoMonthlyClose {
       );
     }
     final revenueEligible =
-        closedMonth == 7 && !state.summerBonusPaid && !state.isCloseBlocked;
+        closedMonth == 7 && !state.summerBonusPaid && !state.isMonthCloseBlocked;
     final revenueResult = revenueEligible
         ? PublicDemoRevenuePayment.apply(
             state: state,
@@ -293,7 +296,8 @@ class PublicDemoMonthlyClose {
         _cashFlow(
           closedMonth: closedMonth,
           openingCash: state.monthOpeningCash,
-          openingLoanBalance: state.foundingLoanBalance,
+          openingLoanBalance: state.totalLoanBalance,
+          openingInterest: state.emergencyLoanInterestDue,
           revenueResult: revenueResult!,
           monthlyExpenses: monthlyExpenses,
           bonusPaid: result.bonusAmount,
@@ -348,7 +352,7 @@ class PublicDemoMonthlyClose {
     final isOrdinaryMonth =
         closedMonth >= 8 &&
         closedMonth <= state.runEndMonth &&
-        !state.isCloseBlocked;
+        !state.isMonthCloseBlocked;
     final revenueResult = isOrdinaryMonth
         ? PublicDemoRevenuePayment.apply(
             state: state,
@@ -366,7 +370,8 @@ class PublicDemoMonthlyClose {
         _cashFlow(
           closedMonth: closedMonth,
           openingCash: state.monthOpeningCash,
-          openingLoanBalance: state.foundingLoanBalance,
+          openingLoanBalance: state.totalLoanBalance,
+          openingInterest: state.emergencyLoanInterestDue,
           revenueResult: revenueResult!,
           monthlyExpenses: monthlyExpenses,
           bonusPaid: 0,
@@ -390,6 +395,7 @@ class PublicDemoMonthlyClose {
     required int closedMonth,
     required int openingCash,
     required int openingLoanBalance,
+    required int openingInterest,
     required PublicDemoRevenuePaymentResult revenueResult,
     required int monthlyExpenses,
     required int bonusPaid,
@@ -420,9 +426,10 @@ class PublicDemoMonthlyClose {
             next.foundingLoanTaken
         ? PublicDemoFoundingLoan.principal
         : 0,
-    loanRepaid: openingLoanBalance - next.foundingLoanBalance > 0
-        ? openingLoanBalance - next.foundingLoanBalance
+    loanRepaid: openingLoanBalance - next.totalLoanBalance > 0
+        ? openingLoanBalance - next.totalLoanBalance
         : 0,
+    interestPaid: openingInterest,
   );
 }
 

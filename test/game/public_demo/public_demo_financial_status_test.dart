@@ -42,6 +42,8 @@ void main() {
         PublicDemoFinancialStatus.normal,
     PublicDemoSummerBonusPlan summerBonusSelection =
         PublicDemoSummerBonusPlan.none,
+    int rescuePrincipal = 0,
+    int rescueBalance = 0,
   }) => PublicDemoState(
     month: month,
     cash: cash,
@@ -53,6 +55,9 @@ void main() {
     engineersAssigned: engineersAssigned,
     pendingRevenue: pendingRevenue,
     financialStatus: financialStatus,
+    emergencyLoanTaken: rescuePrincipal > 0,
+    emergencyLoanPrincipal: rescuePrincipal,
+    emergencyLoanBalance: rescueBalance,
   ).copyWith(summerBonusSelection: summerBonusSelection);
 
   group('A/B/C. Non-March shortage -> recovery -> bankruptcy contract', () {
@@ -72,52 +77,82 @@ void main() {
       expect(result.state.month, 10);
       expect(result.state.isFinanciallyTerminal, isFalse);
       expect(result.state.isCloseBlocked, isFalse, reason: 'not terminal');
+      expect(result.state.isRescuePending, isTrue);
+      expect(
+        result.state.isMonthCloseBlocked,
+        isTrue,
+        reason: '融資かゲームオーバーかの判断を待つ間は次の締めへ進めない',
+      );
     });
 
-    test('B: shortage + next close non-negative -> RECOVERED / NORMAL, '
-        'gameplay continues (prior AR settles normally)', () {
+    test('B: pending shortage blocks the next close until the player '
+        'decides; taking the emergency loan covers the hole and the '
+        'game continues', () {
       final shortage = fixture(
         month: 10,
         cash: -700000,
         pendingRevenue: 1600000,
         financialStatus: PublicDemoFinancialStatus.cashShortage,
       );
-      final result = PublicDemoMonthlyClose.closeOrdinaryMonth(
+      final blocked = PublicDemoMonthlyClose.closeOrdinaryMonth(
         state: shortage,
+        monthlyExpenses: 800000,
+      );
+      expect(blocked.isClosed, isFalse, reason: '判断前は締めが進まない');
+      expect(blocked.state.cash, -700000);
+
+      final borrowed = shortage.takeEmergencyLoan();
+      expect(borrowed.emergencyLoanTaken, isTrue);
+      expect(borrowed.cash, greaterThanOrEqualTo(0));
+      expect(borrowed.cash, -700000 + borrowed.emergencyLoanPrincipal);
+      expect(borrowed.financialStatus, PublicDemoFinancialStatus.normal);
+      expect(borrowed.isMonthCloseBlocked, isFalse);
+      final result = PublicDemoMonthlyClose.closeOrdinaryMonth(
+        state: borrowed,
         monthlyExpenses: 800000,
       );
       expect(result.isClosed, isTrue);
-      expect(result.state.cash, -700000 + 1600000 - 800000);
-      expect(result.state.cash, greaterThanOrEqualTo(0));
       expect(result.state.financialStatus, PublicDemoFinancialStatus.normal);
-      expect(result.state.isCloseBlocked, isFalse);
     });
 
-    test('C: shortage + next close still negative -> BANKRUPTCY, the '
-        'close itself still commits exactly once (no rollback of AR/'
-        'expenses/cash)', () {
-      final shortage = fixture(
+    test('C: negative close after the one-time rescue was used -> '
+        'BANKRUPTCY immediately, the close still commits exactly once '
+        '(no rollback of AR/expenses/cash)', () {
+      final rescued = fixture(
         month: 10,
-        cash: -700000,
+        cash: 100000,
         pendingRevenue: 200000,
-        financialStatus: PublicDemoFinancialStatus.cashShortage,
+        rescuePrincipal: 2000000,
+        rescueBalance: 2000000,
       );
       final result = PublicDemoMonthlyClose.closeOrdinaryMonth(
-        state: shortage,
-        monthlyExpenses: 800000,
+        state: rescued,
+        monthlyExpenses: 1500000,
       );
       expect(
         result.isClosed,
         isTrue,
         reason: 'bankruptcy is a committed close, not a rollback',
       );
-      expect(result.state.cash, -700000 + 200000 - 800000);
+      expect(result.state.cash, lessThan(0));
       expect(
         result.state.financialStatus,
         PublicDemoFinancialStatus.bankruptcy,
       );
       expect(result.state.isFinanciallyTerminal, isTrue);
       expect(result.state.month, 11, reason: 'month still advances');
+    });
+
+    test('C2: declining the emergency loan is game over (bankruptcy)', () {
+      final shortage = fixture(
+        month: 10,
+        cash: -700000,
+        financialStatus: PublicDemoFinancialStatus.cashShortage,
+      );
+      final over = shortage.declineEmergencyLoan();
+      expect(over.financialStatus, PublicDemoFinancialStatus.bankruptcy);
+      expect(over.isFinanciallyTerminal, isTrue);
+      expect(over.cash, -700000, reason: '現金は動かさない');
     });
   });
 
@@ -220,12 +255,13 @@ void main() {
       expect(flow.closingCash, result.state.cash);
     });
 
-    test('F: July NONE while already in shortage causes BANKRUPTCY, the '
-        'close still commits', () {
+    test('F: July NONE after the rescue was used and still negative '
+        'causes BANKRUPTCY, the close still commits', () {
       final start = fixture(
         month: 7,
         cash: -100000,
-        financialStatus: PublicDemoFinancialStatus.cashShortage,
+        rescuePrincipal: 2000000,
+        rescueBalance: 2000000,
       );
       final result = PublicDemoMonthlyClose.closeJuly(
         state: start,
@@ -303,23 +339,35 @@ void main() {
       expect(result.state.fiscalYearCompleted, isFalse);
       expect(
         result.state.financialStatus,
+        PublicDemoFinancialStatus.cashShortage,
+        reason: '3月も同じ判断（融資かゲームオーバー）を待つ',
+      );
+      final declined = result.state.declineEmergencyLoan();
+      expect(
+        declined.financialStatus,
         PublicDemoFinancialStatus.marchCashShortageFailure,
       );
-      expect(result.state.isFinanciallyTerminal, isTrue);
+      expect(declined.isFinanciallyTerminal, isTrue);
+      expect(declined.fiscalYearCompleted, isFalse);
+      final borrowed = result.state.takeEmergencyLoan();
+      expect(borrowed.fiscalYearCompleted, isTrue);
+      expect(borrowed.financialStatus, PublicDemoFinancialStatus.normal);
+      expect(borrowed.cash, greaterThanOrEqualTo(0));
     });
 
-    test('K: March CASH SHORTAGE entering, closing cash < 0 -> '
+    test('K: March after the rescue was used, closing cash < 0 -> '
         'BANKRUPTCY (priority over March failure)', () {
       final start = fixture(
         month: 15,
         cash: 100000,
-        financialStatus: PublicDemoFinancialStatus.cashShortage,
+        rescuePrincipal: 2000000,
+        rescueBalance: 2000000,
       );
       final result = PublicDemoMonthlyClose.closeOrdinaryMonth(
         state: start,
         monthlyExpenses: 800000,
       );
-      expect(result.state.cash, -700000);
+      expect(result.state.cash, lessThan(-700000), reason: '利息・返済も引かれる');
       expect(result.state.fiscalYearCompleted, isFalse);
       expect(
         result.state.financialStatus,
@@ -327,18 +375,20 @@ void main() {
       );
     });
 
-    test('L: March CASH SHORTAGE entering, closing cash >= 0 -> '
-        'recovered, fiscal completion may succeed', () {
+    test('L: March after the rescue, closing cash >= 0 -> '
+        'fiscal completion may succeed', () {
       final start = fixture(
         month: 15,
-        cash: 900000,
-        financialStatus: PublicDemoFinancialStatus.cashShortage,
+        cash: 1100000,
+        rescuePrincipal: 400000,
+        rescueBalance: 100000,
       );
       final result = PublicDemoMonthlyClose.closeOrdinaryMonth(
         state: start,
         monthlyExpenses: 800000,
       );
-      expect(result.state.cash, 100000);
+      expect(result.state.cash, lessThan(300000), reason: '利息と返済が引かれる');
+      expect(result.state.cash, greaterThanOrEqualTo(0));
       expect(result.state.fiscalYearCompleted, isTrue);
       expect(result.state.financialStatus, PublicDemoFinancialStatus.normal);
     });
@@ -346,12 +396,7 @@ void main() {
     test('M: March current-month revenue remains pending, never swept '
         'into cash the same close (30-day AR rule, unchanged by '
         'FINANCE-FAILURE) — holds under a shortage-entering March too', () {
-      final start = fixture(
-        month: 15,
-        cash: 900000,
-        engineersAssigned: 2,
-        financialStatus: PublicDemoFinancialStatus.cashShortage,
-      );
+      final start = fixture(month: 15, cash: 900000, engineersAssigned: 2);
       final result = PublicDemoMonthlyClose.closeOrdinaryMonth(
         state: start,
         monthlyExpenses: 800000,
@@ -672,12 +717,10 @@ PublicDemoAggregate _reachShortageAggregate() {
   return game;
 }
 
-/// Reaches a genuine BANKRUPTCY the same way: one more zero-order ordinary
-/// close on top of [_reachShortageAggregate]'s shortage.
+/// Reaches a genuine BANKRUPTCY the same way: declining the emergency loan
+/// that [_reachShortageAggregate]'s shortage offers is game over.
 PublicDemoAggregate _reachBankruptAggregate() {
-  final game = _reachShortageAggregate().closeOrdinaryMonth(
-    monthlyExpenses: 800000,
-  );
+  final game = _reachShortageAggregate().declineEmergencyLoan();
   assert(game.state.financialStatus == PublicDemoFinancialStatus.bankruptcy);
   return game;
 }

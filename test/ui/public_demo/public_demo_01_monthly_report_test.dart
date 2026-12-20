@@ -308,7 +308,7 @@ void main() {
       tester,
     ) async {
       // A genuine zero-revenue trajectory that reaches bankruptcy on the
-      // September close — the same fixture shape
+      // second negative close — the same fixture shape
       // `public_demo_01_bankruptcy_ux_test.dart` already establishes
       // (再設計 第1段階: labor at salary×1.15 brings the shortage one month
       // earlier than the former October timeline).
@@ -322,8 +322,19 @@ void main() {
       expect(
         aggregate.state.financialStatus,
         PublicDemoFinancialStatus.cashShortage,
-        reason: 'fixture must reach cashShortage entering September',
+        reason: 'fixture must reach the forced rescue decision in August',
       );
+      // 月末の資金ショート（Owner決定 2026-12-20）: 緊急融資を受けて続け、
+      // 稼ぎのないまま次にマイナスになる手前まで進める. その次の締めが
+      // 倒産（猶予なし）を確定させる.
+      aggregate = aggregate.takeEmergencyLoan();
+      expect(aggregate.state.emergencyLoanTaken, isTrue);
+      while (true) {
+        final next = aggregate.closeOrdinaryMonth(monthlyExpenses: _expense);
+        if (next.state.isFinanciallyTerminal) break;
+        expect(next.state.isRescuePending, isFalse, reason: 'once only');
+        aggregate = next;
+      }
       await _pump(tester, aggregate);
       await _tapCtaAndSettle(tester);
       await _proceedPastGuardOnly(tester);
@@ -332,7 +343,7 @@ void main() {
       expect(
         _currentState(tester).isFinanciallyTerminal,
         isTrue,
-        reason: 'the September close must have actually committed bankruptcy',
+        reason: 'the second negative close must have committed bankruptcy',
       );
       // The terminal card must not render while the report is still open —
       // it is not skipped, only shown after dismissal (via the section's
@@ -374,7 +385,14 @@ void main() {
         find.byKey(const Key('public-demo-restart-april-confirm')),
         findsNothing,
       );
-      // The bankruptcy card itself (unmodified widget) is now visible.
+      // 月末の資金ショート（Owner決定 2026-12-20）: レポートを閉じると
+      // ゲームオーバー画面が開き、閉じるとホームの倒産カード（変更なし）が残る.
+      expect(
+        find.byKey(const Key('public-demo-game-over-screen')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('public-demo-game-over-review')));
+      await tester.pumpAndSettle();
       expect(find.textContaining('倒産'), findsWidgets);
     });
   });
@@ -489,7 +507,9 @@ void main() {
       );
       // 次へのボタンは最後のページ（ページ送り）.
       for (var i = 0; i < 3; i++) {
-        await tester.tap(find.byKey(const Key('public-demo-year-end-page-next')));
+        await tester.tap(
+          find.byKey(const Key('public-demo-year-end-page-next')),
+        );
         await tester.pumpAndSettle();
       }
       expect(
@@ -500,17 +520,24 @@ void main() {
         find.byKey(const Key('public-demo-year-end-continue-button')),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const Key('public-demo-year-end-sheet-close')));
+      await tester.tap(
+        find.byKey(const Key('public-demo-year-end-sheet-close')),
+      );
       await tester.pumpAndSettle();
       expect(find.byKey(sheetCard), findsNothing);
       // 閉じたあとも、ホームには「年度結果を見る」が固定で残る（月を進めるボタンの代わり）.
       final cta = find.byKey(const Key('public-demo-monthly-primary-cta'));
       expect(cta, findsOneWidget);
-      expect(find.descendant(of: cta, matching: find.text('年度結果を見る')), findsOneWidget);
+      expect(
+        find.descendant(of: cta, matching: find.text('年度結果を見る')),
+        findsOneWidget,
+      );
       await tester.tap(cta);
       await tester.pumpAndSettle();
       expect(find.byKey(sheetCard), findsOneWidget);
-      await tester.tap(find.byKey(const Key('public-demo-year-end-sheet-close')));
+      await tester.tap(
+        find.byKey(const Key('public-demo-year-end-sheet-close')),
+      );
       await tester.pumpAndSettle();
       await switchPublicDemoTab(tester, PublicDemoTab.accounting);
       expect(
@@ -558,7 +585,9 @@ void main() {
         findsOneWidget,
       );
       for (var i = 0; i < 3; i++) {
-        await tester.tap(find.byKey(const Key('public-demo-year-end-page-next')));
+        await tester.tap(
+          find.byKey(const Key('public-demo-year-end-page-next')),
+        );
         await tester.pumpAndSettle();
       }
       expect(

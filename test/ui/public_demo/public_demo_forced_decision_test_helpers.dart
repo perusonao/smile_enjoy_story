@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
 /// (判断シートの id, 見送る側の選択肢の id).
 const _forcedSheets = <(String, String)>[
@@ -61,12 +63,89 @@ Future<bool> answerForcedDecisionIfOpen(WidgetTester tester) async {
   return answered;
 }
 
+/// 月末の資金ショートの判断シートへの答え方（テストごとに決める）.
+enum RescueAnswer {
+  /// 緊急融資を受けて、演出を閉じる（既定. 続きを調べるテスト用）.
+  borrow,
+
+  /// 受けずにゲームオーバー（ゲームオーバー画面は閉じてホームへ戻る）.
+  gameOver,
+
+  /// 答えずにシートを開いたまま残す（その判断そのものを調べるテスト用）.
+  leaveOpen,
+}
+
+/// 月末の締めのあとに資金ショートの判断シートが出たときの、既定の答え方.
+/// テストファイルごと（アイソレートごと）に、`main()` の先頭で決める.
+RescueAnswer rescueAnswer = RescueAnswer.borrow;
+
+/// 月末の資金ショート（Owner決定 2026-12-20）の判断シートが開いていれば答える.
+/// [answer]（省略時は [rescueAnswer]）が borrow なら緊急融資を受けて演出を
+/// 閉じ、gameOver なら受けずに終える. 答えたら `true`.
+Future<bool> resolveRescueIfOpen(
+  WidgetTester tester, {
+  RescueAnswer? answer,
+}) async {
+  final how = answer ?? rescueAnswer;
+  if (how == RescueAnswer.leaveOpen) return false;
+  final borrow = how == RescueAnswer.borrow;
+  // 月次レポートが先に開いていて、判断待ちなら、レポートを閉じて判断へ進む.
+  final report = find.byKey(const Key('public-demo-monthly-report-dialog'));
+  final screen = find.byType(
+    PublicDemo01PlaceholderScreen,
+    skipOffstage: false,
+  );
+  if (report.evaluate().isNotEmpty && screen.evaluate().isNotEmpty) {
+    final pending = ((tester.state(screen) as dynamic).s as PublicDemoState)
+        .isRescuePending;
+    if (pending) {
+      await tester.tap(
+        find.byKey(const Key('public-demo-monthly-report-dismiss')),
+      );
+      await tester.pumpAndSettle();
+    }
+  }
+  final sheet = find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith(
+          'public-demo-decision-sheet-rescue-',
+        ),
+  );
+  if (sheet.evaluate().isEmpty) return false;
+  final id = borrow ? 'borrow' : 'gameover';
+  final choice = find.byKey(Key('public-demo-decision-option-$id'));
+  await tester.ensureVisible(choice);
+  await tester.pumpAndSettle();
+  await tester.tap(choice);
+  await tester.pumpAndSettle();
+  if (!borrow) {
+    // ゲームオーバー画面が出たら「会社の様子を見る」でホームへ戻る
+    // （続きのテストがホームの終了カードを調べられるように）.
+    final review = find.byKey(const Key('public-demo-game-over-review'));
+    if (review.evaluate().isNotEmpty) {
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+    }
+    return true;
+  }
+  final close = find.byKey(const Key('public-demo-rescue-effect-close'));
+  if (close.evaluate().isNotEmpty) {
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+  }
+  return true;
+}
+
 /// 月末のボタンを押す。強制判断で止められたら答えて、もう一度押す（強制判断が
-/// 複数あれば、1つずつ答えて押し直す）.
+/// 複数あれば、1つずつ答えて押し直す）。資金ショートの判断が出たら、融資を
+/// 受けて（演出を閉じて）終わる（そこから先の月へは進めない）.
+/// 答え方は [rescueAnswer].
 Future<void> tapMonthCloseCta(WidgetTester tester, Finder target) async {
   await tester.tap(target);
   await tester.pump();
   await tester.pumpAndSettle();
+  if (await resolveRescueIfOpen(tester)) return;
   for (var i = 0; i < _forcedSheets.length; i++) {
     if (!await answerForcedDecisionIfOpen(tester)) return;
     await tester.ensureVisible(target);
@@ -74,6 +153,7 @@ Future<void> tapMonthCloseCta(WidgetTester tester, Finder target) async {
     await tester.tap(target);
     await tester.pump();
     await tester.pumpAndSettle();
+    if (await resolveRescueIfOpen(tester)) return;
   }
 }
 

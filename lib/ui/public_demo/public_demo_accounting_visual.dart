@@ -31,7 +31,7 @@ enum PublicDemoAccountingTone {
   /// A healthy/safe fact (e.g. 健全, 資金不足はありません).
   positive,
 
-  /// Needs attention but not yet a hard failure (e.g. 資金不足（猶予期間中）).
+  /// Needs attention but not yet a hard failure (e.g. 資金不足（融資の判断待ち）).
   caution,
 
   /// A terminal/negative fact (e.g. 倒産, 年度末資金不足, a forecasted

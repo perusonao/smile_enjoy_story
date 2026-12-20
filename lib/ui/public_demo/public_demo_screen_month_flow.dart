@@ -818,6 +818,12 @@ extension _SMonthFlow on _S {
   /// 選ばずにシートを閉じても月は進まない。選んだあと、もう一度「月を進める」
   /// を押す。判断待ちに残して見送れるのは、後回し自体が選択になるものだけ.
   Future<bool> _stoppedByForcedDecision() async {
+    // 月末の資金ショート（2026-12-20）: 現金がマイナスで締めた直後は、緊急融資か
+    // ゲームオーバーかを選ぶまで、どの月も進めない.
+    if (_game.isRescuePending) {
+      await _runRescueEvent();
+      return true;
+    }
     final forced = PublicDemoDecisions.forcedOf(
       _game,
       dismissed: _dismissedThisMonth,

@@ -69,6 +69,9 @@ enum PublicDemoRngNamespace {
   /// 面白さ追加（2026-12-20）: 節目の演出（忘年会の本音）.
   milestones,
   salesTeam,
+
+  /// 外国籍の仕組み（2026-12-20）: 在留期間・帰国の予兆.
+  foreign,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

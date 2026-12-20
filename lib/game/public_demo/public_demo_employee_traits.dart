@@ -469,13 +469,19 @@ enum PublicDemoInterviewKeyFactor {
   fieldStrict,
 
   /// 格（2026-12-20）: 格が募集ポジションに届いていなかった.
-  positionShort;
+  positionShort,
+
+  /// 外国籍の仕組み（2026-12-20）: 日本語が案件の求める水準に届かなかった／
+  /// 英語がグローバル案件で効いた.
+  japaneseShort,
+  englishGlobal;
 
   String line({
     required String languageLabel,
     required String repName,
     String fieldLabel = '',
     String positionLabel = '',
+    String japaneseNote = '',
   }) => switch (this) {
         experienceEnough => '効いたこと：$languageLabelの経験が条件に届いていた',
         experienceShort => '響いたこと：$languageLabelの経験が条件に届いていなかった',
@@ -496,5 +502,7 @@ enum PublicDemoInterviewKeyFactor {
         fieldExperience => '効いたこと：$fieldLabelの経験が効いた',
         fieldStrict => '響いたこと：$fieldLabelは経験がないと見られ方が厳しい',
         positionShort => '響いたこと：格が募集の$positionLabelに届いていなかった',
+        japaneseShort => '響いたこと：$japaneseNote',
+        englishGlobal => '効いたこと：$japaneseNote',
       };
 }

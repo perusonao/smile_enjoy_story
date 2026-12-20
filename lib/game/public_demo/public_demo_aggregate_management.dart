@@ -707,11 +707,20 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// otherwise the seeded applicant's (stage 1).
   PublicDemoEngineerRuntime _runtimeForJoined(
     PublicDemoApplicant applicant,
-    int runSeed,
-  ) =>
+    int runSeed, {
+    int? joinMonth,
+  }) =>
       PublicDemoCandidateArchetype.forApplicantId(applicant.id)?.runtime() ??
       PublicDemoEngineerRuntime.fromApplicant(
         applicant,
+        // 外国籍の仕組み（2026-12-20）: 入社した人の国籍・語学・在留資格.
+        language: joinMonth == null
+            ? null
+            : PublicDemoForeign.profileForJoined(
+                applicant: applicant,
+                runSeed: runSeed,
+                joinMonth: joinMonth,
+              ),
         sourceApplicant:
             PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
               runSeed: runSeed,

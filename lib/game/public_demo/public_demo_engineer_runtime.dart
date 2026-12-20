@@ -5,6 +5,7 @@ import '../../domain/models/language_skill.dart';
 import '../../domain/models/programming_language.dart';
 import '../../domain/models/sales_profile.dart';
 import '../../domain/models/tech_skill_levels.dart';
+import 'public_demo_foreign.dart';
 import 'public_demo_recruitment.dart';
 
 /// Ground-truth, growth-ready capability owned by one Public Demo employee.
@@ -40,6 +41,7 @@ class PublicDemoEngineerRuntime {
     this.careerHistory = const [],
     this.confirmedLanguages = const {},
     this.totalItExperienceMonths = 0,
+    this.language,
   });
 
   final String engineerId;
@@ -71,6 +73,17 @@ class PublicDemoEngineerRuntime {
   /// [languageSkills]/[confirmedLanguages] alone would see a known
   /// experienced hire as having zero experience.
   final int totalItExperienceMonths;
+
+  /// 外国籍の仕組み（2026-12-20）: 国籍・日本語・英語・在留資格の状態。
+  /// この仕組みより前に入社した人・創業メンバーには無い（null＝日本語が
+  /// 母語で、在留資格の手続きはない）.
+  final PublicDemoLanguageProfile? language;
+
+  /// 日本語レベル（1〜5。記録がなければ母語のLv5）.
+  int get japaneseLevel => language?.japaneseLevel ?? 5;
+
+  /// 外国籍の人か.
+  bool get isForeign => language?.isForeign ?? false;
 
   /// Languages whose [languageSkills] entry is genuinely confirmed,
   /// language-specific experience — safe for the SkillSheet to present as
@@ -139,6 +152,7 @@ class PublicDemoEngineerRuntime {
   factory PublicDemoEngineerRuntime.fromApplicant(
     PublicDemoApplicant applicant, {
     Applicant? sourceApplicant,
+    PublicDemoLanguageProfile? language,
   }) {
     if (!applicant.isInexperienced) {
       final mainLanguage = sourceApplicant?.mainLanguage;
@@ -172,6 +186,7 @@ class PublicDemoEngineerRuntime {
         // attributed to any single confirmed language (see
         // [totalItExperienceMonths]'s own doc).
         totalItExperienceMonths: applicant.experienceMonths,
+        language: language,
       );
     }
 
@@ -204,6 +219,7 @@ class PublicDemoEngineerRuntime {
       // experienceMonths == 0) — stated explicitly rather than relying on
       // the constructor default, for the same reason as the branch above.
       totalItExperienceMonths: applicant.experienceMonths,
+      language: language,
     );
   }
 
@@ -226,6 +242,7 @@ class PublicDemoEngineerRuntime {
     List<CareerHistoryEntry>? careerHistory,
     Set<ProgrammingLanguage>? confirmedLanguages,
     int? totalItExperienceMonths,
+    PublicDemoLanguageProfile? language,
   }) => PublicDemoEngineerRuntime(
     engineerId: engineerId,
     primaryLanguage: primaryLanguage ?? this.primaryLanguage,
@@ -238,6 +255,7 @@ class PublicDemoEngineerRuntime {
     confirmedLanguages: confirmedLanguages ?? this.confirmedLanguages,
     totalItExperienceMonths:
         totalItExperienceMonths ?? this.totalItExperienceMonths,
+    language: language ?? this.language,
   );
 
   Map<String, dynamic> toJson() => {
@@ -257,6 +275,8 @@ class PublicDemoEngineerRuntime {
         .map((language) => language.jsonValue)
         .toList(),
     'totalItExperienceMonths': totalItExperienceMonths,
+    // 外国籍の仕組み（2026-12-20）: 無ければ書かない（前のセーブはそのまま）.
+    if (language != null) 'language': language!.toJson(),
   };
 
   factory PublicDemoEngineerRuntime.fromJson(Map<String, dynamic> json) {
@@ -319,6 +339,13 @@ class PublicDemoEngineerRuntime {
           (confirmedLanguages.contains(primaryLanguage)
               ? languageSkills[primaryLanguage]?.actualExperienceMonths ?? 0
               : 0),
+      language: switch (json['language']) {
+        null => null,
+        final Map raw => PublicDemoLanguageProfile.fromJson(
+          raw.cast<String, dynamic>(),
+        ),
+        _ => throw const FormatException('Invalid engineer language profile'),
+      },
     );
   }
 }

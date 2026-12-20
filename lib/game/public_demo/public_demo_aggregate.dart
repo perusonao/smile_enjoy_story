@@ -18,6 +18,7 @@ import 'public_demo_matching_proposal.dart';
 import 'public_demo_monthly_close.dart';
 import 'public_demo_office.dart';
 import 'public_demo_partner_staff.dart';
+import 'public_demo_foreign.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_offer_candidate.dart';
 import 'public_demo_position.dart';
@@ -2279,7 +2280,11 @@ class PublicDemoAggregate {
       engineerRuntimes: [
         ...countedState.engineerRuntimes,
         for (final applicant in joinedNow)
-          _runtimeForJoined(applicant, state.runSeed),
+          _runtimeForJoined(
+            applicant,
+            state.runSeed,
+            joinMonth: state.month + 1,
+          ),
       ],
     );
     return _afterClose(_copyWith(state: finalState, workflow: grown.workflow));
@@ -2580,7 +2585,11 @@ class PublicDemoAggregate {
           engineerRuntimes: [
             ...state.engineerRuntimes,
             for (final applicant in newlyJoined)
-              _runtimeForJoined(applicant, state.runSeed),
+              _runtimeForJoined(
+                applicant,
+                state.runSeed,
+                joinMonth: state.month + 1,
+              ),
           ],
         );
 

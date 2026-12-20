@@ -273,6 +273,24 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       industryMonths: industry == null
           ? 0
           : (runtime.industryExperience[industry] ?? 0),
+      // 外国籍の仕組み（2026-12-20）: 案件の日本語の要否と、グローバル案件.
+      requiredJapaneseLevel: candidate == null
+          ? null
+          : PublicDemoForeign.requiredJapaneseLevel(
+              industry: candidate.project.industry,
+              remotePolicy: candidate.project.remotePolicy,
+              workCategory: candidate.project.workCategory,
+              position: PublicDemoClientBook.positionFor(
+                candidate.id,
+                candidate.monthlyRate,
+              ),
+            ),
+      globalProject:
+          candidate != null &&
+          PublicDemoForeign.isGlobalProject(
+            projectId: candidate.id,
+            industry: candidate.project.industry,
+          ),
     );
   }
 

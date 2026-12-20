@@ -1606,6 +1606,46 @@ extension _SFrameTabs on _S {
         ],
         _stage3SectionTitle(
           '進行中',
+          // 営業職の募集の常設の入口（見送ったあとでも再開できる）.
+          action: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton.icon(
+                key: const Key('public-demo-sales-clients-entry'),
+                onPressed: () =>
+                    unawaited(showPublicDemoClientDirectory(context, _game)),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.business, size: 16),
+                label: const Text('取引先', style: TextStyle(fontSize: 12)),
+              ),
+              if (_game.salesRecruitShown)
+                TextButton.icon(
+                  key: const Key('public-demo-sales-recruit-entry'),
+                  onPressed: () => unawaited(
+                    _openDecision(PublicDemoSalesDecisions.salesRecruitDecision),
+                  ),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(Icons.person_add_alt_1, size: 16),
+                  label: Text(
+                    _game.salesRecruitBlockReason(paid: false) == null ||
+                            _game.salesRecruitBlockReason(paid: true) == null
+                        ? '営業を募集する'
+                        : '営業の募集',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+            ],
+          ),
           trailing: () {
             final prospect = _game.state.management.clientBook.prospect;
             final parts = [

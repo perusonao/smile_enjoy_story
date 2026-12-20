@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smile_enjoy_story/app/app_experience.dart';
 import 'package:smile_enjoy_story/game/game.dart';
@@ -27,7 +28,7 @@ class _RecordingSaveService extends PublicDemoSaveService {
   var clearCalls = 0;
 
   @override
-  Future<PublicDemoAggregate?> load() async => restored;
+  Future<PublicDemoAggregate?> load() async => withReturnDayAnswered(restored);
 
   @override
   Future<void> save(PublicDemoAggregate aggregate) async {
@@ -428,7 +429,7 @@ void main() {
   testWidgets(
     'test restart cancellation leaves the current session unchanged',
     (tester) async {
-      final current = _freshJulyAggregate();
+      final current = withReturnDayAnswered(_freshJulyAggregate())!;
       final service = _RecordingSaveService(restored: current);
       await _mount(tester, service);
 

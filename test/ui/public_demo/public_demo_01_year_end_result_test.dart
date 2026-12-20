@@ -73,6 +73,15 @@ Future<void> pumpDemoWithAt(
 /// below the default test viewport, mirroring how every other Public Demo
 /// UI test reaches content below the fold (see
 /// public_demo_01_completion_lock_ui_test.dart's own `tapAndSettle`).
+/// 年度結果をページ送りで開き、[pages] ページ目まで「次へ」で進める.
+Future<void> openYearEndPages(WidgetTester tester, {int pages = 0}) async {
+  await tapYearEndKey(tester, const Key('public-demo-year-end-open-result'));
+  for (var i = 0; i < pages; i++) {
+    await tester.tap(find.byKey(const Key('public-demo-year-end-page-next')));
+    await tester.pumpAndSettle();
+  }
+}
+
 Future<void> tapYearEndKey(WidgetTester tester, Key key) async {
   final finder = find.byKey(key);
   await tester.ensureVisible(finder);
@@ -187,6 +196,8 @@ void main() {
           state,
         );
 
+        // 資金と人員は2ページ目.
+        await openYearEndPages(tester, pages: 1);
         expect(
           find.textContaining(
             '${expected.finalEmployeeCount}名',
@@ -203,9 +214,18 @@ void main() {
         expect(expected.annualHireCount, 0);
         expect(find.textContaining('0名'), findsWidgets);
 
-        // Replay CTA is present and enabled.
+        // 総括と次へのボタンは最後（4ページ目）.
+        for (var i = 0; i < 2; i++) {
+          await tester.tap(
+            find.byKey(const Key('public-demo-year-end-page-next')),
+          );
+          await tester.pumpAndSettle();
+        }
         expect(
-          find.byKey(const Key('public-demo-year-end-replay-button')),
+          find.descendant(
+            of: find.byKey(const Key('public-demo-year-end-sheet-card')),
+            matching: find.byKey(const Key('public-demo-year-end-replay-button')),
+          ),
           findsOneWidget,
         );
         expect(
@@ -250,8 +270,11 @@ void main() {
           find.byKey(const Key('public-demo-fiscal-year-complete')),
           findsOneWidget,
         );
-        // 最終参画人数=1, 最終待機人数=1 both render somewhere on the card.
+        // 最終参画人数=1, 最終待機人数=1 は2ページ目、創業社員の成長は3ページ目.
+        await openYearEndPages(tester, pages: 1);
         expect(find.textContaining('1名'), findsWidgets);
+        await tester.tap(find.byKey(const Key('public-demo-year-end-page-next')));
+        await tester.pumpAndSettle();
         for (final founder in expected.founderGrowth) {
           expect(
             find.byKey(

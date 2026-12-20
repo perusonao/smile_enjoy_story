@@ -28,6 +28,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
@@ -46,7 +47,8 @@ class _FixedSaveService extends PublicDemoSaveService {
   final PublicDemoAggregate _aggregate;
 
   @override
-  Future<PublicDemoAggregate?> load() async => _aggregate;
+  Future<PublicDemoAggregate?> load() async =>
+      withReturnDayAnswered(_aggregate);
 
   @override
   Future<void> save(PublicDemoAggregate aggregate) async {}

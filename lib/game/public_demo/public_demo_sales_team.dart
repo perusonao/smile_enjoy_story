@@ -33,6 +33,8 @@ class PublicDemoSalesProfile {
     PublicDemoTraitBand.low => 0,
   };
 
+  static int pointsOfBand(Object band) => _points(band as PublicDemoTraitBand);
+
   /// 総合点（0〜6）.
   int get score =>
       _points(negotiation) + _points(sociability) + _points(proposal);

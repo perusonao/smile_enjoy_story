@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 import 'package:smile_enjoy_story/game/public_demo/public_demo_money_outlook.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
@@ -31,7 +32,8 @@ class _FixedSaveService extends PublicDemoSaveService {
   final PublicDemoAggregate _aggregate;
 
   @override
-  Future<PublicDemoAggregate?> load() async => _aggregate;
+  Future<PublicDemoAggregate?> load() async =>
+      withReturnDayAnswered(_aggregate);
 
   @override
   Future<void> save(PublicDemoAggregate aggregate) async {}
@@ -292,7 +294,8 @@ void main() {
         (PublicDemoMoneyItemKind.training, '研修費'),
         (PublicDemoMoneyItemKind.loanRepaid, '返済'),
       ]) {
-        final shown = money.actual.amountOf(kind) != 0 ||
+        final shown =
+            money.actual.amountOf(kind) != 0 ||
             (money.expected?.itemOf(kind) ?? 0) != 0;
         expect(
           find.descendant(

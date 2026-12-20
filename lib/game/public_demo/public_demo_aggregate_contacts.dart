@@ -138,9 +138,20 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
       }
       for (final id in gained) {
         final before = book.tierOf(id);
-        book = book.withRelationDelta(id, PublicDemoContacts.returnDayGain);
+        book = book.withRelationDelta(
+          id,
+          PublicDemoContacts.returnDayGain +
+              (returnDayActivity == PublicDemoReturnDayActivity.fieldShare
+                  ? PublicDemoReturnDayActivity.fieldShareRelationGain
+                  : 0),
+        );
         final after = book.tierOf(id);
         if (after != before) {
+          m = PublicDemoSalesReview.credit(
+            m,
+            month: month,
+            kind: PublicDemoSalesCredit.trust,
+          );
           events.add(
             PublicDemoManagementEvent(
               month: month,

@@ -545,6 +545,16 @@ extension _SAccountingTab on _S {
               ),
               isReplaying: _isRestarting,
               onReplay: _confirmRestartFromApril,
+              onOpenResult: () => unawaited(_showYearEndResult()),
+              onContinue: _game.canContinueToNextYear
+                  ? _continueToNextYear
+                  : null,
+              onNextTerm: _game.canContinueToNextYear
+                  ? null
+                  : _confirmStartNextTerm,
+              nextTermLabel: s.playMode.label,
+              replayLabel: _modeSelectEnabled ? '遊び方を選び直す' : '4月からもう一度',
+              termNumber: s.year,
             ),
         ],
       ),

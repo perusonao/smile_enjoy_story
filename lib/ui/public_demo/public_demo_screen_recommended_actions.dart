@@ -289,6 +289,9 @@ extension _SRecommendedActions on _S {
           );
         }
       case PublicDemoSalesStage.selling:
+        if (PublicDemoSalesDecisions.bestProjectFor(_game, e.id) == null) {
+          return;
+        }
         emit(
           HomeRecommendedActionKind.employeeIntroduceProject,
           () => _introduceProject(e.id),
@@ -325,6 +328,11 @@ extension _SRecommendedActions on _S {
       case PublicDemoSalesStage.clientInterviewFailed:
         // Owner実プレイ指摘 2026-12-19: 参画が決まった人には再営業を案内しない.
         if (!_game.canResumeSelling(e.id)) return;
+        // Owner実プレイ指摘 2026-12-20: 出せる案件が1件もない月は、再営業を
+        // 案内しない（押しても提案先がない）.
+        if (PublicDemoSalesDecisions.bestProjectFor(_game, e.id) == null) {
+          return;
+        }
         emit(
           HomeRecommendedActionKind.employeeResumeSelling,
           () => _beginSelling(e.id),

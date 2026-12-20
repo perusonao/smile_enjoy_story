@@ -66,11 +66,11 @@ void _expectNoScroll(WidgetTester tester, String reason) {
   expect(_scrollExtents(tester).every((s) => s == 0), isTrue, reason: reason);
 }
 
-/// 成長＋融資 seed 0: 8月にワンルームがいっぱいになり、小さなオフィスへ移る.
+/// 成長＋融資 seed 9: 8月にワンルームがいっぱいになり、小さなオフィスへ移る.
 PublicDemoAggregate _botMonth(int month) {
   PublicDemoAggregate? captured;
   PublicDemoStrategyBot.run(
-    0,
+    9,
     PublicDemoStrategyPolicy.growthWithLoan,
     onMonthStart: (aggregate) {
       if (aggregate.state.month == month) captured ??= aggregate;

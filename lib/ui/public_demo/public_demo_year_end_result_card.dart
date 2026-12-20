@@ -1,76 +1,617 @@
 import 'package:flutter/material.dart';
 
 import '../../game/public_demo/public_demo_enterprise_value.dart';
+import '../asset_paths.dart';
 import '../theme.dart';
+import 'frame/public_demo_face.dart';
 import 'public_demo_year_end_display_data.dart';
 
-/// SES YEAR-END-PHASE-1: one label/value line inside [PublicDemoYearEndResultCard].
-///
-/// Label above, value below (matching the existing
-/// `PublicDemoFinanceSummarySection`/`_FinanceRow` pattern) rather than a
-/// horizontal `Row` — a `Row`'s non-flex value `Text` takes its full
-/// intrinsic width before the flex label gets any space, so a long value
-/// (e.g. "¥4,000,000 → ¥5,200,000") genuinely overflowed at 360/390px in
-/// that layout. Stacking vertically gives the value the full card width to
-/// wrap into instead, which cannot overflow at any width this screen
-/// supports.
-class _YearEndStatRow extends StatelessWidget {
-  const _YearEndStatRow({super.key, required this.label, required this.value});
+/// 年度末の金額は万円で出す（Owner決定 2026-12-20: ¥10,461,000 のような桁表示
+/// はやめて「1,046万円」にそろえる）.
+String publicDemoYearEndMan(int yen) {
+  final man = (yen / 10000).round();
+  final digits = man.abs().toString().replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+  return '${man < 0 ? '−' : ''}$digits万円';
+}
 
+/// 増減（＋／−つき）.
+String publicDemoYearEndSignedMan(int yen) {
+  final text = publicDemoYearEndMan(yen.abs());
+  return yen > 0 ? '＋$text' : (yen < 0 ? '−$text' : text);
+}
+
+Color _titleColor(PublicDemoCompanyTitle title) => switch (title) {
+  PublicDemoCompanyTitle.s => const Color(0xFFF9A825),
+  PublicDemoCompanyTitle.a => const Color(0xFF2E7D32),
+  PublicDemoCompanyTitle.b => const Color(0xFF1565C0),
+  PublicDemoCompanyTitle.c => const Color(0xFF6D4C41),
+  PublicDemoCompanyTitle.d => const Color(0xFF9E9E9E),
+};
+
+String _hiyoriAsset(PublicDemoCompanyTitle title) => switch (title) {
+  PublicDemoCompanyTitle.s ||
+  PublicDemoCompanyTitle.a ||
+  PublicDemoCompanyTitle.b => AssetPaths.navigatorJoy,
+  PublicDemoCompanyTitle.c => AssetPaths.navigatorNormal,
+  PublicDemoCompanyTitle.d => AssetPaths.navigatorCaution,
+};
+
+String _hiyoriLine(PublicDemoCompanyTitle title) => switch (title) {
+  PublicDemoCompanyTitle.s => 'すごいです！業界で名前が出る会社になりました！',
+  PublicDemoCompanyTitle.a => '頼られる会社になれましたね。胸を張っていいですよ。',
+  PublicDemoCompanyTitle.b => '手堅く伸びた一年でした。次はもう一歩いきましょう。',
+  PublicDemoCompanyTitle.c => '小さくても、堅実に走り切りました。',
+  PublicDemoCompanyTitle.d => '苦しい一年でしたね。ここから立て直しましょう。',
+};
+
+Widget _hiyori(String asset, {double size = 88}) => ClipOval(
+  child: Image.asset(
+    asset,
+    width: size,
+    height: size,
+    fit: BoxFit.cover,
+    errorBuilder: (_, _, _) => SizedBox(
+      width: size,
+      height: size,
+      child: const Icon(Icons.face, size: 40),
+    ),
+  ),
+);
+
+/// ひよりの吹き出し（顔＋ひとこと）.
+class _HiyoriBubble extends StatelessWidget {
+  const _HiyoriBubble({required this.asset, required this.text, this.textKey});
+
+  final String asset;
+  final String text;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      _hiyori(asset),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: SesTheme.primaryBlue.withValues(alpha: .35),
+            ),
+          ),
+          child: Text(
+            text,
+            key: textKey,
+            style: const TextStyle(fontSize: 15, height: 1.4),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final Color color;
   final String label;
   final String value;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: .10),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: color.withValues(alpha: .5)),
+    ),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Icon(icon, color: color, size: 26),
+        const SizedBox(height: 2),
+        Text(label, style: const TextStyle(fontSize: 12)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+        ),
       ],
     ),
   );
 }
 
-/// SES YEAR-END-PHASE-1: the accounting tab's existing "第1期終了" area,
-/// enhanced to show the year's authoritative facts instead of only the
-/// final cash balance — see [PublicDemoYearEndDisplayData]'s own doc for
-/// exactly which fields back each line and why nothing here is fabricated.
+/// 年度末の結果報告（Owner決定 2026-12-20: スクロールの文字一覧をやめ、
+/// タップで進めるページ送りにする）.
 ///
-/// [onReplay] is wired by the caller to the SAME canonical restart
-/// confirmation flow the existing "開発・テストメニュー" and bankruptcy
-/// terminal card already use ([PublicDemo01PlaceholderScreen
-/// ._confirmRestartFromApril]/`_restartGame`) — this widget defines no
-/// reset behavior of its own, only a button that invokes whatever callback
-/// it is given.
+/// 1: 称号と企業価値　2: 資金と人員　3: 創業社員の成長　4: ひよりの年度総括
+/// ＋ 次へのボタン. 各ページは360×800でスクロールなし. 進捗ドットと「次へ」.
+class PublicDemoYearEndPager extends StatefulWidget {
+  const PublicDemoYearEndPager({
+    super.key,
+    required this.data,
+    required this.onReplay,
+    this.enterpriseValue,
+    this.policyLine,
+    this.termNumber = 1,
+    this.onContinue,
+    this.onNextTerm,
+    this.nextTermLabel,
+    this.replayLabel = '4月からもう一度',
+    this.isReplaying = false,
+    this.cardKey = const Key('public-demo-year-end-pager'),
+  });
+
+  final PublicDemoYearEndDisplayData data;
+  final PublicDemoEnterpriseValueBreakdown? enterpriseValue;
+  final String? policyLine;
+  final int termNumber;
+
+  /// 「（N+1）年目へ進む」. 現金・社員・参画・取引先・信頼度を引き継ぐ.
+  /// 進めない遊び方では `null`.
+  final VoidCallback? onContinue;
+
+  /// 進めないとき、同じ遊び方で新しい会社を始める.
+  final VoidCallback? onNextTerm;
+  final String? nextTermLabel;
+  final VoidCallback onReplay;
+  final String replayLabel;
+  final bool isReplaying;
+  final Key cardKey;
+
+  static const int pageCount = 4;
+
+  @override
+  State<PublicDemoYearEndPager> createState() => _PublicDemoYearEndPagerState();
+}
+
+class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
+  final PageController _controller = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _go(int page) => _controller.animateToPage(
+    page.clamp(0, PublicDemoYearEndPager.pageCount - 1),
+    duration: const Duration(milliseconds: 220),
+    curve: Curves.easeOut,
+  );
+
+  PublicDemoCompanyTitle get _title =>
+      widget.enterpriseValue?.title ?? PublicDemoCompanyTitle.c;
+
+  Widget _pageShell(List<Widget> children, {String? heading}) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (heading != null) ...[
+          Text(
+            heading,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 14),
+        ],
+        ...children,
+      ],
+    ),
+  );
+
+  Widget _page1() {
+    final value = widget.enterpriseValue;
+    final title = _title;
+    final color = _titleColor(title);
+    final year = widget.termNumber;
+    return _pageShell(heading: '第$year期 決算', [
+      Center(
+        child: Container(
+          key: const Key('public-demo-year-end-title-badge'),
+          width: 124,
+          height: 124,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color.withValues(alpha: .15),
+            border: Border.all(color: color, width: 5),
+          ),
+          child: Text(
+            title.label,
+            style: TextStyle(
+              fontSize: 72,
+              fontWeight: FontWeight.w900,
+              color: color,
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        '称号 ${title.label}（${title.description}）',
+        key: const Key('public-demo-year-end-title'),
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 14),
+      ),
+      const SizedBox(height: 14),
+      const Text('企業価値', textAlign: TextAlign.center),
+      if (value != null)
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            publicDemoYearEndMan(value.value),
+            key: const Key('public-demo-year-end-enterprise-value'),
+            style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w900),
+          ),
+        ),
+      Text(
+        '$year年目のSは${publicDemoYearEndMan(PublicDemoCompanyTitle.sThresholdForYear(year))}から',
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 12, color: Colors.black54),
+      ),
+      const SizedBox(height: 18),
+      _HiyoriBubble(asset: _hiyoriAsset(title), text: _hiyoriLine(title)),
+    ]);
+  }
+
+  Widget _page2() {
+    final d = widget.data;
+    final value = widget.enterpriseValue;
+    final up = d.cashDelta >= 0;
+    final deltaColor = up ? const Color(0xFF2E7D32) : const Color(0xFFD32F2F);
+    return _pageShell(heading: '資金と人員', [
+      Container(
+        key: const Key('public-demo-year-end-cash'),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: deltaColor.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: deltaColor.withValues(alpha: .5)),
+        ),
+        child: Column(
+          children: [
+            const Text('現金'),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                publicDemoYearEndMan(d.finalCash),
+                style: const TextStyle(
+                  fontSize: 44,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            Text(
+              '期首 ${publicDemoYearEndMan(d.startingCash)} → '
+              '${up ? '▲' : '▼'}${publicDemoYearEndSignedMan(d.cashDelta)}',
+              key: const Key('public-demo-year-end-cash-delta'),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: deltaColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          Expanded(
+            child: _StatTile(
+              icon: Icons.groups,
+              color: SesTheme.primaryBlue,
+              label: '社員',
+              value: '${d.finalEmployeeCount}名',
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _StatTile(
+              icon: Icons.work,
+              color: const Color(0xFF2E7D32),
+              label: '参画',
+              value: '${d.finalParticipatingCount}名',
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _StatTile(
+              icon: Icons.hourglass_bottom,
+              color: d.finalWaitingCount > 0
+                  ? const Color(0xFFEF6C00)
+                  : const Color(0xFF9E9E9E),
+              label: '待機',
+              value: '${d.finalWaitingCount}名',
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Text(
+        d.annualHireCount > 0 ? 'この一年の採用 ${d.annualHireCount}名' : 'この一年の採用 なし',
+        key: const Key('public-demo-year-end-hires'),
+        textAlign: TextAlign.center,
+      ),
+      if (value != null) ...[
+        const SizedBox(height: 10),
+        Text(
+          '企業価値の内訳  純資金 ${publicDemoYearEndMan(value.netCash)}'
+          ' ＋ 稼ぐ力 ${publicDemoYearEndMan(value.earningPower)}'
+          ' − 待機 ${publicDemoYearEndMan(value.waitingCost)}'
+          '${value.departureCount > 0 ? ' − 退職 ${publicDemoYearEndMan(value.departureLoss)}' : ''}',
+          key: const Key('public-demo-year-end-breakdown'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12, color: Colors.black54),
+        ),
+      ],
+    ]);
+  }
+
+  Widget _page3() {
+    final founders = widget.data.founderGrowth;
+    return _pageShell(heading: '創業社員の成長', [
+      for (final f in founders)
+        Padding(
+          key: Key('public-demo-year-end-founder-growth-${f.engineerId}'),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              PublicDemoFace(
+                personId: f.engineerId,
+                size: 84,
+                mouth: f.capabilityDelta > 0
+                    ? PublicDemoMouth.smile
+                    : PublicDemoMouth.flat,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      f.name,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text('能力 ${f.initialCapability} → ${f.currentCapability}'),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color:
+                            (f.capabilityDelta > 0
+                                    ? const Color(0xFF2E7D32)
+                                    : Colors.grey)
+                                .withValues(alpha: .15),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${f.capabilityDelta >= 0 ? '＋' : '−'}${f.capabilityDelta.abs()}',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: f.capabilityDelta > 0
+                              ? const Color(0xFF2E7D32)
+                              : Colors.black54,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+    ]);
+  }
+
+  Widget _page4() {
+    final policy = widget.policyLine;
+    return _pageShell(heading: 'ひよりの年度総括', [
+      _HiyoriBubble(
+        asset: _hiyoriAsset(_title),
+        text: publicDemoYearEndHiyoriSummary(widget.data),
+        textKey: const Key('public-demo-year-end-hiyori-summary'),
+      ),
+      if (policy != null) ...[
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: SesTheme.primaryBlue.withValues(alpha: .08),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            policy,
+            key: const Key('public-demo-year-end-policy'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ]);
+  }
+
+  Widget _dots() => Row(
+    key: const Key('public-demo-year-end-dots'),
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      for (var i = 0; i < PublicDemoYearEndPager.pageCount; i++)
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          width: i == _page ? 22 : 9,
+          height: 9,
+          decoration: BoxDecoration(
+            color: i == _page ? SesTheme.primaryBlue : Colors.black26,
+            borderRadius: BorderRadius.circular(5),
+          ),
+        ),
+    ],
+  );
+
+  Widget _lastPageButtons() {
+    final w = widget;
+    final continueCb = w.onContinue;
+    final nextCb = w.onNextTerm;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (continueCb != null) ...[
+          FilledButton(
+            key: const Key('public-demo-year-end-continue-button'),
+            onPressed: w.isReplaying ? null : continueCb,
+            child: Text('${w.termNumber + 1}年目へ進む'),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 3, bottom: 6),
+            child: Text(
+              '現金・社員・参画・取引先・信頼度を引き継ぎます。',
+              key: Key('public-demo-year-end-continue-note'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+          ),
+        ] else if (nextCb != null) ...[
+          FilledButton(
+            key: const Key('public-demo-year-end-next-term-button'),
+            onPressed: w.isReplaying ? null : nextCb,
+            child: Text(
+              w.isReplaying
+                  ? '準備中…'
+                  : '新しい会社で第${w.termNumber + 1}期を始める'
+                        '${w.nextTermLabel == null ? '' : '（${w.nextTermLabel}）'}',
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 3, bottom: 6),
+            child: Text(
+              '同じ遊び方で、新しい会社を4月から始めます。',
+              key: Key('public-demo-year-end-next-term-note'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+          ),
+        ],
+        (continueCb != null || nextCb != null)
+            ? OutlinedButton(
+                key: const Key('public-demo-year-end-replay-button'),
+                onPressed: w.isReplaying ? null : w.onReplay,
+                child: Text(w.isReplaying ? '再開準備中…' : w.replayLabel),
+              )
+            : FilledButton(
+                key: const Key('public-demo-year-end-replay-button'),
+                onPressed: w.isReplaying ? null : w.onReplay,
+                child: Text(w.isReplaying ? '再開準備中…' : w.replayLabel),
+              ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final last = _page == PublicDemoYearEndPager.pageCount - 1;
+    return Column(
+      key: widget.cardKey,
+      children: [
+        Expanded(
+          child: PageView(
+            key: const Key('public-demo-year-end-pages'),
+            controller: _controller,
+            onPageChanged: (i) => setState(() => _page = i),
+            children: [_page1(), _page2(), _page3(), _page4()],
+          ),
+        ),
+        _dots(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: last
+              ? _lastPageButtons()
+              : Row(
+                  children: [
+                    if (_page > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: OutlinedButton(
+                          key: const Key('public-demo-year-end-page-prev'),
+                          onPressed: () => _go(_page - 1),
+                          child: const Text('戻る'),
+                        ),
+                      ),
+                    Expanded(
+                      child: FilledButton(
+                        key: const Key('public-demo-year-end-page-next'),
+                        onPressed: () => _go(_page + 1),
+                        child: const Text('次へ'),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 会計タブの「第N期終了」の入口（結果そのものはページ送りで見る）.
 class PublicDemoYearEndResultCard extends StatelessWidget {
   const PublicDemoYearEndResultCard({
     super.key,
     required this.data,
     required this.onReplay,
+    this.onOpenResult,
+    this.onContinue,
+    this.onNextTerm,
+    this.nextTermLabel,
+    this.replayLabel = '4月からもう一度',
+    this.termNumber = 1,
     this.isReplaying = false,
     this.enterpriseValue,
-    this.policyLine,
     this.cardKey = const Key('public-demo-fiscal-year-complete'),
   });
 
-  /// 2026-12-20 テストプレイ: 年度末の「来期の方針」を選んだ内容の振り返り
-  /// （選んでいなければ null）.
-  final String? policyLine;
-
-  /// 会計タブと年度結果シートで同じカードを使うので、鍵は呼び出し側で変える.
   final Key cardKey;
-
-  /// 再設計 第1段階: 年度末の企業価値と称号. `null` hides the block.
   final PublicDemoEnterpriseValueBreakdown? enterpriseValue;
-
   final PublicDemoYearEndDisplayData data;
   final VoidCallback onReplay;
 
-  /// Mirrors the existing restart buttons' own in-flight guard
-  /// (`_isRestarting`) so this CTA cannot be double-tapped while a restart
-  /// is already in progress elsewhere on screen.
+  /// ページ送りの結果を開く.
+  final VoidCallback? onOpenResult;
+  final VoidCallback? onContinue;
+  final VoidCallback? onNextTerm;
+  final String? nextTermLabel;
+  final String replayLabel;
+  final int termNumber;
   final bool isReplaying;
 
   @override
@@ -83,120 +624,74 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('第1期終了', style: theme.textTheme.titleLarge),
+            Text('第$termNumber期終了', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             const Text('1年間の経営が終了しました。'),
-            const SizedBox(height: 12),
             if (enterpriseValue != null) ...[
+              const SizedBox(height: 8),
               Text(
-                '企業価値 ${formatYen(enterpriseValue!.value)}',
-                key: const Key('public-demo-year-end-enterprise-value'),
+                '企業価値 ${publicDemoYearEndMan(enterpriseValue!.value)}'
+                '・称号 ${enterpriseValue!.title.label}',
+                key: const Key('public-demo-year-end-card-value'),
                 style: theme.textTheme.titleMedium,
               ),
-              Text(
-                '称号 ${enterpriseValue!.title.label}（${enterpriseValue!.title.description}）',
-                key: const Key('public-demo-year-end-title'),
-              ),
-              Text(
-                '内訳: 純資金 ${formatYen(enterpriseValue!.netCash)}'
-                '${enterpriseValue!.officeDeposit > 0 ? '（うち敷金 ${formatYen(enterpriseValue!.officeDeposit)}）' : ''}'
-                ' ＋ 稼ぐ力 ${formatYen(enterpriseValue!.earningPower)}'
-                ' − 待機 ${formatYen(enterpriseValue!.waitingCost)}'
-                '${enterpriseValue!.departureCount > 0 ? ' − 退職 ${formatYen(enterpriseValue!.departureLoss)}' : ''}',
-                style: theme.textTheme.bodySmall,
-              ),
-              const SizedBox(height: 12),
             ],
-
-            if (policyLine != null) ...[
-              Text(
-                policyLine!,
-                key: const Key('public-demo-year-end-policy'),
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 12),
-            ],
-            Text(
-              '資金',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const Divider(height: 12),
-            _YearEndStatRow(
-              label: '開始時現金 → 終了時現金',
-              value:
-                  '${formatYen(data.startingCash)} → ${formatYen(data.finalCash)}',
-            ),
-            _YearEndStatRow(
-              label: '年間の増減',
-              value: data.cashDelta >= 0
-                  ? '+${formatYen(data.cashDelta)}'
-                  : '-${formatYen(-data.cashDelta)}',
-            ),
             const SizedBox(height: 12),
-
-            Text(
-              '人員',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const Divider(height: 12),
-            _YearEndStatRow(
-              label: '最終社員数',
-              value: '${data.finalEmployeeCount}名',
-            ),
-            _YearEndStatRow(label: '年間採用数', value: '${data.annualHireCount}名'),
-            _YearEndStatRow(
-              label: '最終参画人数',
-              value: '${data.finalParticipatingCount}名',
-            ),
-            _YearEndStatRow(
-              label: '最終待機人数',
-              value: '${data.finalWaitingCount}名',
-            ),
-            const SizedBox(height: 12),
-
-            Text(
-              '創業社員の成長',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const Divider(height: 12),
-            for (final founder in data.founderGrowth)
-              _YearEndStatRow(
-                key: Key(
-                  'public-demo-year-end-founder-growth-${founder.engineerId}',
+            if (onOpenResult != null)
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  key: const Key('public-demo-year-end-open-result'),
+                  onPressed: onOpenResult,
+                  child: const Text('年度結果を見る'),
                 ),
-                label: founder.name,
-                value:
-                    '${founder.initialCapability} → ${founder.currentCapability}'
-                    ' (${founder.capabilityDelta >= 0 ? '+' : ''}${founder.capabilityDelta})',
               ),
-            const SizedBox(height: 12),
-
-            Text(
-              'ひよりからの年度総括',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+            if (onContinue != null) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const Key('public-demo-year-end-continue-button'),
+                  onPressed: isReplaying ? null : onContinue,
+                  child: Text('${termNumber + 1}年目へ進む'),
+                ),
               ),
-            ),
-            const Divider(height: 12),
-            Text(
-              key: const Key('public-demo-year-end-hiyori-summary'),
-              publicDemoYearEndHiyoriSummary(data),
-            ),
-            const SizedBox(height: 16),
-
+            ] else if (onNextTerm != null) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const Key('public-demo-year-end-next-term-button'),
+                  onPressed: isReplaying ? null : onNextTerm,
+                  child: Text(
+                    isReplaying
+                        ? '準備中…'
+                        : '新しい会社で第${termNumber + 1}期を始める'
+                              '${nextTermLabel == null ? '' : '（$nextTermLabel）'}',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                '同じ遊び方で、新しい会社を4月から始めます。',
+                key: Key('public-demo-year-end-next-term-note'),
+                style: TextStyle(fontSize: 12, color: Colors.black54),
+              ),
+            ],
+            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
-              child: FilledButton(
-                key: const Key('public-demo-year-end-replay-button'),
-                onPressed: isReplaying ? null : onReplay,
-                child: Text(isReplaying ? '再開準備中…' : '4月からもう一度'),
-              ),
+              child: (onContinue == null && onNextTerm == null)
+                  ? FilledButton(
+                      key: const Key('public-demo-year-end-replay-button'),
+                      onPressed: isReplaying ? null : onReplay,
+                      child: Text(isReplaying ? '再開準備中…' : replayLabel),
+                    )
+                  : OutlinedButton(
+                      key: const Key('public-demo-year-end-replay-button'),
+                      onPressed: isReplaying ? null : onReplay,
+                      child: Text(isReplaying ? '再開準備中…' : replayLabel),
+                    ),
             ),
           ],
         ),
@@ -205,9 +700,8 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
   }
 }
 
-/// 年度結果のシート（2026-12-20 テストプレイ: 3月の経営結果で「年度結果を
-/// 見る」を押しても結果が出ず、行き止まりになった）。1年の推移・企業価値・
-/// 方針の振り返りと、デモ終了後の次の行動（4月からもう一度）を出す.
+/// 年度結果のシート（ページ送り）. 3月の経営結果のあと、ホームの「年度結果を
+/// 見る」、会計タブの入口から開く.
 Future<void> showPublicDemoYearEndSheet(
   BuildContext context, {
   required PublicDemoYearEndDisplayData data,
@@ -215,22 +709,21 @@ Future<void> showPublicDemoYearEndSheet(
   required String? policyLine,
   required VoidCallback onReplay,
   required bool isReplaying,
+  VoidCallback? onContinue,
+  VoidCallback? onNextTerm,
+  String? nextTermLabel,
+  String replayLabel = '4月からもう一度',
+  int termNumber = 1,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
-  showDragHandle: true,
+  enableDrag: false,
   constraints: const BoxConstraints(maxWidth: 480),
-  builder: (sheetContext) => DraggableScrollableSheet(
-    key: const Key('public-demo-year-end-sheet'),
-    expand: false,
-    initialChildSize: 0.92,
-    minChildSize: 0.5,
-    maxChildSize: 0.95,
-    builder: (context, controller) => SafeArea(
-      top: false,
-      child: ListView(
-        controller: controller,
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+  builder: (sheetContext) => SafeArea(
+    child: SizedBox(
+      key: const Key('public-demo-year-end-sheet'),
+      height: MediaQuery.sizeOf(sheetContext).height * 0.94,
+      child: Column(
         children: [
           Align(
             alignment: Alignment.centerRight,
@@ -241,16 +734,33 @@ Future<void> showPublicDemoYearEndSheet(
               label: const Text('閉じる'),
             ),
           ),
-          PublicDemoYearEndResultCard(
-            cardKey: const Key('public-demo-year-end-sheet-card'),
-            data: data,
-            enterpriseValue: enterpriseValue,
-            policyLine: policyLine,
-            isReplaying: isReplaying,
-            onReplay: () {
-              Navigator.of(sheetContext).pop();
-              onReplay();
-            },
+          Expanded(
+            child: PublicDemoYearEndPager(
+              cardKey: const Key('public-demo-year-end-sheet-card'),
+              data: data,
+              enterpriseValue: enterpriseValue,
+              policyLine: policyLine,
+              isReplaying: isReplaying,
+              termNumber: termNumber,
+              nextTermLabel: nextTermLabel,
+              replayLabel: replayLabel,
+              onContinue: onContinue == null
+                  ? null
+                  : () {
+                      Navigator.of(sheetContext).pop();
+                      onContinue();
+                    },
+              onNextTerm: onNextTerm == null
+                  ? null
+                  : () {
+                      Navigator.of(sheetContext).pop();
+                      onNextTerm();
+                    },
+              onReplay: () {
+                Navigator.of(sheetContext).pop();
+                onReplay();
+              },
+            ),
           ),
         ],
       ),

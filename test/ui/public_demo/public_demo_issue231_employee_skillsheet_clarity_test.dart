@@ -108,7 +108,8 @@ void main() {
         'unreached, matching RECOVERY-LOOP-1\'s own last-eligible-month '
         'boundary), so the roster still reads 待機, never 営業可能',
         (tester) async {
-          final aggregate = publicDemoAggregateAtMonth(15);
+          // runSeed を固定する（未指定だと時刻で決まり、eng-01 が抜ける回で不安定だった）.
+          final aggregate = publicDemoAggregateAtMonth(15, runSeed: 1);
           expect(aggregate.state.month, 15);
           expect(
             aggregate.state.runtimeForOrNull('eng-01')!.isReadyForFieldSales,

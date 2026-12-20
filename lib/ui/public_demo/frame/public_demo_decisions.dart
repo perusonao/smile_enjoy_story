@@ -14,6 +14,8 @@ import 'public_demo_frame_display.dart';
 import 'public_demo_office_decisions.dart';
 import 'public_demo_privacy_decisions.dart';
 import 'public_demo_partner_decisions.dart';
+import 'public_demo_return_day_decisions.dart';
+import 'public_demo_sales_review_decisions.dart';
 import 'public_demo_welfare_decisions.dart';
 import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
@@ -74,6 +76,12 @@ enum PublicDemoDecisionKind {
 
   /// 福利厚生パッケージ（2026-12-18）: 2年目以降の4月・10月の見直し.
   welfare,
+
+  /// 帰社日の毎月の決め方（Owner決定 2026-12-20）: 強制イベント.
+  returnDay,
+
+  /// 営業の評価と給与改定（Owner決定 2026-12-20）: 2月.
+  salesReview,
 
   /// Pマーク／ISMSの取得（2026-12-20）: 取るかどうかの判断（急がない）.
   privacyCert,
@@ -139,6 +147,8 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.officeMove => 'オフィスの移転',
     PublicDemoDecisionKind.partnerStaff => 'BPの紹介',
     PublicDemoDecisionKind.welfare => '福利厚生の見直し',
+    PublicDemoDecisionKind.returnDay => '帰社日',
+    PublicDemoDecisionKind.salesReview => '営業の評価',
     PublicDemoDecisionKind.privacyCert => 'Pマーク・ISMS',
     PublicDemoDecisionKind.consultation => '社員の相談',
     PublicDemoDecisionKind.vacancy => '代わりの人',
@@ -218,6 +228,7 @@ class PublicDemoPendingDecision {
   /// 「しない」も選べる（強制なのは選ぶこと）。2回目以降は任意.
   bool get mustDecide =>
       kind == PublicDemoDecisionKind.joinOffer ||
+      kind == PublicDemoDecisionKind.returnDay ||
       forced ||
       (kind == PublicDemoDecisionKind.story &&
           (storyKind == PublicDemoStoryEventKind.foundingLoan ||
@@ -441,6 +452,14 @@ class PublicDemoDecisions {
       items.add(partner);
     }
 
+    // 帰社日（Owner決定 2026-12-20）: 毎月の決め方（必須）.
+    if (PublicDemoReturnDayDecisions.pending(aggregate) case final day?) {
+      items.add(day);
+    }
+
+    // 営業の評価と給与改定（Owner決定 2026-12-20）: 2月.
+    items.addAll(PublicDemoSalesReviewDecisions.pending(aggregate));
+
     // 福利厚生パッケージ（2026-12-18）: 2年目以降の4月・10月.
     if (PublicDemoWelfareDecisions.pending(aggregate) case final welfare?) {
       items.add(welfare);
@@ -529,6 +548,10 @@ class PublicDemoDecisions {
       ? PublicDemoPartnerDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.welfare
       ? PublicDemoWelfareDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.returnDay
+      ? PublicDemoReturnDayDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.salesReview
+      ? PublicDemoSalesReviewDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.privacyCert
       ? PublicDemoPrivacyDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.consultation ||
@@ -951,6 +974,16 @@ class PublicDemoDecisions {
     }
     if (decision.kind == PublicDemoDecisionKind.welfare) {
       return PublicDemoWelfareDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.returnDay) {
+      return PublicDemoReturnDayDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.salesReview) {
+      return PublicDemoSalesReviewDecisions.apply(
+        aggregate,
+        decision,
+        optionId,
+      );
     }
     if (decision.kind == PublicDemoDecisionKind.privacyCert) {
       return PublicDemoPrivacyDecisions.apply(aggregate, optionId);

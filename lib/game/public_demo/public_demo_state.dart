@@ -787,6 +787,24 @@ class PublicDemoState {
     );
   }
 
+  /// 年度の終わり（3月の締め済み）から、次の年の4月へ進む（公開版でも2年目へ
+  /// 続けられる）. 現金・社員・参画などはそのまま引き継ぐ。[playMode] は
+  /// 続きの遊び方（年ごとの記録つき）. 締め済みでなければ何もしない.
+  PublicDemoState continuedToNextYear({
+    required PublicDemoPlayMode playMode,
+  }) {
+    if (!fiscalYearCompleted || isFinanciallyTerminal) return this;
+    return _copyWith(
+      month: month + 1,
+      salesUsed: 0,
+      fiscalYearCompleted: false,
+      monthOpeningCash: cash,
+      monthTrainingSpent: 0,
+      monthRecruitmentSpent: 0,
+      playMode: playMode,
+    );
+  }
+
   /// Records applicants who genuinely joined this month into the
   /// authoritative headcount/roster projection (Issue #221 FIRST-FUN-YEAR:
   /// generalizes [advanceToJune]'s join-recording — previously the only

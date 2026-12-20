@@ -66,6 +66,27 @@ PublicDemoAggregate _year2(int seed, {int month = 17}) {
   return found!;
 }
 
+/// 判断シートの先頭のBPが見送られる盤面のシード. 通ったときは上のトースト
+/// （2026-12-20）で伝えるため、結果シートを確かめるこのテストは見送りの盤面で行う.
+int _seedWherePartnerIsDeclined() {
+  for (var seed = 0; seed < 40; seed++) {
+    final game = _year2(seed);
+    final pending = PublicDemoPartnerDecisions.pending(game);
+    if (pending == null) continue;
+    final spec = PublicDemoPartnerDecisions.specFor(game, pending);
+    final first = spec.options
+        .where((o) => o.disabledReason == null && o.id.startsWith('bp:'))
+        .firstOrNull;
+    if (first == null) continue;
+    final ids = first.id.substring(3).split('|');
+    final after = game.proposePartner(ids[0], ids[1]);
+    if (!identical(after, game) && after.management.partnerContracts.isEmpty) {
+      return seed;
+    }
+  }
+  fail('BPが見送られる盤面が見つからない');
+}
+
 /// BPが決まったあとの盤面（シードを変えて探す）.
 PublicDemoAggregate _boardWithBp() {
   for (var seed = 0; seed < 40; seed++) {
@@ -121,7 +142,7 @@ void main() {
   });
 
   testWidgets('2年目: 判断シートから出し、結果が出る（360×800）', (tester) async {
-    final game = _year2(0);
+    final game = _year2(_seedWherePartnerIsDeclined());
     final plans = PublicDemoPartnerDecisions.plans(game);
     expect(plans, isNotEmpty);
     await _pump(tester, game);

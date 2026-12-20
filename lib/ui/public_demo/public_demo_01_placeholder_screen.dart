@@ -82,6 +82,7 @@ import 'frame/public_demo_money_sheet.dart';
 import 'frame/public_demo_sales_decisions.dart';
 import 'frame/public_demo_accounting_view.dart';
 import 'public_demo_mode_select_screen.dart';
+import 'frame/public_demo_client_directory.dart';
 import 'frame/public_demo_people_cards.dart';
 import 'frame/public_demo_person_profile.dart';
 import 'frame/public_demo_person_profile_view.dart';
@@ -634,9 +635,17 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         workflow: workflow,
         departureCount: _game.management.departuresInYearOf(_game.state.month),
       ),
-      policyLine: option == null ? null : '来期の方針：${option.label}（${option.result}）',
+      // 来期の方針は1年目の3月にだけ選ぶ（2年目以降の結果には出さない）.
+      policyLine: option == null || s.year > 1
+          ? null
+          : '来期の方針：${option.label}',
       isReplaying: _isRestarting,
       onReplay: _confirmRestartFromApril,
+      onContinue: _game.canContinueToNextYear ? _continueToNextYear : null,
+      onNextTerm: _game.canContinueToNextYear ? null : _confirmStartNextTerm,
+      nextTermLabel: s.playMode.label,
+      replayLabel: _modeSelectEnabled ? '遊び方を選び直す' : '4月からもう一度',
+      termNumber: s.year,
     );
   }
 

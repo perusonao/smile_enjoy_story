@@ -292,6 +292,11 @@ class PublicDemoManagementState {
     this.salesApplicantsMet = 0,
     this.returnDayChoices = const {},
     this.returnDayCosts = const {},
+    this.returnDayActivities = const {},
+    this.returnDayIntroduced = const [],
+    this.salesRecords = const {},
+    this.salesReviews = const {},
+    this.salesUnhappy = const {},
     this.secondStaffKind,
     this.secondStaffHiredMonth,
     this.partnerContracts = const [],
@@ -501,6 +506,31 @@ class PublicDemoManagementState {
   /// 帰社日: 締めで払った交通費・会場費（月の文字列のキー → 円）.
   final Map<String, int> returnDayCosts;
 
+  /// 帰社日のやること（Owner決定 2026-12-20）: 月 → [PublicDemoReturnDayActivity]
+  /// の名前（「やらない」は 'none'）。その月だけの選択で、翌月へは続かない.
+  final Map<String, String> returnDayActivities;
+
+  /// 帰社日で紹介し終えた新入社員の id.
+  final List<String> returnDayIntroduced;
+
+  /// 営業の成績（Owner決定 2026-12-20）: 営業の人の id → [新規開拓, 提案・面談の
+  /// 通過, 単価交渉の成功, 客先担当者との関係構築]（評価のたびに0へ戻す）.
+  final Map<String, List<int>> salesRecords;
+
+  /// 営業の評価の答え: '月:営業の id' → 'raise'（上げる）／'hold'（据え置き）.
+  final Map<String, String> salesReviews;
+
+  /// 成績がよいのに据え置かれて不満の営業（id → 据え置いた月）. 退職予兆につながる.
+  final Map<String, int> salesUnhappy;
+
+  /// [month] のやること（決めていなければ null、「やらない」も null）.
+  PublicDemoReturnDayActivity? returnDayActivityIn(int month) =>
+      PublicDemoReturnDayActivity.fromName(returnDayActivities['$month']);
+
+  /// [month] にやることを決めたか（「やらない」を含む）.
+  bool returnDayActivityChosenIn(int month) =>
+      returnDayActivities.containsKey('$month');
+
   /// 採用面談ミニゲーム（Owner決定 2026-12-18）: 応募者 id → 3問それぞれで
   /// 選んだ聞き方（「012」のように0〜2を3つ）. 分かったことと手応えは、ここ
   /// から毎回同じ結果が決まる（セーブには聞き方だけを残す）。この記録がない
@@ -680,6 +710,11 @@ class PublicDemoManagementState {
     int? salesApplicantsMet,
     Map<String, String>? returnDayChoices,
     Map<String, int>? returnDayCosts,
+    Map<String, String>? returnDayActivities,
+    List<String>? returnDayIntroduced,
+    Map<String, List<int>>? salesRecords,
+    Map<String, String>? salesReviews,
+    Map<String, int>? salesUnhappy,
     PublicDemoSecondStaffKind? secondStaffKind,
     int? secondStaffHiredMonth,
     List<PublicDemoPartnerContract>? partnerContracts,
@@ -742,6 +777,15 @@ class PublicDemoManagementState {
       returnDayChoices ?? this.returnDayChoices,
     ),
     returnDayCosts: Map.unmodifiable(returnDayCosts ?? this.returnDayCosts),
+    returnDayActivities: Map.unmodifiable(
+      returnDayActivities ?? this.returnDayActivities,
+    ),
+    returnDayIntroduced: List.unmodifiable(
+      returnDayIntroduced ?? this.returnDayIntroduced,
+    ),
+    salesRecords: Map.unmodifiable(salesRecords ?? this.salesRecords),
+    salesReviews: Map.unmodifiable(salesReviews ?? this.salesReviews),
+    salesUnhappy: Map.unmodifiable(salesUnhappy ?? this.salesUnhappy),
     secondStaffKind: secondStaffKind ?? this.secondStaffKind,
     secondStaffHiredMonth: secondStaffHiredMonth ?? this.secondStaffHiredMonth,
     partnerContracts: List.unmodifiable(
@@ -816,6 +860,11 @@ class PublicDemoManagementState {
       salesApplicantsMet == 0 &&
       returnDayChoices.isEmpty &&
       returnDayCosts.isEmpty &&
+      returnDayActivities.isEmpty &&
+      returnDayIntroduced.isEmpty &&
+      salesRecords.isEmpty &&
+      salesReviews.isEmpty &&
+      salesUnhappy.isEmpty &&
       secondStaffKind == null &&
       secondStaffHiredMonth == null &&
       partnerContracts.isEmpty &&
@@ -884,6 +933,13 @@ class PublicDemoManagementState {
     // 帰社日（2026-12-17）: same rule — only when present.
     if (returnDayChoices.isNotEmpty) 'returnDayChoices': returnDayChoices,
     if (returnDayCosts.isNotEmpty) 'returnDayCosts': returnDayCosts,
+    if (returnDayActivities.isNotEmpty)
+      'returnDayActivities': returnDayActivities,
+    if (returnDayIntroduced.isNotEmpty)
+      'returnDayIntroduced': returnDayIntroduced,
+    if (salesRecords.isNotEmpty) 'salesRecords': salesRecords,
+    if (salesReviews.isNotEmpty) 'salesReviews': salesReviews,
+    if (salesUnhappy.isNotEmpty) 'salesUnhappy': salesUnhappy,
     // 製品版 調整4: same rule — only when present.
     if (secondStaffKind != null) 'secondStaffKind': secondStaffKind!.name,
     if (secondStaffHiredMonth != null)
@@ -1157,6 +1213,53 @@ class PublicDemoManagementState {
         returnDayChoicesOf(json['returnDayChoices']),
       ),
       returnDayCosts: Map.unmodifiable(intMap(json['returnDayCosts'])),
+      // 帰社日のやること（任意）: 古いセーブには無い。読めない値は捨てる.
+      returnDayActivities: switch (json['returnDayActivities']) {
+        final Map raw => {
+          for (final e in raw.entries)
+            if (e.key is String &&
+                e.value is String &&
+                (e.value == 'none' ||
+                    PublicDemoReturnDayActivity.fromName(e.value) != null))
+              e.key as String: e.value as String,
+        },
+        _ => const <String, String>{},
+      },
+      // 営業の成績・評価（任意）: 古いセーブには無い。読めない値は捨てる.
+      salesRecords: switch (json['salesRecords']) {
+        final Map raw => {
+          for (final e in raw.entries)
+            if (e.key is String &&
+                e.value is List &&
+                (e.value as List).length == 4 &&
+                (e.value as List).every((v) => v is int && v >= 0))
+              e.key as String: [for (final v in e.value as List) v as int],
+        },
+        _ => const <String, List<int>>{},
+      },
+      salesReviews: switch (json['salesReviews']) {
+        final Map raw => {
+          for (final e in raw.entries)
+            if (e.key is String && (e.value == 'raise' || e.value == 'hold'))
+              e.key as String: e.value as String,
+        },
+        _ => const <String, String>{},
+      },
+      salesUnhappy: switch (json['salesUnhappy']) {
+        final Map raw => {
+          for (final e in raw.entries)
+            if (e.key is String && e.value is int)
+              e.key as String: e.value as int,
+        },
+        _ => const <String, int>{},
+      },
+      returnDayIntroduced: switch (json['returnDayIntroduced']) {
+        final List raw => [
+          for (final v in raw)
+            if (v is String) v,
+        ],
+        _ => const <String>[],
+      },
       secondStaffKind: switch (json['secondStaffKind']) {
         null => null,
         final String name =>

@@ -409,7 +409,8 @@ extension _SPipelineCards on _S {
                 onPressed: () => _recoverAssignment(e.id),
                 child: const Text('案件へ復帰'),
               ),
-            if (_game.canResumeSelling(e.id))
+            if (_game.canResumeSelling(e.id) &&
+                PublicDemoSalesDecisions.bestProjectFor(_game, e.id) != null)
               FilledButton(
                 onPressed: () => _beginSelling(e.id),
                 child: const Text('再営業'),

@@ -192,11 +192,22 @@ void _expectCallout(WidgetTester tester, String name) {
     isTrue,
     reason: '$name: 矢印がボタンの上か下にない',
   );
+  // 2026-12-20: 光るボタンが今月のミッションのカードの中にあるときは、
+  // 吹き出しはカード（ミッション）を覆わないよう外に出て、カードを指す.
+  final card = find.byKey(const Key('public-demo-next-action'));
+  final pointed =
+      card.evaluate().isNotEmpty && tester.getRect(card).contains(target.center)
+      ? tester.getRect(card)
+      : target;
   expect(
-    (tip.bottom - target.top).abs() < 6 || (tip.top - target.bottom).abs() < 6,
+    (tip.bottom - pointed.top).abs() < 6 ||
+        (tip.top - pointed.bottom).abs() < 6,
     isTrue,
-    reason: '$name: 矢印がボタンに接していない',
+    reason: '$name: 矢印が指す場所に接していない',
   );
+  if (identical(pointed, target) == false) {
+    expect(rect.overlaps(pointed), isFalse, reason: '$name: 吹き出しがミッションに重なる');
+  }
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {

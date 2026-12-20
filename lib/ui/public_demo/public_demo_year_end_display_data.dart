@@ -1,7 +1,7 @@
 import '../../game/public_demo/public_demo_engineer_runtime.dart';
 import '../../game/public_demo/public_demo_sales.dart';
 import '../../game/public_demo/public_demo_state.dart';
-import '../theme.dart' show formatYen;
+import 'public_demo_year_end_result_card.dart' show publicDemoYearEndMan;
 
 /// SES YEAR-END-PHASE-1: one founding engineer's capability at company
 /// founding vs. at fiscal-year end.
@@ -115,10 +115,15 @@ class PublicDemoYearEndDisplayData {
         engineer.id: engineer.name,
     };
     return PublicDemoYearEndDisplayData(
-      startingCash: PublicDemoState.aprilStart().cash,
+      // 2年目以降は、その年の4月（期首）の現金から数える.
+      startingCash:
+          state.playMode.startCashOf(state.year) ??
+          PublicDemoState.aprilStart().cash,
       finalCash: state.cash,
       finalEmployeeCount: state.engineerCount + state.adminCount,
-      annualHireCount: state.joinedApplicantIds.length,
+      annualHireCount:
+          state.joinedApplicantIds.length -
+          (state.playMode.startHiresOf(state.year) ?? 0),
       finalParticipatingCount: state.engineersAssigned,
       finalWaitingCount: state.engineersWaiting,
       founderGrowth: [
@@ -150,16 +155,18 @@ String publicDemoYearEndHiyoriSummary(PublicDemoYearEndDisplayData data) {
   final delta = data.cashDelta;
   if (delta > 0) {
     sentences.add(
-      '資金は${formatYen(data.startingCash)}から${formatYen(data.finalCash)}に、'
-      '${formatYen(delta)}増えて一年を終えました。',
+      '資金は${publicDemoYearEndMan(data.startingCash)}から${publicDemoYearEndMan(data.finalCash)}に、'
+      '${publicDemoYearEndMan(delta)}増えて一年を終えました。',
     );
   } else if (delta < 0) {
     sentences.add(
-      '資金は${formatYen(data.startingCash)}から${formatYen(data.finalCash)}に、'
-      '${formatYen(-delta)}減って一年を終えました。',
+      '資金は${publicDemoYearEndMan(data.startingCash)}から${publicDemoYearEndMan(data.finalCash)}に、'
+      '${publicDemoYearEndMan(-delta)}減って一年を終えました。',
     );
   } else {
-    sentences.add('資金は${formatYen(data.startingCash)}のまま、増減なく一年を終えました。');
+    sentences.add(
+      '資金は${publicDemoYearEndMan(data.startingCash)}のまま、増減なく一年を終えました。',
+    );
   }
 
   sentences.add(

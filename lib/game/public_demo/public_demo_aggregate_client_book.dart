@@ -23,7 +23,29 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       (e) => e.id == PublicDemoClientBook.firstEngineerId,
     );
     return !firstPresent ||
-        clientBook.hasOrdered(PublicDemoClientBook.firstEngineerId);
+        clientBook.hasOrdered(PublicDemoClientBook.firstEngineerId) ||
+        satoExhaustedThisMonth;
+  }
+
+  /// 佐藤が今月の案件すべてで見送られ、もう出せる案件が残っていないか
+  /// （Owner実プレイ指摘 2026-12-20）. 真なら、参画決定を待たずに鈴木の提案と
+  /// 新規開拓を開く（詰み防止）. 佐藤本人の案件探しは [proposalBlockReason] の
+  /// 佐藤の分だけを見るので、鈴木側の判定とは循環しない.
+  bool get satoExhaustedThisMonth {
+    const satoId = PublicDemoClientBook.firstEngineerId;
+    if (clientBook.hasOrdered(satoId)) return false;
+    if (clientBook.lastFailMonth[satoId] != state.month) return false;
+    final sato = workflow.engineers.where((e) => e.id == satoId).firstOrNull;
+    if (sato == null) return false;
+    if (sato.stage != PublicDemoSalesStage.partnerInterviewFailed &&
+        sato.stage != PublicDemoSalesStage.clientInterviewFailed &&
+        sato.stage != PublicDemoSalesStage.selling) {
+      return false;
+    }
+    if (hasSecuredPlacement(satoId)) return false;
+    return projectCandidatesForMonth(
+      state.month,
+    ).every((c) => proposalBlockReason(satoId, c.id) != null);
   }
 
   /// [projectId] に今入っている（提案中〜参画の）人数.
@@ -152,7 +174,14 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (!canProposeEngineer(engineerId)) {
       return '佐藤健が参画すると提案できる';
     }
-    if (clientBook.failedProjects.containsKey(projectId)) {
+    // 佐藤が全案件で見送られた月は、鈴木は同じ案件に出し直せる（見送りは
+    // 本人のもの）. 鈴木自身が今月落ちたあとは、通常どおり出せない.
+    final satoOpensForOthers =
+        engineerId != PublicDemoClientBook.firstEngineerId &&
+        clientBook.lastFailMonth[engineerId] != state.month &&
+        satoExhaustedThisMonth;
+    if (clientBook.failedProjects.containsKey(projectId) &&
+        !satoOpensForOthers) {
       return '今月はこの案件で見送られた';
     }
     if (heldOffersFor(engineerId).any((c) => c.projectId == projectId)) {
@@ -193,6 +222,15 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         .where((e) => e.id == engineerId)
         .firstOrNull;
     final humanity = engineer?.interviewProfile.humanity ?? 60;
+    // 募集ポジション・分野（2026-12-20）: 案件の単価と分野、技術者の格と分野経験.
+    final candidate = PublicDemoSeededProjectGenerator.regenerate(
+      runSeed: runSeed,
+      projectId: projectId,
+    );
+    final industry = candidate?.project.industry;
+    final currentMonths = workflow.assignments
+        .where((a) => a.engineerId == engineerId)
+        .fold<int>(0, (sum, a) => sum + a.monthsCredited);
     return PublicDemoClientBook.fitFor(
       runtime: runtime,
       humanity: humanity,
@@ -218,6 +256,17 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       declineStrain: clientBook.declineStrain(parsed.clientId, state.month),
       // 客先担当者（2026-12-20）: 関係が深いほど優先して紹介される.
       contactBonus: contacts.proposalBonusOf(parsed.clientId),
+      projectPosition: candidate == null
+          ? null
+          : PublicDemoPosition.forRate(candidate.monthlyRate),
+      engineerPosition: PublicDemoEngineerPosition.ofRuntime(
+        runtime,
+        currentAssignedMonths: currentMonths,
+      ),
+      industry: industry,
+      industryMonths: industry == null
+          ? 0
+          : (runtime.industryExperience[industry] ?? 0),
     );
   }
 
@@ -499,6 +548,15 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         next.clientBook.withLoweredRate(engineer.id, projectId),
       );
     }
+    // 営業の成績（2026-12-20）: 面談の通過・単価交渉の成功.
+    if (passed) {
+      final m = PublicDemoSalesReview.credit(
+        next.state.management,
+        month: state.month,
+        kind: PublicDemoSalesCredit.pass,
+      );
+      next = next._copyWith(state: next.state.withManagement(m));
+    }
     return next;
   }
 
@@ -559,9 +617,26 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         ),
       );
     }
-    return _withBook(
-      clientBook.withOrder(engineerId: engineerId, clientId: parsed.clientId),
+    final before = clientBook.trustOf(parsed.clientId);
+    final booked = clientBook.withOrder(
+      engineerId: engineerId,
+      clientId: parsed.clientId,
     );
+    var m = state.management.copyWith(clientBook: booked);
+    // 営業の成績（2026-12-20）: 参画決定と、取引先の信頼度の上昇.
+    m = PublicDemoSalesReview.credit(
+      m,
+      month: state.month,
+      kind: PublicDemoSalesCredit.placement,
+    );
+    if (before != booked.trustOf(parsed.clientId)) {
+      m = PublicDemoSalesReview.credit(
+        m,
+        month: state.month,
+        kind: PublicDemoSalesCredit.trust,
+      );
+    }
+    return _copyWith(state: state.withManagement(m));
   }
 
   // -------------------------------------------------------------------------
@@ -571,6 +646,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   /// 新規開拓を始められない理由（始められるなら null）.
   String? prospectBlockReason() {
     if (!clientBook.hasOrdered(PublicDemoClientBook.firstEngineerId) &&
+        !satoExhaustedThisMonth &&
         workflow.engineers.any(
           (e) => e.id == PublicDemoClientBook.firstEngineerId,
         )) {
@@ -728,11 +804,17 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
             : null,
         acceptsRequested:
             !clear ||
-            PublicDemoHiringInterview.scoreAt(run.subject, 0, run.rapportStep) >=
+            PublicDemoHiringInterview.scoreAt(
+                  run.subject,
+                  0,
+                  run.rapportStep,
+                ) >=
                 PublicDemoHiringInterview.acceptScore,
         salaryHint: salary == PublicDemoHiringClarity.faint
-            ? PublicDemoHiringInterview.salaryLine(run, salary)
-                  ?.replaceFirst('給与 ', '')
+            ? PublicDemoHiringInterview.salaryLine(
+                run,
+                salary,
+              )?.replaceFirst('給与 ', '')
             : null,
       );
     }
@@ -809,6 +891,11 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     var management = state.management.copyWith(clientBook: result.book);
     final added = result.newClientId;
     if (added != null) {
+      management = PublicDemoSalesReview.credit(
+        management,
+        month: closedMonth,
+        kind: PublicDemoSalesCredit.prospect,
+      );
       final name =
           sampleClients.where((c) => c.id == added).firstOrNull?.name ?? added;
       management = management.withEvent(

@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_sales_applicant.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_office.dart';
+import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_random_event.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
@@ -446,7 +447,8 @@ class PublicDemoNextActionData {
       projectTitle: project?.title,
       rateBand: project == null
           ? null
-          : PublicDemoProjectBands.rateBandFor(project.monthlyRate),
+          : '${PublicDemoPosition.lineFor(project.monthlyRate)}'
+                '・${PublicDemoField.label(project.project.industry)}',
       clientName: project?.clientName,
       contactName: project == null
           ? null
@@ -550,189 +552,191 @@ class PublicDemoNextActionCard extends StatelessWidget {
             if (data.clientName != null) '客先 ${data.clientName}',
             if (data.rateBand != null) data.rateBand!,
           ].join('・');
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: publicDemoScaledMaxHeight(
-          context,
-          PublicDemoHomeMetrics.nextActionMaxHeight,
-        ),
-      ),
-      // プレイ検証の指摘4: the whole card answers a tap, not only the button.
-      child: Material(
-        key: const Key('public-demo-next-action'),
-        color: scheme.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(
-            color: PublicDemoNextActionCard.orange,
-            width: 2,
+    return PublicDemoGuideKeepClear(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: publicDemoScaledMaxHeight(
+            context,
+            PublicDemoHomeMetrics.nextActionMaxHeight,
           ),
         ),
-        clipBehavior: Clip.antiAlias,
-        // A plain GestureDetector kept out of semantics: an InkWell here
-        // merged every text of the card into one semantics node, so the
-        // browser E2E could no longer find the title by its exact text. The
-        // button inside still offers the same action to assistive tech.
-        child: GestureDetector(
-          key: const Key('public-demo-next-action-card-tap'),
-          behavior: HitTestBehavior.opaque,
-          excludeFromSemantics: true,
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    if (missionDone) ...[
-                      const Icon(
-                        Icons.check_circle,
-                        size: 14,
-                        color: PublicDemoFacePalette.working,
-                      ),
-                      const SizedBox(width: 3),
-                    ],
-                    Text(
-                      missionDone ? 'ミッション達成・次にできること' : '今月のミッション',
-                      key: const Key('public-demo-mission-label'),
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: missionDone
-                            ? PublicDemoFacePalette.working
-                            : PublicDemoNextActionCard.orange,
-                      ),
-                    ),
-                    if (missionTitle != null && !missionDone) ...[
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          // 「4月：」は上部バーの月と同じなので、カードでは省く.
-                          missionTitle!.replaceFirst(RegExp(r'^\d+月：'), ''),
-                          key: const Key('public-demo-mission-title'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
+        // プレイ検証の指摘4: the whole card answers a tap, not only the button.
+        child: Material(
+          key: const Key('public-demo-next-action'),
+          color: scheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(
+              color: PublicDemoNextActionCard.orange,
+              width: 2,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          // A plain GestureDetector kept out of semantics: an InkWell here
+          // merged every text of the card into one semantics node, so the
+          // browser E2E could no longer find the title by its exact text. The
+          // button inside still offers the same action to assistive tech.
+          child: GestureDetector(
+            key: const Key('public-demo-next-action-card-tap'),
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      if (missionDone) ...[
+                        const Icon(
+                          Icons.check_circle,
+                          size: 14,
+                          color: PublicDemoFacePalette.working,
+                        ),
+                        const SizedBox(width: 3),
+                      ],
+                      Text(
+                        missionDone ? 'ミッション達成・次にできること' : '今月のミッション',
+                        key: const Key('public-demo-mission-label'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: missionDone
+                              ? PublicDemoFacePalette.working
+                              : PublicDemoNextActionCard.orange,
                         ),
                       ),
-                    ],
-                    if (data.fitSymbol != null) ...[
-                      if (missionTitle == null || missionDone) const Spacer(),
-                      const SizedBox(width: 4),
-                      Container(
-                        key: const Key('public-demo-next-action-fit'),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: PublicDemoNextActionCard.orange,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '見込み${data.fitSymbol}',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 52,
-                      height: 52,
-                      child: FittedBox(child: lead),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            decision.title,
-                            key: const Key('public-demo-next-action-title'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              height: 1.2,
-                            ),
-                          ),
-                          if (projectLine != null)
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                projectLine,
-                                key: const Key(
-                                  'public-demo-next-action-project',
-                                ),
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: data.clientColor ?? scheme.primary,
-                                ),
-                              ),
-                            ),
-                          Text(
-                            decision.detail,
-                            key: const Key('public-demo-next-action-reason'),
+                      if (missionTitle != null && !missionDone) ...[
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            // 「4月：」は上部バーの月と同じなので、カードでは省く.
+                            missionTitle!.replaceFirst(RegExp(r'^\d+月：'), ''),
+                            key: const Key('public-demo-mission-title'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 12,
-                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                if (steps.isNotEmpty && !missionDone) ...[
+                        ),
+                      ],
+                      if (data.fitSymbol != null) ...[
+                        if (missionTitle == null || missionDone) const Spacer(),
+                        const SizedBox(width: 4),
+                        Container(
+                          key: const Key('public-demo-next-action-fit'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: PublicDemoNextActionCard.orange,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '見込み${data.fitSymbol}',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                   const SizedBox(height: 4),
-                  PublicDemoMissionProgress(steps: steps, index: stepIndex),
-                ],
-                const SizedBox(height: 8),
-                PublicDemoGuideGlow(
-                  active: glow,
-                  radius: 23,
-                  child: SizedBox(
-                    height: 46,
-                    child: FilledButton(
-                      key: const Key('public-demo-next-action-button'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: PublicDemoNextActionCard.orange,
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 52,
+                        height: 52,
+                        child: FittedBox(child: lead),
                       ),
-                      onPressed: onPressed,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          decision.buttonLabel,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              decision.title,
+                              key: const Key('public-demo-next-action-title'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                height: 1.2,
+                              ),
+                            ),
+                            if (projectLine != null)
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  projectLine,
+                                  key: const Key(
+                                    'public-demo-next-action-project',
+                                  ),
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: data.clientColor ?? scheme.primary,
+                                  ),
+                                ),
+                              ),
+                            Text(
+                              decision.detail,
+                              key: const Key('public-demo-next-action-reason'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (steps.isNotEmpty && !missionDone) ...[
+                    const SizedBox(height: 4),
+                    PublicDemoMissionProgress(steps: steps, index: stepIndex),
+                  ],
+                  const SizedBox(height: 8),
+                  PublicDemoGuideGlow(
+                    active: glow,
+                    radius: 23,
+                    child: SizedBox(
+                      height: 46,
+                      child: FilledButton(
+                        key: const Key('public-demo-next-action-button'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: PublicDemoNextActionCard.orange,
+                        ),
+                        onPressed: onPressed,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            decision.buttonLabel,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -1022,7 +1026,6 @@ class PublicDemoHomeView extends StatelessWidget {
 
   /// 壁のPマーク／ISMSの額縁を押したとき（Owner決定 2026-12-20）.
   final VoidCallback? onOpenCert;
-
 
   /// 2026-12-20 テストプレイ: 月を進めるボタン（と未決定の警告）は常に下に
   /// 固定する。判断の件数が増えても、押し出されて画面の外に出ない。判断は

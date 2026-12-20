@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../game/public_demo/public_demo_sales_review.dart';
 
 import '../../game/public_demo/public_demo_aggregate.dart';
 import '../../game/public_demo/public_demo_candidate_archetype.dart';
@@ -253,8 +254,31 @@ class PublicDemoManagementPanel extends StatelessWidget {
             for (final member in aggregate.salesTeam.members)
               '${publicDemoMonthLabel(member.hiredMonth)}に${member.name}を採用済み',
           ].join('\n');
+    // 営業の成績と評価（Owner決定 2026-12-20）.
+    final prospect = aggregate.clientBook.prospect;
+    final people = PublicDemoSalesReview.peopleIn(
+      aggregate.management,
+      aggregate.state.month,
+    );
     return _block('営業担当', [
       Text(text, style: const TextStyle(fontSize: 12)),
+      for (final person in people)
+        Padding(
+          key: Key('public-demo-sales-record-${person.id}'),
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            '${person.name}（月給${formatYen(person.salary)}・'
+            '${person.profile.summary}）\n'
+            '成績　①新規開拓 ${aggregate.salesRecordOf(person.id)[0]}社'
+            '${prospect == null ? '' : '（開拓中：${aggregate.state.month - prospect.startedMonth + 1}か月目）'}'
+            '　②信頼関係 +${aggregate.salesRecordOf(person.id)[1]}'
+            '　③案件に入れる 通過${aggregate.salesRecordOf(person.id)[2]}・参画${aggregate.salesRecordOf(person.id)[3]}\n'
+            '評価の目安：${aggregate.salesGradeOf(person.id).label}'
+            '（${PublicDemoSalesReview.pointsOf(aggregate.salesRecordOf(person.id))}点・2月に給与を見直す）'
+            '${aggregate.salesIsUnhappy(person.id) ? '\n成績がよいのに据え置かれ、不満がたまっている（退職の予兆）' : ''}',
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
     ]);
   }
 

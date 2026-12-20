@@ -61,7 +61,7 @@ PublicDemoOfferSummary _offer(int i, {int rate = 60}) => PublicDemoOfferSummary(
   clientName: 'アクシスソフトウェアサービス$i',
   trustLabel: '初取引',
   title: '基幹システムの保守・改修案件（長いタイトルでも収まる）$i',
-  rate: rate + i,
+  rate: (rate + i) * 10000,
   style: PublicDemoWorkStyle.values[i % 3],
   termMonths: i.isEven ? 3 : 6,
 );
@@ -200,7 +200,7 @@ void main() {
             Key('public-demo-join-offer-card-${o.projectId}'),
           );
           expect(
-            find.descendant(of: card, matching: find.text('${o.rate}')),
+            find.descendant(of: card, matching: find.text("${o.rate ~/ 10000}")),
             findsOneWidget,
           );
           expect(

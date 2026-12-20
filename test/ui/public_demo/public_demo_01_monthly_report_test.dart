@@ -487,8 +487,17 @@ void main() {
         find.byKey(const Key('public-demo-year-end-enterprise-value')),
         findsOneWidget,
       );
+      // 次へのボタンは最後のページ（ページ送り）.
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byKey(const Key('public-demo-year-end-page-next')));
+        await tester.pumpAndSettle();
+      }
       expect(
         find.byKey(const Key('public-demo-year-end-replay-button')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('public-demo-year-end-continue-button')),
         findsOneWidget,
       );
       await tester.tap(find.byKey(const Key('public-demo-year-end-sheet-close')));
@@ -548,6 +557,10 @@ void main() {
         find.byKey(const Key('public-demo-year-end-sheet-card')),
         findsOneWidget,
       );
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byKey(const Key('public-demo-year-end-page-next')));
+        await tester.pumpAndSettle();
+      }
       expect(
         find.byKey(const Key('public-demo-year-end-replay-button')),
         findsOneWidget,

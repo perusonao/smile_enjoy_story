@@ -193,8 +193,8 @@ class PublicDemoHiyoriRules {
   /// 進路ごとの月給（段階1〜4）。総務はゆるやか、マネージャーは大きく伸びる.
   static const Map<PublicDemoHiyoriPath, List<int>> salaryByStage = {
     PublicDemoHiyoriPath.general: [210000, 220000, 235000, 250000],
-    PublicDemoHiyoriPath.sales: [230000, 250000, 275000, 300000],
-    PublicDemoHiyoriPath.manager: [235000, 260000, 290000, 325000],
+    PublicDemoHiyoriPath.sales: [250000, 280000, 320000, 365000],
+    PublicDemoHiyoriPath.manager: [230000, 250000, 280000, 310000],
   };
 
   /// [month] の月給（評価で上げた分を含む）.
@@ -232,13 +232,13 @@ class PublicDemoHiyoriRules {
   // ---- 総務のまま ----
 
   /// 満足度の下限に足す点（福利厚生・オフィスの下限に重ねる）.
-  static const List<int> generalFloorBonus = [2, 3, 5, 7];
+  static const List<int> generalFloorBonus = [3, 5, 8, 11];
 
   /// 福利厚生が「充実」以上のとき、さらに下限に足す点.
-  static const List<int> generalWelfareExtraFloor = [0, 1, 2, 4];
+  static const List<int> generalWelfareExtraFloor = [0, 2, 4, 6];
 
   /// 帰社日に来た人の満足度の増減に足す点.
-  static const List<int> generalReturnDayBonus = [0, 1, 1, 2];
+  static const List<int> generalReturnDayBonus = [1, 1, 2, 3];
 
   static int _at(List<int> table, int stage) =>
       stage <= 0 ? 0 : table[(stage > maxStage ? maxStage : stage) - 1];
@@ -265,6 +265,16 @@ class PublicDemoHiyoriRules {
   static const List<PublicDemoSalesProfile> salesProfileByStage = [
     PublicDemoSalesProfile(
       negotiation: PublicDemoTraitBand.low,
+      sociability: PublicDemoTraitBand.medium,
+      proposal: PublicDemoTraitBand.low,
+    ),
+    PublicDemoSalesProfile(
+      negotiation: PublicDemoTraitBand.low,
+      sociability: PublicDemoTraitBand.high,
+      proposal: PublicDemoTraitBand.low,
+    ),
+    PublicDemoSalesProfile(
+      negotiation: PublicDemoTraitBand.low,
       sociability: PublicDemoTraitBand.high,
       proposal: PublicDemoTraitBand.medium,
     ),
@@ -272,18 +282,9 @@ class PublicDemoHiyoriRules {
       negotiation: PublicDemoTraitBand.medium,
       sociability: PublicDemoTraitBand.high,
       proposal: PublicDemoTraitBand.medium,
-    ),
-    PublicDemoSalesProfile(
-      negotiation: PublicDemoTraitBand.medium,
-      sociability: PublicDemoTraitBand.high,
-      proposal: PublicDemoTraitBand.high,
-    ),
-    PublicDemoSalesProfile(
-      negotiation: PublicDemoTraitBand.high,
-      sociability: PublicDemoTraitBand.high,
-      proposal: PublicDemoTraitBand.high,
     ),
   ];
+
 
   /// [month] に営業として動いているなら、その能力（動いていなければ null）.
   static PublicDemoSalesProfile? salesProfileIn(PublicDemoHiyori h, int month) {
@@ -295,16 +296,24 @@ class PublicDemoHiyoriRules {
   // ---- マネージャーへ ----
 
   /// 1on1の満足度の増分に足す点.
-  static const List<int> managerOneOnOneBonus = [1, 2, 3, 4];
+  static const List<int> managerOneOnOneBonus = [2, 3, 4, 5];
 
   /// 1on1のうち、行動（手番）を使わない回数（月あたり）.
-  static const List<int> managerFreeOneOnOnes = [0, 1, 1, 2];
+  static const List<int> managerFreeOneOnOnes = [1, 1, 2, 2];
 
   /// 相談の「話を聞く」が行動を使わなくなる段階.
   static const int managerFreeListenFromStage = 3;
 
   /// 満足度が警告ラインにこの点まで近づいたら「要注意」と知らせる.
   static const List<int> managerEarlyMargin = [6, 10, 14, 18];
+
+  /// 毎月、全員の満足度に足す点（マネージャーが面倒を見ている）.
+  static const List<int> managerMonthlySatisfaction = [1, 1, 2, 2];
+
+  static int monthlySatisfactionIn(PublicDemoHiyori h, int month) =>
+      h.path == PublicDemoHiyoriPath.manager
+      ? _at(managerMonthlySatisfaction, h.effectiveStageIn(month))
+      : 0;
 
   static int oneOnOneBonusIn(PublicDemoHiyori h, int month) =>
       h.path == PublicDemoHiyoriPath.manager

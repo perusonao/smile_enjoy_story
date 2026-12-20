@@ -283,6 +283,15 @@ class PublicDemoSatisfaction {
       delta += PublicDemoSecondStaff.managerSatisfactionDelta;
       reasons.add('マネージャーが面倒を見ている');
     }
+    // ひよりの成長（マネージャーへ）: ひよりが面倒を見ている.
+    final hiyoriMonthly = PublicDemoHiyoriRules.monthlySatisfactionIn(
+      management.journey.hiyori,
+      month,
+    );
+    if (hiyoriMonthly > 0) {
+      delta += hiyoriMonthly;
+      reasons.add('ひよりが面倒を見ている');
+    }
     return (delta: delta, reasons: reasons);
   }
 

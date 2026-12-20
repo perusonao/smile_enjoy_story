@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_hiyori.dart';
 import 'public_demo_decision_sheet.dart';
@@ -18,8 +20,13 @@ class PublicDemoHiyoriDecisions {
 
   static const String optionPrefix = 'path:';
 
+  /// 進路の強制イベントを出すか（製品では常に true）。月を進める流れを確かめる
+  /// 既存のUIテストは、初回強制イベントと同じく false にして使う.
+  @visibleForTesting
+  static bool enabledForTesting = true;
+
   static PublicDemoPendingDecision? pending(PublicDemoAggregate aggregate) {
-    if (!aggregate.hiyoriOfferOpen) return null;
+    if (!enabledForTesting || !aggregate.hiyoriOfferOpen) return null;
     return PublicDemoPendingDecision(
       id: decisionId,
       kind: PublicDemoDecisionKind.hiyoriPath,

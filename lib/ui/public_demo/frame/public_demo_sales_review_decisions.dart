@@ -57,7 +57,7 @@ class PublicDemoSalesReviewDecisions {
           label: '月給を${amount ~/ 10000}万円上げる',
           cost: '月+${publicDemoManYen(amount)}',
           outcome: grade.isPoor
-              ? '給与が上がるが、成績が悪いのでほかの社員の満足度が下がる'
+              ? '月給が上がるが、成績が悪いのでほかの社員の満足度が下がる'
               : '本人が報われる。人件費が毎月増える',
           ifDeclined: '',
         ),
@@ -69,7 +69,7 @@ class PublicDemoSalesReviewDecisions {
               ? '成績がよいのに据え置くと、ひよりがむくれて半年は効きがひと段階弱まる'
               : grade.isGood
               ? '成績がよいのに据え置くと、本人の満足度が下がり退職の予兆が出る'
-              : '給与はそのまま。波風は立たない',
+              : '月給はそのまま。波風は立たない',
           ifDeclined: '',
           pass: true,
         ),
@@ -92,8 +92,8 @@ class PublicDemoSalesReviewDecisions {
       PublicDemoDecisionFollowUp.none,
       PublicDemoDecisionOutcome(
         success: true,
-        title: raise ? '給与を上げた' : '据え置いた',
-        line: raise ? '評価に合わせて月給を見直した' : '給与はそのまま',
+        title: raise ? '月給を上げた' : '据え置いた',
+        line: raise ? '評価に合わせて月給を見直した' : '月給はそのまま',
       ),
     );
   }

@@ -141,7 +141,7 @@ class PublicDemoStoryEvent {
       id: 'promise',
       label: '来期の昇給を約束する',
       satisfactionDelta: 8,
-      result: '来期の昇給を約束した（来期の固定費が月3万円増える）',
+      result: '来期の昇給を約束した（来期の人件費が3万円/月増える）',
     ),
     PublicDemoStoryOption(
       id: 'leave',

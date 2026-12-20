@@ -308,7 +308,7 @@ String publicDemoMonthlyReportHiyoriComment(
   } else if (data.isFiscalYearCompleted) {
     sentences.add('1年間の経営結果を確認しましょう。');
   } else if (data.waitingCount > 0) {
-    sentences.add('待機中のメンバーが${data.waitingCount}名います。営業タブから案件参画を進めましょう。');
+    sentences.add('待機中の社員が${data.waitingCount}名います。営業タブから案件参画を進めましょう。');
   } else if (data.assignedCount > 0) {
     sentences.add('現在、全員が案件に参画しています。');
   }

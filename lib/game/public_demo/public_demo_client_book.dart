@@ -333,7 +333,7 @@ class PublicDemoOfferFit {
       case PublicDemoInterviewKeyFactor.lowSatisfaction:
         return '本人の気持ちが沈んでいて覇気がなく、見送られた';
       case PublicDemoInterviewKeyFactor.attendanceIssue:
-        return '最近の遅刻・欠勤が先方に伝わり、見送られた';
+        return '最近の遅刻・欠勤が客先に伝わり、見送られた';
       case PublicDemoInterviewKeyFactor.sociabilityHurt:
         return '受け答えが硬く、見送られた';
       case PublicDemoInterviewKeyFactor.techShort:

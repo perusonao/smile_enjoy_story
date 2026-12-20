@@ -929,8 +929,8 @@ class PublicDemoDecisions {
             ),
             storyOption(
               options[1],
-              outcome: '満足度+${options[1].satisfactionDelta}。来期の人件費が月3万円増える',
-              ifDeclined: '来期の固定費は増えない',
+              outcome: '満足度+${options[1].satisfactionDelta}。来期の人件費が3万円/月増える',
+              ifDeclined: '来期の人件費は増えない',
             ),
             storyOption(
               options[2],

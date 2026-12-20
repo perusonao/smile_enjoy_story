@@ -261,8 +261,8 @@ class PublicDemoSkillSheetDisplayFactory {
   static String? _nextOrderStatusLabel(PublicDemoNextOrderStatus status) =>
       switch (status) {
         PublicDemoNextOrderStatus.undecided => null,
-        PublicDemoNextOrderStatus.offered => '翌月オファーあり（回答待ち）',
+        PublicDemoNextOrderStatus.offered => '翌月の継続オファーあり（回答待ち）',
         PublicDemoNextOrderStatus.accepted => '翌月も継続予定',
-        PublicDemoNextOrderStatus.notOffered => '翌月オファーなし',
+        PublicDemoNextOrderStatus.notOffered => '翌月の継続オファーなし',
       };
 }

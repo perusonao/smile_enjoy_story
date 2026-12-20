@@ -1613,7 +1613,7 @@ class PublicDemoSalesDecisions {
         outcome: company.traitLine,
         merit: company.referral,
         demerit: partner
-            ? '今の信頼度$points → 開拓で+${PublicDemoClientBook.partnerProspectGain}'
+            ? '今の信頼度$points/100 → 開拓で+${PublicDemoClientBook.partnerProspectGain}'
             : '信頼度は20前後から始まる。上げるには受注と更新',
         ifDeclined: '取引先は今のまま',
         disabledReason: block,

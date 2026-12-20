@@ -1,4 +1,5 @@
 import 'public_demo_client_contacts.dart';
+import 'public_demo_hiyori.dart';
 import 'public_demo_life_events.dart';
 import 'public_demo_milestones.dart';
 import 'public_demo_sales_team.dart';
@@ -14,6 +15,7 @@ class PublicDemoJourney {
     this.contacts = PublicDemoContacts.empty,
     this.milestones = PublicDemoMilestones.empty,
     this.salesTeam = PublicDemoSalesTeam.empty,
+    this.hiyori = PublicDemoHiyori.empty,
   });
 
   static const PublicDemoJourney empty = PublicDemoJourney();
@@ -29,22 +31,28 @@ class PublicDemoJourney {
   /// 営業チーム（営業の複数採用・能力幅）.
   final PublicDemoSalesTeam salesTeam;
 
+  /// 佐倉ひよりの成長（進路・段階）.
+  final PublicDemoHiyori hiyori;
+
   bool get isEmpty =>
       life.isEmpty &&
       contacts.isEmpty &&
       milestones.isEmpty &&
-      salesTeam.isEmpty;
+      salesTeam.isEmpty &&
+      hiyori.isEmpty;
 
   PublicDemoJourney copyWith({
     PublicDemoLife? life,
     PublicDemoContacts? contacts,
     PublicDemoMilestones? milestones,
     PublicDemoSalesTeam? salesTeam,
+    PublicDemoHiyori? hiyori,
   }) => PublicDemoJourney(
     life: life ?? this.life,
     contacts: contacts ?? this.contacts,
     milestones: milestones ?? this.milestones,
     salesTeam: salesTeam ?? this.salesTeam,
+    hiyori: hiyori ?? this.hiyori,
   );
 
   Map<String, dynamic> toJson() => {
@@ -52,6 +60,7 @@ class PublicDemoJourney {
     if (!contacts.isEmpty) 'contacts': contacts.toJson(),
     if (!milestones.isEmpty) 'milestones': milestones.toJson(),
     if (!salesTeam.isEmpty) 'salesTeam': salesTeam.toJson(),
+    if (!hiyori.isEmpty) 'hiyori': hiyori.toJson(),
   };
 
   factory PublicDemoJourney.fromJson(Object? raw) {
@@ -60,6 +69,7 @@ class PublicDemoJourney {
     final contacts = raw['contacts'];
     final milestones = raw['milestones'];
     final salesTeam = raw['salesTeam'];
+    final hiyori = raw['hiyori'];
     return PublicDemoJourney(
       life: life == null ? PublicDemoLife.empty : PublicDemoLife.fromJson(life),
       contacts: contacts == null
@@ -71,6 +81,9 @@ class PublicDemoJourney {
       salesTeam: salesTeam == null
           ? PublicDemoSalesTeam.empty
           : PublicDemoSalesTeam.fromJson(salesTeam),
+      hiyori: hiyori == null
+          ? PublicDemoHiyori.empty
+          : PublicDemoHiyori.fromJson(hiyori),
     );
   }
 }

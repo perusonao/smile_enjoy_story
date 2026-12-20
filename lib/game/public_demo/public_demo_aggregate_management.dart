@@ -205,7 +205,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       return this;
     }
     final name = _engineerName(engineerId);
-    final slotted = state.useSalesSlot();
+    // ひよりの成長（マネージャーへ）: 月に決まった回数までは行動を使わない.
+    final slotted = PublicDemoSatisfaction.freeOneOnOnesLeft(state) > 0
+        ? state
+        : state.useSalesSlot();
     return _copyWith(
       state: slotted.withManagement(
         management
@@ -641,6 +644,16 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     // 第4段階: money the month's random event settles at this close.
     adjustment += management.eventCashFor(month);
     adjustment += officeExpenseAdjustmentFor(month);
+    // ひよりの成長: 進路と段階で上がった月給（総務の元の給与との差）.
+    adjustment +=
+        PublicDemoSalary.laborCostFor(
+          PublicDemoHiyoriRules.baseSalary +
+              PublicDemoHiyoriRules.extraSalaryIn(
+                management.journey.hiyori,
+                month,
+              ),
+        ) -
+        PublicDemoSalary.laborCostFor(PublicDemoHiyoriRules.baseSalary);
     // 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
     adjustment += welfareCostFor(month);
     // Pマーク／ISMS（2026-12-20）: 申請費用・維持費（締めで払う）.
@@ -2182,9 +2195,12 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     }
     // 節目演出（2026-12-20）: 達成した節目の演出を足す（ゲームの数字は動かさない）.
     return _withMilestonesAfterClose(
-      PublicDemoAggregate._(
-        state: nextState.withManagement(m),
-        workflow: nextWorkflow,
+      _withHiyoriGrowthAfterClose(
+        PublicDemoAggregate._(
+          state: nextState.withManagement(m),
+          workflow: nextWorkflow,
+        ),
+        month: month,
       ),
       month: month,
       yearEnd: yearEnd,

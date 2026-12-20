@@ -14,6 +14,7 @@ import '../../../game/public_demo/public_demo_team_project.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_office_decisions.dart';
+import 'public_demo_hiyori_decisions.dart';
 import 'public_demo_privacy_decisions.dart';
 import 'public_demo_partner_decisions.dart';
 import 'public_demo_return_day_decisions.dart';
@@ -88,6 +89,9 @@ enum PublicDemoDecisionKind {
   /// Pマーク／ISMSの取得（2026-12-20）: 取るかどうかの判断（急がない）.
   privacyCert,
 
+  /// ひよりの進路（Owner決定 2026-12-20）: 1年目の途中に出る強制イベント.
+  hiyoriPath,
+
   /// 撤退・契約終了・相談（Owner決定 2026-12-18）: 社員からの「現場を
   /// 抜けたい」「会社を辞めたい」相談.
   consultation,
@@ -152,6 +156,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.returnDay => '帰社日',
     PublicDemoDecisionKind.salesReview => '営業の評価',
     PublicDemoDecisionKind.privacyCert => 'Pマーク・ISMS',
+    PublicDemoDecisionKind.hiyoriPath => 'ひよりの進路',
     PublicDemoDecisionKind.consultation => '社員の相談',
     PublicDemoDecisionKind.vacancy => '代わりの人',
     PublicDemoDecisionKind.trouble => '社員のトラブル',
@@ -340,6 +345,11 @@ class PublicDemoDecisions {
       );
     }
 
+    // ひよりの進路（2026-12-20）: 1年目の途中の強制イベント.
+    if (PublicDemoHiyoriDecisions.pending(aggregate) case final hiyori?) {
+      items.add(hiyori);
+    }
+
     // 再設計 第4段階: ランダムイベント.
     if (PublicDemoRandomEventDecisions.pending(aggregate) case final event?) {
       items.add(event);
@@ -370,7 +380,8 @@ class PublicDemoDecisions {
         if (satisfaction.containsKey(engineer.id) &&
             (management.isWarned(engineer.id) ||
                 satisfaction[engineer.id]! <
-                    PublicDemoSatisfaction.warningThreshold) &&
+                    PublicDemoSatisfaction.warningThreshold +
+                        aggregate.hiyoriEarlyMargin) &&
             (!management.hadOneOnOne(engineer.id, month) ||
                 aggregate.oneOnOnePending(engineer.id)) &&
             !consulting.contains(engineer.id))
@@ -556,6 +567,8 @@ class PublicDemoDecisions {
       ? PublicDemoSalesReviewDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.privacyCert
       ? PublicDemoPrivacyDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.hiyoriPath
+      ? PublicDemoHiyoriDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.consultation ||
             decision.kind == PublicDemoDecisionKind.vacancy
       ? PublicDemoTalkDecisions.specFor(aggregate, decision)
@@ -1003,6 +1016,9 @@ class PublicDemoDecisions {
     }
     if (decision.kind == PublicDemoDecisionKind.privacyCert) {
       return PublicDemoPrivacyDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.hiyoriPath) {
+      return PublicDemoHiyoriDecisions.apply(aggregate, optionId);
     }
     if (decision.kind == PublicDemoDecisionKind.consultation ||
         decision.kind == PublicDemoDecisionKind.vacancy) {

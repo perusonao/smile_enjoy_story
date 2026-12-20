@@ -1730,7 +1730,7 @@ class PublicDemoSalesDecisions {
     return [
       for (final p in people)
         '\n営業の成績 ${p.name}：${aggregate.salesGradeOf(p.id).label}'
-            '（${PublicDemoSalesReviewDecisions.recordLine(aggregate.salesRecordOf(p.id))}）',
+            '（${aggregate.salesRecordLineOf(p.id, PublicDemoSalesReviewDecisions.recordLine)}）',
     ].join();
   }
 

@@ -1,3 +1,4 @@
+import 'public_demo_hiyori.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_sales_applicant.dart';
 import 'public_demo_sales_rep.dart';
@@ -119,6 +120,18 @@ class PublicDemoSalesReview {
           profile: member.profile,
           memberId: member.id,
         ),
+      // ひよりの成長: 進路を選んだあとは、ひよりも評価を受ける（営業へ進んだ
+      // ときは営業の成績で、総務・マネージャーは満足度と退職で評価する）.
+      if (m.journey.hiyori.stageIn(month) >= 1)
+        PublicDemoSalesPerson(
+          id: PublicDemoHiyori.personId,
+          name: '佐倉 ひより',
+          salary: PublicDemoHiyoriRules.salaryIn(m.journey.hiyori, month),
+          profile:
+              PublicDemoHiyoriRules.salesProfileIn(m.journey.hiyori, month) ??
+              PublicDemoSalesProfile.standard,
+          memberId: null,
+        ),
     ];
   }
 
@@ -132,7 +145,13 @@ class PublicDemoSalesReview {
     required int month,
     required PublicDemoSalesCredit kind,
   }) {
-    final people = peopleIn(m, month);
+    // 営業へ進んでいないひよりには、営業の成績はつけない.
+    final people = [
+      for (final p in peopleIn(m, month))
+        if (p.id != PublicDemoHiyori.personId ||
+            m.journey.hiyori.path == PublicDemoHiyoriPath.sales)
+          p,
+    ];
     if (people.isEmpty) return m;
     var best = people.first;
     for (final person in people.skip(1)) {

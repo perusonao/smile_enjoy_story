@@ -13,7 +13,7 @@
 // `rep` runs the 営業あり variants.
 //
 // Run with:
-//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|privacy|modes|rate]
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|privacy|modes|rate|hiyori]
 //
 // 帰社日（2026-12-17）: `return` runs the four main strategies with each
 // 帰社日 policy fixed for the year and with the situational choice, and
@@ -49,6 +49,11 @@
 // the average value, how many runs went bankrupt (取る／取らないの
 // どちらも成り立ち、常に取るのが最適にならないかを見る).
 //
+// ひよりの成長（2026-12-20）: `hiyori` runs the four main strategies with each
+// 進路 (選ばない・総務・営業・マネージャー) in the 1-year trial and the 2-year /
+// 3-year modes, and prints which 進路 gave the highest final enterprise value
+// seed by seed (どの進路も常に最適にならないかを見る).
+//
 // 単価交渉（2026-12-18）: `rate` runs the four main strategies with the
 // new-contract negotiation style (提示単価で受ける・いつも交渉・状況を見て
 // 交渉) and with every renewal negotiated too, and prints, per strategy,
@@ -57,7 +62,9 @@
 // ignore_for_file: avoid_print
 import 'dart:isolate';
 
+import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_hiyori.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_office.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode.dart';
@@ -131,6 +138,26 @@ Future<void> main(List<String> args) async {
     ]);
     print('');
     print('=== 営業の複数採用: シードごとに一番よかった採り方（企業価値、破産=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
+  // ひよりの成長（2026-12-20）: `hiyori` で、主な4方針を進路ごとに回す.
+  if (args.length > 2 && args[2] == 'hiyori') {
+    final shares = await Future.wait([
+      for (final playMode in [
+        PublicDemoPlayMode.trial,
+        PublicDemoPlayMode.fixedYears(2),
+        PublicDemoPlayMode.fixedYears(3),
+      ])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _hiyoriBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== ひよりの進路: シードごとに一番よかった進路（最後の企業価値、破産・未完走=0） ===');
     for (final line in shares) {
       print(line);
     }
@@ -498,6 +525,74 @@ String _welfareBestShare(
       ' ／ 退職予兆/回: ${[for (final p in all) '${p.label} ${avg(warnings[p] ?? 0)}'].join(' / ')}'
       ' ／ 退職/回: ${[for (final p in all) '${p.label} ${avg(departures[p] ?? 0)}'].join(' / ')}'
       ' ／ 入社/回: ${[for (final p in all) '${p.label} ${avg(hires[p] ?? 0)}'].join(' / ')}';
+}
+
+/// ひよりの成長（2026-12-20）: [base] を進路それぞれ（選ばない・総務・営業・
+/// マネージャー）で回し、シードごとに最後の企業価値（破産・未完走=0）が
+/// 一番高かった進路を数える（同じ値は「同点」）.
+String _hiyoriBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  final paths = <PublicDemoHiyoriPath?>[null, ...PublicDemoHiyoriPath.values];
+  String labelOf(PublicDemoHiyoriPath? p) => p?.shortLabel ?? '選ばない';
+  final wins = <String, int>{};
+  final sums = <PublicDemoHiyoriPath?, int>{};
+  final bankrupt = <PublicDemoHiyoriPath?, int>{};
+  final done = <PublicDemoHiyoriPath?, int>{};
+  final departures = <PublicDemoHiyoriPath?, int>{};
+  final warnings = <PublicDemoHiyoriPath?, int>{};
+  final stages = <PublicDemoHiyoriPath?, int>{};
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoHiyoriPath?, int>{};
+    for (final path in paths) {
+      final r = PublicDemoStrategyBot.run(
+        offset + i,
+        base.withHiyori(path),
+        playMode: playMode,
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      final completed = aggregate.state.fiscalYearCompleted;
+      values[path] = terminal || !completed
+          ? 0
+          : aggregate.enterpriseValue.value;
+      sums[path] = (sums[path] ?? 0) + values[path]!;
+      if (terminal) bankrupt[path] = (bankrupt[path] ?? 0) + 1;
+      if (completed && !terminal) done[path] = (done[path] ?? 0) + 1;
+      final m = aggregate.state.management;
+      departures[path] = (departures[path] ?? 0) + m.departures.length;
+      warnings[path] =
+          (warnings[path] ?? 0) +
+          m.events
+              .where(
+                (e) => e.kind == PublicDemoManagementEventKind.departureWarning,
+              )
+              .length;
+      stages[path] =
+          (stages[path] ?? 0) +
+          aggregate.hiyori.stageIn(aggregate.state.month + 1);
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? labelOf(best.single) : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  String avg(int a) => (a / count).toStringAsFixed(2);
+  String row(String Function(PublicDemoHiyoriPath?) f) =>
+      [for (final p in paths) '${labelOf(p)} ${f(p)}'].join(' / ');
+  return '${base.name}［${playMode.label}］: '
+      '${row((p) => pct(wins[labelOf(p)] ?? 0))} / 同点 ${pct(wins['同点'] ?? 0)}\n'
+      '  平均企業価値: ${row((p) => '${((sums[p] ?? 0) / count / 10000).round()}万')}\n'
+      '  完走: ${row((p) => pct(done[p] ?? 0))} ／ 破産: ${row((p) => pct(bankrupt[p] ?? 0))}\n'
+      '  退職予兆/回: ${row((p) => avg(warnings[p] ?? 0))} ／ 退職/回: ${row((p) => avg(departures[p] ?? 0))}'
+      ' ／ 終了時の段階: ${row((p) => avg(stages[p] ?? 0))}';
 }
 
 /// Pマーク／ISMS（2026-12-20）: [base] を認証の方針それぞれで回し、シードごとに

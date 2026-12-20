@@ -47,8 +47,10 @@ enum PublicDemoMoodLevel {
   static PublicDemoMoodLevel of({
     required int satisfaction,
     required bool warned,
+    int earlyMargin = 0,
   }) {
-    if (warned || satisfaction < PublicDemoSatisfaction.warningThreshold) {
+    if (warned ||
+        satisfaction < PublicDemoSatisfaction.warningThreshold + earlyMargin) {
       return danger;
     }
     if (satisfaction < 50) return watch;
@@ -258,6 +260,7 @@ class PublicDemoFrameDisplay {
             final mood = PublicDemoMoodLevel.of(
               satisfaction: satisfaction[engineer.id]!,
               warned: warnings.containsKey(engineer.id),
+              earlyMargin: aggregate.hiyoriEarlyMargin,
             );
             final work = isWorking(aggregate, engineer.id)
                 ? PublicDemoFaceState.working

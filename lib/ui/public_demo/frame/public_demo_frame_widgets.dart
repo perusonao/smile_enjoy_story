@@ -535,8 +535,11 @@ class PublicDemoHiyoriExpanded extends StatelessWidget {
     super.key,
     required this.lines,
     required this.onClose,
+    this.heading = 'ひより（総務）',
   });
 
+  /// 見出し（ひよりの成長で、肩書きが変わる）.
+  final String heading;
   final List<String> lines;
   final VoidCallback onClose;
 
@@ -554,9 +557,9 @@ class PublicDemoHiyoriExpanded extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'ひより（総務）',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            Text(
+              heading,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
             for (final line in lines)

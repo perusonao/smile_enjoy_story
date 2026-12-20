@@ -1,4 +1,5 @@
 import 'public_demo_assignment.dart';
+import 'public_demo_hiyori.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_office.dart';
 import 'public_demo_position.dart';
@@ -71,6 +72,7 @@ class PublicDemoSatisfaction {
   };
   static const int trainingDelta = -1;
   static const int belowMarketSalaryDelta = -2;
+
   /// 月末の満足度の理由（月次報告・1on1ミニゲームの「不満」が読む）.
   static const String reasonRateUnderpaid = '単価に不満';
   static const String reasonUnderused = '力を持て余している';
@@ -137,7 +139,16 @@ class PublicDemoSatisfaction {
           state.management,
           state.month,
         ).satisfactionFloor +
-        PublicDemoWelfare.floorBonusIn(state.management, state.month);
+        PublicDemoWelfare.floorBonusIn(state.management, state.month) +
+        // ひよりの成長（総務のまま）: 制度・福利厚生で満足度を下から支える.
+        PublicDemoHiyoriRules.floorBonusIn(
+          state.management.journey.hiyori,
+          state.month,
+          welfareLevel: PublicDemoWelfare.packageIn(
+            state.management,
+            state.month,
+          ).level,
+        );
     final dip = PublicDemoWelfare.cutDipIn(state.management, state.month);
     return {
       for (final entry in base.entries)
@@ -249,11 +260,17 @@ class PublicDemoSatisfaction {
       // 1on1ミニゲーム（2026-12-19）: 記録があれば、聞き方で決まった増減.
       // 記録がなければ（前のセーブ・戦略ボット）従来の固定の増分.
       final game = management.oneOnOneGameOf(engineerId, month);
+      // ひよりの成長（マネージャーへ）: 1on1で話を聞くのが上手くなる.
+      final hiyoriBonus = PublicDemoHiyoriRules.oneOnOneBonusIn(
+        management.journey.hiyori,
+        month,
+      );
       if (game != null) {
-        delta += game.delta;
+        delta += game.delta + (game.delta > 0 ? hiyoriBonus : 0);
         reasons.add(game.delta < 0 ? '1on1で聞かれすぎて負担になった' : '1on1で話を聞いた');
       } else {
-        delta += repeated ? repeatedOneOnOneDelta : oneOnOneDelta;
+        delta +=
+            (repeated ? repeatedOneOnOneDelta : oneOnOneDelta) + hiyoriBonus;
         reasons.add('1on1で話を聞いた');
       }
     }
@@ -316,6 +333,16 @@ class PublicDemoSatisfaction {
       .where((months) => months.contains(month))
       .length;
 
+  /// ひよりの成長（マネージャーへ）: 今月、行動を使わずに1on1できる残り回数.
+  static int freeOneOnOnesLeft(PublicDemoState state) {
+    final free = PublicDemoHiyoriRules.freeOneOnOnesIn(
+      state.management.journey.hiyori,
+      state.month,
+    );
+    final left = free - oneOnOnesHeldIn(state, state.month);
+    return left < 0 ? 0 : left;
+  }
+
   static bool canHoldOneOnOne({
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
@@ -323,7 +350,7 @@ class PublicDemoSatisfaction {
   }) =>
       !state.isCloseBlocked &&
       state.month >= 5 &&
-      state.salesRemaining > 0 &&
+      (state.salesRemaining > 0 || freeOneOnOnesLeft(state) > 0) &&
       workflow.engineers.any((engineer) => engineer.id == engineerId) &&
       !state.management.hadOneOnOne(engineerId, state.month);
 

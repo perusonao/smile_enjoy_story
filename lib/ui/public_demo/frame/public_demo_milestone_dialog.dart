@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_hiyori.dart';
 import '../../../game/public_demo/public_demo_milestones.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
@@ -26,16 +27,22 @@ class PublicDemoMilestoneDialog extends StatelessWidget {
   static const int maxFaces = 6;
 
   /// ひよりの言葉.
-  static String hiyoriWords(PublicDemoScene scene) => switch (scene.kind) {
+  static String hiyoriWords(
+    PublicDemoScene scene, {
+    PublicDemoHiyoriPath? path,
+  }) => switch (scene.kind) {
     PublicDemoMilestoneKind.personMonths100 =>
       '通算100人月です！ 現場でみんなが積み上げてきた時間の数字ですよ。',
-    PublicDemoMilestoneKind.firstAnniversary =>
-      '創業から1年。社長ひとりで始めた会社が、ここまで来ました。',
+    PublicDemoMilestoneKind.firstAnniversary => '創業から1年。社長ひとりで始めた会社が、ここまで来ました。',
     PublicDemoMilestoneKind.staff10 => '社員が10人になりました！ もう立派な会社です。',
     PublicDemoMilestoneKind.valueReached =>
       '企業価値が${publicDemoManYen(scene.figure)}に届きました。お見事です！',
     PublicDemoMilestoneKind.yearEndParty =>
       '今年もおつかれさまでした！ 数字を肴に、乾杯しましょう。みんなの本音も聞こえてきますよ。',
+    PublicDemoMilestoneKind.hiyoriGrowth => PublicDemoHiyoriVoice.growthLine(
+      path ?? PublicDemoHiyoriPath.general,
+      scene.figure,
+    ),
   };
 
   /// 大きく見せる数字.
@@ -46,6 +53,7 @@ class PublicDemoMilestoneDialog extends StatelessWidget {
     PublicDemoMilestoneKind.valueReached => publicDemoManYen(scene.figure),
     PublicDemoMilestoneKind.yearEndParty =>
       '企業価値 ${publicDemoManYen(scene.figure)}',
+    PublicDemoMilestoneKind.hiyoriGrowth => '成長 ${scene.figure}段階',
   };
 
   String _nameOf(String id) =>
@@ -55,9 +63,7 @@ class PublicDemoMilestoneDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final party = scene.kind == PublicDemoMilestoneKind.yearEndParty;
-    final ids = [
-      for (final e in aggregate.workflow.engineers) e.id,
-    ];
+    final ids = [for (final e in aggregate.workflow.engineers) e.id];
     final lines = scene.lines.take(maxParty).toList();
     final more = scene.lines.length - lines.length;
     return Dialog(
@@ -98,7 +104,7 @@ class PublicDemoMilestoneDialog extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      hiyoriWords(scene),
+                      hiyoriWords(scene, path: aggregate.hiyori.path),
                       key: const Key('public-demo-milestone-hiyori'),
                       style: const TextStyle(fontSize: 13, height: 1.3),
                     ),

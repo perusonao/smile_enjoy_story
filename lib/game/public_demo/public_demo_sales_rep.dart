@@ -1,4 +1,5 @@
 import 'public_demo_employee_traits.dart';
+import 'public_demo_hiyori.dart';
 import 'public_demo_nurture.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_salary.dart';
@@ -75,6 +76,10 @@ class PublicDemoSalesRep {
             !m.departures.any((d) => d.engineerId == entry.key))
           transferProfile(state, entry.key),
       for (final member in team.activeIn(month)) member.profile,
+      // ひよりの成長（営業へ）: ひより本人も営業の人として働く.
+      if (PublicDemoHiyoriRules.salesProfileIn(m.journey.hiyori, month)
+          case final hiyori?)
+        hiyori,
     ];
     list.sort((a, b) => b.score.compareTo(a.score));
     return list;
@@ -164,9 +169,8 @@ class PublicDemoSalesRep {
   static int negotiationBonusIn(PublicDemoState state, {required int month}) =>
       _weighted(
         profilesIn(state, month: month),
-        (p) => PublicDemoInterviewFactors.salesRepNegotiationBonus(
-          p.negotiation,
-        ),
+        (p) =>
+            PublicDemoInterviewFactors.salesRepNegotiationBonus(p.negotiation),
       );
 
   /// 新しい契約の単価に営業が上乗せする分（いなければ0。中＝これまでの3万円）.
@@ -184,10 +188,7 @@ class PublicDemoSalesRep {
   );
 
   /// [month] の締めで払う、雇った営業の人件費（1人目の枠＋2人目以降）.
-  static int hiredLaborIn(
-    PublicDemoManagementState m, {
-    required int month,
-  }) {
+  static int hiredLaborIn(PublicDemoManagementState m, {required int month}) {
     final team = m.journey.salesTeam;
     var sum = m.hiredSalesRepActiveIn(month)
         ? PublicDemoSalary.laborCostFor(team.rep1Salary)

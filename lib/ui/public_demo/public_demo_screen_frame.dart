@@ -903,9 +903,7 @@ extension _SFrame on _S {
               position: done + 1,
               total: total,
               canDefer: !mustOnly,
-              renewalCount: rest
-                  .where(publicDemoIsDeadlineDecision)
-                  .length,
+              renewalCount: rest.where(publicDemoIsDeadlineDecision).length,
             );
       if (!mounted || answer == null) break;
       if (answer == PublicDemoQueueAnswer.later) {
@@ -1116,6 +1114,10 @@ extension _SFrame on _S {
                   right: 0,
                   bottom: 0,
                   child: PublicDemoHiyoriExpanded(
+                    heading: PublicDemoHiyoriVoice.headingOf(
+                      _game.hiyori,
+                      _game.state.month,
+                    ),
                     lines: lines,
                     onClose: _toggleHiyori,
                   ),
@@ -1627,7 +1629,9 @@ extension _SFrameTabs on _S {
                 TextButton.icon(
                   key: const Key('public-demo-sales-recruit-entry'),
                   onPressed: () => unawaited(
-                    _openDecision(PublicDemoSalesDecisions.salesRecruitDecision),
+                    _openDecision(
+                      PublicDemoSalesDecisions.salesRecruitDecision,
+                    ),
                   ),
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,

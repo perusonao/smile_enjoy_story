@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../game/public_demo/public_demo_aggregate.dart';
 import '../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../game/public_demo/public_demo_founding_loan.dart';
+import '../../game/public_demo/public_demo_hiyori.dart';
 import '../../game/public_demo/public_demo_assignment.dart';
 import '../../game/public_demo/public_demo_cash_forecast.dart';
 import '../../game/public_demo/public_demo_cash_status_presentation.dart';

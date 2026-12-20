@@ -10,7 +10,8 @@ enum PublicDemoMilestoneKind {
   firstAnniversary('創業1年', figureLabel: '年'),
   staff10('社員10人', figureLabel: '人'),
   valueReached('企業価値の節目', figureLabel: '円'),
-  yearEndParty('年末の忘年会', figureLabel: '円');
+  yearEndParty('年末の忘年会', figureLabel: '円'),
+  hiyoriGrowth('ひよりの成長', figureLabel: '段階');
 
   const PublicDemoMilestoneKind(this.title, {required this.figureLabel});
 
@@ -46,6 +47,8 @@ class PublicDemoScene {
       ? 'value:$figure'
       : kind == PublicDemoMilestoneKind.yearEndParty
       ? 'party:$month'
+      : kind == PublicDemoMilestoneKind.hiyoriGrowth
+      ? 'hiyori:$figure'
       : kind.name;
 
   Map<String, dynamic> toJson() => {

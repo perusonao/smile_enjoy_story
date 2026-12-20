@@ -43,6 +43,7 @@ import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';
 import 'public_demo_client_contacts.dart';
 import 'public_demo_life_events.dart';
+import 'public_demo_hiyori.dart';
 import 'public_demo_milestones.dart';
 import 'public_demo_troubles.dart';
 import 'public_demo_month_label.dart';
@@ -90,6 +91,7 @@ part 'public_demo_aggregate_contract_talks.dart';
 part 'public_demo_aggregate_troubles.dart';
 part 'public_demo_aggregate_life.dart';
 part 'public_demo_aggregate_contacts.dart';
+part 'public_demo_aggregate_hiyori.dart';
 part 'public_demo_aggregate_milestones.dart';
 part 'public_demo_aggregate_sales_team.dart';
 part 'public_demo_aggregate_editor.dart';
@@ -2021,10 +2023,7 @@ class PublicDemoAggregate {
       padded:
           padded ??
           (projectId != null &&
-              management.clientBook.isPadded(
-                assignment.engineerId,
-                projectId,
-              )),
+              management.clientBook.isPadded(assignment.engineerId, projectId)),
     );
   }
 

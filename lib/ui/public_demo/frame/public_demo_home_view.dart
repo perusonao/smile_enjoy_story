@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_hiyori.dart';
 import '../../../game/public_demo/public_demo_sales_applicant.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_office.dart';
@@ -260,14 +261,28 @@ class PublicDemoHiyoriLines {
       final title = first.title.startsWith('次：')
           ? first.title.substring('次：'.length)
           : first.title;
-      lines.add('次は「$title」です。');
+      lines.add(
+        PublicDemoHiyoriVoice.nextLine(aggregate.hiyori, state.month, title),
+      );
       if (state.salesRemaining > 0) {
         lines.add('今月の行動はあと${state.salesRemaining}回です。');
       }
     } else if (state.salesRemaining > 0) {
-      lines.add('今月できることは済みました。月を進めて大丈夫です。');
+      lines.add(
+        PublicDemoHiyoriVoice.doneLine(
+          aggregate.hiyori,
+          state.month,
+          noMore: false,
+        ),
+      );
     } else {
-      lines.add('今月の行動は使い切りました。月を進めて大丈夫です。');
+      lines.add(
+        PublicDemoHiyoriVoice.doneLine(
+          aggregate.hiyori,
+          state.month,
+          noMore: true,
+        ),
+      );
     }
     if (story != null && pending.any((d) => d.storyKind == story)) {
       lines.add('今月は「${story.title}」の月です。');
@@ -315,7 +330,8 @@ class PublicDemoHiyoriLines {
         .toList();
     if (danger.isNotEmpty) {
       lines.add(
-        '${danger.map((f) => f.name).join('・')}さんの顔が赤いのは、満足度が${PublicDemoSatisfaction.warningThreshold}を切りそうだからです。',
+        '${danger.map((f) => f.name).join('・')}さんの顔が赤いのは、満足度が${PublicDemoSatisfaction.warningThreshold}を切りそうだからです。'
+        '${aggregate.hiyoriEarlyMargin > 0 ? '（マネージャーの私は、${PublicDemoSatisfaction.warningThreshold + aggregate.hiyoriEarlyMargin}を切った段階で早めにお知らせしています）' : ''}',
       );
     } else if (waiting.isNotEmpty) {
       lines.add('灰色の顔は待機中です。給与は出るのに売上がありません。');
@@ -328,6 +344,11 @@ class PublicDemoHiyoriLines {
       lines.add('営業担当は案件に出ないので、稼働・待機の人数に入りません。');
     }
     lines.add('稼ぐ力は「単価−人件費」の合計です。企業価値はこれの6か月分が中心です。');
+    // ひよりの成長: 進路を選んだあとは、進路の目線の一言を最後に足す.
+    if (PublicDemoHiyoriVoice.pathTip(aggregate.hiyori, state.month)
+        case final tip?) {
+      lines.add(tip);
+    }
     return lines;
   }
 }
@@ -412,6 +433,7 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.partnerStaff => Icons.handshake,
     PublicDemoDecisionKind.welfare => Icons.volunteer_activism,
     PublicDemoDecisionKind.privacyCert => Icons.verified_user,
+    PublicDemoDecisionKind.hiyoriPath => Icons.person_pin,
     PublicDemoDecisionKind.consultation => Icons.forum,
     PublicDemoDecisionKind.vacancy => Icons.person_search,
     PublicDemoDecisionKind.trouble => Icons.report_problem,

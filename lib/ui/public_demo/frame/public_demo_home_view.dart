@@ -433,6 +433,7 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.partnerStaff => Icons.handshake,
     PublicDemoDecisionKind.welfare => Icons.volunteer_activism,
     PublicDemoDecisionKind.privacyCert => Icons.verified_user,
+    PublicDemoDecisionKind.visaRenewal => Icons.badge_outlined,
     PublicDemoDecisionKind.hiyoriPath => Icons.person_pin,
     PublicDemoDecisionKind.consultation => Icons.forum,
     PublicDemoDecisionKind.vacancy => Icons.person_search,

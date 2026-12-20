@@ -13,6 +13,11 @@ import 'test_support/public_demo_recovery_test_helpers.dart';
 /// follow-up decision for a founding engineer who has been continuously
 /// assigned through the August-February stretch the full-year playtest
 /// audit (PR #164) found became a passive month-advance loop.
+/// 時刻から決まる乱数のシードだと、約0.7%（seed 49・153 など）でランダムイベントが
+/// 8〜9月の契約を終わらせ、「参画中の創業社員」の前提が崩れて落ちる（main の
+/// validate #898）。このテストは決定の確認なので、シードを固定する.
+const _pinnedSeed = 7;
+
 void main() {
   /// Builds a [PublicDemoWorkflowState] with `eng-01` genuinely assigned and
   /// accepted for July onward — directly via the same named, precondition-
@@ -325,7 +330,7 @@ void main() {
       int monthlyExpenses = 10000,
     }) {
       var aggregate = publicDemoAdvanceEngineerToOrdered(
-        PublicDemoAggregate.initial(),
+        PublicDemoAggregate.initial(runSeed: _pinnedSeed),
         'eng-01',
       );
       aggregate = aggregate.closeApril(monthlyExpenses: monthlyExpenses);

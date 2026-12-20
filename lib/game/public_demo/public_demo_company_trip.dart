@@ -11,9 +11,9 @@ import 'public_demo_workflow_state.dart';
 /// 遠いほど高く、参加した人の満足度が大きく上がる。そのかわり参画中の人は
 /// 客先との調整がつきにくくなり、行けない人が増える.
 enum PublicDemoTripDestination {
-  near('near', '近場の日帰り', '日帰りのバーベキューと観光', 20000, 4, 10, 1),
-  onsen('onsen', '温泉の一泊', '温泉宿で一泊の宴会', 50000, 7, 0, 2),
-  far('far', '遠方の二泊三日', '飛行機で行く二泊三日の旅', 100000, 11, -15, 3);
+  near('near', '近場の日帰り', '日帰りのバーベキューと観光', 30000, 4, 10, 1),
+  onsen('onsen', '温泉の一泊', '温泉宿で一泊の宴会', 60000, 7, 0, 2),
+  far('far', '遠方の二泊三日', '飛行機で行く二泊三日の旅', 120000, 10, -15, 3);
 
   const PublicDemoTripDestination(
     this.optionId,

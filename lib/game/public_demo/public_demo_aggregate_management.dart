@@ -338,6 +338,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                     cost: option.cost,
                     merit: option.merit,
                     demerit: option.demerit,
+                    resultDetail: option.resultDetail,
                     disabledReason: 'お金が足りない',
                   )
                 : option.id == 'borrow' && state.isFinanciallyRestricted

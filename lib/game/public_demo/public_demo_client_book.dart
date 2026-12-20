@@ -642,7 +642,7 @@ class PublicDemoClientBook {
     required int closedMonth,
     required Iterable<String> idleEngineerIds,
     required Iterable<String> busyEngineerIds,
-    required bool salesRepActive,
+    required int salesDevelopmentBonus,
   }) {
     final idle = <String, int>{...idleMonths};
     for (final id in busyEngineerIds) {
@@ -659,7 +659,7 @@ class PublicDemoClientBook {
     String? added;
     final current = prospect;
     if (current != null && current.startedMonth <= closedMonth) {
-      final progress = current.progress + 1 + (salesRepActive ? 2 : 0);
+      final progress = current.progress + 1 + salesDevelopmentBonus;
       if (progress >= prospectGoal) {
         added = current.clientId;
         next = next.copyWith(
@@ -784,6 +784,7 @@ class PublicDemoClientBook {
     PublicDemoInterviewTraitInput? traits,
     bool padded = false,
     int declineStrain = 0,
+    int contactBonus = 0,
   }) {
     final language = languageFor(clientId, kind);
     final skill = runtime.languageSkills[language];
@@ -810,6 +811,8 @@ class PublicDemoClientBook {
     }
     chance += trust.chanceBonus;
     chance += salesRepBonus;
+    // 客先担当者（2026-12-20）: 関係が深い担当者は優先して紹介してくれる.
+    chance += contactBonus;
     // 合格オファーを断った取引先は、しばらく面談が少し厳しい（2026-12-19）.
     chance -= declineStrain;
     // オフィス4段階: 広いオフィスほど客先の信頼が上がり、上位帯に入りやすい.

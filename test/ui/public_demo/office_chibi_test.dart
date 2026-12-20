@@ -339,8 +339,9 @@ void main() {
 
     testWidgets('14人（ビル1フロア）', (tester) async {
       // ランダムイベント残り8件の追加で抽選が変わり、14人の月は
-      // seed 169 の1月（内部13月）になった.
-      final game = _botMonth(169, _hireEveryMonth, 13);
+      // seed 169 の1月（内部13月）になった. 人・物語・節目と営業の複数採用
+      // （2026-12-20）で抽選がまた変わり、seed 16 の3月（内部15月）になった.
+      final game = _botMonth(16, _hireEveryMonth, 15);
       expect(game.officeHeadcount, 14);
       expect(game.officeStage, PublicDemoOfficeStage.buildingFloor);
       await _pump(tester, game);

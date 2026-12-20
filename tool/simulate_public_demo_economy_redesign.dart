@@ -78,6 +78,64 @@ Future<void> main(List<String> args) async {
     _reportModes(seedCount, seedOffset);
     return;
   }
+  // 私生活エピソード（2026-12-20）: `life` で、主な4方針を答え方ごとに回す.
+  if (args.length > 2 && args[2] == 'life') {
+    final shares = await Future.wait([
+      for (final playMode in [
+        PublicDemoPlayMode.trial,
+        PublicDemoPlayMode.fixedYears(2),
+      ])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _lifeBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== 私生活エピソード: シードごとに一番よかった答え方（企業価値、破産=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
+  // 客先担当者（2026-12-20）: `contact` で、主な4方針を接待の仕方ごとに回す.
+  if (args.length > 2 && args[2] == 'contact') {
+    final shares = await Future.wait([
+      for (final playMode in [
+        PublicDemoPlayMode.trial,
+        PublicDemoPlayMode.fixedYears(2),
+      ])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _contactBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== 客先担当者: シードごとに一番よかった接待の仕方（企業価値、破産=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
+  // 営業の複数採用（2026-12-20）: `sales` で、主な4方針を営業の採り方ごとに回す.
+  if (args.length > 2 && args[2] == 'sales') {
+    // 4つ目の引数で年数を選べる（既定は体験版の1年と2年）.
+    final modes = args.length > 3
+        ? [PublicDemoPlayMode.fixedYears(int.parse(args[3]))]
+        : [PublicDemoPlayMode.trial, PublicDemoPlayMode.fixedYears(2)];
+    final shares = await Future.wait([
+      for (final playMode in modes)
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _salesBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== 営業の複数採用: シードごとに一番よかった採り方（企業価値、破産=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
   // 福利厚生パッケージ（2026-12-18）: `welfare` は製品版の2年・3年だけを回す.
   if (args.length > 2 && args[2] == 'welfare') {
     final shares = await Future.wait([
@@ -241,6 +299,138 @@ Future<void> main(List<String> args) async {
       print(line);
     }
   }
+}
+
+/// 私生活エピソード（2026-12-20）: [base] を答え方それぞれで回し、シードごとに
+/// 最後の企業価値（未完走=0）が一番高かった答え方を数える（同じ値は「同点」）.
+String _lifeBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  final wins = <String, int>{};
+  final sums = <PublicDemoLifeStyle, int>{};
+  final departures = <PublicDemoLifeStyle, int>{};
+  var episodes = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoLifeStyle, int>{};
+    for (final style in PublicDemoLifeStyle.values) {
+      final r = PublicDemoLifeStyle.using(
+        style,
+        () => PublicDemoStrategyBot.run(offset + i, base, playMode: playMode),
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      values[style] = terminal ? 0 : aggregate.enterpriseValue.value;
+      sums[style] = (sums[style] ?? 0) + values[style]!;
+      final m = aggregate.state.management;
+      departures[style] = (departures[style] ?? 0) + m.departures.length;
+      if (style == PublicDemoLifeStyle.smart) {
+        episodes += m.events
+            .where((e) => e.kind == PublicDemoManagementEventKind.journey)
+            .length;
+      }
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  return '${base.name}［${playMode.label}］: '
+      '${[for (final s in PublicDemoLifeStyle.values) '${s.label} ${pct(wins[s.label] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}\n'
+      '  平均企業価値: ${[for (final s in PublicDemoLifeStyle.values) '${s.label} ${((sums[s] ?? 0) / count / 10000).round()}万'].join(' / ')}'
+      ' ／ 退職/回: ${[for (final s in PublicDemoLifeStyle.values) '${s.label} ${((departures[s] ?? 0) / count).toStringAsFixed(2)}'].join(' / ')}'
+      ' ／ 出来事記録/回(状況を見て): ${(episodes / count).toStringAsFixed(1)}';
+}
+
+/// 営業の複数採用（2026-12-20）: [base] に営業を5月から採る方針を足し、採り方
+/// （誰でも1人／見極めて1人／見極めて2人／誰でも3人／採らない）ごとに回して、
+/// シードごとに最後の企業価値（破産=0）が一番高かった採り方を数える.
+String _salesBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  final wins = <String, int>{};
+  final sums = <PublicDemoSalesStyle, int>{};
+  final staff = <PublicDemoSalesStyle, int>{};
+  final policy = base.withSalesRep(5);
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoSalesStyle, int>{};
+    for (final style in PublicDemoSalesStyle.values) {
+      final r = PublicDemoSalesStyle.using(
+        style,
+        () => PublicDemoStrategyBot.run(offset + i, policy, playMode: playMode),
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      values[style] = terminal ? 0 : aggregate.enterpriseValue.value;
+      sums[style] = (sums[style] ?? 0) + values[style]!;
+      staff[style] =
+          (staff[style] ?? 0) + aggregate.state.management.salesStaffCount;
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  return '${base.name}［${playMode.label}］: '
+      '${[for (final s in PublicDemoSalesStyle.values) '${s.label} ${pct(wins[s.label] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}\n'
+      '  平均企業価値: ${[for (final s in PublicDemoSalesStyle.values) '${s.label} ${((sums[s] ?? 0) / count / 10000).round()}万'].join(' / ')}'
+      ' ／ 営業の人数: ${[for (final s in PublicDemoSalesStyle.values) '${s.label} ${((staff[s] ?? 0) / count).toStringAsFixed(2)}'].join(' / ')}';
+}
+
+/// 客先担当者（2026-12-20）: [base] を接待の仕方それぞれで回し、シードごとに
+/// 最後の企業価値（破産=0）が一番高かった仕方を数える（同じ値は「同点」）.
+String _contactBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  final wins = <String, int>{};
+  final sums = <PublicDemoContactStyle, int>{};
+  var transfers = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoContactStyle, int>{};
+    for (final style in PublicDemoContactStyle.values) {
+      final r = PublicDemoContactStyle.using(
+        style,
+        () => PublicDemoStrategyBot.run(offset + i, base, playMode: playMode),
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      values[style] = terminal ? 0 : aggregate.enterpriseValue.value;
+      sums[style] = (sums[style] ?? 0) + values[style]!;
+      if (style == PublicDemoContactStyle.smart) {
+        transfers += aggregate.state.management.events
+            .where((e) => e.text.contains('が異動'))
+            .length;
+      }
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  return '${base.name}［${playMode.label}］: '
+      '${[for (final s in PublicDemoContactStyle.values) '${s.label} ${pct(wins[s.label] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}\n'
+      '  平均企業価値: ${[for (final s in PublicDemoContactStyle.values) '${s.label} ${((sums[s] ?? 0) / count / 10000).round()}万'].join(' / ')}'
+      ' ／ 担当者の異動/回: ${(transfers / count).toStringAsFixed(2)}';
 }
 
 /// 福利厚生パッケージ（2026-12-18）: [base] を2年目からの段階それぞれで

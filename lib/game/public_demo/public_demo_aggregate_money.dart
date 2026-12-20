@@ -181,9 +181,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       certificationCost: PublicDemoPrivacy.costIn(before, month),
       // 配置転換した社員の給与はもとのまま（ここに足さない）.
       salesRepLabor:
-          (before.hiredSalesRepActiveIn(month)
-              ? PublicDemoSalesRep.monthlyLaborCost
-              : 0) +
+          PublicDemoSalesRep.hiredLaborIn(before, month: month) +
           (before.secondStaffActiveIn(month) && before.secondStaffKind != null
               ? PublicDemoSecondStaff.monthlyLaborCostFor(
                   before.secondStaffKind!,

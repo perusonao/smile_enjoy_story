@@ -2,6 +2,7 @@ import 'public_demo_employee_traits.dart';
 import 'public_demo_nurture.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_salary.dart';
+import 'public_demo_sales_team.dart';
 import 'public_demo_state.dart';
 
 /// 再設計 第2段階「判断の密度」: 営業担当の採用（1名まで）.
@@ -53,62 +54,155 @@ class PublicDemoSalesRep {
 
   static int salesCapacityFor(PublicDemoState state, {required int month}) =>
       baseSalesCapacity +
-      (state.management.salesRepActiveIn(month) ? addedSalesCapacity : 0) +
+      memberCapacityIn(state, month: month) +
       (state.management.secondStaffActiveIn(month)
           ? PublicDemoSecondStaff.addedSalesCapacity
           : 0);
 
-  /// 社員パラメータと配置転換（2026-12-16）: [month] に動いている営業の人の
-  /// 交渉力（雇った営業担当は中＝これまでの効きのまま、配置転換した社員は
-  /// その人の交渉力）.
-  static PublicDemoTraitBand negotiationIn(
+  /// 営業の複数採用（Owner決定 2026-12-20）: [month] に動いている営業の人
+  /// （雇った人・配置転換した社員）の能力を、高い順に並べる.
+  /// 1人目の月給22万円・標準的な能力の営業担当は、これまでと同じ効き.
+  static List<PublicDemoSalesProfile> profilesIn(
     PublicDemoState state, {
     required int month,
   }) {
-    final transferId = state.management.activeTransferIdIn(month);
-    final traits = transferId == null
-        ? PublicDemoEmployeeTraits.hiredSalesRep
-        : PublicDemoEmployeeTraits.of(
-            runSeed: state.runSeed,
-            engineerId: transferId,
-          ).grown(state.management.nurture.growth[transferId]);
-    return traits.bandOf(PublicDemoTrait.negotiation);
+    final m = state.management;
+    final team = m.journey.salesTeam;
+    final list = <PublicDemoSalesProfile>[
+      if (m.hiredSalesRepActiveIn(month)) team.rep1Profile,
+      for (final entry in m.salesTransfers.entries)
+        if (month > entry.value &&
+            !m.departures.any((d) => d.engineerId == entry.key))
+          transferProfile(state, entry.key),
+      for (final member in team.activeIn(month)) member.profile,
+    ];
+    list.sort((a, b) => b.score.compareTo(a.score));
+    return list;
   }
+
+  /// 営業へ配置転換した（する）社員 [engineerId] の営業としての能力.
+  static PublicDemoSalesProfile transferProfile(
+    PublicDemoState state,
+    String engineerId,
+  ) => PublicDemoSalesProfile.fromTraits(
+    PublicDemoEmployeeTraits.of(
+      runSeed: state.runSeed,
+      engineerId: engineerId,
+    ).grown(state.management.nurture.growth[engineerId]),
+  );
+
+  /// 営業の人が月に増やす行動（人数が増えるほど1人あたりは減る）.
+  static int memberCapacityIn(PublicDemoState state, {required int month}) {
+    final profiles = profilesIn(state, month: month);
+    var sum = 0;
+    for (var i = 0; i < profiles.length; i++) {
+      sum += PublicDemoSalesTeam.capacityOf(profiles[i], i);
+    }
+    return sum;
+  }
+
+  static int _weighted(
+    List<PublicDemoSalesProfile> profiles,
+    int Function(PublicDemoSalesProfile) value, {
+    List<int> percent = PublicDemoSalesTeam.weightPercent,
+  }) {
+    var sum = 0.0;
+    for (var i = 0; i < profiles.length && i < percent.length; i++) {
+      sum += value(profiles[i]) * percent[i] / 100;
+    }
+    return sum.round();
+  }
+
+  /// 取引先の開拓の進みに足す分（営業がいなければ0. 標準＝2）.
+  static int developmentBonusIn(PublicDemoState state, {required int month}) =>
+      memberCapacityIn(state, month: month);
+
+  /// 客先担当者との関係の上がり方への上乗せ（社交性の高い営業ほど大きい）.
+  static int contactGainBonusIn(PublicDemoState state, {required int month}) {
+    final profiles = profilesIn(state, month: month);
+    if (profiles.isEmpty) return 0;
+    var best = 0;
+    for (final p in profiles) {
+      if (p.contactGainBonus > best) best = p.contactGainBonus;
+    }
+    return best;
+  }
+
+  /// いま動いている・入社が決まっている営業に [profile] の人が加わったとき、
+  /// 月の行動が何回増えるか（2人目以降は減る）.
+  static int capacityGainFor(
+    PublicDemoState state,
+    PublicDemoSalesProfile profile,
+  ) {
+    final now = [...profilesIn(state, month: state.month + 1)];
+    final before = _capacityOf(now);
+    final after = _capacityOf([...now, profile]);
+    return after - before;
+  }
+
+  static int _capacityOf(List<PublicDemoSalesProfile> list) {
+    final sorted = [...list]..sort((a, b) => b.score.compareTo(a.score));
+    var sum = 0;
+    for (var i = 0; i < sorted.length; i++) {
+      sum += PublicDemoSalesTeam.capacityOf(sorted[i], i);
+    }
+    return sum;
+  }
+
+  /// 営業の人が [month] に動いている人数.
+  static int headcountIn(PublicDemoState state, {required int month}) =>
+      profilesIn(state, month: month).length;
 
   /// 案件面談・リード／チーム案件に営業が足す分（いなければ0）.
   static int proposalBonusIn(PublicDemoState state, {required int month}) =>
-      state.management.salesRepActiveIn(month)
-      ? PublicDemoInterviewFactors.salesRepProposalBonus(
-          negotiationIn(state, month: month),
-        )
-      : 0;
+      _weighted(
+        profilesIn(state, month: month),
+        (p) => PublicDemoInterviewFactors.salesRepProposalBonus(p.proposal),
+      );
 
   /// 単価交渉（+5万円）に営業が足す分（いなければ0）.
   static int negotiationBonusIn(PublicDemoState state, {required int month}) =>
-      state.management.salesRepActiveIn(month)
-      ? PublicDemoInterviewFactors.salesRepNegotiationBonus(
-          negotiationIn(state, month: month),
-        )
-      : 0;
+      _weighted(
+        profilesIn(state, month: month),
+        (p) => PublicDemoInterviewFactors.salesRepNegotiationBonus(
+          p.negotiation,
+        ),
+      );
 
   /// 新しい契約の単価に営業が上乗せする分（いなければ0。中＝これまでの3万円）.
   static int newContractPremiumIn(
     PublicDemoState state, {
     required int month,
-  }) {
-    if (!state.management.salesRepActiveIn(month)) return 0;
-    return switch (negotiationIn(state, month: month)) {
+  }) => _weighted(
+    profilesIn(state, month: month),
+    (p) => switch (p.negotiation) {
       PublicDemoTraitBand.high => 40000,
       PublicDemoTraitBand.medium => newContractPremium,
       PublicDemoTraitBand.low => 20000,
-    };
+    },
+    percent: const [100, 50, 25],
+  );
+
+  /// [month] の締めで払う、雇った営業の人件費（1人目の枠＋2人目以降）.
+  static int hiredLaborIn(
+    PublicDemoManagementState m, {
+    required int month,
+  }) {
+    final team = m.journey.salesTeam;
+    var sum = m.hiredSalesRepActiveIn(month)
+        ? PublicDemoSalary.laborCostFor(team.rep1Salary)
+        : 0;
+    for (final member in team.activeIn(month)) {
+      sum += PublicDemoSalary.laborCostFor(member.salary);
+    }
+    return sum;
   }
 
   /// 営業の人を一人雇える（配置転換した社員がいる間は雇えない）.
   static bool canHire(PublicDemoState state) =>
       !state.isCloseBlocked &&
       !state.isFinanciallyRestricted &&
-      !state.management.hasSalesStaff &&
+      state.management.salesStaffCount < PublicDemoSalesTeam.maxStaff &&
       PublicDemoCalendar.monthOfYear(state.month) >= firstHireMonth &&
       PublicDemoCalendar.monthOfYear(state.month) <= lastHireMonth;
 }

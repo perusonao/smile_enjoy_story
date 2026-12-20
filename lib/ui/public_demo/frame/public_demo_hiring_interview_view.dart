@@ -130,14 +130,19 @@ class _PublicDemoHiringInterviewViewState
       final applicant = _game.management.salesApplicant!;
       final next = _game.offerSalesApplicant();
       if (identical(next, _game)) return;
-      final hired = next.management.salesRepHiredMonth != null;
+      final hired =
+          next.management.salesStaffCount > _game.management.salesStaffCount;
+      final gain = PublicDemoSalesRep.capacityGainFor(
+        _game.state,
+        applicant.abilities,
+      );
       _apply(next);
       setState(() {
         _stage = _Stage.result;
         _resultGood = hired;
         _resultTitle = hired ? '採用決定' : '入社を断られた';
         _resultLine = hired
-            ? '${applicant.name}が来月入社します（行動+${PublicDemoSalesRep.addedSalesCapacity}）'
+            ? '${applicant.name}が来月入社します（行動+$gain）'
             : '${applicant.name}は他の会社に決めた';
       });
       return;

@@ -59,6 +59,16 @@ enum PublicDemoRngNamespace {
 
   /// 育成とエピソード（2026-12-18）: 隠れステータス・社員の物語が起きるか、どれが出るか.
   nurture,
+
+  /// 面白さ追加（2026-12-20）: 社員の私生活エピソードが起きるか、どれが出るか.
+  lifeEvents,
+
+  /// 面白さ追加（2026-12-20）: 客先担当者の異動・名前.
+  clientContacts,
+
+  /// 面白さ追加（2026-12-20）: 節目の演出（忘年会の本音）.
+  milestones,
+  salesTeam,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

@@ -18,6 +18,8 @@ import 'public_demo_welfare_decisions.dart';
 import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
 import 'public_demo_talk_decisions.dart';
+import 'public_demo_contact_decisions.dart';
+import 'public_demo_life_decisions.dart';
 import 'public_demo_nurture_decisions.dart';
 import 'public_demo_trouble_decisions.dart';
 import 'public_demo_portraits.dart';
@@ -92,6 +94,12 @@ enum PublicDemoDecisionKind {
   /// 育成とエピソード（Owner決定 2026-12-18）: 社員の物語（選ばなくても何も
   /// 起きない）.
   episode,
+
+  /// 面白さ追加（2026-12-20）: 社員の私生活エピソード.
+  life,
+
+  /// 面白さ追加（2026-12-20）: 客先担当者の接待（任意）.
+  contact,
   raise,
   founderFollowUp,
 
@@ -137,6 +145,8 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.trouble => '社員のトラブル',
     PublicDemoDecisionKind.securityTraining => 'セキュリティ研修',
     PublicDemoDecisionKind.episode => '社員の物語',
+    PublicDemoDecisionKind.life => '社員の私生活',
+    PublicDemoDecisionKind.contact => '客先担当者',
     PublicDemoDecisionKind.raise => '昇給の相談',
     PublicDemoDecisionKind.founderFollowUp => 'フォロー面談',
     PublicDemoDecisionKind.monthTask => '未対応のタスク',
@@ -335,6 +345,10 @@ class PublicDemoDecisions {
 
     // 育成とエピソード（Owner決定 2026-12-18）: 社員の物語.
     items.addAll(PublicDemoNurtureDecisions.pending(aggregate));
+    // 私生活エピソード（Owner決定 2026-12-20）.
+    items.addAll(PublicDemoLifeDecisions.pending(aggregate));
+    // 客先担当者の接待（Owner決定 2026-12-20）.
+    items.addAll(PublicDemoContactDecisions.pending(aggregate));
 
     // 退職予兆 (and anyone below the warning line): 1on1.
     final satisfaction = aggregate.satisfactionByEngineerId;
@@ -525,6 +539,10 @@ class PublicDemoDecisions {
       ? PublicDemoTroubleDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.episode
       ? PublicDemoNurtureDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.life
+      ? PublicDemoLifeDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.contact
+      ? PublicDemoContactDecisions.specFor(aggregate, decision)
       : PublicDemoSalesDecisions.specFor(aggregate, decision) ??
             _managementSpec(aggregate, decision);
 
@@ -947,6 +965,12 @@ class PublicDemoDecisions {
     }
     if (decision.kind == PublicDemoDecisionKind.episode) {
       return PublicDemoNurtureDecisions.apply(aggregate, decision, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.life) {
+      return PublicDemoLifeDecisions.apply(aggregate, decision, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.contact) {
+      return PublicDemoContactDecisions.apply(aggregate, decision, optionId);
     }
     switch (decision.kind) {
       case PublicDemoDecisionKind.story:

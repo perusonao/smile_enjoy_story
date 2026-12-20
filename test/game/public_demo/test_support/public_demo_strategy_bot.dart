@@ -1,4 +1,6 @@
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_life_events.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_contract.dart';
@@ -830,15 +832,7 @@ class PublicDemoStrategyBot {
     // 応募が来ていれば、面接（行動1）して採用を提示する.
     final repFrom = policy.salesRepHireMonth;
     if (repFrom != null && month >= repFrom) {
-      final applicant = current.management.salesApplicant;
-      if (applicant != null &&
-          !applicant.interviewed &&
-          current.state.salesRemaining > 0) {
-        current = current.interviewSalesApplicant();
-      }
-      if (current.management.salesApplicant?.interviewed ?? false) {
-        current = _makeRoom(current, policy).offerSalesApplicant();
-      }
+      current = _recruitAndHireSales(current);
     }
 
     // 再設計 第4段階: this month's random event.
@@ -852,6 +846,8 @@ class PublicDemoStrategyBot {
     // 1on1をしない方針（判断ミス多めなど）は、そのまま続けるよう伝える.
     current = _answerConsultations(current, policy);
     current = _answerTroubles(current, policy);
+    current = _answerLife(current, policy);
+    current = _entertainContacts(current, policy, spareOnly: false);
     if (policy.useOneOnOne) {
       for (final vacancy in current.openVacancies) {
         if (current.vacancyBlockReason(vacancy) != null) continue;
@@ -938,6 +934,76 @@ class PublicDemoStrategyBot {
         if (current.troubleBlockReason(trouble.engineerId, response.id) ==
             null) {
           current = current.respondToTrouble(trouble.engineerId, response.id);
+          break;
+        }
+      }
+    }
+    return current;
+  }
+
+  /// 営業の複数採用（2026-12-20）: [PublicDemoSalesStyle] の方針で、営業の求人を
+  /// 出し、面接して、採用するかを決める.
+  static PublicDemoAggregate _recruitAndHireSales(PublicDemoAggregate input) {
+    var current = input;
+    final style = PublicDemoSalesStyle.current;
+    final applicant = current.management.salesApplicant;
+    if (applicant == null) {
+      if (current.management.salesStaffCount >= style.target) return current;
+      final paid = current.state.cash >= 1500000;
+      if (current.salesRecruitBlockReason(paid: paid) == null) {
+        current = current.recruitSalesJob(paid: paid);
+      }
+      return current;
+    }
+    if (!applicant.interviewed && current.state.salesRemaining > 0) {
+      current = current.interviewSalesApplicant();
+    }
+    final met = current.management.salesApplicant;
+    if (met == null || !met.interviewed) return current;
+    final gain = PublicDemoSalesRep.capacityGainFor(
+      current.state,
+      met.abilities,
+    );
+    if (current.management.salesStaffCount < style.target &&
+        style.accepts(gain: gain, salary: met.requestedSalary)) {
+      return _makeRoom(current, PublicDemoStrategyPolicy.standard)
+          .offerSalesApplicant();
+    }
+    return current.declineSalesApplicant();
+  }
+
+  /// 私生活エピソード（2026-12-20）: [PublicDemoLifeStyle] の方針で答える.
+  /// 1on1をしない方針（判断ミス多めなど）は答えない（何もしない）.
+  static PublicDemoAggregate _answerLife(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    if (!policy.useOneOnOne ||
+        PublicDemoLifeStyle.current == PublicDemoLifeStyle.never) {
+      return aggregate;
+    }
+    var current = aggregate;
+    for (final episode in current.openLifeEpisodes) {
+      final id = episode.engineerId;
+      final kind = episode.kind;
+      final satisfaction = current.satisfactionByEngineerId[id] ?? 50;
+      final order = switch (PublicDemoLifeStyle.current) {
+        PublicDemoLifeStyle.gift => [PublicDemoLifeKind.giftId],
+        PublicDemoLifeStyle.leave => [PublicDemoLifeKind.leaveId],
+        // 状況を見る: 困る話は必ず対応（行動が余っていれば休み、なければお金）。
+        // 良い話は、満足度が低い人か、お金に余裕があるときだけ祝う.
+        _ =>
+          kind.good
+              ? (satisfaction < 60 || current.state.cash > 4000000
+                    ? [PublicDemoLifeKind.giftId]
+                    : <String>[])
+              : (current.state.salesRemaining >= 2
+                    ? [PublicDemoLifeKind.leaveId, PublicDemoLifeKind.giftId]
+                    : [PublicDemoLifeKind.giftId, PublicDemoLifeKind.leaveId]),
+      };
+      for (final option in order) {
+        if (current.lifeBlockReason(id, option) == null) {
+          current = current.respondToLife(id, option);
           break;
         }
       }
@@ -1172,7 +1238,38 @@ class PublicDemoStrategyBot {
         onTrainingSpend(before - current.state.cash);
       }
     }
-    return _advanceAllPossible(current, policy);
+    return _entertainContacts(
+      _advanceAllPossible(current, policy),
+      policy,
+      spareOnly: true,
+    );
+  }
+
+  /// 客先担当者（2026-12-20）: [PublicDemoContactStyle] の方針で接待する.
+  /// [spareOnly] は営業の仕事を終えたあとの余った行動で、そうでなければ
+  /// 月の初めに行動を先に使う.
+  static PublicDemoAggregate _entertainContacts(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy, {
+    required bool spareOnly,
+  }) {
+    if (!policy.useOneOnOne) return aggregate;
+    final style = PublicDemoContactStyle.current;
+    if (style == PublicDemoContactStyle.never ||
+        (style == PublicDemoContactStyle.smart) != spareOnly) {
+      return aggregate;
+    }
+    var current = aggregate;
+    for (var i = 0; i < 2; i++) {
+      final clientId = current.entertainCandidate;
+      if (clientId == null ||
+          current.entertainBlockReason(clientId) != null ||
+          (spareOnly && current.state.cash < 3000000)) {
+        break;
+      }
+      current = current.entertainContact(clientId);
+    }
+    return current;
   }
 
   static PublicDemoAggregate _decideJulyContinuation(
@@ -1980,5 +2077,100 @@ class PublicDemoInterviewTally {
   void recordClient({required bool passed}) {
     clientAttempts += 1;
     if (passed) clientPasses += 1;
+  }
+}
+
+/// 私生活エピソード（2026-12-20）: 検証用の答え方（シードごとにどれが一番
+/// よかったかを数える。いつも同じ答え方が最適にならないかを見る）.
+enum PublicDemoLifeStyle {
+  smart('状況を見て'),
+  gift('いつもお金で'),
+  leave('いつも休みで'),
+  never('いつも何もしない');
+
+  const PublicDemoLifeStyle(this.label);
+
+  final String label;
+
+  /// いま使う答え方（Isolate ごとに持つ。既定は状況を見て）.
+  static PublicDemoLifeStyle current = PublicDemoLifeStyle.smart;
+
+  static T using<T>(PublicDemoLifeStyle style, T Function() body) {
+    final before = current;
+    current = style;
+    try {
+      return body();
+    } finally {
+      current = before;
+    }
+  }
+}
+
+/// 客先担当者（2026-12-20）: 検証用の接待の仕方（いつも接待が最適にならないかを
+/// 見る）.
+enum PublicDemoContactStyle {
+  smart('余った行動で'),
+  always('いつも先に'),
+  never('接待しない');
+
+  const PublicDemoContactStyle(this.label);
+
+  final String label;
+
+  /// いま使う仕方（Isolate ごとに持つ。既定は余った行動で）.
+  static PublicDemoContactStyle current = PublicDemoContactStyle.smart;
+
+  static T using<T>(PublicDemoContactStyle style, T Function() body) {
+    final before = current;
+    current = style;
+    try {
+      return body();
+    } finally {
+      current = before;
+    }
+  }
+}
+
+/// 営業の複数採用（2026-12-20）: 検証用の採り方（何人まで・どんな人を採るか）.
+/// いつも同じ採り方が最適にならないかを見る.
+enum PublicDemoSalesStyle {
+  /// 能力の高い人だけ（行動+2以上）を2人まで.
+  smart('見極めて2人まで', target: 2, minGain: 2),
+
+  /// 1人だけ、行動+2以上の人を採る.
+  one('見極めて1人だけ', target: 1, minGain: 2),
+
+  /// 来た人を1人だけ、誰でも採る（これまでの動き）.
+  anyOne('誰でも1人だけ', target: 1, minGain: 0),
+
+  /// 来た人をいつも採る（3人まで）.
+  all('誰でも3人まで', target: 3, minGain: 0),
+
+  /// 営業を採らない.
+  none('採らない', target: 0, minGain: 0);
+
+  const PublicDemoSalesStyle(
+    this.label, {
+    required this.target,
+    required this.minGain,
+  });
+
+  final String label;
+  final int target;
+  final int minGain;
+
+  bool accepts({required int gain, required int salary}) =>
+      gain >= minGain && (minGain == 0 || salary <= 300000);
+
+  static PublicDemoSalesStyle current = PublicDemoSalesStyle.smart;
+
+  static T using<T>(PublicDemoSalesStyle style, T Function() body) {
+    final before = current;
+    current = style;
+    try {
+      return body();
+    } finally {
+      current = before;
+    }
   }
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_sales_applicant.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_office.dart';
 import '../../../game/public_demo/public_demo_random_event.dart';
@@ -412,6 +413,8 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.consultation => Icons.forum,
     PublicDemoDecisionKind.vacancy => Icons.person_search,
     PublicDemoDecisionKind.trouble => Icons.report_problem,
+    PublicDemoDecisionKind.life => Icons.favorite,
+    PublicDemoDecisionKind.contact => Icons.handshake_outlined,
     PublicDemoDecisionKind.securityTraining => Icons.security,
     PublicDemoDecisionKind.continuation => Icons.event_repeat,
     PublicDemoDecisionKind.trainIdle => Icons.school,
@@ -445,7 +448,9 @@ class PublicDemoNextActionData {
           ? null
           : PublicDemoProjectBands.rateBandFor(project.monthlyRate),
       clientName: project?.clientName,
-      contactName: persona?.contactName,
+      contactName: project == null
+          ? null
+          : aggregate.contactNameOf(project.client.id),
       clientId: persona?.clientId,
       clientColor: project == null
           ? null
@@ -922,6 +927,12 @@ class PublicDemoHomeRoster {
         PublicDemoOfficeMember(
           id: aggregate.salesRepPersonId,
           name: aggregate.salesRepName,
+          kind: PublicDemoOfficeMemberKind.salesRep,
+        ),
+      for (final member in aggregate.salesTeam.members)
+        PublicDemoOfficeMember(
+          id: PublicDemoSalesApplicant.personIdFor(member.name),
+          name: member.name,
           kind: PublicDemoOfficeMemberKind.salesRep,
         ),
       for (final applicant in aggregate.workflow.applicants)

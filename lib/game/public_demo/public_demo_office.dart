@@ -158,6 +158,7 @@ class PublicDemoOffice {
     return ids.length +
         generalAffairsHeadcount +
         (management.salesRepHiredMonth != null ? 1 : 0) +
+        management.journey.salesTeam.members.length +
         (management.secondStaffHiredMonth != null ? 1 : 0);
   }
 

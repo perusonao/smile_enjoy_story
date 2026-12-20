@@ -39,6 +39,9 @@ import '../../domain/generation/sample_clients.dart' show sampleClients;
 import '../../domain/models/programming_language.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';
+import 'public_demo_client_contacts.dart';
+import 'public_demo_life_events.dart';
+import 'public_demo_milestones.dart';
 import 'public_demo_troubles.dart';
 import 'public_demo_month_label.dart';
 import 'public_demo_employee_traits.dart';
@@ -64,6 +67,7 @@ import 'public_demo_reputation.dart';
 import 'public_demo_return_day.dart';
 import 'public_demo_recruitment_season.dart';
 import 'public_demo_sales_applicant.dart';
+import 'public_demo_sales_team.dart';
 import 'public_demo_skill_sheet_padding.dart';
 import 'public_demo_welfare.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
@@ -80,6 +84,10 @@ part 'public_demo_aggregate_welfare.dart';
 part 'public_demo_aggregate_privacy.dart';
 part 'public_demo_aggregate_contract_talks.dart';
 part 'public_demo_aggregate_troubles.dart';
+part 'public_demo_aggregate_life.dart';
+part 'public_demo_aggregate_contacts.dart';
+part 'public_demo_aggregate_milestones.dart';
+part 'public_demo_aggregate_sales_team.dart';
 part 'public_demo_aggregate_editor.dart';
 part 'public_demo_aggregate_nurture.dart';
 part 'public_demo_aggregate_hiring.dart';
@@ -1191,40 +1199,6 @@ class PublicDemoAggregate {
                   entry.key: (premiums[entry.key] ?? 0) - entry.value,
             },
           ),
-        );
-      }
-    }
-    // 営業担当の応募者（2026-12-17）: 営業の人がまだいなければ、求人を出した
-    // 月に営業の応募が来ることがある（技術者の応募者とは別に数える）.
-    if (candidateGenerator == null) {
-      final m = nextState.management;
-      if (m.salesApplicant == null &&
-          !m.hasSalesStaff &&
-          PublicDemoCalendar.monthOfYear(state.month) <=
-              PublicDemoSalesRep.lastHireMonth &&
-          PublicDemoSalesApplicant.arrives(
-            runSeed: state.runSeed,
-            month: state.month,
-            medium: medium,
-          )) {
-        final applicant = PublicDemoSalesApplicant.nth(
-          runSeed: state.runSeed,
-          met: m.salesApplicantsMet,
-          month: state.month,
-        );
-        nextState = nextState.withManagement(
-          m
-              .copyWith(
-                salesApplicant: applicant,
-                salesApplicantsMet: m.salesApplicantsMet + 1,
-              )
-              .withEvent(
-                PublicDemoManagementEvent(
-                  month: state.month,
-                  kind: PublicDemoManagementEventKind.salesApplicantArrived,
-                  text: '営業の応募が来た：${applicant.name}',
-                ),
-              ),
         );
       }
     }

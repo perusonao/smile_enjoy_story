@@ -83,8 +83,10 @@ class PublicDemoRateNegotiation {
     required PublicDemoClientTrust trust,
     required int salesRepBonus,
     required bool padded,
+    int contactBonus = 0,
   }) =>
       (newContractBaseFor(trust) +
+              contactBonus +
               salesRepBonus * newContractSalesRepShare ~/ 100 -
               (padded ? newContractPaddedPenalty : 0))
           .clamp(5, 90);

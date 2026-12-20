@@ -3,6 +3,7 @@ import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';
 import 'public_demo_editor.dart';
 import 'public_demo_first_ask.dart';
+import 'public_demo_journey.dart';
 import 'public_demo_nurture.dart';
 import 'public_demo_one_on_one_game.dart';
 import 'public_demo_troubles.dart';
@@ -103,6 +104,9 @@ enum PublicDemoManagementEventKind {
 
   /// 育成とエピソード（2026-12-18）: 特訓・社員の物語・成長・教育・BP試用の記録.
   nurture,
+
+  /// 面白さ追加（2026-12-20）: 私生活エピソード・客先担当者・節目の記録.
+  journey,
 
   /// Pマーク／ISMS（2026-12-20）: 申請・取得・維持費.
   privacyCert;
@@ -301,6 +305,7 @@ class PublicDemoManagementState {
     this.nurtureValue,
     this.editorValue,
     this.firstAsks = const [],
+    this.journeyValue,
     this.privacyValue,
   });
 
@@ -387,6 +392,11 @@ class PublicDemoManagementState {
   /// [PublicDemoFirstAsk.name]）。「しない」と答えた場合も入る。空ならセーブに
   /// 書かない（既存セーブはそのまま読め、再保存でバイト一致する）.
   final List<String> firstAsks;
+
+  /// 人・物語・節目（Owner決定 2026-12-20）: 空なら null（セーブに書かない）.
+  final PublicDemoJourney? journeyValue;
+
+  PublicDemoJourney get journey => journeyValue ?? PublicDemoJourney.empty;
 
   bool hasAnswered(PublicDemoFirstAsk ask) => firstAsks.contains(ask.name);
 
@@ -576,11 +586,15 @@ class PublicDemoManagementState {
   }
 
   /// 営業の人（雇った営業担当か、配置転換した社員）がいる、またはもう決まっている.
-  bool get hasSalesStaff =>
-      salesRepHiredMonth != null ||
-      salesTransfers.keys.any(
-        (id) => !departures.any((d) => d.engineerId == id),
-      );
+  bool get hasSalesStaff => salesStaffCount > 0;
+
+  /// 営業の人（雇った人・配置転換した社員）の人数. 入社待ちの人も数える.
+  int get salesStaffCount =>
+      (salesRepHiredMonth != null ? 1 : 0) +
+      salesTransfers.keys
+          .where((id) => !departures.any((d) => d.engineerId == id))
+          .length +
+      journey.salesTeam.members.length;
 
   /// 勤怠の問題が起きた月の翌月から [PublicDemoInterviewFactors
   /// .attendanceIssueMonths] か月、案件面談に響く.
@@ -617,7 +631,9 @@ class PublicDemoManagementState {
   /// 行動+2・面談・単価交渉の効きに使う。給与の計算は
   /// [hiredSalesRepActiveIn]（配置転換した社員の給与はもとのまま）.
   bool salesRepActiveIn(int month) =>
-      hiredSalesRepActiveIn(month) || transferActiveIn(month);
+      hiredSalesRepActiveIn(month) ||
+      transferActiveIn(month) ||
+      journey.salesTeam.activeIn(month).isNotEmpty;
 
   /// 雇った営業担当（早川）が [month] に動いているか.
   bool hiredSalesRepActiveIn(int month) =>
@@ -677,6 +693,7 @@ class PublicDemoManagementState {
     PublicDemoNurture? nurture,
     PublicDemoEditor? editor,
     List<String>? firstAsks,
+    PublicDemoJourney? journey,
     PublicDemoPrivacyCert? privacy,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
@@ -740,6 +757,9 @@ class PublicDemoManagementState {
       hiringInterviews ?? this.hiringInterviews,
     ),
     oneOnOneGames: Map.unmodifiable(oneOnOneGames ?? this.oneOnOneGames),
+    journeyValue: journey == null
+        ? journeyValue
+        : (journey.isEmpty ? null : journey),
     troublesValue: troubles == null
         ? troublesValue
         : (troubles.isEmpty ? null : troubles),
@@ -808,6 +828,7 @@ class PublicDemoManagementState {
       troublesValue == null &&
       nurtureValue == null &&
       editorValue == null &&
+      journeyValue == null &&
       firstAsks.isEmpty &&
       privacyValue == null;
 
@@ -889,6 +910,8 @@ class PublicDemoManagementState {
     if (nurtureValue != null) 'nurture': nurtureValue!.toJson(),
     // 社員エディット（2026-12-18）: same rule — only when present.
     if (editorValue != null) 'editor': editorValue!.toJson(),
+    // 人・物語・節目（2026-12-20）: same rule — only when present.
+    if (journeyValue != null) 'journey': journeyValue!.toJson(),
     // 初回だけ強制のイベント（2026-12-19）: same rule — only when present.
     if (firstAsks.isNotEmpty) 'firstAsks': firstAsks,
     // Pマーク／ISMS（2026-12-20）: same rule — only when present.
@@ -1185,6 +1208,14 @@ class PublicDemoManagementState {
           return troubles.isEmpty ? null : troubles;
         }(),
         _ => throw const FormatException('Invalid troubles'),
+      },
+      journeyValue: switch (json['journey']) {
+        null => null,
+        final Map raw => () {
+          final journey = PublicDemoJourney.fromJson(raw);
+          return journey.isEmpty ? null : journey;
+        }(),
+        _ => throw const FormatException('Invalid journey'),
       },
       nurtureValue: switch (json['nurture']) {
         null => null,

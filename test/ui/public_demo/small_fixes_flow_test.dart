@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_face.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_home_view.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
@@ -202,7 +203,9 @@ PublicDemoAggregate _botMonth(int seed, int month) {
     (PublicDemoAggregate, PublicDemoPendingDecision)? found;
     PublicDemoStrategyBot.run(
       seed,
-      salesVoice
+      // 営業の応募は営業職の求人を出して初めて来る（2026-12-20）ので、営業の
+      // 応募者を見る盤面はボットに営業の求人を出させる.
+      salesVoice || kind == PublicDemoDecisionKind.salesRep
           ? PublicDemoStrategyPolicy.growthWithLoan.withSalesRep(5)
           : PublicDemoStrategyPolicy.growthWithLoan,
       onMonthStart: (aggregate) {
@@ -212,7 +215,9 @@ PublicDemoAggregate _botMonth(int seed, int month) {
           return;
         }
         for (final d in PublicDemoDecisions.of(aggregate)) {
-          if (d.kind == kind && d.listed) {
+          if (d.kind == kind &&
+              d.listed &&
+              d.id != PublicDemoSalesDecisions.salesRecruitDecisionId) {
             // Pマークの判断は別のテストで見る（一覧の行を押し出さない）.
             found = (aggregate.declinePrivacyOffer(), d);
           }

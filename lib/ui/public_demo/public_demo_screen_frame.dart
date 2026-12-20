@@ -233,8 +233,33 @@ extension _SFrame on _S {
     _forcedSalesScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _forcedSalesScheduled = false;
-      if (mounted) unawaited(_runForcedSales());
+      if (mounted) {
+        unawaited(_runForcedSales());
+        unawaited(_showPendingScene());
+      }
     });
+  }
+
+  /// 節目演出（Owner決定 2026-12-20）: 達成した節目の演出を、画面が落ち着いた
+  /// あとに出す（閉じるだけ。見せ終えたらセーブに反映）.
+  Future<void> _showPendingScene() async {
+    if (PublicDemoMilestoneDialog.open || !_forcedSalesReady) return;
+    final scene = _game.pendingScene;
+    if (scene == null) return;
+    PublicDemoMilestoneDialog.open = true;
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) =>
+            PublicDemoMilestoneDialog(aggregate: _game, scene: scene),
+      );
+    } finally {
+      PublicDemoMilestoneDialog.open = false;
+    }
+    if (!mounted) return;
+    _commitAggregate(_game.acknowledgeScene());
+    _scheduleForcedSales();
   }
 
   /// 強制の場面を開ける状態か（開始画面・ほかのダイアログの上では開かない）.
@@ -999,6 +1024,7 @@ extension _SFrame on _S {
       if (_game.management.salesApplicant case final sales?)
         sales.personId: sales.name,
       _game.salesRepPersonId: _game.salesRepName,
+      for (final staff in _game.salesStaffNames) staff.id: staff.name,
     });
     PublicDemoPortraits.salesVoicePersonId = _game.salesRepPersonId;
     PublicDemoPortraits.rememberFaces({
@@ -1433,6 +1459,7 @@ extension _SFrameTabs on _S {
         if (d.kind == PublicDemoDecisionKind.departureWarning ||
             d.kind == PublicDemoDecisionKind.consultation ||
             d.kind == PublicDemoDecisionKind.trouble ||
+            d.kind == PublicDemoDecisionKind.life ||
             d.kind == PublicDemoDecisionKind.episode)
           d.engineerId: d,
     };

@@ -40,14 +40,17 @@ extension PublicDemoLifeCommands on PublicDemoAggregate {
   /// この対応を選べない理由（選べるなら null）.
   String? lifeBlockReason(String engineerId, String responseId) {
     final episode = lifeEpisodeOf(engineerId);
-    if (episode == null || state.isCloseBlocked) return '今は決められない';
+    if (episode == null) return '今は対象の出来事がありません';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     if (episode.answered) return 'もう答えた';
     final response = episode.kind.responseFor(responseId);
     if (response == null) return 'この対応は選べない';
     if (response.usesAction && state.salesRemaining <= 0) {
-      return '今月の行動が残っていません';
+      return '今月の行動は使い切り（来月回復）';
     }
-    if (lifeCostOf(response) > _spendableCash) return 'お金が足りない';
+    if (lifeCostOf(response) > _spendableCash) {
+      return publicDemoShortCashReason(lifeCostOf(response));
+    }
     return null;
   }
 

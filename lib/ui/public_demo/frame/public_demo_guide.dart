@@ -54,7 +54,7 @@ class PublicDemoGuide {
     PublicDemoDecisionKind.raise: '昇給の相談です。答えを選ぶなら、$pressThis',
     PublicDemoDecisionKind.summerBonus: '夏の賞与の額を決めるなら、$pressThis',
     PublicDemoDecisionKind.officeMove: 'オフィスが満員です。移転先を選ぶなら、$pressThis',
-    PublicDemoDecisionKind.partnerStaff: '協力会社から人材の紹介です。案件に出すか選ぶなら、$pressThis',
+    PublicDemoDecisionKind.partnerStaff: '協力会社から人材の紹介です。案件に提案するか選ぶなら、$pressThis',
     PublicDemoDecisionKind.returnDay: '今月の帰社日を決めるなら、$pressThis（前回と同じは1タップ）',
     PublicDemoDecisionKind.salesReview: '営業の評価と給与を決めるなら、$pressThis',
     PublicDemoDecisionKind.welfare: '福利厚生を見直せる月です。段階を選ぶなら、$pressThis',
@@ -130,7 +130,7 @@ class PublicDemoGuide {
       } else if (satoAttend != null) {
         add(2, satoAttend, attendTextFor(satoName));
       } else if (satoStart != null) {
-        add(3, satoStart, '$satoNameさんの参画を決めるなら、$pressThis（来月から売上が入ります）');
+        add(3, satoStart, '$satoNameさんの参画を決めるなら、$pressThis（売上になるのは参画した月から、入金は翌月です）');
       }
     }
 
@@ -149,7 +149,7 @@ class PublicDemoGuide {
     add(
       4,
       find((d) => d.id == 'start-$suzukiId'),
-      '$suzukiNameさんの参画を決めるなら、$pressThis（来月から売上が入ります）',
+      '$suzukiNameさんの参画を決めるなら、$pressThis（売上になるのは参画した月から、入金は翌月です）',
     );
 
     // 5: 新規開拓.
@@ -319,7 +319,7 @@ class PublicDemoGuide {
         .where((a) => a.id == id)
         .firstOrNull
         ?.name;
-    return name == null ? '候補者' : name.split(' ').first;
+    return name == null ? '応募者' : name.split(' ').first;
   }
 
   /// 社員の名字（「佐藤」）.
@@ -519,7 +519,7 @@ class PublicDemoMonthMission {
       final done = progress.isDone(3);
       final failed = progress.failedThisMonth(PublicDemoGuide.satoId);
       return PublicDemoMonthMission(
-        title: '$label：$satoを案件に入れる',
+        title: '$label：$satoを案件に提案する',
         done: done,
         decision: done ? null : decision2,
         steps: const ['提案', '面談', '参画'],

@@ -360,7 +360,7 @@ class _InterviewProfileSection extends StatelessWidget {
       children: [
         SkillSheetMetricRow('案件スキル適合', '${profile.skillFit}'),
         SkillSheetMetricRow('ヒューマンスキル', '${profile.humanity}'),
-        SkillSheetMetricRow('モチベーション', '${profile.morale}'),
+        SkillSheetMetricRow('満足度', '${profile.morale}'),
         SkillSheetMetricRow('取引先からの信頼', '${profile.clientTrust}'),
       ],
     );

@@ -998,6 +998,7 @@ class PublicDemoHomeView extends StatelessWidget {
     this.onOpenReturnDay,
     this.onOpenBoard,
     this.onOpenCert,
+    this.newsStrip,
     this.mission,
     this.monthReady = true,
     this.glowNext = false,
@@ -1051,6 +1052,10 @@ class PublicDemoHomeView extends StatelessWidget {
   /// 壁のPマーク／ISMSの額縁を押したとき（Owner決定 2026-12-20）.
   final VoidCallback? onOpenCert;
 
+  /// 業界ニュース（Owner決定 2026-12-20）: 今のニュースと影響の常駐1行
+  /// （null なら出さない）.
+  final Widget? newsStrip;
+
   /// 2026-12-20 テストプレイ: 月を進めるボタン（と未決定の警告）は常に下に
   /// 固定する。判断の件数が増えても、押し出されて画面の外に出ない。判断は
   /// ホームに積まず、「判断がN件あります」から1件ずつ処理する.
@@ -1091,6 +1096,10 @@ class PublicDemoHomeView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ...alerts,
+          if (newsStrip case final strip?) ...[
+            strip,
+            const SizedBox(height: 6),
+          ],
           Expanded(
             child: PublicDemoOfficePicture(
               faces: roster?.faces ?? const [],
@@ -1394,7 +1403,7 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
                             ),
                           ),
                           Text(
-                            decision.costLabel,
+                            publicDemoCostChipText(decision.costLabel),
                             style: const TextStyle(fontSize: 12),
                           ),
                           const Icon(Icons.chevron_right, size: 20),

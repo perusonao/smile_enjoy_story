@@ -341,7 +341,7 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
     if (state.trainingSelections.containsKey(engineerId)) {
       return '研修中は配置転換できない';
     }
-    if (state.salesRemaining <= 0) return '今月の行動が残っていない';
+    if (state.salesRemaining <= 0) return '今月の行動は使い切り（来月回復）';
     return null;
   }
 
@@ -376,8 +376,8 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
         kind: PublicDemoManagementEventKind.salesTransfer,
         engineerId: engineerId,
         text: wanted
-            ? '$nameを営業へ配置転換した（本人の希望。来月から行動+${transferCapacityGain(engineerId)}）'
-            : '$nameを営業へ配置転換した（本人は望んでいない。来月から行動+${transferCapacityGain(engineerId)}）',
+            ? '$nameを営業へ配置転換した（本人の希望。来月から毎月の行動回数+${transferCapacityGain(engineerId)}）'
+            : '$nameを営業へ配置転換した（本人は望んでいない。来月から毎月の行動回数+${transferCapacityGain(engineerId)}）',
       ),
     );
     if (!wanted && !next.isWarned(engineerId)) {
@@ -395,8 +395,8 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
               kind: PublicDemoManagementEventKind.departureWarning,
               engineerId: engineerId,
               text:
-                  '$nameに退職の予兆（満足度${satisfaction ?? '?'}）。'
-                  '${PublicDemoSatisfaction.graceMonths}か月以内に持ち直さないと退職',
+                  '$nameに退職の予兆（満足度${satisfaction ?? '?'}/100）。'
+                  '${PublicDemoSatisfaction.graceMonths}か月以内に満足度${PublicDemoSatisfaction.departureThreshold}以上へ戻さないと退職',
             ),
           );
     }

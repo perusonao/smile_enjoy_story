@@ -182,7 +182,7 @@ extension PublicDemoForeignCommands on PublicDemoAggregate {
             engineerId: engineerId,
             text: lapsed
                 ? '${_engineerName(engineerId)}の在留資格を再申請した'
-                      '（${_manYen(cost)}・在留$years年）。また案件に出せる'
+                      '（${_manYen(cost)}・在留$years年）。また提案できる'
                 : '${_engineerName(engineerId)}の在留資格を更新した'
                       '（${_manYen(cost)}・在留$years年）',
           ),
@@ -204,7 +204,7 @@ extension PublicDemoForeignCommands on PublicDemoAggregate {
     );
   }
 
-  /// 在留期限が切れて、参画が止まっている人（案件に出せない）.
+  /// 在留期限が切れて、参画が止まっている人（案件に提案できない）.
   bool visaBlocksProposal(String engineerId) => visaLapsedOf(engineerId);
 
   // ---- 毎月の締め ----
@@ -236,7 +236,7 @@ extension PublicDemoForeignCommands on PublicDemoAggregate {
             text:
                 '$nameの日本語研修が終わった'
                 '（${PublicDemoForeign.label(from)}→${PublicDemoForeign.label(to)}）。'
-                '日本語が${PublicDemoForeign.label(to)}以上の案件にも出せる',
+                '日本語が${PublicDemoForeign.label(to)}以上の案件にも提案できる',
           ),
         ];
       }
@@ -252,7 +252,7 @@ extension PublicDemoForeignCommands on PublicDemoAggregate {
             engineerId: runtime.engineerId,
             text:
                 '$nameの在留期限が切れた。参画は止まり、更新の再申請をする'
-                'まで案件に出せない（費用${_manYen(_scaledCost(PublicDemoForeign.visaReapplyCost))}・行動1）',
+                'まで案件に提案できない（費用${_manYen(_scaledCost(PublicDemoForeign.visaReapplyCost))}・行動1）',
           ),
         ];
       }

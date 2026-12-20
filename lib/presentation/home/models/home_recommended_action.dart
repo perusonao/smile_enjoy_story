@@ -288,8 +288,8 @@ enum HomeRecommendedActionKind {
   ),
   applicantInterview(
     presentationPriority: 48,
-    ctaLabel: '採用面談へ',
-    headline: '{name}の採用面談',
+    ctaLabel: '採用面接へ',
+    headline: '{name}の採用面接',
   ),
   applicantReviewResume(
     presentationPriority: 49,
@@ -309,7 +309,7 @@ enum HomeRecommendedActionKind {
   recruitmentMedia(
     presentationPriority: 51,
     ctaLabel: '求人媒体を開く',
-    headline: '求人媒体で候補者を追加',
+    headline: '求人媒体で応募者を追加',
   );
 
   const HomeRecommendedActionKind({

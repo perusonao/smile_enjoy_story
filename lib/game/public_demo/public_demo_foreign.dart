@@ -34,7 +34,7 @@ class PublicDemoForeign {
 
   /// 案件の日本語の要否（Lv1〜5。Lv4＝N2）。客先常駐・官公庁・金融は高く、
   /// 開発中心・リモートは低い。リーダー以上の格の案件は客先との折衝が増えて
-  /// 1段階上がる（だから日本語が上がると、単価の高い案件にも出せる）.
+  /// 1段階上がる（だから日本語が上がると、単価の高い案件にも提案できる）.
   static int requiredJapaneseLevel({
     required Industry industry,
     required RemotePolicy remotePolicy,

@@ -9,7 +9,7 @@ import 'public_demo_frame_display.dart';
 ///
 /// 期限の2か月前から判断待ちに出る（任意）。期限の月になっても更新して
 /// いなければ強制（月を進める前に選ぶ）。更新しないと、期限の月の締めで参画が
-/// 止まり、再申請するまで案件に出せない。更新は手続き費用＋行動1.
+/// 止まり、再申請するまで案件に提案できない。更新は手続き費用＋行動1.
 class PublicDemoForeignDecisions {
   const PublicDemoForeignDecisions._();
 
@@ -65,14 +65,14 @@ class PublicDemoForeignDecisions {
       title: lapsed ? '$nameの在留資格を再申請するか' : '$nameの在留資格を更新するか',
       situation: lapsed
           ? '在留期限（${publicDemoMonthLabel(expiry)}）が切れたため、参画が止まっている。'
-                '再申請すれば、また案件に出せる'
+                '再申請すれば、また提案できる'
           : '$nameの在留期限は${publicDemoMonthLabel(expiry)}。更新の手続きは'
                 '費用${_man(cost)}と行動1。期限までに更新しないと、その月の締めで'
                 '参画が止まる',
       hiyoriOpinion: '在留資格が切れると働けません。早めに手続きしておくと安心です。',
-      salesOpinion: '切れたあとの再申請は費用が重く、そのあいだ案件にも出せません。',
+      salesOpinion: '切れたあとの再申請は費用が重く、そのあいだ案件も提案できません。',
       salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(a),
-      ifNothing: lapsed ? '待機のまま。再申請するまで案件に出せない' : '期限の月の締めで参画が止まり、待機になる',
+      ifNothing: lapsed ? '待機のまま。再申請するまで案件に提案できない' : '期限の月の締めで参画が止まり、待機になる',
       ifNothingBad: true,
       options: [
         PublicDemoDecisionOption(
@@ -122,7 +122,7 @@ class PublicDemoForeignDecisions {
         detail: until == null
             ? ''
             : '在留は${publicDemoMonthLabel(until)}まで。'
-                  '${lapsed ? 'また案件に出せる' : '参画は止まらない'}',
+                  '${lapsed ? 'また提案できる' : '参画は止まらない'}',
       ),
     );
   }

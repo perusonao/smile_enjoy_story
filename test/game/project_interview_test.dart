@@ -138,7 +138,7 @@ void main() {
       expect(reasons.length, lessThanOrEqualTo(2));
       // The clear-cut technical mismatch should be surfaced, not a vague
       // catch-all.
-      expect(reasons, isNot(contains('他候補を優先')));
+      expect(reasons, isNot(contains('他社の候補者が優先された')));
     });
 
     test('falls back to a generic reason when nothing stands out as weak', () {
@@ -170,7 +170,7 @@ void main() {
       );
 
       final reasons = ProjectInterviewEngine.failureReasons(excellentEngineer, project);
-      expect(reasons, ['他候補を優先']);
+      expect(reasons, ['他社の候補者が優先された']);
     });
   });
 }

@@ -217,7 +217,7 @@ void main() {
     final sheet = find.byKey(const Key('public-demo-client-directory-sheet'));
     expect(sheet, findsOneWidget);
     expect(find.textContaining('上位会社（'), findsOneWidget);
-    expect(find.textContaining('BP協力会社（'), findsOneWidget);
+    expect(find.textContaining('協力会社のBP（'), findsOneWidget);
     void noScroll(String reason) {
       for (final e
           in find

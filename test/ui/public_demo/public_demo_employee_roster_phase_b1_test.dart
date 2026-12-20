@@ -1,11 +1,11 @@
 // SES ISSUE-235 PHASE B-1: coverage for the 社員一覧 compensation line
-// (経験年数/月給/単金) added to `_employeeRosterCard`, per the Fresh Audit
+// (経験年数/月給/単価) added to `_employeeRosterCard`, per the Fresh Audit
 // (`docs/reports/SES_FIRST-FUN-YEAR_Employee-Roster-Management-Data_Fresh-Audit.md`)
 // and the issue's own Phase B-1 scope: 氏名/月給/スキル/経験年数/参画状況 wired
 // onto the card via pre-existing authority, no save-schema change.
 //
 // PR #236 Codex Broad Review P2 fix ("Use project-backed rates instead of
-// always showing a dash"): 単金 now shows the real project rate
+// always showing a dash"): 単価 now shows the real project rate
 // (PublicDemoSeededProjectGenerator.regenerate(...).monthlyRate) for a
 // genuinely currently-assigned engineer whose PublicDemoAssignment carries a
 // real, resolvable projectId, and truthfully falls back to '—' for a waiting
@@ -215,7 +215,7 @@ void main() {
   group('founding employee: compensation line reads existing authority', () {
     testWidgets(
       'April, eng-01 (waiting): 経験年数/月給 read '
-      'PublicDemoEngineerRuntime/PublicDemoSalary verbatim, 単金 is "—" '
+      'PublicDemoEngineerRuntime/PublicDemoSalary verbatim, 単価 is "—" '
       '(no per-employee unit-price authority exists)',
       (tester) async {
         final aggregate = PublicDemoAggregate.initial();
@@ -231,7 +231,7 @@ void main() {
         expect(salary, PublicDemoSalary.satoMonthlySalary);
 
         final expectedText =
-            '経験 ${formatExperience(36)} ｜ 月給 ${salary ~/ 10000}万円 ｜ 単金 —';
+            '経験 ${formatExperience(36)} ｜ 月給 ${salary ~/ 10000}万円 ｜ 単価 —';
         expect(
           find.descendant(
             of: find.byKey(rosterRowKey('eng-01')),
@@ -267,7 +267,7 @@ void main() {
 
         final expectedText =
             '経験 ${formatExperience(runtime.totalItExperienceMonths)} ｜ '
-            '月給 ${salary ~/ 10000}万円 ｜ 単金 —';
+            '月給 ${salary ~/ 10000}万円 ｜ 単価 —';
         expect(
           compensationTextFor(tester, recruitedId),
           expectedText,
@@ -279,26 +279,26 @@ void main() {
     );
   });
 
-  group('単金: waiting employee shows "—"', () {
+  group('単価: waiting employee shows "—"', () {
     testWidgets(
-      'April, both founding engineers waiting: 単金 is "—" for both — '
+      'April, both founding engineers waiting: 単価 is "—" for both — '
       'nobody is assigned, so there is nothing to resolve a rate from',
       (tester) async {
         final aggregate = PublicDemoAggregate.initial();
         await pumpDemoWith(tester, aggregate);
 
-        expect(compensationTextFor(tester, 'eng-01'), contains('単金 —'));
-        expect(compensationTextFor(tester, 'eng-02'), contains('単金 —'));
+        expect(compensationTextFor(tester, 'eng-01'), contains('単価 —'));
+        expect(compensationTextFor(tester, 'eng-02'), contains('単価 —'));
       },
     );
   });
 
-  group('単金: legacy/generic assignment (projectId == null) shows "—"', () {
+  group('単価: legacy/generic assignment (projectId == null) shows "—"', () {
     testWidgets(
       'August: eng-01 is genuinely 参画中 via the generic sales pipeline + '
       'Recovery (`publicDemoAdvanceEngineerToOrdered`/`recoverAssignment` — '
       'never routed through Phase 5 matching/Phase 6 project interview, so '
-      'the resulting PublicDemoAssignment.projectId is null) — 単金 still '
+      'the resulting PublicDemoAssignment.projectId is null) — 単価 still '
       'truthfully reads "—", never PublicDemoRevenue.ratePerAssignedEngineer '
       'or any other guessed number; eng-02 stays 待機 and also reads "—"',
       (tester) async {
@@ -324,13 +324,13 @@ void main() {
         );
         expect(
           compensationTextFor(tester, 'eng-01'),
-          contains('単金 —'),
+          contains('単価 —'),
           reason:
               'assigned, but this assignment has no projectId — must not '
               'display PublicDemoRevenue.ratePerAssignedEngineer or any '
               'other guessed number as this employee\'s unit price',
         );
-        expect(compensationTextFor(tester, 'eng-02'), contains('単金 —'));
+        expect(compensationTextFor(tester, 'eng-02'), contains('単価 —'));
         // Never a fabricated flat rate leaking onto the card as if it were
         // a per-employee figure.
         expect(compensationTextFor(tester, 'eng-01'), isNot(contains('60万')));
@@ -338,7 +338,7 @@ void main() {
     );
   });
 
-  group('単金: project-backed assignment shows the real project rate', () {
+  group('単価: project-backed assignment shows the real project rate', () {
     testWidgets(
       'a genuinely currently-assigned eng-01, assigned through the real '
       'Phase 5 matching → Phase 6 project interview → order → April/May '
@@ -377,11 +377,11 @@ void main() {
         );
         expect(
           compensationTextFor(tester, 'eng-01'),
-          contains('単金 ${candidate.monthlyRate ~/ 10000}万円'),
+          contains('単価 ${candidate.monthlyRate ~/ 10000}万円'),
         );
         expect(
           compensationTextFor(tester, 'eng-01'),
-          isNot(contains('単金 —')),
+          isNot(contains('単価 —')),
         );
         // Never the flat per-headcount constant either.
         expect(compensationTextFor(tester, 'eng-01'), isNot(contains('60万')));
@@ -389,7 +389,7 @@ void main() {
     );
 
     testWidgets(
-      'save/reload: the project-backed 単金 survives a round trip unchanged',
+      'save/reload: the project-backed 単価 survives a round trip unchanged',
       (tester) async {
         final fixture = genuineProjectBackedFixture();
         expect(fixture, isNotNull);
@@ -407,13 +407,13 @@ void main() {
 
         expect(
           compensationTextFor(tester, 'eng-01'),
-          contains('単金 ${candidate.monthlyRate ~/ 10000}万円'),
+          contains('単価 ${candidate.monthlyRate ~/ 10000}万円'),
         );
       },
     );
   });
 
-  group('単金: an unresolvable project id never crashes, always falls back '
+  group('単価: an unresolvable project id never crashes, always falls back '
       'to "—"', () {
     // A full round trip through PublicDemoSaveCodec cannot construct this
     // case: `_hasConsistentAuthorityFacts` cross-checks every non-null
@@ -504,7 +504,7 @@ void main() {
   group('Package B (営業可能/研修が必要 caption) coexistence', () {
     testWidgets(
       'April: 氏名/参画状況(営業可能・研修が必要・理由caption)/スキル/経験年数/'
-      '月給/単金 all coexist on the same roster row without dropping any '
+      '月給/単価 all coexist on the same roster row without dropping any '
       'existing text — eng-01 (ready) reads 営業可能, eng-02 (not ready) '
       'reads 研修が必要 plus its existing reason caption, and Section 2\'s '
       '営業準備OK/lock banner clarity this issue\'s regression rule protects '
@@ -609,7 +609,7 @@ void main() {
 
         await pumpDemoWith(tester, decoded!);
 
-        expect(compensationTextFor(tester, 'eng-01'), contains('単金 —'));
+        expect(compensationTextFor(tester, 'eng-01'), contains('単価 —'));
         expect(compensationTextFor(tester, 'eng-01'), contains('月給 30万円'));
         expect(
           compensationTextFor(tester, 'eng-01'),

@@ -27,7 +27,7 @@ extension PublicDemoReturnDayCommands on PublicDemoAggregate {
       return '帰社日は${PublicDemoSatisfaction.firstEffectiveMonth}月から';
     }
     if (state.financialStatus.isTerminal || state.isCloseBlocked) {
-      return '今は決められない';
+      return '年度が終わっているため、もう決められません';
     }
     return null;
   }
@@ -158,7 +158,8 @@ extension PublicDemoReturnDayCommands on PublicDemoAggregate {
 
   /// このやることを選べない理由（選べるなら null）.
   String? returnDayActivityBlockReason(PublicDemoReturnDayActivity activity) {
-    if (returnDayBlockReason != null) return '今は決められない';
+    final dayBlock = returnDayBlockReason;
+    if (dayBlock != null) return dayBlock;
     final policy = returnDayPolicy;
     if (policy == null || policy == PublicDemoReturnDayPolicy.abolished) {
       return '帰社日を開かない月は選べない';

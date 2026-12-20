@@ -14,7 +14,11 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
   bool get partnerUnlocked => partnerLockReason == null;
 
   /// 今月、BPを出せる取引先の案件（直契約のプライム案件は除く）.
-  List<String> get partnerProjectIds => clientBook.projectIdsFor(state.month);
+  List<String> get partnerProjectIds => clientBook.projectIdsFor(
+    state.month,
+    runSeed: runSeed,
+    log: management.industryNews,
+  );
 
   /// 今月、協力会社から紹介された候補（開いていなければ空）.
   List<PublicDemoPartnerCandidate> get partnerCandidates {
@@ -70,7 +74,7 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
     if (partnerCandidate(candidateId) == null) return '今月の候補ではない';
     if (partnerTried(candidateId)) return '今月はもう提案した';
     if (state.fiscalYearCompleted || state.salesRemaining <= 0) {
-      return '今月の行動が残っていません';
+      return '今月の行動は使い切り（来月回復）';
     }
     return null;
   }
@@ -132,6 +136,13 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
       certUpperBandBonus: PublicDemoPrivacy.upperBandBonusIn(
         management,
         state.month,
+      ),
+      // 業界ニュース（2026-12-20）: 分野の需要.
+      newsChanceBonus: PublicDemoIndustryNews.chanceBonusIn(
+        management,
+        runSeed,
+        state.month,
+        PublicDemoClientBook.specialtyFieldFor(parsed.clientId),
       ),
     );
     return (chance + favoriteBonus).clamp(5, 95);
@@ -242,7 +253,7 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
               kind: PublicDemoManagementEventKind.partnerStaff,
               text:
                   'BP：$whoが${plan.projectName}に決まった'
-                  '（来月から$termか月・粗利 月${plan.gross ~/ 10000}万円）',
+                  '（来月から$termか月・粗利${plan.gross ~/ 10000}万円/月）',
             ),
           );
     } else {

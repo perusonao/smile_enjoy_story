@@ -356,7 +356,7 @@ void main() {
     await tester.tap(card.first);
     await tester.pumpAndSettle();
     // 見送りの説明（修正4）.
-    expect(find.text('今月は出さない。行動もお金もかかりません'), findsOneWidget);
+    expect(find.text('今月は提案しない。行動もお金もかかりません'), findsOneWidget);
     expect(find.textContaining('行動を他に回せる'), findsNothing);
     await _shot(tester, '03_sheet_project');
     await tester.tap(

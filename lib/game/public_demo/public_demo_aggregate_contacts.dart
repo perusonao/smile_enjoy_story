@@ -44,7 +44,7 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
   /// 接待できない理由（できるなら null）.
   String? entertainBlockReason(String clientId) {
     if (clientBook.trustOf(clientId) == null) return 'まだ取引がない';
-    if (state.isCloseBlocked) return '今は決められない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     if (state.month < PublicDemoSatisfaction.firstEffectiveMonth) {
       return '${PublicDemoSatisfaction.firstEffectiveMonth}月から';
     }
@@ -55,8 +55,10 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
     if (contacts.relationOf(clientId) >= PublicDemoContacts.maxRelation) {
       return 'これ以上は深まらない';
     }
-    if (state.salesRemaining <= 0) return '今月の行動が残っていません';
-    if (entertainCost > _spendableCash) return 'お金が足りない';
+    if (state.salesRemaining <= 0) return '今月の行動は使い切り（来月回復）';
+    if (entertainCost > _spendableCash) {
+      return publicDemoShortCashReason(entertainCost);
+    }
     return null;
   }
 

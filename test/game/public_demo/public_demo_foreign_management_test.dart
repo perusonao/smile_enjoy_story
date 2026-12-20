@@ -66,8 +66,10 @@ PublicDemoAggregate _patch(
 PublicDemoAggregate _foreignScene() => _scene(
   (a) =>
       a.state.month >= 7 &&
-      a.state.month <= 12 &&
+      a.state.month <= 9 &&
       _foreignId(a) != null &&
+      a.languageProfileOf(_foreignId(a)!)!.homeReturnSignalMonth == null &&
+      (a.satisfactionByEngineerId[_foreignId(a)!] ?? 0) >= 70 &&
       a.state.salesRemaining > 0,
 );
 

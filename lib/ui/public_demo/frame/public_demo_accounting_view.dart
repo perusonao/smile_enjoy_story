@@ -555,7 +555,10 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      PublicDemoTerm(term: '企業価値', child: label('企業価値')),
+                      PublicDemoTerm(
+                        term: '企業価値',
+                        child: label('企業価値（稼ぐ力・待機は6か月分）'),
+                      ),
                       big(
                         publicDemoManYen(value.value),
                         key: const Key('public-demo-accounting-value'),

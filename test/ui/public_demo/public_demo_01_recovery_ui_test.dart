@@ -192,7 +192,7 @@ Future<void> _hireAppOneWithoutPreEntrySales(WidgetTester tester) async {
   );
   await tester.pumpAndSettle();
   await _tapAndSettle(tester, 'スキルシート確認');
-  await _tapAndSettle(tester, '採用面談');
+  await _tapAndSettle(tester, '採用面接');
   // AI Replay Audit #3 P1 fix: the "評価" no longer appears at this point --
   // it would reveal the pass/fail read before the interactive interview
   // (and its real effect on the outcome) has even happened. It only

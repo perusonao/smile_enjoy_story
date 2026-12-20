@@ -143,7 +143,7 @@ void main() {
       expect(text, contains('審査3か月'));
       expect(text, contains('行動'));
       expect(text, contains('年15万円'));
-      expect(text, contains('信頼'));
+      expect(text, contains('合格見込み'));
       expect(spec.options.length, lessThanOrEqualTo(3));
     });
   });

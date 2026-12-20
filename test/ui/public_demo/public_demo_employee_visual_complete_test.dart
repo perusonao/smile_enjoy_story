@@ -371,7 +371,7 @@ void main() {
               reason: '${e.id} (${e.name}) must appear in Section 1',
             );
           }
-          expect(find.text('今やるべき社員アクション'), findsOneWidget);
+          expect(find.text('今やるべき社員の行動'), findsOneWidget);
         },
       );
 

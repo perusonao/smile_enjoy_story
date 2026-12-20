@@ -471,7 +471,7 @@ extension _SEmployeesTab on _S {
                     if (experienceMonths != null)
                       '経験 ${formatExperience(experienceMonths)}',
                     '月給 ${monthlySalary == null ? '—' : '${monthlySalary ~/ 10000}万円'}',
-                    '単金 ${unitPriceDisplay ?? '—'}',
+                    '単価 ${unitPriceDisplay ?? '—'}',
                     if (_orderedProjectRosterSegment(e, unitPriceDisplay)
                         case final segment?)
                       segment,
@@ -674,7 +674,7 @@ extension _SEmployeesTab on _S {
     );
   }
 
-  /// Section 2 — 今やるべき社員アクション: every card that carries (or may
+  /// Section 2 — 今やるべき社員の行動: every card that carries (or may
   /// carry, depending on state) a next action for the player — `ec(i)`'s
   /// three prior render sites (April, June's still-selling joined
   /// applicants, and RECOVERY-LOOP-1's July-February window),
@@ -763,7 +763,7 @@ extension _SEmployeesTab on _S {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('今やるべき社員アクション', icon: Icons.checklist_outlined),
+          _sectionHeader('今やるべき社員の行動', icon: Icons.checklist_outlined),
           ...cards,
         ],
       ),

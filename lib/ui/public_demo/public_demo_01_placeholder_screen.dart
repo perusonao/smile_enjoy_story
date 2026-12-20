@@ -634,10 +634,14 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         workflow: workflow,
         departureCount: _game.management.departuresInYearOf(_game.state.month),
       ),
-      policyLine: option == null ? null : '来期の方針：${option.label}（${option.result}）',
+      // 来期の方針は1年目の3月にだけ選ぶ（2年目以降の結果には出さない）.
+      policyLine: option == null || s.year > 1
+          ? null
+          : '来期の方針：${option.label}',
       isReplaying: _isRestarting,
       onReplay: _confirmRestartFromApril,
-      onNextTerm: _confirmStartNextTerm,
+      onContinue: _game.canContinueToNextYear ? _continueToNextYear : null,
+      onNextTerm: _game.canContinueToNextYear ? null : _confirmStartNextTerm,
       nextTermLabel: s.playMode.label,
       replayLabel: _modeSelectEnabled ? '遊び方を選び直す' : '4月からもう一度',
       termNumber: s.year,

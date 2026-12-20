@@ -71,21 +71,46 @@ void main() {
   setUp(() => PublicDemoStage4Rules.randomEventsEnabled = false);
   tearDown(() => PublicDemoStage4Rules.randomEventsEnabled = true);
 
-  testWidgets('年度結果: 「第2期を始める」で同じ遊び方の新しい期が4月から始まる', (tester) async {
+  testWidgets('年度結果: 「2年目へ進む」で現金・社員を引き継いで5月でなく4月（2年目）が始まる', (tester) async {
     var a = publicDemoAggregateAtMonth(15);
     a = a.closeOrdinaryMonth(monthlyExpenses: 10000);
     expect(a.state.fiscalYearCompleted, isTrue);
     await _pump(tester, a);
     await switchPublicDemoTab(tester, PublicDemoTab.accounting);
-    final next = find.byKey(const Key('public-demo-year-end-next-term-button'));
+    final next = find.byKey(const Key('public-demo-year-end-continue-button'));
     await tester.ensureVisible(next);
     await tester.pumpAndSettle();
-    expect(find.textContaining('第2期を始める'), findsOneWidget);
+    expect(find.text('2年目へ進む'), findsOneWidget);
     expect(
       find.byKey(const Key('public-demo-year-end-replay-button')),
       findsOneWidget,
-      reason: '遊び方の選び直し（従来の導線）も残る',
+      reason: '4月からもう一度（従来の導線）も残る',
     );
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    final s = _state(tester);
+    expect(s.fiscalYearCompleted, isFalse);
+    expect(s.month, 16);
+    expect(s.year, 2);
+    expect(s.cash, a.state.cash);
+    expect(s.playMode.kind, PublicDemoPlayModeKind.fixedYears);
+  });
+
+  testWidgets('年度結果: これ以上続けられない遊び方では「第N+1期を始める」が出る', (tester) async {
+    final done = PublicDemoStrategyBot.run(
+      3,
+      PublicDemoStrategyPolicy.standard,
+      playMode: PublicDemoPlayMode.fixedYears(3),
+      continueYears: 3,
+    ).finalAggregate;
+    if (!done.state.fiscalYearCompleted) return;
+    expect(done.canContinueToNextYear, isFalse);
+    await _pump(tester, done);
+    await switchPublicDemoTab(tester, PublicDemoTab.accounting);
+    final next = find.byKey(const Key('public-demo-year-end-next-term-button'));
+    await tester.ensureVisible(next);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('第4期を始める'), findsOneWidget);
     await tester.tap(next);
     await tester.pumpAndSettle();
     expect(
@@ -97,7 +122,71 @@ void main() {
     final s = _state(tester);
     expect(s.fiscalYearCompleted, isFalse);
     expect(s.month, 4);
-    expect(s.playMode.kind, PublicDemoPlayModeKind.trial);
+    expect(s.playMode.kind, PublicDemoPlayModeKind.fixedYears);
+    expect(s.playMode.years, 3);
+  });
+
+  testWidgets('年度結果: ページ送り（4ページ・進捗ドット・万円表記・スクロールなし）', (tester) async {
+    var a = publicDemoAggregateAtMonth(15);
+    a = a.closeOrdinaryMonth(monthlyExpenses: 10000);
+    await _pump(tester, a);
+    await switchPublicDemoTab(tester, PublicDemoTab.accounting);
+    final open = find.byKey(const Key('public-demo-year-end-open-result'));
+    await tester.ensureVisible(open);
+    await tester.pumpAndSettle();
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    final sheet = find.byKey(const Key('public-demo-year-end-sheet'));
+    expect(sheet, findsOneWidget);
+    expect(find.byKey(const Key('public-demo-year-end-dots')), findsOneWidget);
+    for (var page = 0; page < 4; page++) {
+      final vertical = [
+        for (final e
+            in find
+                .descendant(of: sheet, matching: find.byType(Scrollable))
+                .evaluate())
+          if ((e as StatefulElement).state is ScrollableState &&
+              (e.state as ScrollableState).position.axis == Axis.vertical)
+            (e.state as ScrollableState).position.maxScrollExtent,
+      ];
+      expect(vertical.every((x) => x == 0), isTrue, reason: 'page ${page + 1}');
+      final texts = [
+        for (final t in tester.widgetList<Text>(
+          find.descendant(of: sheet, matching: find.byType(Text)),
+        ))
+          t.data ?? '',
+      ];
+      expect(
+        texts.any((t) => t.contains('¥')),
+        isFalse,
+        reason: 'page ${page + 1}',
+      );
+      expect(tester.takeException(), isNull, reason: 'page ${page + 1}');
+      if (page == 0) {
+        expect(texts.any((t) => RegExp(r'^[−\d,]+万円$').hasMatch(t)), isTrue);
+      }
+      if (page < 3) {
+        await tester.tap(
+          find.byKey(const Key('public-demo-year-end-page-next')),
+        );
+        await tester.pumpAndSettle();
+      }
+    }
+    expect(
+      find.descendant(
+        of: sheet,
+        matching: find.byKey(const Key('public-demo-year-end-continue-button')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('public-demo-year-end-replay-button')),
+      findsWidgets,
+    );
+    expect(
+      find.byKey(const Key('public-demo-year-end-page-next')),
+      findsNothing,
+    );
   });
 
   test('freshRun: 遊び方は同じまま、年ごとの記録と縮んだ最後の月を戻す', () {

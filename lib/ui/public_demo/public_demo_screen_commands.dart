@@ -732,6 +732,16 @@ extension _SCommands on _S {
     await _restartGame();
   }
 
+  /// 年度結果の「2年目へ進む」: 現金・社員・参画・取引先・信頼度を引き継いで、
+  /// 次の年の4月へ進む（Owner決定 2026-12-20: 公開版でも2年目へ進める）.
+  void _continueToNextYear() {
+    if (_isRestoring || _isRestarting || !_game.canContinueToNextYear) return;
+    _commitAggregate(_game.continueToNextYear());
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${_game.state.year}年目の4月が始まりました')),
+    );
+  }
+
   /// 年度結果の「次の期を始める」: 今の遊び方のまま、新しい会社を4月から始める
   /// （遊び方の選び直しは出さない）. 今のプレイの保存は消えるので確認する.
   Future<void> _confirmStartNextTerm() async {

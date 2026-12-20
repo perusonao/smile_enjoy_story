@@ -33,7 +33,7 @@ class PublicDemoOfferSummary {
   final String? trustLabel;
   final String title;
 
-  /// 提示単価（万円/月）.
+  /// 提示単価（円/月。表示は万円に換算する。`PublicDemoProjectCandidate.monthlyRate` と同じ単位）.
   final int rate;
   final PublicDemoWorkStyle style;
   final int termMonths;
@@ -289,7 +289,7 @@ class _OfferCard extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    '${offer.rate}',
+                    '${(offer.rate / 10000).round()}',
                     key: Key('public-demo-join-offer-rate-${offer.projectId}'),
                     style: const TextStyle(
                       fontSize: 34,

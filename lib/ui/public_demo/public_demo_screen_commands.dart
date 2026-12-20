@@ -732,10 +732,42 @@ extension _SCommands on _S {
     await _restartGame();
   }
 
+  /// 年度結果の「次の期を始める」: 今の遊び方のまま、新しい会社を4月から始める
+  /// （遊び方の選び直しは出さない）. 今のプレイの保存は消えるので確認する.
+  Future<void> _confirmStartNextTerm() async {
+    if (_isRestoring || _isRestarting) return;
+    final mode = s.playMode.freshRun;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('public-demo-next-term-dialog'),
+        title: Text('第${s.year + 1}期を始めますか？'),
+        content: Text(
+          '今の結果を閉じて、「${mode.label}」のまま新しい会社を'
+          '1年目4月から始めます。今のプレイの保存データは消えます。',
+        ),
+        actions: [
+          TextButton(
+            key: const Key('public-demo-next-term-cancel'),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            key: const Key('public-demo-next-term-confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('始める'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    await _restartGame(nextMode: mode);
+  }
+
   /// Clears Public Demo storage only after every earlier queued save. The
   /// terminal aggregate remains visible until clear succeeds; otherwise a
   /// failed browser write cannot silently turn into a pretend fresh session.
-  Future<void> _restartGame() async {
+  Future<void> _restartGame({PublicDemoPlayMode? nextMode}) async {
     if (_isRestoring || _isRestarting) return;
     _setState(() => _isRestarting = true);
     var cleared = false;
@@ -779,7 +811,14 @@ extension _SCommands on _S {
       // from the Menu tab's test-only restart control.
       _selectedTabIndex = _S._homeTabIndex;
       _showOpening = showOpening;
-      _showModeSelect = _modeSelectEnabled;
+      // 年度結果の「次の期を始める」: 遊び方はそのまま（選び直さない）.
+      if (nextMode != null) {
+        _game = PublicDemoAggregate.start(
+          runSeed: widget.debugSeed,
+          playMode: nextMode,
+        );
+      }
+      _showModeSelect = nextMode == null && _modeSelectEnabled;
       _hiyoriExpanded = false;
       _tabDetails = false;
       _dismissedDecisionKeys.clear();

@@ -49,6 +49,10 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
     super.key,
     required this.data,
     required this.onReplay,
+    this.onNextTerm,
+    this.nextTermLabel,
+    this.replayLabel = '4月からもう一度',
+    this.termNumber = 1,
     this.isReplaying = false,
     this.enterpriseValue,
     this.policyLine,
@@ -68,6 +72,19 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
   final PublicDemoYearEndDisplayData data;
   final VoidCallback onReplay;
 
+  /// 2026-12-20 公開版通し検証: 年度結果から「次の期」へ進む導線. 同じ遊び方
+  /// （モード）で新しい期を始める. `null` のときは出さない.
+  final VoidCallback? onNextTerm;
+
+  /// 「次の期を始める」の補足（遊び方の名前）.
+  final String? nextTermLabel;
+
+  /// [onReplay]（遊び方の選び直し）のボタン文言.
+  final String replayLabel;
+
+  /// 何期目の結果か（見出し用. 1始まり）.
+  final int termNumber;
+
   /// Mirrors the existing restart buttons' own in-flight guard
   /// (`_isRestarting`) so this CTA cannot be double-tapped while a restart
   /// is already in progress elsewhere on screen.
@@ -83,7 +100,7 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('第1期終了', style: theme.textTheme.titleLarge),
+            Text('第$termNumber期終了', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             const Text('1年間の経営が終了しました。'),
             const SizedBox(height: 12),
@@ -190,13 +207,41 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
+            if (onNextTerm != null) ...[
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const Key('public-demo-year-end-next-term-button'),
+                  onPressed: isReplaying ? null : onNextTerm,
+                  child: Text(
+                    isReplaying
+                        ? '準備中…'
+                        : '第${termNumber + 1}期を始める'
+                              '${nextTermLabel == null ? '' : '（$nextTermLabel）'}',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                '同じ遊び方で、新しい会社を4月から始めます。',
+                key: Key('public-demo-year-end-next-term-note'),
+                style: TextStyle(fontSize: 12, color: Colors.black54),
+              ),
+              const SizedBox(height: 8),
+            ],
             SizedBox(
               width: double.infinity,
-              child: FilledButton(
-                key: const Key('public-demo-year-end-replay-button'),
-                onPressed: isReplaying ? null : onReplay,
-                child: Text(isReplaying ? '再開準備中…' : '4月からもう一度'),
-              ),
+              child: onNextTerm == null
+                  ? FilledButton(
+                      key: const Key('public-demo-year-end-replay-button'),
+                      onPressed: isReplaying ? null : onReplay,
+                      child: Text(isReplaying ? '再開準備中…' : replayLabel),
+                    )
+                  : OutlinedButton(
+                      key: const Key('public-demo-year-end-replay-button'),
+                      onPressed: isReplaying ? null : onReplay,
+                      child: Text(isReplaying ? '再開準備中…' : replayLabel),
+                    ),
             ),
           ],
         ),
@@ -215,6 +260,10 @@ Future<void> showPublicDemoYearEndSheet(
   required String? policyLine,
   required VoidCallback onReplay,
   required bool isReplaying,
+  VoidCallback? onNextTerm,
+  String? nextTermLabel,
+  String replayLabel = '4月からもう一度',
+  int termNumber = 1,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
@@ -247,6 +296,15 @@ Future<void> showPublicDemoYearEndSheet(
             enterpriseValue: enterpriseValue,
             policyLine: policyLine,
             isReplaying: isReplaying,
+            termNumber: termNumber,
+            nextTermLabel: nextTermLabel,
+            replayLabel: replayLabel,
+            onNextTerm: onNextTerm == null
+                ? null
+                : () {
+                    Navigator.of(sheetContext).pop();
+                    onNextTerm();
+                  },
             onReplay: () {
               Navigator.of(sheetContext).pop();
               onReplay();

@@ -637,6 +637,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       policyLine: option == null ? null : '来期の方針：${option.label}（${option.result}）',
       isReplaying: _isRestarting,
       onReplay: _confirmRestartFromApril,
+      onNextTerm: _confirmStartNextTerm,
+      nextTermLabel: s.playMode.label,
+      replayLabel: _modeSelectEnabled ? '遊び方を選び直す' : '4月からもう一度',
+      termNumber: s.year,
     );
   }
 

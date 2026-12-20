@@ -190,6 +190,16 @@ class PublicDemoPlayMode {
     ],
   );
 
+  /// 同じ遊び方で新しい期を始めるときの、まっさらなモード（年ごとの記録と、
+  /// 目標達成で縮んだ最後の月を戻す）.
+  PublicDemoPlayMode get freshRun => switch (kind) {
+    PublicDemoPlayModeKind.trial => trial,
+    PublicDemoPlayModeKind.fixedYears => PublicDemoPlayMode.fixedYears(years),
+    PublicDemoPlayModeKind.goal => PublicDemoPlayMode.goal(goal!),
+    PublicDemoPlayModeKind.untilBankruptcy =>
+      PublicDemoPlayMode.untilBankruptcy(),
+  };
+
   /// 画面に出すモード名.
   String get label => switch (kind) {
     PublicDemoPlayModeKind.trial => '1年目',

@@ -653,8 +653,8 @@ class PublicDemoSaveCodec {
       // 空いた現場を埋める契約（[PublicDemoWorkflowState.startTeamContract] の
       // projectId つき）は面談の記録がなく、行だけが案件を持つ。記録があるときだけ
       // 突き合わせる（以前は記録なしの行まで不一致にして、セーブを壊れたものと
-      // 見なしていた）.
-      if (recordProjectId != null &&
+      // 見なしていた）。面談の記録のある人（一般の面談の経路を含む）は、これまでどおり突き合わせる.
+      if (!orderedByContract &&
           assignmentProjectId != null &&
           assignmentProjectId != recordProjectId) {
         return false;

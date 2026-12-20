@@ -28,10 +28,9 @@ class PublicDemoAssignmentPricing {
   /// Rate used for an assignment that genuinely has no price — only ever a
   /// legacy (pre-stage-1) in-flight assignment that no transition has
   /// re-committed yet, or headcount the revenue counter carries with no
-  /// matching assignment row. The entry band's midpoint: the cheapest
+  /// matching assignment row. 50万円（以前の入門帯の中央）: the cheapest
   /// honest price, never an inflated one.
-  static int get unpricedAssignmentRate =>
-      PublicDemoPriceTierRate.midpoint(PublicDemoPosition.pg);
+  static const int unpricedAssignmentRate = 500000;
 
   /// Lv of [engineerId] right now, from its runtime capability. An engineer
   /// with no runtime yet (never expected for an assigned engineer once the

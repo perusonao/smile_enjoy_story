@@ -46,7 +46,7 @@ extension PublicDemoLifeCommands on PublicDemoAggregate {
     final response = episode.kind.responseFor(responseId);
     if (response == null) return 'この対応は選べない';
     if (response.usesAction && state.salesRemaining <= 0) {
-      return '今月の行動を使い切りました。月を進めると回復します';
+      return '今月の行動は使い切り（来月回復）';
     }
     if (lifeCostOf(response) > _spendableCash) {
       return publicDemoShortCashReason(lifeCostOf(response));

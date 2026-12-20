@@ -230,7 +230,7 @@ class PublicDemoRandomEventDecisions {
   ) {
     final event = aggregate.currentRandomEvent!;
     final declined = PublicDemoRandomEvent.ifDeclinedFor(event.kind);
-    final noTurn = aggregate.state.salesRemaining > 0 ? null : '今月の行動を使い切りました。月を進めると回復します';
+    final noTurn = aggregate.state.salesRemaining > 0 ? null : '今月の行動は使い切り（来月回復）';
     final (hiyori, sales) = _opinions(aggregate, event);
     final options = aggregate.randomEventOptions;
     return PublicDemoDecisionSpec(

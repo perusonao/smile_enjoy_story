@@ -25,7 +25,7 @@ extension PublicDemoOfficeCommands on PublicDemoAggregate {
     if (to.level <= officeStage.level) '今より広いオフィスにだけ移れます',
     if (PublicDemoOffice.movedIn(management, state.month)) '今月はもう移転しました',
     if (state.isFinanciallyRestricted) '資金不足のあいだは移転できません',
-    if (state.salesRemaining <= 0) '今月の行動を使い切りました。月を進めると回復します',
+    if (state.salesRemaining <= 0) '今月の行動は使い切り（来月回復）',
     if (state.cash < officeMoveCostTo(to))
       publicDemoShortCashReason(officeMoveCostTo(to)),
   ];

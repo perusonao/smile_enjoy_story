@@ -341,7 +341,7 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
     if (state.trainingSelections.containsKey(engineerId)) {
       return '研修中は配置転換できない';
     }
-    if (state.salesRemaining <= 0) return '今月の行動を使い切りました。月を進めると回復します';
+    if (state.salesRemaining <= 0) return '今月の行動は使い切り（来月回復）';
     return null;
   }
 

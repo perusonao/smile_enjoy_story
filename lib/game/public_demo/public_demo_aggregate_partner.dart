@@ -70,7 +70,7 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
     if (partnerCandidate(candidateId) == null) return '今月の候補ではない';
     if (partnerTried(candidateId)) return '今月はもう提案した';
     if (state.fiscalYearCompleted || state.salesRemaining <= 0) {
-      return '今月の行動を使い切りました。月を進めると回復します';
+      return '今月の行動は使い切り（来月回復）';
     }
     return null;
   }

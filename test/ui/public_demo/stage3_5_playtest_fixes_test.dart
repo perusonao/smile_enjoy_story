@@ -192,7 +192,7 @@ void main() {
       final sato = PublicDemoSalesDecisions.waitingNote(game, 'eng-01')!;
       final suzuki = PublicDemoSalesDecisions.waitingNote(game, 'eng-02')!;
       expect(sato.ok, isTrue);
-      expect(sato.text, startsWith('案件に出せる'));
+      expect(sato.text, startsWith('提案できる案件'));
       // 序盤の選択肢を絞る（Owner決定 2026-12-16）: 4月は佐藤だけが提案できる.
       expect(suzuki.ok, isFalse);
       expect(suzuki.text, '佐藤健が参画すると提案できる');

@@ -248,7 +248,7 @@ void main() {
       expect(drained.state.salesRemaining, 0);
       final offer = drained.newContractOfferFor('eng-01')!;
       expect(offer.canNegotiate, isFalse);
-      expect(offer.blockReason, '今月の行動を使い切りました。月を進めると回復します');
+      expect(offer.blockReason, '今月の行動は使い切り（来月回復）');
       expect(
         identical(drained.negotiateNewContractRate('eng-01'), drained),
         isTrue,

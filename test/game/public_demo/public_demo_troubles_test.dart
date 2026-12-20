@@ -475,7 +475,7 @@ void main() {
         ),
         (s) => s['salesUsed'] = s['salesCapacity'],
       );
-      expect(tired.troubleBlockReason(id, 'apologize'), '今月の行動を使い切りました。月を進めると回復します');
+      expect(tired.troubleBlockReason(id, 'apologize'), '今月の行動は使い切り（来月回復）');
       expect(tired.troubleBlockReason(id, 'compensate'), isNull);
       final done = tired.respondToTrouble(id, 'compensate');
       expect(done.state.salesRemaining, 0);

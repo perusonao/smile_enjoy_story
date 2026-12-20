@@ -555,7 +555,10 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      PublicDemoTerm(term: '企業価値', child: label('企業価値')),
+                      PublicDemoTerm(
+                        term: '企業価値',
+                        child: label('企業価値（稼ぐ力・待機は6か月分）'),
+                      ),
                       big(
                         publicDemoManYen(value.value),
                         key: const Key('public-demo-accounting-value'),
@@ -640,18 +643,8 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   value.officeDeposit > 0 ? '純資金（敷金込み）' : '純資金',
                   value.netCash,
                 ),
-                legend(
-                  _earningColor,
-                  '稼ぐ力（6か月分）',
-                  value.earningPower,
-                  term: '稼ぐ力',
-                ),
-                legend(
-                  _waitingColor,
-                  '待機コスト（6か月分）',
-                  -value.waitingCost,
-                  term: '待機コスト',
-                ),
+                legend(_earningColor, '稼ぐ力', value.earningPower, term: '稼ぐ力'),
+                legend(_waitingColor, '待機', -value.waitingCost, term: '待機コスト'),
                 if (value.departureCount > 0)
                   KeyedSubtree(
                     key: const Key('public-demo-accounting-departure-loss'),

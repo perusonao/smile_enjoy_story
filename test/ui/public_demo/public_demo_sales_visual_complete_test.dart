@@ -189,7 +189,7 @@ void main() {
     );
   });
 
-  group('求人媒体 card (今やるべき営業アクション)', () {
+  group('求人媒体 card (今やるべき営業の行動)', () {
     testWidgets('carries the campaign icon inside its own card', (
       tester,
     ) async {

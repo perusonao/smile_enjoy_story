@@ -55,7 +55,7 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
     if (contacts.relationOf(clientId) >= PublicDemoContacts.maxRelation) {
       return 'これ以上は深まらない';
     }
-    if (state.salesRemaining <= 0) return '今月の行動を使い切りました。月を進めると回復します';
+    if (state.salesRemaining <= 0) return '今月の行動は使い切り（来月回復）';
     if (entertainCost > _spendableCash) {
       return publicDemoShortCashReason(entertainCost);
     }

@@ -377,9 +377,9 @@ void main() {
         PublicDemoInterviewKeyFactor.experienceShort,
       );
       final failed = fit.keyFactorLine(passed: false);
-      expect(failed, startsWith('響いたこと：'));
+      expect(failed, startsWith('マイナスだった点：'));
       final passed = fit.keyFactorLine(passed: true);
-      expect(passed, startsWith('効いたこと：'));
+      expect(passed, startsWith('プラスだった点：'));
       expect(RegExp(r'[0-9]+%').hasMatch(passed + failed), isFalse);
     });
 

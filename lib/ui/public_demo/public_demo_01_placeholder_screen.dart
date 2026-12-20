@@ -52,6 +52,7 @@ import '../theme.dart';
 import '../widgets/labels.dart';
 import 'frame/public_demo_decision_sheet.dart';
 import 'frame/public_demo_face.dart';
+import 'frame/public_demo_glossary.dart';
 import 'frame/public_demo_decisions.dart';
 import '../../game/public_demo/public_demo_management_state.dart';
 import '../../game/public_demo/public_demo_story_event.dart';

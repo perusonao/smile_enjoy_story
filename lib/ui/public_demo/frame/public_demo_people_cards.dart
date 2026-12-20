@@ -1435,8 +1435,8 @@ class PublicDemoProjectCardData {
               gap: able.isNotEmpty
                   ? null
                   : engineers.isEmpty
-                  ? '今提案できる人なし'
-                  : blockReason ?? '今月は出せない',
+                  ? '今は提案不可'
+                  : blockReason ?? '今月は提案不可',
             );
           }(),
     ];
@@ -1489,7 +1489,7 @@ class PublicDemoFitLegend extends StatelessWidget {
             mark('○', '中', const Color(0xFFEF6C00)),
             mark('△', '低', PublicDemoFacePalette.danger),
             // カードの「－」: 今出せる人がいない（記号の意味を揃える）.
-            mark('－', '提案できる人なし', scheme.onSurfaceVariant),
+            mark('－', '提案不可', scheme.onSurfaceVariant),
           ],
         ),
         key: const Key('public-demo-fit-legend'),
@@ -1687,7 +1687,7 @@ class PublicDemoProjectCard extends StatelessWidget {
                                 // 出せない理由を1つの赤いバッジにまとめる.
                                 Flexible(
                                   child: chip(
-                                    data.gap ?? '今月は出せない',
+                                    data.gap ?? '今月は提案不可',
                                     color: PublicDemoFacePalette.danger,
                                     key: Key(
                                       'public-demo-project-short-${data.projectId}',

@@ -332,7 +332,7 @@ extension PublicDemoContractTalkCommands on PublicDemoAggregate {
     if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     if (state.month >= state.runEndMonth) return '最後の月は当てられない';
     if (vacancy.fill != null) return 'もう当てた';
-    if (state.salesRemaining <= 0) return '今月の行動を使い切りました。月を進めると回復します';
+    if (state.salesRemaining <= 0) return '今月の行動は使い切り（来月回復）';
     return null;
   }
 

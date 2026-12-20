@@ -1210,7 +1210,7 @@ extension _SFrameTabs on _S {
       disabledReason: decision != null
           ? null
           : _game.state.salesRemaining <= 0
-          ? '今月の行動を使い切りました。月を進めると回復します'
+          ? '今月の行動は使い切り（来月回復）'
           : 'この応募者は、今の状態では面接できません',
     );
     if (!picked || !mounted || decision == null) return;

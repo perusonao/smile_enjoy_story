@@ -614,7 +614,7 @@ class PublicDemoDecisions {
   };
 
   static String? _noTurn(PublicDemoAggregate aggregate) =>
-      aggregate.state.salesRemaining > 0 ? null : '今月の行動を使い切りました。月を進めると回復します';
+      aggregate.state.salesRemaining > 0 ? null : '今月の行動は使い切り（来月回復）';
 
   static PublicDemoDecisionSpec _warningSpec(
     PublicDemoAggregate aggregate,

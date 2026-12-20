@@ -583,9 +583,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       for (final id in memberIds) traitsOf(id).bandOf(PublicDemoTrait.proposal),
     ]);
     final keyFactor = accepted && proposalBonus > 0
-        ? '・効いたこと：メンバーの提案力'
+        ? '・プラスだった点：メンバーの提案力'
         : !accepted && proposalBonus < 0
-        ? '・響いたこと：メンバーの提案の弱さ'
+        ? '・マイナスだった点：メンバーの提案の弱さ'
         : '';
     final slotted = state.useSalesSlot();
     var next = management.copyWith(

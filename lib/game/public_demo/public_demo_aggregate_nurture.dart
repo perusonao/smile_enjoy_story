@@ -162,7 +162,7 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
       }
     }
     if (mode.usesAction && state.salesRemaining <= 0) {
-      return '今月の行動を使い切りました。月を進めると回復します';
+      return '今月の行動は使い切り（来月回復）';
     }
     if (trainingCostOf(mode) > _spendableCash) {
       return publicDemoShortCashReason(trainingCostOf(mode));
@@ -359,7 +359,7 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
       return '職種変更は$jobChangeCooldownか月に1回まで';
     }
     if (!byEpisode) {
-      if (state.salesRemaining <= 0) return '今月の行動を使い切りました。月を進めると回復します';
+      if (state.salesRemaining <= 0) return '今月の行動は使い切り（来月回復）';
       if (_scaledCost(jobChangeCost) > _spendableCash) {
       return publicDemoShortCashReason(_scaledCost(jobChangeCost));
     }
@@ -440,7 +440,7 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
     final option = PublicDemoEpisodes.optionOf(episode.kind, optionId);
     if (option == null) return 'この選択肢はない';
     if (option.usesAction && state.salesRemaining <= 0) {
-      return '今月の行動を使い切りました。月を進めると回復します';
+      return '今月の行動は使い切り（来月回復）';
     }
     if (episodeCostOf(option) > _spendableCash) {
       return publicDemoShortCashReason(episodeCostOf(option));
@@ -555,7 +555,7 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
       return '面談のあとはスカウトできない';
     }
     if (nurture.scouted.contains(applicantId)) return 'もうスカウトした';
-    if (state.salesRemaining <= 0) return '今月の行動を使い切りました。月を進めると回復します';
+    if (state.salesRemaining <= 0) return '今月の行動は使い切り（来月回復）';
     if (scoutCostYen > _spendableCash) {
       return publicDemoShortCashReason(scoutCostYen);
     }

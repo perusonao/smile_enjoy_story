@@ -16,8 +16,8 @@ void main() {
     });
 
     test('短い表示は「SE／単価70万円」の形', () {
-      expect(PublicDemoPosition.lineFor(700000), 'SL／単価70万円');
-      expect(PublicDemoPosition.lineFor(650000), 'SE／単価65万円');
+      expect(PublicDemoPosition.lineFor(700000), 'SL／単価70万円/月');
+      expect(PublicDemoPosition.lineFor(650000), 'SE／単価65万円/月');
     });
 
     test('単価の目安帯は仕様どおり', () {

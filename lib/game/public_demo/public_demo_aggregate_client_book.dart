@@ -352,7 +352,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     } else if (!PublicDemoRateNegotiation.hasRoom(rate: offered, tier: tier)) {
       block = '単価が上限（${PublicDemoRateNegotiation.ceilingFor(tier) ~/ 10000}万円）';
     } else if (state.isCloseBlocked || state.salesRemaining <= 0) {
-      block = '今月の行動を使い切りました。月を進めると回復します';
+      block = '今月の行動は使い切り（来月回復）';
     } else {
       block = null;
     }
@@ -661,7 +661,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (clientBook.prospect != null) return '開拓中の会社がある';
     if (prospectCandidates.isEmpty) return '開拓できる会社が残っていない';
     if (state.fiscalYearCompleted || state.salesRemaining <= 0) {
-      return '今月の行動を使い切りました。月を進めると回復します';
+      return '今月の行動は使い切り（来月回復）';
     }
     return null;
   }

@@ -112,6 +112,45 @@ extension PublicDemoMilestoneCommands on PublicDemoAggregate {
         ),
       );
     }
+    // 社員旅行（2026-12-20）: 行った月の締めに、行った人の本音と私生活の話.
+    final tripEvent = m.randomEventFor(month);
+    final tripDestination = PublicDemoCompanyTrip.choiceIn(m, month);
+    if (!yearEnd &&
+        tripEvent != null &&
+        tripDestination != null &&
+        tripEvent.attendeeIds.isNotEmpty) {
+      final satisfaction = built.satisfactionByEngineerId;
+      final going = [
+        for (final id in tripEvent.attendeeIds)
+          if (built.workflow.engineers.any((e) => e.id == id)) id,
+      ];
+      if (going.isNotEmpty) {
+        scenes.add(
+          PublicDemoScene(
+            kind: PublicDemoMilestoneKind.companyTrip,
+            month: month,
+            figure: going.length,
+            lines: [
+              for (final id in going)
+                (
+                  engineerId: id,
+                  text: PublicDemoTripTalk.lineFor(
+                    runSeed: runSeed,
+                    month: month,
+                    engineerId: id,
+                    satisfaction: satisfaction[id] ?? 50,
+                    warned: m.isWarned(id),
+                    highAmbition:
+                        built.traitsOf(id).bandOf(PublicDemoTrait.ambition) ==
+                        PublicDemoTraitBand.high,
+                    destination: tripDestination,
+                  ),
+                ),
+            ],
+          ),
+        );
+      }
+    }
     var next = before.copyWith(personMonths: personMonths).withScenes(scenes);
     if (personMonths == before.personMonths &&
         identical(next.pending, before.pending) &&

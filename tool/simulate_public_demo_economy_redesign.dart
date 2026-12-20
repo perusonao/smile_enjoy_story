@@ -49,6 +49,13 @@
 // the average value, how many runs went bankrupt (取る／取らないの
 // どちらも成り立ち、常に取るのが最適にならないかを見る).
 //
+// 社員旅行（2026-12-20）: `trip` runs the four main strategies with each
+// 旅行の方針（やらない・いつも近場・いつも温泉・いつも遠方・状況を見て）in the
+// 1-year trial and the 2-year / 3-year modes, and prints, per strategy and
+// mode, which style gave the highest final enterprise value seed by seed, the
+// average value, how many runs went bankrupt and the departures
+// (常にやる／やらないのどちらかが最適にならないかを見る).
+//
 // ひよりの成長（2026-12-20）: `hiyori` runs the four main strategies with each
 // 進路 (選ばない・総務・営業・マネージャー) in the 1-year trial and the 2-year /
 // 3-year modes, and prints which 進路 gave the highest final enterprise value
@@ -259,6 +266,26 @@ Future<void> main(List<String> args) async {
     ]);
     print('');
     print('=== Pマーク／ISMS: シードごとに一番よかった方針（最後の企業価値、破産=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
+  // 社員旅行（2026-12-20）: `trip` は1年・2年・3年を回す.
+  if (args.length > 2 && args[2] == 'trip') {
+    final shares = await Future.wait([
+      for (final playMode in [
+        PublicDemoPlayMode.trial,
+        PublicDemoPlayMode.fixedYears(2),
+        PublicDemoPlayMode.fixedYears(3),
+      ])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _tripBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== 社員旅行: シードごとに一番よかった方針（最後の企業価値、破産=0） ===');
     for (final line in shares) {
       print(line);
     }
@@ -759,6 +786,76 @@ String _fieldBestShare(
   return '${base.name}［${playMode.label}］分野の狙い: '
       '${[for (final f in foci) '${label(f)} ${pct(wins[label(f)] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}\n'
       '  平均企業価値: ${[for (final f in foci) '${label(f)} ${((sums[f] ?? 0) / count / 10000).round()}万'].join(' / ')}';
+}
+
+/// 社員旅行（2026-12-20）: [base] を旅行の方針それぞれで回し、シードごとに最後の
+/// 企業価値（破産・未完走=0）が一番高かった方針を数える（同じ値は「同点」）.
+String _tripBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  const styles = PublicDemoTripStyle.values;
+  final wins = <String, int>{};
+  final sums = <PublicDemoTripStyle, int>{};
+  final bankrupt = <PublicDemoTripStyle, int>{};
+  final departures = <PublicDemoTripStyle, int>{};
+  final held = <PublicDemoTripStyle, int>{};
+  var skipBeatsAlways = 0;
+  var alwaysBeatsSkip = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoTripStyle, int>{};
+    for (final style in styles) {
+      final r = PublicDemoStrategyBot.run(
+        offset + i,
+        base.withTrip(style),
+        playMode: playMode,
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      final done = aggregate.state.fiscalYearCompleted || terminal;
+      values[style] = terminal || !done ? 0 : aggregate.enterpriseValue.value;
+      sums[style] = (sums[style] ?? 0) + values[style]!;
+      if (terminal) bankrupt[style] = (bankrupt[style] ?? 0) + 1;
+      departures[style] =
+          (departures[style] ?? 0) +
+          aggregate.state.management.departures.length;
+      final m = aggregate.state.management;
+      held[style] =
+          (held[style] ?? 0) +
+          [
+            for (final e in m.randomEvents.values)
+              if (e.kind == PublicDemoRandomEventKind.companyTrip &&
+                  m.randomEventChoiceFor(e.month) != null &&
+                  m.randomEventChoiceFor(e.month) != 'skip')
+                e,
+          ].length;
+    }
+    final skip = values[PublicDemoTripStyle.skip]!;
+    final bestAlways = [
+      values[PublicDemoTripStyle.near]!,
+      values[PublicDemoTripStyle.onsen]!,
+      values[PublicDemoTripStyle.far]!,
+    ].reduce((a, b) => a > b ? a : b);
+    if (skip > bestAlways) skipBeatsAlways++;
+    if (bestAlways > skip) alwaysBeatsSkip++;
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  return '${base.name}［${playMode.label}］: '
+      '${[for (final s in styles) '${s.label} ${pct(wins[s.label] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}'
+      '（旅行なし＞どれかの常時 ${pct(skipBeatsAlways)}・常時のどれか＞なし ${pct(alwaysBeatsSkip)}）\n'
+      '  平均企業価値: ${[for (final s in styles) '${s.label} ${((sums[s] ?? 0) / count / 10000).round()}万'].join(' / ')}\n'
+      '  破産: ${[for (final s in styles) '${s.label} ${pct(bankrupt[s] ?? 0)}'].join(' / ')}'
+      ' ／ 退職の件数: ${[for (final s in styles) '${s.label} ${departures[s] ?? 0}'].join(' / ')}'
+      ' ／ 旅行をやった回数: ${[for (final s in styles) '${s.label} ${held[s] ?? 0}'].join(' / ')}';
 }
 
 /// 外国籍エンジニア（2026-12-20）: [base] を採用方針それぞれで回し、シードごとに

@@ -147,6 +147,11 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
         );
         final after = book.tierOf(id);
         if (after != before) {
+          m = PublicDemoSalesReview.credit(
+            m,
+            month: month,
+            kind: PublicDemoSalesCredit.relation,
+          );
           events.add(
             PublicDemoManagementEvent(
               month: month,

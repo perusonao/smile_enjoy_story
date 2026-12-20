@@ -56,6 +56,7 @@ class PublicDemoGuide {
     PublicDemoDecisionKind.officeMove: 'オフィスが満員です。移転先を選ぶなら、$pressThis',
     PublicDemoDecisionKind.partnerStaff: '協力会社から人材の紹介です。案件に出すか選ぶなら、$pressThis',
     PublicDemoDecisionKind.returnDay: '今月の帰社日を決めるなら、$pressThis（前回と同じは1タップ）',
+    PublicDemoDecisionKind.salesReview: '営業の評価と給与を決めるなら、$pressThis',
     PublicDemoDecisionKind.welfare: '福利厚生を見直せる月です。段階を選ぶなら、$pressThis',
     PublicDemoDecisionKind.randomEvent: '急な出来事です。対応を選ぶなら、$pressThis',
     PublicDemoDecisionKind.consultation: '社員から相談です。話を聞くなら、$pressThis',

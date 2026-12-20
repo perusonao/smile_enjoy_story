@@ -394,13 +394,20 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     );
     return _copyWith(
       state: state.useSalesSlot().withManagement(
-        state.management.copyWith(
-          clientBook: clientBook.withNegotiation(
-            engineerId,
-            offer.projectId,
-            won: won,
-          ),
-        ),
+        (won
+                ? PublicDemoSalesReview.credit(
+                    state.management,
+                    month: state.month,
+                    kind: PublicDemoSalesCredit.negotiation,
+                  )
+                : state.management)
+            .copyWith(
+              clientBook: clientBook.withNegotiation(
+                engineerId,
+                offer.projectId,
+                won: won,
+              ),
+            ),
       ),
     ).recordOrder(engineerId);
   }
@@ -547,6 +554,15 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       next = next._withBook(
         next.clientBook.withLoweredRate(engineer.id, projectId),
       );
+    }
+    // 営業の成績（2026-12-20）: 面談の通過・単価交渉の成功.
+    if (passed) {
+      final m = PublicDemoSalesReview.credit(
+        next.state.management,
+        month: state.month,
+        kind: PublicDemoSalesCredit.pass,
+      );
+      next = next._copyWith(state: next.state.withManagement(m));
     }
     return next;
   }
@@ -865,6 +881,11 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     var management = state.management.copyWith(clientBook: result.book);
     final added = result.newClientId;
     if (added != null) {
+      management = PublicDemoSalesReview.credit(
+        management,
+        month: closedMonth,
+        kind: PublicDemoSalesCredit.prospect,
+      );
       final name =
           sampleClients.where((c) => c.id == added).firstOrNull?.name ?? added;
       management = management.withEvent(

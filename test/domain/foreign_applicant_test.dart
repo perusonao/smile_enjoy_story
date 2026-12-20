@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/domain/domain.dart';
-import 'package:smile_enjoy_story/domain/generation/applicant_distribution.dart';
 
 /// 外国籍の仕組み（2026-12-20）: 応募者の生成.
 void main() {

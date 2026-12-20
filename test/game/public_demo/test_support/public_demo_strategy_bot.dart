@@ -381,6 +381,30 @@ class PublicDemoStrategyBot {
     return current;
   }
 
+  static PublicDemoAggregate _applyForeign(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    var current = aggregate;
+    for (final engineer in current.workflow.engineers.toList()) {
+      if (!current.isForeignEngineer(engineer.id)) continue;
+      // 期限が近い・切れた人は更新する（お金と行動が足りなければ見送る）.
+      if (current.visaRenewalDue(engineer.id) &&
+          current.visaRenewalBlockReason(engineer.id) == null) {
+        current = current.renewVisa(engineer.id);
+        _onStep?.call(current);
+      }
+      if (policy.foreign == PublicDemoForeignStyle.study &&
+          current.state.cash >= current.japaneseStudyCostOf(5) * 8 &&
+          current.japaneseStudyBlockReason(engineer.id) == null &&
+          current.japaneseLevelOf(engineer.id) <= 3) {
+        current = current.startJapaneseStudy(engineer.id);
+        _onStep?.call(current);
+      }
+    }
+    return current;
+  }
+
   static PublicDemoAggregate _applyPrivacy(
     PublicDemoAggregate aggregate,
     PublicDemoStrategyPolicy policy,
@@ -432,6 +456,8 @@ class PublicDemoStrategyBot {
     current = _applyPrivacy(current, policy);
     // ひよりの成長（2026-12-20）: 進路イベントで選び、評価ではよい成績なら上げる.
     current = _applyHiyori(current, policy);
+    // 外国籍エンジニア（2026-12-20）: 在留資格の更新と日本語研修.
+    current = _applyForeign(current, policy);
     // BP人材（2026-12-18）: いつもBP優先なら、自社の営業より先に出す.
     if (policy.partnerStyle == PublicDemoPartnerStyle.always) {
       current = _proposePartners(current);
@@ -602,8 +628,15 @@ class PublicDemoStrategyBot {
                     _committedHires(current) < policy.maxTotalHires! * _year) &&
                 (policy.maxIdleForOffer == null ||
                     _idleHeadcount(current) < policy.maxIdleForOffer!);
+            final foreignOk = switch (policy.foreign) {
+              PublicDemoForeignStyle.neutral ||
+              PublicDemoForeignStyle.study => true,
+              PublicDemoForeignStyle.avoid => !applicant.isForeign,
+              PublicDemoForeignStyle.only => applicant.isForeign,
+            };
             final passesSelection =
                 underHireCap &&
+                foreignOk &&
                 (!policy.selectiveHiring ||
                     (applicant.interviewScore >= policy.minQualityForHire &&
                         applicant.acceptanceScore >= policy.minQualityForHire &&
@@ -1440,6 +1473,26 @@ enum PublicDemoPrivacyStyle {
   final String label;
 }
 
+/// 外国籍エンジニア（2026-12-20）: 戦略ボットの採用・育成方針.
+///
+/// どの方針でも在留資格は期限までに更新する（切れると参画が止まるため）.
+enum PublicDemoForeignStyle {
+  /// 国籍を見ない（これまでどおり。更新だけする）.
+  neutral('国籍を見ない'),
+
+  /// 外国籍は採らない.
+  avoid('外国籍は採らない'),
+
+  /// 外国籍の応募者だけ採る（日本人は採らない）.
+  only('外国籍だけ採る'),
+
+  /// 国籍を見ずに採り、外国籍には日本語研修を受けさせる.
+  study('国籍を見ない＋日本語研修');
+
+  const PublicDemoForeignStyle(this.label);
+  final String label;
+}
+
 enum PublicDemoPartnerStyle {
   /// 出さない（これまでどおり）.
   none('BPなし'),
@@ -1533,7 +1586,46 @@ class PublicDemoStrategyPolicy {
     this.rateStyle = PublicDemoRateStyle.accept,
     this.privacy = PublicDemoPrivacyStyle.none,
     this.hiyoriPath,
+    this.foreign = PublicDemoForeignStyle.neutral,
   });
+
+  /// 外国籍エンジニア（2026-12-20）: 採用・育成の方針.
+  final PublicDemoForeignStyle foreign;
+
+  /// This policy with a different [foreign] style (検証用).
+  PublicDemoStrategyPolicy withForeign(PublicDemoForeignStyle style) =>
+      PublicDemoStrategyPolicy(
+        kind: kind,
+        recruitMonths: recruitMonths,
+        selectiveHiring: selectiveHiring,
+        minQualityForHire: minQualityForHire,
+        maxSalaryForHire: maxSalaryForHire,
+        cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+        trainWaitingEngineers: trainWaitingEngineers,
+        releaseDeclinedAssignments: releaseDeclinedAssignments,
+        ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+        takeFoundingLoan: takeFoundingLoan,
+        maxTotalHires: maxTotalHires,
+        minExperienceMonthsForHire: minExperienceMonthsForHire,
+        renewalStyle: renewalStyle,
+        useOneOnOne: useOneOnOne,
+        oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+        pursueTeamProjects: pursueTeamProjects,
+        salesRepHireMonth: salesRepHireMonth,
+        maxIdleForOffer: maxIdleForOffer,
+        ignoreRandomEvents: ignoreRandomEvents,
+        officeMoveReserveMonths: officeMoveReserveMonths,
+        padding: padding,
+        attendStyle: attendStyle,
+        returnDay: returnDay,
+        partnerStyle: partnerStyle,
+        welfare: welfare,
+        rateStyle: rateStyle,
+        privacy: privacy,
+        hiyoriPath: hiyoriPath,
+        foreign: style,
+        label: '$name(${style.label})',
+      );
 
   /// ひよりの成長（2026-12-20）: 進路イベントで選ぶ進路（null＝選ばない＝今までと同じ）.
   final PublicDemoHiyoriPath? hiyoriPath;

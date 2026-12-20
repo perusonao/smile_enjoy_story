@@ -13,7 +13,7 @@
 // `rep` runs the 営業あり variants.
 //
 // Run with:
-//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|privacy|modes|rate|hiyori]
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|privacy|modes|rate|hiyori|foreign]
 //
 // 帰社日（2026-12-17）: `return` runs the four main strategies with each
 // 帰社日 policy fixed for the year and with the situational choice, and
@@ -53,6 +53,12 @@
 // 進路 (選ばない・総務・営業・マネージャー) in the 1-year trial and the 2-year /
 // 3-year modes, and prints which 進路 gave the highest final enterprise value
 // seed by seed (どの進路も常に最適にならないかを見る).
+//
+// 外国籍エンジニア（2026-12-20）: `foreign` runs the four main strategies with each
+// 採用方針（国籍を見ない・外国籍は採らない・外国籍だけ採る・国籍を見ない＋
+// 日本語研修）in the 1-year trial and the 2-year / 3-year modes, and prints
+// which style gave the highest final enterprise value seed by seed
+// (「常に外国籍を採る」「常に採らない」のどちらも最適にならないかを見る).
 //
 // 単価交渉（2026-12-18）: `rate` runs the four main strategies with the
 // new-contract negotiation style (提示単価で受ける・いつも交渉・状況を見て
@@ -158,6 +164,26 @@ Future<void> main(List<String> args) async {
     ]);
     print('');
     print('=== ひよりの進路: シードごとに一番よかった進路（最後の企業価値、破産・未完走=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
+  // 外国籍エンジニア（2026-12-20）: `foreign` は1年・2年・3年を回す.
+  if (args.length > 2 && args[2] == 'foreign') {
+    final shares = await Future.wait([
+      for (final playMode in [
+        PublicDemoPlayMode.trial,
+        PublicDemoPlayMode.fixedYears(2),
+        PublicDemoPlayMode.fixedYears(3),
+      ])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _foreignBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== 外国籍エンジニア: シードごとに一番よかった方針（最後の企業価値、破産=0） ===');
     for (final line in shares) {
       print(line);
     }
@@ -593,6 +619,75 @@ String _hiyoriBestShare(
       '  完走: ${row((p) => pct(done[p] ?? 0))} ／ 破産: ${row((p) => pct(bankrupt[p] ?? 0))}\n'
       '  退職予兆/回: ${row((p) => avg(warnings[p] ?? 0))} ／ 退職/回: ${row((p) => avg(departures[p] ?? 0))}'
       ' ／ 終了時の段階: ${row((p) => avg(stages[p] ?? 0))}';
+}
+
+/// 外国籍エンジニア（2026-12-20）: [base] を採用方針それぞれで回し、シードごとに
+/// 最後の企業価値（破産・未完走=0）が一番高かった方針を数える（同じ値は
+/// 「同点」）。外国籍エンジニアの人数、帰国の退職、在留切れも数える.
+String _foreignBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  final styles = PublicDemoForeignStyle.values;
+  final wins = <String, int>{};
+  final sums = <PublicDemoForeignStyle, int>{};
+  final bankrupt = <PublicDemoForeignStyle, int>{};
+  final foreignHeads = <PublicDemoForeignStyle, int>{};
+  final homeReturns = <PublicDemoForeignStyle, int>{};
+  final lapses = <PublicDemoForeignStyle, int>{};
+  var avoidBeatsOnly = 0;
+  var onlyBeatsAvoid = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoForeignStyle, int>{};
+    for (final style in styles) {
+      final r = PublicDemoStrategyBot.run(
+        offset + i,
+        base.withForeign(style),
+        playMode: playMode,
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      final done = aggregate.state.fiscalYearCompleted || terminal;
+      values[style] = terminal || !done ? 0 : aggregate.enterpriseValue.value;
+      sums[style] = (sums[style] ?? 0) + values[style]!;
+      if (terminal) bankrupt[style] = (bankrupt[style] ?? 0) + 1;
+      foreignHeads[style] =
+          (foreignHeads[style] ?? 0) +
+          aggregate.state.engineerRuntimes
+              .where((e) => e.language?.isForeign ?? false)
+              .length;
+      final m = aggregate.state.management;
+      homeReturns[style] =
+          (homeReturns[style] ?? 0) +
+          m.events.where((e) => e.text.contains('母国へ帰国した')).length;
+      lapses[style] =
+          (lapses[style] ?? 0) +
+          m.events.where((e) => e.text.contains('参画が止まった')).length;
+    }
+    final avoid = values[PublicDemoForeignStyle.avoid]!;
+    final only = values[PublicDemoForeignStyle.only]!;
+    if (avoid > only) avoidBeatsOnly++;
+    if (only > avoid) onlyBeatsAvoid++;
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  String avg(int a) => (a / count).toStringAsFixed(2);
+  String row(String Function(PublicDemoForeignStyle) f) =>
+      [for (final s in styles) '${s.label} ${f(s)}'].join(' / ');
+  return '${base.name}［${playMode.label}］: '
+      '${row((s) => pct(wins[s.label] ?? 0))} / 同点 ${pct(wins['同点'] ?? 0)}'
+      '（採らない＞だけ採る ${pct(avoidBeatsOnly)}・だけ採る＞採らない ${pct(onlyBeatsAvoid)}）\n'
+      '  平均企業価値: ${row((s) => '${((sums[s] ?? 0) / count / 10000).round()}万')}\n'
+      '  破産: ${row((s) => pct(bankrupt[s] ?? 0))} ／ 外国籍の人数/回: ${row((s) => avg(foreignHeads[s] ?? 0))}'
+      ' ／ 帰国/回: ${row((s) => avg(homeReturns[s] ?? 0))} ／ 在留切れ/回: ${row((s) => avg(lapses[s] ?? 0))}';
 }
 
 /// Pマーク／ISMS（2026-12-20）: [base] を認証の方針それぞれで回し、シードごとに

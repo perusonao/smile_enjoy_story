@@ -21,6 +21,11 @@ PublicDemoAggregate _february(List<int> record) {
     ...((state['management'] as Map?)?.cast<String, dynamic>() ?? {}),
     'salesRepHiredMonth': 5,
     'salesRecords': {'sales-rep': record},
+    // 何も決めずに月を閉じ続けた盤面では、全員の満足度が底（0）に張りついて
+    // 下がりようがない（社員旅行をやらない年の不満も重なる）。下がる余地を足す.
+    'satisfactionDeltas': {
+      for (final engineer in base.workflow.engineers) engineer.id: 12,
+    },
   };
   state['management'] = management;
   return PublicDemoAggregate.fromJson(json);
@@ -65,11 +70,7 @@ void main() {
     final before = a.satisfactionByEngineerId;
     final r = a.answerSalesReview('sales-rep', raise: true);
     final after = r.satisfactionByEngineerId;
-    // 社員旅行（2026-12-20）: やらない年は満足度の底（0）に張りつく人がいる。
-    // 底の人は下がりようがないので、下がる余地のある人で確かめる.
-    final room = before.entries.where((e) => e.value > 0).toList();
-    expect(room, isNotEmpty);
-    for (final entry in room) {
+    for (final entry in before.entries) {
       expect(
         after[entry.key],
         lessThan(entry.value),

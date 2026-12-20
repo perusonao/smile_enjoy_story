@@ -109,7 +109,11 @@ enum PublicDemoManagementEventKind {
   journey,
 
   /// Pマーク／ISMS（2026-12-20）: 申請・取得・維持費.
-  privacyCert;
+  privacyCert,
+
+  /// 外国籍エンジニアの仕組み（2026-12-20）: 日本語研修・在留資格の更新・
+  /// 期限切れ・帰国の予兆.
+  foreign;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;

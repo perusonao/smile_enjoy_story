@@ -56,7 +56,8 @@ enum PublicDemoOneOnOneHope {
   raise('頑張りが給与や単価で報われたい'),
   grow('もっと難しい案件や研修で力をつけたい'),
   stable('今の現場で、安定して長く働きたい'),
-  team('人と関わる、チームで動く仕事がしたい');
+  team('人と関わる、チームで動く仕事がしたい'),
+  returnHome('母国に戻って働くことを考えている');
 
   const PublicDemoOneOnOneHope(this.line);
   final String line;
@@ -102,6 +103,7 @@ class PublicDemoOneOnOneSubject {
     required this.ambition,
     required this.dislikesEngineering,
     this.repeated = false,
+    this.homeReturnRisk = false,
   });
 
   final String engineerId;
@@ -120,6 +122,9 @@ class PublicDemoOneOnOneSubject {
 
   /// 先月も1on1をした（満足度の伸びが小さくなる）.
   final bool repeated;
+
+  /// 外国籍の人が、母国への帰国・転職を考え始めている（1on1で察知できる）.
+  final bool homeReturnRisk;
 
   /// 最初の表情（満足度が低いほど暗い）.
   PublicDemoOneOnOneMood get firstMood => satisfaction >= 70
@@ -611,6 +616,7 @@ class PublicDemoOneOnOneGame {
 
   /// これからの希望.
   static PublicDemoOneOnOneHope hopeOf(PublicDemoOneOnOneSubject subject) {
+    if (subject.homeReturnRisk) return PublicDemoOneOnOneHope.returnHome;
     if (subject.dislikesEngineering) {
       return PublicDemoOneOnOneHope.leaveEngineering;
     }
@@ -689,6 +695,8 @@ class PublicDemoOneOnOneGame {
             PublicDemoOneOnOneHope.grow => '「もっと難しい案件や研修で、力をつけたいです」',
             PublicDemoOneOnOneHope.stable => '「今の現場で、安定して長く働けたら嬉しいです」',
             PublicDemoOneOnOneHope.team => '「人と関わる、チームで動く仕事がしたいです」',
+            PublicDemoOneOnOneHope.returnHome =>
+              '「実は、母国に戻って働くことも、考えているんです」',
           };
         }
         return switch (fit) {

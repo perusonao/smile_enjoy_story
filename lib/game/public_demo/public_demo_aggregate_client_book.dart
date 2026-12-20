@@ -174,6 +174,9 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (!canProposeEngineer(engineerId)) {
       return '佐藤健が参画すると提案できる';
     }
+    if (visaBlocksProposal(engineerId)) {
+      return '在留資格が切れている（更新すると提案できる）';
+    }
     // 佐藤が全案件で見送られた月は、鈴木は同じ案件に出し直せる（見送りは
     // 本人のもの）. 鈴木自身が今月落ちたあとは、通常どおり出せない.
     final satoOpensForOthers =

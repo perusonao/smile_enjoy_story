@@ -777,6 +777,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ._afterTraitClose(before: this, closedMonth: state.month)
         ._afterPartnerClose(closedMonth: state.month)
         ._afterPrivacyClose(closedMonth: state.month)
+        ._afterForeignClose(closedMonth: state.month)
         ._withMonthPlan();
   }
 
@@ -1161,6 +1162,18 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     final endedIds = <String>{};
     // スキルシートの案件履歴（2026-12-20）: 契約の終わり方.
     final endReasons = <String, String>{};
+    // 外国籍エンジニアの仕組み（2026-12-20）: 在留期限が今月で切れる（更新して
+    // いない）人。参画中の契約はこの月で終わり、来月から待機になる.
+    final visaStops = <String>{
+      if (!yearEnd)
+        for (final runtime in nextState.engineerRuntimes)
+          if (runtime.language case final lang?)
+            if (lang.visaExpiryMonth != null &&
+                !lang.visaLapsed &&
+                lang.visaExpiryMonth! <= month &&
+                nextWorkflow.engineers.any((e) => e.id == runtime.engineerId))
+              runtime.engineerId,
+    };
     for (final assignment in nextWorkflow.assignments) {
       if (!billedIds.contains(assignment.engineerId) ||
           !assignment.hasContractTerm) {
@@ -1171,6 +1184,21 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           PublicDemoContract.monthlyRelationDeltaFor(sat) +
           // トラブルイベント（2026-12-18）: 対応で下がる客先との関係.
           (troubleRelations[assignment.engineerId] ?? 0);
+      if (visaStops.contains(assignment.engineerId)) {
+        endedIds.add(assignment.engineerId);
+        endReasons[assignment.engineerId] = '在留資格の期限切れで終了';
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.foreign,
+            engineerId: assignment.engineerId,
+            text:
+                '${assignment.engineerName}（${assignment.projectName}）: '
+                '在留期限が切れて、参画が止まった（来月から待機）',
+          ),
+        );
+        continue;
+      }
       // スキルシートの「盛り」（2026-12-17）: 盛ったことがばれたら、契約は
       // この月で終わり、評判が下がり、取引先との関係は初取引に戻る.
       if (!yearEnd &&
@@ -1736,6 +1764,106 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             }
           }
           continue;
+        }
+        // 外国籍エンジニアの仕組み（2026-12-20）: 帰国・母国転職の予兆。
+        // 満足度が高いと起きにくい。気持ちの芽が出た月の翌月に1on1で話せば
+        // 予兆にならずに落ち着く（察知できる）。放っておくと予兆（猶予2か月）
+        // になり、持ち直さなければ帰国する.
+        final language = nextState.runtimeForOrNull(id)?.language;
+        if (language != null &&
+            language.isForeign &&
+            !PublicDemoSatisfaction.isFounder(id)) {
+          final signal = language.homeReturnSignalMonth;
+          void setLanguage(
+            PublicDemoLanguageProfile Function(PublicDemoLanguageProfile) f,
+          ) {
+            nextState = nextState.copyWith(
+              engineerRuntimes: [
+                for (final r in nextState.engineerRuntimes)
+                  if (r.engineerId == id && r.language != null)
+                    r.copyWith(language: f(r.language!))
+                  else
+                    r,
+              ],
+            );
+          }
+
+          final talked = m.hadOneOnOne(id, month);
+          if (signal != null && warnedAt != null && warnedAt == signal) {
+            // 予兆が出ている.
+            if (month < warnedAt + PublicDemoSatisfaction.graceMonths) continue;
+            final calmed =
+                sat >= PublicDemoForeign.homeReturnKeepSatisfaction ||
+                ((talked || m.hadOneOnOne(id, month - 1)) &&
+                    sat >= PublicDemoForeign.homeReturnKeepTalkedSatisfaction);
+            if (calmed) {
+              warnings.remove(id);
+              setLanguage((p) => p.copyWith(clearHomeReturnSignal: true));
+              events.add(
+                PublicDemoManagementEvent(
+                  month: month,
+                  kind: PublicDemoManagementEventKind.warningCleared,
+                  engineerId: id,
+                  text: '${engineer.name}は帰国を思いとどまった（満足度$sat）',
+                ),
+              );
+              continue;
+            }
+            if (PublicDemoSatisfaction.departureCapReached(
+              state: state,
+              departures: departures,
+              month: month,
+            )) {
+              continue;
+            }
+            depart(engineer, '${engineer.name}が母国へ帰国した（満足度$sat）');
+            continue;
+          }
+          if (warnedAt == null && signal != null) {
+            // 気持ちの芽が出ている（まだ予兆ではない）.
+            if (signal >= month) continue;
+            if (sat >= PublicDemoForeign.homeReturnFadeSatisfaction ||
+                (talked &&
+                    sat >= PublicDemoForeign.homeReturnTalkedSatisfaction)) {
+              setLanguage((p) => p.copyWith(clearHomeReturnSignal: true));
+              if (talked) {
+                events.add(
+                  PublicDemoManagementEvent(
+                    month: month,
+                    kind: PublicDemoManagementEventKind.warningCleared,
+                    engineerId: id,
+                    text: '${engineer.name}と話して、母国への帰国の考えは落ち着いた',
+                  ),
+                );
+              }
+              continue;
+            }
+            warnings[id] = month;
+            setLanguage((p) => p.copyWith(homeReturnSignalMonth: month));
+            events.add(
+              PublicDemoManagementEvent(
+                month: month,
+                kind: PublicDemoManagementEventKind.departureWarning,
+                engineerId: id,
+                text:
+                    '${engineer.name}に帰国の予兆（母国で働くことを考えている・満足度$sat）。'
+                    '${PublicDemoSatisfaction.graceMonths}か月以内に持ち直さないと帰国',
+              ),
+            );
+            continue;
+          }
+          if (warnedAt == null &&
+              signal == null &&
+              PublicDemoForeign.rollHomeReturn(
+                runSeed: state.runSeed,
+                month: month,
+                engineerId: id,
+                satisfaction: sat,
+              )) {
+            // 気持ちの芽（予兆の前。1on1で察知できる）.
+            setLanguage((p) => p.copyWith(homeReturnSignalMonth: month));
+            continue;
+          }
         }
         if (warnedAt == null) {
           if (forcedWarnings.contains(id) &&

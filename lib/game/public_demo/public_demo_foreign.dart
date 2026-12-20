@@ -145,6 +145,86 @@ class PublicDemoForeign {
     );
   }
 
+  // -------------------------------------------------------------------------
+  // 日本語研修
+  // -------------------------------------------------------------------------
+
+  /// 日本語研修の費用（円）。いまのレベルが高いほど重い（Lv1→2は10万円）.
+  static int studyCostFor(int fromLevel) => 50000 + 50000 * fromLevel;
+
+  /// 日本語研修の期間（月）。いまのレベルが高いほど長い.
+  static int studyMonthsFor(int fromLevel) => fromLevel + 1;
+
+  /// 研修で上げられる最高のレベル（Lv5＝N1）.
+  static const int maxLevel = 5;
+
+  // -------------------------------------------------------------------------
+  // 在留資格の更新
+  // -------------------------------------------------------------------------
+
+  /// 更新の手続き費用（行政書士・印紙。円）.
+  static const int visaRenewalCost = 120000;
+
+  /// 期限が切れたあとに更新するときの費用（再申請になる。円）.
+  static const int visaReapplyCost = 200000;
+
+  /// 期限の何か月前から更新できる（判断待ちに出る）か.
+  static const int visaWindowMonths = 2;
+
+  /// 更新で延びる在留期間（年）. 入社時と同じ分布.
+  static int renewalYearsFor({
+    required int runSeed,
+    required int month,
+    required String engineerId,
+  }) => residenceYearsFor(
+    runSeed: runSeed,
+    joinMonth: month,
+    engineerId: 'renew:$engineerId',
+  );
+
+  // -------------------------------------------------------------------------
+  // 帰国・母国転職の予兆
+  // -------------------------------------------------------------------------
+
+  /// 毎月の帰国の気持ちの芽（予兆の前の段階）が出る確率（%）。満足度が高い
+  /// ほど起きにくく、70以上では起きない.
+  static int homeReturnChancePercent(int satisfaction) => satisfaction >= 70
+      ? 0
+      : satisfaction >= 55
+      ? 3
+      : satisfaction >= 40
+      ? 7
+      : 12;
+
+  static bool rollHomeReturn({
+    required int runSeed,
+    required int month,
+    required String engineerId,
+    required int satisfaction,
+  }) {
+    final chance = homeReturnChancePercent(satisfaction);
+    if (chance <= 0) return false;
+    return PublicDemoRng.random(
+          runSeed: runSeed,
+          month: month,
+          namespace: PublicDemoRngNamespace.foreign,
+          identifier: 'home:$engineerId',
+        ).nextInt(100) <
+        chance;
+  }
+
+  /// 気持ちの芽が自然に消える満足度（これ以上なら話さなくても落ち着く）.
+  static const int homeReturnFadeSatisfaction = 70;
+
+  /// 芽の月の翌月に1on1で話せていて、これ以上なら予兆にならずに落ち着く.
+  static const int homeReturnTalkedSatisfaction = 45;
+
+  /// 予兆（猶予の2か月）のあと、これ以上なら思いとどまる.
+  static const int homeReturnKeepSatisfaction = 55;
+
+  /// 予兆のあと、1on1で話していて、これ以上なら思いとどまる.
+  static const int homeReturnKeepTalkedSatisfaction = 45;
+
   /// 日本語レベルの表示（Lv5は「N1」）.
   static String label(int level) => japaneseLevelLabel(level);
 

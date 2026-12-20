@@ -48,7 +48,7 @@ extension PublicDemoLifeCommands on PublicDemoAggregate {
     if (response.usesAction && state.salesRemaining <= 0) {
       return '今月の行動は使い切り（来月回復）';
     }
-    if (lifeCostOf(response) > _spendableCash) {
+    if (!_canSpend(lifeCostOf(response))) {
       return publicDemoShortCashReason(lifeCostOf(response));
     }
     return null;

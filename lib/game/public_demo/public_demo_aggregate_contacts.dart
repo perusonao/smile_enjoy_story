@@ -56,7 +56,7 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
       return 'これ以上は深まらない';
     }
     if (state.salesRemaining <= 0) return '今月の行動は使い切り（来月回復）';
-    if (entertainCost > _spendableCash) {
+    if (!_canSpend(entertainCost)) {
       return publicDemoShortCashReason(entertainCost);
     }
     return null;

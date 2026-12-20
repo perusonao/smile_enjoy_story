@@ -33,7 +33,7 @@ extension PublicDemoPrivacyCommands on PublicDemoAggregate {
     if (certEffectiveMonthIfAppliedNow(kind) > state.runEndMonth)
       '審査が終わる前に年度が終わります',
     if (state.isFinanciallyRestricted) '資金不足のあいだは申請できません',
-    if (_spendableCash < kind.applyCost)
+    if (!_canSpend(kind.applyCost))
       publicDemoShortCashReason(kind.applyCost),
   ];
 

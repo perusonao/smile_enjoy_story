@@ -173,7 +173,10 @@ extension PublicDemoContractTalkCommands on PublicDemoAggregate {
         if (_isPendingTeamMember(engineerId)) return 'チーム案件に移る';
         return null;
       case PublicDemoRetentionRemedy.training:
-        if (state.cash < PublicDemoContractTalks.trainingCost) {
+        if (!publicDemoCanAfford(
+          state.cash,
+          PublicDemoContractTalks.trainingCost,
+        )) {
           return publicDemoShortCashReason(
             PublicDemoContractTalks.trainingCost,
           );

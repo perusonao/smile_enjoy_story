@@ -1110,7 +1110,7 @@ class _RecruitmentMediumOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final affordable = state.cash >= medium.cost;
+    final affordable = publicDemoCanAfford(state.cash, medium.cost);
     final label = medium == PublicDemoRecruitmentMedium.free
         ? '無料求人'
         : 'エンジニア求人';

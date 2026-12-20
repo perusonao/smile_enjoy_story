@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../domain/domain.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_engineer_runtime.dart';
+import 'public_demo_position.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_skill_sheet_padding.dart';
 
@@ -196,11 +197,21 @@ class PublicDemoOfferFit {
     this.helped = const [],
     this.hurt = const [],
     this.padded = false,
+    this.fieldLabel = '',
+    this.projectPosition,
+    this.engineerPosition,
   }) : partnerChance = partnerChance ?? chance,
        clientChance = clientChance ?? chance;
 
   /// スキルシートの「盛り」（2026-12-17）: 経験を1年盛って出しているか.
   final bool padded;
+
+  /// 分野（2026-12-20）: 案件の分野の表示名（「金融」など。分からなければ空）.
+  final String fieldLabel;
+
+  /// 募集ポジションと、技術者の格（2026-12-20）.
+  final PublicDemoPosition? projectPosition;
+  final PublicDemoPosition? engineerPosition;
 
   /// 社員パラメータ（2026-12-16）: 上位会社面談（社長が同席する）と客先面談
   /// （同席できない）の見込み（%）。社交性が低い人は、同席で一部補える.
@@ -254,6 +265,8 @@ class PublicDemoOfferFit {
     return factor.line(
       languageLabel: PublicDemoClientBook.languageLabel(language),
       repName: repName,
+      fieldLabel: fieldLabel,
+      positionLabel: projectPosition?.short ?? '',
     );
   }
 
@@ -278,6 +291,10 @@ class PublicDemoOfferFit {
         return '経験年数ほど腕が伸びておらず、見送られた';
       case PublicDemoInterviewKeyFactor.declinedBefore:
         return '前にオファーを断った件が響き、見送られた';
+      case PublicDemoInterviewKeyFactor.positionShort:
+        return '格が募集の${projectPosition?.short ?? 'ポジション'}に届かず、見送られた';
+      case PublicDemoInterviewKeyFactor.fieldStrict:
+        return '$fieldLabelの経験がなく、見られ方が厳しかった';
       default:
         break;
     }
@@ -785,6 +802,10 @@ class PublicDemoClientBook {
     bool padded = false,
     int declineStrain = 0,
     int contactBonus = 0,
+    PublicDemoPosition? projectPosition,
+    PublicDemoPosition? engineerPosition,
+    Industry? industry,
+    int industryMonths = 0,
   }) {
     final language = languageFor(clientId, kind);
     final skill = runtime.languageSkills[language];
@@ -861,6 +882,31 @@ class PublicDemoClientBook {
         salesRepBonus.toDouble(),
       ));
     }
+    // 格（2026-12-20）: 募集ポジションより格が低いと面談で不利. 格が上でも有利には
+    // しない（持て余しは満足度で表す）.
+    if (projectPosition != null && engineerPosition != null) {
+      final below = projectPosition.rank - engineerPosition.rank;
+      if (below > 0) {
+        final penalty = PublicDemoPositionRules.shortPenaltyPerRank * below;
+        chance -= penalty;
+        hurt.add((PublicDemoInterviewKeyFactor.positionShort, penalty + 0.0));
+      }
+    }
+    // 分野（2026-12-20）: 同じ分野の経験は有利（上限あり）。違う分野でも不利には
+    // しない。官公庁・金融は、経験がないと少し厳しい.
+    if (industry != null) {
+      final bonus = PublicDemoField.bonusFor(industryMonths);
+      if (bonus > 0) {
+        chance += bonus;
+        helped.add((PublicDemoInterviewKeyFactor.fieldExperience, bonus + 0.0));
+      } else if (PublicDemoField.strict.contains(industry)) {
+        chance -= PublicDemoField.strictPenalty;
+        hurt.add((
+          PublicDemoInterviewKeyFactor.fieldStrict,
+          PublicDemoField.strictPenalty + 0.0,
+        ));
+      }
+    }
     var partner = chance;
     var client = chance;
     if (traits == null) {
@@ -927,6 +973,9 @@ class PublicDemoClientBook {
       clientChance: clientChance,
       helped: ordered(helped),
       hurt: ordered(hurt),
+      fieldLabel: industry == null ? '' : PublicDemoField.label(industry),
+      projectPosition: projectPosition,
+      engineerPosition: engineerPosition,
     );
   }
 

@@ -135,7 +135,7 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3630000,
+          finalCash: 1360000,
         ),
         1: (
           reachedMarch: true,
@@ -172,7 +172,7 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5924000,
+          finalCash: 4101000,
         ),
         1: (
           reachedMarch: true,
@@ -209,7 +209,7 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 6900500,
+          finalCash: 6061500,
         ),
         1: (
           reachedMarch: true,
@@ -246,7 +246,7 @@ void main() {
         0: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -130500,
+          finalCash: -648000,
         ),
         1: (
           reachedMarch: false,
@@ -283,7 +283,7 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 6162000,
+          finalCash: 3016000,
         ),
         1: (
           reachedMarch: false,
@@ -320,12 +320,12 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 4601000,
+          finalCash: 4101000,
         ),
         1: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 850000,
+          finalCash: 350000,
         ),
         42: (
           reachedMarch: true,
@@ -335,7 +335,7 @@ void main() {
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3864000,
+          finalCash: 3144000,
         ),
         666: (
           reachedMarch: true,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_contract.dart';
 import '../../../game/public_demo/public_demo_project_generator.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
@@ -25,7 +26,11 @@ class PublicDemoOfferSummary {
     required this.rate,
     required this.style,
     required this.termMonths,
+    this.fieldLabel = '',
   });
+
+  /// 分野（「金融」など）.
+  final String fieldLabel;
 
   final String projectId;
   final String clientId;
@@ -77,6 +82,7 @@ class PublicDemoOfferSummary {
       rate:
           aggregate.offeredRateOf(engineerId, projectId) ?? project.monthlyRate,
       style: PublicDemoWorkStyle.of(project.project.remotePolicy),
+      fieldLabel: PublicDemoField.label(project.project.industry),
       termMonths: PublicDemoContract.termFor(
         runSeed: aggregate.state.runSeed,
         startMonth: PublicDemoContract.termStartFor(aggregate.state.month),
@@ -298,9 +304,18 @@ class _OfferCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Text(
+                Text(
                   '万円/月',
-                  style: TextStyle(fontSize: 11, color: Colors.black54),
+                  style: const TextStyle(fontSize: 11, color: Colors.black54),
+                ),
+                Text(
+                  PublicDemoPosition.forRate(offer.rate).short,
+                  key: Key('public-demo-join-offer-position-${offer.projectId}'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF455A64),
+                  ),
                 ),
                 if (isBest)
                   const Text(
@@ -342,6 +357,16 @@ class _OfferCard extends StatelessWidget {
                   runSpacing: 2,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    if (offer.fieldLabel.isNotEmpty)
+                      Text(
+                        offer.fieldLabel,
+                        key: Key('public-demo-join-offer-field-${offer.projectId}'),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.black54,
+                        ),
+                      ),
                     PublicDemoWorkStyleBadge(style: offer.style),
                     Container(
                       padding: const EdgeInsets.symmetric(

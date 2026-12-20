@@ -225,10 +225,21 @@ class _SkillSheetSection extends StatelessWidget {
         label: 'エンジニア歴',
         value: sheet.career,
       ),
+      if (sheet.positionLine.isNotEmpty)
+        _InfoRow(
+          rowKey: const Key('public-demo-sheet-position'),
+          label: '格',
+          value: sheet.positionLine,
+        ),
       _InfoRow(
         rowKey: const Key('public-demo-sheet-skills'),
         label: '使える技術',
         value: sheet.skills.isEmpty ? 'まだ実務の経験なし' : sheet.skills.join('・'),
+      ),
+      _InfoRow(
+        rowKey: const Key('public-demo-sheet-fields'),
+        label: '分野経験',
+        value: sheet.fieldLine.isEmpty ? 'まだなし' : sheet.fieldLine,
       ),
       _InfoRow(
         rowKey: const Key('public-demo-sheet-padding'),
@@ -315,7 +326,9 @@ class _CareerHistory extends StatelessWidget {
                 ),
                 Text(
                   [
+                    if (row.position.isNotEmpty) row.position,
                     if (row.rate.isNotEmpty) row.rate,
+                    if (row.field.isNotEmpty) row.field,
                     row.period,
                     if (row.workStyle.isNotEmpty) row.workStyle,
                     row.ending,

@@ -462,10 +462,21 @@ enum PublicDemoInterviewKeyFactor {
   declinedBefore,
 
   /// Pマーク／ISMS（2026-12-20）: 取得していて、先方の信頼が厚かった.
-  certification;
+  certification,
 
-  String line({required String languageLabel, required String repName}) =>
-      switch (this) {
+  /// 分野（2026-12-20）: 同じ分野の経験が効いた／経験がない厳しい分野だった.
+  fieldExperience,
+  fieldStrict,
+
+  /// 格（2026-12-20）: 格が募集ポジションに届いていなかった.
+  positionShort;
+
+  String line({
+    required String languageLabel,
+    required String repName,
+    String fieldLabel = '',
+    String positionLabel = '',
+  }) => switch (this) {
         experienceEnough => '効いたこと：$languageLabelの経験が条件に届いていた',
         experienceShort => '響いたこと：$languageLabelの経験が条件に届いていなかった',
         noLanguage => '響いたこと：$languageLabelの経験がなかった',
@@ -482,5 +493,8 @@ enum PublicDemoInterviewKeyFactor {
         salesRepNegotiation => '効いたこと：$repNameの交渉で先方が前向きになった',
         declinedBefore => '響いたこと：前にオファーを断った件で、先方の心証が悪かった',
         certification => '効いたこと：Pマーク・ISMSの取得で、先方の信頼が厚かった',
+        fieldExperience => '効いたこと：$fieldLabelの経験が効いた',
+        fieldStrict => '響いたこと：$fieldLabelは経験がないと見られ方が厳しい',
+        positionShort => '響いたこと：格が募集の$positionLabelに届いていなかった',
       };
 }

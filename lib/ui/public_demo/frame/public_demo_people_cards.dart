@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_offer_candidate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
@@ -923,10 +924,14 @@ class PublicDemoProjectCardData {
     this.condition,
     this.staffMouths = const {},
     this.workStyle,
+    this.fieldLabel = '',
   });
 
   /// 帰社日（2026-12-17）: 案件の勤務形態（出社／ハイブリッド／リモート）.
   final PublicDemoWorkStyle? workStyle;
+
+  /// 分野（2026-12-20）: 「金融」「製造業」など.
+  final String fieldLabel;
 
   /// 一番通りやすい人の経験と、案件の条件（「Java 3年（求める経験4年）」）.
   final String? condition;
@@ -1024,7 +1029,9 @@ class PublicDemoProjectCardData {
               contact: persona == null
                   ? candidate.clientName
                   : aggregate.contactNameOf(candidate.client.id),
-              rateBand: rateBandFor(candidate.monthlyRate),
+              // 募集ポジションが単価帯の主軸（2026-12-20）: 「SE／単価70万円」.
+              rateBand: PublicDemoPosition.lineFor(candidate.monthlyRate),
+              fieldLabel: PublicDemoField.label(candidate.project.industry),
               workStyle: PublicDemoWorkStyle.of(candidate.project.remotePolicy),
               fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),
               condition: best == null ? null : _conditionWithNote(best.$2),
@@ -1235,6 +1242,24 @@ class PublicDemoProjectCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              if (data.fieldLabel.isNotEmpty) ...[
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    data.fieldLabel,
+                                    key: Key(
+                                      'public-demo-project-field-${data.projectId}',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               // 帰社日（2026-12-17）: 勤務形態を色の札で出す.
                               if (data.workStyle case final style?) ...[
                                 const SizedBox(width: 6),

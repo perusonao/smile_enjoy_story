@@ -117,7 +117,7 @@ void main() {
       expectRoundTrip(
         // 序盤の選択肢を絞る（2026-12-16）で戦略ボットの動きが変わったため、
         // この状態が出る方針とシードを選び直した.
-        firstMonthStart('standard', 0, orderedByTeamContract),
+        firstMonthStartInSeeds('standard', orderedByTeamContract),
         'team contract',
       );
     });
@@ -195,7 +195,7 @@ void main() {
 
     test('clientInterviewPassed still needs its own interview record, '
         'even with a team-contract row', () {
-      final aggregate = firstMonthStart('standard', 0, orderedByTeamContract);
+      final aggregate = firstMonthStartInSeeds('standard', orderedByTeamContract);
       final json = mutableJson(aggregate);
       final member = engineersOf(json).firstWhere(
         (e) =>

@@ -20,6 +20,7 @@ import 'public_demo_office.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_offer_candidate.dart';
+import 'public_demo_position.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_project_interview.dart';
 import 'public_demo_raise_transaction.dart';

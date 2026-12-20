@@ -283,7 +283,7 @@ void main() {
     });
 
     testWidgets('5人（ワンルームがいっぱい）', (tester) async {
-      final game = _botMonth(0, PublicDemoStrategyPolicy.growthWithLoan, 8);
+      final game = _botMonth(9, PublicDemoStrategyPolicy.growthWithLoan, 8);
       expect(game.officeHeadcount, 5);
       expect(game.officeStage, PublicDemoOfficeStage.oneRoom);
       await _pump(tester, game);
@@ -292,7 +292,7 @@ void main() {
     });
 
     testWidgets('6人（小さなオフィス）', (tester) async {
-      final game = _botMonth(0, PublicDemoStrategyPolicy.growthWithLoan, 9);
+      final game = _botMonth(9, PublicDemoStrategyPolicy.growthWithLoan, 9);
       expect(game.officeHeadcount, 6);
       expect(game.officeStage, PublicDemoOfficeStage.smallOffice);
       await _pump(tester, game);
@@ -316,7 +316,7 @@ void main() {
       // 2026-12-17: 営業担当は応募者から採るため、営業のいる10人の月は
       // seed 49 の2月（内部11月）. ランダムイベント残り8件の追加で
       // 抽選が変わり、seed 2 から seed 49 に移した.
-      final game = _botMonth(49, _hireEveryMonth, 11);
+      final game = _botMonth(20, _hireEveryMonth, 11);
       expect(game.officeHeadcount, 10);
       expect(game.officeStage, PublicDemoOfficeStage.stationOffice);
       expect(game.management.salesRepHiredMonth, isNotNull);

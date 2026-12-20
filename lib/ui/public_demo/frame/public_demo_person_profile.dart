@@ -2,10 +2,13 @@ import 'dart:math';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_employee_traits.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_skill_sheet_padding.dart';
+import '../../../game/public_demo/public_demo_price_tier.dart'
+    show PublicDemoEngineerLevel;
 import 'public_demo_ability_rank.dart';
 import 'public_demo_nurture_card.dart';
 import 'public_demo_sales_decisions.dart';
@@ -97,8 +100,14 @@ class PublicDemoCareerRow {
     required this.workStyle,
     required this.ending,
     required this.padded,
+    this.position = '',
+    this.field = '',
     this.current = false,
   });
+
+  /// 募集ポジション（「SE」）と分野（「金融」）.
+  final String position;
+  final String field;
 
   /// 「参画中」「参画決定」「終了」.
   final String status;
@@ -173,6 +182,10 @@ class PublicDemoCareerRow {
           padded:
               projectId != null &&
               aggregate.clientBook.isPadded(engineerId, projectId),
+          position: rate == null ? '' : PublicDemoPosition.forRate(rate).short,
+          field: project == null
+              ? ''
+              : PublicDemoField.label(project.project.industry),
           current: true,
         ),
       );
@@ -193,6 +206,10 @@ class PublicDemoCareerRow {
             workStyle: _style(e.workStyle),
             ending: e.endReason ?? '契約終了',
             padded: e.padded,
+            position: e.monthlyRate == null
+                ? ''
+                : PublicDemoPosition.forRate(e.monthlyRate!).short,
+            field: e.industry == null ? '' : PublicDemoField.label(e.industry!),
           ),
         );
       }
@@ -209,7 +226,15 @@ class PublicDemoSkillSheetSummary {
     required this.padded,
     required this.paddingLine,
     this.history = const [],
+    this.positionLine = '',
+    this.fieldLine = '',
   });
+
+  /// 技術者の格（「SE（Lv2）」）. 2026-12-20.
+  final String positionLine;
+
+  /// 分野経験（「金融 1年6か月・製造業 6か月」。まだなければ空）.
+  final String fieldLine;
 
   /// 案件の履歴（今の案件 → 新しい順）. 古いセーブの社員は空.
   final List<PublicDemoCareerRow> history;
@@ -267,6 +292,22 @@ class PublicDemoSkillSheetSummary {
           ),
       ],
       history: PublicDemoCareerRow.of(aggregate, engineerId),
+      positionLine: runtime == null
+          ? ''
+          : '${PublicDemoEngineerPosition.ofRuntime(runtime, currentAssignedMonths: aggregate.workflow.assignments.where((a) => a.engineerId == engineerId).fold<int>(0, (s, a) => s + a.monthsCredited)).short}'
+                '（Lv${PublicDemoEngineerLevel.fromCapability(runtime.actualCapability)}）',
+      fieldLine: runtime == null
+          ? ''
+          : (runtime.industryExperience.entries
+                    .where((e) => e.value > 0)
+                    .toList()
+                  ..sort((a, b) => b.value.compareTo(a.value)))
+                .take(3)
+                .map(
+                  (e) =>
+                      '${PublicDemoField.label(e.key)} ${PublicDemoClientBook.yearsLabel(e.value)}',
+                )
+                .join('・'),
       padded: projectId != null,
       paddingLine: projectId == null
           ? 'なし（経歴どおりに出している）'

@@ -200,6 +200,8 @@ void main() {
   group('採用活動: 「募集を始めますか？」', () {
     PublicDemoAggregate scene() => _scene(
       (a) =>
+          // 7月は夏の賞与（必須）が重なるので、この確認は別の月で行う.
+          a.state.month != 7 &&
           PublicDemoSalesDecisions.canRecruit(a) &&
           !a.firstAskAnswered(PublicDemoFirstAsk.recruitment),
       answered: PublicDemoFirstAsk.clients,

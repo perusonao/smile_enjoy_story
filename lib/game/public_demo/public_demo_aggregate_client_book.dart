@@ -193,6 +193,15 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         .where((e) => e.id == engineerId)
         .firstOrNull;
     final humanity = engineer?.interviewProfile.humanity ?? 60;
+    // 募集ポジション・分野（2026-12-20）: 案件の単価と分野、技術者の格と分野経験.
+    final candidate = PublicDemoSeededProjectGenerator.regenerate(
+      runSeed: runSeed,
+      projectId: projectId,
+    );
+    final industry = candidate?.project.industry;
+    final currentMonths = workflow.assignments
+        .where((a) => a.engineerId == engineerId)
+        .fold<int>(0, (sum, a) => sum + a.monthsCredited);
     return PublicDemoClientBook.fitFor(
       runtime: runtime,
       humanity: humanity,
@@ -218,6 +227,17 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       declineStrain: clientBook.declineStrain(parsed.clientId, state.month),
       // 客先担当者（2026-12-20）: 関係が深いほど優先して紹介される.
       contactBonus: contacts.proposalBonusOf(parsed.clientId),
+      projectPosition: candidate == null
+          ? null
+          : PublicDemoPosition.forRate(candidate.monthlyRate),
+      engineerPosition: PublicDemoEngineerPosition.ofRuntime(
+        runtime,
+        currentAssignedMonths: currentMonths,
+      ),
+      industry: industry,
+      industryMonths: industry == null
+          ? 0
+          : (runtime.industryExperience[industry] ?? 0),
     );
   }
 

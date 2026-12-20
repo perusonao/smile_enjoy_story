@@ -1,6 +1,7 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_contract_talks.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_management_state.dart'
@@ -207,7 +208,7 @@ class PublicDemoSalesDecisions {
         PublicDemoOfferOutlook.low => PublicDemoChance.low,
       };
 
-  /// 「アクシスソフト（初取引）・単価60〜65万円」.
+  /// 「アクシスソフト（初取引）・SE／単価62万円・金融・出社」.
   static String clientLine(
     PublicDemoAggregate aggregate,
     PublicDemoProjectCandidate project,
@@ -218,7 +219,8 @@ class PublicDemoSalesDecisions {
         : aggregate.clientBook.trustOf(parsed.clientId);
     // 帰社日（2026-12-17）: 勤務形態（出社／ハイブリッド／リモート）も添える.
     return '${project.clientName}${trust == null ? '' : '（${trust.label}）'}'
-        '・単価${PublicDemoProjectBands.rateBandFor(project.monthlyRate)}'
+        '・${PublicDemoPosition.lineFor(project.monthlyRate)}'
+        '・${PublicDemoField.label(project.project.industry)}'
         '・${PublicDemoWorkStyle.of(project.project.remotePolicy).label}';
   }
 

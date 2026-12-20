@@ -118,7 +118,7 @@ void main() {
     );
   });
 
-  testWidgets('必須の判断には「あとで」を出さず、理由を書く', (tester) async {
+  testWidgets('必須の判断は「あとで」と書かず、見送れない理由を書く', (tester) async {
     const must = PublicDemoPendingDecision(
       id: 'x',
       kind: PublicDemoDecisionKind.joinOffer,
@@ -147,11 +147,12 @@ void main() {
       ),
     );
     await show(must);
-    expect(find.byKey(const Key('public-demo-queue-later')), findsNothing);
+    // 必須の判断に、見送れそうな「あとで」は出さない（順番を替えるだけと分かる文言）.
+    expect(find.text('あとで'), findsNothing);
     expect(find.byKey(const Key('public-demo-queue-must')), findsOneWidget);
-    expect(find.textContaining('あとで'), findsOneWidget); // 理由の文のみ
+    expect(find.textContaining('月末まで'), findsOneWidget);
     await show(optional);
-    expect(find.byKey(const Key('public-demo-queue-later')), findsOneWidget);
+    expect(find.text('あとで'), findsOneWidget);
   });
 
   testWidgets('ガイドの吹き出しは今月のミッションと重ならない（360×800）', (tester) async {

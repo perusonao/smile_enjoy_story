@@ -88,7 +88,9 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
   final int total;
 
   /// 「あとで」を出すか。月を進める前の確認（必須の判断だけ）では出さない.
-  /// 判断そのものが必須（[PublicDemoPendingDecision.mustDecide]）のときも出さない.
+  /// 判断そのものが必須（[PublicDemoPendingDecision.mustDecide]）のときは「あとで」
+  /// ではなく「先にほかを見る（決めるのは月末まで）」と、見送れないことが分かる
+  /// 文言にする.
   final bool canDefer;
 
   @override
@@ -168,7 +170,7 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
               if (must) ...[
                 const SizedBox(height: 8),
                 const Text(
-                  '月を進める前に必ず決めるため、「あとで」は出しません',
+                  '必須：月を進める前に必ず決めます（見送れません）',
                   key: Key('public-demo-queue-must'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -211,8 +213,10 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
                   ),
                 ),
               ],
-              // 必須の判断は「あとで」と併記しない（2026-12-20 公開版通し検証）.
-              if (canDefer && !must) ...[
+              // 必須の判断に「あとで」を並べると矛盾して見えた（2026-12-20 公開版
+              // 通し検証）。必須では「あとで」とは書かず、順番を入れ替えるだけで
+              // あること（月を進める前には必ず決める）を文言で示す.
+              if (canDefer) ...[
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 44,
@@ -220,7 +224,10 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
                     key: const Key('public-demo-queue-later'),
                     onPressed: () =>
                         Navigator.of(context).pop(PublicDemoQueueAnswer.later),
-                    child: const Text('あとで', style: TextStyle(fontSize: 15)),
+                    child: Text(
+                      must ? '先にほかを見る（決めるのは月末まで）' : 'あとで',
+                      style: const TextStyle(fontSize: 15),
+                    ),
                   ),
                 ),
               ],

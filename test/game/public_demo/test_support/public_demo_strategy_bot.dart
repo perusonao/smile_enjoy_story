@@ -833,7 +833,10 @@ class PublicDemoStrategyBot {
 
     // 帰社日（2026-12-17）: 決めた方針を毎月選ぶ（行動は使わない）.
     final returnDay = _returnDayChoice(current, policy);
-    if (returnDay != null) current = current.chooseReturnDay(returnDay);
+    if (returnDay != null) {
+      current = current.chooseReturnDay(returnDay);
+      current = _chooseReturnDayActivity(current);
+    }
 
     // 営業担当の応募者（2026-12-17）: [salesRepHireMonth] 以降に営業の
     // 応募が来ていれば、面接（行動1）して採用を提示する.
@@ -973,8 +976,10 @@ class PublicDemoStrategyBot {
     );
     if (current.management.salesStaffCount < style.target &&
         style.accepts(gain: gain, salary: met.requestedSalary)) {
-      return _makeRoom(current, PublicDemoStrategyPolicy.standard)
-          .offerSalesApplicant();
+      return _makeRoom(
+        current,
+        PublicDemoStrategyPolicy.standard,
+      ).offerSalesApplicant();
     }
     return current.declineSalesApplicant();
   }
@@ -1051,6 +1056,29 @@ class PublicDemoStrategyBot {
       }
     }
     return current;
+  }
+
+  /// 検証用（2026-12-20）: 帰社日のやることを固定する. null なら、退職者が
+  /// いれば退職者挨拶、いなければやらない.
+  static PublicDemoReturnDayActivity? debugFixedReturnDayActivity;
+
+  static PublicDemoAggregate _chooseReturnDayActivity(
+    PublicDemoAggregate aggregate,
+  ) {
+    final fixed = debugFixedReturnDayActivity;
+    if (fixed != null &&
+        aggregate.returnDayActivityBlockReason(fixed) == null) {
+      return aggregate.chooseReturnDayActivity(fixed);
+    }
+    if (aggregate.returnDayActivityBlockReason(
+          PublicDemoReturnDayActivity.farewell,
+        ) ==
+        null) {
+      return aggregate.chooseReturnDayActivity(
+        PublicDemoReturnDayActivity.farewell,
+      );
+    }
+    return aggregate;
   }
 
   /// 帰社日（2026-12-17）: [policy] が今月選ぶ方針（選ばないなら null）.

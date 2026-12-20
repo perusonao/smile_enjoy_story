@@ -32,6 +32,52 @@ enum PublicDemoReturnDayPolicy {
       values.where((value) => value.name == name).firstOrNull;
 }
 
+/// 帰社日のやること（Owner決定 2026-12-20）. 決め方（強制／任意／オンライン
+/// 併用）を選んだ月に、1つだけ選ぶ（廃止の月は選ばない）. 効果と費用は
+/// 月ごとの選択で、同じものが毎月いちばんよいとは限らない.
+enum PublicDemoReturnDayActivity {
+  introduction('新入社員の紹介'),
+  fieldShare('現場情報の共有'),
+  meeting('社内会議'),
+  presentation('社内発表'),
+  party('親睦会'),
+  farewell('退職者挨拶');
+
+  const PublicDemoReturnDayActivity(this.label);
+
+  final String label;
+
+  static PublicDemoReturnDayActivity? fromName(Object? name) =>
+      values.where((value) => value.name == name).firstOrNull;
+
+  /// 新入社員の紹介: 新人の満足度（定着）.
+  static const int introductionDelta = 3;
+
+  /// 現場情報の共有: 来た現場の客先担当者との関係（帰社日の分に上乗せ）.
+  static const int fieldShareRelationGain = 2;
+
+  /// 現場情報の共有: 来た人が、ほかの人の現場の分野を学ぶ経験月数.
+  static const int fieldShareExperienceMonths = 2;
+
+  /// 社内会議: 来た人の満足度（制度への不満が解ける）.
+  static const int meetingDelta = 1;
+
+  /// 社内会議が効くのは、満足度がこれ未満の人だけ.
+  static const int meetingBelow = 60;
+
+  /// 社内発表: 発表者が自分の分野でつける経験月数.
+  static const int presentationExperienceMonths = 2;
+
+  /// 親睦会: 来た人の満足度.
+  static const int partyDelta = 2;
+
+  /// 親睦会: 来た人1人あたりの費用.
+  static const int partyCostPerAttendee = 20000;
+
+  /// 退職者挨拶: 残る人の満足度（挨拶なしで去ると同じだけ下がる）.
+  static const int farewellDelta = 1;
+}
+
 /// 案件の勤務形態（出社／ハイブリッド／リモート）. 案件の
 /// [RemotePolicy] をそのまま使う（セーブには増えない）.
 enum PublicDemoWorkStyle {

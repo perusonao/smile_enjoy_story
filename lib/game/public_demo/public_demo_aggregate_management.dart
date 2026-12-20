@@ -769,7 +769,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           .copyWith(salesCapacity: closed.state.salesCapacity + added)
           .withManagement(
             m.copyWith(
-              events: [...m.events, _salesRepJoinedEvent(m, state.month, added)],
+              events: [
+                ...m.events,
+                _salesRepJoinedEvent(m, state.month, added),
+              ],
             ),
           ),
       workflow: closed.workflow,
@@ -847,6 +850,27 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       events,
       stillHere: (id) => nextWorkflow.engineers.any((e) => e.id == id),
     );
+    // 帰社日のやること（2026-12-20）: 現場情報の共有・社内発表で分野の経験がつく.
+    final experienceGains = returnDayExperienceGains();
+    if (experienceGains.isNotEmpty) {
+      nextState = nextState.copyWith(
+        engineerRuntimes: [
+          for (final runtime in nextState.engineerRuntimes)
+            if (experienceGains[runtime.engineerId] case final gain?)
+              runtime.copyWith(
+                industryExperience: {
+                  ...runtime.industryExperience,
+                  for (final entry in gain.entries)
+                    entry.key:
+                        (runtime.industryExperience[entry.key] ?? 0) +
+                        entry.value,
+                },
+              )
+            else
+              runtime,
+        ],
+      );
+    }
     // A newly joined archetype candidate brings their own morale.
     for (final engineer in nextWorkflow.engineers) {
       if (workflow.engineers.any((e) => e.id == engineer.id)) continue;
@@ -2010,7 +2034,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         );
       }
       if (headNext > headNow) {
-        events.add(_salesRepJoinedEvent(afterDepartures, month, capNext - capNow));
+        events.add(
+          _salesRepJoinedEvent(afterDepartures, month, capNext - capNow),
+        );
       }
     }
 

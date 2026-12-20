@@ -34,7 +34,14 @@ PublicDemoAggregate _atMonthStart(int month, {int seed = 3}) {
 }
 
 List<String> _forcedIds(PublicDemoAggregate a) => [
-  for (final d in PublicDemoDecisions.forcedOf(a)) d.id,
+  for (final d in _forcedOf(a)) d.id,
+];
+
+/// 帰社日の毎月の判断（2026-12-20）は別のテストで見る。ここでは融資・来期の方針
+/// などの強制判断だけを数える.
+List<PublicDemoPendingDecision> _forcedOf(PublicDemoAggregate a) => [
+  for (final d in PublicDemoDecisions.forcedOf(a))
+    if (d.kind != PublicDemoDecisionKind.returnDay) d,
 ];
 
 void main() {
@@ -44,7 +51,7 @@ void main() {
 
     final borrowed = PublicDemoDecisions.apply(
       may,
-      PublicDemoDecisions.forcedOf(may).single,
+      _forcedOf(may).single,
       'borrow',
     ).aggregate;
     expect(borrowed.state.foundingLoanTaken, isTrue);
@@ -52,7 +59,7 @@ void main() {
 
     final declined = PublicDemoDecisions.apply(
       may,
-      PublicDemoDecisions.forcedOf(may).single,
+      _forcedOf(may).single,
       PublicDemoStoryEvent.skipOptionId,
     ).aggregate;
     expect(declined.state.foundingLoanTaken, isFalse);
@@ -68,7 +75,7 @@ void main() {
     expect(_forcedIds(march), ['story-yearEnd']);
     final chosen = PublicDemoDecisions.apply(
       march,
-      PublicDemoDecisions.forcedOf(march).single,
+      _forcedOf(march).single,
       'solidify',
     ).aggregate;
     expect(_forcedIds(chosen), isEmpty);
@@ -124,7 +131,7 @@ void main() {
     final closed = march.closeOrdinaryMonth(
       monthlyExpenses: march.monthEndExpenses,
     );
-    expect(PublicDemoDecisions.forcedOf(closed), isEmpty);
+    expect(_forcedOf(closed), isEmpty);
   });
 
   // セーブ形式は変えない: 強制判断は「今の盤面から導く」だけで、何も書き足さない.
@@ -169,7 +176,7 @@ void main() {
 
       final answered = PublicDemoDecisions.apply(
         reloaded,
-        PublicDemoDecisions.forcedOf(reloaded).single,
+        _forcedOf(reloaded).single,
         PublicDemoStoryEvent.skipOptionId,
       ).aggregate;
       final reloadedAfter = codec.decode(codec.encode(answered))!;

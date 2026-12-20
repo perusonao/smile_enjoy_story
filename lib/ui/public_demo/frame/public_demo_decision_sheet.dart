@@ -139,7 +139,7 @@ class PublicDemoDecisionSpec {
     this.profile,
     this.profileActionsLabel = '研修・1on1',
     this.profileAggregate,
-  }) : assert(options.length >= 1 && options.length <= maxOptions);
+  }) : assert(options.length >= 1 && options.length <= absoluteMaxOptions);
 
   /// 社員パラメータ（2026-12-16）: 分かったことを短い札で並べる
   /// （「社交性 高・誰とでも打ち解ける」）。空なら出さない.
@@ -210,6 +210,9 @@ class PublicDemoDecisionSpec {
   final bool ifNothingBad;
 
   static const int maxOptions = 3;
+
+  /// 帰社日（2026-12-20）の決め方・やることだけは、選択肢を7つまで出せる.
+  static const int absoluteMaxOptions = 7;
 
   /// Max share of the screen height the sheet may take.
   static const double maxHeightFactor = 0.78;

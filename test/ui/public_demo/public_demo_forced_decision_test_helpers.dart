@@ -5,6 +5,8 @@
 // シートで「見送る」側を選び、もう一度押して先へ進む.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
 
 /// (判断シートの id, 見送る側の選択肢の id).
 const _forcedSheets = <(String, String)>[
@@ -14,6 +16,8 @@ const _forcedSheets = <(String, String)>[
   // 初回だけ強制（Owner決定 2026-12-19）: 取引先拡大・採用活動は「しない」で答える.
   ('prospect', 'prospect:none'),
   ('recruit', 'recruit:later'),
+  // 帰社日（Owner決定 2026-12-20）: 毎月の決め方。通しのテストは何も起きない「廃止」で答える.
+  ('return-day-monthly', 'return:abolished'),
 ];
 
 /// 強制判断のシートが開いていれば、見送る側で答える。答えたら `true`.
@@ -37,7 +41,13 @@ Future<bool> answerForcedDecisionIfOpen(WidgetTester tester) async {
           .isEmpty) {
         continue;
       }
-      final choice = find.byKey(Key('public-demo-decision-option-$option'));
+      var choice = find.byKey(Key('public-demo-decision-option-$option'));
+      // 帰社日: 前回が「廃止」なら、廃止は「前回と同じ」として出る.
+      if (choice.evaluate().isEmpty && option == 'return:abolished') {
+        choice = find.byKey(
+          const Key('public-demo-decision-option-return:same'),
+        );
+      }
       await tester.ensureVisible(choice);
       await tester.pumpAndSettle();
       await tester.tap(choice);
@@ -65,4 +75,15 @@ Future<void> tapMonthCloseCta(WidgetTester tester, Finder target) async {
     await tester.pump();
     await tester.pumpAndSettle();
   }
+}
+
+/// 帰社日（Owner決定 2026-12-20）の毎月の判断を、先に「廃止」で答え済みにする
+/// （月末処理そのものを調べる画面テスト用）.
+PublicDemoAggregate? withReturnDayAnswered(PublicDemoAggregate? aggregate) {
+  if (aggregate == null) return null;
+  if (aggregate.returnDayBlockReason != null) return aggregate;
+  return aggregate.chooseReturnDay(
+    PublicDemoReturnDayPolicy.abolished,
+    markChosen: true,
+  );
 }

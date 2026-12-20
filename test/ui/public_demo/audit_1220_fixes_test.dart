@@ -10,6 +10,7 @@ import 'package:smile_enjoy_story/domain/models/career_history_entry.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_guide_store.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_first_ask.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_client_directory.dart';
@@ -444,5 +445,25 @@ void main() {
       );
       expect(withHistory, greaterThan(0), reason: '1年のうちに契約が終わる案件がある');
     });
+  });
+
+  testWidgets('帰社日: 月を進める前に決めさせ、4択が360×800に収まる', (tester) async {
+    final a = _month(8)
+        .answerFirstAsk(PublicDemoFirstAsk.clients)
+        .answerFirstAsk(PublicDemoFirstAsk.recruitment);
+    await _pump(tester, a);
+    await tester.tap(find.byKey(const Key('public-demo-monthly-primary-cta')));
+    await tester.pumpAndSettle();
+    final decide = find.byKey(const Key('public-demo-queue-decide'));
+    if (decide.evaluate().isNotEmpty) {
+      await tester.tap(decide);
+      await tester.pumpAndSettle();
+    }
+    expect(
+      find.byKey(const Key('public-demo-decision-sheet-return-day-monthly')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    expect(_state(tester).month, 8, reason: '選ぶまで月は進まない');
   });
 }

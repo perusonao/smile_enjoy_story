@@ -1,0 +1,142 @@
+// Owner決定（2026-12-20）: 帰社日の決め方を毎月の強制イベントにする.
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+
+import 'test_support/public_demo_recovery_test_helpers.dart';
+
+PublicDemoPendingDecision? _day(PublicDemoAggregate a) =>
+    PublicDemoDecisions.of(
+      a,
+    ).where((d) => d.id == 'return-day-monthly').firstOrNull;
+
+void main() {
+  test('帰社日のある月は、必須の判断として並び、選ぶまで残る', () {
+    final a = publicDemoAggregateAtMonth(8, runSeed: 1);
+    final d = _day(a);
+    expect(d, isNotNull);
+    expect(d!.mustDecide, isTrue);
+    expect(PublicDemoDecisions.forcedOf(a).any((x) => x.id == d.id), isTrue);
+  });
+
+  test('初回は4択、効果が1行ずつ。前回がなければ「前回と同じ」はない', () {
+    final a = publicDemoAggregateAtMonth(8, runSeed: 1);
+    final spec = PublicDemoDecisions.specFor(a, _day(a)!);
+    expect(spec.options.length, 4);
+    expect(
+      spec.options.every((o) => (o.outcome ?? '').contains('満足度')),
+      isTrue,
+    );
+    expect(spec.options.any((o) => o.label.contains('前回と同じ')), isFalse);
+  });
+
+  test('選ぶと今月の判断は消え、翌月は前回を既定に「前回と同じ」が1タップで選べる', () {
+    var a = publicDemoAggregateAtMonth(8, runSeed: 1);
+    final d = _day(a)!;
+    a = PublicDemoDecisions.apply(a, d, 'return:forced').aggregate;
+    expect(a.returnDayPolicy, PublicDemoReturnDayPolicy.forced);
+    expect(_day(a), isNull);
+    var next = a.closeOrdinaryMonth(monthlyExpenses: 10000);
+    if (next.state.month != 9) return;
+    final d2 = _day(next);
+    expect(d2, isNotNull, reason: '翌月もまた決める');
+    final spec = PublicDemoDecisions.specFor(next, d2!);
+    expect(spec.options.first.label, '前回と同じ（強制）');
+    expect(spec.options.length, 4);
+    next = PublicDemoDecisions.apply(next, d2, 'return:same').aggregate;
+    expect(next.returnDayPolicy, PublicDemoReturnDayPolicy.forced);
+    expect(_day(next), isNull);
+    expect(next.management.returnDayChosenIn(next.state.month), isTrue);
+  });
+
+  group('帰社日のやること', () {
+    PublicDemoAggregate chosen(PublicDemoReturnDayPolicy policy) {
+      final a = publicDemoAggregateAtMonth(8, runSeed: 1);
+      return a.chooseReturnDay(policy, markChosen: true);
+    }
+
+    test('決め方を選ぶと、やることの判断が続く。廃止の月は選ばない', () {
+      final voluntary = chosen(PublicDemoReturnDayPolicy.voluntary);
+      final d = PublicDemoDecisions.of(
+        voluntary,
+      ).where((x) => x.id == 'return-day-activity-monthly').firstOrNull;
+      expect(d, isNotNull);
+      expect(d!.mustDecide, isTrue);
+      final spec = PublicDemoDecisions.specFor(voluntary, d);
+      expect(spec.options.length, 7);
+      expect(spec.options.every((o) => (o.outcome ?? '').isNotEmpty), isTrue);
+      final abolished = chosen(PublicDemoReturnDayPolicy.abolished);
+      expect(
+        PublicDemoDecisions.of(
+          abolished,
+        ).any((x) => x.id == 'return-day-activity-monthly'),
+        isFalse,
+      );
+      expect(
+        abolished.returnDayActivityBlockReason(
+          PublicDemoReturnDayActivity.meeting,
+        ),
+        isNotNull,
+      );
+    });
+
+    test('新人・退職者がいない月は、紹介と退職者挨拶を選べない', () {
+      final a = chosen(PublicDemoReturnDayPolicy.voluntary);
+      if (a.returnDayNewcomers.isEmpty) {
+        expect(
+          a.returnDayActivityBlockReason(
+            PublicDemoReturnDayActivity.introduction,
+          ),
+          '新入社員がいない',
+        );
+      }
+      expect(a.returnDayLeavers, isEmpty);
+      expect(
+        a.returnDayActivityBlockReason(PublicDemoReturnDayActivity.farewell),
+        '今月退職する人がいない',
+      );
+    });
+
+    test('親睦会は来た人の人数ぶん費用がかかり、選ぶと保存して読み戻せる', () {
+      final a = chosen(PublicDemoReturnDayPolicy.forced);
+      final base = a.returnDayCostOf();
+      final withParty = a.chooseReturnDayActivity(
+        PublicDemoReturnDayActivity.party,
+      );
+      expect(withParty.returnDayActivity, PublicDemoReturnDayActivity.party);
+      expect(withParty.returnDayCostOf(), greaterThan(base));
+      final json = withParty.management.toJson();
+      expect(json['returnDayActivities'], isNotEmpty);
+      final back = PublicDemoManagementState.fromJson(json);
+      expect(back.returnDayActivityIn(8), PublicDemoReturnDayActivity.party);
+    });
+
+    test('古いセーブ（やることのキーなし）はそのまま読める', () {
+      final json =
+          chosen(PublicDemoReturnDayPolicy.voluntary).management.toJson()
+            ..remove('returnDayActivities')
+            ..remove('returnDayIntroduced');
+      final back = PublicDemoManagementState.fromJson(json);
+      expect(back.returnDayActivities, isEmpty);
+      expect(back.returnDayIntroduced, isEmpty);
+    });
+
+    test('やることを選んだ月の締めが通る（満足度・費用）', () {
+      for (final activity in [
+        PublicDemoReturnDayActivity.meeting,
+        PublicDemoReturnDayActivity.fieldShare,
+        PublicDemoReturnDayActivity.presentation,
+        PublicDemoReturnDayActivity.party,
+      ]) {
+        final a = chosen(
+          PublicDemoReturnDayPolicy.forced,
+        ).chooseReturnDayActivity(activity);
+        final closed = a.closeOrdinaryMonth(monthlyExpenses: 10000);
+        expect(closed.state.month, 9, reason: activity.name);
+      }
+    });
+  });
+}

@@ -3,6 +3,7 @@
 // 360×800.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
@@ -18,7 +19,7 @@ class _MemorySaveService extends PublicDemoSaveService {
   PublicDemoAggregate aggregate;
 
   @override
-  Future<PublicDemoAggregate?> load() async => aggregate;
+  Future<PublicDemoAggregate?> load() async => withReturnDayAnswered(aggregate);
 
   @override
   Future<void> save(PublicDemoAggregate next) async => aggregate = next;

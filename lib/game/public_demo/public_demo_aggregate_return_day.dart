@@ -33,10 +33,16 @@ extension PublicDemoReturnDayCommands on PublicDemoAggregate {
   }
 
   /// 今月の帰社日の方針を [policy] にする（来月からも続く）.
-  PublicDemoAggregate chooseReturnDay(PublicDemoReturnDayPolicy policy) {
+  ///
+  /// [markChosen] は、前回と同じ方針でも「今月決めた」印を残す（毎月の
+  /// 強制の判断を済ませる）. 方針が同じ月に再び選んだだけなら何も変えない.
+  PublicDemoAggregate chooseReturnDay(
+    PublicDemoReturnDayPolicy policy, {
+    bool markChosen = false,
+  }) {
     if (returnDayBlockReason != null) return this;
-    if (management.returnDayChosenIn(state.month) &&
-        returnDayPolicy == policy) {
+    final chosen = management.returnDayChosenIn(state.month);
+    if (returnDayPolicy == policy && (chosen || !markChosen)) {
       return this;
     }
     return _copyWith(
@@ -92,13 +98,181 @@ extension PublicDemoReturnDayCommands on PublicDemoAggregate {
   }
 
   /// 今月の帰社日に払うお金（[policy] を選んだら）.
-  int returnDayCostOf([PublicDemoReturnDayPolicy? policy]) {
+  ///
+  /// [activity] を渡さないと、今月選んだやること（親睦会は人数ぶん費用がかかる）.
+  int returnDayCostOf([
+    PublicDemoReturnDayPolicy? policy,
+    PublicDemoReturnDayActivity? activity,
+  ]) {
     final chosen = policy ?? returnDayPolicy;
     if (chosen == null) return 0;
-    return PublicDemoReturnDay.costFor(
-      chosen,
-      returnDayPreview(chosen).where((p) => p.attends).length,
+    final attendees = returnDayPreview(chosen).where((p) => p.attends).length;
+    final what = activity ?? returnDayActivity;
+    final party = what == PublicDemoReturnDayActivity.party
+        ? PublicDemoReturnDayActivity.partyCostPerAttendee * attendees
+        : 0;
+    return PublicDemoReturnDay.costFor(chosen, attendees) + party;
+  }
+
+  // ---- やること（Owner決定 2026-12-20） ----
+
+  /// 今月のやること（決めていない・「やらない」なら null）.
+  PublicDemoReturnDayActivity? get returnDayActivity =>
+      management.returnDayActivityIn(state.month);
+
+  /// 今月のやることを決めたか（「やらない」を含む）.
+  bool get returnDayActivityChosen =>
+      management.returnDayActivityChosenIn(state.month);
+
+  /// 今月退職する社員（退職を受け入れた人と、予兆の猶予が切れて持ち直して
+  /// いない人）。即日退職・退職代行は事前に分からないので含まない.
+  List<String> get returnDayLeavers {
+    final month = state.month;
+    final ids = <String>{};
+    for (final c in management.contractTalks.consultations) {
+      if (c.month == month &&
+          c.response == PublicDemoConsultationResponse.acceptResignation) {
+        ids.add(c.engineerId);
+      }
+    }
+    final sat = satisfactionByEngineerId;
+    for (final entry in management.warningMonths.entries) {
+      if (month >= entry.value + PublicDemoSatisfaction.graceMonths &&
+          (sat[entry.key] ?? 50) < PublicDemoSatisfaction.departureThreshold) {
+        ids.add(entry.key);
+      }
+    }
+    return [
+      for (final e in workflow.engineers)
+        if (ids.contains(e.id)) e.id,
+    ];
+  }
+
+  /// まだ紹介していない新入社員.
+  List<String> get returnDayNewcomers => [
+    for (final e in workflow.engineers)
+      if (state.joinedApplicantIds.contains(e.id) &&
+          !management.returnDayIntroduced.contains(e.id))
+        e.id,
+  ];
+
+  /// このやることを選べない理由（選べるなら null）.
+  String? returnDayActivityBlockReason(PublicDemoReturnDayActivity activity) {
+    if (returnDayBlockReason != null) return '今は決められない';
+    final policy = returnDayPolicy;
+    if (policy == null || policy == PublicDemoReturnDayPolicy.abolished) {
+      return '帰社日を開かない月は選べない';
+    }
+    switch (activity) {
+      case PublicDemoReturnDayActivity.introduction:
+        if (returnDayNewcomers.isEmpty) return '新入社員がいない';
+      case PublicDemoReturnDayActivity.farewell:
+        if (returnDayLeavers.isEmpty) return '今月退職する人がいない';
+      case PublicDemoReturnDayActivity.fieldShare:
+        if (returnDayPreview(policy).where((p) => p.attends).length < 2) {
+          return '来る人が2人以上いない';
+        }
+      case PublicDemoReturnDayActivity.presentation:
+      case PublicDemoReturnDayActivity.meeting:
+      case PublicDemoReturnDayActivity.party:
+        if (!returnDayPreview(policy).any((p) => p.attends)) {
+          return '来る人がいない';
+        }
+    }
+    return null;
+  }
+
+  /// 今月のやることを決める（null は「やらない」）. 帰社日を開かない月は
+  /// 「やらない」しか選べない.
+  PublicDemoAggregate chooseReturnDayActivity(
+    PublicDemoReturnDayActivity? activity,
+  ) {
+    if (returnDayBlockReason != null) return this;
+    if (activity != null && returnDayActivityBlockReason(activity) != null) {
+      return this;
+    }
+    final value = activity?.name ?? 'none';
+    return _copyWith(
+      state: state.withManagement(
+        management.copyWith(
+          returnDayActivities: {
+            ...management.returnDayActivities,
+            '${state.month}': value,
+          },
+        ),
+      ),
     );
+  }
+
+  /// [engineerId] の今月の現場の分野（現場が分からなければ null）.
+  Industry? _returnDayFieldOf(String engineerId) {
+    final projectId = workflow.assignments
+        .where((a) => a.engineerId == engineerId)
+        .firstOrNull
+        ?.projectId;
+    if (projectId == null) return null;
+    return PublicDemoSeededProjectGenerator.regenerate(
+      runSeed: runSeed,
+      projectId: projectId,
+    )?.project.industry;
+  }
+
+  /// 締めで、やることが分野経験に与える増分（社員 → 分野 → 月数）.
+  Map<String, Map<Industry, int>> returnDayExperienceGains() {
+    final policy = returnDayPolicy;
+    final activity = returnDayActivity;
+    if (!returnDayActive || policy == null || activity == null) {
+      return const {};
+    }
+    final attendees = [
+      for (final p in returnDayPreview(policy))
+        if (p.attends) p.engineerId,
+    ];
+    final gains = <String, Map<Industry, int>>{};
+    if (activity == PublicDemoReturnDayActivity.fieldShare) {
+      for (final id in attendees) {
+        final mine = state.runtimeForOrNull(id)?.industryExperience ?? const {};
+        // 自分がまだ経験していない分野のうち、ほかの人の現場の分野を1つ学ぶ.
+        for (final other in attendees) {
+          if (other == id) continue;
+          final field = _returnDayFieldOf(other);
+          if (field == null || (mine[field] ?? 0) > 0) continue;
+          gains[id] = {
+            field: PublicDemoReturnDayActivity.fieldShareExperienceMonths,
+          };
+          break;
+        }
+      }
+    } else if (activity == PublicDemoReturnDayActivity.presentation) {
+      final presenter = returnDayPresenter;
+      final field = presenter == null ? null : _returnDayFieldOf(presenter);
+      if (presenter != null && field != null) {
+        gains[presenter] = {
+          field: PublicDemoReturnDayActivity.presentationExperienceMonths,
+        };
+      }
+    }
+    return gains;
+  }
+
+  /// 社内発表をする人（来た人のうち、いちばん分かっていないことが多い人）.
+  String? get returnDayPresenter {
+    final policy = returnDayPolicy;
+    if (policy == null) return null;
+    String? best;
+    var bestUnknown = -1;
+    for (final p in returnDayPreview(policy)) {
+      if (!p.attends) continue;
+      final known = management.knowledgeOf(p.engineerId);
+      final unknown = PublicDemoTrait.values
+          .where((t) => !known.knowsClearly(t))
+          .length;
+      if (unknown > bestUnknown) {
+        best = p.engineerId;
+        bestUnknown = unknown;
+      }
+    }
+    return bestUnknown > 0 ? best : null;
   }
 
   /// [month] の締めで払う帰社日のお金（締める前の集約から）.
@@ -170,6 +344,158 @@ extension PublicDemoReturnDayCommands on PublicDemoAggregate {
               '（${band.label}：${PublicDemoTraitWords.phrase(trait, band)}）',
         ),
       );
+    }
+    // やること（Owner決定 2026-12-20）.
+    final activity = returnDayActivity;
+    void bump(String id, int delta) {
+      if (delta != 0 && stillHere(id)) deltas[id] = (deltas[id] ?? 0) + delta;
+    }
+
+    final attendees = [
+      for (final p in people)
+        if (p.attends) p.engineerId,
+    ];
+    switch (activity) {
+      case PublicDemoReturnDayActivity.introduction:
+        final newcomers = returnDayNewcomers;
+        for (final id in newcomers) {
+          if (attendees.contains(id)) {
+            bump(id, PublicDemoReturnDayActivity.introductionDelta);
+          }
+        }
+        if (newcomers.isNotEmpty) {
+          next = next.copyWith(
+            returnDayIntroduced: {
+              ...next.returnDayIntroduced,
+              ...newcomers,
+            }.toList(),
+          );
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.returnDay,
+              text: '帰社日に新入社員${newcomers.length}人を紹介した',
+            ),
+          );
+        }
+      case PublicDemoReturnDayActivity.meeting:
+        // 制度への不満が解けるのは、不満をためている人だけ.
+        final satNow = satisfactionByEngineerId;
+        for (final id in attendees) {
+          if ((satNow[id] ?? 50) < PublicDemoReturnDayActivity.meetingBelow) {
+            bump(id, PublicDemoReturnDayActivity.meetingDelta);
+          }
+        }
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.returnDay,
+            text: '帰社日に社内会議を開いた。制度への不満が少し解けた',
+          ),
+        );
+      case PublicDemoReturnDayActivity.party:
+        for (final id in attendees) {
+          bump(id, PublicDemoReturnDayActivity.partyDelta);
+        }
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.returnDay,
+            text: '帰社日に親睦会を開いた（${attendees.length}人）',
+          ),
+        );
+      case PublicDemoReturnDayActivity.fieldShare:
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.returnDay,
+            text: '帰社日に各自の現場情報を共有した。客先との関係と分野の知識が広がった',
+          ),
+        );
+      case PublicDemoReturnDayActivity.presentation:
+        final presenter = returnDayPresenter;
+        if (presenter != null && stillHere(presenter)) {
+          final known = next.knowledgeOf(presenter);
+          final trait = PublicDemoTrait.values
+              .where((t) => !known.knowsClearly(t))
+              .firstOrNull;
+          if (trait != null) {
+            next = next.withKnowledge(
+              presenter,
+              (k) => k.reveal([trait], PublicDemoTraitClarity.clear),
+            );
+            final band = traitsOf(presenter).bandOf(trait);
+            events.add(
+              PublicDemoManagementEvent(
+                month: month,
+                kind: PublicDemoManagementEventKind.traitRevealed,
+                engineerId: presenter,
+                text:
+                    '社内発表で${_engineerName(presenter)}の${trait.label}が'
+                    '分かった（${band.label}：${PublicDemoTraitWords.phrase(trait, band)}）',
+              ),
+            );
+          }
+        }
+      case PublicDemoReturnDayActivity.farewell:
+      case null:
+        break;
+    }
+    // 退職者挨拶: 今月退職する人がいるとき. 送り出せば残る人の満足度が上がり
+    // 退職理由が分かる。選ばなければ挨拶なしで去り、残る人の満足度が下がる.
+    final leavers = returnDayLeavers;
+    if (leavers.isNotEmpty) {
+      final stay = [
+        for (final p in people)
+          if (!leavers.contains(p.engineerId)) p.engineerId,
+      ];
+      if (activity == PublicDemoReturnDayActivity.farewell) {
+        for (final id in stay) {
+          bump(id, PublicDemoReturnDayActivity.farewellDelta);
+        }
+        final sat = satisfactionByEngineerId;
+        for (final id in leavers) {
+          final waiting =
+              returnDayRoleOf(id) == PublicDemoReturnDayRole.waiting;
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.returnDay,
+              engineerId: id,
+              text:
+                  '${_engineerName(id)}を送り出した。退職の理由：'
+                  '${waiting ? '待機が続き、居場所がなかった' : '現場と処遇への不満がたまっていた'}'
+                  '（満足度${sat[id] ?? 50}）',
+            ),
+          );
+        }
+        // 次の退職予兆に気づきやすくなる: いちばん不満の大きい人の我慢の限界が分かる.
+        final weakest = stay.isEmpty
+            ? null
+            : (stay.toList()
+                    ..sort((a, b) => (sat[a] ?? 50).compareTo(sat[b] ?? 50)))
+                  .first;
+        if (weakest != null &&
+            !next.knowledgeOf(weakest).knowsClearly(PublicDemoTrait.patience)) {
+          next = next.withKnowledge(
+            weakest,
+            (k) => k.reveal([
+              PublicDemoTrait.patience,
+            ], PublicDemoTraitClarity.clear),
+          );
+        }
+      } else {
+        for (final id in stay) {
+          bump(id, -PublicDemoReturnDayActivity.farewellDelta);
+        }
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.returnDay,
+            text: '退職する人が挨拶なしで去った。残る人の満足度が少し下がった',
+          ),
+        );
+      }
     }
     final came = people.where((p) => p.attends).length;
     final unhappy = people.where((p) => p.satisfactionDelta < 0).length;

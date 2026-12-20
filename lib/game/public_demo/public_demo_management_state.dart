@@ -292,6 +292,8 @@ class PublicDemoManagementState {
     this.salesApplicantsMet = 0,
     this.returnDayChoices = const {},
     this.returnDayCosts = const {},
+    this.returnDayActivities = const {},
+    this.returnDayIntroduced = const [],
     this.secondStaffKind,
     this.secondStaffHiredMonth,
     this.partnerContracts = const [],
@@ -501,6 +503,21 @@ class PublicDemoManagementState {
   /// 帰社日: 締めで払った交通費・会場費（月の文字列のキー → 円）.
   final Map<String, int> returnDayCosts;
 
+  /// 帰社日のやること（Owner決定 2026-12-20）: 月 → [PublicDemoReturnDayActivity]
+  /// の名前（「やらない」は 'none'）。その月だけの選択で、翌月へは続かない.
+  final Map<String, String> returnDayActivities;
+
+  /// 帰社日で紹介し終えた新入社員の id.
+  final List<String> returnDayIntroduced;
+
+  /// [month] のやること（決めていなければ null、「やらない」も null）.
+  PublicDemoReturnDayActivity? returnDayActivityIn(int month) =>
+      PublicDemoReturnDayActivity.fromName(returnDayActivities['$month']);
+
+  /// [month] にやることを決めたか（「やらない」を含む）.
+  bool returnDayActivityChosenIn(int month) =>
+      returnDayActivities.containsKey('$month');
+
   /// 採用面談ミニゲーム（Owner決定 2026-12-18）: 応募者 id → 3問それぞれで
   /// 選んだ聞き方（「012」のように0〜2を3つ）. 分かったことと手応えは、ここ
   /// から毎回同じ結果が決まる（セーブには聞き方だけを残す）。この記録がない
@@ -680,6 +697,8 @@ class PublicDemoManagementState {
     int? salesApplicantsMet,
     Map<String, String>? returnDayChoices,
     Map<String, int>? returnDayCosts,
+    Map<String, String>? returnDayActivities,
+    List<String>? returnDayIntroduced,
     PublicDemoSecondStaffKind? secondStaffKind,
     int? secondStaffHiredMonth,
     List<PublicDemoPartnerContract>? partnerContracts,
@@ -742,6 +761,12 @@ class PublicDemoManagementState {
       returnDayChoices ?? this.returnDayChoices,
     ),
     returnDayCosts: Map.unmodifiable(returnDayCosts ?? this.returnDayCosts),
+    returnDayActivities: Map.unmodifiable(
+      returnDayActivities ?? this.returnDayActivities,
+    ),
+    returnDayIntroduced: List.unmodifiable(
+      returnDayIntroduced ?? this.returnDayIntroduced,
+    ),
     secondStaffKind: secondStaffKind ?? this.secondStaffKind,
     secondStaffHiredMonth: secondStaffHiredMonth ?? this.secondStaffHiredMonth,
     partnerContracts: List.unmodifiable(
@@ -816,6 +841,8 @@ class PublicDemoManagementState {
       salesApplicantsMet == 0 &&
       returnDayChoices.isEmpty &&
       returnDayCosts.isEmpty &&
+      returnDayActivities.isEmpty &&
+      returnDayIntroduced.isEmpty &&
       secondStaffKind == null &&
       secondStaffHiredMonth == null &&
       partnerContracts.isEmpty &&
@@ -884,6 +911,10 @@ class PublicDemoManagementState {
     // 帰社日（2026-12-17）: same rule — only when present.
     if (returnDayChoices.isNotEmpty) 'returnDayChoices': returnDayChoices,
     if (returnDayCosts.isNotEmpty) 'returnDayCosts': returnDayCosts,
+    if (returnDayActivities.isNotEmpty)
+      'returnDayActivities': returnDayActivities,
+    if (returnDayIntroduced.isNotEmpty)
+      'returnDayIntroduced': returnDayIntroduced,
     // 製品版 調整4: same rule — only when present.
     if (secondStaffKind != null) 'secondStaffKind': secondStaffKind!.name,
     if (secondStaffHiredMonth != null)
@@ -1157,6 +1188,25 @@ class PublicDemoManagementState {
         returnDayChoicesOf(json['returnDayChoices']),
       ),
       returnDayCosts: Map.unmodifiable(intMap(json['returnDayCosts'])),
+      // 帰社日のやること（任意）: 古いセーブには無い。読めない値は捨てる.
+      returnDayActivities: switch (json['returnDayActivities']) {
+        final Map raw => {
+          for (final e in raw.entries)
+            if (e.key is String &&
+                e.value is String &&
+                (e.value == 'none' ||
+                    PublicDemoReturnDayActivity.fromName(e.value) != null))
+              e.key as String: e.value as String,
+        },
+        _ => const <String, String>{},
+      },
+      returnDayIntroduced: switch (json['returnDayIntroduced']) {
+        final List raw => [
+          for (final v in raw)
+            if (v is String) v,
+        ],
+        _ => const <String>[],
+      },
       secondStaffKind: switch (json['secondStaffKind']) {
         null => null,
         final String name =>

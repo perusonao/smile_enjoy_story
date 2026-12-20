@@ -137,7 +137,7 @@ class PublicDemoClientStrip extends StatelessWidget {
             ],
           ),
         ],
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
         FilledButton.icon(
           key: const Key('public-demo-prospect-button'),
           onPressed: onProspect,

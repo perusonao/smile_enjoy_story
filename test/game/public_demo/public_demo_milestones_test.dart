@@ -113,7 +113,11 @@ void main() {
               seen.add(s.kind);
               if (s.kind == PublicDemoMilestoneKind.yearEndParty) {
                 party++;
-                final ids = {for (final e in a.workflow.engineers) e.id};
+                // 締めのあと月初までに辞めた人の分も、台詞は締めの時点で作ってある.
+                final ids = {
+                  for (final e in a.workflow.engineers) e.id,
+                  for (final d in a.management.departures) d.engineerId,
+                };
                 expect(s.lines, isNotEmpty);
                 for (final l in s.lines) {
                   expect(ids, contains(l.engineerId));

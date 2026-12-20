@@ -155,9 +155,11 @@ class PublicDemoPartnerStaff {
     );
   }
 
-  /// 協力会社の信頼度（2026-12-20）で、紹介される人の経験年数と取り分が変わる.
-  /// 信頼度20（取引前）は補正なし。50で+1年・80で+2年、取り分は信頼が上がる
-  /// ほど下がる（20ごとに-1%）。会社ごとの単価傾向（[ratePercent]）も加わる.
+  /// 協力会社の信頼度（2026-12-20）で、紹介される人の経験年数が変わる.
+  /// 信頼度20（取引前）は補正なし。50で+1年・80で+2年（取り分は経験1年ごとに
+  /// 1%上がる、これまでの式のまま）。会社の単価傾向（[ratePercent]）は、
+  /// 高い会社は取り分が上がり、安い会社は紹介される人の経験が1年短い.
+  /// 自社社員より粗利が薄い、という設計（2026-12-18）は崩さない.
   static PublicDemoPartnerCandidate _build({
     required String id,
     required String name,
@@ -167,16 +169,17 @@ class PublicDemoPartnerStaff {
     int? points,
   }) {
     final p = points ?? PublicDemoClientBook.partnerStartPoints;
-    final years = (baseYears + qualityShiftFor(p)).clamp(1, 9);
-    final share =
-        baseSharePercent + years + company.ratePercent - (p - 20) ~/ 20;
+    final years =
+        (baseYears + qualityShiftFor(p) - (company.ratePercent < 0 ? 1 : 0))
+            .clamp(1, 9);
+    final share = baseSharePercent + years + max(0, company.ratePercent);
     return PublicDemoPartnerCandidate(
       id: id,
       name: name,
       companyName: company.name,
       language: language,
       experienceYears: years,
-      sharePercent: share.clamp(70, 98),
+      sharePercent: share.clamp(baseSharePercent, 98).toInt(),
     );
   }
 

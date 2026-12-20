@@ -1493,7 +1493,7 @@ extension _SFrameTabs on _S {
             _ => '案内役の総務です。迷ったら、まず私に聞いてくださいね。',
           };
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: EdgeInsets.only(bottom: density.gap),
       child: PublicDemoStaffRow(
         personId: 'hiyori',
         name: '佐倉 ひより',
@@ -1528,7 +1528,7 @@ extension _SFrameTabs on _S {
         onPressed: pending == null
             ? null
             : () => unawaited(_openDecision(pending)),
-        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
         icon: const Icon(Icons.person_add_alt_1, size: 20),
         label: Text(
           pending == null ? '募集する（今は出せない）' : '募集する',
@@ -1589,7 +1589,7 @@ extension _SFrameTabs on _S {
               onTap: () => tapEmployee(data.engineerId),
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: density.gap),
         ],
         _hiyoriRow(density),
         if (employees.length > shownEmployees.length)
@@ -1661,9 +1661,9 @@ extension _SFrameTabs on _S {
       ...month.where((p) => p.staffable),
       ...month.where((p) => !p.staffable),
     ];
-    final shown = all.length <= _maxProjectCards
+    final shown = all.length <= _projectCardLimit
         ? all
-        : all.take(_maxProjectCards - 1).toList();
+        : all.take(_projectCardLimit - 1).toList();
     return (all: all, shown: shown, hidden: all.skip(shown.length).toList());
   }
 
@@ -1829,6 +1829,10 @@ extension _SFrameTabs on _S {
 
   /// 営業タブに並べる案件カードの上限（360×800 でスクロールしない数）.
   static const int _maxProjectCards = 3;
+
+  /// 開拓中は進捗バーの1行が増えるので、案件カードを1枚減らす.
+  int get _projectCardLimit =>
+      _game.clientBook.prospect == null ? _maxProjectCards : _maxProjectCards - 1;
 
   /// 会計タブ: 現金推移・収支・企業価値の内訳（グラフと大きな数字）.
   Widget _accountingTopSection() => Column(

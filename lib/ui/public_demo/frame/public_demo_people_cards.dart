@@ -336,12 +336,15 @@ class PublicDemoEmployeeCard extends StatelessWidget {
 enum PublicDemoPeopleDensity {
   large(80, 44),
   medium(58, 34),
-  compact(34, 26);
+  compact(30, 24);
 
   const PublicDemoPeopleDensity(this.height, this.face);
 
   /// 1枚の高さの上限.
   final double height;
+
+  /// カードどうしの間.
+  double get gap => this == compact ? 2 : 4;
   final double face;
 
   /// 並べる人数（社員＋総務のひより）から大きさを決める.

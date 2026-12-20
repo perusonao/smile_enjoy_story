@@ -71,9 +71,9 @@ void main() {
       // 1つのボタンにまとまると、どちらも見つからなくなる.
       final handle = tester.ensureSemantics();
       await _pump(tester);
-      final title = find.text('待機中の佐藤 健を案件に入れる');
+      final title = find.text('待機中の佐藤 健を案件に提案する');
       expect(title, findsOneWidget);
-      expect(tester.getSemantics(title).label, '待機中の佐藤 健を案件に入れる');
+      expect(tester.getSemantics(title).label, '待機中の佐藤 健を案件に提案する');
       expect(
         find.bySemanticsLabel(RegExp(r'^案件に提案する$')),
         findsOneWidget,

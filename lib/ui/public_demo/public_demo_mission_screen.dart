@@ -49,21 +49,21 @@ class PublicDemoMissionCopy {
 const Map<PublicDemoMissionId, PublicDemoMissionCopy>
 publicDemoAprilMissionCopy = {
   PublicDemoMissionId.viewSkillSheet: PublicDemoMissionCopy(
-    title: '技術者のSkillSheetを確認する',
+    title: '技術者のスキルシートを確認する',
     purpose: '案件との相性を自分で判断するために、まず技術者の経歴を確認します。',
-    nextAction: '社員タブでSkillSheetを開きましょう。',
+    nextAction: '社員タブでスキルシートを開きましょう。',
     hiyoriComment: 'まずは技術者のことを知るところから始めましょう。',
   ),
   // SES First Fun Quarter Mission Phase 3 (SkillSheet Editing).
   PublicDemoMissionId.editSkillSheet: PublicDemoMissionCopy(
-    title: '技術者のSkillSheetを編集する',
+    title: '技術者のスキルシートを編集する',
     purpose: '営業を始める前に、取引先へ見せる表示経験を確認・調整しておきます。',
     nextAction: '社員タブで「スキルシートを編集」から表示経験を保存しましょう。',
     hiyoriComment: '実際の実務経験や実力は変わりません。あくまで見せ方の調整です。',
   ),
   PublicDemoMissionId.beginSelling: PublicDemoMissionCopy(
     title: '営業を開始する',
-    purpose: 'SkillSheetを確認したら、案件を探すための営業を始めます。',
+    purpose: 'スキルシートを確認したら、案件を探すための営業を始めます。',
     nextAction: '営業タブから営業を開始しましょう。',
     hiyoriComment: '営業を開始すると、案件を紹介できるようになります。',
   ),
@@ -83,7 +83,7 @@ publicDemoAprilMissionCopy = {
     title: '客先面談を通過する',
     purpose: '実際に案件に参画する客先企業との面談です。ここを通過すれば受注が見えてきます。',
     nextAction: '客先面談に進みましょう。',
-    hiyoriComment: 'お客様との相性も大事な確認ポイントです。',
+    hiyoriComment: '客先との相性も大事な確認ポイントです。',
   ),
   PublicDemoMissionId.winOrder: PublicDemoMissionCopy(
     title: '案件を受注する',
@@ -111,21 +111,21 @@ publicDemoRecruitmentMissionCopy = {
     hiyoriComment: '求人媒体は月に1回まで利用できます。',
   ),
   PublicDemoMissionId.viewApplicantSkillSheet: PublicDemoMissionCopy(
-    title: '応募者のSkillSheetを確認する',
+    title: '応募者のスキルシートを確認する',
     purpose: '応募者の経歴やスキルを確認してから、選考を進めるか判断します。',
-    nextAction: '応募者カードからSkillSheetを確認しましょう。',
+    nextAction: '応募者カードからスキルシートを確認しましょう。',
     hiyoriComment: '経歴を見てから、次に進むか見送るか判断しましょう。',
   ),
   PublicDemoMissionId.screenApplicantResume: PublicDemoMissionCopy(
     title: '書類選考する',
     purpose: '確認した内容をもとに、面接に進めるか、今回は見送るかを選びます。',
-    nextAction: '応募者カードで「採用面談」または「見送る」を選びましょう。',
+    nextAction: '応募者カードの「面接する」で採用面接に進むか、見送りを選びましょう。',
     hiyoriComment: '見送りも立派な経営判断です。',
   ),
   PublicDemoMissionId.conductHiringInterview: PublicDemoMissionCopy(
     title: '面接する',
     purpose: '書類選考を通過した応募者と面接を行います。',
-    nextAction: '採用面談を実施しましょう。',
+    nextAction: '応募者カードの「面接する」から採用面接を実施しましょう。',
     hiyoriComment: '面接で人柄や適性を確認しましょう。',
   ),
   PublicDemoMissionId.decideHiring: PublicDemoMissionCopy(
@@ -375,7 +375,7 @@ class _MissionCompleteBanner extends StatelessWidget {
               'ひより：\n'
               '「おめでとうございます！\n'
               '社員が案件に参画すると売上が発生します。\n'
-              'ただし、売上と入金は同じタイミングではありません。\n'
+              'ただし、売上になる月と、現金が入る（入金）月は同じではありません。\n'
               '入金予定も確認していきましょう。」',
               style: TextStyle(fontSize: 14, height: 1.5),
             ),

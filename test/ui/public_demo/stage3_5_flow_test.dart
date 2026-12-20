@@ -269,11 +269,11 @@ void main() {
     // seed 4 で、受注までの連動を確かめる.
     await _pump(tester, PublicDemoAggregate.initial(runSeed: 4));
 
-    // ホーム: 次にやること1件（待機中の佐藤 健を案件に入れる）.
+    // ホーム: 次にやること1件（待機中の佐藤 健を案件に提案する）.
     expect(find.byKey(const Key('public-demo-next-action')), findsOneWidget);
     expect(
       _textOf(tester, 'public-demo-next-action-title'),
-      contains('佐藤 健を案件に入れる'),
+      contains('佐藤 健を案件に提案する'),
     );
     expect(_hiyori(tester), contains('次は「'));
     expect(find.byKey(const Key('public-demo-nav-home-badge')), findsOneWidget);

@@ -885,9 +885,9 @@ class PublicDemoDecisions {
           options: const [
             PublicDemoDecisionOption(
               id: 'people',
-              label: '候補者を見る（社員タブ）',
+              label: '応募者を見る（社員タブ）',
               cost: '面接1人につき行動1',
-              outcome: '候補者カードから採用面接か見送りを選ぶ',
+              outcome: '応募者カードから採用面接か見送りを選ぶ',
               ifDeclined: '今月は採用が進まない',
             ),
             PublicDemoDecisionOption(

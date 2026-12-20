@@ -2,7 +2,7 @@
 // information-hierarchy sections — 1) 現在の営業・採用状況
 // (`_S._salesOverviewSection`, new), 2) 今やるべき営業アクション
 // (`_S._salesNextActionCards` — the recruitment-media card), 3)
-// 採用・候補者進捗 (`_S._salesApplicantProgressCards` — the May applicant
+// 採用・応募者進捗 (`_S._salesApplicantProgressCards` — the May applicant
 // funnel), 4) 案件・参画/継続状況 (`_S._salesProjectStatusCards` — June's
 // assignment decision cards and July's closing narrative) — instead of one
 // flat "card list, else empty state" body. Every card/key/eligibility check
@@ -215,7 +215,7 @@ void main() {
           find.textContaining('営業残 ${state.salesRemaining}回'),
           findsOneWidget,
         );
-        expect(find.textContaining('候補者 0名'), findsOneWidget);
+        expect(find.textContaining('応募者 0名'), findsOneWidget);
         expect(find.textContaining('案件 0件'), findsOneWidget);
       },
     );
@@ -233,7 +233,7 @@ void main() {
         expect(pipelineCount, greaterThan(0), reason: 'fixture sanity');
 
         expect(
-          find.textContaining('候補者 $pipelineCount名'),
+          find.textContaining('応募者 $pipelineCount名'),
           findsOneWidget,
         );
       },
@@ -275,7 +275,7 @@ void main() {
   group('May recruitment/applicant state', () {
     testWidgets(
       '今やるべき営業アクション shows the recruitment-media card and '
-      '採用・候補者進捗 shows the real applicant funnel — no empty state',
+      '採用・応募者進捗 shows the real applicant funnel — no empty state',
       (tester) async {
         final game = mayWithApplicants();
         await pumpSalesTab(tester, game);
@@ -343,7 +343,7 @@ void main() {
   // `PublicDemoApplicant.hasJoined` applicants, exactly like this
   // section's own 候補者 count already did (see the Section 1 group above).
   group(
-    '採用・候補者進捗 never lingers on an already-joined applicant (Issue #241)',
+    '採用・応募者進捗 never lingers on an already-joined applicant (Issue #241)',
     () {
       testWidgets(
         'an applicant who genuinely joined at May-close no longer renders a '

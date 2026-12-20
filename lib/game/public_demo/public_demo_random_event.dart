@@ -23,7 +23,7 @@ import 'public_demo_workflow_state.dart';
 /// （夏の暑さ＝8月、忘年会＝12月、年度末の駆け込み＝2月）.
 enum PublicDemoRandomEventKind {
   poachRumor('引き抜きの噂', isBad: true),
-  referral('紹介の候補者', isBad: false),
+  referral('紹介の応募者', isBad: false),
   illness('体調不良', isBad: true),
   certification('資格取得', isBad: false),
   budgetCut('予算削減の打診', isBad: true),
@@ -657,7 +657,7 @@ class PublicDemoRandomEvent {
             label: '紹介料を払って会う',
             cost: 100000,
             outcome:
-                '${archetype?.name ?? '候補者'}さんが応募者に加わる（希望${_man(archetype?.requestedMonthlySalary ?? 0)}）',
+                '${archetype?.name ?? '応募者'}さんが応募者に加わる（希望${_man(archetype?.requestedMonthlySalary ?? 0)}）',
           ),
         ];
       case PublicDemoRandomEventKind.illness:
@@ -1168,7 +1168,7 @@ class PublicDemoRandomEvent {
         return const PublicDemoRandomEventEffect(
           cashAtClose: 100000,
           addsReferral: true,
-          text: '紹介料10万円で候補者に会うことにした',
+          text: '紹介料10万円で応募者に会うことにした',
         );
       case (PublicDemoRandomEventKind.illness, 'rest'):
         return PublicDemoRandomEventEffect(

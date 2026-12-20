@@ -1047,7 +1047,7 @@ class _RecruitmentMediaCard extends StatelessWidget {
               const SizedBox(width: 6),
               const Expanded(
                 child: Text(
-                  '候補者を追加募集',
+                  '応募者を追加募集',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),

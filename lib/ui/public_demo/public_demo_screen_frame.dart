@@ -1603,7 +1603,7 @@ extension _SFrameTabs on _S {
         _recruitButton(),
         if (candidates.isNotEmpty) ...[
           const SizedBox(height: 4),
-          _stage3SectionTitle('候補者', trailing: '${candidates.length}名'),
+          _stage3SectionTitle('応募者', trailing: '${candidates.length}名'),
           for (final data in shownCandidates) ...[
             PublicDemoCandidateCard(
               data: data,
@@ -1634,7 +1634,7 @@ extension _SFrameTabs on _S {
                 ),
                 child: Text(
                   shownCandidates.isEmpty
-                      ? '候補者を見る（${hiddenCandidates.length}名）'
+                      ? '応募者を見る（${hiddenCandidates.length}名）'
                       : 'ほか${hiddenCandidates.length}名',
                   style: const TextStyle(fontSize: 13),
                 ),
@@ -1776,7 +1776,7 @@ extension _SFrameTabs on _S {
                           id: 'prospect',
                           kind: PublicDemoDecisionKind.prospect,
                           title: '新しい取引先を開拓するか',
-                          detail: '開拓が終わると、その会社の案件に出せる',
+                          detail: '開拓が終わると、その会社の案件に提案できる',
                           costLabel: '行動1',
                           importance: 40,
                           buttonLabel: '開拓先を選ぶ',

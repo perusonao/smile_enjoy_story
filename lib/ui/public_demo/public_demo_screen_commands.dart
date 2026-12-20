@@ -253,7 +253,7 @@ extension _SCommands on _S {
       );
       if (projects.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('いま出せる案件がありません。来月の案件を待ちましょう')),
+          const SnackBar(content: Text('いま提案できる案件がありません。来月の案件を待ちましょう')),
         );
         return;
       }
@@ -264,7 +264,7 @@ extension _SCommands on _S {
           engineerId: engineerId,
           projects: projects,
           situation:
-              '出せる案件は${projects.length}件。見込みの高い順です。'
+              '提案できる案件は${projects.length}件。見込みの高い順です。'
               '見込み◎高・○中・△低（案件カードと同じ）',
         ),
       );

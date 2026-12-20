@@ -225,7 +225,7 @@ class PublicDemoTalkDecisions {
               : 'BPの${partner.name}（${partner.companyName}）を当てる',
           cost: '行動1',
           outcome: partner == null
-              ? '協力会社の人を出す'
+              ? '協力会社（BP）の人を案件に提案する'
               : '来月から。粗利 月${publicDemoManYen(vacancy.rate - PublicDemoPartnerStaff.paymentFor(vacancy.rate, partner.sharePercent))}。信頼は1段下がる',
           ifDeclined: '',
           disabledReason:

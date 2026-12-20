@@ -377,7 +377,7 @@ void main() {
     expect(find.text('エンジニア歴2年'), findsOneWidget);
     expect(find.text('Java'), findsOneWidget);
     expect(find.text('JavaScript'), findsOneWidget);
-    expect(find.textContaining('佐藤を案件に入れる'), findsOneWidget);
+    expect(find.textContaining('佐藤を案件に提案する'), findsOneWidget);
     expect(find.textContaining('2人を案件'), findsNothing);
     await _shot(tester, '00_start_guide_on');
 
@@ -429,7 +429,7 @@ void main() {
     // 文は今の画面で押すものを具体的に書く（2026-12-18）.
     expect(text, '佐藤さんを案件に提案するなら、このボタンを押してください');
     expect(text, isNot(contains('ホームに戻る')));
-    expect(_text(tester, 'public-demo-mission-title'), '佐藤を案件に入れる');
+    expect(_text(tester, 'public-demo-mission-title'), '佐藤を案件に提案する');
     expect(
       find.byKey(const Key('public-demo-mission-progress')),
       findsOneWidget,

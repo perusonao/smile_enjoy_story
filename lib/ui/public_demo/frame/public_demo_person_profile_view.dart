@@ -463,7 +463,7 @@ class PublicDemoResumeSheet extends StatelessWidget {
                 personId: data.applicantId,
                 ring: PublicDemoFaceRing.pending,
                 size: 64,
-                semanticLabel: '候補者 ${data.name}',
+                semanticLabel: '応募者 ${data.name}',
               ),
               const SizedBox(width: 12),
               Expanded(

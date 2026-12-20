@@ -201,7 +201,7 @@ void main() {
     expect(record, findsOneWidget);
     expect(find.textContaining('①新規開拓'), findsOneWidget);
     expect(find.textContaining('②信頼関係'), findsOneWidget);
-    expect(find.textContaining('③案件に入れる'), findsOneWidget);
+    expect(find.textContaining('③案件に提案する'), findsOneWidget);
     final panel = find.byKey(const Key('public-demo-management-panel'));
     expect(
       find.descendant(of: panel, matching: find.byType(Scrollable)),

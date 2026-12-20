@@ -222,7 +222,7 @@ void main() {
     // 斎藤拓也 (the first seed-9 engineer-medium candidate) is hired at the
     // requested salary and wins a June order before joining.
     await tapAndSettle(tester, 'スキルシート確認');
-    await tapAndSettle(tester, '採用面談');
+    await tapAndSettle(tester, '採用面接');
     // AI Replay Audit #3 P1 fix: the "評価" no longer appears at this point
     // -- it would reveal the pass/fail read before the interactive
     // interview (and its real effect on the outcome) has even happened.

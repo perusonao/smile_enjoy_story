@@ -170,11 +170,11 @@ class PublicDemoSalesDecisions {
         return (text: '佐藤健が参画すると提案できる', ok: false);
       }
       if (!_hasTurn(aggregate)) {
-        return (text: '今月の行動なし（本人だけなら出せる）', ok: false);
+        return (text: '今月の行動なし（本人だけなら提案できる）', ok: false);
       }
       final project = bestProjectFor(aggregate, engineerId);
-      if (project == null) return (text: '今月出せる案件なし', ok: false);
-      return (text: '案件に出せる：${project.title}', ok: true);
+      if (project == null) return (text: '今月提案できる案件なし', ok: false);
+      return (text: '提案できる案件：${project.title}', ok: true);
     }
     return null;
   }
@@ -424,7 +424,7 @@ class PublicDemoSalesDecisions {
                 id: 'replace-${assignment.engineerId}',
                 kind: PublicDemoDecisionKind.replacement,
                 title: '${assignment.engineerName}の次の案件',
-                detail: '7月で今の契約が終わる。別の案件に出す',
+                detail: '7月で今の契約が終わる。別の案件に提案する',
                 costLabel: needsTurn ? '行動1' : 'なし',
                 importance: 14,
                 engineerId: assignment.engineerId,
@@ -446,7 +446,7 @@ class PublicDemoSalesDecisions {
           PublicDemoPendingDecision(
             id: 'place-${engineer.id}',
             kind: PublicDemoDecisionKind.placeIdle,
-            title: '待機中の${engineer.name}を案件に入れる',
+            title: '待機中の${engineer.name}を案件に提案する',
             detail: cost > 0
                 ? '待機中は給与だけ出ていく（月−${publicDemoManYen(cost)}）'
                 : '待機中は売上がない',
@@ -508,14 +508,14 @@ class PublicDemoSalesDecisions {
         PublicDemoPendingDecision(
           id: 'preentry-${applicant.id}',
           kind: PublicDemoDecisionKind.preEntrySales,
-          title: '入社前の${applicant.name}を案件に出す',
+          title: '入社前の${applicant.name}を案件に提案する',
           detail: '入社と同時に稼働できれば待機がない',
           costLabel: needsTurn ? '行動1' : 'なし',
           importance: 16,
           applicantId: applicant.id,
           personId: applicant.id,
           // 公開版4〜9月検証: カードの題名（案件に出す）とボタンの文言を揃える.
-          buttonLabel: '案件に出すか決める',
+          buttonLabel: '案件に提案するか決める',
         ),
       );
     }
@@ -622,7 +622,7 @@ class PublicDemoSalesDecisions {
           title: first ? '取引先を増やしますか？' : '新しい取引先を開拓するか',
           detail: first
               ? '最初の参画が決まりました。増やすタイプを選ぶか、しないかを選ぶ'
-              : '開拓が終わると、その会社の案件に出せる',
+              : '開拓が終わると、その会社の案件に提案できる',
           costLabel: first ? '増やすなら行動1' : '行動1',
           importance: first ? 4 : 40,
           buttonLabel: first ? '決める' : '開拓先を選ぶ',
@@ -897,7 +897,7 @@ class PublicDemoSalesDecisions {
             // 合否まで続けて進む（同席しなければ行動は使わない）.
             return PublicDemoDecisionOption(
               id: 'propose:${engineer.id}',
-              label: '${engineer.name}を出す',
+              label: '${engineer.name}をこの案件に提案する',
               cost: '提案は無料',
               outcome: noTurn == null
                   ? '続けて、盛るかと面談の同席（行動1）を決める'
@@ -915,9 +915,9 @@ class PublicDemoSalesDecisions {
           }(),
         PublicDemoDecisionOption(
           id: _skip,
-          label: shown.isEmpty ? '出せる人がいない' : 'この案件は今月見送る',
+          label: shown.isEmpty ? '提案できる人がいない' : 'この案件は今月見送る',
           cost: 'なし',
-          outcome: '今月は出さない。行動もお金もかかりません',
+          outcome: '今月は提案しない。行動もお金もかかりません',
           ifDeclined: '誰かを提案する',
         ),
       ],
@@ -1221,7 +1221,7 @@ class PublicDemoSalesDecisions {
         applicant?.stage == PublicDemoApplicantStage.preEntryClientPassed;
     return PublicDemoDecisionSpec(
       id: decision.id,
-      title: '入社前の${applicant?.name ?? ''}を案件に出すか',
+      title: '入社前の${applicant?.name ?? ''}を案件に提案するか',
       situation: ['入社と同時に稼働させる', ?_rateReferenceLine(aggregate)].join('\n'),
       hiyoriOpinion: '入社前の面談は少し厳しめです。',
       salesOpinion: '待機なしで入れば一番得です。',
@@ -1229,7 +1229,7 @@ class PublicDemoSalesDecisions {
       options: [
         PublicDemoDecisionOption(
           id: 'attend',
-          label: '面談に同席して案件に出す',
+          label: '面談に同席して案件に提案する',
           cost: free ? 'なし' : '行動1',
           outcome: '受かれば入社月から稼働',
           chance: score >= 70
@@ -1246,7 +1246,7 @@ class PublicDemoSalesDecisions {
           id: _skip,
           label: 'この案件は今月見送る',
           cost: 'なし',
-          outcome: '今月は出さない。行動もお金もかかりません',
+          outcome: '今月は提案しない。行動もお金もかかりません',
           ifDeclined: '面談に同席する',
         ),
       ],
@@ -2821,7 +2821,7 @@ class PublicDemoSalesDecisions {
         after
             .projectCandidatesForMonth(after.state.month)
             .any((p) => after.proposalBlockReason(engineerId, p.id) == null);
-    return retry ? '$reason。今月もう1件に出し直せる' : '$reason。来月また出せる';
+    return retry ? '$reason。今月もう1件に提案し直せる' : '$reason。来月また提案できる';
   }
 
   /// 客先面談に合格した人の受注を確定し、稼働（参画決定）まで進める。

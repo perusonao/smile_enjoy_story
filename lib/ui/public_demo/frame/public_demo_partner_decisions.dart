@@ -66,7 +66,7 @@ class PublicDemoPartnerDecisions {
     final working = aggregate.activePartnerContracts.length;
     return PublicDemoDecisionSpec(
       id: decision.id,
-      title: '協力会社のBPを案件に出すか',
+      title: '協力会社のBPを提案するか',
       situation:
           '単価から支払いを引いた差額が粗利。来月から3か月か6か月で契約は終わる${working > 0 ? '（今働いているBP $working人）' : ''}',
       hiyoriOpinion: '粗利は社員より薄いですが、採用も待機のお金もいりません。',
@@ -81,7 +81,7 @@ class PublicDemoPartnerDecisions {
             id: optionIdFor(plan),
             label:
                 '${plan.candidate.name}（${plan.candidate.companyName}・'
-                '${plan.candidate.experienceLabel}）を出す',
+                '${plan.candidate.experienceLabel}）を提案する',
             cost: '行動1',
             outcome:
                 '${_withoutLanguage(plan.projectName)}。粗利 月${_man(plan.gross)}'

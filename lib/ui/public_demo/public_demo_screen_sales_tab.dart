@@ -76,7 +76,7 @@ extension _SSalesTab on _S {
               if (applicantCards.isNotEmpty)
                 _salesSection(
                   key: 'public-demo-sales-applicant-progress-section',
-                  title: '採用・候補者進捗',
+                  title: '採用・応募者進捗',
                   icon: Icons.groups_outlined,
                   cards: applicantCards,
                 ),
@@ -142,7 +142,7 @@ extension _SSalesTab on _S {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          '実在する案件を見て、社員のFitを確認できます。',
+          '実在する案件を見て、社員との相性を確認できます。',
           style: TextStyle(fontSize: 12.5, color: Colors.black54),
         ),
         const SizedBox(height: 8),
@@ -229,7 +229,7 @@ extension _SSalesTab on _S {
               Expanded(
                 child: PublicDemoSalesStatTile(
                   icon: Icons.person_search_outlined,
-                  primaryText: '候補者 $pipelineApplicantCount名',
+                  primaryText: '応募者 $pipelineApplicantCount名',
                 ),
               ),
               const SizedBox(width: 8),
@@ -369,7 +369,7 @@ extension _SSalesTab on _S {
       }
     }
     return [
-      ..._applicantLifecycleGroup('対応が必要な候補者', active),
+      ..._applicantLifecycleGroup('対応が必要な応募者', active),
       ..._applicantLifecycleGroup('結果待ち・入社予定', awaitingJoin),
       ..._applicantLifecycleGroup('結果確定（不採用・辞退）', closed),
     ];

@@ -55,7 +55,7 @@ class PublicDemoRandomEventDecisions {
   static String headlineOf(PublicDemoRandomEventInstance event) =>
       switch (event.kind) {
         PublicDemoRandomEventKind.poachRumor => '満足度−10',
-        PublicDemoRandomEventKind.referral => '候補者+1人',
+        PublicDemoRandomEventKind.referral => '応募者+1人',
         PublicDemoRandomEventKind.illness => '満足度−12',
         PublicDemoRandomEventKind.certification => '評判+3',
         PublicDemoRandomEventKind.budgetCut => '単価−3万円',

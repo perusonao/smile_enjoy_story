@@ -393,7 +393,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
         _goalRow(
           key: const Key('public-demo-opening-goal-april'),
           label: '4月',
-          text: '${founders.isEmpty ? '佐藤' : founders.first.surname}を案件に入れる',
+          text: '${founders.isEmpty ? '佐藤' : founders.first.surname}を案件に提案する',
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

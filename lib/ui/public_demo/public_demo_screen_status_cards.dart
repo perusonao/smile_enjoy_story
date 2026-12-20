@@ -139,7 +139,7 @@ extension _SStatusCards on _S {
   String applicantStatus(PublicDemoApplicant a) => switch (a.stage) {
     PublicDemoApplicantStage.applied => '応募',
     PublicDemoApplicantStage.resumeReviewed => '書類確認済',
-    PublicDemoApplicantStage.interviewed => '採用面談済',
+    PublicDemoApplicantStage.interviewed => '採用面接済',
     PublicDemoApplicantStage.rejected => '不採用',
     PublicDemoApplicantStage.offerAccepted => '内定承諾',
     PublicDemoApplicantStage.offerDeclined => '内定辞退',

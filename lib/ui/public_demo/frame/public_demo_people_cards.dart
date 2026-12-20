@@ -1212,7 +1212,7 @@ class PublicDemoCandidateCard extends StatelessWidget {
                   personId: data.applicantId,
                   ring: PublicDemoFaceRing.pending,
                   size: 40,
-                  semanticLabel: '候補者 ${data.name}',
+                  semanticLabel: '応募者 ${data.name}',
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -1435,7 +1435,7 @@ class PublicDemoProjectCardData {
               gap: able.isNotEmpty
                   ? null
                   : engineers.isEmpty
-                  ? '今出せる人なし'
+                  ? '今提案できる人なし'
                   : blockReason ?? '今月は出せない',
             );
           }(),
@@ -1489,7 +1489,7 @@ class PublicDemoFitLegend extends StatelessWidget {
             mark('○', '中', const Color(0xFFEF6C00)),
             mark('△', '低', PublicDemoFacePalette.danger),
             // カードの「－」: 今出せる人がいない（記号の意味を揃える）.
-            mark('－', '出せる人なし', scheme.onSurfaceVariant),
+            mark('－', '提案できる人なし', scheme.onSurfaceVariant),
           ],
         ),
         key: const Key('public-demo-fit-legend'),
@@ -1942,7 +1942,7 @@ class PublicDemoSalesPipeline extends StatelessWidget {
               height: perRow,
               child: Center(
                 child: Text(
-                  '進行中の営業はありません。待機中の人を案件に提案すると並びます',
+                  '進行中の営業はありません。待機中の人を案件に提案すると、ここに並びます',
                   maxLines: 2,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11, color: scheme.outline),

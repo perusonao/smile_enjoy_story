@@ -69,7 +69,7 @@ PublicDemoAggregate _mayWithResumeReviewedApplicant() {
 
 void main() {
   testWidgets(
-    '見送る button is present on a resumeReviewed applicant card, alongside 採用面談',
+    '見送る button is present on a resumeReviewed applicant card, alongside 採用面接',
     (tester) async {
       final aggregate = _mayWithResumeReviewedApplicant();
       final applicantId = aggregate.workflow.applicants.first.id;
@@ -79,7 +79,7 @@ void main() {
         find.byKey(Key('public-demo-applicant-reject-$applicantId')),
         findsOneWidget,
       );
-      expect(find.text('採用面談'), findsOneWidget);
+      expect(find.text('採用面接'), findsOneWidget);
       expect(find.text('見送る'), findsOneWidget);
     },
   );
@@ -96,7 +96,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('不採用'), findsOneWidget);
-      expect(find.text('採用面談'), findsNothing);
+      expect(find.text('採用面接'), findsNothing);
       expect(find.text('見送る'), findsNothing);
       expect(
         find.byKey(Key('public-demo-applicant-reject-$applicantId')),

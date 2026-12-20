@@ -609,6 +609,18 @@ extension _SFrame on _S {
     }
   }
 
+  /// 業界ニュースの詳細。悪いニュースに対応を選んだら実行する.
+  Future<void> _openIndustryNews() async {
+    final startMonth = await showPublicDemoNewsSheet(context, _game);
+    if (!mounted || startMonth == null) return;
+    final next = _game.respondToNews(startMonth);
+    if (identical(next, _game)) return;
+    _commitAggregate(next);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')),
+    );
+  }
+
   Future<void> _openReturnDay() async {
     if (_game.returnDayBlockReason != null) return;
     final policy = await showPublicDemoReturnDaySheet(context, _game);
@@ -963,6 +975,12 @@ extension _SFrame on _S {
       onOpenReturnDay: () => unawaited(_openReturnDay()),
       onOpenBoard: () => unawaited(_openDispatchBoard(pending)),
       onOpenCert: () => unawaited(_openPrivacyCert()),
+      newsStrip: PublicDemoNewsStrip.visible(_game)
+          ? PublicDemoNewsStrip(
+              aggregate: _game,
+              onOpen: () => unawaited(_openIndustryNews()),
+            )
+          : null,
       onOpenPeople: () => _switchTab(_S._employeesTabIndex),
       onOpenPerson: (id) {
         final decision = pending

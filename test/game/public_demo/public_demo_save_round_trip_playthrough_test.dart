@@ -136,7 +136,7 @@ void main() {
 
     test('7月以降に受注付きで入社した人の行が配属数に入っている', () {
       expectRoundTrip(
-        firstMonthStart('standard', 10, countsPreEntryJoinRow),
+        firstMonthStart('standard', 0, countsPreEntryJoinRow),
         'pre-entry join row',
       );
     });
@@ -214,7 +214,7 @@ void main() {
     });
 
     test('the assigned count may not exceed the pre-entry join rows', () {
-      final aggregate = firstMonthStart('standard', 10, countsPreEntryJoinRow);
+      final aggregate = firstMonthStart('standard', 0, countsPreEntryJoinRow);
       final json = mutableJson(aggregate);
       final state = stateOf(json);
       state['engineersAssigned'] = (state['engineersAssigned'] as int) + 1;
@@ -240,7 +240,7 @@ void main() {
   test('pre-entry join rows belong to joined, June-ordered applicants', () {
     // Guards the assumption the projection check makes: the uncounted row
     // is the pre-entry hire's own, and that hire is still `juneOrdered`.
-    final aggregate = firstMonthStart('standard', 10, countsPreEntryJoinRow);
+    final aggregate = firstMonthStart('standard', 0, countsPreEntryJoinRow);
     final assigned = aggregate.workflow.assignedEngineerIds(
       month: aggregate.state.month,
     );

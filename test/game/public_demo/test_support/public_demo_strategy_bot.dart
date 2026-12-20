@@ -1,3 +1,4 @@
+import 'package:smile_enjoy_story/domain/domain.dart' show Industry;
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_life_events.dart';
@@ -415,6 +416,42 @@ class PublicDemoStrategyBot {
     return current;
   }
 
+  /// 業界ニュース（2026-12-20）: 効いている悪いニュースに対応する. 状況を見て
+  /// 対応するのは、手元資金に余裕があり、実際に損が出る見込みのときだけ
+  /// （影響する分野の取引先が複数の案件を出している／この月に採用する）.
+  static PublicDemoAggregate _applyNews(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    final style = PublicDemoNewsStyle.current;
+    if (style == PublicDemoNewsStyle.never) return aggregate;
+    var current = aggregate;
+    for (final item in current.activeNews) {
+      if (current.newsResponseBlockReason(item) != null) continue;
+      final kind = item.kind;
+      final worth =
+          style == PublicDemoNewsStyle.always ||
+          (current.state.cash >= 3000000 &&
+              ((kind.offerDelta < 0 &&
+                      current.management.clientBook.clientIds.any(
+                        (id) =>
+                            kind.affects(
+                              PublicDemoClientBook.specialtyFieldFor(id),
+                            ) &&
+                            current.management.clientBook.kindsFor(id).length >
+                                1,
+                      )) ||
+                  (kind.applicantRoll < 0 &&
+                      policy.recruitMonths.contains(
+                        PublicDemoCalendar.monthOfYear(current.state.month),
+                      ))));
+      if (!worth) continue;
+      current = current.respondToNews(item.startMonth);
+      _onStep?.call(current);
+    }
+    return current;
+  }
+
   static PublicDemoAggregate _advanceAllPossible(
     PublicDemoAggregate aggregate,
     PublicDemoStrategyPolicy policy,
@@ -430,6 +467,8 @@ class PublicDemoStrategyBot {
     }
     // Pマーク／ISMS（2026-12-20）: 方針に合わせて申請する.
     current = _applyPrivacy(current, policy);
+    // 業界ニュース（2026-12-20）: 悪いニュースに、方針に合わせて対応する.
+    current = _applyNews(current, policy);
     // ひよりの成長（2026-12-20）: 進路イベントで選び、評価ではよい成績なら上げる.
     current = _applyHiyori(current, policy);
     // BP人材（2026-12-18）: いつもBP優先なら、自社の営業より先に出す.
@@ -711,7 +750,15 @@ class PublicDemoStrategyBot {
       final rate =
           project.monthlyRate +
           (pad ? PublicDemoSkillSheetPadding.rateBump : 0);
-      final value = fit.chance * rate.toDouble();
+      var value = fit.chance * rate.toDouble();
+      // 分野の狙い（2026-12-20・検証用）: 決めた分野の会社の案件を優先する.
+      final focus = PublicDemoFieldFocus.current;
+      final parsed = PublicDemoClientBook.parseId(project.id);
+      if (focus != null &&
+          parsed != null &&
+          PublicDemoClientBook.specialtyFieldFor(parsed.clientId) == focus) {
+        value += 1e12;
+      }
       if (value > bestValue) {
         bestValue = value;
         best = (projectId: project.id, padded: pad);
@@ -725,6 +772,15 @@ class PublicDemoStrategyBot {
   /// people, a premium one wants an experienced engineer.
   static PublicDemoAggregate _maybeProspect(PublicDemoAggregate aggregate) {
     if (!aggregate.canStartProspecting) return aggregate;
+    // 分野の狙い（2026-12-20・検証用）: 決めた分野の会社が開拓できるなら、まず
+    // その会社を開拓する（いつもその分野を育てる人）.
+    final focus = PublicDemoFieldFocus.current;
+    if (focus != null) {
+      final pick = aggregate.prospectCandidates
+          .where((c) => !c.isPartner && c.field == focus)
+          .firstOrNull;
+      if (pick != null) return aggregate.startProspectingCompany(pick.id);
+    }
     final idle = _idleHeadcount(aggregate);
     final type = idle >= 2
         ? PublicDemoProspectType.team
@@ -2263,6 +2319,50 @@ enum PublicDemoSalesStyle {
   static T using<T>(PublicDemoSalesStyle style, T Function() body) {
     final before = current;
     current = style;
+    try {
+      return body();
+    } finally {
+      current = before;
+    }
+  }
+}
+
+/// 業界ニュース（2026-12-20）: 検証用の対応の仕方（いつも対応するのが最適に
+/// ならないかを見る）.
+enum PublicDemoNewsStyle {
+  smart('状況を見て対応'),
+  always('悪いニュースはいつも対応'),
+  never('対応しない');
+
+  const PublicDemoNewsStyle(this.label);
+
+  final String label;
+
+  /// いま使う仕方（Isolate ごとに持つ。既定は状況を見て対応）.
+  static PublicDemoNewsStyle current = PublicDemoNewsStyle.smart;
+
+  static T using<T>(PublicDemoNewsStyle style, T Function() body) {
+    final before = current;
+    current = style;
+    try {
+      return body();
+    } finally {
+      current = before;
+    }
+  }
+}
+
+/// 業界ニュース（2026-12-20）: 検証用の分野の狙い. null は「市況を見る」（単価が
+/// 動いた案件を値打ちで選ぶ。これまでどおり）。分野を決めると、その分野の
+/// 会社の案件を先に選ぶ（いつも同じ分野が最適にならないかを見る）.
+class PublicDemoFieldFocus {
+  const PublicDemoFieldFocus._();
+
+  static Industry? current;
+
+  static T using<T>(Industry? focus, T Function() body) {
+    final before = current;
+    current = focus;
     try {
       return body();
     } finally {

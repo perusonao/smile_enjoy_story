@@ -14,7 +14,11 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
   bool get partnerUnlocked => partnerLockReason == null;
 
   /// 今月、BPを出せる取引先の案件（直契約のプライム案件は除く）.
-  List<String> get partnerProjectIds => clientBook.projectIdsFor(state.month);
+  List<String> get partnerProjectIds => clientBook.projectIdsFor(
+    state.month,
+    runSeed: runSeed,
+    log: management.industryNews,
+  );
 
   /// 今月、協力会社から紹介された候補（開いていなければ空）.
   List<PublicDemoPartnerCandidate> get partnerCandidates {
@@ -132,6 +136,13 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
       certUpperBandBonus: PublicDemoPrivacy.upperBandBonusIn(
         management,
         state.month,
+      ),
+      // 業界ニュース（2026-12-20）: 分野の需要.
+      newsChanceBonus: PublicDemoIndustryNews.chanceBonusIn(
+        management,
+        runSeed,
+        state.month,
+        PublicDemoClientBook.specialtyFieldFor(parsed.clientId),
       ),
     );
     return (chance + favoriteBonus).clamp(5, 95);

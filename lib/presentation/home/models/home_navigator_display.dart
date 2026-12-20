@@ -236,18 +236,18 @@ _guidanceCopyFor(HomeRecommendedActionKind kind) => switch (kind) {
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.applicantInterview => (
-    message: '採用面談を進めましょう。',
-    explanation: '採用面談は、候補者について確認する機会です。面談内容を確認して既存の手続きを進めます。',
+    message: '採用面接を進めましょう。',
+    explanation: '採用面接は、応募者について確認する機会です。面接の内容を確認して手続きを進めます。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.applicantContinueInterview => (
-    message: '面談を進めましょう。',
-    explanation: '質問への回答から、候補者の特徴や適性を確認しながら面談を進めます。',
+    message: '採用面接を進めましょう。',
+    explanation: '質問への回答から、応募者の特徴や適性を確認しながら面接を進めます。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.applicantReviewResume => (
     message: '経歴書の内容を確認しましょう。',
-    explanation: '経歴書は、候補者の経験や経歴を確認するための資料です。内容を読んで次の手続きに進みます。',
+    explanation: '経歴書は、応募者の経験や経歴を確認するための資料です。内容を読んで次の手続きに進みます。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.assignmentConfirmNextOrder => (
@@ -257,7 +257,7 @@ _guidanceCopyFor(HomeRecommendedActionKind kind) => switch (kind) {
   ),
   HomeRecommendedActionKind.recruitmentMedia => (
     message: '求人媒体の内容を確認しましょう。',
-    explanation: '求人媒体は、候補者を募る方法を選ぶための画面です。表示された選択肢と内容を確認します。',
+    explanation: '求人媒体は、応募者を募る方法を選ぶための画面です。表示された選択肢と内容を確認します。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.recoveryAssignment => (

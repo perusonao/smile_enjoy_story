@@ -95,7 +95,7 @@ Future<void> _pumpSalesTab(
   await switchPublicDemoTab(tester, PublicDemoTab.sales);
 }
 
-const _activeHeader = '対応が必要な候補者';
+const _activeHeader = '対応が必要な応募者';
 const _awaitingHeader = '結果待ち・入社予定';
 const _closedHeader = '結果確定（不採用・辞退）';
 const _joinedSummaryKey = Key('public-demo-sales-joined-summary');
@@ -552,7 +552,7 @@ PublicDemoAggregate _juneWithOneStalledBelowThresholdApplicantAfterClose() {
 }
 
 void main() {
-  group('Finding #13: 採用・候補者進捗 lifecycle grouping', () {
+  group('Finding #13: 採用・応募者進捗 lifecycle grouping', () {
     testWidgets(
       'a single in-progress applicant renders only the 対応が必要 header, '
       'with the correct count and no other bucket header',

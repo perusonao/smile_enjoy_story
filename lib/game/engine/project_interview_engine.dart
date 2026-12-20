@@ -55,20 +55,20 @@ class ProjectInterviewEngine {
       }
       switch (detail.dimension) {
         case FitDimension.language:
-          reasons.add('技術経験が要求水準に不足');
+          reasons.add('案件が求める言語の経験が足りない');
         case FitDimension.techDomain:
           reasons.add('${_domainLabel(detail.techDomain)}の経験不足');
         case FitDimension.experience:
-          reasons.add('実務経験年数が要求水準に不足');
+          reasons.add('実務経験の年数が足りない');
         case FitDimension.communication:
-          reasons.add('コミュニケーション評価不足');
+          reasons.add('コミュニケーションの評価が足りない');
         case FitDimension.japanese:
-          reasons.add('日本語レベルが要求水準に不足');
+          reasons.add('日本語力が足りない');
       }
     }
 
     if (reasons.isEmpty) {
-      reasons.add('他候補を優先');
+      reasons.add('他社の候補者が優先された');
     }
     return reasons.take(2).toList();
   }

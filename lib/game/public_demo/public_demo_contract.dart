@@ -10,7 +10,7 @@ enum PublicDemoRenewalChoice {
 
   /// 単価+5万円で更新を交渉する（失敗すると客先関係が下がり、同条件更新も
   /// 通りにくくなる）.
-  negotiateRaise('+5万円で交渉'),
+  negotiateRaise('単価+5万円/月で交渉'),
 
   /// 契約を終える（参画者は待機に戻る）.
   end('終了');
@@ -26,7 +26,7 @@ enum PublicDemoRenewalChoice {
 /// How a contract's renewal turned out at its last month's close.
 enum PublicDemoRenewalOutcome {
   renewed('同条件で更新'),
-  raised('+5万円で更新'),
+  raised('単価+5万円/月で更新'),
   negotiationFailedButRenewed('交渉は不成立、同条件で更新'),
   notRenewed('客先が更新を見送り'),
   ended('契約終了');

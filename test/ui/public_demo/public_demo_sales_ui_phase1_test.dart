@@ -1,8 +1,8 @@
 // SES SALES-UI-PHASE-1: the 営業タブ is reorganized into four
 // information-hierarchy sections — 1) 現在の営業・採用状況
-// (`_S._salesOverviewSection`, new), 2) 今やるべき営業アクション
+// (`_S._salesOverviewSection`, new), 2) 今やるべき営業の行動
 // (`_S._salesNextActionCards` — the recruitment-media card), 3)
-// 採用・候補者進捗 (`_S._salesApplicantProgressCards` — the May applicant
+// 採用・応募者進捗 (`_S._salesApplicantProgressCards` — the May applicant
 // funnel), 4) 案件・参画/継続状況 (`_S._salesProjectStatusCards` — June's
 // assignment decision cards and July's closing narrative) — instead of one
 // flat "card list, else empty state" body. Every card/key/eligibility check
@@ -215,7 +215,7 @@ void main() {
           find.textContaining('営業残 ${state.salesRemaining}回'),
           findsOneWidget,
         );
-        expect(find.textContaining('候補者 0名'), findsOneWidget);
+        expect(find.textContaining('応募者 0名'), findsOneWidget);
         expect(find.textContaining('案件 0件'), findsOneWidget);
       },
     );
@@ -233,7 +233,7 @@ void main() {
         expect(pipelineCount, greaterThan(0), reason: 'fixture sanity');
 
         expect(
-          find.textContaining('候補者 $pipelineCount名'),
+          find.textContaining('応募者 $pipelineCount名'),
           findsOneWidget,
         );
       },
@@ -274,8 +274,8 @@ void main() {
 
   group('May recruitment/applicant state', () {
     testWidgets(
-      '今やるべき営業アクション shows the recruitment-media card and '
-      '採用・候補者進捗 shows the real applicant funnel — no empty state',
+      '今やるべき営業の行動 shows the recruitment-media card and '
+      '採用・応募者進捗 shows the real applicant funnel — no empty state',
       (tester) async {
         final game = mayWithApplicants();
         await pumpSalesTab(tester, game);
@@ -343,7 +343,7 @@ void main() {
   // `PublicDemoApplicant.hasJoined` applicants, exactly like this
   // section's own 候補者 count already did (see the Section 1 group above).
   group(
-    '採用・候補者進捗 never lingers on an already-joined applicant (Issue #241)',
+    '採用・応募者進捗 never lingers on an already-joined applicant (Issue #241)',
     () {
       testWidgets(
         'an applicant who genuinely joined at May-close no longer renders a '
@@ -419,7 +419,7 @@ void main() {
 
   group('August unused-recruiting-window state', () {
     testWidgets(
-      'month 8 with recruiting never used: 今やるべき営業アクション still shows '
+      'month 8 with recruiting never used: 今やるべき営業の行動 still shows '
       'the recruitment-media card (PR #210 merge-blocker fix: '
       '_recruitmentMediaCardVisible spans May-August) — no empty state, no '
       'applicant progress since nothing was ever recruited',
@@ -443,12 +443,12 @@ void main() {
 
   // 経済構造の再設計 第2段階 (採用通年化): recruiting media now run from
   // April to February, so September-February is no longer a no-action
-  // stretch — the recruitment-media card stays under 今やるべき営業アクション
+  // stretch — the recruitment-media card stays under 今やるべき営業の行動
   // and the empty state is left to March (covered below).
   group('Sep-Feb year-round recruiting state', () {
     for (final month in [9, 11, 14]) {
       testWidgets(
-        'month $month with nothing outstanding: 今やるべき営業アクション shows '
+        'month $month with nothing outstanding: 今やるべき営業の行動 shows '
         'the recruitment-media card under the always-visible overview — no '
         'empty state',
         (tester) async {

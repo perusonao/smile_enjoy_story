@@ -245,7 +245,7 @@ class PublicDemoCompanyCatalog {
       scale: PublicDemoCompanyScale.medium,
       ratePercent: 0,
       strictness: 0,
-      referral: '堅実な業務系エンジニアが中心。取り分は標準',
+      referral: '堅実な業務系エンジニアが中心。BPの取り分は標準（自社の粗利も標準）',
     ),
     PublicDemoCompanyProfile(
       id: 'partner:ミライテック',
@@ -255,7 +255,7 @@ class PublicDemoCompanyCatalog {
       scale: PublicDemoCompanyScale.small,
       ratePercent: 4,
       strictness: 0,
-      referral: '腕のいい少数精鋭。取り分は高めだが、信頼が深まると上位の人を出してくれる',
+      referral: '腕のいい少数精鋭。BPの取り分は高め（自社の粗利は少なめ）だが、信頼が深まると経験の長い人を出してくれる',
     ),
     PublicDemoCompanyProfile(
       id: 'partner:北斗ソリューションズ',
@@ -265,7 +265,7 @@ class PublicDemoCompanyCatalog {
       scale: PublicDemoCompanyScale.large,
       ratePercent: -3,
       strictness: 0,
-      referral: '数をそろえるのが得意で取り分は低め。人材の質はばらつく',
+      referral: '数をそろえるのが得意でBPの取り分は低め（自社の粗利は多め）。人材の質はばらつく',
     ),
     PublicDemoCompanyProfile(
       id: 'partner:さくらソフト',
@@ -275,7 +275,7 @@ class PublicDemoCompanyCatalog {
       scale: PublicDemoCompanyScale.small,
       ratePercent: -2,
       strictness: 0,
-      referral: 'Web・EC系の若手が多い。経験は浅めで取り分は低め',
+      referral: 'Web・EC系の若手が多い。経験は浅めでBPの取り分は低め（自社の粗利は多め）',
     ),
     PublicDemoCompanyProfile(
       id: 'partner:みなと開発',
@@ -285,7 +285,7 @@ class PublicDemoCompanyCatalog {
       scale: PublicDemoCompanyScale.medium,
       ratePercent: 2,
       strictness: 0,
-      referral: '官公庁・公共系のベテランが多い。経験は長いが取り分はやや高め',
+      referral: '官公庁・公共系のベテランが多い。経験は長いがBPの取り分はやや高め（自社の粗利はやや少なめ）',
     ),
   ];
 

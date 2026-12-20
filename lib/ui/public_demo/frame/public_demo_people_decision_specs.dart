@@ -37,8 +37,8 @@ class PublicDemoRaiseSheet {
         personId: applicant.id,
         cost: up == 0 ? '月給そのまま' : '月給+$up万円',
         outcome:
-            'やる気${_signed(request.moraleDeltaFor(decision))}・'
-            '信頼${_signed(request.trustDeltaFor(decision))}'
+            '満足度${_signed(request.moraleDeltaFor(decision))}・'
+            '会社への信頼${_signed(request.trustDeltaFor(decision))}'
             '${up == 0 ? '' : '（翌月から月給$salary万円）'}',
         ifDeclined: '',
         pass: decision == PublicDemoRaiseDecision.hold,
@@ -117,7 +117,7 @@ class PublicDemoFollowUpSheet {
         option(
           PublicDemoFounderFollowUpDecision.investSupport,
           '支援に投資する',
-          disabledReason: canAffordInvestSupport ? null : '現金が足りません',
+          disabledReason: canAffordInvestSupport ? null : '現金が足りません（必要${(PublicDemoFounderFollowUp.investSupportCost / 10000).ceil()}万円）',
         ),
         option(PublicDemoFounderFollowUpDecision.holdBack, '面談はせずに任せる'),
       ],

@@ -516,7 +516,7 @@ extension _SPipelineCards on _S {
           if (a.stage == PublicDemoApplicantStage.resumeReviewed) ...[
             FilledButton(
               onPressed: s.salesRemaining > 0 ? () => recruit(i) : null,
-              child: const Text('採用面談'),
+              child: const Text('採用面接'),
             ),
             // SES First Fun Quarter Mission Phase 4 (Document Screening):
             // "面接前のreject" — a genuine domain action

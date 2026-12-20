@@ -151,11 +151,11 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.summerBonus => '夏の賞与',
     PublicDemoDecisionKind.salesRep => '営業担当の採用',
     PublicDemoDecisionKind.officeMove => 'オフィスの移転',
-    PublicDemoDecisionKind.partnerStaff => 'BPの紹介',
+    PublicDemoDecisionKind.partnerStaff => '協力会社（BP）の紹介',
     PublicDemoDecisionKind.welfare => '福利厚生の見直し',
     PublicDemoDecisionKind.returnDay => '帰社日',
     PublicDemoDecisionKind.salesReview => '営業の評価',
-    PublicDemoDecisionKind.privacyCert => 'Pマーク・ISMS',
+    PublicDemoDecisionKind.privacyCert => 'セキュリティ認証（Pマーク・ISMS）',
     PublicDemoDecisionKind.hiyoriPath => 'ひよりの進路',
     PublicDemoDecisionKind.consultation => '社員の相談',
     PublicDemoDecisionKind.vacancy => '代わりの人',
@@ -395,8 +395,8 @@ class PublicDemoDecisions {
           kind: PublicDemoDecisionKind.departureWarning,
           title: '${_nameOf(aggregate, id)}の様子',
           detail: warnedAt == null
-              ? '満足度${satisfaction[id]}。このままだと退職の予兆が出る'
-              : '退職の予兆。${publicDemoMonthLabel(warnedAt + PublicDemoSatisfaction.graceMonths)}末までに持ち直さないと退職',
+              ? '満足度${satisfaction[id]}/100。${PublicDemoSatisfaction.warningThreshold}を下回ると退職の予兆が出る'
+              : '退職の予兆。${publicDemoMonthLabel(warnedAt + PublicDemoSatisfaction.graceMonths)}末までに満足度${PublicDemoSatisfaction.departureThreshold}以上へ戻さないと退職',
           costLabel: '行動1',
           importance: 20,
           engineerId: id,
@@ -416,7 +416,7 @@ class PublicDemoDecisions {
           kind: PublicDemoDecisionKind.renewal,
           title: '${assignment.engineerName}の契約更新',
           detail:
-              '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}。今月末で期限',
+              '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}/月。今月末で期限',
           costLabel: '交渉は行動1',
           importance: 30,
           engineerId: assignment.engineerId,
@@ -614,7 +614,7 @@ class PublicDemoDecisions {
   };
 
   static String? _noTurn(PublicDemoAggregate aggregate) =>
-      aggregate.state.salesRemaining > 0 ? null : '今月の行動が残っていません';
+      aggregate.state.salesRemaining > 0 ? null : '今月の行動は使い切り（来月回復）';
 
   static PublicDemoDecisionSpec _warningSpec(
     PublicDemoAggregate aggregate,
@@ -886,9 +886,9 @@ class PublicDemoDecisions {
           options: const [
             PublicDemoDecisionOption(
               id: 'people',
-              label: '候補者を見る（社員タブ）',
+              label: '応募者を見る（社員タブ）',
               cost: '面接1人につき行動1',
-              outcome: '候補者カードから採用面接か見送りを選ぶ',
+              outcome: '応募者カードから採用面接か見送りを選ぶ',
               ifDeclined: '今月は採用が進まない',
             ),
             PublicDemoDecisionOption(

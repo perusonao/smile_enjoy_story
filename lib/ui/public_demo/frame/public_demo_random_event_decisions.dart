@@ -55,10 +55,10 @@ class PublicDemoRandomEventDecisions {
   static String headlineOf(PublicDemoRandomEventInstance event) =>
       switch (event.kind) {
         PublicDemoRandomEventKind.poachRumor => '満足度−10',
-        PublicDemoRandomEventKind.referral => '候補者+1人',
+        PublicDemoRandomEventKind.referral => '応募者+1人',
         PublicDemoRandomEventKind.illness => '満足度−12',
         PublicDemoRandomEventKind.certification => '評判+3',
-        PublicDemoRandomEventKind.budgetCut => '単価−3万円',
+        PublicDemoRandomEventKind.budgetCut => '単価−3万円/月',
         PublicDemoRandomEventKind.staffRequest => '稼働+1人',
         PublicDemoRandomEventKind.fireSupport => '+20万円',
         PublicDemoRandomEventKind.earlyEnd => '契約終了',
@@ -67,7 +67,7 @@ class PublicDemoRandomEventDecisions {
         PublicDemoRandomEventKind.summerHeat => '満足度−6',
         PublicDemoRandomEventKind.yearEndParty => '全員の満足度+5',
         PublicDemoRandomEventKind.fiscalRush => '+30万円',
-        PublicDemoRandomEventKind.clientReorg => '関係−8',
+        PublicDemoRandomEventKind.clientReorg => '客先との関係−8',
         PublicDemoRandomEventKind.lifeEvent => '満足度+8',
         PublicDemoRandomEventKind.certPassed => '単価+2万円',
         PublicDemoRandomEventKind.clientBankruptcy => '−30万円',
@@ -230,7 +230,7 @@ class PublicDemoRandomEventDecisions {
   ) {
     final event = aggregate.currentRandomEvent!;
     final declined = PublicDemoRandomEvent.ifDeclinedFor(event.kind);
-    final noTurn = aggregate.state.salesRemaining > 0 ? null : '今月の行動が残っていません';
+    final noTurn = aggregate.state.salesRemaining > 0 ? null : '今月の行動は使い切り（来月回復）';
     final (hiyori, sales) = _opinions(aggregate, event);
     final options = aggregate.randomEventOptions;
     return PublicDemoDecisionSpec(

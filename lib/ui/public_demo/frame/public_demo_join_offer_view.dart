@@ -552,7 +552,7 @@ class PublicDemoDeclineNoticeView extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.only(bottom: 8),
               child: Text(
-                '続けて断ったので、客先の信頼度が1段下がった',
+                '続けて断ったので、この客先の信頼度が下がり、信頼の段階が1つ下がった',
                 key: Key('public-demo-decline-notice-trust-drop'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -563,7 +563,7 @@ class PublicDemoDeclineNoticeView extends StatelessWidget {
               ),
             ),
           const Text(
-            '断った客先は少し心証が下がり、次の面談が少し厳しくなる',
+            '断ると、その客先の次の面談が少し通りにくくなる',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: Colors.black54),
           ),

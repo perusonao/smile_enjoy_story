@@ -157,10 +157,10 @@ void main() {
 
   test('案件のポジション表示: 帳簿の案件は種類、それ以外は単価から', () {
     expect(PublicDemoClientBook.positionFor(null, 650000), PublicDemoPosition.se);
-    expect(PublicDemoPosition.lineFor(700000), 'SL／単価70万円');
+    expect(PublicDemoPosition.lineFor(700000), 'SL／単価70万円/月');
     expect(
       PublicDemoPosition.lineFor(700000, position: PublicDemoPosition.se),
-      'SE／単価70万円',
+      'SE／単価70万円/月',
     );
   });
 }

@@ -284,11 +284,11 @@ extension _SAccountingTab on _S {
                       ? '称号 ${value.title.label}'
                       : '今のペースなら 称号 ${value.title.label}',
                 ),
-                Text(
+                PublicDemoGlossaryText(
                   '純資金 ${formatYen(value.netCash)}'
                   '${value.officeDeposit > 0 ? '（うち敷金 ${formatYen(value.officeDeposit)}）' : ''}'
-                  ' ＋ 稼ぐ力 ${formatYen(value.earningPower)}'
-                  ' − 待機 ${formatYen(value.waitingCost)}'
+                  ' ＋ 稼ぐ力（6か月）${formatYen(value.earningPower)}'
+                  ' − 待機（6か月）${formatYen(value.waitingCost)}'
                   '${value.departureCount > 0 ? ' − 退職 ${formatYen(value.departureLoss)}' : ''}'
                   '（定着係数 ${value.retentionCoefficient}）',
                 ),

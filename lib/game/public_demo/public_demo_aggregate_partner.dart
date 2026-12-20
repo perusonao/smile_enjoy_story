@@ -74,7 +74,7 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
     if (partnerCandidate(candidateId) == null) return '今月の候補ではない';
     if (partnerTried(candidateId)) return '今月はもう提案した';
     if (state.fiscalYearCompleted || state.salesRemaining <= 0) {
-      return '今月の行動が残っていません';
+      return '今月の行動は使い切り（来月回復）';
     }
     return null;
   }
@@ -253,7 +253,7 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
               kind: PublicDemoManagementEventKind.partnerStaff,
               text:
                   'BP：$whoが${plan.projectName}に決まった'
-                  '（来月から$termか月・粗利 月${plan.gross ~/ 10000}万円）',
+                  '（来月から$termか月・粗利${plan.gross ~/ 10000}万円/月）',
             ),
           );
     } else {

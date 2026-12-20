@@ -270,7 +270,7 @@ extension _SMonthFlow on _S {
         title: '採用は求人媒体から始まります',
         imageAsset: AssetPaths.eventRecruitmentApplication,
         imageKey: Key('public-demo-recruitment-application-image'),
-        message: '採用候補者は求人媒体を使うと集まります。',
+        message: '応募者は求人媒体を使うと集まります。',
         nextAction: '5月からホームで求人を出すか決められます。',
       ),
     );

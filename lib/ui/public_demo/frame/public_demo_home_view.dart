@@ -1402,7 +1402,7 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
                             ),
                           ),
                           Text(
-                            decision.costLabel,
+                            publicDemoCostChipText(decision.costLabel),
                             style: const TextStyle(fontSize: 12),
                           ),
                           const Icon(Icons.chevron_right, size: 20),

@@ -15,13 +15,16 @@ import 'public_demo_rng.dart';
 /// 選び方を誤らなければ、これまでの見込み（[PublicDemoOfferFit.stepRate] など）
 /// と同じ確率で通る。誤ると見込みが下がる.
 enum PublicDemoInterviewMove {
-  support('補足する'),
-  adjust('期待値を調整する'),
-  leave('本人に任せる');
+  support('補足する', '詰まる質問を支える。答えられる質問では逆効果'),
+  adjust('期待値を調整する', '無難に通す。1回目は無料、2回目から単価が下がる'),
+  leave('本人に任せる', '答えられる質問は任せる。詰まる質問では逆効果');
 
-  const PublicDemoInterviewMove(this.label);
+  const PublicDemoInterviewMove(this.label, this.hint);
 
   final String label;
+
+  /// 選ぶ前に読める、使いどころと代償の1行.
+  final String hint;
 }
 
 /// 担当の表情.

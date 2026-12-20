@@ -426,7 +426,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
             onTap: () => setState(() => _upper = u),
           ),
         _more(uppers.length - _maxRows),
-        _section('BP協力会社', partners.length),
+        _section('協力会社のBP', partners.length),
         if (partners.isEmpty)
           const Padding(
             padding: EdgeInsets.only(left: 4, bottom: 4),
@@ -652,7 +652,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const Text('BP協力会社の営業', style: TextStyle(fontSize: 12)),
+                    const Text('協力会社のBPの営業', style: TextStyle(fontSize: 12)),
                   ],
                 ),
               ),
@@ -670,7 +670,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
           _kv('得意分野', p.fieldLabel),
           _kv('単価帯', p.rateBand),
           _kv('技術', p.languages.isEmpty ? '—' : p.languages),
-          _kv('取り分', p.share),
+          _kv('BPの取り分', p.share),
           _kv('今月の紹介', '${p.available}人'),
         ],
       ),

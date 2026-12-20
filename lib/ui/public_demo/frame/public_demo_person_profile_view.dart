@@ -243,7 +243,7 @@ class _SkillSheetSection extends StatelessWidget {
       ),
       _InfoRow(
         rowKey: const Key('public-demo-sheet-padding'),
-        label: '盛り',
+        label: '経歴の盛り',
         value: sheet.paddingLine,
         color: sheet.padded ? PublicDemoFrameColors.danger : null,
       ),

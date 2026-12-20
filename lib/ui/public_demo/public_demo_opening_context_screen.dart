@@ -213,7 +213,13 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
                 fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 2),
+            const Text(
+              '社員を客先の案件に出して、その料金で稼ぐ会社です',
+              key: Key('public-demo-opening-subtitle'),
+              style: TextStyle(color: Colors.white, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -386,7 +392,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
         _goalRow(
           key: const Key('public-demo-opening-goal-year'),
           label: '1年の目標',
-          text: '企業価値を上げる',
+          text: '企業価値（現金＋稼ぐ力）を上げる',
           trailing: const Icon(Icons.trending_up, color: cashBlue, size: 30),
         ),
         const Divider(height: 1),

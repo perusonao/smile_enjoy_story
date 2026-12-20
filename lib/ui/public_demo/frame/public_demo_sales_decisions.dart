@@ -1608,7 +1608,7 @@ class PublicDemoSalesDecisions {
       final partner = company.isPartner;
       return PublicDemoDecisionOption(
         id: 'prospect:${company.id}',
-        label: partner ? '${company.name}（BP協力会社）' : company.name,
+        label: partner ? '${company.name}（協力会社のBP）' : company.name,
         cost: '行動1',
         outcome: company.traitLine,
         merit: company.referral,

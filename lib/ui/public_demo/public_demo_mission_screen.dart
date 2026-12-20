@@ -75,7 +75,7 @@ publicDemoAprilMissionCopy = {
   ),
   PublicDemoMissionId.passPartnerInterview: PublicDemoMissionCopy(
     title: '上位会社面談を通過する',
-    purpose: 'SESでは元請け企業（上位会社）との面談が最初の関門になります。',
+    purpose: 'SES（社員を客先に出して稼ぐ事業）では、元請けの上位会社との面談が最初の関門になります。',
     nextAction: '上位会社面談に進みましょう。',
     hiyoriComment: 'ここを通過すると、いよいよ客先面談です。',
   ),

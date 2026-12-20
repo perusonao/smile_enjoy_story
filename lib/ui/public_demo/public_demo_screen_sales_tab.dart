@@ -113,7 +113,7 @@ extension _SSalesTab on _S {
               if (PublicDemoPrivacyCard.visible(_game))
                 _salesSection(
                   key: 'public-demo-sales-privacy-section',
-                  title: 'Pマーク・ISMS',
+                  title: 'セキュリティ認証（Pマーク・ISMS）',
                   icon: Icons.verified_user_outlined,
                   cards: [
                     PublicDemoSalesCard(

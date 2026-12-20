@@ -69,3 +69,7 @@
 - 競合を解消（`management_state`/`rng`/`decisions`/`employee_traits`/`client_book`/決定文書/シミュレーションツール）。文言は #328 に合わせ、「効いたこと／響いたこと」→「プラスだった点／マイナスだった点」、「案件に出せる」→「提案できる」に統一した。
 - 1000シード（seed 0..999、業界ニュース込みの main 基準）: conservative 557万 / standard 682万 / growthWithLoan 701万（完走71.3%）/ poorDecisions 121万。合格4件維持（Sなし）。
 - `flutter analyze`: 指摘なし。`flutter test`: 全件合格（`office_chibi_test` の10人の月の seed を 7 に移した）。
+
+## main（社員旅行 PR #325）取り込み後の再確認
+- 1000シード（seed 0..999）: conservative 550万 / standard 681万 / growthWithLoan 694万（完走71.3%）/ poorDecisions 121万。合格4件維持。
+- `flutter analyze` 指摘なし、`flutter test` 全件合格（3502件）。

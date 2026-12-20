@@ -109,7 +109,10 @@ enum PublicDemoManagementEventKind {
   journey,
 
   /// Pマーク／ISMS（2026-12-20）: 申請・取得・維持費.
-  privacyCert;
+  privacyCert,
+
+  /// 組織編成（2026-12-20）: グループ・リーダー・昇進・降格・休職の記録.
+  organization;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;

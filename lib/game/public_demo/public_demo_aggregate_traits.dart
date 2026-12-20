@@ -56,6 +56,11 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
         engineerId,
         state.month,
       ),
+      orgBonus: PublicDemoOrgEffects.interviewBonusFor(
+        state,
+        workflow,
+        engineerId,
+      ),
     );
   }
 

@@ -73,8 +73,11 @@ import 'public_demo_sales_applicant.dart';
 import 'public_demo_sales_team.dart';
 import 'public_demo_skill_sheet_padding.dart';
 import 'public_demo_welfare.dart';
+import 'public_demo_organization.dart';
+import 'public_demo_organization_effects.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 
+part 'public_demo_aggregate_organization.dart';
 part 'public_demo_aggregate_management.dart';
 part 'public_demo_aggregate_client_book.dart';
 part 'public_demo_aggregate_offers.dart';

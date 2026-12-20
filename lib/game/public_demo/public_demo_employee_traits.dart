@@ -430,7 +430,11 @@ class PublicDemoInterviewTraitInput {
     required this.sociability,
     this.lowSatisfaction = false,
     this.attendanceIssue = false,
+    this.orgBonus = 0,
   });
+
+  /// 組織編成（リーダーのいるグループの状態）が案件面談に足す点.
+  final int orgBonus;
 
   /// 案件の種類の技術力.
   final PublicDemoTraitBand tech;

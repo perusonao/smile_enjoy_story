@@ -1462,7 +1462,15 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           m.clientBook.trustOf(clientId) != null &&
           // 撤退・契約終了・相談: 穴が空いた取引先は、更新があっても戻らない.
           !vacancyClients.contains(clientId)) {
+        final trustBefore = m.clientBook.trustOf(clientId);
         m = m.copyWith(clientBook: m.clientBook.withRenewal(clientId));
+        if (trustBefore != m.clientBook.trustOf(clientId)) {
+          m = PublicDemoSalesReview.credit(
+            m,
+            month: month,
+            kind: PublicDemoSalesCredit.trust,
+          );
+        }
       }
     }
     // 第4段階: the random event's contract changes.

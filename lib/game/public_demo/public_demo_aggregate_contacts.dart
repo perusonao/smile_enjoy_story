@@ -150,7 +150,7 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
           m = PublicDemoSalesReview.credit(
             m,
             month: month,
-            kind: PublicDemoSalesCredit.relation,
+            kind: PublicDemoSalesCredit.trust,
           );
           events.add(
             PublicDemoManagementEvent(

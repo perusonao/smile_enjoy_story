@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_review.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 
@@ -87,5 +89,40 @@ void main() {
       jsonDecode(jsonEncode(a.toJson())) as Map<String, dynamic>,
     );
     expect(back.salesRecordOf('sales-rep'), [1, 2, 3, 4]);
+  });
+
+  test('3つの軸の成績が、実際の営業の動きでつく（通過・参画決定・信頼度の上昇）', () {
+    var verified = false;
+    for (var seed = 1; seed <= 40 && !verified; seed++) {
+      final base = PublicDemoAggregate.initial(runSeed: seed);
+      final json =
+          jsonDecode(jsonEncode(base.toJson())) as Map<String, dynamic>;
+      (json['state'] as Map<String, dynamic>)['management'] = {
+        'salesRepHiredMonth': 3,
+      };
+      var a = PublicDemoAggregate.fromJson(json);
+      const sato = 'eng-01';
+      a = a.startSkillSheetReview(sato).beginSelling(sato);
+      final project = a.projectCandidatesForMonth(4).first;
+      a = a.proposeMatch(engineerId: sato, projectId: project.id);
+      a = a.introduceProject(sato);
+      a = a.recordEngineerInterviewResult(
+        engineerId: sato,
+        type: PublicDemoInterviewType.partner,
+      );
+      a = a.recordEngineerInterviewResult(
+        engineerId: sato,
+        type: PublicDemoInterviewType.client,
+      );
+      final stage = a.workflow.engineers.firstWhere((e) => e.id == sato).stage;
+      if (stage != PublicDemoSalesStage.clientInterviewPassed) continue;
+      expect(a.salesRecordOf('sales-rep')[2], greaterThanOrEqualTo(1));
+      a = a.recordOrder(sato);
+      final record = a.salesRecordOf('sales-rep');
+      expect(record[3], 1, reason: '参画決定');
+      expect(record[1], greaterThanOrEqualTo(1), reason: '初取引→顔なじみ');
+      verified = true;
+    }
+    expect(verified, isTrue, reason: '面談に通るシードが1つはある');
   });
 }

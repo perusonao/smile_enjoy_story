@@ -12,7 +12,11 @@ import 'public_demo_sales_team.dart';
 ///
 /// - 成績がよいのに据え置く → 本人の不満（退職予兆）.
 /// - 成績が悪いのに上げる → ほかの社員の満足度が下がる.
-enum PublicDemoSalesCredit { prospect, pass, negotiation, relation }
+/// 成績の3つの軸（Owner決定 2026-12-20）: (1) 新規開拓（開拓した取引先の数と進み）
+/// (2) 取引先との信頼関係（信頼度の上昇・客先担当者との関係値）(3) 技術者を
+/// 案件に入れる（提案・面談の通過、参画決定）. 記録は
+/// [開拓, 信頼, 通過, 参画] の4つの数（信頼は信頼度と関係値の上昇の合計）.
+enum PublicDemoSalesCredit { prospect, trust, pass, placement }
 
 enum PublicDemoSalesGrade {
   s('S'),
@@ -37,9 +41,9 @@ class PublicDemoSalesReview {
   /// 評価を出す月（2月）.
   static bool isReviewMonth(int month) => month % 12 == 2;
 
-  /// 点数: 開拓3・通過1・交渉3・関係2.
+  /// 点数: 開拓3・信頼2・通過1・参画2.
   static int pointsOf(List<int> record) =>
-      record[0] * 3 + record[1] + record[2] * 3 + record[3] * 2;
+      record[0] * 3 + record[1] * 2 + record[2] + record[3] * 2;
 
   static PublicDemoSalesGrade gradeOf(List<int> record) {
     final points = pointsOf(record);
@@ -65,10 +69,13 @@ class PublicDemoSalesReview {
 
   static const List<String> creditLabels = [
     '新規開拓',
+    '取引先との信頼関係',
     '提案・面談の通過',
-    '単価交渉の成功',
-    '客先担当者との関係構築',
+    '参画決定',
   ];
+
+  /// 3つの軸の名前（表示用）.
+  static const List<String> axisLabels = ['新規開拓', '取引先との信頼関係', '技術者を案件に入れる'];
 
   /// この成績にいちばん合う営業（得意な能力が高い人）.
   static int weightFor(
@@ -79,9 +86,10 @@ class PublicDemoSalesReview {
     return switch (c) {
       PublicDemoSalesCredit.prospect =>
         p(profile.sociability) + p(profile.proposal),
+      PublicDemoSalesCredit.trust => p(profile.sociability),
       PublicDemoSalesCredit.pass => p(profile.proposal),
-      PublicDemoSalesCredit.negotiation => p(profile.negotiation),
-      PublicDemoSalesCredit.relation => p(profile.sociability),
+      PublicDemoSalesCredit.placement =>
+        p(profile.proposal) + p(profile.negotiation),
     };
   }
 

@@ -13,8 +13,8 @@ class PublicDemoSalesReviewDecisions {
 
   /// 成績の内訳の1行（「新規開拓2・通過5・交渉1・関係3」）.
   static String recordLine(List<int> record) =>
-      '新規開拓${record[0]}・面談の通過${record[1]}・'
-      '単価交渉の成功${record[2]}・関係構築${record[3]}';
+      '新規開拓${record[0]}・信頼関係${record[1]}・'
+      '面談の通過${record[2]}・参画決定${record[3]}';
 
   static List<PublicDemoPendingDecision> pending(PublicDemoAggregate a) => [
     for (final person in a.salesReviewPending)

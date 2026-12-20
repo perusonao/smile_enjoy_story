@@ -394,20 +394,13 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     );
     return _copyWith(
       state: state.useSalesSlot().withManagement(
-        (won
-                ? PublicDemoSalesReview.credit(
-                    state.management,
-                    month: state.month,
-                    kind: PublicDemoSalesCredit.negotiation,
-                  )
-                : state.management)
-            .copyWith(
-              clientBook: clientBook.withNegotiation(
-                engineerId,
-                offer.projectId,
-                won: won,
-              ),
-            ),
+        state.management.copyWith(
+          clientBook: clientBook.withNegotiation(
+            engineerId,
+            offer.projectId,
+            won: won,
+          ),
+        ),
       ),
     ).recordOrder(engineerId);
   }
@@ -624,9 +617,26 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         ),
       );
     }
-    return _withBook(
-      clientBook.withOrder(engineerId: engineerId, clientId: parsed.clientId),
+    final before = clientBook.trustOf(parsed.clientId);
+    final booked = clientBook.withOrder(
+      engineerId: engineerId,
+      clientId: parsed.clientId,
     );
+    var m = state.management.copyWith(clientBook: booked);
+    // 営業の成績（2026-12-20）: 参画決定と、取引先の信頼度の上昇.
+    m = PublicDemoSalesReview.credit(
+      m,
+      month: state.month,
+      kind: PublicDemoSalesCredit.placement,
+    );
+    if (before != booked.trustOf(parsed.clientId)) {
+      m = PublicDemoSalesReview.credit(
+        m,
+        month: state.month,
+        kind: PublicDemoSalesCredit.trust,
+      );
+    }
+    return _copyWith(state: state.withManagement(m));
   }
 
   // -------------------------------------------------------------------------

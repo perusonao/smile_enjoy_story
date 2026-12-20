@@ -26,7 +26,9 @@ import '../../../game/public_demo/public_demo_recruitment_season.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_salary.dart';
 import '../../../game/public_demo/public_demo_sales_applicant.dart';
+import '../../../game/public_demo/public_demo_sales_review.dart';
 import '../../../game/public_demo/public_demo_sales_team.dart';
+import 'public_demo_sales_review_decisions.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_salary_finance.dart';
 import '../../../game/public_demo/public_demo_salary_offer.dart';
@@ -1704,7 +1706,9 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '夏の賞与',
-      situation: '7月末に支払う。0.5か月分でも1か月分でも、満足度の上がりは同じ（払う額だけ変わる）',
+      situation:
+          '7月末に支払う。0.5か月分でも1か月分でも、満足度の上がりは同じ（払う額だけ変わる）'
+          '${_salesBonusNote(aggregate)}',
       hiyoriOpinion: '払えば満足度が上がります。',
       salesOpinion: '現金は営業と採用に回したいです。',
       salesVoiceName: _voice(aggregate),
@@ -1714,6 +1718,20 @@ class PublicDemoSalesDecisions {
         option(PublicDemoSummerBonusPlan.one, '1か月分'),
       ],
     );
+  }
+
+  /// 賞与の判断材料（Owner決定 2026-12-20）: 営業の成績（3つの軸）の途中経過.
+  static String _salesBonusNote(PublicDemoAggregate aggregate) {
+    final people = PublicDemoSalesReview.peopleIn(
+      aggregate.management,
+      aggregate.state.month,
+    );
+    if (people.isEmpty) return '';
+    return [
+      for (final p in people)
+        '\n営業の成績 ${p.name}：${aggregate.salesGradeOf(p.id).label}'
+            '（${PublicDemoSalesReviewDecisions.recordLine(aggregate.salesRecordOf(p.id))}）',
+    ].join();
   }
 
   /// 製品版3モード 調整4: 2人目（営業2人目／マネージャー）の判断の id.
@@ -1828,7 +1846,8 @@ class PublicDemoSalesDecisions {
       situation: situation,
       // Owner実プレイ指摘: 月給は固定（歩合なし）。社会保険込みの人件費と
       // 同じ数字だけを使い、「固定費」とは呼ばない.
-      hiyoriOpinion: '月給$salary固定（歩合なし）。社会保険込みで人件費は月$labor増えます。'
+      hiyoriOpinion:
+          '月給$salary固定（歩合なし）。社会保険込みで人件費は月$labor増えます。'
           '${added <= 0 ? '今の営業の人数だと、この人を足しても行動は増えません。' : ''}',
       salesOpinion: '行動が増えれば待機を減らせます。',
       salesVoiceName: _voice(aggregate),
@@ -2235,7 +2254,8 @@ class PublicDemoSalesDecisions {
             aggregate.answerFirstAsk(PublicDemoFirstAsk.recruitment),
           );
         }
-        if (optionId == 'recruit:salesPaid' || optionId == 'recruit:salesFree') {
+        if (optionId == 'recruit:salesPaid' ||
+            optionId == 'recruit:salesFree') {
           final next = aggregate.recruitSalesJob(
             paid: optionId == 'recruit:salesPaid',
           );
@@ -2409,8 +2429,7 @@ class PublicDemoSalesDecisions {
             PublicDemoDecisionOutcome(
               success: wanted,
               title: '営業へ配置転換',
-              line:
-                  '来月から営業として行動+${aggregate.transferCapacityGain(id)}。給与はそのまま',
+              line: '来月から営業として行動+${aggregate.transferCapacityGain(id)}。給与はそのまま',
               detail: wanted
                   ? '本人の希望どおりで、満足度が上がった'
                   : '本人は望んでいない。満足度が大きく下がり、退職の予兆が出た',

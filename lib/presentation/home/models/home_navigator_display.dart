@@ -167,8 +167,8 @@ _guidanceCopyFor(HomeRecommendedActionKind kind) => switch (kind) {
     semantic: HomeNavigatorAdviceSemantic.caution,
   ),
   HomeRecommendedActionKind.summerBonusDecision => (
-    message: '夏季賞与の支給内容を決めましょう。',
-    explanation: '賞与は社員への報酬に関する決定です。内容を確認し、既存の選択肢から方針を決めます。',
+    message: '賞与をメンバーごとに査定しましょう。',
+    explanation: '期内の活躍を読んで、増額・標準・減額・なしを付けます。決めるまで月を進められません。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.raiseRequest => (

@@ -186,11 +186,11 @@ extension _SRecommendedActions on _S {
 
     // ---- month 7: the summer-bonus decision --------------------------
     //
-    if (s.month == 7) {
+    if (PublicDemoBonus.isBonusMonth(s.month)) {
       // The bonus button is rendered (and enabled) all month and doubles
-      // as `夏季賞与を変更` once decided. Only the *undecided* case is
+      // as a re-assessment once decided. Only the *undecided* case is
       // recommendable — re-deciding is not the next thing to do.
-      if (!s.summerBonusDecisionConfirmed) {
+      if (!s.bonusDecisionConfirmed) {
         add(
           HomeRecommendedActionKind.summerBonusDecision,
           () => unawaited(decideSummerBonus()),

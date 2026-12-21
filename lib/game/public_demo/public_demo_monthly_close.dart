@@ -235,6 +235,7 @@ class PublicDemoMonthlyClose {
     List<int>? assignedRates,
     required Iterable<PublicDemoApplicant> applicants,
     required PublicDemoSummerBonusPlan plan,
+    int? assessedBonus,
   }) {
     final revenueEligible =
         state.month == 7 && !state.summerBonusPaid && !state.isMonthCloseBlocked;
@@ -249,6 +250,48 @@ class PublicDemoMonthlyClose {
       monthlyExpenses: monthlyExpenses,
       applicants: applicants,
       plan: plan,
+      assessedBonus: assessedBonus,
+    );
+  }
+
+  /// 賞与の査定（2026-12-21）: 12月（と2年目以降の7月）の賞与を払ったあとの
+  /// 現金の見込み. 月次の支出・借入の返済と利息に加え、前月の売掛金の回収を
+  /// 先に入れた現金で見る（実際の締めと同じ順）. 賞与なし（0円）は、現金が
+  /// マイナスになっても常に選べる.
+  static PublicDemoSummerBonusSettlementPreview previewOrdinaryBonus({
+    required PublicDemoState state,
+    required int monthlyExpenses,
+    required int bonusAmount,
+    List<int>? assignedRates,
+  }) {
+    final applicable =
+        state.month >= 8 &&
+        state.month <= state.runEndMonth &&
+        !state.isMonthCloseBlocked;
+    final revenueApplied = applicable
+        ? PublicDemoRevenuePayment.apply(
+            state: state,
+            assignedRates: assignedRates,
+          ).state
+        : state;
+    final projected =
+        revenueApplied.cash -
+        monthlyExpenses -
+        revenueApplied.foundingLoanRepaymentDue -
+        revenueApplied.emergencyLoanInterestDue -
+        revenueApplied.emergencyLoanRepaymentDue -
+        bonusAmount;
+    return PublicDemoSummerBonusSettlementPreview(
+      plan: PublicDemoSummerBonusPlan.one,
+      availableCash: state.cash,
+      monthlyExpenses: monthlyExpenses,
+      bonusAmount: bonusAmount,
+      projectedCash: projected,
+      eligibility: !applicable
+          ? PublicDemoSummerBonusEligibility.notApplicable
+          : bonusAmount == 0 || projected >= 0
+          ? PublicDemoSummerBonusEligibility.eligible
+          : PublicDemoSummerBonusEligibility.insufficientCash,
     );
   }
 
@@ -257,6 +300,7 @@ class PublicDemoMonthlyClose {
     required int monthlyExpenses,
     List<int>? assignedRates,
     required Iterable<PublicDemoApplicant> applicants,
+    int? assessedBonus,
   }) {
     final closedMonth = state.month;
     final preview = previewJuly(
@@ -265,6 +309,7 @@ class PublicDemoMonthlyClose {
       applicants: applicants,
       plan: state.summerBonusSelection,
       assignedRates: assignedRates,
+      assessedBonus: assessedBonus,
     );
     if (!preview.isEligible) {
       return PublicDemoMonthlyCloseResult._(
@@ -289,6 +334,7 @@ class PublicDemoMonthlyClose {
       state: revenueApplied,
       monthlyExpenses: monthlyExpenses,
       applicants: applicants,
+      assessedBonus: assessedBonus,
     );
     var next = result.state;
     if (result.isPaid) {
@@ -347,12 +393,30 @@ class PublicDemoMonthlyClose {
     required PublicDemoState state,
     required int monthlyExpenses,
     List<int>? assignedRates,
+    int bonusAmount = 0,
   }) {
     final closedMonth = state.month;
     final isOrdinaryMonth =
         closedMonth >= 8 &&
         closedMonth <= state.runEndMonth &&
         !state.isMonthCloseBlocked;
+    // 賞与の査定（2026-12-21）: 払えない賞与は、決めたままでは締めない（状態は
+    // そのまま. 決め直す）.
+    if (isOrdinaryMonth &&
+        bonusAmount > 0 &&
+        !previewOrdinaryBonus(
+          state: state,
+          monthlyExpenses: monthlyExpenses,
+          bonusAmount: bonusAmount,
+          assignedRates: assignedRates,
+        ).isEligible) {
+      return PublicDemoMonthlyCloseResult._(
+        state: state,
+        status: PublicDemoMonthlyCloseStatus.rejected,
+        cashBefore: state.cash,
+        closedMonth: closedMonth,
+      );
+    }
     final revenueResult = isOrdinaryMonth
         ? PublicDemoRevenuePayment.apply(
             state: state,
@@ -364,6 +428,7 @@ class PublicDemoMonthlyClose {
         ? revenueApplied.completeFiscalYear(monthlyExpenses: monthlyExpenses)
         : revenueApplied.advanceToNextOrdinaryMonth(
             monthlyExpenses: monthlyExpenses,
+            bonusAmount: bonusAmount,
           );
     if (isOrdinaryMonth) {
       next = next.recordMonthlyCashFlow(
@@ -374,7 +439,7 @@ class PublicDemoMonthlyClose {
           openingInterest: state.emergencyLoanInterestDue,
           revenueResult: revenueResult!,
           monthlyExpenses: monthlyExpenses,
-          bonusPaid: 0,
+          bonusPaid: bonusAmount,
           trainingCost: state.monthTrainingSpent,
           recruitmentCost: state.monthRecruitmentSpent,
           next: next,

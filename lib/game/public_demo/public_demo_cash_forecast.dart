@@ -1,3 +1,4 @@
+import 'public_demo_bonus.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_emergency_loan.dart';
 import 'public_demo_founding_loan.dart';
@@ -163,7 +164,21 @@ class PublicDemoCashForecast {
             ) +
             // Pマーク／ISMS（2026-12-20）: 申請費用・維持費.
             PublicDemoPrivacy.costIn(state.management, closedMonth);
-        final bonusPaid = closedMonth == 7 && !bonusSettled
+        // 賞与の査定（2026-12-21）: 決めた査定があればそれ、昔の一律の選択は
+        // 7月だけ. 決めていない賞与の月は、確定した情報ではないので見込まない.
+        final decidedBonus = state.management.bonus.decisionIn(closedMonth);
+        final bonusPaid = decidedBonus != null
+            ? PublicDemoBonus.amountFor(
+                decision: decidedBonus,
+                monthlySalaryOf: (id) =>
+                    PublicDemoSalary.currentMonthlySalaryFor(
+                      id,
+                      applicants: applicants,
+                      month: closedMonth,
+                    ) ??
+                    0,
+              )
+            : closedMonth == 7 && !bonusSettled
             ? PublicDemoSummerBonusPayment.calculateSummerBonus(
                 plan: state.summerBonusSelection,
                 applicants: applicants,

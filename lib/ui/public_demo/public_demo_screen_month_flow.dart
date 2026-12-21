@@ -752,7 +752,7 @@ extension _SMonthFlow on _S {
       PublicDemoMonthGuard.evaluate(
         month: s.month,
         monthCloseApplicable: !s.isCloseBlocked,
-        summerBonusDecisionConfirmed: s.summerBonusDecisionConfirmed,
+        summerBonusDecisionConfirmed: s.bonusDecisionConfirmed,
         outstandingRecommendedActions: _monthGuardRecommendedCandidates,
         outstandingForcedDecisions: [
           for (final decision in PublicDemoDecisions.forcedOf(
@@ -767,50 +767,33 @@ extension _SMonthFlow on _S {
       );
 
   bool get _summerBonusDecisionRequired => _monthGuardItems.any(
-    (item) => item.id == PublicDemoMonthGuard.summerBonusDecisionItemId,
+    (item) => PublicDemoMonthGuard.isBonusDecisionItem(item.id),
   );
 
+  /// 賞与の査定（Owner決定 2026-12-21）: 7月と12月に、月を進める前に必ず開く.
+  /// メンバーごとに期内の活躍を読んで、増額・標準・減額・なしを付ける.
   Future<void> decideSummerBonus() async {
-    final decision = await showDialog<PublicDemoSummerBonusPlan>(
-      context: context,
-      builder: (context) => PublicDemoSummerBonusDialog(
-        state: s,
-        applicants: workflow.joinedApplicants,
-        monthlyExpenses: _julyMonthlyExpenses,
-        assignedRates: _game.billingRates,
-      ),
-    );
-    if (!mounted || decision == null) return;
-    // FIRST-FUN-QUARTER-VISUAL-POLISH P1-E: computed from the same
-    // pre-commit `s`/`workflow` this method already closes over, via the
-    // exact same [PublicDemoMonthlyClose.previewJuly] call
-    // [PublicDemoSummerBonusDialog] itself just used to render this same
-    // `decision`'s own "支給総額" line — never a second, independently
-    // derived amount — so the confirmation below can never disagree with
-    // what the player just saw and chose.
-    final preview = PublicDemoMonthlyClose.previewJuly(
-      state: s,
-      monthlyExpenses: _julyMonthlyExpenses,
-      applicants: workflow.joinedApplicants,
-      plan: decision,
-      assignedRates: _game.billingRates,
-    );
-    _commitAggregate(_game.confirmSummerBonusDecision(decision));
+    final plans = await Navigator.of(context)
+        .push<Map<String, PublicDemoSummerBonusPlan>>(
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (context) => PublicDemoBonusAssessmentSheet(game: _game),
+          ),
+        );
+    if (!mounted || plans == null) return;
+    final next = _game.confirmBonusAssessment(plans);
+    // 払えない査定などで決まらなかったときは、何も変えずに終える.
+    if (identical(next, _game)) return;
+    final season = PublicDemoBonus.seasonLabel(s.month);
+    final total = next.assessedBonusAmount ?? 0;
+    _commitAggregate(next);
     if (!mounted) return;
-    // Confirms the decision was actually recorded — until now, closing this
-    // dialog silently committed with no feedback at all; the player had to
-    // notice the accounting card's own text refresh from "未決定" to
-    // "選択済み" to know anything happened.
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          decision == PublicDemoSummerBonusPlan.none
-              ? '夏季賞与を「なし」に決定しました。'
-              : '夏季賞与を「${switch (decision) {
-                  PublicDemoSummerBonusPlan.none => 'なし',
-                  PublicDemoSummerBonusPlan.half => '0.5か月',
-                  PublicDemoSummerBonusPlan.one => '1か月',
-                }}」に決定しました（支給総額 ${formatYen(preview.bonusAmount)}）。',
+          total == 0
+              ? '$seasonの賞与は出さないことに決めました。'
+              : '$seasonの賞与を決めました（総額 ${formatYen(total)}）。',
         ),
       ),
     );
@@ -894,6 +877,12 @@ extension _SMonthFlow on _S {
   /// rule outside July).
   Future<void> closeOrdinaryMonth() async {
     if (await _stoppedByForcedDecision()) return;
+    // 賞与の査定（Owner決定 2026-12-21）: 12月（と2年目以降の7月）も、決めるまで
+    // 月を締められない.
+    if (_summerBonusDecisionRequired) {
+      await decideSummerBonus();
+      return;
+    }
     if (!await _confirmMonthCloseIfRecommendedOutstanding()) return;
     final closedMonth = s.month;
     _commitAggregate(

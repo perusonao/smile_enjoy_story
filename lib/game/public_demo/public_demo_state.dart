@@ -4,6 +4,7 @@ import '../../domain/models/sales_profile.dart' show Industry;
 import '../engine/rng.dart' show stableHash;
 import '../../domain/models/language_skill.dart';
 import '../../domain/models/programming_language.dart';
+import 'public_demo_bonus.dart';
 import 'public_demo_client_book.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_financial_status.dart';
@@ -630,6 +631,18 @@ class PublicDemoState {
     );
   }
 
+  /// 賞与の査定（2026-12-21）: 今月（7月か12月）の賞与を決めたか. 決めるまで
+  /// 月を締められない（強制イベント）. 昔の一律の決定も数える.
+  bool get bonusDecisionConfirmed =>
+      management.bonus.isDecidedIn(month) ||
+      (month == 7 && summerBonusDecisionConfirmed);
+
+  /// 今月が賞与の月で、まだ決めていない.
+  bool get bonusDecisionPending =>
+      PublicDemoBonus.isBonusMonth(month) &&
+      !fiscalYearCompleted &&
+      !bonusDecisionConfirmed;
+
   /// Updates the intended bonus without changing cash, salary, or growth.
   /// Once paid, the historical decision is immutable. Once the fiscal year
   /// is completed, this is a no-op as well (POST-12MONTH-1). A plan above
@@ -821,10 +834,12 @@ class PublicDemoState {
   PublicDemoSummerBonusPaymentResult advanceToAugust({
     required int monthlyExpenses,
     required Iterable<PublicDemoApplicant> applicants,
+    int? assessedBonus,
   }) => PublicDemoSummerBonusPayment.closeJuly(
     state: this,
     monthlyExpenses: monthlyExpenses,
     applicants: applicants,
+    assessedBonus: assessedBonus,
   );
 
   /// Closes any ordinary month from August (8) through February (14) into
@@ -837,7 +852,13 @@ class PublicDemoState {
   /// and sales slots reset; [engineersAssigned]/[engineersWaiting] carry
   /// forward unchanged because Public Demo 0.1 has no per-month
   /// assignment-renewal UI beyond June's.
-  PublicDemoState advanceToNextOrdinaryMonth({required int monthlyExpenses}) {
+  ///
+  /// 賞与の査定（2026-12-21）: 12月（と2年目以降の7月）は、決めた賞与額
+  /// [bonusAmount] を月次の支出と一緒に払う.
+  PublicDemoState advanceToNextOrdinaryMonth({
+    required int monthlyExpenses,
+    int bonusAmount = 0,
+  }) {
     // 製品版3モード: 年の変わり目の3月も、この締めで翌年の4月へ進む
     // （体験版は runEndMonth=15 なので今までどおり8〜14月だけ）.
     if (month < 8 || month >= runEndMonth || isMonthCloseBlocked) return this;
@@ -847,6 +868,7 @@ class PublicDemoState {
     final nextCash =
         cash -
         monthlyExpenses -
+        bonusAmount -
         repayment -
         emergencyInterest -
         emergencyRepayment;

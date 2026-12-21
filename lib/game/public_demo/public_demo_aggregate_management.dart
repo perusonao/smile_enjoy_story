@@ -867,8 +867,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     var rosterChanged = false;
 
     // 1. Satisfaction: what each engineer did this month.
+    // 賞与の査定（2026-12-21）: 査定で決めた賞与は個人ごとに効く（下の
+    // [_bonusClose]）. 昔の一律の賞与だけ、全員+6.
     final bonusPaid =
         month == 7 &&
+        !m.bonus.isDecidedIn(month) &&
         closed.state.summerBonusPaid &&
         (closed.state.summerBonusPaidAmount ?? 0) > 0;
     final deltas = {...m.satisfactionDeltas};
@@ -1199,6 +1202,20 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         events: events,
       );
     }
+
+    // 賞与の査定（2026-12-21）: 期内の活躍を積み、賞与の月なら個人ごとの
+    // 満足度・退職予兆・評判を反映する.
+    final bonusStep = _bonusClose(
+      m: m,
+      month: month,
+      closed: closed,
+      nextWorkflow: nextWorkflow,
+      deltas: deltas,
+      forcedWarnings: forcedWarnings,
+      events: events,
+    );
+    m = bonusStep.m;
+    eventReputation += bonusStep.reputation;
 
     m = m.copyWith(satisfactionDeltas: deltas);
     nextState = nextState.withManagement(m);

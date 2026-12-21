@@ -434,14 +434,13 @@ extension _SAccountingTab on _S {
     return maxValue > 0 ? maxValue : 1;
   }
 
-  /// Section 4 — 今月必要な経営判断: the July summer-bonus decision card,
-  /// moved verbatim (same `s.month == 7` gate, same
-  /// [_summerBonusDecisionRequired] check, same [decideSummerBonus] handler,
-  /// same [Key]) from the prior flat body. Suppressed outside July —
+  /// Section 4 — 今月必要な経営判断: the bonus assessment card (夏の7月と冬の
+  /// 12月. Owner決定 2026-12-21). Suppressed outside the bonus months —
   /// matching this tab's existing "no empty heading" precedent — since no
   /// other month currently has an active finance decision of its own.
   Widget _accountingDecisionSection() {
-    if (s.month != 7) return const SizedBox.shrink();
+    if (!PublicDemoBonus.isBonusMonth(s.month)) return const SizedBox.shrink();
+    final season = PublicDemoBonus.seasonLabel(s.month);
     return Padding(
       key: const Key('public-demo-accounting-decision-section'),
       padding: const EdgeInsets.only(bottom: 12),
@@ -461,25 +460,23 @@ extension _SAccountingTab on _S {
                       color: Color(0xFF8A5A00),
                     ),
                     SizedBox(width: 6),
-                    Text('夏季賞与', style: TextStyle(fontWeight: FontWeight.bold)),
+                    Text('賞与の査定', style: TextStyle(fontWeight: FontWeight.bold)),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
                   _summerBonusDecisionRequired
-                      ? '7月終了前に支給内容を選びましょう。'
-                      : '選択済み：${switch (s.summerBonusSelection) {
-                          PublicDemoSummerBonusPlan.none => 'なし',
-                          PublicDemoSummerBonusPlan.half => '0.5か月',
-                          PublicDemoSummerBonusPlan.one => '1か月',
-                        }}',
+                      ? '${publicDemoMonthLabel(s.month)}終了前に、メンバーごとに$seasonの賞与を査定しましょう。'
+                      : '査定済み：総額 ${formatYen(_game.assessedBonusAmount ?? s.summerBonusPaidAmount ?? 0)}',
                 ),
                 const SizedBox(height: 8),
                 FilledButton(
                   key: const Key('public-demo-summer-bonus-decision'),
                   onPressed: decideSummerBonus,
                   child: Text(
-                    _summerBonusDecisionRequired ? '夏季賞与を決める' : '夏季賞与を変更',
+                    _summerBonusDecisionRequired
+                        ? '$seasonの賞与を査定する'
+                        : '$seasonの賞与を見直す',
                   ),
                 ),
               ],

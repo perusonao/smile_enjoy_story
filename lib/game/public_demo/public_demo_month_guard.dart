@@ -44,6 +44,8 @@
 ///    not by a runtime check here.
 library;
 
+import 'public_demo_bonus.dart';
+
 enum PublicDemoMonthGuardLevel { required, recommended }
 
 class PublicDemoMonthGuardItem {
@@ -87,6 +89,12 @@ class PublicDemoMonthGuardCandidate {
 abstract final class PublicDemoMonthGuard {
   static const summerBonusDecisionItemId = 'summer-bonus-decision';
 
+  /// 賞与の査定（Owner決定 2026-12-21）: 12月の賞与も、決めるまで月を進められない.
+  static const winterBonusDecisionItemId = 'winter-bonus-decision';
+
+  static bool isBonusDecisionItem(String id) =>
+      id == summerBonusDecisionItemId || id == winterBonusDecisionItemId;
+
   /// Prefix of a 強制判断 item's id (`forced-decision:<decision id>`).
   static const forcedDecisionItemIdPrefix = 'forced-decision:';
 
@@ -107,12 +115,15 @@ abstract final class PublicDemoMonthGuard {
   }) {
     if (!monthCloseApplicable) return const [];
     final items = <PublicDemoMonthGuardItem>[];
-    if (month == 7 && !summerBonusDecisionConfirmed) {
+    if (PublicDemoBonus.isBonusMonth(month) && !summerBonusDecisionConfirmed) {
+      final summer = PublicDemoBonus.isSummer(month);
       items.add(
-        const PublicDemoMonthGuardItem(
-          id: summerBonusDecisionItemId,
+        PublicDemoMonthGuardItem(
+          id: summer ? summerBonusDecisionItemId : winterBonusDecisionItemId,
           level: PublicDemoMonthGuardLevel.required,
-          message: '7月終了前に夏季賞与の支給内容を決めてください。',
+          message: summer
+              ? '7月終了前に夏の賞与の査定を決めてください。'
+              : '12月終了前に冬の賞与の査定を決めてください。',
         ),
       );
     }

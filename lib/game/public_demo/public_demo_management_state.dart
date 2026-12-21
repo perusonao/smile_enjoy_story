@@ -1,3 +1,4 @@
+import 'public_demo_bonus.dart';
 import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';
@@ -318,6 +319,7 @@ class PublicDemoManagementState {
     this.editorValue,
     this.firstAsks = const [],
     this.journeyValue,
+    this.bonusValue,
     this.privacyValue,
     this.industryNewsValue,
   });
@@ -408,6 +410,11 @@ class PublicDemoManagementState {
 
   /// 人・物語・節目（Owner決定 2026-12-20）: 空なら null（セーブに書かない）.
   final PublicDemoJourney? journeyValue;
+
+  /// 賞与の査定（Owner決定 2026-12-21）. 何もなければ null（セーブに書かない）.
+  final PublicDemoBonusState? bonusValue;
+
+  PublicDemoBonusState get bonus => bonusValue ?? PublicDemoBonusState.empty;
 
   PublicDemoJourney get journey => journeyValue ?? PublicDemoJourney.empty;
 
@@ -743,6 +750,7 @@ class PublicDemoManagementState {
     PublicDemoEditor? editor,
     List<String>? firstAsks,
     PublicDemoJourney? journey,
+    PublicDemoBonusState? bonus,
     PublicDemoPrivacyCert? privacy,
     PublicDemoNewsLog? industryNews,
   }) => PublicDemoManagementState(
@@ -819,6 +827,7 @@ class PublicDemoManagementState {
     journeyValue: journey == null
         ? journeyValue
         : (journey.isEmpty ? null : journey),
+    bonusValue: bonus == null ? bonusValue : (bonus.isEmpty ? null : bonus),
     troublesValue: troubles == null
         ? troublesValue
         : (troubles.isEmpty ? null : troubles),
@@ -896,6 +905,7 @@ class PublicDemoManagementState {
       nurtureValue == null &&
       editorValue == null &&
       journeyValue == null &&
+      bonusValue == null &&
       firstAsks.isEmpty &&
       privacyValue == null &&
       industryNewsValue == null;
@@ -987,6 +997,7 @@ class PublicDemoManagementState {
     if (editorValue != null) 'editor': editorValue!.toJson(),
     // 人・物語・節目（2026-12-20）: same rule — only when present.
     if (journeyValue != null) 'journey': journeyValue!.toJson(),
+    if (bonusValue != null) 'bonus': bonusValue!.toJson(),
     // 初回だけ強制のイベント（2026-12-19）: same rule — only when present.
     if (firstAsks.isNotEmpty) 'firstAsks': firstAsks,
     // Pマーク／ISMS（2026-12-20）: same rule — only when present.
@@ -1340,6 +1351,16 @@ class PublicDemoManagementState {
           return journey.isEmpty ? null : journey;
         }(),
         _ => throw const FormatException('Invalid journey'),
+      },
+      bonusValue: switch (json['bonus']) {
+        null => null,
+        final Map raw => () {
+          final bonus = PublicDemoBonusState.fromJson(
+            raw.cast<String, dynamic>(),
+          );
+          return bonus.isEmpty ? null : bonus;
+        }(),
+        _ => throw const FormatException('Invalid bonus'),
       },
       nurtureValue: switch (json['nurture']) {
         null => null,

@@ -418,6 +418,8 @@ extension _SFrame on _S {
             (a) => a.id == decision.applicantId,
           );
           if (index >= 0) await raise(index);
+        case PublicDemoDecisionKind.summerBonus:
+          await decideSummerBonus();
         case PublicDemoDecisionKind.founderFollowUp:
           final engineer = workflow.engineers
               .where((e) => e.id == decision.engineerId)

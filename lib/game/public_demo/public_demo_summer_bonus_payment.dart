@@ -34,18 +34,18 @@ class PublicDemoSummerBonusPayment {
     required int monthlyExpenses,
     required Iterable<PublicDemoApplicant> applicants,
     required PublicDemoSummerBonusPlan plan,
+    int? assessedBonus,
   }) {
-    final bonusAmount = calculateSummerBonus(
-      plan: plan,
-      applicants: applicants,
-      month: 7,
-    );
+    // 賞与の査定（2026-12-21）: 個人ごとに決めた総額があれば、それが賞与額.
+    final bonusAmount =
+        assessedBonus ??
+        calculateSummerBonus(plan: plan, applicants: applicants, month: 7);
     final projectedCash = state.cash - monthlyExpenses - bonusAmount;
     final isApplicable =
         state.month == 7 && !state.summerBonusPaid && !state.isMonthCloseBlocked;
     final eligibility = !isApplicable
         ? PublicDemoSummerBonusEligibility.notApplicable
-        : plan == PublicDemoSummerBonusPlan.none || projectedCash >= 0
+        : bonusAmount == 0 || projectedCash >= 0
         ? PublicDemoSummerBonusEligibility.eligible
         : PublicDemoSummerBonusEligibility.insufficientCash;
     return PublicDemoSummerBonusSettlementPreview(
@@ -71,12 +71,14 @@ class PublicDemoSummerBonusPayment {
     required PublicDemoState state,
     required int monthlyExpenses,
     required Iterable<PublicDemoApplicant> applicants,
+    int? assessedBonus,
   }) {
     final settlement = preview(
       state: state,
       monthlyExpenses: monthlyExpenses,
       applicants: applicants,
       plan: state.summerBonusSelection,
+      assessedBonus: assessedBonus,
     );
     if (settlement.eligibility ==
         PublicDemoSummerBonusEligibility.notApplicable) {

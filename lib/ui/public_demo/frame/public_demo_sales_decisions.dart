@@ -307,6 +307,156 @@ class PublicDemoSalesDecisions {
     return ranked.first;
   }
 
+  /// 今月の案件ごとの「出せない理由」（同じ理由は1つにまとめる）. 取引先枠が
+  /// 満員の理由を先に並べる（Owner決定 2026-12-21: 満員の理由をその場で明示）.
+  static List<String> proposalBlockReasons(
+    PublicDemoAggregate aggregate,
+    String engineerId, {
+    int max = 3,
+  }) {
+    final seen = <String>{};
+    final full = <String>[];
+    final others = <String>[];
+    for (final candidate in aggregate.projectCandidatesForMonth(
+      aggregate.state.month,
+    )) {
+      final reason = aggregate.proposalBlockReason(engineerId, candidate.id);
+      if (reason == null || !seen.add(reason)) continue;
+      final clientId = PublicDemoClientBook.parseId(candidate.id)?.clientId;
+      final isFull =
+          clientId != null &&
+          aggregate.clientFullReason(clientId, excluding: engineerId) ==
+              reason;
+      (isFull ? full : others).add(reason);
+    }
+    return [...full, ...others].take(max).toList();
+  }
+
+  /// 待機中の [engineerId] の提案の見立て（社員詳細の提案ボタン用）. [project]
+  /// は今出せる一番よい案件（なければ null）. 出せないとき [blocked] に、取引先枠が
+  /// 満員の理由などをその場で書く. 出せても、満員の取引先があるなら [fullNote] に.
+  static ({
+    PublicDemoProjectCandidate? project,
+    String? blocked,
+    String? blockedShort,
+    String? fullNote,
+  })
+  idleProposalOutlook(PublicDemoAggregate aggregate, String engineerId) {
+    final project =
+        recommendedProjectFor(aggregate, engineerId) ??
+        bestProjectFor(aggregate, engineerId);
+    final reasons = proposalBlockReasons(aggregate, engineerId);
+    if (project != null) {
+      final full = [
+        for (final reason in reasons)
+          if (reason.contains('枠が埋まっている')) reason,
+      ];
+      return (
+        project: project,
+        blocked: null,
+        blockedShort: null,
+        fullNote: full.isEmpty ? null : full.first,
+      );
+    }
+    // 詳細の1行には短い言い方（誰で埋まっているか・今の枠）を出す.
+    String? shortReason;
+    for (final candidate in aggregate.projectCandidatesForMonth(
+      aggregate.state.month,
+    )) {
+      final clientId = PublicDemoClientBook.parseId(candidate.id)?.clientId;
+      final reason = aggregate.proposalBlockReason(engineerId, candidate.id);
+      if (clientId == null || reason == null) continue;
+      if (aggregate.clientFullReason(clientId, excluding: engineerId) ==
+          reason) {
+        shortReason = aggregate.clientFullReason(
+          clientId,
+          excluding: engineerId,
+          short: true,
+        );
+        break;
+      }
+    }
+    return (
+      project: null,
+      blocked: reasons.isEmpty ? '今月提案できる案件がない' : reasons.join('\n'),
+      blockedShort: shortReason ?? reasons.firstOrNull ?? '今月提案できる案件がない',
+      fullNote: null,
+    );
+  }
+
+  /// 社員詳細の「案件を提案する」で開く、提案先の選択（Owner決定 2026-12-21）.
+  /// 出せる案件（見込みの高い順）に加え、出せない案件は理由つきで（取引先枠が
+  /// 満員ならその場で理由を明示）. 選んだら、ふだんの提案の流れ（盛る→同席）へ.
+  static PublicDemoDecisionSpec employeeProposeSpec(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+  ) {
+    final name = _nameOf(aggregate, engineerId);
+    final cost = PublicDemoFrameDisplay.laborCostOf(aggregate, engineerId);
+    final noTurn = _noTurn(aggregate);
+    final all = aggregate.projectCandidatesForMonth(aggregate.state.month);
+    int value(PublicDemoProjectCandidate candidate) =>
+        (aggregate.offerFitFor(engineerId, candidate.id)?.chance ?? 50) *
+        candidate.monthlyRate;
+    final open = [
+      for (final candidate in all)
+        if (aggregate.proposalBlockReason(engineerId, candidate.id) == null)
+          candidate,
+    ]..sort((a, b) => value(b).compareTo(value(a)));
+    // 出せない案件は、理由ごとに1件だけ（同じ会社の満員は1つにまとめる）.
+    final blockedSeen = <String>{};
+    final blocked = <(PublicDemoProjectCandidate, String)>[];
+    for (final candidate in [...all]
+      ..sort((a, b) => b.monthlyRate.compareTo(a.monthlyRate))) {
+      final reason = aggregate.proposalBlockReason(engineerId, candidate.id);
+      if (reason == null || !blockedSeen.add(reason)) continue;
+      blocked.add((candidate, reason));
+    }
+    final shownOpen = open.take(open.isEmpty ? 0 : 2).toList();
+    final shownBlocked = blocked.take(shownOpen.isEmpty ? 3 : 1).toList();
+    PublicDemoDecisionOption option(
+      PublicDemoProjectCandidate candidate, {
+      String? blockedReason,
+    }) {
+      final fit = aggregate.offerFitFor(engineerId, candidate.id);
+      return PublicDemoDecisionOption(
+        id: 'project:${candidate.id}',
+        label: candidate.title,
+        cost: '提案は無料',
+        outcome: blockedReason ?? clientLine(aggregate, candidate),
+        chance: blockedReason != null || fit == null
+            ? null
+            : chanceOfOffer(fit),
+        chanceReason: fit?.conditionLine,
+        ifDeclined: cost > 0 ? '待機のまま（月−${publicDemoManYen(cost)}）' : '待機のまま',
+        disabledReason: blockedReason,
+      );
+    }
+
+    return PublicDemoDecisionSpec(
+      id: 'employee-propose-$engineerId',
+      title: '$nameを提案する案件を選ぶ',
+      situation:
+          '待機中は給与だけ出ていく${cost > 0 ? '（月−${publicDemoManYen(cost)}）' : ''}。'
+          '提案は無料、面談に同席すると行動1'
+          '${noTurn == null ? '' : '（$noTurn。本人だけなら受けられる）'}',
+      hiyoriOpinion: '見込みが高い案件を選びましょう。満員の会社は、空くまで待ちます。',
+      salesOpinion: '待機が続くほど給与だけ出ていきます。出せる案件にすぐ出しましょう。',
+      salesVoiceName: _voice(aggregate),
+      options: [
+        for (final c in shownOpen) option(c),
+        for (final (c, reason) in shownBlocked) option(c, blockedReason: reason),
+        const PublicDemoDecisionOption(
+          id: _skip,
+          label: '今は提案しない',
+          cost: 'なし',
+          outcome: '社員詳細に戻る。行動もお金もかかりません',
+          ifDeclined: '案件を選んで提案する',
+        ),
+      ],
+    );
+  }
+
   static PublicDemoProjectCandidate? projectById(
     PublicDemoAggregate aggregate,
     String projectId,
@@ -1278,7 +1428,7 @@ class PublicDemoSalesDecisions {
           id: 'attend',
           label: '面談に同席して案件に提案する',
           cost: free ? 'なし' : '行動1',
-          outcome: '受かれば入社月から稼働',
+          outcome: '受かれば${publicDemoMonthLabel(aggregate.state.month + 1)}の入社月から稼働',
           chance: score >= 70
               ? PublicDemoChance.high
               : score >= 65
@@ -1685,11 +1835,6 @@ class PublicDemoSalesDecisions {
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
   ) {
-    const goal = PublicDemoClientBook.prospectGoal;
-    final rep = aggregate.state.management.salesRepActiveIn(
-      aggregate.state.month,
-    );
-    final pace = rep ? '月末ごとに進み3（営業担当）' : '月末ごとに進み1';
     final block = aggregate.prospectBlockReason();
     // 具体的な会社名で選ぶ（Owner決定 2026-12-20）. 会社ごとに得意分野・規模・
     // 単価・厳しさ・紹介の傾向が違い、信頼度（数値）が上がるほどよい案件・人材が
@@ -1714,7 +1859,16 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '開拓する会社を選ぶ',
-      situation: '会社を指定して開拓する。$pace、$goalたまると取引開始',
+      // 開拓の進捗と開通条件を明示する（Owner決定 2026-12-21）: 始めたら
+      // 何月末に開通するか、間に合わないなら始められない理由もここに出す.
+      situation: [
+        '会社を指定して開拓する。${aggregate.prospectConditionLine}',
+        if (block == null)
+          '今月始めると${publicDemoMonthLabel(aggregate.prospectOpenMonth)}末に開通'
+              '（${publicDemoMonthLabel(aggregate.prospectOpenMonth + 1)}から提案できる）'
+        else
+          block,
+      ].join('\n'),
       hiyoriOpinion: 'まずは通りやすい会社が安心です。',
       salesOpinion: '高い単価の会社を取れば、売上が一気に伸びます。',
       salesVoiceName: _voice(aggregate),
@@ -1977,6 +2131,13 @@ class PublicDemoSalesDecisions {
     final known = aggregate.traitKnowledgeOf(id);
     final wanted = known.knowsFeelings && aggregate.wantsSalesTransfer(id);
     final transferBlock = aggregate.salesTransferBlockReason(id);
+    // 待機中（案件に提案できる人）だけ、提案ボタンを出す.
+    final proposeOutlook =
+        !inSales &&
+            !working &&
+            idleEngineers(aggregate).any((e) => e.id == id)
+        ? idleProposalOutlook(aggregate, id)
+        : null;
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: name,
@@ -2010,6 +2171,9 @@ class PublicDemoSalesDecisions {
           if (aggregate.isForeignEngineer(id)) _studyOption(aggregate, id),
           ..._contractOptions(aggregate, id),
         ] else ...[
+          // 待機中は、社員詳細から直接提案できる（Owner決定 2026-12-21）.
+          if (!inSales && proposeOutlook != null)
+            _proposeOption(aggregate, id, proposeOutlook),
           PublicDemoDecisionOption(
             id: 'train',
             label: '社内研修',
@@ -2043,7 +2207,7 @@ class PublicDemoSalesDecisions {
               ifDeclined: 'エンジニアのまま',
               disabledReason: transferBlock,
             )
-          else
+          else if (proposeOutlook == null)
             const PublicDemoDecisionOption(
               id: _skip,
               label: '今は何もしない',
@@ -2053,6 +2217,40 @@ class PublicDemoSalesDecisions {
             ),
         ],
       ],
+    );
+  }
+
+  /// 社員詳細の「案件を提案する」. 出せる案件があればその最有力を、出せなければ
+  /// 取引先枠が満員などの理由をその場で出す.
+  static PublicDemoDecisionOption _proposeOption(
+    PublicDemoAggregate aggregate,
+    String id,
+    ({
+      PublicDemoProjectCandidate? project,
+      String? blocked,
+      String? blockedShort,
+      String? fullNote,
+    })
+    outlook,
+  ) {
+    final project = outlook.project;
+    final fit = project == null
+        ? null
+        : aggregate.offerFitFor(id, project.id);
+    final cost = PublicDemoFrameDisplay.laborCostOf(aggregate, id);
+    return PublicDemoDecisionOption(
+      id: 'propose',
+      label: '案件を提案する',
+      cost: '提案は無料',
+      outcome: project == null
+          ? '今は出せる案件がない'
+          : '最有力：${project.title}。案件を選んで提案する',
+      chance: fit == null ? null : chanceOfOffer(fit),
+      chanceReason: fit?.conditionLine,
+      // 満員の理由は幅いっぱいの行に出す（先頭の1件. ほかは案件選びで見える）.
+      demerit: outlook.blockedShort ?? outlook.fullNote,
+      ifDeclined: cost > 0 ? '待機のまま（月−${publicDemoManYen(cost)}）' : '待機のまま',
+      disabledReason: outlook.blocked == null ? null : '今は出せる案件がない',
     );
   }
 
@@ -2384,7 +2582,9 @@ class PublicDemoSalesDecisions {
             success: true,
             title: '開拓を始めた',
             line:
-                '$startedNameを開拓中。進みが${PublicDemoClientBook.prospectGoal}たまると取引開始',
+                '$startedNameを開拓中（0/${PublicDemoClientBook.prospectGoal}）。'
+                '${publicDemoMonthLabel(next.prospectOpenMonth)}末に開通して、'
+                '${publicDemoMonthLabel(next.prospectOpenMonth + 1)}から案件に提案できる',
           ),
         );
       case PublicDemoDecisionKind.salesRep
@@ -2982,7 +3182,10 @@ class PublicDemoSalesDecisions {
       PublicDemoDecisionOutcome(
         success: success,
         title: success ? '受注！' : '面談で見送り',
-        line: success ? '入社と同時に稼働します' : '入社してから営業します',
+        line: success
+            ? '${publicDemoMonthLabel(current.state.month + 1)}の入社月から稼働します'
+                  '（入社月から売上が立つ）'
+            : '入社してから営業します',
         personId: applicantId,
       ),
     );

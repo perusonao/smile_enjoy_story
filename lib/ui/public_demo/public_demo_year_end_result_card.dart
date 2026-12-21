@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../game/public_demo/public_demo_enterprise_value.dart';
 import '../asset_paths.dart';
 import '../theme.dart';
+import 'frame/public_demo_departed.dart';
 import 'frame/public_demo_face.dart';
 import 'public_demo_year_end_display_data.dart';
 
@@ -486,6 +487,10 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
         key: const Key('public-demo-year-end-hires'),
         textAlign: TextAlign.center,
       ),
+      if (d.departed.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        PublicDemoYearDepartedBlock(list: d.departed),
+      ],
       if (value != null) ...[
         const SizedBox(height: 10),
         Text(

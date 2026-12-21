@@ -138,6 +138,7 @@ class PublicDemoDecisionSpec {
     this.facts = const [],
     this.factsNote,
     this.profile,
+    this.tall = false,
     this.profileActionsLabel = '研修・1on1',
     this.profileAggregate,
   }) : assert(options.length >= 1 && options.length <= absoluteMaxOptions);
@@ -218,6 +219,13 @@ class PublicDemoDecisionSpec {
   /// Max share of the screen height the sheet may take.
   static const double maxHeightFactor = 0.78;
 
+  /// 社員詳細（タブつき）は、提案ボタンまで入るので少し高く取る（Owner決定
+  /// 2026-12-21. 360×800 でスクロールなしに収める）.
+  static const double profileMaxHeightFactor = 0.9;
+
+  /// 案件名が長い盤面でも 360×800 でスクロールしないよう、高めに取る（BPの紹介）.
+  final bool tall;
+
   final String id;
   final String title;
 
@@ -256,7 +264,10 @@ Future<String?> showPublicDemoDecisionSheet(
       maxWidth: PublicDemoSheetMetrics.maxWidth,
       // 画面の大きさが分からないとき（0）は高さを絞らない.
       maxHeight: height > 0
-          ? height * PublicDemoDecisionSpec.maxHeightFactor
+          ? height *
+                (spec.profile != null || spec.tall
+                    ? PublicDemoDecisionSpec.profileMaxHeightFactor
+                    : PublicDemoDecisionSpec.maxHeightFactor)
           : double.infinity,
     ),
     builder: (sheetContext) => PopScope(

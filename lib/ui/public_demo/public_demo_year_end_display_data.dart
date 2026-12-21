@@ -2,6 +2,7 @@ import '../../game/public_demo/public_demo_engineer_runtime.dart';
 import '../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../game/public_demo/public_demo_sales.dart';
 import '../../game/public_demo/public_demo_state.dart';
+import 'frame/public_demo_departed.dart';
 import 'public_demo_year_end_result_card.dart' show publicDemoYearEndMan;
 
 /// SES YEAR-END-PHASE-1: one founding engineer's capability at company
@@ -61,6 +62,7 @@ class PublicDemoYearEndDisplayData {
     required this.founderGrowth,
     this.finalAdminCount = 1,
     this.previousYearValue,
+    this.departed = const [],
   });
 
   /// Cash at company founding — [PublicDemoState.aprilStart]'s own `cash`,
@@ -127,6 +129,11 @@ class PublicDemoYearEndDisplayData {
     return values[index];
   }
 
+  /// 退職の記録（2026-12-21）: この年度に退職した人（新しい順）. 退職の記録
+  /// （[PublicDemoState.management] の退職）をそのまま読む. 古いセーブで
+  /// 理由が無い人も、人数と月は出る.
+  final List<PublicDemoDepartedData> departed;
+
   /// Builds this projection from the authoritative fiscal-year-end
   /// [state]. Pure and read-only — [state] is never mutated.
   factory PublicDemoYearEndDisplayData.fromPublicDemoState(
@@ -148,6 +155,10 @@ class PublicDemoYearEndDisplayData {
       finalParticipatingCount: state.engineersAssigned,
       finalWaitingCount: state.engineersWaiting,
       previousYearValue: _previousYearValueOf(state),
+      departed: PublicDemoDepartedData.of(
+        state.management,
+        year: PublicDemoCalendar.yearOf(state.month),
+      ),
       founderGrowth: [
         for (final baseline in publicDemoInitialEngineerRuntimes)
           PublicDemoFounderGrowthDisplay(

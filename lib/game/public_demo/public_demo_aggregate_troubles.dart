@@ -246,7 +246,7 @@ extension PublicDemoTroubleCommands on PublicDemoAggregate {
         }
       }
       if (hits.isNotEmpty) {
-        // 月に1件まで. 当たったうちの1件を、決まった順で選ぶ.
+        // 当たったうちから、決まった順で人数に応じた件数まで選ぶ（同じ人は1件）.
         hits.sort(
           (a, b) =>
               PublicDemoTroubles.pickOrder(
@@ -263,25 +263,34 @@ extension PublicDemoTroubleCommands on PublicDemoAggregate {
                 ),
               ),
         );
-        final (kind, id) = hits.first;
-        kept.add(PublicDemoTrouble(engineerId: id, kind: kind, month: next));
-        result = result.copyWith(
-          lastMonths: {...troubles.lastMonths, id: next},
-          lastSecurityMonth: kind.isSecurity ? next : null,
+        final cap = PublicDemoTroubles.monthlyCap(
+          nextWorkflow.engineers.length,
         );
-        revealed[id] = kind.trigger == PublicDemoTroubleTrigger.conduct
-            ? PublicDemoTrait.conduct
-            : PublicDemoTrait.attendance;
-        events.add(
-          PublicDemoManagementEvent(
-            month: month,
-            kind: PublicDemoManagementEventKind.trouble,
-            engineerId: id,
-            text:
-                '${_engineerName(id)}に「${kind.label}」：${kind.story}'
-                '（来月中に対応を決める）',
-          ),
-        );
+        final picked = <String>{};
+        for (final (kind, id) in hits) {
+          if (picked.length >= cap) break;
+          if (!picked.add(id)) continue;
+          kept.add(PublicDemoTrouble(engineerId: id, kind: kind, month: next));
+          result = result.copyWith(
+            lastMonths: {...result.lastMonths, id: next},
+            lastSecurityMonth: kind.isSecurity
+                ? next
+                : result.lastSecurityMonth,
+          );
+          revealed[id] = kind.trigger == PublicDemoTroubleTrigger.conduct
+              ? PublicDemoTrait.conduct
+              : PublicDemoTrait.attendance;
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.trouble,
+              engineerId: id,
+              text:
+                  '${_engineerName(id)}に「${kind.label}」：${kind.story}'
+                  '（来月中に対応を決める）',
+            ),
+          );
+        }
       }
     }
     final stillHere = {for (final e in nextWorkflow.engineers) e.id};

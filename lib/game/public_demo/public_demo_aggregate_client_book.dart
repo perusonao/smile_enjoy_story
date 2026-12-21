@@ -120,6 +120,30 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
           .where((c) => c.projectId == projectId)
           .length;
 
+  /// [projectId] の枠に今入っている人の名前（提案中〜参画・合格オファーを保持）.
+  List<String> projectSeatNames(String projectId) => [
+    for (final e in workflow.engineers)
+      if ((workflow.matchingProposalFor(e.id)?.projectId == projectId &&
+              switch (e.stage) {
+                PublicDemoSalesStage.introduced ||
+                PublicDemoSalesStage.partnerInterviewPassed ||
+                PublicDemoSalesStage.clientInterviewPassed ||
+                PublicDemoSalesStage.ordered => true,
+                _ => false,
+              }) ||
+          workflow.offerCandidates.any(
+            (c) =>
+                c.engineerId == e.id &&
+                c.projectId == projectId &&
+                c.stage == PublicDemoOfferCandidateStage.clientInterviewPassed &&
+                c.hasGenuineInterviewRecord &&
+                holdsOffers(c.engineerId),
+          ))
+        e.name,
+    for (final c in state.management.partnerContracts)
+      if (c.projectId == projectId) 'BP${c.name}',
+  ];
+
   int seatsLeft(String projectId) {
     final parsed = PublicDemoClientBook.parseId(projectId);
     if (parsed == null) return 1;
@@ -172,6 +196,63 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       ? PublicDemoPosition.pmLevel4Count
       : (clientBook.trustOf(clientId) ?? PublicDemoClientTrust.firstDeal)
             .headcountFor(clientBook.clientTypes[clientId]);
+
+  /// [clientId] の受け入れ枠に今入っている人の名前（面談中・合格オファーを
+  /// 持つ人・BPも数える）.
+  List<String> clientSeatNames(String clientId, {String? excluding}) => [
+    for (final id in clientHeadcount(clientId, excluding: excluding))
+      if (id.startsWith('partner:'))
+        'BP${state.management.partnerContracts.where((c) => 'partner:${c.candidateId}' == id).firstOrNull?.name ?? ''}'
+      else
+        _engineerName(id),
+  ];
+
+  /// 取引先の受け入れ枠の1行（「枠2/3人（顔なじみ）」）.
+  String clientSeatLine(String clientId, {String? excluding}) {
+    final taken = clientHeadcount(clientId, excluding: excluding).length;
+    final capacity = clientCapacity(clientId);
+    final level = clientId == PublicDemoClientBook.directClientId
+        ? null
+        : clientBook.trustOf(clientId);
+    return '枠$taken/$capacity人'
+        '${level == null ? '' : '（${level.label}${taken >= capacity ? '・満員' : ''}）'}'
+        '${level == null && taken >= capacity ? '（満員）' : ''}';
+  }
+
+  /// 取引先の受け入れ枠が埋まっている理由（取引先枠が満員の説明。空いていれば
+  /// null）. 誰で埋まっているか・枠の決まり方・空く条件まで1文にまとめる.
+  String? clientFullReason(
+    String clientId, {
+    String? excluding,
+    bool short = false,
+  }) {
+    final here = clientHeadcount(clientId, excluding: excluding);
+    final capacity = clientCapacity(clientId);
+    if (here.length < capacity) return null;
+    final name = PublicDemoCompanyCatalog.nameOf(clientId);
+    final who = clientSeatNames(clientId, excluding: excluding).join('・');
+    final head = '$nameは今${here.length}人（$who）で枠が埋まっている';
+    if (short) {
+      final level0 = clientId == PublicDemoClientBook.directClientId
+          ? null
+          : clientBook.trustOf(clientId);
+      return '$head${level0 == null ? '' : '（${level0.label}は同時$capacity人まで）'}';
+    }
+    if (clientId == PublicDemoClientBook.directClientId) {
+      return '$head。直契約先はLv4の人数（今$capacity人）までしか受け入れない';
+    }
+    final level = clientBook.trustOf(clientId) ?? PublicDemoClientTrust.firstDeal;
+    final nextAt = level.nextAt;
+    final next = PublicDemoClientTrust.values
+        .where((t) => t.minPoints == nextAt)
+        .firstOrNull;
+    final grow = next == null || nextAt == null
+        ? '（${level.label}は同時$capacity人まで。これ以上は増えない）'
+        : '（${level.label}は同時$capacity人まで。信頼度が$nextAtになると'
+              '${next.headcountFor(clientBook.clientTypes[clientId])}人に増える。'
+              '今${clientBook.pointsOf(clientId)}）';
+    return '$head$grow。参画中の契約が終わるか、面談の結果が出ると空く';
+  }
 
   /// 製品版 調整1: Lv4のエンジニアの数.
   int get level4EngineerCount => workflow.engineers
@@ -237,13 +318,19 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     }
     final current = workflow.matchingProposalFor(engineerId)?.projectId;
     if (current != projectId && seatsLeft(projectId) <= 0) {
-      return 'この案件の枠は埋まった';
+      final parsedKind = PublicDemoClientBook.parseId(projectId)?.kind;
+      final names = projectSeatNames(projectId);
+      return 'この案件の枠は埋まった'
+          '${parsedKind == null ? '' : '（募集${parsedKind.seats}人'
+                '${names.isEmpty ? '' : '：${names.join('・')}'}）'}';
     }
     final parsed = PublicDemoClientBook.parseId(projectId);
     if (parsed != null && current != projectId) {
       final here = clientHeadcount(parsed.clientId, excluding: engineerId);
       if (here.length >= clientCapacity(parsed.clientId)) {
-        return 'この会社は今${here.length}人で手いっぱい';
+        // 取引先枠が満員の理由をその場で明示する（Owner決定 2026-12-21）.
+        return clientFullReason(parsed.clientId, excluding: engineerId) ??
+            'この会社は今${here.length}人で手いっぱい';
       }
     }
     return null;
@@ -717,6 +804,54 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   // 新規開拓
   // -------------------------------------------------------------------------
 
+  /// 開拓の月末ごとの進み（営業担当がいると増える）.
+  int get prospectPace =>
+      1 +
+      PublicDemoSalesRep.developmentBonusIn(state, month: state.month);
+
+  /// 開拓が開通するまでに、月末の締めをあと何回迎えるか. 開拓中でなければ、
+  /// 今月始めた場合の回数（始めた月の月末から進む）.
+  int get prospectClosesToOpen {
+    final left =
+        PublicDemoClientBook.prospectGoal - (clientBook.prospect?.progress ?? 0);
+    return left <= 0 ? 0 : (left / prospectPace).ceil();
+  }
+
+  /// 開拓が開通する月（その月末の締めで取引が始まる。その会社の案件に
+  /// 提案できるのは翌月から）. 開拓中でなければ、今月始めた場合.
+  int get prospectOpenMonth => state.month + prospectClosesToOpen - 1;
+
+  /// 開拓が、終わりの月までに開通できるか（Owner決定 2026-12-21）. 開通に
+  /// 間に合わない開拓は、開拓中と表示されたまま取引が始まらない状態になるので、
+  /// 始められない. 年度末から次の年へ進める遊び方は、年をまたいで開通できる.
+  bool get prospectOpensInTime =>
+      state.playMode.canContinueAfterYearEnd ||
+      prospectOpenMonth <= state.runEndMonth;
+
+  /// 今月を含めて、プレイの終わりの月末まであと何回の締めがあるか.
+  int get prospectMonthsToRunEnd {
+    final left = state.runEndMonth - state.month + 1;
+    return left < 0 ? 0 : left;
+  }
+
+  /// 開拓中の会社が、終わりの月までに開通しないときの知らせ（開通できる、
+  /// または開拓中でなければ null）.
+  String? get prospectStallNote {
+    final prospect = clientBook.prospect;
+    if (prospect == null || prospectOpensInTime) return null;
+    return '${PublicDemoCompanyCatalog.nameOf(prospect.clientId)}の開通は'
+        '${publicDemoMonthLabel(prospectOpenMonth)}末で、終了に間に合わない';
+  }
+
+  /// 開通の条件を1行で（開拓の判断シート・取引先の画面で共通）.
+  String get prospectConditionLine {
+    const goal = PublicDemoClientBook.prospectGoal;
+    final rep = prospectPace > 1;
+    return '月末ごとに進み$prospectPace${rep ? '（営業担当）' : ''}、'
+        '$goalたまると開通（最短${(goal / prospectPace).ceil()}か月）。'
+        '開通するとその会社の案件に提案できる';
+  }
+
   /// 新規開拓を始められない理由（始められるなら null）.
   String? prospectBlockReason() {
     if (!clientBook.hasOrdered(PublicDemoClientBook.firstEngineerId) &&
@@ -728,6 +863,10 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     }
     if (clientBook.prospect != null) return '開拓中の会社がある';
     if (prospectCandidates.isEmpty) return '開拓できる会社が残っていない';
+    if (!state.fiscalYearCompleted && !prospectOpensInTime) {
+      return '終了までに開通しない（開通に$prospectClosesToOpenか月・'
+          '終了まであと$prospectMonthsToRunEndか月）';
+    }
     if (state.fiscalYearCompleted || state.salesRemaining <= 0) {
       return '今月の行動は使い切り（来月回復）';
     }

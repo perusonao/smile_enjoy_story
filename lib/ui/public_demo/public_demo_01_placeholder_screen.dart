@@ -52,6 +52,7 @@ import '../asset_paths.dart';
 import '../theme.dart';
 import '../widgets/labels.dart';
 import 'frame/public_demo_decision_sheet.dart';
+import 'frame/public_demo_departed.dart';
 import 'frame/public_demo_face.dart';
 import 'frame/public_demo_glossary.dart';
 import 'frame/public_demo_decisions.dart';

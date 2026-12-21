@@ -6,6 +6,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.
 import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_return_day_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_return_day_view.dart';
 
 import 'test_support/public_demo_recovery_test_helpers.dart';
 
@@ -34,23 +35,20 @@ void main() {
     expect(spec.options.any((o) => o.label.contains('前回と同じ')), isFalse);
   });
 
-  test('選ぶと今月の判断は消え、翌月は前回を既定に「前回と同じ」が1タップで選べる', () {
+  test('選ぶと今月の判断は消え、翌月からは前回の方針が自動で続く（判断は出ない）', () {
     var a = publicDemoAggregateAtMonth(8, runSeed: 1);
     final d = _day(a)!;
     a = PublicDemoDecisions.apply(a, d, 'return:forced').aggregate;
     expect(a.returnDayPolicy, PublicDemoReturnDayPolicy.forced);
     expect(_day(a), isNull);
-    var next = a.closeOrdinaryMonth(monthlyExpenses: 10000);
+    final next = a.closeOrdinaryMonth(monthlyExpenses: 10000);
     if (next.state.month != 9) return;
-    final d2 = _day(next);
-    expect(d2, isNotNull, reason: '翌月もまた決める');
-    final spec = PublicDemoDecisions.specFor(next, d2!);
-    expect(spec.options.first.label, '強制（前回と同じ）');
-    expect(spec.options.length, 4);
-    next = PublicDemoDecisions.apply(next, d2, 'return:same').aggregate;
+    // Owner決定 2026-12-21: 前回の方針は自動で続き、変えたい時だけ開く.
     expect(next.returnDayPolicy, PublicDemoReturnDayPolicy.forced);
-    expect(_day(next), isNull);
-    expect(next.management.returnDayChosenIn(next.state.month), isTrue);
+    expect(next.management.returnDayChosenIn(next.state.month), isFalse);
+    expect(_day(next), isNull, reason: '続く月は判断を出さない');
+    final status = PublicDemoReturnDayStatus.of(next)!;
+    expect(status.decidedThisMonth, isTrue, reason: '札に未決の点を付けない');
   });
 
   test('並びは前回の選択に関わらず 強制・任意・オンライン併用・廃止 で固定（位置の意味が変わらない）', () {
@@ -181,6 +179,41 @@ void main() {
         final closed = a.closeOrdinaryMonth(monthlyExpenses: 10000);
         expect(closed.state.month, 9, reason: activity.name);
       }
+    });
+
+    test('前回のやることは自動で続き、判断は出ない（変えたい時だけ選ぶ）', () {
+      var a = chosen(
+        PublicDemoReturnDayPolicy.voluntary,
+      ).chooseReturnDayActivity(PublicDemoReturnDayActivity.party);
+      final next = a.closeOrdinaryMonth(monthlyExpenses: 10000);
+      if (next.state.month != 9) return;
+      expect(next.management.returnDayActivityChosenIn(9), isFalse);
+      expect(next.returnDayActivity, PublicDemoReturnDayActivity.party);
+      expect(next.returnDayActivityContinues, isTrue);
+      final pending = PublicDemoDecisions.of(
+        next,
+      ).where((x) => x.id == 'return-day-activity-monthly');
+      if (next.returnDayNewcomers.isEmpty && next.returnDayLeavers.isEmpty) {
+        expect(pending, isEmpty, reason: '新人・退職者がいなければ聞かない');
+      }
+      // 変えたい時は、帰社日シートから選び直せる.
+      expect(
+        PublicDemoReturnDayDecisions.activityChangeDecision(next),
+        isNotNull,
+      );
+      a = next.chooseReturnDayActivity(PublicDemoReturnDayActivity.meeting);
+      expect(a.returnDayActivity, PublicDemoReturnDayActivity.meeting);
+    });
+
+    test('効果差を緩める: やることの満足度は +1〜+3 の幅に収まる', () {
+      const deltas = [
+        PublicDemoReturnDayActivity.introductionDelta,
+        PublicDemoReturnDayActivity.meetingDelta,
+        PublicDemoReturnDayActivity.partyDelta,
+        PublicDemoReturnDayActivity.farewellDelta,
+      ];
+      expect(deltas.reduce((a, b) => a > b ? a : b), lessThanOrEqualTo(2));
+      expect(deltas.reduce((a, b) => a < b ? a : b), greaterThanOrEqualTo(1));
     });
   });
 }

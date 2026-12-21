@@ -294,7 +294,8 @@ void main() {
     });
 
     testWidgets('6人（小さなオフィス）', (tester) async {
-      final game = _botMonth(50, PublicDemoStrategyPolicy.growthWithLoan, 9);
+      // 面談の同席判断（2026-12-21）で抽選が変わり、6人の9月は seed 8 になった.
+      final game = _botMonth(8, PublicDemoStrategyPolicy.growthWithLoan, 9);
       expect(game.officeHeadcount, 6);
       expect(game.officeStage, PublicDemoOfficeStage.smallOffice);
       await _pump(tester, game);

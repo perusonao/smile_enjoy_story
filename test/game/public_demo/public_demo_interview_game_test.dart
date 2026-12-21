@@ -126,9 +126,14 @@ void main() {
           projectId: projectId,
           step: 'partner',
           // 帰社日（2026-12-17）: 補足1回ごとに、形式の分だけ動く.
+          // 同席判断（2026-12-21）: 担当のタイプ・案件の厳しさの分も足す.
           rate:
               fit.stepRate +
-              plan.format.supportEffect *
+              plan.interviewerType.attendAdjust +
+              plan.strictness.attendAdjust +
+              (plan.format.supportEffect +
+                      plan.interviewerType.supportExtra +
+                      plan.strictness.supportBonus) *
                   plan.bestMoves.where((m) => m == support).length,
         );
         final weak = plan.strong.where((s) => !s).length;
@@ -259,8 +264,11 @@ void main() {
       expect(sato.prefersAlone, isFalse);
       expect(
         sato.baseRate - satoAlone.baseRate,
-        PublicDemoInterviewPlan.aloneWeakPenalty *
-            satoAlone.strong.where((s) => !s).length,
+        sato.strictness.aloneWeakPenalty *
+                satoAlone.strong.where((s) => !s).length +
+            sato.interviewerType.attendAdjust +
+            sato.strictness.attendAdjust -
+            sato.interviewerType.aloneAdjust,
       );
     });
 
@@ -282,7 +290,8 @@ void main() {
         expect(
           alone.baseRate,
           (fit.stepRate -
-                  PublicDemoInterviewPlan.aloneWeakPenalty * weak +
+                  alone.strictness.aloneWeakPenalty * weak +
+                  alone.interviewerType.aloneAdjust +
                   // 対面なら、社交性の高い佐藤 健は表情が伝わって上がる.
                   alone.format.aloneAdjustment(PublicDemoTraitBand.high))
               .clamp(1, 99),
@@ -294,7 +303,11 @@ void main() {
           expect(
             alone.play(alone.autoMoves).effectiveRate,
             attended.play(attended.bestMoves).effectiveRate +
-                alone.format.aloneAdjustment(PublicDemoTraitBand.high),
+                alone.format.aloneAdjustment(PublicDemoTraitBand.high) +
+                // 同席判断（2026-12-21）: 担当のタイプ・案件の厳しさの分.
+                alone.interviewerType.aloneAdjust -
+                attended.interviewerType.attendAdjust -
+                attended.strictness.attendAdjust,
           );
         }
       }

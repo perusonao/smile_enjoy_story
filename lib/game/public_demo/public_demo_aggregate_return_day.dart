@@ -116,13 +116,53 @@ extension PublicDemoReturnDayCommands on PublicDemoAggregate {
 
   // ---- やること（Owner決定 2026-12-20） ----
 
-  /// 今月のやること（決めていない・「やらない」なら null）.
+  /// 今月のやること（「やらない」・まだ決めていないなら null）.
+  ///
+  /// 2026-12-21: 今月決めていなければ、前回のやることが続く（今月できない
+  /// やること、たとえば新入社員のいない月の紹介は続かない）.
   PublicDemoReturnDayActivity? get returnDayActivity =>
-      management.returnDayActivityIn(state.month);
+      management.returnDayActivityChosenIn(state.month)
+      ? management.returnDayActivityIn(state.month)
+      : _carriedReturnDayActivity;
 
-  /// 今月のやることを決めたか（「やらない」を含む）.
+  /// 前回までに決めたやること（続けられなければ null）.
+  PublicDemoReturnDayActivity? get _carriedReturnDayActivity {
+    for (var m = state.month - 1; m >= 1; m--) {
+      if (!management.returnDayActivityChosenIn(m)) continue;
+      final activity = management.returnDayActivityIn(m);
+      if (activity == null || returnDayActivityBlockReason(activity) != null) {
+        return null;
+      }
+      return activity;
+    }
+    return null;
+  }
+
+  /// 今月のやることを決めた（または前回のやることが続く）か.
   bool get returnDayActivityChosen =>
-      management.returnDayActivityChosenIn(state.month);
+      management.returnDayActivityChosenIn(state.month) ||
+      _hasEarlierActivityChoice;
+
+  bool get _hasEarlierActivityChoice {
+    for (var m = state.month - 1; m >= 1; m--) {
+      if (management.returnDayActivityChosenIn(m)) return true;
+    }
+    return false;
+  }
+
+  /// 今月は、前回のやることが自動で続くか（変えたい時だけ開く）.
+  bool get returnDayActivityContinues =>
+      !management.returnDayActivityChosenIn(state.month) &&
+      _hasEarlierActivityChoice;
+
+  /// 新入社員・退職者がいる月は、続けるだけでなく選び直す機会を出す.
+  bool get returnDayActivityNeedsReview {
+    final activity = returnDayActivity;
+    return (returnDayNewcomers.isNotEmpty &&
+            activity != PublicDemoReturnDayActivity.introduction) ||
+        (returnDayLeavers.isNotEmpty &&
+            activity != PublicDemoReturnDayActivity.farewell);
+  }
 
   /// 今月退職する社員（退職を受け入れた人と、予兆の猶予が切れて持ち直して
   /// いない人）。即日退職・退職代行は事前に分からないので含まない.

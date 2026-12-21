@@ -156,9 +156,10 @@ class PublicDemoReturnDayStatus {
     if (aggregate.returnDayBlockReason != null) return null;
     return PublicDemoReturnDayStatus(
       policy: aggregate.returnDayPolicy,
-      decidedThisMonth: aggregate.management.returnDayChosenIn(
-        aggregate.state.month,
-      ),
+      // 前回の方針が続くので、決める必要があるのは未定のときだけ.
+      decidedThisMonth:
+          aggregate.returnDayPolicy != null ||
+          aggregate.management.returnDayChosenIn(aggregate.state.month),
     );
   }
 }
@@ -348,7 +349,9 @@ class _PublicDemoReturnDayViewState extends State<PublicDemoReturnDayView> {
   Future<void> _confirm() async {
     final policy = _selected;
     if (policy == null) return;
-    if (policy == PublicDemoReturnDayPolicy.forced) {
+    final alreadyForced =
+        _game.returnDayPolicy == PublicDemoReturnDayPolicy.forced;
+    if (policy == PublicDemoReturnDayPolicy.forced && !alreadyForced) {
       final answer = await showPublicDemoDecisionSheet(
         context,
         PublicDemoReturnDayView.forcedConfirmSpec(_game),
@@ -390,7 +393,9 @@ class _PublicDemoReturnDayViewState extends State<PublicDemoReturnDayView> {
         .length;
     final cost = policy == null ? 0 : _game.returnDayCostOf(policy);
     final current = _game.returnDayPolicy;
-    final decided = _game.management.returnDayChosenIn(_game.state.month);
+    final decided =
+        current != null ||
+        _game.management.returnDayChosenIn(_game.state.month);
     final unchanged = policy == current && decided;
     return Material(
       color: const Color(0xFFFFF8E1),
@@ -473,12 +478,20 @@ class _PublicDemoReturnDayViewState extends State<PublicDemoReturnDayView> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  onPressed: policy == null || unchanged ? null : _confirm,
+                  // 方針が同じでも、やること（前回から続く）は変えられる.
+                  onPressed:
+                      policy == null ||
+                          (unchanged &&
+                              policy == PublicDemoReturnDayPolicy.abolished)
+                      ? null
+                      : _confirm,
                   child: Text(
                     policy == null
                         ? '方針を選んでください'
                         : unchanged
-                        ? '今月は「${policy.label}」'
+                        ? (policy == PublicDemoReturnDayPolicy.abolished
+                              ? '今月は「${policy.label}」（前回から継続）'
+                              : '「${policy.label}」のまま、やることを選ぶ')
                         : '「${policy.label}」に決める',
                     style: const TextStyle(
                       fontSize: 18,

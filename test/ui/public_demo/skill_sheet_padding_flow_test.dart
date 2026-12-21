@@ -400,7 +400,8 @@ void main() {
     );
     expect(
       _text(tester, 'public-demo-decision-demerit-attend'),
-      '行動を1回使う。補足しすぎると本人が答えられないと見られる',
+      // 同席判断（2026-12-21）: 相手の担当のタイプで不利な点が出る.
+      '相手は本人重視型。本人の言葉だけを聞く。補足は嫌がる。行動を1回使う',
     );
     await tester.tap(
       find.byKey(const Key('public-demo-decision-option-attend')),

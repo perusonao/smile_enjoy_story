@@ -1,5 +1,6 @@
 import 'public_demo_client_book.dart';
 import 'public_demo_employee_traits.dart';
+import 'public_demo_interview_judgement.dart';
 import 'public_demo_return_day.dart';
 import 'public_demo_rng.dart';
 
@@ -134,6 +135,8 @@ class PublicDemoInterviewPlan {
     required this.roll,
     required this.probed,
     required this.prefersAlone,
+    this.interviewerType = PublicDemoInterviewerType.standard,
+    this.strictness = PublicDemoInterviewStrictness.normal,
     this.interviewerId = clientInterviewerId,
     this.format = PublicDemoInterviewFormat.inPerson,
   });
@@ -147,6 +150,33 @@ class PublicDemoInterviewPlan {
   /// 帰社日（2026-12-17）: 面談の形式（案件の勤務形態で決まる）。上位会社
   /// 面談では、同席の補足の効き方と、本人だけのときの表情の伝わり方が変わる.
   final PublicDemoInterviewFormat format;
+
+  /// 同席判断（2026-12-21）: 上位会社の担当のタイプと、案件の厳しさ.
+  final PublicDemoInterviewerType interviewerType;
+  final PublicDemoInterviewStrictness strictness;
+
+  /// 同席の向き不向きと、有利・不利の材料（同席シートと結果で開示する）.
+  PublicDemoAttendAdvice get advice => PublicDemoAttendAdvice.build(
+    type: interviewerType,
+    strictness: strictness,
+    prefersAlone: prefersAlone,
+  );
+
+  /// 合否の理由（結果で開示）: この面談で効いた材料（同席・本人だけの別）.
+  List<PublicDemoInterviewFactor> get reasonFactors => partner
+      ? PublicDemoAttendAdvice.factorsFor(
+          type: interviewerType,
+          strictness: strictness,
+          prefersAlone: prefersAlone,
+          attended: attended,
+        )
+      : [
+          if (strictness != PublicDemoInterviewStrictness.normal)
+            PublicDemoInterviewFactor(
+              '客先の現場は${strictness.label}。${strictness.note}',
+              good: strictness == PublicDemoInterviewStrictness.easy,
+            ),
+        ];
 
   String get interviewerLabel => partner ? '上位会社の担当' : '客先の現場リーダー';
 
@@ -265,6 +295,10 @@ class PublicDemoInterviewPlan {
     int? partnerScore,
   }) {
     final aloneSuited = prefersAloneFor(traits);
+    final type = PublicDemoInterviewerType.forClient(
+      PublicDemoClientBook.parseId(projectId)?.clientId,
+    );
+    final strict = PublicDemoInterviewStrictness.of(fit.stepRate);
     final shape =
         format ??
         PublicDemoInterviewFormat.forProject(
@@ -330,15 +364,19 @@ class PublicDemoInterviewPlan {
                         )))
               .clamp(5, 95);
     } else if (withPresident) {
-      base = aloneSuited
-          ? fit.stepRate - preferAloneAttendPenalty
-          : fit.stepRate;
+      base =
+          (aloneSuited
+              ? fit.stepRate - preferAloneAttendPenalty
+              : fit.stepRate) +
+          type.attendAdjust +
+          strict.attendAdjust;
     } else {
       base =
           (aloneSuited
               ? fit.stepRate + preferAloneBonus
               : fit.stepRate -
-                    aloneWeakPenalty * strong.where((s) => !s).length) +
+                    strict.aloneWeakPenalty * strong.where((s) => !s).length) +
+          type.aloneAdjust +
           shape.aloneAdjustment(traits.bandOf(PublicDemoTrait.sociability));
     }
     return PublicDemoInterviewPlan(
@@ -351,6 +389,8 @@ class PublicDemoInterviewPlan {
       roll: roll,
       probed: partner && probed,
       prefersAlone: aloneSuited,
+      interviewerType: partner ? type : PublicDemoInterviewerType.standard,
+      strictness: strict,
       format: shape,
       interviewerId: partner
           ? PublicDemoClientBook.parseId(projectId)?.clientId ??
@@ -412,7 +452,12 @@ class PublicDemoInterviewPlan {
             if (isStrong) choice -= strongSupportPenalty;
             // 帰社日（2026-12-17）: 補足はオンラインだと伝わりにくく、
             // 対面だと表情ごと伝わる（上位会社面談だけ）.
-            if (partner) choice += format.supportEffect;
+            if (partner) {
+              choice += format.supportEffect;
+              // 同席判断（2026-12-21）: 担当のタイプと案件の厳しさで、補足の
+              // 効き方が変わる.
+              choice += interviewerType.supportExtra + strictness.supportBonus;
+            }
             if (supports > 0) {
               choice -= overSupportPenalty;
               overSupport = true;

@@ -167,6 +167,17 @@ class _PublicDemoInterviewGameViewState
           ),
           const SizedBox(height: 8),
           PublicDemoInterviewGauge(value: turn?.gaugeAfter ?? run.gauge),
+          const SizedBox(height: 4),
+          // 合格ラインの開示（2026-12-21）: 線の意味と、相手・案件の傾向.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '合格ライン${PublicDemoInterviewPlan.passLine}｜${plan.advice.contextLine}',
+              key: const Key('public-demo-interview-pass-line-note'),
+              maxLines: 1,
+              style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+            ),
+          ),
           const Spacer(),
           _Speaker(
             key: const Key('public-demo-interview-asker'),
@@ -268,6 +279,7 @@ class _PublicDemoInterviewGameViewState
           ? null
           : '同席していれば補足できた場面：「${run.missedSupport!.text}」',
       rateLowered: run.rateLowered,
+      reasonLines: [for (final f in _plan.reasonFactors) f.text],
       onReceive: widget.onReceiveClientResult,
       onDone: (outcome) => Navigator.of(context).pop(outcome),
     );
@@ -291,7 +303,7 @@ class _PublicDemoInterviewGameViewState
           Center(
             child: PublicDemoFace(
               personId: widget.engineerId,
-              size: 120,
+              size: 100,
               mouth: success ? PublicDemoMouth.smile : PublicDemoMouth.frown,
               showMoodBand: true,
             ),
@@ -339,6 +351,27 @@ class _PublicDemoInterviewGameViewState
               icon: Icons.record_voice_over,
               color: const Color(0xFF1565C0),
               text: '同席していれば補足できた場面：「${missed.text}」',
+            ),
+          ],
+          // 合否の理由（2026-12-21）: 合格ラインと、効いたこと.
+          const SizedBox(height: 6),
+          _NoteLine(
+            key: const Key('public-demo-interview-reason'),
+            icon: Icons.fact_check,
+            color: Colors.black87,
+            text:
+                '合格ライン${PublicDemoInterviewPlan.passLine}：手応え${partnerRun.gauge}'
+                '（${partnerRun.gauge >= PublicDemoInterviewPlan.passLine ? '届いた' : '届かず'}）。'
+                '${partnerRun.plan.advice.contextLine}',
+          ),
+          for (final f in partnerRun.plan.reasonFactors.take(1)) ...[
+            const SizedBox(height: 6),
+            _NoteLine(
+              icon: f.good ? Icons.thumb_up : Icons.thumb_down,
+              color: f.good
+                  ? PublicDemoInterviewGameView.passColor
+                  : PublicDemoInterviewGameView.belowColor,
+              text: f.text,
             ),
           ],
           const Spacer(),

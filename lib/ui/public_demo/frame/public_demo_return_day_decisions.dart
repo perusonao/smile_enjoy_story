@@ -6,9 +6,11 @@ import 'public_demo_frame_display.dart';
 
 /// 帰社日の毎月の判断（Owner決定 2026-12-20）: 強制イベント.
 ///
-/// 帰社日がある月は、決め方（強制／任意／オンライン併用／廃止）を1件の判断
-/// として出し、選ぶまで月を進められない。毎月同じことを繰り返すだけにならない
-/// よう、前回の選択に「（前回と同じ）」と付け、1タップで決められる（並びは固定）。
+/// 帰社日がある月は、決め方（強制／任意／オンライン併用／廃止）を最初の
+/// 1回だけ判断として出し、選ぶまで月を進められない。決めたあとは前回の設定
+/// （決め方・やること）が自動で続き、判断は出ない（Owner決定 2026-12-21）。
+/// 変えたい時だけ、ホームの帰社日の札から帰社日シートを開く。新入社員・
+/// 退職者のいる月だけ、やることを選び直す機会が出る。
 /// 効果（満足度・客先担当者との関係・来やすさ）は選択肢ごとに1行で示す.
 class PublicDemoReturnDayDecisions {
   const PublicDemoReturnDayDecisions._();
@@ -27,20 +29,43 @@ class PublicDemoReturnDayDecisions {
   static PublicDemoPendingDecision? pending(PublicDemoAggregate aggregate) {
     if (!aggregate.returnDayActive) return null;
     if (aggregate.returnDayBlockReason != null) return null;
-    if (aggregate.management.returnDayChosenIn(aggregate.state.month)) {
+    final previous = aggregate.returnDayPolicy;
+    // 2026-12-21: 前回の方針があれば自動で続け、判断は出さない（変えたい時
+    // だけ、ホームの「帰社日」の札から帰社日シートを開く）.
+    if (previous != null ||
+        aggregate.management.returnDayChosenIn(aggregate.state.month)) {
       return _activityPending(aggregate);
     }
-    final previous = aggregate.returnDayPolicy;
     return PublicDemoPendingDecision(
       id: decisionId,
       kind: PublicDemoDecisionKind.returnDay,
       title: '今月の帰社日を決める',
-      detail: previous == null
-          ? '強制・任意・オンライン併用・廃止から選ぶ'
-          : '前回は「${previous.label}」。同じなら1タップで決められる',
+      detail: '強制・任意・オンライン併用・廃止から選ぶ（決めたあとは毎月自動で続く）',
       costLabel: '行動なし',
       importance: importance,
       buttonLabel: '帰社日を決める',
+    );
+  }
+
+  /// 帰社日シートを開いたときに出す、やることの選び直し（前回のやることが
+  /// 続いているときも選べる。廃止の月は出ない）.
+  static PublicDemoPendingDecision? activityChangeDecision(
+    PublicDemoAggregate aggregate,
+  ) {
+    final policy = aggregate.returnDayPolicy;
+    if (aggregate.returnDayBlockReason != null ||
+        policy == null ||
+        policy == PublicDemoReturnDayPolicy.abolished) {
+      return null;
+    }
+    return PublicDemoPendingDecision(
+      id: activityDecisionId,
+      kind: PublicDemoDecisionKind.returnDay,
+      title: '帰社日にやることを決める',
+      detail: '前回のやることが続く。変えたい時だけ選ぶ',
+      costLabel: '行動なし',
+      importance: importance + 1,
+      buttonLabel: 'やることを決める',
     );
   }
 
@@ -51,7 +76,17 @@ class PublicDemoReturnDayDecisions {
     if (policy == null || policy == PublicDemoReturnDayPolicy.abolished) {
       return null;
     }
-    if (aggregate.returnDayActivityChosen) return null;
+    // 2026-12-21: 前回のやることが自動で続く。新入社員・退職者のいる月だけ、
+    // 選び直す機会を出す.
+    if (aggregate.returnDayActivityChosen &&
+        !aggregate.returnDayActivityNeedsReview) {
+      return null;
+    }
+    if (aggregate.management.returnDayActivityChosenIn(
+      aggregate.state.month,
+    )) {
+      return null;
+    }
     return PublicDemoPendingDecision(
       id: activityDecisionId,
       kind: PublicDemoDecisionKind.returnDay,

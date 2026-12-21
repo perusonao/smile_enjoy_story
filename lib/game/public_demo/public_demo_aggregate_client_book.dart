@@ -625,6 +625,40 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     );
   }
 
+  /// 客先判定の理由（2026-12-21）: 客先面談の結果を受ける前に、何が判定に
+  /// 効いたかを短い文で返す（上位面談の手応え・案件の厳しさ・担当の型）.
+  /// 帳簿の案件でなければ空.
+  List<String> clientJudgementLinesFor(String engineerId) {
+    final plan = interviewPlanFor(engineerId, partner: false, attended: false);
+    if (plan == null) return const [];
+    final lines = <String>[];
+    final score = _partnerScoreOf(engineerId);
+    final projectId = workflow.matchingProposalFor(engineerId)?.projectId;
+    if (score != null && projectId != null) {
+      final gauge = PublicDemoInterviewPlan.partnerGaugeFromScore(
+        partnerScore: score,
+        roll: PublicDemoInterviewPlan.partnerRollFor(
+          runSeed: runSeed,
+          month: state.month,
+          engineerId: engineerId,
+          projectId: projectId,
+        ),
+      );
+      final bonus = PublicDemoInterviewPlan.clientBonusFor(gauge);
+      lines.add(
+        bonus >= 2
+            ? '上位面談の手応え$gaugeがよく、客先の印象を押し上げた'
+            : bonus <= -2
+            ? '上位面談の手応え$gaugeがぎりぎりで、客先は慎重だった'
+            : '上位面談の手応え$gaugeは並。客先の印象は動かず',
+      );
+    }
+    for (final f in plan.reasonFactors) {
+      lines.add(f.text);
+    }
+    return lines;
+  }
+
   int? _partnerScoreOf(String engineerId) {
     final engineer = workflow.engineers
         .where((e) => e.id == engineerId)

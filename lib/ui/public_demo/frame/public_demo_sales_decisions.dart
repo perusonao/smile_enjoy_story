@@ -1582,7 +1582,7 @@ class PublicDemoSalesDecisions {
     PublicDemoPendingDecision decision,
   ) {
     final paid = PublicDemoRecruitmentMedium.engineer;
-    final affordable = aggregate.state.cash >= paid.cost;
+    final affordable = publicDemoCanAfford(aggregate.state.cash, paid.cost);
     if (decision.id == salesRecruitDecisionId) {
       return PublicDemoDecisionSpec(
         id: decision.id,

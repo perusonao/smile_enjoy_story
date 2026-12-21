@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
@@ -325,12 +326,18 @@ void main() {
     );
   });
 
-  testWidgets('判断が10件以上でも、月を進めるボタンは固定され、1件ずつ進める（360×800）', (tester) async {
+  testWidgets('判断が10件以上積み上がった盤面でも、束ねて7件以下になり、月を進めるボタンは固定され、1件ずつ進める（360×800）', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     // ランダムイベント残り8件の追加で抽選が変わり、seed 3 から seed 1 に移した.
-    await _pump(tester, _botMonth(1, 11));
+    final board = _botMonth(1, 11);
+    // 圧縮の前は10件を超えていた盤面（2026-12-21 同じ区分を1件に束ねる）.
+    expect(
+      PublicDemoDecisions.of(board).where((d) => d.listed).length,
+      greaterThan(10),
+    );
+    await _pump(tester, board);
     final count = int.parse(_textOf(tester, 'public-demo-decisions-count')!);
-    expect(count, greaterThan(10));
+    expect(count, inInclusiveRange(2, 7));
     final label = _textOf(tester, 'public-demo-decisions-label')!;
     expect(label, contains('$count件'));
     expect(

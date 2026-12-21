@@ -51,7 +51,8 @@ abstract final class PublicDemoBonus {
   /// 口コミ（その場の痛み）: 減額・なしにした期は、その場で評判が下がる.
   /// 1人あたり 減額-2／なし-4（業績の倍率は満足度と同じ: 赤字×0.5・黒字厚×1.5）.
   /// 評判が下がると応募が減り、次の採用者の希望給与が上がる（既存の仕組み）。
-  /// 活躍した人に増額すると、少し評判が上がる（+1・最大+3）.
+  /// 増額した人がいると、少し評判が上がる（1人あたり+1・最大+3. 活躍した人かは
+  /// 問わない。2026-12-21 評判の回復手段）.
   static const int halfWordOfMouth = 2;
   static const int noneWordOfMouth = 4;
   static const int maxWordOfMouthPenalty = 16;
@@ -221,11 +222,7 @@ abstract final class PublicDemoBonus {
     var wordOfMouth = 0.0;
     var praised = 0;
     decision.forEach((id, plan) {
-      final standing = standingOf(records[id] ?? const PublicDemoBonusRecord());
-      if (plan == PublicDemoSummerBonusPlan.oneAndHalf &&
-          standing == PublicDemoBonusStanding.standout) {
-        praised++;
-      }
+      if (plan == PublicDemoSummerBonusPlan.oneAndHalf) praised++;
       final per = switch (plan) {
         PublicDemoSummerBonusPlan.half => halfWordOfMouth,
         PublicDemoSummerBonusPlan.none => noneWordOfMouth,

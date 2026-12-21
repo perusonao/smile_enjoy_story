@@ -22,11 +22,49 @@ Future<bool> openQueuedDecision(
     if (titleFinder.evaluate().isEmpty) return false;
     final shown = (tester.widget<Text>(titleFinder).data) ?? '';
     final shownId = _cardId(tester);
+    final members = _memberIds(tester);
     final match = id != null ? shownId == id : shown.contains(title!);
     if (match) {
       await tester.tap(find.byKey(const Key('public-demo-queue-decide')));
       await tester.pumpAndSettle();
       return true;
+    }
+    // 同じ区分の判断は1枚のカードに束ねてある（2026-12-21）. 目的の判断が
+    // 束の中にあれば、「一覧」から開く.
+    if (id != null && members.contains(id)) {
+      final list = find.byKey(const Key('public-demo-queue-open-list'));
+      if (list.evaluate().isNotEmpty) {
+        await tester.tap(list);
+        await tester.pumpAndSettle();
+        final row = find.byKey(Key('public-demo-decision-row-$id'));
+        if (row.evaluate().isNotEmpty) {
+          await tester.ensureVisible(row);
+          await tester.tap(row);
+          await tester.pumpAndSettle();
+          return true;
+        }
+      }
+    }
+    if (id == null && _memberTitles(tester).any((t) => t.contains(title!))) {
+      final list = find.byKey(const Key('public-demo-queue-open-list'));
+      if (list.evaluate().isNotEmpty) {
+        await tester.tap(list);
+        await tester.pumpAndSettle();
+        final row = find.descendant(
+          of: find.byKey(const Key('public-demo-pending-list')),
+          matching: find.textContaining(title!),
+        );
+        if (row.evaluate().isNotEmpty) {
+          await tester.ensureVisible(row.first);
+          await tester.tap(row.first);
+          await tester.pumpAndSettle();
+          return true;
+        }
+        // 見つからない束は、一覧を閉じてキューを抜ける.
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+        return false;
+      }
     }
     final later = find.byKey(const Key('public-demo-queue-later'));
     if (later.evaluate().isEmpty) {
@@ -38,6 +76,34 @@ Future<bool> openQueuedDecision(
     await tester.pumpAndSettle();
   }
   return false;
+}
+
+/// カードが束ねている判断の題名.
+List<String> _memberTitles(WidgetTester tester) {
+  const prefix = 'public-demo-queue-titles:';
+  for (final e in find.byWidgetPredicate((w) {
+    final k = w.key;
+    return k is ValueKey<String> && k.value.startsWith(prefix);
+  }).evaluate()) {
+    return (e.widget.key! as ValueKey<String>).value
+        .substring(prefix.length)
+        .split('|');
+  }
+  return const [];
+}
+
+/// カードが束ねている判断の id（1件だけならその1件）.
+List<String> _memberIds(WidgetTester tester) {
+  const prefix = 'public-demo-queue-members:';
+  for (final e in find.byWidgetPredicate((w) {
+    final k = w.key;
+    return k is ValueKey<String> && k.value.startsWith(prefix);
+  }).evaluate()) {
+    return (e.widget.key! as ValueKey<String>).value
+        .substring(prefix.length)
+        .split(',');
+  }
+  return const [];
 }
 
 String? _cardId(WidgetTester tester) {

@@ -194,11 +194,7 @@ class PublicDemoGuide {
       } else if (satoAttend != null) {
         add(2, satoAttend, attendTextFor(satoName));
       } else if (satoStart != null) {
-        add(
-          3,
-          satoStart,
-          '$satoNameさんの参画を決めるなら、$pressThis（売上になるのは参画した月から、入金は翌月です）',
-        );
+        add(3, satoStart, '$satoNameさんの参画を決めるなら、$pressThis（稼働は来月から、入金は再来月末です）');
       }
     }
 
@@ -217,7 +213,7 @@ class PublicDemoGuide {
     add(
       4,
       find((d) => d.id == 'start-$suzukiId'),
-      '$suzukiNameさんの参画を決めるなら、$pressThis（売上になるのは参画した月から、入金は翌月です）',
+      '$suzukiNameさんの参画を決めるなら、$pressThis（稼働は来月から、入金は再来月末です）',
     );
 
     // 5: 新規開拓.

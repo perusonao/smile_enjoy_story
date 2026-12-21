@@ -460,6 +460,16 @@ extension _SFrame on _S {
       );
       if (!mounted || confirmed != choice) return;
     }
+    // 帰社日の廃止: 取り返しにくく、並びの入れ替わりで誤って押した事故があるため、
+    // 確認を1回挟む（「やめる」なら何も決めず、判断は残る）.
+    if (choice == PublicDemoReturnDayDecisions.abolishOptionId &&
+        decision.kind == PublicDemoDecisionKind.returnDay) {
+      final confirmed = await showPublicDemoDecisionSheet(
+        context,
+        PublicDemoReturnDayDecisions.abolishConfirmSpec(_game),
+      );
+      if (!mounted || confirmed != choice) return;
+    }
     // 初回だけ強制の「取引先を増やしますか？」: 「増やす」なら続けてタイプを選ぶ.
     // タイプを選ばずに閉じたら何も決まらず、まだ強制のまま残る.
     if (decision.kind == PublicDemoDecisionKind.prospect &&
@@ -935,18 +945,28 @@ extension _SFrame on _S {
     await _openDecision(picked);
   }
 
+  /// ホームの「判断N件」・キューが数える、キューに1件として出る判断の束
+  /// （同じ区分の判断は1件に束ねる。2026-12-21 判断キューの圧縮）.
+  List<PublicDemoDecisionGroup> get _decisionGroups =>
+      publicDemoDecisionGroups(_listedDecisions, head: _headDecision);
+
   /// 判断を1件ずつイベントとして順に処理する（Owner決定 2026-12-20）.
   ///
-  /// 先頭はホームのカード・ガイドと同じ [_headDecision]。「あとで」は次へ送る
-  /// （この周回だけ。判断は残る）。どちらかを必ず選ぶ判断は「あとで」を出さない。
-  /// [mustOnly] は月を進める前の確認で、必須の判断だけを1件ずつ処理する.
+  /// 先頭はホームのカード・ガイドと同じ [_headDecision]。同じ区分の判断は1件の
+  /// カードに束ね（[publicDemoDecisionGroups]）、「1件ずつ決める」で中身を順に
+  /// 開く。「あとで」は束ごと次へ送る（この周回だけ。判断は残る）。どちらかを
+  /// 必ず選ぶ判断は「あとで」を出さない。[mustOnly] は月を進める前の確認で、
+  /// 必須の判断だけを1件ずつ処理する.
   /// 処理したら `true`（判断が1件もなければ `false`）.
   Future<bool> _runDecisionQueue({bool mustOnly = false}) async {
     final deferred = <String>{};
-    List<PublicDemoPendingDecision> queue() => mustOnly
+    List<PublicDemoDecisionGroup> queue() => mustOnly
         // 月を進める前の確認は、判断の重要度の順（ホームの先頭とは別）.
-        ? PublicDemoDecisions.forcedOf(_game, dismissed: _dismissedThisMonth)
-        : publicDemoDecisionQueue(
+        ? publicDemoDecisionGroups(
+            PublicDemoDecisions.forcedOf(_game, dismissed: _dismissedThisMonth),
+            mustOnly: true,
+          )
+        : publicDemoDecisionGroups(
             _listedDecisions,
             head: _headDecision,
             deferred: deferred,
@@ -958,54 +978,61 @@ extension _SFrame on _S {
     while (mounted) {
       final rest = queue();
       if (rest.isEmpty) break;
-      final decision = rest.first;
+      final group = rest.first;
       final total = math.max(startTotal, done + rest.length);
-      final optionalRest = [
-        for (final d in rest)
-          if (publicDemoDecisionTierOf(d) == PublicDemoDecisionTier.optional) d,
-      ];
       // 必須が1件だけのときは、カードを挟まず判断シートを直接開く.
       final PublicDemoQueueAnswer? answer = mustOnly && total == 1
           ? PublicDemoQueueAnswer.decide
           : await showPublicDemoDecisionEventCard(
               context,
-              decision: decision,
+              group: group,
               position: done + 1,
               total: total,
               canDefer: !mustOnly,
-              renewalCount: rest.where(publicDemoIsDeadlineDecision).length,
-              optionalCount: optionalRest.length,
-              canPickFromList: !mustOnly && rest.length >= 2,
+              canPickFromList: !mustOnly && _listedDecisions.length >= 2,
             );
       if (!mounted || answer == null) break;
+      // 束の中身がすべて片づいた（または送った）数だけ進める. 束が1件に
+      // 減って id が変わっても、中身が残っていれば進めない.
+      void advance() {
+        final now = {
+          for (final g in queue())
+            for (final d in g.members) d.id,
+        };
+        done += rest.where((g) => g.members.every((d) => !now.contains(d.id))).length;
+      }
+
       if (answer == PublicDemoQueueAnswer.later) {
-        deferred.add(decision.id);
-        done++;
+        deferred.addAll([for (final d in group.members) d.id]);
+        advance();
         continue;
       }
       if (answer == PublicDemoQueueAnswer.pickFromList) {
-        final picked = await showPublicDemoPendingListSheet(context, rest);
+        final picked = await showPublicDemoPendingListSheet(context, [
+          for (final g in rest) ...g.members,
+        ]);
         if (!mounted || picked == null) break;
         await _openDecision(picked);
         if (!mounted) break;
         final stillPending = _listedDecisions.any((d) => d.id == picked.id);
         if (stillPending || _selectedTabIndex != _S._homeTabIndex) break;
-        done++;
+        advance();
         continue;
       }
-      if (answer == PublicDemoQueueAnswer.dismissOptional) {
-        // 必須・期限つき契約更新・重要判断は残し、任意の判断だけ今月見送りにする.
+      if (answer == PublicDemoQueueAnswer.batchDismiss) {
+        // 束の中身をまとめて今月見送りにする（必須・期限つき契約更新は束ねて
+        // いないので、見送れるものだけ）.
         _setState(() {
-          for (final d in optionalRest) {
-            _dismissedDecisionKeys.add('${s.month}:${d.id}');
+          for (final d in group.members) {
+            if (!d.mustDecide) _dismissedDecisionKeys.add('${s.month}:${d.id}');
           }
         });
-        done += optionalRest.length;
+        advance();
         continue;
       }
       if (answer == PublicDemoQueueAnswer.batchRenew) {
         // 期限の契約更新を、すべて同条件で更新する（1件ずつ決めるのと同じ操作）.
-        for (final renewal in rest.where(publicDemoIsDeadlineDecision)) {
+        for (final renewal in group.members) {
           final result = PublicDemoDecisions.apply(
             _game,
             renewal,
@@ -1014,17 +1041,18 @@ extension _SFrame on _S {
           if (!identical(result.aggregate, _game)) {
             _commitAggregate(result.aggregate);
           }
-          done++;
         }
+        advance();
         continue;
       }
+      final decision = group.focus;
       await _openDecision(decision);
       if (!mounted) break;
       // 選べたら次の1件へ。選ばずに閉じた・別のタブへ案内された判断は、
       // そこで止める（判断は残る）.
       final stillPending = _listedDecisions.any((d) => d.id == decision.id);
       if (stillPending || _selectedTabIndex != _S._homeTabIndex) break;
-      done++;
+      advance();
     }
     return true;
   }
@@ -1039,7 +1067,11 @@ extension _SFrame on _S {
     // 山場の判断も「ほかの判断」に入れる.
     final monthly = _monthlyPrimaryAction;
     final terminal = s.isFinanciallyTerminal;
-    final urgentCount = listed.where(publicDemoIsUrgentDecision).length;
+    // 判断キューの圧縮（2026-12-21）: 「判断N件」は、同じ区分を1件に束ねた数.
+    final groups = _decisionGroups;
+    final urgentCount = groups
+        .where((g) => g.isRenewalBundle || publicDemoIsUrgentDecision(g.focus))
+        .length;
     return PublicDemoHomeView(
       terminal: terminal,
       urgentCount: terminal ? 0 : urgentCount,
@@ -1050,7 +1082,7 @@ extension _SFrame on _S {
       monthReady: mission.buttonReady,
       glowNext: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeNext,
       glowMonth: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
-      otherCount: terminal ? 0 : listed.length,
+      otherCount: terminal ? 0 : groups.length,
       onNext: () => unawaited(_openDecision(next!)),
       onOpenOthers: () => unawaited(_runDecisionQueue()),
       roster: terminal
@@ -1065,6 +1097,15 @@ extension _SFrame on _S {
       onOpenReturnDay: terminal ? null : () => unawaited(_openReturnDay()),
       onOpenBoard: terminal ? null : () => unawaited(_openDispatchBoard(pending)),
       onOpenCert: terminal ? null : () => unawaited(_openPrivacyCert()),
+      cashRoad: terminal
+          ? null
+          : switch ((PublicDemoCashRoadData.of(_game), _game.moneyOutlook)) {
+              (final road?, final outlook?) => PublicDemoCashRoad(
+                data: road,
+                onTap: () => unawaited(showPublicDemoMoneySheet(c, outlook)),
+              ),
+              _ => null,
+            },
       newsStrip: !terminal && PublicDemoNewsStrip.visible(_game)
           ? PublicDemoNewsStrip(
               aggregate: _game,
@@ -1222,6 +1263,17 @@ extension _SFrame on _S {
                       label: PublicDemoReputation.labelFor(
                         _game.management.reputation,
                       ),
+                      recentLines: [
+                        for (final event
+                            in _game.management.events.reversed
+                                .where(
+                                  (e) =>
+                                      e.kind ==
+                                      PublicDemoManagementEventKind.reputation,
+                                )
+                                .take(3))
+                          '${publicDemoMonthLabel(event.month)} ${event.text}',
+                      ],
                     ),
                   ),
                 ),

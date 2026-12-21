@@ -19,12 +19,7 @@ import 'celebration_fx.dart';
 /// confetti moment most playthroughs ever see this early, reserved for a
 /// beat that's earned across the entire Prologue, not a single decision.
 class FirstContractCelebration extends StatelessWidget {
-  const FirstContractCelebration({
-    super.key,
-    required this.assignment,
-    required this.employee,
-    this.showPhaseTransition = true,
-  });
+  const FirstContractCelebration({super.key, required this.assignment, required this.employee, this.showPhaseTransition = true});
 
   final ActiveAssignment assignment;
   final Engineer employee;
@@ -41,13 +36,8 @@ class FirstContractCelebration extends StatelessWidget {
     final client = FinanceEngine.clientById(project.clientId);
     final profit = MatchingEngine.monthlyProfit(employee, project);
     final paymentTermDays = client.paymentTermDays;
-    final generatedMonth = GameCalendar.absoluteMonth(
-      assignment.contractStartWeek,
-    );
-    final dueMonth = FinanceEngine.dueMonthFor(
-      generatedMonth: generatedMonth,
-      paymentTermDays: paymentTermDays,
-    );
+    final generatedMonth = GameCalendar.absoluteMonth(assignment.contractStartWeek);
+    final dueMonth = FinanceEngine.dueMonthFor(generatedMonth: generatedMonth, paymentTermDays: paymentTermDays);
 
     return Stack(
       children: [
@@ -68,37 +58,19 @@ class FirstContractCelebration extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '🎉 初案件参画！',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2E7D32),
-                  ),
-                ),
+                const Text('🎉 初案件参画！', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF2E7D32))),
                 const SizedBox(height: 2),
                 Text(
                   'FIRST CONTRACT',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2,
-                    color: Colors.green.shade700,
-                  ),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2, color: Colors.green.shade700),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  '$employeeName さんが「${project.title}」(${client.name})へ参画します。',
-                  style: const TextStyle(fontSize: 13.5, height: 1.4),
-                ),
+                Text('$employeeName さんが「${project.title}」(${client.name})へ参画します。', style: const TextStyle(fontSize: 13.5, height: 1.4)),
                 const SizedBox(height: 12),
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -113,10 +85,7 @@ class FirstContractCelebration extends StatelessWidget {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(8)),
                   child: const Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -125,11 +94,7 @@ class FirstContractCelebration extends StatelessWidget {
                       Expanded(
                         child: Text(
                           '契約成立=即現金増加ではありません。入金は上の初回入金予定まで先になります。',
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: Colors.black54,
-                          ),
+                          style: TextStyle(fontSize: 12, height: 1.4, color: Colors.black54),
                         ),
                       ),
                     ],
@@ -141,20 +106,9 @@ class FirstContractCelebration extends StatelessWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.arrow_circle_right,
-                        size: 18,
-                        color: SesTheme.primaryBlue,
-                      ),
+                      const Icon(Icons.arrow_circle_right, size: 18, color: SesTheme.primaryBlue),
                       const SizedBox(width: 6),
-                      const Text(
-                        '会社経営スタート',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: SesTheme.primaryBlue,
-                        ),
-                      ),
+                      const Text('会社経営スタート', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: SesTheme.primaryBlue)),
                     ],
                   ),
                 ],
@@ -171,19 +125,8 @@ class FirstContractCelebration extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 3),
     child: Row(
       children: [
-        SizedBox(
-          width: 96,
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 12.5, color: Colors.black54),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
-          ),
-        ),
+        SizedBox(width: 96, child: Text(label, style: const TextStyle(fontSize: 12.5, color: Colors.black54))),
+        Expanded(child: Text(value, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold))),
       ],
     ),
   );

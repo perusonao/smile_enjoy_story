@@ -28,20 +28,12 @@ class FitBadge extends StatelessWidget {
         children: [
           Text(
             fit.symbol,
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
+            style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(width: 4),
           Text(
             fit.label,
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
+            style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 12),
           ),
         ],
       ),

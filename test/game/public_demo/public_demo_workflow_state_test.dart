@@ -109,64 +109,67 @@ void main() {
     // already-joined applicant could still be walked further through
     // pre-entry sales (all the way to a second `juneOrdered`) even though
     // they already have a real, independent existence in `engineers`.
-    test('every pre-entry-pipeline transition no-ops once the applicant has '
-        'genuinely joined mid-pipeline: hasJoined, not just stage, must gate '
-        'further pre-entry-pipeline progress', () {
-      final proof = PublicDemoState.aprilStart()
-          .useSalesSlotForInterview()
-          .proof!;
-      var workflow = initialWithOneApplicant().recordInterviewCompletion(
-        testApplicant.id,
-        proof,
-      );
-      workflow = workflow.acceptOffer(
-        applicantId: testApplicant.id,
-        offer: PublicDemoSalaryOffer(
-          requestedMonthlySalary: testApplicant.requestedMonthlySalary,
-          offeredMonthlySalary: testApplicant.requestedMonthlySalary,
-          acceptanceScore: 100,
-          motivationDelta: 0,
-          trustDelta: 0,
-        ),
-        fiscalCloseId: PublicDemoFiscalCloseId.forMonth(5),
-      );
-      workflow = workflow
-          .beginPreEntrySkillSheet(testApplicant.id)
-          .beginPreEntrySelling(testApplicant.id);
-      expect(
-        workflow.applicants.single.stage,
-        PublicDemoApplicantStage.preEntrySelling,
-      );
-      expect(workflow.applicants.single.hasJoined, isFalse);
+    test(
+      'every pre-entry-pipeline transition no-ops once the applicant has '
+      'genuinely joined mid-pipeline: hasJoined, not just stage, must gate '
+      'further pre-entry-pipeline progress',
+      () {
+        final proof = PublicDemoState.aprilStart()
+            .useSalesSlotForInterview()
+            .proof!;
+        var workflow = initialWithOneApplicant().recordInterviewCompletion(
+          testApplicant.id,
+          proof,
+        );
+        workflow = workflow.acceptOffer(
+          applicantId: testApplicant.id,
+          offer: PublicDemoSalaryOffer(
+            requestedMonthlySalary: testApplicant.requestedMonthlySalary,
+            offeredMonthlySalary: testApplicant.requestedMonthlySalary,
+            acceptanceScore: 100,
+            motivationDelta: 0,
+            trustDelta: 0,
+          ),
+          fiscalCloseId: PublicDemoFiscalCloseId.forMonth(5),
+        );
+        workflow = workflow
+            .beginPreEntrySkillSheet(testApplicant.id)
+            .beginPreEntrySelling(testApplicant.id);
+        expect(
+          workflow.applicants.single.stage,
+          PublicDemoApplicantStage.preEntrySelling,
+        );
+        expect(workflow.applicants.single.hasJoined, isFalse);
 
-      // The month closes before the pre-entry chain finished — the
-      // applicant genuinely joins (a valid, fiscal-close-matching offer
-      // is all `join` requires) while still mid-pipeline.
-      final joined = workflow.joinAcceptedForFiscalClose(
-        week: 20,
-        currentFiscalCloseId: PublicDemoFiscalCloseId.forMonth(5),
-      );
-      expect(joined.applicants.single.hasJoined, isTrue);
-      expect(
-        joined.applicants.single.stage,
-        PublicDemoApplicantStage.preEntrySelling,
-        reason: 'join never rewrites stage — see PublicDemoApplicant.join',
-      );
+        // The month closes before the pre-entry chain finished — the
+        // applicant genuinely joins (a valid, fiscal-close-matching offer
+        // is all `join` requires) while still mid-pipeline.
+        final joined = workflow.joinAcceptedForFiscalClose(
+          week: 20,
+          currentFiscalCloseId: PublicDemoFiscalCloseId.forMonth(5),
+        );
+        expect(joined.applicants.single.hasJoined, isTrue);
+        expect(
+          joined.applicants.single.stage,
+          PublicDemoApplicantStage.preEntrySelling,
+          reason: 'join never rewrites stage — see PublicDemoApplicant.join',
+        );
 
-      // Every later pre-entry-pipeline transition must now no-op.
-      final afterFurtherAttempts = joined
-          .introducePreEntryProject(testApplicant.id)
-          .recordPreEntryPartnerInterviewResult(testApplicant.id)
-          .recordPreEntryClientInterviewResult(testApplicant.id)
-          .recordJuneOrder(testApplicant.id);
-      expect(
-        afterFurtherAttempts.applicants.single.stage,
-        PublicDemoApplicantStage.preEntrySelling,
-        reason:
-            'hasJoined must gate pre-entry-pipeline progress, not just '
-            'stage (Issue #241)',
-      );
-    });
+        // Every later pre-entry-pipeline transition must now no-op.
+        final afterFurtherAttempts = joined
+            .introducePreEntryProject(testApplicant.id)
+            .recordPreEntryPartnerInterviewResult(testApplicant.id)
+            .recordPreEntryClientInterviewResult(testApplicant.id)
+            .recordJuneOrder(testApplicant.id);
+        expect(
+          afterFurtherAttempts.applicants.single.stage,
+          PublicDemoApplicantStage.preEntrySelling,
+          reason:
+              'hasJoined must gate pre-entry-pipeline progress, not just '
+              'stage (Issue #241)',
+        );
+      },
+    );
 
     test('beginSelling updates only the targeted engineer', () {
       final workflow = PublicDemoWorkflowState.initial();

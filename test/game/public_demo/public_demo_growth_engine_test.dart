@@ -213,9 +213,7 @@ void main() {
             .after
             .languageSkills[ProgrammingLanguage.java]!
             .actualExperienceMonths,
-        before
-                .languageSkills[ProgrammingLanguage.java]!
-                .actualExperienceMonths +
+        before.languageSkills[ProgrammingLanguage.java]!.actualExperienceMonths +
             1,
       );
     });
@@ -238,10 +236,7 @@ void main() {
         'actualExperienceMonthsDelta each time', () {
       var engineer = runtime().copyWith(totalItExperienceMonths: 60);
       for (var month = 0; month < 6; month++) {
-        final result = grow(
-          engineer,
-          source: PublicDemoGrowthSource.assignment,
-        );
+        final result = grow(engineer, source: PublicDemoGrowthSource.assignment);
         expect(result.actualExperienceMonthsDelta, 1);
         engineer = result.after;
       }

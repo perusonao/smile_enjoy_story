@@ -50,13 +50,17 @@ class PublicDemoOrgEffects {
   static PublicDemoGroupStatus? _statusOfMember(
     List<PublicDemoGroupStatus> statuses,
     String personId,
-  ) => statuses.where((s) => s.group.memberIds.contains(personId)).firstOrNull;
+  ) => statuses
+      .where((s) => s.group.memberIds.contains(personId))
+      .firstOrNull;
 
   /// 総務部のグループ（リーダーのいる）の様子.
   static PublicDemoGroupStatus? adminStatus(
     List<PublicDemoGroupStatus> statuses,
   ) => statuses
-      .where((s) => s.group.field == PublicDemoOrgField.admin && !s.leaderless)
+      .where(
+        (s) => s.group.field == PublicDemoOrgField.admin && !s.leaderless,
+      )
       .firstOrNull;
 
   /// 総務部のリーダーが、会社全体の満足度の下限に足す点（福利厚生が充実

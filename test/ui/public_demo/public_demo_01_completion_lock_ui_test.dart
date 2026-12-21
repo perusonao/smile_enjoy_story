@@ -93,185 +93,187 @@ Future<void> scrollToEnd(WidgetTester tester) async {
 void main() {
   // 月末の資金ショートの判断: この通しは終わり方（ゲームオーバー）を調べる.
   rescueAnswer = RescueAnswer.gameOver;
-  testWidgets('after reaching a terminal financial state, '
-      'the internal-training mutation CTA is hidden and read-only content '
-      '(cash, employee names) is still visible (FINANCE-FAILURE-1A+1B)', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: PublicDemo01PlaceholderScreen(debugSeed: 9)),
-    );
+  testWidgets(
+    'after reaching a terminal financial state, '
+    'the internal-training mutation CTA is hidden and read-only content '
+    '(cash, employee names) is still visible (FINANCE-FAILURE-1A+1B)',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: PublicDemo01PlaceholderScreen(debugSeed: 9)),
+      );
 
-    // April: Sato wins the May order (same deterministic path as the
-    // carryforward test). Suzuki (eng-02) also gets her first (of three)
-    // training purchase this month — see this file's class doc for why
-    // three, stopped well short of her field-sales threshold. The
-    // employee sales-progression card is on 社員 now.
-    await switchPublicDemoTab(tester, PublicDemoTab.employees);
-    await tapAndSettle(tester, 'スキルシート確認');
-    await tapAndSettle(tester, '営業開始');
-    await tapAndSettle(tester, '案件紹介');
-    await pickFirstProject(tester);
-    await tapAndSettle(tester, '上位会社面談');
-    await playLedgerInterviews(tester);
-    // 序盤の選択肢を絞る（2026-12-16）: 研修は4月には開かない.
-    // The month-close CTA is HOME's own monthly primary action.
-    await switchPublicDemoTab(tester, PublicDemoTab.home);
-    await tapAndSettle(tester, '4月を終了して5月へ');
-    await dismissMonthGuardIfPresent(tester);
-    await dismiss(tester);
-
-    // May: no further hiring — neither pre-seeded applicant's résumé is
-    // reviewed. Recruitment media and Suzuki's second training purchase
-    // are both used this month (Issue #223 tuning, wasted-spend purpose
-    // — see this file's class doc), a genuine outstanding Month Guard
-    // candidate the fixture dismisses the same way as any other
-    // unprocessed applicant.
-    // 序盤の選択肢を絞る（2026-12-16）: 募集は2人とも参画するまで開かず、
-    // 研修も待機が2か月続くまで開かないので、ここでは何も買わない.
-    await switchPublicDemoTab(tester, PublicDemoTab.home);
-    await tapAndSettle(tester, '5月を終了して6月へ');
-    await dismissMonthGuardIfPresent(tester);
-
-    // June: accept July's continuation for Sato — the assignment
-    // (project continuation) pipeline is on 営業. Also spends Suzuki's
-    // third and final training purchase (52 + 3 x (+2/month) = 58, still
-    // below the 60 threshold). 再設計 第1段階: no June recruitment-media
-    // purchase (see this file's class doc).
-    await switchPublicDemoTab(tester, PublicDemoTab.sales);
-    await tapAndSettle(tester, '7月分の発注を確認');
-    await tapAndSettle(tester, '受注する');
-    await switchPublicDemoTab(tester, PublicDemoTab.home);
-    await tapAndSettle(tester, '6月を終了して7月へ');
-    await dismissMonthGuardIfPresent(tester);
-
-    // F (pre-completion sanity): Suzuki's training card and CTA are
-    // present before the fiscal year ends — this is the same CTA E will
-    // later check is gone, confirming the guard is what hides it, not
-    // some unrelated rendering gap. Training is employee detail, on 社員.
-    await switchPublicDemoTab(tester, PublicDemoTab.employees);
-    await scrollToEnd(tester);
-    expect(
-      find.byKey(const Key('public-demo-internal-training-eng-02')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('public-demo-internal-training-action-eng-02')),
-      findsOneWidget,
-    );
-
-    // 再設計 第1段階: no July recruitment-media purchase (see this file's
-    // class doc). No more Suzuki training from here on — three purchases
-    // is the fixture's own deliberate stopping point.
-
-    // Close July (default "no bonus"), then every ordinary month through
-    // March. The month-close CTA is HOME's own monthly primary action.
-    await switchPublicDemoTab(tester, PublicDemoTab.home);
-    await tapAndSettle(tester, '7月を終了して8月へ');
-    await tapBonusNone(tester);
-    await tester.pumpAndSettle();
-    await tapAndSettle(tester, '7月を終了して8月へ');
-    await dismissMonthGuardIfPresent(tester);
-
-    // 再設計 第1段階: no August recruitment-media purchase — May's single
-    // ¥100,000 wasted recruitment spend this file's class doc describes is
-    // all this trajectory needs (more would turn it into bankruptcy
-    // instead of a March failure).
-    await switchPublicDemoTab(tester, PublicDemoTab.home);
-
-    // FINANCE-FAILURE-1A+1B: closing August through March reaches a
-    // genuine terminal state (marchCashShortageFailure) — see this file's
-    // class doc for the exact trajectory. Closing March
-    // (3月を終了して第1期を完了) is the close that actually produces it: a
-    // real, committed transaction (cash/AR/expenses all settle, month
-    // still advances to 12月), not a rollback.
-    const closes = [
-      '8月を終了して9月へ',
-      '9月を終了して10月へ',
-      '10月を終了して11月へ',
-      '11月を終了して12月へ',
-      '12月を終了して1月へ',
-      '1月を終了して2月へ',
-      '2月を終了して3月へ',
-      '3月を終了して第1期を完了',
-    ];
-    String? lastLabel;
-    var state = currentState(tester);
-    for (final label in closes) {
-      if (state.isCloseBlocked) break;
-      lastLabel = label;
-      // 経済構造の再設計 第2段階: Suzuki waits all autumn, so the free
-      // 1on1 keeps her in the company for E's check of her card.
-      await holdOneOnOneToRetain(tester, 'eng-02');
-      await tapAndSettle(tester, label);
+      // April: Sato wins the May order (same deterministic path as the
+      // carryforward test). Suzuki (eng-02) also gets her first (of three)
+      // training purchase this month — see this file's class doc for why
+      // three, stopped well short of her field-sales threshold. The
+      // employee sales-progression card is on 社員 now.
+      await switchPublicDemoTab(tester, PublicDemoTab.employees);
+      await tapAndSettle(tester, 'スキルシート確認');
+      await tapAndSettle(tester, '営業開始');
+      await tapAndSettle(tester, '案件紹介');
+      await pickFirstProject(tester);
+      await tapAndSettle(tester, '上位会社面談');
+      await playLedgerInterviews(tester);
+      // 序盤の選択肢を絞る（2026-12-16）: 研修は4月には開かない.
+      // The month-close CTA is HOME's own monthly primary action.
+      await switchPublicDemoTab(tester, PublicDemoTab.home);
+      await tapAndSettle(tester, '4月を終了して5月へ');
       await dismissMonthGuardIfPresent(tester);
-      state = currentState(tester);
-    }
+      await dismiss(tester);
 
-    // 序盤の選択肢を絞る（2026-12-16）: 佐藤健ひとりが低めの案件で稼ぐ
-    // この通しは、年度の途中で資金が尽きて破産で止まる。どちらの終わり方
-    // でも E/F の確認内容（操作ボタンが隠れ、読むだけの情報は残る）は同じ.
-    expect(state.isCloseBlocked, isTrue);
-    expect(state.fiscalYearCompleted, isFalse);
-    final terminalStatus = state.financialStatus;
-    expect(terminalStatus, isNot(PublicDemoFinancialStatus.normal));
-    expect(terminalStatus, isNot(PublicDemoFinancialStatus.cashShortage));
-    final cashBeforeAnyPostTerminalTap = state.cash;
-    final trainingSelectionsBefore = state.trainingSelections;
+      // May: no further hiring — neither pre-seeded applicant's résumé is
+      // reviewed. Recruitment media and Suzuki's second training purchase
+      // are both used this month (Issue #223 tuning, wasted-spend purpose
+      // — see this file's class doc), a genuine outstanding Month Guard
+      // candidate the fixture dismisses the same way as any other
+      // unprocessed applicant.
+      // 序盤の選択肢を絞る（2026-12-16）: 募集は2人とも参画するまで開かず、
+      // 研修も待機が2か月続くまで開かないので、ここでは何も買わない.
+      await switchPublicDemoTab(tester, PublicDemoTab.home);
+      await tapAndSettle(tester, '5月を終了して6月へ');
+      await dismissMonthGuardIfPresent(tester);
 
-    // E: the mutation CTA (internal training) is gone — hidden, not just
-    // disabled — while the card itself (read-only: name, cost) remains.
-    // Training is employee detail, on 社員.
-    await switchPublicDemoTab(tester, PublicDemoTab.employees);
-    await scrollToEnd(tester);
-    expect(
-      find.byKey(const Key('public-demo-internal-training-eng-02')),
-      findsOneWidget,
-      reason: 'the training card itself is still visible (read-only info)',
-    );
-    expect(
-      find.byKey(const Key('public-demo-internal-training-action-eng-02')),
-      findsNothing,
-      reason: 'the mutation CTA must be hidden once terminal',
-    );
-    // Employee names remain visible on 社員's own read-only cards.
-    expect(find.text('佐藤 健'), findsWidgets);
+      // June: accept July's continuation for Sato — the assignment
+      // (project continuation) pipeline is on 営業. Also spends Suzuki's
+      // third and final training purchase (52 + 3 x (+2/month) = 58, still
+      // below the 60 threshold). 再設計 第1段階: no June recruitment-media
+      // purchase (see this file's class doc).
+      await switchPublicDemoTab(tester, PublicDemoTab.sales);
+      await tapAndSettle(tester, '7月分の発注を確認');
+      await tapAndSettle(tester, '受注する');
+      await switchPublicDemoTab(tester, PublicDemoTab.home);
+      await tapAndSettle(tester, '6月を終了して7月へ');
+      await dismissMonthGuardIfPresent(tester);
 
-    // F: read-only navigation still works — cash remains visible on
-    // HOME's own terminal card, and the page still scrolls.
-    await switchPublicDemoTab(tester, PublicDemoTab.home);
-    expect(find.textContaining('現金'), findsWidgets);
+      // F (pre-completion sanity): Suzuki's training card and CTA are
+      // present before the fiscal year ends — this is the same CTA E will
+      // later check is gone, confirming the guard is what hides it, not
+      // some unrelated rendering gap. Training is employee detail, on 社員.
+      await switchPublicDemoTab(tester, PublicDemoTab.employees);
+      await scrollToEnd(tester);
+      expect(
+        find.byKey(const Key('public-demo-internal-training-eng-02')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('public-demo-internal-training-action-eng-02')),
+        findsOneWidget,
+      );
 
-    // PLAYTEST-BLOCKER-1A: the terminal card is shown so the player
-    // understands the game ended, not because a button stopped working.
-    expect(
-      find.byKey(const Key('public-demo-bankruptcy-card')),
-      findsOneWidget,
-      reason: 'the terminal card must be visible',
-    );
+      // 再設計 第1段階: no July recruitment-media purchase (see this file's
+      // class doc). No more Suzuki training from here on — three purchases
+      // is the fixture's own deliberate stopping point.
 
-    // PLAYTEST-BLOCKER-1A: the month-close button is absent — hidden,
-    // not a silent no-op — once the terminal state is reached.
-    // Domain-level terminal guard (§22/23 test X) remains proven by
-    // public_demo_financial_status_test.dart.
-    expect(
-      find.text(lastLabel!),
-      findsNothing,
-      reason: 'legacy no-op close button must not be visible once terminal',
-    );
+      // Close July (default "no bonus"), then every ordinary month through
+      // March. The month-close CTA is HOME's own monthly primary action.
+      await switchPublicDemoTab(tester, PublicDemoTab.home);
+      await tapAndSettle(tester, '7月を終了して8月へ');
+      await tapBonusNone(tester);
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, '7月を終了して8月へ');
+      await dismissMonthGuardIfPresent(tester);
 
-    // Restart action is present (tested in depth in
-    // public_demo_01_bankruptcy_ux_test.dart).
-    expect(
-      find.byKey(const Key('public-demo-restart-button')),
-      findsOneWidget,
-      reason: 'restart button must be visible for the player to continue',
-    );
+      // 再設計 第1段階: no August recruitment-media purchase — May's single
+      // ¥100,000 wasted recruitment spend this file's class doc describes is
+      // all this trajectory needs (more would turn it into bankruptcy
+      // instead of a March failure).
+      await switchPublicDemoTab(tester, PublicDemoTab.home);
 
-    // Finance state is stable and was not mutated by reaching the
-    // terminal state (matches domain-level test X contract).
-    expect(state.cash, cashBeforeAnyPostTerminalTap);
-    expect(state.financialStatus, terminalStatus);
-    expect(state.trainingSelections, trainingSelectionsBefore);
-  });
+      // FINANCE-FAILURE-1A+1B: closing August through March reaches a
+      // genuine terminal state (marchCashShortageFailure) — see this file's
+      // class doc for the exact trajectory. Closing March
+      // (3月を終了して第1期を完了) is the close that actually produces it: a
+      // real, committed transaction (cash/AR/expenses all settle, month
+      // still advances to 12月), not a rollback.
+      const closes = [
+        '8月を終了して9月へ',
+        '9月を終了して10月へ',
+        '10月を終了して11月へ',
+        '11月を終了して12月へ',
+        '12月を終了して1月へ',
+        '1月を終了して2月へ',
+        '2月を終了して3月へ',
+        '3月を終了して第1期を完了',
+      ];
+      String? lastLabel;
+      var state = currentState(tester);
+      for (final label in closes) {
+        if (state.isCloseBlocked) break;
+        lastLabel = label;
+        // 経済構造の再設計 第2段階: Suzuki waits all autumn, so the free
+        // 1on1 keeps her in the company for E's check of her card.
+        await holdOneOnOneToRetain(tester, 'eng-02');
+        await tapAndSettle(tester, label);
+        await dismissMonthGuardIfPresent(tester);
+        state = currentState(tester);
+      }
+
+      // 序盤の選択肢を絞る（2026-12-16）: 佐藤健ひとりが低めの案件で稼ぐ
+      // この通しは、年度の途中で資金が尽きて破産で止まる。どちらの終わり方
+      // でも E/F の確認内容（操作ボタンが隠れ、読むだけの情報は残る）は同じ.
+      expect(state.isCloseBlocked, isTrue);
+      expect(state.fiscalYearCompleted, isFalse);
+      final terminalStatus = state.financialStatus;
+      expect(terminalStatus, isNot(PublicDemoFinancialStatus.normal));
+      expect(terminalStatus, isNot(PublicDemoFinancialStatus.cashShortage));
+      final cashBeforeAnyPostTerminalTap = state.cash;
+      final trainingSelectionsBefore = state.trainingSelections;
+
+      // E: the mutation CTA (internal training) is gone — hidden, not just
+      // disabled — while the card itself (read-only: name, cost) remains.
+      // Training is employee detail, on 社員.
+      await switchPublicDemoTab(tester, PublicDemoTab.employees);
+      await scrollToEnd(tester);
+      expect(
+        find.byKey(const Key('public-demo-internal-training-eng-02')),
+        findsOneWidget,
+        reason: 'the training card itself is still visible (read-only info)',
+      );
+      expect(
+        find.byKey(const Key('public-demo-internal-training-action-eng-02')),
+        findsNothing,
+        reason: 'the mutation CTA must be hidden once terminal',
+      );
+      // Employee names remain visible on 社員's own read-only cards.
+      expect(find.text('佐藤 健'), findsWidgets);
+
+      // F: read-only navigation still works — cash remains visible on
+      // HOME's own terminal card, and the page still scrolls.
+      await switchPublicDemoTab(tester, PublicDemoTab.home);
+      expect(find.textContaining('現金'), findsWidgets);
+
+      // PLAYTEST-BLOCKER-1A: the terminal card is shown so the player
+      // understands the game ended, not because a button stopped working.
+      expect(
+        find.byKey(const Key('public-demo-bankruptcy-card')),
+        findsOneWidget,
+        reason: 'the terminal card must be visible',
+      );
+
+      // PLAYTEST-BLOCKER-1A: the month-close button is absent — hidden,
+      // not a silent no-op — once the terminal state is reached.
+      // Domain-level terminal guard (§22/23 test X) remains proven by
+      // public_demo_financial_status_test.dart.
+      expect(
+        find.text(lastLabel!),
+        findsNothing,
+        reason:
+            'legacy no-op close button must not be visible once terminal',
+      );
+
+      // Restart action is present (tested in depth in
+      // public_demo_01_bankruptcy_ux_test.dart).
+      expect(
+        find.byKey(const Key('public-demo-restart-button')),
+        findsOneWidget,
+        reason: 'restart button must be visible for the player to continue',
+      );
+
+      // Finance state is stable and was not mutated by reaching the
+      // terminal state (matches domain-level test X contract).
+      expect(state.cash, cashBeforeAnyPostTerminalTap);
+      expect(state.financialStatus, terminalStatus);
+      expect(state.trainingSelections, trainingSelectionsBefore);
+    },
+  );
 }

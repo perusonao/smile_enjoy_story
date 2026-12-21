@@ -139,9 +139,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('public-demo-hiring-view')), findsOneWidget);
       for (var turn = 0; turn < 3; turn++) {
-        await tester.tap(
-          find.byKey(const Key('public-demo-hiring-approach-0')),
-        );
+        await tester.tap(find.byKey(const Key('public-demo-hiring-approach-0')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('public-demo-hiring-next')));
         await tester.pumpAndSettle();
@@ -161,10 +159,7 @@ void main() {
       // 結果の画面: 例外が出ず、名前と結果が出る（以前はここで落ちて壊れた
       // ダイアログが残った）.
       expect(tester.takeException(), isNull);
-      expect(
-        find.byKey(const Key('public-demo-hiring-result')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('public-demo-hiring-result')), findsOneWidget);
       expect(find.textContaining(applicant.name), findsWidgets);
       await tester.tap(find.byKey(const Key('public-demo-hiring-close')));
       await tester.pumpAndSettle();

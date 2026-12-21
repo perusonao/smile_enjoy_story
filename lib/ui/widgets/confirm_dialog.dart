@@ -17,15 +17,9 @@ Future<bool> confirmIrreversibleAction(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text(title),
-      content: Text(
-        message,
-        style: const TextStyle(fontSize: 13.5, height: 1.5),
-      ),
+      content: Text(message, style: const TextStyle(fontSize: 13.5, height: 1.5)),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(cancelLabel),
-        ),
+        TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(cancelLabel)),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: Colors.red.shade600),
           onPressed: () => Navigator.of(dialogContext).pop(true),

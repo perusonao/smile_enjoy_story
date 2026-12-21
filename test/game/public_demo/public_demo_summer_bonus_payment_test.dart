@@ -159,7 +159,10 @@ void main() {
   test(
     'preview keeps none eligible when mandatory expenses make cash negative',
     () {
-      final before = july(cash: 1360000, plan: PublicDemoSummerBonusPlan.none);
+      final before = july(
+        cash: 1360000,
+        plan: PublicDemoSummerBonusPlan.none,
+      );
       final preview = PublicDemoSummerBonusPayment.preview(
         state: before,
         monthlyExpenses: 1570000,

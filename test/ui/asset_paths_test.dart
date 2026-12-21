@@ -15,22 +15,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/ui/asset_paths.dart';
 
 void main() {
-  testWidgets('every registered UI asset can be loaded from the bundle', (
-    tester,
-  ) async {
+  testWidgets('every registered UI asset can be loaded from the bundle', (tester) async {
     for (final path in AssetPaths.all) {
       final data = await rootBundle.load(path);
-      expect(
-        data.lengthInBytes,
-        greaterThan(0),
-        reason: 'asset missing or empty: $path',
-      );
+      expect(data.lengthInBytes, greaterThan(0), reason: 'asset missing or empty: $path');
     }
   });
 
-  testWidgets('one representative image per category renders without error', (
-    tester,
-  ) async {
+  testWidgets('one representative image per category renders without error', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(

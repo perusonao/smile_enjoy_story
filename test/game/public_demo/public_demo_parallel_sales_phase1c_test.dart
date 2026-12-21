@@ -134,9 +134,9 @@ void main() {
         'own correct project title/rate and its own independent interview '
         'result', () {
       final primary = primaryCandidatePassed();
-      final projectB = primary.aggregate
-          .projectCandidatesForMonth(4)
-          .firstWhere((candidate) => candidate.id != primary.projectId);
+      final projectB = primary.aggregate.projectCandidatesForMonth(4).firstWhere(
+        (candidate) => candidate.id != primary.projectId,
+      );
       final aggregate = addSecondPassedCandidate(
         primary.aggregate,
         'eng-01',
@@ -146,19 +146,10 @@ void main() {
       final candidates = aggregate.offerCandidatesForEngineer('eng-01');
       expect(candidates, hasLength(2));
 
-      final candidateA = aggregate.offerCandidateFor(
-        'eng-01',
-        primary.projectId,
-      )!;
+      final candidateA = aggregate.offerCandidateFor('eng-01', primary.projectId)!;
       final candidateB = aggregate.offerCandidateFor('eng-01', projectB.id)!;
-      expect(
-        candidateA.stage,
-        PublicDemoOfferCandidateStage.clientInterviewPassed,
-      );
-      expect(
-        candidateB.stage,
-        PublicDemoOfferCandidateStage.clientInterviewPassed,
-      );
+      expect(candidateA.stage, PublicDemoOfferCandidateStage.clientInterviewPassed);
+      expect(candidateB.stage, PublicDemoOfferCandidateStage.clientInterviewPassed);
       expect(candidateA.hasGenuineInterviewRecord, isTrue);
       expect(candidateB.hasGenuineInterviewRecord, isTrue);
 
@@ -203,8 +194,7 @@ void main() {
         ),
       );
       // A failed candidate is never orderable.
-      if (afterFirst.stage ==
-          PublicDemoOfferCandidateStage.partnerInterviewFailed) {
+      if (afterFirst.stage == PublicDemoOfferCandidateStage.partnerInterviewFailed) {
         final attempted = aggregate.recordOfferCandidateOrder(
           engineerId: 'eng-01',
           projectId: projects[0].id,
@@ -219,7 +209,10 @@ void main() {
     test('stale/unknown (engineerId, projectId) pair resolves to no '
         'candidate at all — never a fabricated one', () {
       final aggregate = PublicDemoAggregate.initial();
-      expect(aggregate.offerCandidateFor('eng-01', 'project-4-99'), isNull);
+      expect(
+        aggregate.offerCandidateFor('eng-01', 'project-4-99'),
+        isNull,
+      );
       expect(
         aggregate.offerCandidateFor('no-such-engineer', 'project-4-1'),
         isNull,
@@ -233,9 +226,9 @@ void main() {
         'candidate A) marks B ordered, declines A, and correctly syncs the '
         'engineer-level coarse stage/record', () {
       final primary = primaryCandidatePassed();
-      final projectB = primary.aggregate
-          .projectCandidatesForMonth(4)
-          .firstWhere((candidate) => candidate.id != primary.projectId);
+      final projectB = primary.aggregate.projectCandidatesForMonth(4).firstWhere(
+        (candidate) => candidate.id != primary.projectId,
+      );
       var aggregate = addSecondPassedCandidate(
         primary.aggregate,
         'eng-01',
@@ -274,9 +267,9 @@ void main() {
         'CANDIDATE-CHOSEN project (B), never the engineer\'s own earlier, '
         'now-declined coarse-tracked project (A)', () {
       final primary = primaryCandidatePassed();
-      final projectB = primary.aggregate
-          .projectCandidatesForMonth(4)
-          .firstWhere((candidate) => candidate.id != primary.projectId);
+      final projectB = primary.aggregate.projectCandidatesForMonth(4).firstWhere(
+        (candidate) => candidate.id != primary.projectId,
+      );
       var aggregate = addSecondPassedCandidate(
         primary.aggregate,
         'eng-01',
@@ -286,11 +279,7 @@ void main() {
         engineerId: 'eng-01',
         projectId: projectB.id,
       );
-      expect(
-        aggregate.workflow.assignments,
-        isEmpty,
-        reason: 'ordered != assigned',
-      );
+      expect(aggregate.workflow.assignments, isEmpty, reason: 'ordered != assigned');
 
       final assigned = aggregate.closeApril(monthlyExpenses: 10000);
       final assignment = assigned.workflow.assignments.firstWhere(
@@ -332,18 +321,15 @@ void main() {
         stillProposed.offerCandidateFor('eng-01', project.id)!.stage,
         PublicDemoOfferCandidateStage.proposed,
       );
-      expect(
-        engineer(stillProposed, 'eng-01').stage,
-        PublicDemoSalesStage.waiting,
-      );
+      expect(engineer(stillProposed, 'eng-01').stage, PublicDemoSalesStage.waiting);
     });
 
     test('a declined candidate (auto-declined sibling) can never later be '
         'ordered', () {
       final primary = primaryCandidatePassed();
-      final projectB = primary.aggregate
-          .projectCandidatesForMonth(4)
-          .firstWhere((candidate) => candidate.id != primary.projectId);
+      final projectB = primary.aggregate.projectCandidatesForMonth(4).firstWhere(
+        (candidate) => candidate.id != primary.projectId,
+      );
       var aggregate = addSecondPassedCandidate(
         primary.aggregate,
         'eng-01',
@@ -412,9 +398,9 @@ void main() {
     test('two held candidates (one ordered/declined-sibling) round-trip '
         'through the real save codec byte-identically', () {
       final primary = primaryCandidatePassed();
-      final projectB = primary.aggregate
-          .projectCandidatesForMonth(4)
-          .firstWhere((candidate) => candidate.id != primary.projectId);
+      final projectB = primary.aggregate.projectCandidatesForMonth(4).firstWhere(
+        (candidate) => candidate.id != primary.projectId,
+      );
       var aggregate = addSecondPassedCandidate(
         primary.aggregate,
         'eng-01',
@@ -461,9 +447,9 @@ void main() {
     test('assignOrderedForMay still correctly resolves the candidate-chosen '
         'project after a save/reload round-trip', () {
       final primary = primaryCandidatePassed();
-      final projectB = primary.aggregate
-          .projectCandidatesForMonth(4)
-          .firstWhere((candidate) => candidate.id != primary.projectId);
+      final projectB = primary.aggregate.projectCandidatesForMonth(4).firstWhere(
+        (candidate) => candidate.id != primary.projectId,
+      );
       var aggregate = addSecondPassedCandidate(
         primary.aggregate,
         'eng-01',
@@ -662,9 +648,9 @@ void main() {
         engineerId: 'eng-01',
         projectId: newProject.id,
       );
-      aggregate = aggregate
-          .startSkillSheetReview('eng-01')
-          .beginSelling('eng-01');
+      aggregate = aggregate.startSkillSheetReview('eng-01').beginSelling(
+        'eng-01',
+      );
       expect(
         aggregate.canProposeAdditionalOfferCandidate('eng-01'),
         isTrue,
@@ -704,9 +690,9 @@ void main() {
     test('合格オファーは自動では決まらない（Owner決定 2026-12-19）: 月を進める前に'
         '自分で選ぶ強制イベントで、締めても勝手に受注にならない', () {
       final primary = primaryCandidatePassed();
-      final projectB = primary.aggregate
-          .projectCandidatesForMonth(4)
-          .firstWhere((candidate) => candidate.id != primary.projectId);
+      final projectB = primary.aggregate.projectCandidatesForMonth(4).firstWhere(
+        (candidate) => candidate.id != primary.projectId,
+      );
       final aggregate = addSecondPassedCandidate(
         primary.aggregate,
         'eng-01',
@@ -715,9 +701,9 @@ void main() {
       expect(aggregate.heldOffersFor('eng-01'), hasLength(2));
       final closed = aggregate.closeApril(monthlyExpenses: 10000);
       expect(
-        closed
-            .offerCandidatesForEngineer('eng-01')
-            .where((c) => c.stage == PublicDemoOfferCandidateStage.ordered),
+        closed.offerCandidatesForEngineer('eng-01').where(
+          (c) => c.stage == PublicDemoOfferCandidateStage.ordered,
+        ),
         isEmpty,
       );
     });
@@ -750,9 +736,10 @@ void main() {
       // itself produces for a genuine low-rate stochastic pass — never a
       // structurally-different or otherwise-forged shape.
       final json = codec.toJson(PublicDemoAggregate.initial());
-      final aggregateJson = (json['aggregate'] as Map).cast<String, dynamic>();
-      final workflowJson = (aggregateJson['workflow'] as Map)
-          .cast<String, dynamic>();
+      final aggregateJson =
+          (json['aggregate'] as Map).cast<String, dynamic>();
+      final workflowJson =
+          (aggregateJson['workflow'] as Map).cast<String, dynamic>();
       workflowJson['offerCandidates'] = [
         {
           'engineerId': 'eng-01',

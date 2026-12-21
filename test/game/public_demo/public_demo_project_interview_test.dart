@@ -55,11 +55,7 @@ PublicDemoAggregate _runInterviewToConclusion(PublicDemoAggregate aggregate) {
   var session = aggregate.projectInterviewSessionFor('eng-01')!;
   while (session.playerFollowUps.length < session.questions.length) {
     final choice = PublicDemoProjectInterview.choicesFor(session).first;
-    aggregate = aggregate.chooseProjectInterviewFollowUp(
-      'eng-01',
-      session.currentQuestionIndex,
-      choice,
-    );
+    aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', session.currentQuestionIndex, choice);
     session = aggregate.projectInterviewSessionFor('eng-01')!;
   }
   return aggregate.concludeProjectInterview('eng-01');
@@ -75,15 +71,10 @@ PublicDemoAggregate _runInterviewToConclusion(PublicDemoAggregate aggregate) {
   int maxSeed = 40,
 }) {
   for (var seed = 0; seed < maxSeed; seed++) {
-    var aggregate = _withRealProposal(
-      PublicDemoAggregate.initial(runSeed: seed),
-    );
-    final projectId = aggregate.workflow
-        .matchingProposalFor('eng-01')!
-        .projectId;
+    var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: seed));
+    final projectId = aggregate.workflow.matchingProposalFor('eng-01')!.projectId;
     aggregate = _runInterviewToConclusion(aggregate);
-    if (_engineer(aggregate).stage ==
-        PublicDemoSalesStage.clientInterviewPassed) {
+    if (_engineer(aggregate).stage == PublicDemoSalesStage.clientInterviewPassed) {
       return (aggregate: aggregate, projectId: projectId);
     }
   }
@@ -92,37 +83,27 @@ PublicDemoAggregate _runInterviewToConclusion(PublicDemoAggregate aggregate) {
 
 void main() {
   group('PublicDemoAggregate.startProjectInterview', () {
-    test(
-      'is a no-op unless the engineer is genuinely partnerInterviewPassed',
-      () {
-        final aggregate = PublicDemoAggregate.initial(runSeed: 1);
-        final withProposal = () {
-          final project = aggregate.projectCandidatesForMonth(4).first;
-          return aggregate.proposeMatch(
-            engineerId: 'eng-01',
-            projectId: project.id,
-          );
-        }();
-        final started = withProposal.startProjectInterview('eng-01');
-        expect(started.projectInterviewSessionFor('eng-01'), isNull);
-      },
-    );
+    test('is a no-op unless the engineer is genuinely partnerInterviewPassed', () {
+      final aggregate = PublicDemoAggregate.initial(runSeed: 1);
+      final withProposal = () {
+        final project = aggregate.projectCandidatesForMonth(4).first;
+        return aggregate.proposeMatch(engineerId: 'eng-01', projectId: project.id);
+      }();
+      final started = withProposal.startProjectInterview('eng-01');
+      expect(started.projectInterviewSessionFor('eng-01'), isNull);
+    });
 
     test('is a no-op without a real Phase 5 matching proposal, even at '
         'partnerInterviewPassed — the engineer stays on the existing '
         'generic client-interview path', () {
-      final aggregate = _advanceToPartnerPassed(
-        PublicDemoAggregate.initial(runSeed: 2),
-      );
+      final aggregate = _advanceToPartnerPassed(PublicDemoAggregate.initial(runSeed: 2));
       expect(aggregate.projectInterviewCandidateFor('eng-01'), isNull);
       final started = aggregate.startProjectInterview('eng-01');
       expect(started.projectInterviewSessionFor('eng-01'), isNull);
     });
 
     test('starts a real, multi-question session for a genuine proposal', () {
-      final aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 3),
-      );
+      final aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 3));
       final started = aggregate.startProjectInterview('eng-01');
       final session = started.projectInterviewSessionFor('eng-01');
       expect(session, isNotNull);
@@ -132,9 +113,7 @@ void main() {
     });
 
     test('resuming does not restart an in-progress session', () {
-      final aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 4),
-      );
+      final aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 4));
       final started = aggregate.startProjectInterview('eng-01');
       final resumed = started.startProjectInterview('eng-01');
       expect(
@@ -148,18 +127,12 @@ void main() {
     test('determinism: replaying the same runSeed/context/choice sequence '
         'reproduces the exact same pass/fail and score', () {
       PublicDemoAggregate runOnce() {
-        var aggregate = _withRealProposal(
-          PublicDemoAggregate.initial(runSeed: 11),
-        );
+        var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 11));
         aggregate = aggregate.startProjectInterview('eng-01');
         var session = aggregate.projectInterviewSessionFor('eng-01')!;
         while (session.playerFollowUps.length < session.questions.length) {
           final choice = PublicDemoProjectInterview.choicesFor(session).first;
-          aggregate = aggregate.chooseProjectInterviewFollowUp(
-            'eng-01',
-            session.currentQuestionIndex,
-            choice,
-          );
+          aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', session.currentQuestionIndex, choice);
           session = aggregate.projectInterviewSessionFor('eng-01')!;
         }
         return aggregate.concludeProjectInterview('eng-01');
@@ -171,10 +144,7 @@ void main() {
       final firstEngineer = _engineer(first);
       final secondEngineer = _engineer(second);
       expect(firstEngineer.stage, secondEngineer.stage);
-      expect(
-        firstEngineer.lastInterviewScore,
-        secondEngineer.lastInterviewScore,
-      );
+      expect(firstEngineer.lastInterviewScore, secondEngineer.lastInterviewScore);
       expect(
         first.projectInterviewSessionFor('eng-01')!.result,
         second.projectInterviewSessionFor('eng-01')!.result,
@@ -184,19 +154,13 @@ void main() {
     test('a different choice sequence can change the accumulated evaluation '
         '— choices are not decorative', () {
       PublicDemoAggregate seedRun(bool alwaysFirstChoice) {
-        var aggregate = _withRealProposal(
-          PublicDemoAggregate.initial(runSeed: 21),
-        );
+        var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 21));
         aggregate = aggregate.startProjectInterview('eng-01');
         var session = aggregate.projectInterviewSessionFor('eng-01')!;
         while (session.playerFollowUps.length < session.questions.length) {
           final choices = PublicDemoProjectInterview.choicesFor(session);
           final choice = alwaysFirstChoice ? choices.first : choices.last;
-          aggregate = aggregate.chooseProjectInterviewFollowUp(
-            'eng-01',
-            session.currentQuestionIndex,
-            choice,
-          );
+          aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', session.currentQuestionIndex, choice);
           session = aggregate.projectInterviewSessionFor('eng-01')!;
         }
         return aggregate;
@@ -211,10 +175,7 @@ void main() {
       // than one distinct choice exists, which every category offers) —
       // their recorded follow-up sequences must differ, and at least one
       // evaluation dimension must differ as a result.
-      expect(
-        firstSession.playerFollowUps,
-        isNot(equals(lastSession.playerFollowUps)),
-      );
+      expect(firstSession.playerFollowUps, isNot(equals(lastSession.playerFollowUps)));
       expect(
         firstSession.accumulatedEvaluation.total,
         isNot(equals(lastSession.accumulatedEvaluation.total)),
@@ -231,23 +192,16 @@ void main() {
       var passCount = 0;
       const attempts = 30;
       for (var seed = 0; seed < attempts; seed++) {
-        var aggregate = _withRealProposal(
-          PublicDemoAggregate.initial(runSeed: seed),
-        );
+        var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: seed));
         aggregate = aggregate.startProjectInterview('eng-01');
         var session = aggregate.projectInterviewSessionFor('eng-01')!;
         while (session.playerFollowUps.length < session.questions.length) {
           final choice = PublicDemoProjectInterview.choicesFor(session).first;
-          aggregate = aggregate.chooseProjectInterviewFollowUp(
-            'eng-01',
-            session.currentQuestionIndex,
-            choice,
-          );
+          aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', session.currentQuestionIndex, choice);
           session = aggregate.projectInterviewSessionFor('eng-01')!;
         }
         aggregate = aggregate.concludeProjectInterview('eng-01');
-        if (_engineer(aggregate).stage ==
-            PublicDemoSalesStage.clientInterviewPassed) {
+        if (_engineer(aggregate).stage == PublicDemoSalesStage.clientInterviewPassed) {
           passCount++;
         }
       }
@@ -263,9 +217,7 @@ void main() {
   group('information discipline', () {
     test('failureReasons are truthful MatchingEngine-derived strings, never '
         'invented', () {
-      final aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 31),
-      );
+      final aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 31));
       final reasons = aggregate.projectInterviewFailureReasonsFor('eng-01');
       // Before any interview starts there is no session yet, but the
       // reasons accessor must still resolve from real fit data without
@@ -273,14 +225,8 @@ void main() {
       // 序盤の選択肢を絞る（2026-12-16）: 取引先の案件は、経験と案件条件の
       // 差を1行で返す（[PublicDemoOfferFit.failureReason]）.
       const knownFragments = [
-        'の経験が足りない',
-        'の経験不足',
-        '実務経験の年数',
-        'コミュニケーションの評価',
-        '日本語力',
-        '他社の候補者が優先された',
-        'の経験が',
-        '他社の候補者に決まった',
+        'の経験が足りない', 'の経験不足', '実務経験の年数', 'コミュニケーションの評価', '日本語力', '他社の候補者が優先された',
+        'の経験が', '他社の候補者に決まった',
       ];
       for (final reason in reasons) {
         expect(
@@ -295,9 +241,7 @@ void main() {
   group('sales-slot behavior (0-slot, no double consumption)', () {
     test('starting/answering/concluding a project interview never touches '
         'salesUsed/salesRemaining', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 41),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 41));
       final slotsAfterProposal = aggregate.state.salesUsed;
 
       aggregate = aggregate.startProjectInterview('eng-01');
@@ -306,11 +250,7 @@ void main() {
       var session = aggregate.projectInterviewSessionFor('eng-01')!;
       while (session.playerFollowUps.length < session.questions.length) {
         final choice = PublicDemoProjectInterview.choicesFor(session).first;
-        aggregate = aggregate.chooseProjectInterviewFollowUp(
-          'eng-01',
-          session.currentQuestionIndex,
-          choice,
-        );
+        aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', session.currentQuestionIndex, choice);
         expect(aggregate.state.salesUsed, slotsAfterProposal);
         session = aggregate.projectInterviewSessionFor('eng-01')!;
       }
@@ -342,15 +282,12 @@ void main() {
       // the structural continuation from the existing clientInterviewFailed
       // stage, which recordEngineerInterviewResult already exercises the
       // same way for the generic path — Phase 6 reuses that unchanged.
-      var aggregate = _advanceToPartnerPassed(
-        PublicDemoAggregate.initial(runSeed: 51),
-      );
+      var aggregate = _advanceToPartnerPassed(PublicDemoAggregate.initial(runSeed: 51));
       aggregate = aggregate.recordEngineerInterviewResult(
         engineerId: 'eng-01',
         type: PublicDemoInterviewType.client,
       );
-      if (_engineer(aggregate).stage ==
-          PublicDemoSalesStage.clientInterviewFailed) {
+      if (_engineer(aggregate).stage == PublicDemoSalesStage.clientInterviewFailed) {
         final resumed = aggregate.beginSelling('eng-01');
         expect(_engineer(resumed).stage, PublicDemoSalesStage.selling);
       }
@@ -360,31 +297,20 @@ void main() {
         'Phase 7A order/assignment handoff', () {
       PublicDemoAggregate? passed;
       for (var seed = 0; seed < 40 && passed == null; seed++) {
-        var aggregate = _withRealProposal(
-          PublicDemoAggregate.initial(runSeed: seed),
-        );
+        var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: seed));
         aggregate = aggregate.startProjectInterview('eng-01');
         var session = aggregate.projectInterviewSessionFor('eng-01')!;
         while (session.playerFollowUps.length < session.questions.length) {
           final choice = PublicDemoProjectInterview.choicesFor(session).first;
-          aggregate = aggregate.chooseProjectInterviewFollowUp(
-            'eng-01',
-            session.currentQuestionIndex,
-            choice,
-          );
+          aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', session.currentQuestionIndex, choice);
           session = aggregate.projectInterviewSessionFor('eng-01')!;
         }
         aggregate = aggregate.concludeProjectInterview('eng-01');
-        if (_engineer(aggregate).stage ==
-            PublicDemoSalesStage.clientInterviewPassed) {
+        if (_engineer(aggregate).stage == PublicDemoSalesStage.clientInterviewPassed) {
           passed = aggregate;
         }
       }
-      expect(
-        passed,
-        isNotNull,
-        reason: 'expected at least one pass across 40 seeds',
-      );
+      expect(passed, isNotNull, reason: 'expected at least one pass across 40 seeds');
       expect(_engineer(passed!).hasGenuineInterviewRecord, isTrue);
       // The existing, unmodified recordOrder/assignOrderedForMay pipeline
       // (Phase 7A's own handoff point) must accept this exactly like a
@@ -396,9 +322,7 @@ void main() {
 
   group('persistence: additive, legacy-save compatible round-trip', () {
     test('an in-progress session survives a toJson/fromJson round-trip', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 61),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 61));
       aggregate = aggregate.startProjectInterview('eng-01');
       final firstSession = aggregate.projectInterviewSessionFor('eng-01')!;
       aggregate = aggregate.chooseProjectInterviewFollowUp(
@@ -415,10 +339,7 @@ void main() {
       expect(after.id, before.id);
       expect(after.currentQuestionIndex, before.currentQuestionIndex);
       expect(after.playerFollowUps, before.playerFollowUps);
-      expect(
-        after.accumulatedEvaluation.total,
-        before.accumulatedEvaluation.total,
-      );
+      expect(after.accumulatedEvaluation.total, before.accumulatedEvaluation.total);
       expect(restored.toJson(), json);
     });
 
@@ -432,18 +353,12 @@ void main() {
 
     test('strict round-trip: a full aggregate save with a completed '
         'project-interview session is byte-identical after reload', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 71),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 71));
       aggregate = aggregate.startProjectInterview('eng-01');
       var session = aggregate.projectInterviewSessionFor('eng-01')!;
       while (session.playerFollowUps.length < session.questions.length) {
         final choice = PublicDemoProjectInterview.choicesFor(session).first;
-        aggregate = aggregate.chooseProjectInterviewFollowUp(
-          'eng-01',
-          session.currentQuestionIndex,
-          choice,
-        );
+        aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', session.currentQuestionIndex, choice);
         session = aggregate.projectInterviewSessionFor('eng-01')!;
       }
       aggregate = aggregate.concludeProjectInterview('eng-01');
@@ -458,9 +373,7 @@ void main() {
       'currently proposed project', () {
     test('1. the same engineer/project: an in-progress session is genuinely '
         'resumed (not reset) on a second startProjectInterview call', () {
-      final aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 81),
-      );
+      final aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 81));
       final started = aggregate.startProjectInterview('eng-01');
       final startedSession = started.projectInterviewSessionFor('eng-01')!;
       var withProgress = started.chooseProjectInterviewFollowUp(
@@ -537,13 +450,10 @@ void main() {
     test('save/reload preserves the project binding of an in-progress '
         'session — a reload can never resume it against a different '
         'project than the one it was persisted for', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 83),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 83));
       aggregate = aggregate.startProjectInterview('eng-01');
-      final originalProjectId = aggregate
-          .projectInterviewSessionFor('eng-01')!
-          .projectId;
+      final originalProjectId =
+          aggregate.projectInterviewSessionFor('eng-01')!.projectId;
 
       final restored = PublicDemoAggregate.fromJson(aggregate.toJson());
       expect(
@@ -581,11 +491,7 @@ void main() {
       var session = aggregate.projectInterviewSessionFor('eng-01')!;
       while (session.playerFollowUps.length < session.questions.length) {
         final choice = PublicDemoProjectInterview.choicesFor(session).first;
-        aggregate = aggregate.chooseProjectInterviewFollowUp(
-          'eng-01',
-          session.currentQuestionIndex,
-          choice,
-        );
+        aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', session.currentQuestionIndex, choice);
         session = aggregate.projectInterviewSessionFor('eng-01')!;
       }
 
@@ -640,14 +546,8 @@ void main() {
       // 序盤の選択肢を絞る（2026-12-16）: 取引先の案件は、経験と案件条件の
       // 差を1行で返す（[PublicDemoOfferFit.failureReason]）.
       const knownFragments = [
-        'の経験が足りない',
-        'の経験不足',
-        '実務経験の年数',
-        'コミュニケーションの評価',
-        '日本語力',
-        '他社の候補者が優先された',
-        'の経験が',
-        '他社の候補者に決まった',
+        'の経験が足りない', 'の経験不足', '実務経験の年数', 'コミュニケーションの評価', '日本語力', '他社の候補者が優先された',
+        'の経験が', '他社の候補者に決まった',
       ];
       for (final reason in reasons) {
         expect(knownFragments.any((f) => reason.contains(f)), isTrue);
@@ -656,18 +556,12 @@ void main() {
 
     test('normal pass/fail flow is unaffected when the proposal is never '
         'changed mid-interview', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 85),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 85));
       aggregate = aggregate.startProjectInterview('eng-01');
       var session = aggregate.projectInterviewSessionFor('eng-01')!;
       while (session.playerFollowUps.length < session.questions.length) {
         final choice = PublicDemoProjectInterview.choicesFor(session).first;
-        aggregate = aggregate.chooseProjectInterviewFollowUp(
-          'eng-01',
-          session.currentQuestionIndex,
-          choice,
-        );
+        aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', session.currentQuestionIndex, choice);
         session = aggregate.projectInterviewSessionFor('eng-01')!;
       }
       aggregate = aggregate.concludeProjectInterview('eng-01');
@@ -698,9 +592,7 @@ void main() {
         projectId: candidates[0].id,
       );
       aggregate = aggregate.startProjectInterview('eng-01');
-      final firstProjectSession = aggregate.projectInterviewSessionFor(
-        'eng-01',
-      )!;
+      final firstProjectSession = aggregate.projectInterviewSessionFor('eng-01')!;
       aggregate = aggregate.chooseProjectInterviewFollowUp(
         'eng-01',
         firstProjectSession.currentQuestionIndex,
@@ -714,11 +606,7 @@ void main() {
       var session = aggregate.projectInterviewSessionFor('eng-01')!;
       while (session.playerFollowUps.length < session.questions.length) {
         final choice = PublicDemoProjectInterview.choicesFor(session).first;
-        aggregate = aggregate.chooseProjectInterviewFollowUp(
-          'eng-01',
-          session.currentQuestionIndex,
-          choice,
-        );
+        aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', session.currentQuestionIndex, choice);
         session = aggregate.projectInterviewSessionFor('eng-01')!;
       }
       aggregate = aggregate.concludeProjectInterview('eng-01');
@@ -733,11 +621,7 @@ void main() {
         'same engineer is a no-op — the proposal stays locked to A, so '
         'nothing can ever order for the un-interviewed project', () {
       final found = _findGenuinePass();
-      expect(
-        found,
-        isNotNull,
-        reason: 'expected at least one pass across 40 seeds',
-      );
+      expect(found, isNotNull, reason: 'expected at least one pass across 40 seeds');
       var aggregate = found!.aggregate;
       final projectAId = found.projectId;
       expect(_engineer(aggregate).genuineInterviewProjectId, projectAId);
@@ -770,11 +654,7 @@ void main() {
     test('4. recordOrder still succeeds normally for the actually-passed '
         'project', () {
       final found = _findGenuinePass();
-      expect(
-        found,
-        isNotNull,
-        reason: 'expected at least one pass across 40 seeds',
-      );
+      expect(found, isNotNull, reason: 'expected at least one pass across 40 seeds');
       final aggregate = found!.aggregate;
 
       final ordered = aggregate.recordOrder('eng-01');
@@ -793,20 +673,14 @@ void main() {
       // specific to a genuine pass, not to having interviewed at all.
       PublicDemoAggregate? failedAggregate;
       for (var seed = 0; seed < 60 && failedAggregate == null; seed++) {
-        var aggregate = _withRealProposal(
-          PublicDemoAggregate.initial(runSeed: seed),
-        );
+        var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: seed));
         aggregate = _runInterviewToConclusion(aggregate);
         if (_engineer(aggregate).stage ==
             PublicDemoSalesStage.clientInterviewFailed) {
           failedAggregate = aggregate;
         }
       }
-      expect(
-        failedAggregate,
-        isNotNull,
-        reason: 'expected a fail across 60 seeds',
-      );
+      expect(failedAggregate, isNotNull, reason: 'expected a fail across 60 seeds');
       final otherProject = failedAggregate!
           .projectCandidatesForMonth(failedAggregate.state.month)
           .last;
@@ -823,62 +697,53 @@ void main() {
 
   group('Codex P2 fix (PR #214): capability is frozen for the duration of '
       'an interview', () {
-    test(
-      '6. advancing the month mid-interview forces a safe restart on '
-      'reopen — no mixing of old-month answers with new-month capability',
-      () {
-        var aggregate = _withRealProposal(
-          PublicDemoAggregate.initial(runSeed: 91),
-        );
-        aggregate = aggregate.startProjectInterview('eng-01');
-        final startSession = aggregate.projectInterviewSessionFor('eng-01')!;
-        final firstQuestionAnswer = startSession.employeeAnswers.first;
-        aggregate = aggregate.chooseProjectInterviewFollowUp(
-          'eng-01',
-          startSession.currentQuestionIndex,
-          PublicDemoProjectInterview.choicesFor(startSession).first,
-        );
-        final midSession = aggregate.projectInterviewSessionFor('eng-01')!;
-        expect(midSession.playerFollowUps, hasLength(1));
-        expect(midSession.startedWeek, 4);
+    test('6. advancing the month mid-interview forces a safe restart on '
+        'reopen — no mixing of old-month answers with new-month capability', () {
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 91));
+      aggregate = aggregate.startProjectInterview('eng-01');
+      final startSession = aggregate.projectInterviewSessionFor('eng-01')!;
+      final firstQuestionAnswer = startSession.employeeAnswers.first;
+      aggregate = aggregate.chooseProjectInterviewFollowUp(
+        'eng-01',
+        startSession.currentQuestionIndex,
+        PublicDemoProjectInterview.choicesFor(startSession).first,
+      );
+      final midSession = aggregate.projectInterviewSessionFor('eng-01')!;
+      expect(midSession.playerFollowUps, hasLength(1));
+      expect(midSession.startedWeek, 4);
 
-        // A real, unmodified monthly close -- the only production way
-        // `state.month` (and, in general, engineer runtime capability via
-        // growth/training) ever advances. eng-01 stays unassigned throughout,
-        // so its own stage/proposal are untouched by this close.
-        aggregate = aggregate.closeApril(monthlyExpenses: 10000);
-        expect(aggregate.state.month, 5);
-        expect(
-          _engineer(aggregate).stage,
-          PublicDemoSalesStage.partnerInterviewPassed,
-        );
+      // A real, unmodified monthly close -- the only production way
+      // `state.month` (and, in general, engineer runtime capability via
+      // growth/training) ever advances. eng-01 stays unassigned throughout,
+      // so its own stage/proposal are untouched by this close.
+      aggregate = aggregate.closeApril(monthlyExpenses: 10000);
+      expect(aggregate.state.month, 5);
+      expect(
+        _engineer(aggregate).stage,
+        PublicDemoSalesStage.partnerInterviewPassed,
+      );
 
-        // Reopening does NOT resume the stale month-4 session.
-        aggregate = aggregate.startProjectInterview('eng-01');
-        final resumed = aggregate.projectInterviewSessionFor('eng-01')!;
-        expect(resumed.startedWeek, 5);
-        expect(resumed.playerFollowUps, isEmpty);
-        expect(resumed.employeeAnswers.first.text, isNotNull);
-        // A genuinely fresh draw, not carried over from the month-4 session
-        // (the two need not differ in every case, but the session identity
-        // itself must be a clean restart: zero recorded progress).
-        expect(resumed.completed, isFalse);
-        // Sanity: the original (discarded) session's own first answer is
-        // still whatever it was -- proving nothing mutated it in place.
-        expect(firstQuestionAnswer.text, isNotNull);
-      },
-    );
+      // Reopening does NOT resume the stale month-4 session.
+      aggregate = aggregate.startProjectInterview('eng-01');
+      final resumed = aggregate.projectInterviewSessionFor('eng-01')!;
+      expect(resumed.startedWeek, 5);
+      expect(resumed.playerFollowUps, isEmpty);
+      expect(resumed.employeeAnswers.first.text, isNotNull);
+      // A genuinely fresh draw, not carried over from the month-4 session
+      // (the two need not differ in every case, but the session identity
+      // itself must be a clean restart: zero recorded progress).
+      expect(resumed.completed, isFalse);
+      // Sanity: the original (discarded) session's own first answer is
+      // still whatever it was -- proving nothing mutated it in place.
+      expect(firstQuestionAnswer.text, isNotNull);
+    });
   });
 
   group('Codex P1-2 + P2 fixes: bindings survive save/reload', () {
     test('7. the passed-project lock and the month-freshness of an '
         'in-progress session both survive a toJson/fromJson round-trip', () {
       final found = _findGenuinePass();
-      expect(
-        found,
-        isNotNull,
-        reason: 'expected at least one pass across 40 seeds',
-      );
+      expect(found, isNotNull, reason: 'expected at least one pass across 40 seeds');
       final aggregate = found!.aggregate;
 
       final restored = PublicDemoAggregate.fromJson(aggregate.toJson());
@@ -906,9 +771,7 @@ void main() {
 
     test('an in-progress session persists its own startedWeek, so the '
         'month-freshness check keeps working identically after a reload', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 91),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 91));
       aggregate = aggregate.startProjectInterview('eng-01');
       final freshSession = aggregate.projectInterviewSessionFor('eng-01')!;
       aggregate = aggregate.chooseProjectInterviewFollowUp(
@@ -937,9 +800,7 @@ void main() {
     test('submitting the same follow-up twice in a row (the second call '
         'still claiming the question index the first one already answered) '
         'is a no-op', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 5),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 5));
       aggregate = aggregate.startProjectInterview('eng-01');
       final session0 = aggregate.projectInterviewSessionFor('eng-01')!;
       final choice = PublicDemoProjectInterview.choicesFor(session0).first;
@@ -989,25 +850,15 @@ void main() {
     test('a double submit on a NON-final question does not skip the next '
         'question — its own real follow-up is still required and accepted '
         'normally', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 5),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 5));
       aggregate = aggregate.startProjectInterview('eng-01');
       final session0 = aggregate.projectInterviewSessionFor('eng-01')!;
       expect(session0.questions.length, greaterThan(1));
       final choice0 = PublicDemoProjectInterview.choicesFor(session0).first;
 
-      aggregate = aggregate.chooseProjectInterviewFollowUp(
-        'eng-01',
-        0,
-        choice0,
-      );
+      aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', 0, choice0);
       // Stale duplicate still claiming question 0.
-      aggregate = aggregate.chooseProjectInterviewFollowUp(
-        'eng-01',
-        0,
-        choice0,
-      );
+      aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', 0, choice0);
 
       final session1 = aggregate.projectInterviewSessionFor('eng-01')!;
       expect(session1.currentQuestionIndex, 1);
@@ -1015,20 +866,14 @@ void main() {
 
       // Question 1's own real answer is still genuinely required and works.
       final choice1 = PublicDemoProjectInterview.choicesFor(session1).first;
-      aggregate = aggregate.chooseProjectInterviewFollowUp(
-        'eng-01',
-        1,
-        choice1,
-      );
+      aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', 1, choice1);
       final session2 = aggregate.projectInterviewSessionFor('eng-01')!;
       expect(session2.playerFollowUps, hasLength(2));
     });
 
     test('a double submit on the FINAL question does not double-add its '
         'evaluation into accumulatedEvaluation', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 5),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 5));
       aggregate = aggregate.startProjectInterview('eng-01');
       var session = aggregate.projectInterviewSessionFor('eng-01')!;
       while (session.currentQuestionIndex < session.questions.length - 1) {
@@ -1051,10 +896,7 @@ void main() {
       final sessionAfterFirst = afterFirst.projectInterviewSessionFor(
         'eng-01',
       )!;
-      expect(
-        sessionAfterFirst.playerFollowUps,
-        hasLength(session.questions.length),
-      );
+      expect(sessionAfterFirst.playerFollowUps, hasLength(session.questions.length));
 
       final afterDuplicate = afterFirst.chooseProjectInterviewFollowUp(
         'eng-01',
@@ -1078,9 +920,7 @@ void main() {
 
     test('a followUp that is not among the current question\'s offered '
         'choices is rejected', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 5),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 5));
       aggregate = aggregate.startProjectInterview('eng-01');
       final session0 = aggregate.projectInterviewSessionFor('eng-01')!;
       final offered = PublicDemoProjectInterview.choicesFor(session0);
@@ -1103,17 +943,11 @@ void main() {
     test('a followUp submitted for a stale (already-advanced) question '
         'index is rejected even when the choice itself is generally valid '
         'for the current question', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 5),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 5));
       aggregate = aggregate.startProjectInterview('eng-01');
       final session0 = aggregate.projectInterviewSessionFor('eng-01')!;
       final choice0 = PublicDemoProjectInterview.choicesFor(session0).first;
-      aggregate = aggregate.chooseProjectInterviewFollowUp(
-        'eng-01',
-        0,
-        choice0,
-      );
+      aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', 0, choice0);
 
       final stale = aggregate.chooseProjectInterviewFollowUp(
         'eng-01',
@@ -1128,9 +962,7 @@ void main() {
     });
 
     test('a negative or out-of-range question index is rejected', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 5),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 5));
       aggregate = aggregate.startProjectInterview('eng-01');
       final session0 = aggregate.projectInterviewSessionFor('eng-01')!;
       final choice0 = PublicDemoProjectInterview.choicesFor(session0).first;
@@ -1168,17 +1000,11 @@ void main() {
 
     test('save/reload preserves progress, and a stale duplicate is still '
         'rejected identically after reload', () {
-      var aggregate = _withRealProposal(
-        PublicDemoAggregate.initial(runSeed: 5),
-      );
+      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 5));
       aggregate = aggregate.startProjectInterview('eng-01');
       final session0 = aggregate.projectInterviewSessionFor('eng-01')!;
       final choice0 = PublicDemoProjectInterview.choicesFor(session0).first;
-      aggregate = aggregate.chooseProjectInterviewFollowUp(
-        'eng-01',
-        0,
-        choice0,
-      );
+      aggregate = aggregate.chooseProjectInterviewFollowUp('eng-01', 0, choice0);
 
       final restored = PublicDemoAggregate.fromJson(aggregate.toJson());
       expect(
@@ -1200,9 +1026,8 @@ void main() {
     test('determinism is unaffected: replaying the same runSeed/choices '
         'through the question-index-validated API still reproduces the '
         'same result', () {
-      PublicDemoAggregate runOnce() => _runInterviewToConclusion(
-        _withRealProposal(PublicDemoAggregate.initial(runSeed: 5)),
-      );
+      PublicDemoAggregate runOnce() =>
+          _runInterviewToConclusion(_withRealProposal(PublicDemoAggregate.initial(runSeed: 5)));
 
       final first = runOnce();
       final second = runOnce();
@@ -1215,151 +1040,161 @@ void main() {
     });
   });
 
-  group('SES First Fun Quarter AI Replay Audit #2 Codex Broad Review P1: '
-      'legacy save sanitizes on load without touching authority (Public '
-      'Demo shares ClientInterviewEngine with Main Game)', () {
-    test('a legacy save whose stored target/answer text embeds a raw '
+  group(
+    'SES First Fun Quarter AI Replay Audit #2 Codex Broad Review P1: '
+    'legacy save sanitizes on load without touching authority (Public '
+    'Demo shares ClientInterviewEngine with Main Game)',
+    () {
+      test(
+        'a legacy save whose stored target/answer text embeds a raw '
         'technicalExperience enum identifier is sanitized on load — past, '
         'current, and next answers are all clean; quality/vague/mismatch/'
         'category and eventual pass-fail are untouched; save/reload '
-        'round-trips', () {
-      var control = _withRealProposal(PublicDemoAggregate.initial(runSeed: 1));
-      control = control.startProjectInterview('eng-01');
-      final startSession = control.projectInterviewSessionFor('eng-01')!;
-      control = control.chooseProjectInterviewFollowUp(
-        'eng-01',
-        startSession.currentQuestionIndex,
-        PublicDemoProjectInterview.choicesFor(startSession).first,
-      );
-      final originalSession = control.projectInterviewSessionFor('eng-01')!;
-      final originalQuestions = originalSession.questions;
-      final originalAnswers = originalSession.employeeAnswers;
-
-      // Simulate a legacy save: corrupt only the two presentation-only
-      // fields the pre-fix `_target()` bug actually wrote
-      // (target/text) — category/mismatch/quality/vague are left
-      // exactly as the real engine produced them.
-      final json = control.toJson();
-      final sessionsJson =
-          ((json['workflow']
-                      as Map<String, dynamic>)['projectInterviewSessions']
-                  as List)
-              .cast<Map<String, dynamic>>();
-      final sessionIndex = sessionsJson.indexWhere(
-        (s) => s['id'] == originalSession.id,
-      );
-      expect(sessionIndex, isNonNegative);
-      final questionsJson = (sessionsJson[sessionIndex]['questions'] as List)
-          .cast<Map<String, dynamic>>();
-      final answersJson =
-          (sessionsJson[sessionIndex]['employeeAnswers'] as List)
-              .cast<Map<String, dynamic>>();
-      questionsJson[0]['target'] = 'technicalExperience';
-      answersJson[0]['text'] =
-          'technicalExperienceの案件には参加しています。担当範囲はチームで対応することが多く、'
-          '補助的に経験しました。';
-      questionsJson[1]['target'] = 'technicalExperience';
-      answersJson[1]['text'] =
-          'technicalExperienceを使った開発で、設計から実装・単体試験まで担当しました。課題は'
-          'チームと確認しながら具体的に解決しました。';
-
-      final loaded = PublicDemoAggregate.fromJson(json);
-      final loadedSession = loaded.projectInterviewSessionFor('eng-01')!;
-
-      // 6/7: past (index 0) and current (index 1) answers are clean.
-      for (final categoryName in ClientInterviewQuestionCategory.values.map(
-        (c) => c.name,
-      )) {
-        expect(loadedSession.questions[0].target, isNot(categoryName));
-        expect(loadedSession.questions[1].target, isNot(categoryName));
-      }
-      expect(
-        loadedSession.employeeAnswers[0].text,
-        isNot(contains('technicalExperience')),
-      );
-      expect(
-        loadedSession.employeeAnswers[1].text,
-        isNot(contains('technicalExperience')),
-      );
-
-      // 9: quality/vague/mismatch/category — the authority fields —
-      // are byte-identical to what the real engine originally
-      // produced, never recomputed by sanitization.
-      for (var i = 0; i < 2; i++) {
-        expect(
-          loadedSession.employeeAnswers[i].quality,
-          originalAnswers[i].quality,
-        );
-        expect(
-          loadedSession.employeeAnswers[i].vague,
-          originalAnswers[i].vague,
-        );
-        expect(
-          loadedSession.questions[i].mismatch,
-          originalQuestions[i].mismatch,
-        );
-        expect(
-          loadedSession.questions[i].category,
-          originalQuestions[i].category,
-        );
-      }
-
-      // 8: resuming — a freshly-computed "next" answer — is also
-      // clean.
-      final resumedOnce = loaded.chooseProjectInterviewFollowUp(
-        'eng-01',
-        loadedSession.currentQuestionIndex,
-        PublicDemoProjectInterview.choicesFor(loadedSession).first,
-      );
-      expect(
-        resumedOnce
-            .projectInterviewSessionFor('eng-01')!
-            .employeeAnswers[2]
-            .text,
-        isNot(contains('technicalExperience')),
-      );
-
-      // 10: score/pass-fail authority is unaffected by sanitization —
-      // finishing the SAME sequence of follow-ups from the uncorrupted
-      // control and from the sanitized/reloaded save must resolve
-      // identically.
-      final controlOnce = control.chooseProjectInterviewFollowUp(
-        'eng-01',
-        originalSession.currentQuestionIndex,
-        PublicDemoProjectInterview.choicesFor(originalSession).first,
-      );
-      final resumedFinal = resumedOnce
-          .chooseProjectInterviewFollowUp(
+        'round-trips',
+        () {
+          var control = _withRealProposal(
+            PublicDemoAggregate.initial(runSeed: 1),
+          );
+          control = control.startProjectInterview('eng-01');
+          final startSession = control.projectInterviewSessionFor('eng-01')!;
+          control = control.chooseProjectInterviewFollowUp(
             'eng-01',
+            startSession.currentQuestionIndex,
+            PublicDemoProjectInterview.choicesFor(startSession).first,
+          );
+          final originalSession = control.projectInterviewSessionFor(
+            'eng-01',
+          )!;
+          final originalQuestions = originalSession.questions;
+          final originalAnswers = originalSession.employeeAnswers;
+
+          // Simulate a legacy save: corrupt only the two presentation-only
+          // fields the pre-fix `_target()` bug actually wrote
+          // (target/text) — category/mismatch/quality/vague are left
+          // exactly as the real engine produced them.
+          final json = control.toJson();
+          final sessionsJson =
+              ((json['workflow'] as Map<String, dynamic>)['projectInterviewSessions']
+                      as List)
+                  .cast<Map<String, dynamic>>();
+          final sessionIndex = sessionsJson.indexWhere(
+            (s) => s['id'] == originalSession.id,
+          );
+          expect(sessionIndex, isNonNegative);
+          final questionsJson =
+              (sessionsJson[sessionIndex]['questions'] as List)
+                  .cast<Map<String, dynamic>>();
+          final answersJson =
+              (sessionsJson[sessionIndex]['employeeAnswers'] as List)
+                  .cast<Map<String, dynamic>>();
+          questionsJson[0]['target'] = 'technicalExperience';
+          answersJson[0]['text'] =
+              'technicalExperienceの案件には参加しています。担当範囲はチームで対応することが多く、'
+              '補助的に経験しました。';
+          questionsJson[1]['target'] = 'technicalExperience';
+          answersJson[1]['text'] =
+              'technicalExperienceを使った開発で、設計から実装・単体試験まで担当しました。課題は'
+              'チームと確認しながら具体的に解決しました。';
+
+          final loaded = PublicDemoAggregate.fromJson(json);
+          final loadedSession = loaded.projectInterviewSessionFor('eng-01')!;
+
+          // 6/7: past (index 0) and current (index 1) answers are clean.
+          for (final categoryName
+              in ClientInterviewQuestionCategory.values.map((c) => c.name)) {
+            expect(loadedSession.questions[0].target, isNot(categoryName));
+            expect(loadedSession.questions[1].target, isNot(categoryName));
+          }
+          expect(
+            loadedSession.employeeAnswers[0].text,
+            isNot(contains('technicalExperience')),
+          );
+          expect(
+            loadedSession.employeeAnswers[1].text,
+            isNot(contains('technicalExperience')),
+          );
+
+          // 9: quality/vague/mismatch/category — the authority fields —
+          // are byte-identical to what the real engine originally
+          // produced, never recomputed by sanitization.
+          for (var i = 0; i < 2; i++) {
+            expect(
+              loadedSession.employeeAnswers[i].quality,
+              originalAnswers[i].quality,
+            );
+            expect(
+              loadedSession.employeeAnswers[i].vague,
+              originalAnswers[i].vague,
+            );
+            expect(
+              loadedSession.questions[i].mismatch,
+              originalQuestions[i].mismatch,
+            );
+            expect(
+              loadedSession.questions[i].category,
+              originalQuestions[i].category,
+            );
+          }
+
+          // 8: resuming — a freshly-computed "next" answer — is also
+          // clean.
+          final resumedOnce = loaded.chooseProjectInterviewFollowUp(
+            'eng-01',
+            loadedSession.currentQuestionIndex,
+            PublicDemoProjectInterview.choicesFor(loadedSession).first,
+          );
+          expect(
             resumedOnce
                 .projectInterviewSessionFor('eng-01')!
-                .currentQuestionIndex,
-            PublicDemoProjectInterview.choicesFor(
-              resumedOnce.projectInterviewSessionFor('eng-01')!,
-            ).first,
-          )
-          .concludeProjectInterview('eng-01');
-      final controlFinal = controlOnce
-          .chooseProjectInterviewFollowUp(
-            'eng-01',
-            controlOnce
-                .projectInterviewSessionFor('eng-01')!
-                .currentQuestionIndex,
-            PublicDemoProjectInterview.choicesFor(
-              controlOnce.projectInterviewSessionFor('eng-01')!,
-            ).first,
-          )
-          .concludeProjectInterview('eng-01');
-      expect(_engineer(resumedFinal).stage, _engineer(controlFinal).stage);
-      expect(
-        _engineer(resumedFinal).lastInterviewScore,
-        _engineer(controlFinal).lastInterviewScore,
-      );
+                .employeeAnswers[2]
+                .text,
+            isNot(contains('technicalExperience')),
+          );
 
-      // 11: save/reload round-trips — already-sanitized data is
-      // unchanged by a second pass (idempotent).
-      final reloaded = PublicDemoAggregate.fromJson(resumedFinal.toJson());
-      expect(reloaded.toJson(), resumedFinal.toJson());
-    });
-  });
+          // 10: score/pass-fail authority is unaffected by sanitization —
+          // finishing the SAME sequence of follow-ups from the uncorrupted
+          // control and from the sanitized/reloaded save must resolve
+          // identically.
+          final controlOnce = control.chooseProjectInterviewFollowUp(
+            'eng-01',
+            originalSession.currentQuestionIndex,
+            PublicDemoProjectInterview.choicesFor(originalSession).first,
+          );
+          final resumedFinal = resumedOnce
+              .chooseProjectInterviewFollowUp(
+                'eng-01',
+                resumedOnce.projectInterviewSessionFor('eng-01')!.currentQuestionIndex,
+                PublicDemoProjectInterview.choicesFor(
+                  resumedOnce.projectInterviewSessionFor('eng-01')!,
+                ).first,
+              )
+              .concludeProjectInterview('eng-01');
+          final controlFinal = controlOnce
+              .chooseProjectInterviewFollowUp(
+                'eng-01',
+                controlOnce.projectInterviewSessionFor('eng-01')!.currentQuestionIndex,
+                PublicDemoProjectInterview.choicesFor(
+                  controlOnce.projectInterviewSessionFor('eng-01')!,
+                ).first,
+              )
+              .concludeProjectInterview('eng-01');
+          expect(
+            _engineer(resumedFinal).stage,
+            _engineer(controlFinal).stage,
+          );
+          expect(
+            _engineer(resumedFinal).lastInterviewScore,
+            _engineer(controlFinal).lastInterviewScore,
+          );
+
+          // 11: save/reload round-trips — already-sanitized data is
+          // unchanged by a second pass (idempotent).
+          final reloaded = PublicDemoAggregate.fromJson(
+            resumedFinal.toJson(),
+          );
+          expect(reloaded.toJson(), resumedFinal.toJson());
+        },
+      );
+    },
+  );
 }

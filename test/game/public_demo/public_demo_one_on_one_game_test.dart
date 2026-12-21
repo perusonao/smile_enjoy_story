@@ -292,10 +292,7 @@ void main() {
         ambition: PublicDemoTraitBand.high,
         dislikes: true,
       );
-      final run = PublicDemoOneOnOneGame.play(
-        subject,
-        bestOneOnOneChoices(subject),
-      );
+      final run = PublicDemoOneOnOneGame.play(subject, bestOneOnOneChoices(subject));
       expect(run.gauge, greaterThanOrEqualTo(80));
       expect(
         run.satisfactionDelta,
@@ -320,10 +317,7 @@ void main() {
               ? PublicDemoSatisfaction.repeatedOneOnOneDelta
               : PublicDemoSatisfaction.oneOnOneDelta;
           expect(
-            PublicDemoOneOnOneGame.play(
-              s,
-              bestOneOnOneChoices(s),
-            ).satisfactionDelta,
+            PublicDemoOneOnOneGame.play(s, bestOneOnOneChoices(s)).satisfactionDelta,
             lessThanOrEqualTo(max),
           );
         }
@@ -347,14 +341,8 @@ void main() {
         ambition: PublicDemoTraitBand.high,
         dislikes: true,
       );
-      final best = PublicDemoOneOnOneGame.play(
-        subject,
-        bestOneOnOneChoices(subject),
-      );
-      final worst = PublicDemoOneOnOneGame.play(
-        subject,
-        worstOneOnOneChoices(subject),
-      );
+      final best = PublicDemoOneOnOneGame.play(subject, bestOneOnOneChoices(subject));
+      final worst = PublicDemoOneOnOneGame.play(subject, worstOneOnOneChoices(subject));
       expect(best.gauge, greaterThan(worst.gauge));
       expect(
         best.revealedFacts().length,
@@ -370,20 +358,14 @@ void main() {
 
     test('外すと情報なし（分からないまま）で、満足度は上がらない', () {
       for (final subject in _grid()) {
-        final worst = PublicDemoOneOnOneGame.play(
-          subject,
-          worstOneOnOneChoices(subject),
-        );
+        final worst = PublicDemoOneOnOneGame.play(subject, worstOneOnOneChoices(subject));
         expect(worst.satisfactionDelta, lessThanOrEqualTo(0));
       }
       final subject = _subject(
         satisfaction: 85,
         sociability: PublicDemoTraitBand.low,
       );
-      final run = PublicDemoOneOnOneGame.play(
-        subject,
-        leastRevealedOneOnOneChoices(subject),
-      );
+      final run = PublicDemoOneOnOneGame.play(subject, leastRevealedOneOnOneChoices(subject));
       expect(run.revealedFacts(), isEmpty);
       expect(run.unknownNote, isNotNull);
       expect(run.satisfactionDelta, lessThanOrEqualTo(0));
@@ -430,10 +412,7 @@ void main() {
         situation: PublicDemoOneOnOneSituation.waiting,
         complaint: PublicDemoOneOnOneComplaint.waiting,
       );
-      final run = PublicDemoOneOnOneGame.play(
-        subject,
-        bestOneOnOneChoices(subject),
-      );
+      final run = PublicDemoOneOnOneGame.play(subject, bestOneOnOneChoices(subject));
       expect(run.burdened, isFalse);
       expect(run.satisfactionDelta, greaterThan(0));
     });
@@ -445,10 +424,7 @@ void main() {
         complaint: PublicDemoOneOnOneComplaint.waiting,
         repeated: true,
       );
-      final run = PublicDemoOneOnOneGame.play(
-        subject,
-        bestOneOnOneChoices(subject),
-      );
+      final run = PublicDemoOneOnOneGame.play(subject, bestOneOnOneChoices(subject));
       expect(
         run.satisfactionDelta,
         lessThanOrEqualTo(PublicDemoSatisfaction.repeatedOneOnOneDelta),

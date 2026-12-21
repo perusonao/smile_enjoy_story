@@ -69,10 +69,7 @@ void main() {
       final result = proposed().evaluatePartnerInterview(
         profile: strongProfile,
       );
-      expect(
-        result.stage,
-        PublicDemoOfferCandidateStage.partnerInterviewPassed,
-      );
+      expect(result.stage, PublicDemoOfferCandidateStage.partnerInterviewPassed);
       expect(result.partnerScore, 100);
       expect(result.interviewRecord, isNull); // never minted at partner stage
     });
@@ -81,30 +78,19 @@ void main() {
         'a strong profile passes (failed candidates are re-attemptable, '
         'mirroring beginSelling\'s own recovery path)', () {
       final failed = proposed().evaluatePartnerInterview(profile: weakProfile);
-      expect(
-        failed.stage,
-        PublicDemoOfferCandidateStage.partnerInterviewFailed,
-      );
+      expect(failed.stage, PublicDemoOfferCandidateStage.partnerInterviewFailed);
       expect(failed.partnerScore, 0);
 
       final retried = failed.evaluatePartnerInterview(profile: strongProfile);
-      expect(
-        retried.stage,
-        PublicDemoOfferCandidateStage.partnerInterviewPassed,
-      );
+      expect(retried.stage, PublicDemoOfferCandidateStage.partnerInterviewPassed);
       expect(retried.partnerScore, 100);
     });
 
     test('evaluatePartnerInterview is a no-op (double tap / idempotent) once '
         'already partnerInterviewPassed', () {
-      final passed = proposed().evaluatePartnerInterview(
-        profile: strongProfile,
-      );
+      final passed = proposed().evaluatePartnerInterview(profile: strongProfile);
       final retapped = passed.evaluatePartnerInterview(profile: weakProfile);
-      expect(
-        retapped.stage,
-        PublicDemoOfferCandidateStage.partnerInterviewPassed,
-      );
+      expect(retapped.stage, PublicDemoOfferCandidateStage.partnerInterviewPassed);
       expect(retapped.partnerScore, 100); // unchanged, not overwritten to 0
     });
 
@@ -137,10 +123,7 @@ void main() {
       expect(failed.hasGenuineInterviewRecord, isFalse);
 
       final retried = failed.evaluateClientInterview(profile: strongProfile);
-      expect(
-        retried.stage,
-        PublicDemoOfferCandidateStage.clientInterviewPassed,
-      );
+      expect(retried.stage, PublicDemoOfferCandidateStage.clientInterviewPassed);
       expect(retried.hasGenuineInterviewRecord, isTrue);
     });
 
@@ -240,29 +223,27 @@ void main() {
 
     test('round-trips a candidate with its own partner/client scores and '
         'genuine interview record', () {
-      final candidate =
-          PublicDemoOfferCandidate.propose(
-                engineerId: 'eng-01',
-                projectId: 'project-4-1',
-                proposedMonth: 4,
-              )
-              .evaluatePartnerInterview(profile: strongProfile)
-              .evaluateClientInterview(profile: strongProfile);
+      final candidate = PublicDemoOfferCandidate.propose(
+            engineerId: 'eng-01',
+            projectId: 'project-4-1',
+            proposedMonth: 4,
+          )
+          .evaluatePartnerInterview(profile: strongProfile)
+          .evaluateClientInterview(profile: strongProfile);
       final restored = PublicDemoOfferCandidate.fromJson(candidate.toJson());
       expect(restored, candidate);
       expect(restored.hasGenuineInterviewRecord, isTrue);
     });
 
     test('round-trips an ordered and a declined candidate', () {
-      final ordered =
-          PublicDemoOfferCandidate.propose(
-                engineerId: 'eng-01',
-                projectId: 'project-4-1',
-                proposedMonth: 4,
-              )
-              .evaluatePartnerInterview(profile: strongProfile)
-              .evaluateClientInterview(profile: strongProfile)
-              .markOrdered();
+      final ordered = PublicDemoOfferCandidate.propose(
+            engineerId: 'eng-01',
+            projectId: 'project-4-1',
+            proposedMonth: 4,
+          )
+          .evaluatePartnerInterview(profile: strongProfile)
+          .evaluateClientInterview(profile: strongProfile)
+          .markOrdered();
       expect(PublicDemoOfferCandidate.fromJson(ordered.toJson()), ordered);
 
       final declined = PublicDemoOfferCandidate.propose(
@@ -304,15 +285,14 @@ void main() {
     test('fromJson rejects an interview record bound to a different '
         'engineerId/projectId than this candidate\'s own (identity '
         'mismatch)', () {
-      final base =
-          PublicDemoOfferCandidate.propose(
-                engineerId: 'eng-01',
-                projectId: 'project-4-1',
-                proposedMonth: 4,
-              )
-              .evaluatePartnerInterview(profile: strongProfile)
-              .evaluateClientInterview(profile: strongProfile)
-              .toJson();
+      final base = PublicDemoOfferCandidate.propose(
+            engineerId: 'eng-01',
+            projectId: 'project-4-1',
+            proposedMonth: 4,
+          )
+          .evaluatePartnerInterview(profile: strongProfile)
+          .evaluateClientInterview(profile: strongProfile)
+          .toJson();
       expect(
         () => PublicDemoOfferCandidate.fromJson({
           ...base,
@@ -400,41 +380,41 @@ void main() {
         month: 5,
       );
       expect(workflow.offerCandidates, hasLength(1));
-      expect(workflow.offerCandidateFor('eng-01', 'project-4-1'), beforeRetry);
+      expect(
+        workflow.offerCandidateFor('eng-01', 'project-4-1'),
+        beforeRetry,
+      );
     });
 
-    test(
-      '1 engineer / 2 projects: both proposed and tracked independently',
-      () {
-        var workflow = PublicDemoWorkflowState.initial();
-        workflow = workflow.proposeOfferCandidate(
-          engineerId: 'eng-01',
-          projectId: 'project-4-1',
-          month: 4,
-        );
-        workflow = workflow.proposeOfferCandidate(
-          engineerId: 'eng-01',
-          projectId: 'project-4-2',
-          month: 4,
-        );
-        expect(workflow.offerCandidatesForEngineer('eng-01'), hasLength(2));
+    test('1 engineer / 2 projects: both proposed and tracked independently', () {
+      var workflow = PublicDemoWorkflowState.initial();
+      workflow = workflow.proposeOfferCandidate(
+        engineerId: 'eng-01',
+        projectId: 'project-4-1',
+        month: 4,
+      );
+      workflow = workflow.proposeOfferCandidate(
+        engineerId: 'eng-01',
+        projectId: 'project-4-2',
+        month: 4,
+      );
+      expect(workflow.offerCandidatesForEngineer('eng-01'), hasLength(2));
 
-        workflow = workflow.evaluatePartnerInterviewForCandidate(
-          engineerId: 'eng-01',
-          projectId: 'project-4-1',
-          profile: strongProfile,
-        );
-        // The sibling for project-4-2 is untouched by the project-4-1 result.
-        expect(
-          workflow.offerCandidateFor('eng-01', 'project-4-1')!.stage,
-          PublicDemoOfferCandidateStage.partnerInterviewPassed,
-        );
-        expect(
-          workflow.offerCandidateFor('eng-01', 'project-4-2')!.stage,
-          PublicDemoOfferCandidateStage.proposed,
-        );
-      },
-    );
+      workflow = workflow.evaluatePartnerInterviewForCandidate(
+        engineerId: 'eng-01',
+        projectId: 'project-4-1',
+        profile: strongProfile,
+      );
+      // The sibling for project-4-2 is untouched by the project-4-1 result.
+      expect(
+        workflow.offerCandidateFor('eng-01', 'project-4-1')!.stage,
+        PublicDemoOfferCandidateStage.partnerInterviewPassed,
+      );
+      expect(
+        workflow.offerCandidateFor('eng-01', 'project-4-2')!.stage,
+        PublicDemoOfferCandidateStage.proposed,
+      );
+    });
 
     test('2 engineers / same project: independent candidates, one per '
         'engineer', () {
@@ -584,15 +564,13 @@ void main() {
       expect(
         workflow.offerCandidateFor('eng-01', 'project-5-1')!.stage,
         PublicDemoOfferCandidateStage.declined,
-        reason:
-            'a partnerInterviewPassed sibling is a live competing '
+        reason: 'a partnerInterviewPassed sibling is a live competing '
             'candidate',
       );
       expect(
         workflow.offerCandidateFor('eng-01', 'project-5-2')!.stage,
         PublicDemoOfferCandidateStage.clientInterviewFailed,
-        reason:
-            'an already-failed sibling is not a live competitor and is '
+        reason: 'an already-failed sibling is not a live competitor and is '
             'left untouched',
       );
     });
@@ -899,7 +877,10 @@ void main() {
         engineerId: 'eng-01',
         projectId: candidateProject.id,
       );
-      final before = aggregate.offerCandidateFor('eng-01', candidateProject.id);
+      final before = aggregate.offerCandidateFor(
+        'eng-01',
+        candidateProject.id,
+      );
       expect(before, isNotNull);
 
       aggregate = aggregate.closeApril(monthlyExpenses: 10000);
@@ -909,7 +890,10 @@ void main() {
         monthlyExpenses: 10000,
       );
 
-      final after = aggregate.offerCandidateFor('eng-01', candidateProject.id);
+      final after = aggregate.offerCandidateFor(
+        'eng-01',
+        candidateProject.id,
+      );
       expect(after, before);
     });
   });

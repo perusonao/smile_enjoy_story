@@ -208,9 +208,9 @@ void main() {
       // CORE-GAMEPLAY Phase 4.5: a generated applicant's acceptanceScore is
       // seed-dependent; pin a runSeed known to clear the acceptance
       // threshold at zero salary delta so this test is deterministic.
-      final aggregate = PublicDemoAggregate.initial(
-        runSeed: 1,
-      ).recruit(PublicDemoRecruitmentMedium.engineer).aggregate!;
+      final aggregate = PublicDemoAggregate.initial(runSeed: 1)
+          .recruit(PublicDemoRecruitmentMedium.engineer)
+          .aggregate!;
       final applicant = aggregate.workflow.applicants.first;
 
       final afterInterview = aggregate
@@ -261,25 +261,28 @@ void main() {
 
   group('SES First Fun Quarter Mission Phase 4: document-screening reject '
       '(rejectApplicant, pre-interview)', () {
-    test('reviewResume then rejectApplicant moves a resumeReviewed applicant '
-        'to rejected — "面接前のreject" as a real domain action', () {
-      final aggregate = PublicDemoAggregate.initial()
-          .recruit(PublicDemoRecruitmentMedium.engineer)
-          .aggregate!;
-      final id = aggregate.workflow.applicants.first.id;
-      final reviewed = aggregate.reviewResume(id);
-      expect(
-        reviewed.workflow.applicants.first.stage,
-        PublicDemoApplicantStage.resumeReviewed,
-      );
+    test(
+      'reviewResume then rejectApplicant moves a resumeReviewed applicant '
+      'to rejected — "面接前のreject" as a real domain action',
+      () {
+        final aggregate = PublicDemoAggregate.initial()
+            .recruit(PublicDemoRecruitmentMedium.engineer)
+            .aggregate!;
+        final id = aggregate.workflow.applicants.first.id;
+        final reviewed = aggregate.reviewResume(id);
+        expect(
+          reviewed.workflow.applicants.first.stage,
+          PublicDemoApplicantStage.resumeReviewed,
+        );
 
-      final rejected = reviewed.rejectApplicant(id);
+        final rejected = reviewed.rejectApplicant(id);
 
-      expect(
-        rejected.workflow.applicants.first.stage,
-        PublicDemoApplicantStage.rejected,
-      );
-    });
+        expect(
+          rejected.workflow.applicants.first.stage,
+          PublicDemoApplicantStage.rejected,
+        );
+      },
+    );
 
     test('rejectApplicant on a still-applied applicant (never reviewed) is '
         'a no-op — reject requires resumeReviewed or interviewed', () {
@@ -326,53 +329,59 @@ void main() {
       );
     });
 
-    test('a document-rejected applicant can never subsequently be interviewed '
-        '— completeInterview refuses and consumes no sales slot', () {
-      final aggregate = PublicDemoAggregate.initial()
-          .recruit(PublicDemoRecruitmentMedium.engineer)
-          .aggregate!;
-      final id = aggregate.workflow.applicants.first.id;
-      final rejected = aggregate.reviewResume(id).rejectApplicant(id);
-      final salesBefore = rejected.state.salesRemaining;
+    test(
+      'a document-rejected applicant can never subsequently be interviewed '
+      '— completeInterview refuses and consumes no sales slot',
+      () {
+        final aggregate = PublicDemoAggregate.initial()
+            .recruit(PublicDemoRecruitmentMedium.engineer)
+            .aggregate!;
+        final id = aggregate.workflow.applicants.first.id;
+        final rejected = aggregate.reviewResume(id).rejectApplicant(id);
+        final salesBefore = rejected.state.salesRemaining;
 
-      final result = rejected.completeInterview(id);
+        final result = rejected.completeInterview(id);
 
-      expect(result.isCompleted, isFalse);
-      expect(result.status, PublicDemoInterviewCompletionStatus.rejected);
-      expect(result.aggregate.state.salesRemaining, salesBefore);
-      expect(result.aggregate, same(rejected));
-      final unchanged = result.aggregate.workflow.applicants.first;
-      expect(unchanged.stage, PublicDemoApplicantStage.rejected);
-      expect(unchanged.hasBeenInterviewed, isFalse);
-    });
+        expect(result.isCompleted, isFalse);
+        expect(result.status, PublicDemoInterviewCompletionStatus.rejected);
+        expect(result.aggregate.state.salesRemaining, salesBefore);
+        expect(result.aggregate, same(rejected));
+        final unchanged = result.aggregate.workflow.applicants.first;
+        expect(unchanged.stage, PublicDemoApplicantStage.rejected);
+        expect(unchanged.hasBeenInterviewed, isFalse);
+      },
+    );
 
-    test('a document-rejected applicant can never subsequently receive a '
-        'binding offer — the existing rejected-stage guard in '
-        'PublicDemoOfferAcceptance.accept already covers this reject source '
-        'too, with no change needed there', () {
-      final aggregate = PublicDemoAggregate.initial()
-          .recruit(PublicDemoRecruitmentMedium.engineer)
-          .aggregate!;
-      final applicant = aggregate.workflow.applicants.first;
-      final rejected = aggregate
-          .reviewResume(applicant.id)
-          .rejectApplicant(applicant.id);
-      final rejectedApplicant = rejected.workflow.applicants.first;
+    test(
+      'a document-rejected applicant can never subsequently receive a '
+      'binding offer — the existing rejected-stage guard in '
+      'PublicDemoOfferAcceptance.accept already covers this reject source '
+      'too, with no change needed there',
+      () {
+        final aggregate = PublicDemoAggregate.initial()
+            .recruit(PublicDemoRecruitmentMedium.engineer)
+            .aggregate!;
+        final applicant = aggregate.workflow.applicants.first;
+        final rejected = aggregate.reviewResume(applicant.id).rejectApplicant(
+          applicant.id,
+        );
+        final rejectedApplicant = rejected.workflow.applicants.first;
 
-      final offer = PublicDemoSalaryOfferEvaluator.evaluate(
-        applicant: rejectedApplicant,
-        offeredMonthlySalary: rejectedApplicant.requestedMonthlySalary,
-      );
-      final result = rejected.acceptOffer(
-        applicantId: applicant.id,
-        offer: offer,
-        fiscalCloseId: PublicDemoFiscalCloseId.forMonth(rejected.state.month),
-      );
+        final offer = PublicDemoSalaryOfferEvaluator.evaluate(
+          applicant: rejectedApplicant,
+          offeredMonthlySalary: rejectedApplicant.requestedMonthlySalary,
+        );
+        final result = rejected.acceptOffer(
+          applicantId: applicant.id,
+          offer: offer,
+          fiscalCloseId: PublicDemoFiscalCloseId.forMonth(rejected.state.month),
+        );
 
-      final unchanged = result.workflow.applicants.first;
-      expect(unchanged.stage, PublicDemoApplicantStage.rejected);
-      expect(unchanged.hasBindingOffer, isFalse);
-    });
+        final unchanged = result.workflow.applicants.first;
+        expect(unchanged.stage, PublicDemoApplicantStage.rejected);
+        expect(unchanged.hasBindingOffer, isFalse);
+      },
+    );
 
     test('recruitment cost is never refunded by a later reject, whether '
         'pre- or post-interview', () {
@@ -884,9 +893,9 @@ void main() {
         // runSeed 1's first `engineer`-medium candidate at month 4 has
         // salesSkillFit 73 — genuinely clears both the partner (>=60) and
         // client (>=65) pre-entry interview thresholds this chain needs.
-        var aggregate = PublicDemoAggregate.initial(
-          runSeed: 1,
-        ).recruit(PublicDemoRecruitmentMedium.engineer).aggregate!;
+        var aggregate = PublicDemoAggregate.initial(runSeed: 1)
+            .recruit(PublicDemoRecruitmentMedium.engineer)
+            .aggregate!;
         final applicantId = aggregate.workflow.applicants.first.id;
         aggregate = aggregate.completeInterview(applicantId).aggregate;
         final applicant = aggregate.workflow.applicants.firstWhere(
@@ -1377,90 +1386,100 @@ void main() {
   // is the one place a pre-entry-pipeline command also mutates `state`
   // directly (consuming a real sales slot), so it needed the same guard
   // at ITS OWN boundary, not only inside the workflow method it calls.
-  group('Issue #241 PR #242 review fix (P1): sales-slot atomicity for an '
-      'already-joined mid-pipeline applicant', () {
-    test('recordPreEntryPartnerInterviewResult never consumes a sales slot '
+  group(
+    'Issue #241 PR #242 review fix (P1): sales-slot atomicity for an '
+    'already-joined mid-pipeline applicant',
+    () {
+      test(
+        'recordPreEntryPartnerInterviewResult never consumes a sales slot '
         'for an applicant who already genuinely joined while still at '
         'preEntryIntroduced — the whole aggregate (state AND workflow) '
-        'stays byte-for-byte unchanged', () {
-      var aggregate = PublicDemoAggregate.initial()
-          .closeApril(monthlyExpenses: 800000)
-          .closeMay(week: 9, monthlyExpenses: 800000); // month 6
+        'stays byte-for-byte unchanged',
+        () {
+          var aggregate = PublicDemoAggregate.initial()
+              .closeApril(monthlyExpenses: 800000)
+              .closeMay(week: 9, monthlyExpenses: 800000); // month 6
 
-      final recruited = aggregate.recruit(PublicDemoRecruitmentMedium.engineer);
-      expect(recruited.isSuccess, isTrue);
-      aggregate = recruited.aggregate!;
-      final applicantId = aggregate.workflow.applicants.first.id;
+          final recruited = aggregate.recruit(
+            PublicDemoRecruitmentMedium.engineer,
+          );
+          expect(recruited.isSuccess, isTrue);
+          aggregate = recruited.aggregate!;
+          final applicantId = aggregate.workflow.applicants.first.id;
 
-      final interview = aggregate.completeInterview(applicantId);
-      expect(interview.isCompleted, isTrue);
-      aggregate = interview.aggregate;
+          final interview = aggregate.completeInterview(applicantId);
+          expect(interview.isCompleted, isTrue);
+          aggregate = interview.aggregate;
 
-      final applicant = aggregate.workflow.applicants.firstWhere(
-        (a) => a.id == applicantId,
-      );
-      aggregate = aggregate.acceptOffer(
-        applicantId: applicantId,
-        offer: PublicDemoSalaryOffer(
-          requestedMonthlySalary: applicant.requestedMonthlySalary,
-          offeredMonthlySalary: applicant.requestedMonthlySalary,
-          acceptanceScore: 100,
-          motivationDelta: 0,
-          trustDelta: 0,
-        ),
-        fiscalCloseId: PublicDemoFiscalCloseId.forMonth(aggregate.state.month),
-      );
+          final applicant = aggregate.workflow.applicants.firstWhere(
+            (a) => a.id == applicantId,
+          );
+          aggregate = aggregate.acceptOffer(
+            applicantId: applicantId,
+            offer: PublicDemoSalaryOffer(
+              requestedMonthlySalary: applicant.requestedMonthlySalary,
+              offeredMonthlySalary: applicant.requestedMonthlySalary,
+              acceptanceScore: 100,
+              motivationDelta: 0,
+              trustDelta: 0,
+            ),
+            fiscalCloseId: PublicDemoFiscalCloseId.forMonth(
+              aggregate.state.month,
+            ),
+          );
 
-      // Walk to preEntryIntroduced — but the month closes (and
-      // genuinely joins the applicant, per Issue #221) before the
-      // partner interview ever happens.
-      aggregate = aggregate
-          .beginPreEntrySkillSheet(applicantId)
-          .beginPreEntrySelling(applicantId)
-          .introducePreEntryProject(applicantId);
-      expect(
-        aggregate.workflow.applicants
-            .firstWhere((a) => a.id == applicantId)
-            .stage,
-        PublicDemoApplicantStage.preEntryIntroduced,
-        reason: 'fixture sanity',
-      );
+          // Walk to preEntryIntroduced — but the month closes (and
+          // genuinely joins the applicant, per Issue #221) before the
+          // partner interview ever happens.
+          aggregate = aggregate
+              .beginPreEntrySkillSheet(applicantId)
+              .beginPreEntrySelling(applicantId)
+              .introducePreEntryProject(applicantId);
+          expect(
+            aggregate.workflow.applicants
+                .firstWhere((a) => a.id == applicantId)
+                .stage,
+            PublicDemoApplicantStage.preEntryIntroduced,
+            reason: 'fixture sanity',
+          );
 
-      aggregate = aggregate.closeJune(
-        assignedInJuly: 0,
-        monthlyExpenses: 800000,
-      );
-      final joinedApplicant = aggregate.workflow.applicants.firstWhere(
-        (a) => a.id == applicantId,
-      );
-      expect(joinedApplicant.hasJoined, isTrue, reason: 'fixture sanity');
-      expect(
-        joinedApplicant.stage,
-        PublicDemoApplicantStage.preEntryIntroduced,
-        reason:
-            'join never rewrites stage — this applicant now reads as '
-            'still eligible for a partner interview by stage alone',
-      );
-      expect(
-        aggregate.state.salesRemaining,
-        greaterThan(0),
-        reason: 'fixture sanity: a slot must be available to attempt',
-      );
+          aggregate = aggregate.closeJune(
+            assignedInJuly: 0,
+            monthlyExpenses: 800000,
+          );
+          final joinedApplicant = aggregate.workflow.applicants.firstWhere(
+            (a) => a.id == applicantId,
+          );
+          expect(joinedApplicant.hasJoined, isTrue, reason: 'fixture sanity');
+          expect(
+            joinedApplicant.stage,
+            PublicDemoApplicantStage.preEntryIntroduced,
+            reason:
+                'join never rewrites stage — this applicant now reads as '
+                'still eligible for a partner interview by stage alone',
+          );
+          expect(
+            aggregate.state.salesRemaining,
+            greaterThan(0),
+            reason: 'fixture sanity: a slot must be available to attempt',
+          );
 
-      final before = aggregate.toJson();
-      final afterAttempt = aggregate.recordPreEntryPartnerInterviewResult(
-        applicantId,
-      );
+          final before = aggregate.toJson();
+          final afterAttempt = aggregate.recordPreEntryPartnerInterviewResult(
+            applicantId,
+          );
 
-      expect(
-        afterAttempt.toJson(),
-        before,
-        reason:
-            'an already-joined applicant must never let this command '
-            'consume a real sales slot on `state` while `workflow` '
-            'itself no-ops — that would be a non-atomic partial '
-            'mutation for someone who is already a real employee',
+          expect(
+            afterAttempt.toJson(),
+            before,
+            reason:
+                'an already-joined applicant must never let this command '
+                'consume a real sales slot on `state` while `workflow` '
+                'itself no-ops — that would be a non-atomic partial '
+                'mutation for someone who is already a real employee',
+          );
+        },
       );
-    });
-  });
+    },
+  );
 }

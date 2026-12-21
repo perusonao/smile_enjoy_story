@@ -33,10 +33,7 @@ class InterviewResultsScreen extends StatelessWidget {
                   }
                 }
                 if (engineer == null) return const SizedBox.shrink();
-                return ProjectInterviewResultCard(
-                  engineer: engineer,
-                  proposal: proposal,
-                );
+                return ProjectInterviewResultCard(engineer: engineer, proposal: proposal);
               },
             ),
     );

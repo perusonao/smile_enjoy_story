@@ -23,8 +23,8 @@ enum GameLogCategory {
 
   String get jsonValue => name;
 
-  static GameLogCategory fromJson(String value) =>
-      GameLogCategory.values.firstWhere(
+  static GameLogCategory fromJson(String value) => GameLogCategory.values
+      .firstWhere(
         (e) => e.name == value,
         orElse: () => throw ArgumentError('Unknown GameLogCategory: $value'),
       );
@@ -39,11 +39,7 @@ class GameLogEntry {
   /// generic messages leave this null.
   final GameLogCategory? category;
 
-  const GameLogEntry({
-    required this.week,
-    required this.message,
-    this.category,
-  });
+  const GameLogEntry({required this.week, required this.message, this.category});
 
   Map<String, dynamic> toJson() => {
     'week': week,

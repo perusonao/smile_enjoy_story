@@ -15,9 +15,7 @@ void main() {
     requestedMonthlySalary: 320000,
   );
 
-  testWidgets('shows requested salary and three salary choices', (
-    tester,
-  ) async {
+  testWidgets('shows requested salary and three salary choices', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(body: PublicDemoSalaryOfferDialog(applicant: applicant)),
@@ -39,8 +37,7 @@ void main() {
             onPressed: () async {
               result = await showDialog<PublicDemoSalaryOffer>(
                 context: context,
-                builder: (_) =>
-                    const PublicDemoSalaryOfferDialog(applicant: applicant),
+                builder: (_) => const PublicDemoSalaryOfferDialog(applicant: applicant),
               );
             },
             child: const Text('open'),

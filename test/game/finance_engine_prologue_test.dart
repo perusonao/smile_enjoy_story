@@ -18,90 +18,54 @@ import 'package:smile_enjoy_story/game/game.dart';
 import 'prologue_engine_test.dart' show playThroughPrologue;
 
 void main() {
-  group(
-    'FinanceEngine.monthlySalaryTotal is prologue-aware of the pre-join hire (Codex review, PR #10 P2)',
-    () {
-      test(
-        'March, before any candidate has accepted an offer: only the navigator counts',
-        () {
-          final state = PrologueEngine.newGame(seed: 5);
-          expect(state.engineers, isEmpty);
-          expect(state.prologueState.active, isTrue);
-          expect(
-            FinanceEngine.monthlySalaryTotal(state),
-            state.generalAffairsStaff!.salary,
-          );
+  group('FinanceEngine.monthlySalaryTotal is prologue-aware of the pre-join hire (Codex review, PR #10 P2)', () {
+    test('March, before any candidate has accepted an offer: only the navigator counts', () {
+      final state = PrologueEngine.newGame(seed: 5);
+      expect(state.engineers, isEmpty);
+      expect(state.prologueState.active, isTrue);
+      expect(FinanceEngine.monthlySalaryTotal(state), state.generalAffairsStaff!.salary);
+    });
+
+    test('March, after the candidate accepts but before April Week 1: their salary is still excluded', () {
+      GameState? afterAcceptance;
+      final finalState = playThroughPrologue(
+        5,
+        onTick: (state) {
+          afterAcceptance ??= state.engineers.isNotEmpty ? state : null;
         },
       );
+      // Sanity: the playthrough actually reached April (case 3 below relies
+      // on this same seed/flow), and did materialize the hire.
+      expect(finalState.activeAssignments, isNotEmpty);
+      expect(afterAcceptance, isNotNull);
 
-      test(
-        'March, after the candidate accepts but before April Week 1: their salary is still excluded',
-        () {
-          GameState? afterAcceptance;
-          final finalState = playThroughPrologue(
-            5,
-            onTick: (state) {
-              afterAcceptance ??= state.engineers.isNotEmpty ? state : null;
-            },
-          );
-          // Sanity: the playthrough actually reached April (case 3 below relies
-          // on this same seed/flow), and did materialize the hire.
-          expect(finalState.activeAssignments, isNotEmpty);
-          expect(afterAcceptance, isNotNull);
+      final state = afterAcceptance!;
+      expect(state.prologueState.active, isTrue, reason: 'still mid-Prologue, not yet April');
+      expect(state.activeAssignments, isEmpty, reason: 'enterAprilWeek1 has not run yet');
+      expect(state.engineers, hasLength(1));
 
-          final state = afterAcceptance!;
-          expect(
-            state.prologueState.active,
-            isTrue,
-            reason: 'still mid-Prologue, not yet April',
-          );
-          expect(
-            state.activeAssignments,
-            isEmpty,
-            reason: 'enterAprilWeek1 has not run yet',
-          );
-          expect(state.engineers, hasLength(1));
+      final navigatorSalary = state.generalAffairsStaff!.salary;
+      final hireSalary = state.engineers.first.salary;
+      expect(hireSalary, greaterThan(0));
 
-          final navigatorSalary = state.generalAffairsStaff!.salary;
-          final hireSalary = state.engineers.first.salary;
-          expect(hireSalary, greaterThan(0));
+      expect(FinanceEngine.monthlySalaryTotal(state), navigatorSalary, reason: 'the not-yet-joined hire must not inflate the live forecast');
+      expect(FinanceEngine.projectedMonthlyBurn(state), FinanceEngine.monthlySalaryTotal(state) + FinanceEngine.monthlyRent(state) + otherMonthlyFixedCost);
+    });
 
-          expect(
-            FinanceEngine.monthlySalaryTotal(state),
-            navigatorSalary,
-            reason:
-                'the not-yet-joined hire must not inflate the live forecast',
-          );
-          expect(
-            FinanceEngine.projectedMonthlyBurn(state),
-            FinanceEngine.monthlySalaryTotal(state) +
-                FinanceEngine.monthlyRent(state) +
-                otherMonthlyFixedCost,
-          );
-        },
-      );
+    test('April Week 1, once enterAprilWeek1 has run: the new engineer counts normally', () {
+      final state = playThroughPrologue(5);
+      expect(state.activeAssignments, isNotEmpty);
+      expect(state.engineers, hasLength(1));
+      // prologueState.active is still true here — it only flips once the
+      // player taps "経営を始める" (PrologueEngine.completePrologue) — the
+      // gate must key off `activeAssignments`, not `prologueState.active`
+      // alone, or a genuinely-joined April engineer would be wrongly
+      // excluded too.
+      expect(state.prologueState.active, isTrue);
 
-      test(
-        'April Week 1, once enterAprilWeek1 has run: the new engineer counts normally',
-        () {
-          final state = playThroughPrologue(5);
-          expect(state.activeAssignments, isNotEmpty);
-          expect(state.engineers, hasLength(1));
-          // prologueState.active is still true here — it only flips once the
-          // player taps "経営を始める" (PrologueEngine.completePrologue) — the
-          // gate must key off `activeAssignments`, not `prologueState.active`
-          // alone, or a genuinely-joined April engineer would be wrongly
-          // excluded too.
-          expect(state.prologueState.active, isTrue);
-
-          final navigatorSalary = state.generalAffairsStaff!.salary;
-          final hireSalary = state.engineers.first.salary;
-          expect(
-            FinanceEngine.monthlySalaryTotal(state),
-            navigatorSalary + hireSalary,
-          );
-        },
-      );
-    },
-  );
+      final navigatorSalary = state.generalAffairsStaff!.salary;
+      final hireSalary = state.engineers.first.salary;
+      expect(FinanceEngine.monthlySalaryTotal(state), navigatorSalary + hireSalary);
+    });
+  });
 }

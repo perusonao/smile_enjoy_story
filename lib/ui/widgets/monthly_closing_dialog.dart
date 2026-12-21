@@ -7,16 +7,10 @@ import '../theme.dart';
 /// the month's accounting has closed. Deliberately keeps 会計上利益 (an
 /// accrual number) and 現金増減 (the actual cash change) as two separate
 /// lines so "利益は黒字でも現金は減った" is visible at a glance (§21).
-Future<void> showMonthlyClosingDialog(
-  BuildContext context,
-  MonthlyClosing closing,
-) {
-  final profitColor = closing.accountingProfit >= 0
-      ? Colors.green.shade700
-      : Colors.red.shade700;
-  final cashColor = closing.monthCashMovement >= 0
-      ? Colors.green.shade700
-      : Colors.red.shade700;
+Future<void> showMonthlyClosingDialog(BuildContext context, MonthlyClosing closing) {
+  final profitColor =
+      closing.accountingProfit >= 0 ? Colors.green.shade700 : Colors.red.shade700;
+  final cashColor = closing.monthCashMovement >= 0 ? Colors.green.shade700 : Colors.red.shade700;
 
   return showDialog<void>(
     context: context,
@@ -36,8 +30,7 @@ Future<void> showMonthlyClosingDialog(
             _Row('給与', -closing.salaryPaid),
             _Row('家賃', -closing.rentPaid),
             _Row('固定費', -closing.otherFixedCost),
-            if (closing.recruitmentCost > 0)
-              _Row('求人費', -closing.recruitmentCost),
+            if (closing.recruitmentCost > 0) _Row('求人費', -closing.recruitmentCost),
             const Divider(height: 20),
             _SummaryRow(
               label: '会計上利益',
@@ -60,24 +53,16 @@ Future<void> showMonthlyClosingDialog(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    formatYen(closing.cashBefore),
-                    style: const TextStyle(fontSize: 13),
-                  ),
+                  Text(formatYen(closing.cashBefore), style: const TextStyle(fontSize: 13)),
                   Icon(Icons.arrow_forward, size: 14, color: cashColor),
                   Text(
                     formatYen(closing.cashAfter),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: cashColor,
-                    ),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: cashColor),
                   ),
                 ],
               ),
             ),
-            if (closing.accountingProfit >= 0 &&
-                closing.monthCashMovement < 0) ...[
+            if (closing.accountingProfit >= 0 && closing.monthCashMovement < 0) ...[
               const SizedBox(height: 10),
               const Text(
                 '利益は黒字ですが、売掛金の入金が翌月以降のため現金は減っています。',
@@ -124,11 +109,7 @@ class _Row extends StatelessWidget {
           Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
           Text(
             '${value >= 0 ? '+' : ''}${formatYen(value)}',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: _valueColor(value),
-            ),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _valueColor(value)),
           ),
         ],
       ),
@@ -137,11 +118,7 @@ class _Row extends StatelessWidget {
 }
 
 class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
+  const _SummaryRow({required this.label, required this.value, required this.color});
 
   final String label;
   final int value;
@@ -152,18 +129,11 @@ class _SummaryRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
-          ),
+          child: Text(label, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
         ),
         Text(
           '${value >= 0 ? '+' : ''}${formatYen(value)}',
-          style: TextStyle(
-            fontSize: 14.5,
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
+          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: color),
         ),
       ],
     );

@@ -96,7 +96,7 @@ class Engineer {
     int? morale,
     EmployeePreference? preference,
     List<EmployeeRelationshipEvent>? relationshipHistory,
-    Map<Industry, int>? industryExperience,
+    Map<Industry,int>? industryExperience,
     ResidenceArea? residenceArea,
     int? talkSkill,
     int? mental,
@@ -142,12 +142,12 @@ class Engineer {
     'morale': morale,
     'preference': preference.jsonValue,
     'relationshipHistory': relationshipHistory.map((e) => e.toJson()).toList(),
-    'industryExperience': industryExperience.map((k, v) => MapEntry(k.name, v)),
+    'industryExperience': industryExperience.map((k,v)=>MapEntry(k.name,v)),
     'residenceArea': residenceArea.name,
     'talkSkill': talkSkill,
     'mental': mental,
     'toughness': toughness,
-    'abilities': abilities.map((e) => e.name).toList(),
+    'abilities': abilities.map((e)=>e.name).toList(),
     'salesStatus': salesStatus.name,
     'availableFromWeek': availableFromWeek,
     'careerHistory': careerHistory.map((e) => e.toJson()).toList(),
@@ -168,27 +168,15 @@ class Engineer {
           ? EmployeePreference.stability
           : EmployeePreference.fromJson(json['preference'] as String),
       relationshipHistory: (json['relationshipHistory'] as List? ?? const [])
-          .map(
-            (e) =>
-                EmployeeRelationshipEvent.fromJson(e as Map<String, dynamic>),
-          )
+          .map((e) => EmployeeRelationshipEvent.fromJson(e as Map<String, dynamic>))
           .toList(),
-      industryExperience:
-          (json['industryExperience'] as Map<String, dynamic>? ?? {}).map(
-            (k, v) => MapEntry(Industry.values.byName(k), v as int),
-          ),
-      residenceArea: ResidenceArea.values.byName(
-        json['residenceArea'] as String? ?? 'tokyo',
-      ),
+      industryExperience: (json['industryExperience'] as Map<String,dynamic>? ?? {}).map((k,v)=>MapEntry(Industry.values.byName(k),v as int)),
+      residenceArea: ResidenceArea.values.byName(json['residenceArea'] as String? ?? 'tokyo'),
       talkSkill: json['talkSkill'] as int? ?? 3,
       mental: json['mental'] as int? ?? 3,
       toughness: json['toughness'] as int? ?? 3,
-      abilities: (json['abilities'] as List? ?? const [])
-          .map((e) => EmployeeAbility.values.byName(e as String))
-          .toSet(),
-      salesStatus: SalesStatus.values.byName(
-        json['salesStatus'] as String? ?? 'notSelling',
-      ),
+      abilities: (json['abilities'] as List? ?? const []).map((e)=>EmployeeAbility.values.byName(e as String)).toSet(),
+      salesStatus: SalesStatus.values.byName(json['salesStatus'] as String? ?? 'notSelling'),
       availableFromWeek: json['availableFromWeek'] as int? ?? 1,
       careerHistory: (json['careerHistory'] as List? ?? const [])
           .map((e) => CareerHistoryEntry.fromJson(e as Map<String, dynamic>))

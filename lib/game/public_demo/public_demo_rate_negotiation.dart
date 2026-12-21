@@ -60,7 +60,10 @@ class PublicDemoRateNegotiation {
       tier.maxRate + ceilingOverBand;
 
   /// [rate] を交渉で上げた後の単価（上限で止まる）.
-  static int raisedRate({required int rate, required PublicDemoPosition tier}) {
+  static int raisedRate({
+    required int rate,
+    required PublicDemoPosition tier,
+  }) {
     final ceiling = ceilingFor(tier);
     if (rate >= ceiling) return rate;
     final raised = rate + raise;

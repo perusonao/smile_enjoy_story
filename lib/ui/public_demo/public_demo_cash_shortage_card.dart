@@ -95,7 +95,10 @@ class PublicDemoCashShortageCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       minimumSize: const Size(0, 32),
                     ),
-                    child: const Text('融資を選ぶ', style: TextStyle(fontSize: 12)),
+                    child: const Text(
+                      '融資を選ぶ',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
               ],
             ),
@@ -146,7 +149,9 @@ class PublicDemoCashShortageCard extends StatelessWidget {
                       color: Colors.red.shade700,
                     ),
                   ),
-                  const TextSpan(text: '選ぶまで、新規採用・研修・有償賞与などの追加支出は制限されます。'),
+                  const TextSpan(
+                    text: '選ぶまで、新規採用・研修・有償賞与などの追加支出は制限されます。',
+                  ),
                 ],
               ),
             ),

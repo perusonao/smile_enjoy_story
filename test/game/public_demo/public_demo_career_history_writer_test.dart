@@ -83,19 +83,15 @@ PublicDemoAggregate _runInterviewToConclusion(PublicDemoAggregate aggregate) {
 /// public_demo_project_interview_test.dart's own `_findGenuinePass`. Never
 /// asserts an outcome beyond "genuinely assigned with this real projectId"
 /// — every fact from there on is the real formula's own result.
-({PublicDemoAggregate aggregate, String projectId})? _genuineAssignedAggregate({
-  int maxSeed = 40,
-}) {
+({PublicDemoAggregate aggregate, String projectId})?
+_genuineAssignedAggregate({int maxSeed = 40}) {
   for (var seed = 0; seed < maxSeed; seed++) {
     var aggregate = _withRealProposal(
       PublicDemoAggregate.initial(runSeed: seed),
     );
-    final projectId = aggregate.workflow
-        .matchingProposalFor('eng-01')!
-        .projectId;
+    final projectId = aggregate.workflow.matchingProposalFor('eng-01')!.projectId;
     aggregate = _runInterviewToConclusion(aggregate);
-    if (_engineer(aggregate).stage !=
-        PublicDemoSalesStage.clientInterviewPassed) {
+    if (_engineer(aggregate).stage != PublicDemoSalesStage.clientInterviewPassed) {
       continue;
     }
     aggregate = aggregate.recordOrder('eng-01');
@@ -122,8 +118,7 @@ void main() {
       expect(
         aggregate.workflow.assignments.single.monthsCredited,
         1,
-        reason:
-            'May\'s own close already credited the month the '
+        reason: 'May\'s own close already credited the month the '
             'assignment was created in',
       );
     });
@@ -151,117 +146,121 @@ void main() {
       },
     );
 
-    test('creditAssignmentMonths only touches assignments whose engineerId is '
-        'in the given set — every other row\'s own monthsCredited is carried '
-        'forward completely untouched', () {
-      var workflow = PublicDemoWorkflowState.initial();
-      expect(
-        workflow.creditAssignmentMonths(const {'nobody'}).assignments,
-        isEmpty,
-        reason: 'no assignments exist yet — never invents one',
-      );
+    test(
+      'creditAssignmentMonths only touches assignments whose engineerId is '
+      'in the given set — every other row\'s own monthsCredited is carried '
+      'forward completely untouched',
+      () {
+        var workflow = PublicDemoWorkflowState.initial();
+        expect(
+          workflow.creditAssignmentMonths(const {'nobody'}).assignments,
+          isEmpty,
+          reason: 'no assignments exist yet — never invents one',
+        );
 
-      final assigned = _genericAssignedAggregate('eng-01').workflow;
-      final credited = assigned.creditAssignmentMonths(const {'eng-01'});
-      expect(credited.assignments.single.monthsCredited, 2);
+        final assigned = _genericAssignedAggregate('eng-01').workflow;
+        final credited = assigned.creditAssignmentMonths(const {'eng-01'});
+        expect(credited.assignments.single.monthsCredited, 2);
 
-      final untouched = assigned.creditAssignmentMonths(const {'eng-99'});
-      expect(
-        untouched.assignments.single.monthsCredited,
-        assigned.assignments.single.monthsCredited,
-        reason:
-            'eng-01\'s own row is untouched when only eng-99 is '
-            'credited',
-      );
-    });
+        final untouched = assigned.creditAssignmentMonths(const {'eng-99'});
+        expect(
+          untouched.assignments.single.monthsCredited,
+          assigned.assignments.single.monthsCredited,
+          reason: 'eng-01\'s own row is untouched when only eng-99 is '
+              'credited',
+        );
+      },
+    );
   });
 
   group('endAssignment: CareerHistoryEntry writer (generic path)', () {
-    test('writes exactly one truthful entry, accounting for June\'s own still '
-        '-pending growth credit (the row survives at month < 7 — see the '
-        'Codex P1 fix test below) — never a calendar span, never a second '
-        'growth application', () {
-      var aggregate = _genericAssignedAggregate('eng-01');
-      expect(aggregate.state.month, 6);
-      final assignment = aggregate.workflow.assignments.single;
-      expect(assignment.monthsCredited, 1);
+    test(
+      'writes exactly one truthful entry, accounting for June\'s own still '
+      '-pending growth credit (the row survives at month < 7 — see the '
+      'Codex P1 fix test below) — never a calendar span, never a second '
+      'growth application',
+      () {
+        var aggregate = _genericAssignedAggregate('eng-01');
+        expect(aggregate.state.month, 6);
+        final assignment = aggregate.workflow.assignments.single;
+        expect(assignment.monthsCredited, 1);
 
-      final totalItBefore = aggregate.state
-          .runtimeFor('eng-01')
-          .totalItExperienceMonths;
+        final totalItBefore = aggregate.state
+            .runtimeFor('eng-01')
+            .totalItExperienceMonths;
 
-      aggregate = aggregate.withAssignmentUpdate(
-        'eng-01',
-        nextOrderStatus: PublicDemoNextOrderStatus.notOffered,
-      );
-      aggregate = aggregate.endAssignment('eng-01');
+        aggregate = aggregate.withAssignmentUpdate(
+          'eng-01',
+          nextOrderStatus: PublicDemoNextOrderStatus.notOffered,
+        );
+        aggregate = aggregate.endAssignment('eng-01');
 
-      final runtime = aggregate.state.runtimeFor('eng-01');
-      expect(runtime.careerHistory, hasLength(1));
-      final entry = runtime.careerHistory.single;
-      expect(entry.projectName, assignment.projectName);
-      expect(
-        entry.experienceMonths,
-        2,
-        reason:
-            'monthsCredited (1, from May) plus June\'s own still-'
-            'pending credit — the row survives this call (month < 7) so '
-            'the upcoming June close is already guaranteed to credit it '
-            'once more; never a calendar span',
-      );
-      expect(entry.languages, [runtime.primaryLanguage]);
-      expect(
-        entry.industry,
-        isNull,
-        reason:
-            'the generic path has no genuine project to resolve an '
-            'industry from — never fabricated',
-      );
-      expect(entry.clientNameSnapshot, isNull);
-      expect(
-        runtime.totalItExperienceMonths,
-        totalItBefore,
-        reason:
-            'ending an assignment records history but never '
-            're-applies growth — no double accounting',
-      );
-    });
+        final runtime = aggregate.state.runtimeFor('eng-01');
+        expect(runtime.careerHistory, hasLength(1));
+        final entry = runtime.careerHistory.single;
+        expect(entry.projectName, assignment.projectName);
+        expect(
+          entry.experienceMonths,
+          2,
+          reason: 'monthsCredited (1, from May) plus June\'s own still-'
+              'pending credit — the row survives this call (month < 7) so '
+              'the upcoming June close is already guaranteed to credit it '
+              'once more; never a calendar span',
+        );
+        expect(entry.languages, [runtime.primaryLanguage]);
+        expect(
+          entry.industry,
+          isNull,
+          reason: 'the generic path has no genuine project to resolve an '
+              'industry from — never fabricated',
+        );
+        expect(entry.clientNameSnapshot, isNull);
+        expect(
+          runtime.totalItExperienceMonths,
+          totalItBefore,
+          reason: 'ending an assignment records history but never '
+              're-applies growth — no double accounting',
+        );
+      },
+    );
 
-    test('Codex P1 fix: ending in June (month < 7, deferred-removal branch) '
-        'accounts for June\'s own still-pending growth credit — '
-        'PublicDemoWorkflowState.endAssignment deliberately retains the row '
-        'through June, and closeJune credits it one more time because June '
-        'revenue was genuinely earned, so the recorded experienceMonths must '
-        'already include that pending month, not just the pre-close count', () {
-      var aggregate = _genericAssignedAggregate('eng-01');
-      expect(aggregate.state.month, 6);
-      expect(aggregate.workflow.assignments.single.monthsCredited, 1);
+    test(
+      'Codex P1 fix: ending in June (month < 7, deferred-removal branch) '
+      'accounts for June\'s own still-pending growth credit — '
+      'PublicDemoWorkflowState.endAssignment deliberately retains the row '
+      'through June, and closeJune credits it one more time because June '
+      'revenue was genuinely earned, so the recorded experienceMonths must '
+      'already include that pending month, not just the pre-close count',
+      () {
+        var aggregate = _genericAssignedAggregate('eng-01');
+        expect(aggregate.state.month, 6);
+        expect(aggregate.workflow.assignments.single.monthsCredited, 1);
 
-      aggregate = aggregate.withAssignmentUpdate(
-        'eng-01',
-        nextOrderStatus: PublicDemoNextOrderStatus.notOffered,
-      );
-      aggregate = aggregate.endAssignment('eng-01');
-      // The row survives (Phase 7A's own deferred-removal contract) and
-      // will still be credited once more when June's own close runs.
-      expect(aggregate.workflow.assignments, hasLength(1));
+        aggregate = aggregate.withAssignmentUpdate(
+          'eng-01',
+          nextOrderStatus: PublicDemoNextOrderStatus.notOffered,
+        );
+        aggregate = aggregate.endAssignment('eng-01');
+        // The row survives (Phase 7A's own deferred-removal contract) and
+        // will still be credited once more when June's own close runs.
+        expect(aggregate.workflow.assignments, hasLength(1));
 
-      aggregate = aggregate.closeJune(assignedInJuly: 0, monthlyExpenses: 0);
+        aggregate = aggregate.closeJune(assignedInJuly: 0, monthlyExpenses: 0);
 
-      final runtime = aggregate.state.runtimeFor('eng-01');
-      expect(
-        runtime.careerHistory.single.experienceMonths,
-        2,
-        reason:
-            'June\'s own close genuinely credited a second month to '
-            'this same (still-present) assignment row — the recorded '
-            'entry must reflect it, never stay stuck at the pre-close '
-            'count',
-      );
-      // Still exactly one entry — closeJune must never write a second
-      // CareerHistoryEntry of its own.
-      expect(runtime.careerHistory, hasLength(1));
-    });
+        final runtime = aggregate.state.runtimeFor('eng-01');
+        expect(
+          runtime.careerHistory.single.experienceMonths,
+          2,
+          reason: 'June\'s own close genuinely credited a second month to '
+              'this same (still-present) assignment row — the recorded '
+              'entry must reflect it, never stay stuck at the pre-close '
+              'count',
+        );
+        // Still exactly one entry — closeJune must never write a second
+        // CareerHistoryEntry of its own.
+        expect(runtime.careerHistory, hasLength(1));
+      },
+    );
 
     test('double end never duplicates the CareerHistory entry', () {
       var aggregate = _genericAssignedAggregate('eng-01');
@@ -277,8 +276,7 @@ void main() {
       expect(
         identical(again, aggregate),
         isTrue,
-        reason:
-            'the exact same no-op guard endAssignment already relies '
+        reason: 'the exact same no-op guard endAssignment already relies '
             'on for Phase 7A makes a second CareerHistory write '
             'structurally unreachable',
       );
@@ -297,7 +295,10 @@ void main() {
       final restored = codec.decode(codec.encode(aggregate));
 
       expect(restored, isNotNull);
-      expect(restored!.state.runtimeFor('eng-01').careerHistory, hasLength(1));
+      expect(
+        restored!.state.runtimeFor('eng-01').careerHistory,
+        hasLength(1),
+      );
       expect(codec.toJson(restored), codec.toJson(aggregate));
 
       // A further reload of the already-restored aggregate must not grow
@@ -310,132 +311,145 @@ void main() {
       );
     });
 
-    test('legacy save (assignment predates monthsCredited/projectId; runtime '
-        'predates careerHistory) still loads and simply starts crediting '
-        'from 0 under this field — never a fabricated retroactive figure', () {
-      const codec = PublicDemoSaveCodec();
-      // A genuine assignment (not the empty April-start roster) so
-      // stripping monthsCredited below actually exercises the default.
-      final legacy = codec.toJson(_genericAssignedAggregate('eng-01'));
-      final legacyAggregate = legacy['aggregate'] as Map<String, dynamic>;
-      final legacyWorkflow =
-          legacyAggregate['workflow'] as Map<String, dynamic>;
-      final legacyState = legacyAggregate['state'] as Map<String, dynamic>;
-      final legacyEngineerRuntimes = legacyState['engineerRuntimes'] as List;
-      // Simulate a pre-Phase-7B save: strip the new keys entirely,
-      // exactly like a real payload written before this field existed.
-      final strippedAssignments = [
-        for (final raw in legacyWorkflow['assignments'] as List)
-          {...raw as Map<String, dynamic>}..remove('monthsCredited'),
-      ];
-      for (final raw in legacyEngineerRuntimes) {
-        (raw as Map<String, dynamic>).remove('careerHistory');
-      }
-      final legacyPayload = {
-        ...legacy,
-        'aggregate': {
-          ...legacyAggregate,
-          'workflow': {...legacyWorkflow, 'assignments': strippedAssignments},
-        },
-      };
-
-      final restored = codec.fromJson(legacyPayload);
-
-      expect(restored, isNotNull);
-      expect(restored!.state.runtimeFor('eng-01').careerHistory, isEmpty);
-      expect(
-        restored.workflow.assignments
-            .firstWhere((assignment) => assignment.engineerId == 'eng-01')
-            .monthsCredited,
-        0,
-        reason:
-            'a legacy in-flight assignment starts counting from 0 '
-            'under this field, never a fabricated retroactive figure',
-      );
-    });
-
-    test('Codex P2 fix: a corrupted/hand-edited monthsCredited outside the '
-        'genuine possible range is rejected, never silently accepted', () {
-      const codec = PublicDemoSaveCodec();
-      final legacy = codec.toJson(_genericAssignedAggregate('eng-01'));
-      Map<String, dynamic> withMonthsCredited(Object? value) {
-        final aggregate = legacy['aggregate'] as Map<String, dynamic>;
-        final workflow = aggregate['workflow'] as Map<String, dynamic>;
-        final assignments = [
-          for (final raw in workflow['assignments'] as List)
-            if ((raw as Map<String, dynamic>)['engineerId'] == 'eng-01')
-              {...raw, 'monthsCredited': value}
-            else
-              raw,
+    test(
+      'legacy save (assignment predates monthsCredited/projectId; runtime '
+      'predates careerHistory) still loads and simply starts crediting '
+      'from 0 under this field — never a fabricated retroactive figure',
+      () {
+        const codec = PublicDemoSaveCodec();
+        // A genuine assignment (not the empty April-start roster) so
+        // stripping monthsCredited below actually exercises the default.
+        final legacy = codec.toJson(_genericAssignedAggregate('eng-01'));
+        final legacyAggregate = legacy['aggregate'] as Map<String, dynamic>;
+        final legacyWorkflow =
+            legacyAggregate['workflow'] as Map<String, dynamic>;
+        final legacyState = legacyAggregate['state'] as Map<String, dynamic>;
+        final legacyEngineerRuntimes =
+            legacyState['engineerRuntimes'] as List;
+        // Simulate a pre-Phase-7B save: strip the new keys entirely,
+        // exactly like a real payload written before this field existed.
+        final strippedAssignments = [
+          for (final raw in legacyWorkflow['assignments'] as List)
+            {...raw as Map<String, dynamic>}..remove('monthsCredited'),
         ];
-        return {
+        for (final raw in legacyEngineerRuntimes) {
+          (raw as Map<String, dynamic>).remove('careerHistory');
+        }
+        final legacyPayload = {
           ...legacy,
           'aggregate': {
-            ...aggregate,
-            'workflow': {...workflow, 'assignments': assignments},
+            ...legacyAggregate,
+            'workflow': {
+              ...legacyWorkflow,
+              'assignments': strippedAssignments,
+            },
           },
         };
-      }
 
-      expect(
-        codec.fromJson(withMonthsCredited(-1)),
-        isNull,
-        reason:
-            'negative would silently suppress the CareerHistory '
-            'write via endAssignment\'s own <= 0 skip guard',
-      );
-      expect(
-        codec.fromJson(withMonthsCredited(999999)),
-        isNull,
-        reason:
-            'no real assignment can ever be credited for more than '
-            'the fiscal year\'s own 12-month span — an oversized value '
-            'would fabricate a career duration',
-      );
-      expect(
-        codec.fromJson(withMonthsCredited('1')),
-        isNull,
-        reason: 'wrong type entirely',
-      );
-      expect(
-        codec.fromJson(withMonthsCredited(12)),
-        isNotNull,
-        reason: 'the genuine upper bound itself is accepted, not rejected',
-      );
-      expect(codec.fromJson(legacy), isNotNull, reason: 'untouched');
-    });
-  });
+        final restored = codec.fromJson(legacyPayload);
 
-  group('Growth handoff: real project Industry feeds monthly Growth exactly '
-      'once (never double-counted against the primary-language/'
-      'totalItExperienceMonths delta Growth already applies)', () {
-    test('a genuine, project-bound assignment credits its real project\'s '
-        'Industry through the ordinary monthly close', () {
-      final found = _genuineAssignedAggregate();
-      if (found == null) {
-        markTestSkipped(
-          'no seed in the bounded scan produced a genuine pass — see '
-          'public_demo_project_interview_test.dart\'s own '
-          '_findGenuinePass for the same, pre-existing bound',
+        expect(restored, isNotNull);
+        expect(restored!.state.runtimeFor('eng-01').careerHistory, isEmpty);
+        expect(
+          restored.workflow.assignments
+              .firstWhere((assignment) => assignment.engineerId == 'eng-01')
+              .monthsCredited,
+          0,
+          reason: 'a legacy in-flight assignment starts counting from 0 '
+              'under this field, never a fabricated retroactive figure',
         );
-        return;
-      }
-      final aggregate = found.aggregate;
-      final assignment = aggregate.workflow.assignments.single;
-      expect(assignment.projectId, found.projectId);
+      },
+    );
 
-      // Resolved through the exact same production call
-      // [PublicDemoAggregate] itself uses internally — never a second,
-      // independently-derived expectation.
-      final candidate = PublicDemoSeededProjectGenerator.regenerate(
-        runSeed: aggregate.state.runSeed,
-        projectId: found.projectId,
-      )!;
-      final runtime = aggregate.state.runtimeFor('eng-01');
+    test(
+      'Codex P2 fix: a corrupted/hand-edited monthsCredited outside the '
+      'genuine possible range is rejected, never silently accepted',
+      () {
+        const codec = PublicDemoSaveCodec();
+        final legacy = codec.toJson(_genericAssignedAggregate('eng-01'));
+        Map<String, dynamic> withMonthsCredited(Object? value) {
+          final aggregate = legacy['aggregate'] as Map<String, dynamic>;
+          final workflow = aggregate['workflow'] as Map<String, dynamic>;
+          final assignments = [
+            for (final raw in workflow['assignments'] as List)
+              if ((raw as Map<String, dynamic>)['engineerId'] == 'eng-01')
+                {...raw, 'monthsCredited': value}
+              else
+                raw,
+          ];
+          return {
+            ...legacy,
+            'aggregate': {
+              ...aggregate,
+              'workflow': {...workflow, 'assignments': assignments},
+            },
+          };
+        }
 
-      // The real project's industry was genuinely fed into this same
-      // May close's Growth application — never a second, later call.
-      expect(runtime.industryExperience[candidate.project.industry], 1);
-    });
+        expect(
+          codec.fromJson(withMonthsCredited(-1)),
+          isNull,
+          reason: 'negative would silently suppress the CareerHistory '
+              'write via endAssignment\'s own <= 0 skip guard',
+        );
+        expect(
+          codec.fromJson(withMonthsCredited(999999)),
+          isNull,
+          reason: 'no real assignment can ever be credited for more than '
+              'the fiscal year\'s own 12-month span — an oversized value '
+              'would fabricate a career duration',
+        );
+        expect(
+          codec.fromJson(withMonthsCredited('1')),
+          isNull,
+          reason: 'wrong type entirely',
+        );
+        expect(
+          codec.fromJson(withMonthsCredited(12)),
+          isNotNull,
+          reason: 'the genuine upper bound itself is accepted, not rejected',
+        );
+        expect(codec.fromJson(legacy), isNotNull, reason: 'untouched');
+      },
+    );
   });
+
+  group(
+    'Growth handoff: real project Industry feeds monthly Growth exactly '
+    'once (never double-counted against the primary-language/'
+    'totalItExperienceMonths delta Growth already applies)',
+    () {
+      test(
+        'a genuine, project-bound assignment credits its real project\'s '
+        'Industry through the ordinary monthly close',
+        () {
+          final found = _genuineAssignedAggregate();
+          if (found == null) {
+            markTestSkipped(
+              'no seed in the bounded scan produced a genuine pass — see '
+              'public_demo_project_interview_test.dart\'s own '
+              '_findGenuinePass for the same, pre-existing bound',
+            );
+            return;
+          }
+          final aggregate = found.aggregate;
+          final assignment = aggregate.workflow.assignments.single;
+          expect(assignment.projectId, found.projectId);
+
+          // Resolved through the exact same production call
+          // [PublicDemoAggregate] itself uses internally — never a second,
+          // independently-derived expectation.
+          final candidate = PublicDemoSeededProjectGenerator.regenerate(
+            runSeed: aggregate.state.runSeed,
+            projectId: found.projectId,
+          )!;
+          final runtime = aggregate.state.runtimeFor('eng-01');
+
+          // The real project's industry was genuinely fed into this same
+          // May close's Growth application — never a second, later call.
+          expect(runtime.industryExperience[candidate.project.industry], 1);
+        },
+      );
+    },
+  );
 }

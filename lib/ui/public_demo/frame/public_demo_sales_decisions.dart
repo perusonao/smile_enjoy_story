@@ -1054,7 +1054,6 @@ class PublicDemoSalesDecisions {
       final list = attend ? advice?.attendFactors : advice?.aloneFactors;
       return list?.where((f) => f.good == good).firstOrNull?.text;
     }
-
     final knownAlone =
         fit != null &&
         [
@@ -1422,7 +1421,8 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionOption(
       id: 'move-office',
       label: '移転先を選ぶ',
-      cost: '行動1・${publicDemoManYen(aggregate.officeMoveCostTo(next))}',
+      cost:
+          '行動1・${publicDemoManYen(aggregate.officeMoveCostTo(next))}',
       outcome:
           '${next.label}なら最大${next.capacity}人（家賃 月${publicDemoManYen(next.monthlyRent)}）',
       ifDeclined: '今のオフィスのまま',
@@ -2523,8 +2523,7 @@ class PublicDemoSalesDecisions {
             PublicDemoDecisionOutcome(
               success: wanted,
               title: '営業へ配置転換',
-              line:
-                  '来月から営業として毎月の行動回数+${aggregate.transferCapacityGain(id)}。給与はそのまま',
+              line: '来月から営業として毎月の行動回数+${aggregate.transferCapacityGain(id)}。給与はそのまま',
               detail: wanted
                   ? '本人の希望どおりで、満足度が上がった'
                   : '本人は望んでいない。満足度が大きく下がり、退職の予兆が出た',

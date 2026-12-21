@@ -76,11 +76,9 @@ void main() {
     test('上位面談に合格すると、客先の結果は未連絡のまま止まる（保存・再開できる）', () {
       for (var seed = 0; seed < 100; seed++) {
         final game = PublicDemoAggregate.initial(runSeed: seed);
-        final project = game
-            .projectCandidatesForMonth(4)
-            .firstWhere(
-              (p) => game.proposalBlockReason('eng-01', p.id) == null,
-            );
+        final project = game.projectCandidatesForMonth(4).firstWhere(
+          (p) => game.proposalBlockReason('eng-01', p.id) == null,
+        );
         final step = _partnerStep(game, 'eng-01', project.id);
         if (step.outcome?.success != true) continue;
         expect(step.outcome!.title, '上位会社面談に合格');
@@ -109,11 +107,9 @@ void main() {
     test('上位面談がラインに届かなければ、客先には進まずその場で不合格', () {
       for (var seed = 0; seed < 200; seed++) {
         final game = PublicDemoAggregate.initial(runSeed: seed);
-        final project = game
-            .projectCandidatesForMonth(4)
-            .firstWhere(
-              (p) => game.proposalBlockReason('eng-01', p.id) == null,
-            );
+        final project = game.projectCandidatesForMonth(4).firstWhere(
+          (p) => game.proposalBlockReason('eng-01', p.id) == null,
+        );
         final step = _partnerStep(game, 'eng-01', project.id);
         if (step.outcome?.success != false) continue;
         expect(
@@ -129,11 +125,9 @@ void main() {
     test('客先の合否に使う手応えは、セーブした点から画面の手応えと同じに戻せる', () {
       for (var seed = 0; seed < 60; seed++) {
         final game = PublicDemoAggregate.initial(runSeed: seed);
-        final project = game
-            .projectCandidatesForMonth(4)
-            .firstWhere(
-              (p) => game.proposalBlockReason('eng-01', p.id) == null,
-            );
+        final project = game.projectCandidatesForMonth(4).firstWhere(
+          (p) => game.proposalBlockReason('eng-01', p.id) == null,
+        );
         final proposed = PublicDemoSalesDecisions.propose(
           game,
           engineerId: 'eng-01',
@@ -187,11 +181,9 @@ void main() {
       );
       for (var seed = 0; seed < 80; seed++) {
         final game = PublicDemoAggregate.initial(runSeed: seed);
-        final project = game
-            .projectCandidatesForMonth(4)
-            .firstWhere(
-              (p) => game.proposalBlockReason('eng-01', p.id) == null,
-            );
+        final project = game.projectCandidatesForMonth(4).firstWhere(
+          (p) => game.proposalBlockReason('eng-01', p.id) == null,
+        );
         final step = _partnerStep(game, 'eng-01', project.id);
         if (step.outcome?.success != true) continue;
         final client = step.aggregate.interviewPlanFor(
@@ -312,7 +304,10 @@ void main() {
       final declined = game.declineAllOffers('eng-01');
       expect(declined.declined, hasLength(2));
       expect(declined.aggregate.holdsOffers('eng-01'), isFalse);
-      expect(declined.aggregate.clientBook.declinedMonths, isNotEmpty);
+      expect(
+        declined.aggregate.clientBook.declinedMonths,
+        isNotEmpty,
+      );
     });
 
     test('自動決定はしない: 月を進める前の強制の選択を通るまで、オファーは保持されたまま', () {

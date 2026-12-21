@@ -238,9 +238,7 @@ class PublicDemoMonthlyClose {
     int? assessedBonus,
   }) {
     final revenueEligible =
-        state.month == 7 &&
-        !state.summerBonusPaid &&
-        !state.isMonthCloseBlocked;
+        state.month == 7 && !state.summerBonusPaid && !state.isMonthCloseBlocked;
     final revenueApplied = revenueEligible
         ? PublicDemoRevenuePayment.apply(
             state: state,
@@ -324,9 +322,7 @@ class PublicDemoMonthlyClose {
       );
     }
     final revenueEligible =
-        closedMonth == 7 &&
-        !state.summerBonusPaid &&
-        !state.isMonthCloseBlocked;
+        closedMonth == 7 && !state.summerBonusPaid && !state.isMonthCloseBlocked;
     final revenueResult = revenueEligible
         ? PublicDemoRevenuePayment.apply(
             state: state,

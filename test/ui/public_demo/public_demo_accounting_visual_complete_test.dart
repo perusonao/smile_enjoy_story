@@ -165,73 +165,72 @@ void main() {
     );
   });
 
-  group('前回決算の収支 stays pinned to the prior close (SES HUMAN-REPLAY PRE-FIX '
-      'P1): post-close training/recruitment-media spend must not be mistaken '
-      'for a re-computed comparison', () {
-    testWidgets(
-      'training + recruitment-media spend after June\'s close changes only '
-      '現在の現預金 — 前回決算の収支 keeps showing May\'s already-closed figure',
-      (tester) async {
-        // 序盤の選択肢を絞る（2026-12-16）: 研修は待機が2か月続いてから
-        // 開くので、4月・5月を閉じた6月で確かめる.
-        final closed = publicDemoAggregateAtMonth(6);
-        final flow = closed.state.latestMonthlyCashFlow;
-        expect(flow, isNotNull, reason: 'fixture sanity: June has a close');
-        final engineerId = closed.workflow.engineers.first.id;
+  group(
+    '前回決算の収支 stays pinned to the prior close (SES HUMAN-REPLAY PRE-FIX '
+    'P1): post-close training/recruitment-media spend must not be mistaken '
+    'for a re-computed comparison',
+    () {
+      testWidgets(
+        'training + recruitment-media spend after June\'s close changes only '
+        '現在の現預金 — 前回決算の収支 keeps showing May\'s already-closed figure',
+        (tester) async {
+          // 序盤の選択肢を絞る（2026-12-16）: 研修は待機が2か月続いてから
+          // 開くので、4月・5月を閉じた6月で確かめる.
+          final closed = publicDemoAggregateAtMonth(6);
+          final flow = closed.state.latestMonthlyCashFlow;
+          expect(flow, isNotNull, reason: 'fixture sanity: June has a close');
+          final engineerId = closed.workflow.engineers.first.id;
 
-        final afterTraining = closed.selectInternalTraining(engineerId);
-        expect(
-          afterTraining.state.cash,
-          lessThan(closed.state.cash),
-          reason:
-              'fixture sanity: training charges cash immediately, '
-              'independent of any monthly close',
-        );
+          final afterTraining = closed.selectInternalTraining(engineerId);
+          expect(
+            afterTraining.state.cash,
+            lessThan(closed.state.cash),
+            reason: 'fixture sanity: training charges cash immediately, '
+                'independent of any monthly close',
+          );
 
-        final recruited = afterTraining.recruit(
-          PublicDemoRecruitmentMedium.engineer,
-        );
-        final spent = recruited.aggregate;
-        expect(
-          spent,
-          isNotNull,
-          reason: 'fixture sanity: recruitment media purchase succeeds',
-        );
-        expect(
-          spent!.state.cash,
-          lessThan(afterTraining.state.cash),
-          reason:
-              'fixture sanity: recruitment media also charges cash '
-              'immediately',
-        );
-        expect(
-          spent.state.latestMonthlyCashFlow!.month,
-          flow!.month,
-          reason:
-              'post-close spending must not create or replace a '
-              'monthly close record',
-        );
-        expect(
-          spent.state.latestMonthlyCashFlow!.netCashMovement,
-          flow.netCashMovement,
-          reason:
-              '前回決算の収支 must stay the already-closed month\'s own '
-              'figure, unaffected by spending made after that close',
-        );
+          final recruited = afterTraining.recruit(
+            PublicDemoRecruitmentMedium.engineer,
+          );
+          final spent = recruited.aggregate;
+          expect(
+            spent,
+            isNotNull,
+            reason: 'fixture sanity: recruitment media purchase succeeds',
+          );
+          expect(
+            spent!.state.cash,
+            lessThan(afterTraining.state.cash),
+            reason: 'fixture sanity: recruitment media also charges cash '
+                'immediately',
+          );
+          expect(
+            spent.state.latestMonthlyCashFlow!.month,
+            flow!.month,
+            reason: 'post-close spending must not create or replace a '
+                'monthly close record',
+          );
+          expect(
+            spent.state.latestMonthlyCashFlow!.netCashMovement,
+            flow.netCashMovement,
+            reason: '前回決算の収支 must stay the already-closed month\'s own '
+                'figure, unaffected by spending made after that close',
+          );
 
-        await pumpAccountingTab(tester, spent);
-        final delta = flow.netCashMovement;
-        expect(
-          find.textContaining(
-            '前回決算の収支 ${delta >= 0 ? '+' : '-'}${formatYen(delta.abs())}',
-          ),
-          findsOneWidget,
-        );
-        expect(find.text(formatYen(spent.state.cash)), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
-  });
+          await pumpAccountingTab(tester, spent);
+          final delta = flow.netCashMovement;
+          expect(
+            find.textContaining(
+              '前回決算の収支 ${delta >= 0 ? '+' : '-'}${formatYen(delta.abs())}',
+            ),
+            findsOneWidget,
+          );
+          expect(find.text(formatYen(spent.state.cash)), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    },
+  );
 
   group('将来の資金予測・リスク (Section 3): bars, alert tone, and 入金予定', () {
     testWidgets(
@@ -246,11 +245,7 @@ void main() {
           workflow: game.workflow,
         );
         final status = PublicDemoCashStatusPresentation.fromForecast(forecast);
-        expect(
-          status.status,
-          PublicDemoCashStatus.safe,
-          reason: 'fixture sanity',
-        );
+        expect(status.status, PublicDemoCashStatus.safe, reason: 'fixture sanity');
 
         expect(
           find.byWidgetPredicate(
@@ -410,89 +405,101 @@ void main() {
   });
 
   group('HOME Freeze / other-tab isolation', () {
-    testWidgets('switching 会計 → 社員 → 営業 → ホーム and back leaves no 会計-visual '
-        'widget on any other tab', (tester) async {
-      final game = publicDemoAggregateAtMonth(7);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: PublicDemo01PlaceholderScreen(
-            saveService: _FixedSaveService(game),
+    testWidgets(
+      'switching 会計 → 社員 → 営業 → ホーム and back leaves no 会計-visual '
+      'widget on any other tab',
+      (tester) async {
+        final game = publicDemoAggregateAtMonth(7);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: PublicDemo01PlaceholderScreen(
+              saveService: _FixedSaveService(game),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await switchPublicDemoTab(tester, PublicDemoTab.accounting);
-      expect(find.byType(PublicDemoAccountingCashHero), findsOneWidget);
+        await switchPublicDemoTab(tester, PublicDemoTab.accounting);
+        expect(find.byType(PublicDemoAccountingCashHero), findsOneWidget);
 
-      await switchPublicDemoTab(tester, PublicDemoTab.employees);
-      expect(find.byType(PublicDemoAccountingCashHero), findsNothing);
-      expect(find.byType(PublicDemoAccountingForecastBar), findsNothing);
+        await switchPublicDemoTab(tester, PublicDemoTab.employees);
+        expect(find.byType(PublicDemoAccountingCashHero), findsNothing);
+        expect(find.byType(PublicDemoAccountingForecastBar), findsNothing);
 
-      await switchPublicDemoTab(tester, PublicDemoTab.sales);
-      expect(find.byType(PublicDemoAccountingCashHero), findsNothing);
+        await switchPublicDemoTab(tester, PublicDemoTab.sales);
+        expect(find.byType(PublicDemoAccountingCashHero), findsNothing);
 
-      await switchPublicDemoTab(tester, PublicDemoTab.home);
-      expect(find.byType(PublicDemoAccountingCashHero), findsNothing);
-      expect(find.byType(PublicDemoAccountingStatusBadge), findsNothing);
+        await switchPublicDemoTab(tester, PublicDemoTab.home);
+        expect(find.byType(PublicDemoAccountingCashHero), findsNothing);
+        expect(find.byType(PublicDemoAccountingStatusBadge), findsNothing);
 
-      await switchPublicDemoTab(tester, PublicDemoTab.accounting);
-      expect(find.byType(PublicDemoAccountingCashHero), findsOneWidget);
-    });
+        await switchPublicDemoTab(tester, PublicDemoTab.accounting);
+        expect(find.byType(PublicDemoAccountingCashHero), findsOneWidget);
+      },
+    );
   });
 
   group('360x800 / 390x844, TextScaler 1.0 / 1.3 / 2.0: no horizontal '
       'overflow with the new hero/tiles/bars', () {
     for (final size in _targetSizes) {
       for (final textScale in [1.0, 1.3, 2.0]) {
-        testWidgets('July (richest content) at ${size.width.toInt()}x'
-            '${size.height.toInt()} / textScale $textScale', (tester) async {
-          await pumpAccountingTab(
-            tester,
-            publicDemoAggregateAtMonth(7),
-            size: size,
-            textScale: textScale,
-          );
+        testWidgets(
+          'July (richest content) at ${size.width.toInt()}x'
+          '${size.height.toInt()} / textScale $textScale',
+          (tester) async {
+            await pumpAccountingTab(
+              tester,
+              publicDemoAggregateAtMonth(7),
+              size: size,
+              textScale: textScale,
+            );
 
-          expect(tester.takeException(), isNull);
-          for (var i = 0; i < 6; i++) {
-            await tester.drag(find.byType(ListView), const Offset(0, -400));
-            await tester.pump();
-          }
-          expect(tester.takeException(), isNull);
-        });
+            expect(tester.takeException(), isNull);
+            for (var i = 0; i < 6; i++) {
+              await tester.drag(find.byType(ListView), const Offset(0, -400));
+              await tester.pump();
+            }
+            expect(tester.takeException(), isNull);
+          },
+        );
 
-        testWidgets('an actual cash shortage at ${size.width.toInt()}x'
-            '${size.height.toInt()} / textScale $textScale', (tester) async {
-          await pumpAccountingTab(
-            tester,
-            shortageAtMonth9(),
-            size: size,
-            textScale: textScale,
-          );
+        testWidgets(
+          'an actual cash shortage at ${size.width.toInt()}x'
+          '${size.height.toInt()} / textScale $textScale',
+          (tester) async {
+            await pumpAccountingTab(
+              tester,
+              shortageAtMonth9(),
+              size: size,
+              textScale: textScale,
+            );
 
-          expect(tester.takeException(), isNull);
-          for (final key in [
-            'public-demo-accounting-fund-status-section',
-            'public-demo-accounting-forecast-section',
-          ]) {
-            final rect = tester.getRect(find.byKey(Key(key)));
-            expect(rect.left, greaterThanOrEqualTo(0.0), reason: key);
-            expect(rect.right, lessThanOrEqualTo(size.width), reason: key);
-          }
-        });
+            expect(tester.takeException(), isNull);
+            for (final key in [
+              'public-demo-accounting-fund-status-section',
+              'public-demo-accounting-forecast-section',
+            ]) {
+              final rect = tester.getRect(find.byKey(Key(key)));
+              expect(rect.left, greaterThanOrEqualTo(0.0), reason: key);
+              expect(rect.right, lessThanOrEqualTo(size.width), reason: key);
+            }
+          },
+        );
 
-        testWidgets('May (前月比 + tiles visible) at ${size.width.toInt()}x'
-            '${size.height.toInt()} / textScale $textScale', (tester) async {
-          await pumpAccountingTab(
-            tester,
-            publicDemoAggregateAtMonth(5),
-            size: size,
-            textScale: textScale,
-          );
+        testWidgets(
+          'May (前月比 + tiles visible) at ${size.width.toInt()}x'
+          '${size.height.toInt()} / textScale $textScale',
+          (tester) async {
+            await pumpAccountingTab(
+              tester,
+              publicDemoAggregateAtMonth(5),
+              size: size,
+              textScale: textScale,
+            );
 
-          expect(tester.takeException(), isNull);
-        });
+            expect(tester.takeException(), isNull);
+          },
+        );
       }
     }
   });

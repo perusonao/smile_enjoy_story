@@ -17,8 +17,7 @@ class ResultScreen extends StatelessWidget {
     final companyType = GameEngine.classifyCompanyType(state);
     final interviewSuccessRate = stats.projectInterviewCount == 0
         ? 0
-        : (stats.projectInterviewSuccess / stats.projectInterviewCount * 100)
-              .round();
+        : (stats.projectInterviewSuccess / stats.projectInterviewCount * 100).round();
 
     return Scaffold(
       appBar: AppBar(title: const Text('経営結果')),
@@ -48,10 +47,7 @@ class ResultScreen extends StatelessWidget {
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                const Text(
-                  'ランク',
-                  style: TextStyle(color: Colors.white70, fontSize: 12),
-                ),
+                const Text('ランク', style: TextStyle(color: Colors.white70, fontSize: 12)),
               ],
             ),
           ),
@@ -76,12 +72,10 @@ class ResultScreen extends StatelessWidget {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () {
-                Clipboard.setData(
-                  ClipboardData(text: controller.playtestLogJson()),
+                Clipboard.setData(ClipboardData(text: controller.playtestLogJson()));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('プレイログをコピーしました。')),
                 );
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(const SnackBar(content: Text('プレイログをコピーしました。')));
               },
               icon: const Icon(Icons.copy_all_outlined),
               label: const Text('プレイログ(JSON)をコピー'),
@@ -120,24 +114,14 @@ class _CompanyTypeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            '会社タイプ',
-            style: TextStyle(fontSize: 11.5, color: Colors.black54),
-          ),
+          const Text('会社タイプ', style: TextStyle(fontSize: 11.5, color: Colors.black54)),
           const SizedBox(height: 2),
           Text(
             companyType.label,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: SesTheme.primaryBlue,
-            ),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: SesTheme.primaryBlue),
           ),
           const SizedBox(height: 2),
-          Text(
-            companyType.description,
-            style: const TextStyle(fontSize: 12.5, color: Colors.black54),
-          ),
+          Text(companyType.description, style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
         ],
       ),
     );

@@ -37,8 +37,9 @@ class PublicDemoOrgFitView {
   bool get sure => clear >= 3;
 
   /// 「高」「中？」「？」.
-  String get label =>
-      band == null ? '？' : (sure ? band!.label : '${band!.label}？');
+  String get label => band == null
+      ? '？'
+      : (sure ? band!.label : '${band!.label}？');
 }
 
 /// 組織編成（Owner決定 2026-12-20）の集約コマンド.
@@ -100,7 +101,8 @@ extension PublicDemoOrganizationCommands on PublicDemoAggregate {
 
   /// 組織編成が開いているか（一度開いたら、人数が減っても残る）.
   bool get orgOpen =>
-      orgHeadcount >= PublicDemoOrgRules.openHeadcount || !organization.isEmpty;
+      orgHeadcount >= PublicDemoOrgRules.openHeadcount ||
+      !organization.isEmpty;
 
   PublicDemoOrgPerson? orgPersonOf(String id) =>
       orgRoster.where((p) => p.id == id).firstOrNull;
@@ -204,8 +206,11 @@ extension PublicDemoOrganizationCommands on PublicDemoAggregate {
 
   // ---- 様子 ----
 
-  List<PublicDemoGroupStatus> get orgStatuses =>
-      PublicDemoOrgEffects.statusesIn(state, state.month, workflow: workflow);
+  List<PublicDemoGroupStatus> get orgStatuses => PublicDemoOrgEffects.statusesIn(
+    state,
+    state.month,
+    workflow: workflow,
+  );
 
   PublicDemoGroupStatus? orgStatusOf(String groupId) =>
       orgStatuses.where((s) => s.group.id == groupId).firstOrNull;
@@ -223,10 +228,7 @@ extension PublicDemoOrganizationCommands on PublicDemoAggregate {
       } else if (s.load >= PublicDemoOrgRules.strainLoad) {
         alerts.add('${g.name}：$leaderさんの負荷が重い');
       }
-      if (s.over > 0)
-        alerts.add(
-          '${g.name}：人数が多すぎる（目安${PublicDemoOrgRules.spanOf(g.rank)}人）',
-        );
+      if (s.over > 0) alerts.add('${g.name}：人数が多すぎる（目安${PublicDemoOrgRules.spanOf(g.rank)}人）');
       if (s.unfair) alerts.add('${g.name}：手当が他のグループより少ない');
     }
     if (organization.groups.isEmpty) alerts.add('組織を作れます（リーダーを置くと満足度や成果に効く）');
@@ -296,7 +298,8 @@ extension PublicDemoOrganizationCommands on PublicDemoAggregate {
     );
   }
 
-  String _orgNameOf(String id) => orgPersonOf(id)?.name ?? _engineerName(id);
+  String _orgNameOf(String id) =>
+      orgPersonOf(id)?.name ?? _engineerName(id);
 
   /// グループを作る（[memberIds] は同じ職種で、どのグループにも入っていない人）.
   PublicDemoAggregate createOrgGroup(
@@ -342,9 +345,7 @@ extension PublicDemoOrganizationCommands on PublicDemoAggregate {
         ),
       );
     }
-    org = org.replace(
-      group.copyWith(memberIds: [...group.memberIds, personId]),
-    );
+    org = org.replace(group.copyWith(memberIds: [...group.memberIds, personId]));
     return _withOrganization(
       org,
       event: '${person.name}を${group.name}に入れた',
@@ -568,10 +569,7 @@ extension PublicDemoOrganizationCommands on PublicDemoAggregate {
     if (!changed) return closed;
     var m = closed.management.copyWith(
       journey: closed.management.journey.copyWith(
-        organization: PublicDemoOrganization(
-          groups: groups,
-          serial: org.serial,
-        ),
+        organization: PublicDemoOrganization(groups: groups, serial: org.serial),
       ),
     );
     for (final text in events) {
@@ -702,8 +700,7 @@ extension PublicDemoOrganizationCommands on PublicDemoAggregate {
             if (workflow.engineers.any((e) => e.id == id) && stillHere(id)) id,
         ];
         for (final id in members) {
-          final mine =
-              state.runtimeForOrNull(id)?.industryExperience ?? const {};
+          final mine = state.runtimeForOrNull(id)?.industryExperience ?? const {};
           for (final other in members) {
             if (other == id) continue;
             final field = _returnDayFieldOf(other);
@@ -714,7 +711,9 @@ extension PublicDemoOrganizationCommands on PublicDemoAggregate {
         }
       }
       final org = m.journey.organization;
-      m = m.copyWith(journey: m.journey.copyWith(organization: org.replace(g)));
+      m = m.copyWith(
+        journey: m.journey.copyWith(organization: org.replace(g)),
+      );
     }
     return (m: m, warnings: warnings, gains: gains);
   }

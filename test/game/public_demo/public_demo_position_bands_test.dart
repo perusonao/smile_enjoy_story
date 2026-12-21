@@ -112,14 +112,8 @@ void main() {
   });
 
   test('格が上のポジションに通れば単価が付き、下に入れば下がる（帯で決まる）', () {
-    expect(
-      PublicDemoPosition.pg.maxRate,
-      lessThan(PublicDemoPosition.sl.minRate),
-    );
-    expect(
-      PublicDemoPosition.sl.minRate,
-      greaterThan(PublicDemoPosition.pg.minRate),
-    );
+    expect(PublicDemoPosition.pg.maxRate, lessThan(PublicDemoPosition.sl.minRate));
+    expect(PublicDemoPosition.sl.minRate, greaterThan(PublicDemoPosition.pg.minRate));
     for (var i = 1; i < PublicDemoPosition.values.length; i++) {
       final lower = PublicDemoPosition.values[i - 1];
       final upper = PublicDemoPosition.values[i];
@@ -162,10 +156,7 @@ void main() {
   });
 
   test('案件のポジション表示: 帳簿の案件は種類、それ以外は単価から', () {
-    expect(
-      PublicDemoClientBook.positionFor(null, 650000),
-      PublicDemoPosition.se,
-    );
+    expect(PublicDemoClientBook.positionFor(null, 650000), PublicDemoPosition.se);
     expect(PublicDemoPosition.lineFor(700000), 'SL／単価70万円/月');
     expect(
       PublicDemoPosition.lineFor(700000, position: PublicDemoPosition.se),

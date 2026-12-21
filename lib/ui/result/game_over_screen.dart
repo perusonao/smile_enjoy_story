@@ -33,11 +33,7 @@ class GameOverScreen extends StatelessWidget {
                 SizedBox(height: 8),
                 Text(
                   '倒産しました',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900),
                 ),
               ],
             ),
@@ -69,12 +65,10 @@ class GameOverScreen extends StatelessWidget {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () {
-                Clipboard.setData(
-                  ClipboardData(text: controller.playtestLogJson()),
+                Clipboard.setData(ClipboardData(text: controller.playtestLogJson()));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('プレイログをコピーしました。')),
                 );
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(const SnackBar(content: Text('プレイログをコピーしました。')));
               },
               icon: const Icon(Icons.copy_all_outlined),
               label: const Text('プレイログ(JSON)をコピー'),

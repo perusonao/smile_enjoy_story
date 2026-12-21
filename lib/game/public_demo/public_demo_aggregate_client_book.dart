@@ -378,8 +378,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (clientBook.hasNegotiated(engineerId, projectId)) {
       block = 'この案件ではもう交渉した';
     } else if (!PublicDemoRateNegotiation.hasRoom(rate: offered, tier: tier)) {
-      block =
-          '単価が上限（${PublicDemoRateNegotiation.ceilingFor(tier) ~/ 10000}万円/月）';
+      block = '単価が上限（${PublicDemoRateNegotiation.ceilingFor(tier) ~/ 10000}万円/月）';
     } else if (state.isCloseBlocked || state.salesRemaining <= 0) {
       block = '今月の行動は使い切り（来月回復）';
     } else {

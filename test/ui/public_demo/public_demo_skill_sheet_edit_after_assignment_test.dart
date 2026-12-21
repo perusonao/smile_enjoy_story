@@ -105,97 +105,104 @@ PublicDemoAggregate _oneFounderAssignedNeverEdited(int month) {
 }
 
 void main() {
-  group('SES First Fun Quarter AI Replay Audit #2 P1-2: SkillSheet edit '
-      'reachable after assignment', () {
-    test('sanity: the natural chain without an explicit edit reaches '
+  group(
+    'SES First Fun Quarter AI Replay Audit #2 P1-2: SkillSheet edit '
+    'reachable after assignment',
+    () {
+      test(
+        'sanity: the natural chain without an explicit edit reaches '
         'assigned with salesProfileEditConfirmed still false, and the April '
-        'Mission chain is stuck at 7/8 (editSkillSheet is the only gap)', () {
-      final aggregate = _oneFounderAssignedNeverEdited(8);
-      final engineer = aggregate.workflow.engineers.firstWhere(
-        (e) => e.id == 'eng-01',
+        'Mission chain is stuck at 7/8 (editSkillSheet is the only gap)',
+        () {
+          final aggregate = _oneFounderAssignedNeverEdited(8);
+          final engineer = aggregate.workflow.engineers.firstWhere(
+            (e) => e.id == 'eng-01',
+          );
+          expect(engineer.salesProfileEditConfirmed, isFalse);
+          expect(aggregate.state.engineersAssigned, 1);
+
+          final entries = PublicDemoMissionResolver.resolve(
+            workflow: aggregate.workflow,
+            state: aggregate.state,
+          );
+          final completed = entries
+              .where((e) => e.status == PublicDemoMissionStatus.completed)
+              .map((e) => e.id)
+              .toSet();
+          expect(completed.length, publicDemoAprilMissionChain.length - 1);
+          expect(completed.contains(PublicDemoMissionId.editSkillSheet), isFalse);
+          for (final id in publicDemoAprilMissionChain) {
+            if (id == PublicDemoMissionId.editSkillSheet) continue;
+            expect(
+              completed.contains(id),
+              isTrue,
+              reason: '$id should already be completed by this chain',
+            );
+          }
+        },
       );
-      expect(engineer.salesProfileEditConfirmed, isFalse);
-      expect(aggregate.state.engineersAssigned, 1);
 
-      final entries = PublicDemoMissionResolver.resolve(
-        workflow: aggregate.workflow,
-        state: aggregate.state,
+      testWidgets(
+        'the old ec(i) edit entry point is gone once assigned, but the new '
+        'active-project-card entry point is reachable and a real save on it '
+        'completes editSkillSheet — closing the April chain to 8/8',
+        (tester) async {
+          final aggregate = _oneFounderAssignedNeverEdited(8);
+          await pumpDemoWith(tester, aggregate);
+
+          expect(
+            find.byKey(const Key('public-demo-skill-sheet-edit-open-eng-01')),
+            findsNothing,
+            reason:
+                'ec(i) no longer renders for an already-assigned engineer',
+          );
+
+          final activeEditButton = find.byKey(
+            const Key('public-demo-skill-sheet-edit-open-active-eng-01'),
+          );
+          expect(activeEditButton, findsOneWidget);
+
+          // Cancel first: must never fake-complete the mission.
+          await tapVisible(tester, activeEditButton);
+          await tapVisible(
+            tester,
+            find.byKey(const Key('public-demo-skill-sheet-edit-cancel-eng-01')),
+          );
+          expect(
+            currentWorkflow(
+              tester,
+            ).engineers.firstWhere((e) => e.id == 'eng-01').salesProfileEditConfirmed,
+            isFalse,
+          );
+
+          // Now a genuine save.
+          await tapVisible(tester, activeEditButton);
+          await tapVisible(
+            tester,
+            find.byKey(const Key('public-demo-skill-sheet-edit-save-eng-01')),
+          );
+
+          final afterEngineer = currentWorkflow(
+            tester,
+          ).engineers.firstWhere((e) => e.id == 'eng-01');
+          expect(afterEngineer.salesProfileEditConfirmed, isTrue);
+          expect(
+            afterEngineer.stage,
+            PublicDemoSalesStage.ordered,
+            reason: 'the save must not touch sales-pipeline stage',
+          );
+
+          final entries = PublicDemoMissionResolver.resolve(
+            workflow: currentWorkflow(tester),
+            state: currentState(tester),
+          );
+          expect(
+            entries.every((e) => e.status == PublicDemoMissionStatus.completed),
+            isTrue,
+            reason: 'the full April chain is now genuinely 8/8',
+          );
+        },
       );
-      final completed = entries
-          .where((e) => e.status == PublicDemoMissionStatus.completed)
-          .map((e) => e.id)
-          .toSet();
-      expect(completed.length, publicDemoAprilMissionChain.length - 1);
-      expect(completed.contains(PublicDemoMissionId.editSkillSheet), isFalse);
-      for (final id in publicDemoAprilMissionChain) {
-        if (id == PublicDemoMissionId.editSkillSheet) continue;
-        expect(
-          completed.contains(id),
-          isTrue,
-          reason: '$id should already be completed by this chain',
-        );
-      }
-    });
-
-    testWidgets(
-      'the old ec(i) edit entry point is gone once assigned, but the new '
-      'active-project-card entry point is reachable and a real save on it '
-      'completes editSkillSheet — closing the April chain to 8/8',
-      (tester) async {
-        final aggregate = _oneFounderAssignedNeverEdited(8);
-        await pumpDemoWith(tester, aggregate);
-
-        expect(
-          find.byKey(const Key('public-demo-skill-sheet-edit-open-eng-01')),
-          findsNothing,
-          reason: 'ec(i) no longer renders for an already-assigned engineer',
-        );
-
-        final activeEditButton = find.byKey(
-          const Key('public-demo-skill-sheet-edit-open-active-eng-01'),
-        );
-        expect(activeEditButton, findsOneWidget);
-
-        // Cancel first: must never fake-complete the mission.
-        await tapVisible(tester, activeEditButton);
-        await tapVisible(
-          tester,
-          find.byKey(const Key('public-demo-skill-sheet-edit-cancel-eng-01')),
-        );
-        expect(
-          currentWorkflow(tester).engineers
-              .firstWhere((e) => e.id == 'eng-01')
-              .salesProfileEditConfirmed,
-          isFalse,
-        );
-
-        // Now a genuine save.
-        await tapVisible(tester, activeEditButton);
-        await tapVisible(
-          tester,
-          find.byKey(const Key('public-demo-skill-sheet-edit-save-eng-01')),
-        );
-
-        final afterEngineer = currentWorkflow(
-          tester,
-        ).engineers.firstWhere((e) => e.id == 'eng-01');
-        expect(afterEngineer.salesProfileEditConfirmed, isTrue);
-        expect(
-          afterEngineer.stage,
-          PublicDemoSalesStage.ordered,
-          reason: 'the save must not touch sales-pipeline stage',
-        );
-
-        final entries = PublicDemoMissionResolver.resolve(
-          workflow: currentWorkflow(tester),
-          state: currentState(tester),
-        );
-        expect(
-          entries.every((e) => e.status == PublicDemoMissionStatus.completed),
-          isTrue,
-          reason: 'the full April chain is now genuinely 8/8',
-        );
-      },
-    );
-  });
+    },
+  );
 }

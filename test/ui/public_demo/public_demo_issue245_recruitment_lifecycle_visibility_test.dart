@@ -129,7 +129,10 @@ PublicDemoAggregate _mayWithOneRejectedApplicant() {
       .askInterviewQuestion(id, InterviewQuestionCategory.career)
       .askInterviewQuestion(id, InterviewQuestionCategory.teamwork)
       .answerInterviewReverseQuestion(id, 0);
-  aggregate = aggregate.concludeInterviewSession(id, InterviewOutcome.rejected);
+  aggregate = aggregate.concludeInterviewSession(
+    id,
+    InterviewOutcome.rejected,
+  );
   expect(
     aggregate.workflow.applicants.first.stage.name,
     'rejected',
@@ -179,7 +182,11 @@ PublicDemoAggregate _mayWithActiveAndAwaitingJoinApplicants() {
   final orderedApplicant = aggregate.workflow.applicants.firstWhere(
     (a) => a.id == ordering.id,
   );
-  expect(orderedApplicant.stage.name, 'juneOrdered', reason: 'fixture sanity');
+  expect(
+    orderedApplicant.stage.name,
+    'juneOrdered',
+    reason: 'fixture sanity',
+  );
   expect(orderedApplicant.hasJoined, isFalse, reason: 'fixture sanity');
   expect(
     aggregate.workflow.applicants
@@ -283,8 +290,7 @@ PublicDemoAggregate _mayWithOnePreEntryPartnerFailedApplicant() {
   expect(
     salesSkillFit,
     lessThan(60),
-    reason:
-        'fixture sanity: runSeed $seed must genuinely fail the real '
+    reason: 'fixture sanity: runSeed $seed must genuinely fail the real '
         'partner-interview threshold, not be asserted to fail',
   );
 
@@ -308,7 +314,11 @@ PublicDemoAggregate _mayWithOnePreEntryPartnerFailedApplicant() {
       .recordPreEntryPartnerInterviewResult(id);
 
   final failed = aggregate.workflow.applicants.firstWhere((a) => a.id == id);
-  expect(failed.stage.name, 'preEntryPartnerFailed', reason: 'fixture sanity');
+  expect(
+    failed.stage.name,
+    'preEntryPartnerFailed',
+    reason: 'fixture sanity',
+  );
   expect(failed.hasBindingOffer, isTrue, reason: 'fixture sanity');
   expect(failed.hasJoined, isFalse, reason: 'fixture sanity');
   return aggregate;
@@ -333,8 +343,7 @@ PublicDemoAggregate _mayWithOnePreEntryClientFailedApplicant() {
   expect(
     salesSkillFit,
     allOf(greaterThanOrEqualTo(60), lessThan(65)),
-    reason:
-        'fixture sanity: runSeed $seed must genuinely pass the real '
+    reason: 'fixture sanity: runSeed $seed must genuinely pass the real '
         'partner threshold and fail the real client threshold',
   );
 
@@ -410,8 +419,7 @@ PublicDemoAggregate _mayWithOneStalledBelowThresholdInterviewedApplicant() {
   expect(
     interviewScore,
     lessThan(60),
-    reason:
-        'fixture sanity: runSeed $seed must genuinely fall below the '
+    reason: 'fixture sanity: runSeed $seed must genuinely fall below the '
         'real offer threshold, not be asserted to',
   );
 
@@ -424,7 +432,9 @@ PublicDemoAggregate _mayWithOneStalledBelowThresholdInterviewedApplicant() {
       .answerInterviewReverseQuestion(id, 0);
   aggregate = aggregate.concludeInterviewSession(id, InterviewOutcome.hired);
 
-  final stalled = aggregate.workflow.applicants.firstWhere((a) => a.id == id);
+  final stalled = aggregate.workflow.applicants.firstWhere(
+    (a) => a.id == id,
+  );
   expect(stalled.stage.name, 'interviewed', reason: 'fixture sanity');
   expect(_decidedHired(aggregate, id), isTrue, reason: 'fixture sanity');
   expect(stalled.interviewScore, lessThan(60), reason: 'fixture sanity');
@@ -459,8 +469,7 @@ PublicDemoAggregate _mayWithOneDecidedHiredAboveThresholdApplicant() {
   expect(
     interviewScore,
     greaterThanOrEqualTo(60),
-    reason:
-        'fixture sanity: runSeed $seed must genuinely clear the real '
+    reason: 'fixture sanity: runSeed $seed must genuinely clear the real '
         'offer threshold, not be asserted to',
   );
 
@@ -473,14 +482,12 @@ PublicDemoAggregate _mayWithOneDecidedHiredAboveThresholdApplicant() {
       .answerInterviewReverseQuestion(id, 0);
   aggregate = aggregate.concludeInterviewSession(id, InterviewOutcome.hired);
 
-  final decided = aggregate.workflow.applicants.firstWhere((a) => a.id == id);
+  final decided = aggregate.workflow.applicants.firstWhere(
+    (a) => a.id == id,
+  );
   expect(decided.stage.name, 'interviewed', reason: 'fixture sanity');
   expect(_decidedHired(aggregate, id), isTrue, reason: 'fixture sanity');
-  expect(
-    decided.interviewScore,
-    greaterThanOrEqualTo(60),
-    reason: 'fixture sanity',
-  );
+  expect(decided.interviewScore, greaterThanOrEqualTo(60), reason: 'fixture sanity');
   return aggregate;
 }
 
@@ -511,8 +518,7 @@ PublicDemoAggregate _juneWithOneStalledBelowThresholdApplicantAfterClose() {
   expect(
     aggregate.workflow.applicants.first.interviewScore,
     lessThan(60),
-    reason:
-        'fixture sanity: runSeed $seed must genuinely fall below the '
+    reason: 'fixture sanity: runSeed $seed must genuinely fall below the '
         'real offer threshold at June, not be asserted to',
   );
 
@@ -537,8 +543,7 @@ PublicDemoAggregate _juneWithOneStalledBelowThresholdApplicantAfterClose() {
   expect(
     survived,
     hasLength(1),
-    reason:
-        'fixture sanity: unlike closeMay, closeJune must never prune a '
+    reason: 'fixture sanity: unlike closeMay, closeJune must never prune a '
         'not-yet-accepted applicant',
   );
   expect(survived.first.stage.name, 'interviewed', reason: 'fixture sanity');
@@ -548,32 +553,37 @@ PublicDemoAggregate _juneWithOneStalledBelowThresholdApplicantAfterClose() {
 
 void main() {
   group('Finding #13: 採用・応募者進捗 lifecycle grouping', () {
-    testWidgets('a single in-progress applicant renders only the 対応が必要 header, '
-        'with the correct count and no other bucket header', (tester) async {
-      await _pumpSalesTab(tester, _mayWithOneActiveApplicant());
+    testWidgets(
+      'a single in-progress applicant renders only the 対応が必要 header, '
+      'with the correct count and no other bucket header',
+      (tester) async {
+        await _pumpSalesTab(tester, _mayWithOneActiveApplicant());
 
-      expect(find.text('$_activeHeader（1名）'), findsOneWidget);
-      expect(find.textContaining(_awaitingHeader), findsNothing);
-      expect(find.textContaining(_closedHeader), findsNothing);
-    });
+        expect(find.text('$_activeHeader（1名）'), findsOneWidget);
+        expect(find.textContaining(_awaitingHeader), findsNothing);
+        expect(find.textContaining(_closedHeader), findsNothing);
+      },
+    );
 
-    testWidgets('a genuinely rejected applicant renders only the 結果確定 header, '
-        'keeps its 不採用 badge, and never renders a button', (tester) async {
-      final aggregate = _mayWithOneRejectedApplicant();
-      await _pumpSalesTab(tester, aggregate);
+    testWidgets(
+      'a genuinely rejected applicant renders only the 結果確定 header, '
+      'keeps its 不採用 badge, and never renders a button',
+      (tester) async {
+        final aggregate = _mayWithOneRejectedApplicant();
+        await _pumpSalesTab(tester, aggregate);
 
-      expect(find.text('$_closedHeader（1名）'), findsOneWidget);
-      expect(find.textContaining(_activeHeader), findsNothing);
-      expect(find.textContaining(_awaitingHeader), findsNothing);
-      expect(find.text('不採用'), findsOneWidget);
-      expect(
-        find.text(aggregate.workflow.applicants.first.name),
-        findsOneWidget,
-        reason:
-            'a rejected (not-yet-joined) applicant must still be '
-            'visible on the funnel — only a joined one disappears',
-      );
-    });
+        expect(find.text('$_closedHeader（1名）'), findsOneWidget);
+        expect(find.textContaining(_activeHeader), findsNothing);
+        expect(find.textContaining(_awaitingHeader), findsNothing);
+        expect(find.text('不採用'), findsOneWidget);
+        expect(
+          find.text(aggregate.workflow.applicants.first.name),
+          findsOneWidget,
+          reason: 'a rejected (not-yet-joined) applicant must still be '
+              'visible on the funnel — only a joined one disappears',
+        );
+      },
+    );
 
     testWidgets(
       'an active applicant and a juneOrdered-but-not-yet-joined applicant '
@@ -596,246 +606,284 @@ void main() {
       },
     );
 
-    testWidgets('the active header renders above the awaitingJoin header (same '
-        'left-to-right reading order as the pipeline itself)', (tester) async {
-      await _pumpSalesTab(tester, _mayWithActiveAndAwaitingJoinApplicants());
+    testWidgets(
+      'the active header renders above the awaitingJoin header (same '
+      'left-to-right reading order as the pipeline itself)',
+      (tester) async {
+        await _pumpSalesTab(
+          tester,
+          _mayWithActiveAndAwaitingJoinApplicants(),
+        );
 
-      final activeHeaderY = tester
-          .getTopLeft(find.text('$_activeHeader（1名）'))
-          .dy;
-      final awaitingHeaderY = tester
-          .getTopLeft(find.text('$_awaitingHeader（1名）'))
-          .dy;
-      expect(activeHeaderY, lessThan(awaitingHeaderY));
-    });
+        final activeHeaderY = tester
+            .getTopLeft(find.text('$_activeHeader（1名）'))
+            .dy;
+        final awaitingHeaderY = tester
+            .getTopLeft(find.text('$_awaitingHeader（1名）'))
+            .dy;
+        expect(activeHeaderY, lessThan(awaitingHeaderY));
+      },
+    );
   });
 
-  group('PR #252 Codex review P2: preEntryPartnerFailed/preEntryClientFailed '
-      'are 入社予定 (awaitingJoin), not 結果確定 (closed)', () {
-    testWidgets('a genuine preEntryPartnerFailed applicant renders under '
+  group(
+    'PR #252 Codex review P2: preEntryPartnerFailed/preEntryClientFailed '
+    'are 入社予定 (awaitingJoin), not 結果確定 (closed)',
+    () {
+      testWidgets(
+        'a genuine preEntryPartnerFailed applicant renders under '
         '結果待ち・入社予定, not 結果確定, and keeps its own 上位面談不合格 '
-        'sales-failure badge/tone unchanged', (tester) async {
-      final aggregate = _mayWithOnePreEntryPartnerFailedApplicant();
-      await _pumpSalesTab(tester, aggregate);
+        'sales-failure badge/tone unchanged',
+        (tester) async {
+          final aggregate = _mayWithOnePreEntryPartnerFailedApplicant();
+          await _pumpSalesTab(tester, aggregate);
 
-      expect(find.text('$_awaitingHeader（1名）'), findsOneWidget);
-      expect(find.textContaining(_closedHeader), findsNothing);
-      expect(find.textContaining(_activeHeader), findsNothing);
-      expect(
-        find.text('上位会社面談不合格'),
-        findsOneWidget,
-        reason:
-            'the sales-failure status itself must stay exactly as '
-            'it was -- only the group header changes',
+          expect(find.text('$_awaitingHeader（1名）'), findsOneWidget);
+          expect(find.textContaining(_closedHeader), findsNothing);
+          expect(find.textContaining(_activeHeader), findsNothing);
+          expect(
+            find.text('上位会社面談不合格'),
+            findsOneWidget,
+            reason: 'the sales-failure status itself must stay exactly as '
+                'it was -- only the group header changes',
+          );
+          expect(
+            find.text(aggregate.workflow.applicants.first.name),
+            findsOneWidget,
+          );
+        },
       );
-      expect(
-        find.text(aggregate.workflow.applicants.first.name),
-        findsOneWidget,
-      );
-    });
 
-    testWidgets('a genuine preEntryClientFailed applicant renders under '
+      testWidgets(
+        'a genuine preEntryClientFailed applicant renders under '
         '結果待ち・入社予定, not 結果確定, and keeps its own 客先面談不合格 '
-        'sales-failure badge/tone unchanged', (tester) async {
-      final aggregate = _mayWithOnePreEntryClientFailedApplicant();
-      await _pumpSalesTab(tester, aggregate);
+        'sales-failure badge/tone unchanged',
+        (tester) async {
+          final aggregate = _mayWithOnePreEntryClientFailedApplicant();
+          await _pumpSalesTab(tester, aggregate);
 
-      expect(find.text('$_awaitingHeader（1名）'), findsOneWidget);
-      expect(find.textContaining(_closedHeader), findsNothing);
-      expect(find.textContaining(_activeHeader), findsNothing);
-      expect(find.text('客先面談不合格'), findsOneWidget);
-    });
+          expect(find.text('$_awaitingHeader（1名）'), findsOneWidget);
+          expect(find.textContaining(_closedHeader), findsNothing);
+          expect(find.textContaining(_activeHeader), findsNothing);
+          expect(find.text('客先面談不合格'), findsOneWidget);
+        },
+      );
 
-    testWidgets('rejected and offerDeclined still classify as 結果確定 -- the fix '
+      testWidgets(
+        'rejected and offerDeclined still classify as 結果確定 -- the fix '
         'narrows `closed` to genuinely-final employment outcomes, it does '
-        'not remove them', (tester) async {
-      await _pumpSalesTab(tester, _mayWithOneRejectedApplicant());
-      expect(find.text('$_closedHeader（1名）'), findsOneWidget);
-    });
-
-    testWidgets(
-      'a genuinely declined offer (offerDeclined) still classifies as '
-      '結果確定, and never joins at closeMay (unlike the two failed '
-      'pre-entry stages)',
-      (tester) async {
-        final declined = _mayWithOneDeclinedApplicant();
-        await _pumpSalesTab(tester, declined);
-        expect(find.text('$_closedHeader（1名）'), findsOneWidget);
-
-        final applicantId = declined.workflow.applicants.first.id;
-        final closed = declined.closeMay(week: 9, monthlyExpenses: _expense);
-        // `closeMay` specifically prunes `workflow.applicants` down to the
-        // May cohort's accepted subset (`joinAndKeepOnly` -- a documented,
-        // one-time May-to-June cutoff, unrelated to this fix). An
-        // `offerDeclined` applicant is therefore usually pruned out
-        // entirely rather than merely left `hasJoined: false` -- either
-        // way, the one fact this test cares about is that they are never
-        // among the genuinely joined.
-        expect(
-          closed.workflow.applicants
-              .where((a) => a.id == applicantId && a.hasJoined)
-              .toList(),
-          isEmpty,
-          reason:
-              'an offerDeclined applicant must never join, unlike a '
-              'failed pre-entry interview',
-        );
-      },
-    );
-
-    testWidgets(
-      'month close (closeMay) genuinely joins a preEntryPartnerFailed '
-      'applicant -- the overview\'s 入社済み summary line takes over and '
-      'the funnel section disappears, exactly like any other accepted '
-      'offer',
-      (tester) async {
-        final before = _mayWithOnePreEntryPartnerFailedApplicant();
-        final applicantId = before.workflow.applicants.first.id;
-        final closed = before.closeMay(week: 9, monthlyExpenses: _expense);
-        final joined = closed.workflow.applicants.firstWhere(
-          (a) => a.id == applicantId,
-        );
-        expect(joined.hasJoined, isTrue, reason: 'fixture sanity');
-        expect(
-          joined.stage.name,
-          'preEntryPartnerFailed',
-          reason: 'join() never rewrites stage -- fixture sanity',
-        );
-
-        await _pumpSalesTab(tester, closed);
-
-        final summary = tester.widget<Text>(find.byKey(_joinedSummaryKey));
-        expect(summary.data, '入社済み 1名（社員タブで活動中）');
-        expect(
-          find.byKey(const Key('public-demo-sales-applicant-progress-section')),
-          findsNothing,
-        );
-      },
-    );
-
-    testWidgets('month close (closeMay) genuinely joins a preEntryClientFailed '
-        'applicant the same way', (tester) async {
-      final before = _mayWithOnePreEntryClientFailedApplicant();
-      final applicantId = before.workflow.applicants.first.id;
-      final closed = before.closeMay(week: 9, monthlyExpenses: _expense);
-      expect(
-        closed.workflow.applicants
-            .firstWhere((a) => a.id == applicantId)
-            .hasJoined,
-        isTrue,
+        'not remove them',
+        (tester) async {
+          await _pumpSalesTab(tester, _mayWithOneRejectedApplicant());
+          expect(find.text('$_closedHeader（1名）'), findsOneWidget);
+        },
       );
 
-      await _pumpSalesTab(tester, closed);
-      final summary = tester.widget<Text>(find.byKey(_joinedSummaryKey));
-      expect(summary.data, '入社済み 1名（社員タブで活動中）');
-    });
+      testWidgets(
+        'a genuinely declined offer (offerDeclined) still classifies as '
+        '結果確定, and never joins at closeMay (unlike the two failed '
+        'pre-entry stages)',
+        (tester) async {
+          final declined = _mayWithOneDeclinedApplicant();
+          await _pumpSalesTab(tester, declined);
+          expect(find.text('$_closedHeader（1名）'), findsOneWidget);
 
-    testWidgets('save/reload (toJson -> fromJson) preserves the awaitingJoin '
+          final applicantId = declined.workflow.applicants.first.id;
+          final closed = declined.closeMay(week: 9, monthlyExpenses: _expense);
+          // `closeMay` specifically prunes `workflow.applicants` down to the
+          // May cohort's accepted subset (`joinAndKeepOnly` -- a documented,
+          // one-time May-to-June cutoff, unrelated to this fix). An
+          // `offerDeclined` applicant is therefore usually pruned out
+          // entirely rather than merely left `hasJoined: false` -- either
+          // way, the one fact this test cares about is that they are never
+          // among the genuinely joined.
+          expect(
+            closed.workflow.applicants
+                .where((a) => a.id == applicantId && a.hasJoined)
+                .toList(),
+            isEmpty,
+            reason: 'an offerDeclined applicant must never join, unlike a '
+                'failed pre-entry interview',
+          );
+        },
+      );
+
+      testWidgets(
+        'month close (closeMay) genuinely joins a preEntryPartnerFailed '
+        'applicant -- the overview\'s 入社済み summary line takes over and '
+        'the funnel section disappears, exactly like any other accepted '
+        'offer',
+        (tester) async {
+          final before = _mayWithOnePreEntryPartnerFailedApplicant();
+          final applicantId = before.workflow.applicants.first.id;
+          final closed = before.closeMay(week: 9, monthlyExpenses: _expense);
+          final joined = closed.workflow.applicants.firstWhere(
+            (a) => a.id == applicantId,
+          );
+          expect(joined.hasJoined, isTrue, reason: 'fixture sanity');
+          expect(
+            joined.stage.name,
+            'preEntryPartnerFailed',
+            reason: 'join() never rewrites stage -- fixture sanity',
+          );
+
+          await _pumpSalesTab(tester, closed);
+
+          final summary = tester.widget<Text>(find.byKey(_joinedSummaryKey));
+          expect(summary.data, '入社済み 1名（社員タブで活動中）');
+          expect(
+            find.byKey(
+              const Key('public-demo-sales-applicant-progress-section'),
+            ),
+            findsNothing,
+          );
+        },
+      );
+
+      testWidgets(
+        'month close (closeMay) genuinely joins a preEntryClientFailed '
+        'applicant the same way',
+        (tester) async {
+          final before = _mayWithOnePreEntryClientFailedApplicant();
+          final applicantId = before.workflow.applicants.first.id;
+          final closed = before.closeMay(week: 9, monthlyExpenses: _expense);
+          expect(
+            closed.workflow.applicants
+                .firstWhere((a) => a.id == applicantId)
+                .hasJoined,
+            isTrue,
+          );
+
+          await _pumpSalesTab(tester, closed);
+          final summary = tester.widget<Text>(find.byKey(_joinedSummaryKey));
+          expect(summary.data, '入社済み 1名（社員タブで活動中）');
+        },
+      );
+
+      testWidgets(
+        'save/reload (toJson -> fromJson) preserves the awaitingJoin '
         'classification for both preEntryPartnerFailed and '
-        'preEntryClientFailed', (tester) async {
-      final partnerFailed = PublicDemoAggregate.fromJson(
-        _mayWithOnePreEntryPartnerFailedApplicant().toJson(),
+        'preEntryClientFailed',
+        (tester) async {
+          final partnerFailed = PublicDemoAggregate.fromJson(
+            _mayWithOnePreEntryPartnerFailedApplicant().toJson(),
+          );
+          await _pumpSalesTab(tester, partnerFailed);
+          expect(find.text('$_awaitingHeader（1名）'), findsOneWidget);
+          expect(find.textContaining(_closedHeader), findsNothing);
+        },
       );
-      await _pumpSalesTab(tester, partnerFailed);
-      expect(find.text('$_awaitingHeader（1名）'), findsOneWidget);
-      expect(find.textContaining(_closedHeader), findsNothing);
-    });
-  });
+    },
+  );
 
-  group('PR #252 Codex review P2 (second finding, r3995477975): a completed, '
-      'below-threshold interviewed applicant with no legal next action is '
-      'never 対応が必要', () {
-    testWidgets('interviewed + interviewScore < 60 + decided "採用候補として進める": '
+  group(
+    'PR #252 Codex review P2 (second finding, r3995477975): a completed, '
+    'below-threshold interviewed applicant with no legal next action is '
+    'never 対応が必要',
+    () {
+      testWidgets(
+        'interviewed + interviewScore < 60 + decided "採用候補として進める": '
         'no legal offer button exists (disabled) and no HOME action is '
-        'emitted, so this applicant must not render under 対応が必要', (
-      tester,
-    ) async {
-      final aggregate = _mayWithOneStalledBelowThresholdInterviewedApplicant();
-      await _pumpSalesTab(tester, aggregate);
+        'emitted, so this applicant must not render under 対応が必要',
+        (tester) async {
+          final aggregate =
+              _mayWithOneStalledBelowThresholdInterviewedApplicant();
+          await _pumpSalesTab(tester, aggregate);
 
-      expect(find.textContaining(_activeHeader), findsNothing);
-      expect(find.text('$_closedHeader（1名）'), findsOneWidget);
-      // The card itself is untouched: still renders, still shows the
-      // permanently-disabled offer button -- only its group header
-      // changed.
-      expect(
-        find.text(aggregate.workflow.applicants.first.name),
-        findsOneWidget,
+          expect(find.textContaining(_activeHeader), findsNothing);
+          expect(find.text('$_closedHeader（1名）'), findsOneWidget);
+          // The card itself is untouched: still renders, still shows the
+          // permanently-disabled offer button -- only its group header
+          // changed.
+          expect(
+            find.text(aggregate.workflow.applicants.first.name),
+            findsOneWidget,
+          );
+          final offerButton = tester.widget<FilledButton>(
+            find.widgetWithText(FilledButton, '合格・給与提示'),
+          );
+          expect(
+            offerButton.onPressed,
+            isNull,
+            reason: 'fixture sanity: the offer button must genuinely have '
+                'no legal action, matching the review finding exactly',
+          );
+        },
       );
-      final offerButton = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, '合格・給与提示'),
-      );
-      expect(
-        offerButton.onPressed,
-        isNull,
-        reason:
-            'fixture sanity: the offer button must genuinely have '
-            'no legal action, matching the review finding exactly',
-      );
-    });
 
-    testWidgets('interviewed + interviewScore >= 60 + decided "採用候補として進める": '
+      testWidgets(
+        'interviewed + interviewScore >= 60 + decided "採用候補として進める": '
         'the real offer button is legally pressable, so this applicant '
         'stays 対応が必要 -- the fix narrows `closed`, it does not widen it '
-        'to every decided-hired interviewed applicant', (tester) async {
-      final aggregate = _mayWithOneDecidedHiredAboveThresholdApplicant();
-      await _pumpSalesTab(tester, aggregate);
+        'to every decided-hired interviewed applicant',
+        (tester) async {
+          final aggregate =
+              _mayWithOneDecidedHiredAboveThresholdApplicant();
+          await _pumpSalesTab(tester, aggregate);
 
-      expect(find.text('$_activeHeader（1名）'), findsOneWidget);
-      expect(find.textContaining(_closedHeader), findsNothing);
-      final offerButton = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, '合格・給与提示'),
+          expect(find.text('$_activeHeader（1名）'), findsOneWidget);
+          expect(find.textContaining(_closedHeader), findsNothing);
+          final offerButton = tester.widget<FilledButton>(
+            find.widgetWithText(FilledButton, '合格・給与提示'),
+          );
+          expect(
+            offerButton.onPressed,
+            isNotNull,
+            reason: 'fixture sanity: a real, legally pressable offer button '
+                'must still exist for this applicant',
+          );
+        },
       );
-      expect(
-        offerButton.onPressed,
-        isNotNull,
-        reason:
-            'fixture sanity: a real, legally pressable offer button '
-            'must still exist for this applicant',
-      );
-    });
 
-    testWidgets('month boundary: a June-recruited stalled applicant survives '
+      testWidgets(
+        'month boundary: a June-recruited stalled applicant survives '
         'closeJune (unlike closeMay\'s one-time May-cohort prune) and '
-        'still classifies as 結果確定, not 対応が必要, after the close', (tester) async {
-      final afterClose = _juneWithOneStalledBelowThresholdApplicantAfterClose();
-      await _pumpSalesTab(tester, afterClose);
+        'still classifies as 結果確定, not 対応が必要, after the close',
+        (tester) async {
+          final afterClose =
+              _juneWithOneStalledBelowThresholdApplicantAfterClose();
+          await _pumpSalesTab(tester, afterClose);
 
-      expect(find.textContaining(_activeHeader), findsNothing);
-      expect(find.text('$_closedHeader（1名）'), findsOneWidget);
-    });
-
-    testWidgets('save/reload (toJson -> fromJson) preserves the closed '
-        'classification for a stalled below-threshold interviewed '
-        'applicant', (tester) async {
-      final reloaded = PublicDemoAggregate.fromJson(
-        _mayWithOneStalledBelowThresholdInterviewedApplicant().toJson(),
+          expect(find.textContaining(_activeHeader), findsNothing);
+          expect(find.text('$_closedHeader（1名）'), findsOneWidget);
+        },
       );
-      await _pumpSalesTab(tester, reloaded);
 
-      expect(find.textContaining(_activeHeader), findsNothing);
-      expect(find.text('$_closedHeader（1名）'), findsOneWidget);
-    });
+      testWidgets(
+        'save/reload (toJson -> fromJson) preserves the closed '
+        'classification for a stalled below-threshold interviewed '
+        'applicant',
+        (tester) async {
+          final reloaded = PublicDemoAggregate.fromJson(
+            _mayWithOneStalledBelowThresholdInterviewedApplicant().toJson(),
+          );
+          await _pumpSalesTab(tester, reloaded);
 
-    testWidgets(
-      'a stalled below-threshold applicant never joins at closeMay or '
-      'closeJune -- unlike preEntryPartnerFailed/preEntryClientFailed, '
-      'this dead end never had a binding offer at all',
-      (tester) async {
-        final afterClose =
-            _juneWithOneStalledBelowThresholdApplicantAfterClose();
-        final applicantId = afterClose.workflow.applicants.first.id;
-        expect(
-          afterClose.workflow.applicants
-              .where((a) => a.id == applicantId && a.hasJoined)
-              .toList(),
-          isEmpty,
-        );
-        await _pumpSalesTab(tester, afterClose);
-        expect(find.byKey(_joinedSummaryKey), findsNothing);
-      },
-    );
-  });
+          expect(find.textContaining(_activeHeader), findsNothing);
+          expect(find.text('$_closedHeader（1名）'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'a stalled below-threshold applicant never joins at closeMay or '
+        'closeJune -- unlike preEntryPartnerFailed/preEntryClientFailed, '
+        'this dead end never had a binding offer at all',
+        (tester) async {
+          final afterClose =
+              _juneWithOneStalledBelowThresholdApplicantAfterClose();
+          final applicantId = afterClose.workflow.applicants.first.id;
+          expect(
+            afterClose.workflow.applicants
+                .where((a) => a.id == applicantId && a.hasJoined)
+                .toList(),
+            isEmpty,
+          );
+          await _pumpSalesTab(tester, afterClose);
+          expect(find.byKey(_joinedSummaryKey), findsNothing);
+        },
+      );
+    },
+  );
 
   group('Finding #12: 入社済み summary line', () {
     testWidgets(
@@ -855,26 +903,28 @@ void main() {
         expect(
           find.text(joinedApplicant.name),
           findsNothing,
-          reason:
-              'the joined-count summary must never repeat the '
+          reason: 'the joined-count summary must never repeat the '
               'applicant\'s own name -- Issue #241 explicitly requires it '
               'never render on 営業 again',
         );
         expect(
-          find.byKey(const Key('public-demo-sales-applicant-progress-section')),
+          find.byKey(
+            const Key('public-demo-sales-applicant-progress-section'),
+          ),
           findsNothing,
         );
       },
     );
 
-    testWidgets('before anyone has joined, no 入社済み summary line renders at all '
-        '-- the fact stays genuinely absent, never a fabricated "0名"', (
-      tester,
-    ) async {
-      await _pumpSalesTab(tester, _mayWithOneActiveApplicant());
+    testWidgets(
+      'before anyone has joined, no 入社済み summary line renders at all '
+      '-- the fact stays genuinely absent, never a fabricated "0名"',
+      (tester) async {
+        await _pumpSalesTab(tester, _mayWithOneActiveApplicant());
 
-      expect(find.byKey(_joinedSummaryKey), findsNothing);
-    });
+        expect(find.byKey(_joinedSummaryKey), findsNothing);
+      },
+    );
 
     testWidgets(
       'a joined applicant coexisting with a still-active one: the summary '
@@ -918,27 +968,30 @@ void main() {
       },
     );
 
-    testWidgets('double tap on スキルシート確認 (duplicate action): the applicant '
-        'advances exactly once, stays counted exactly once under 対応が必要, '
-        'and no exception is thrown', (tester) async {
-      await _pumpSalesTab(tester, _mayWithOneActiveApplicant());
+    testWidgets(
+      'double tap on スキルシート確認 (duplicate action): the applicant '
+      'advances exactly once, stays counted exactly once under 対応が必要, '
+      'and no exception is thrown',
+      (tester) async {
+        await _pumpSalesTab(tester, _mayWithOneActiveApplicant());
 
-      final button = find.text('スキルシート確認');
-      await tester.tap(button);
-      await tester.pump();
-      // A second, rapid tap before the first has settled -- the same
-      // duplicate/double-tap shape the task's own verification
-      // requirements call out.
-      if (tester.any(button)) {
+        final button = find.text('スキルシート確認');
         await tester.tap(button);
-      }
-      await tester.pumpAndSettle();
+        await tester.pump();
+        // A second, rapid tap before the first has settled -- the same
+        // duplicate/double-tap shape the task's own verification
+        // requirements call out.
+        if (tester.any(button)) {
+          await tester.tap(button);
+        }
+        await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      expect(find.text('$_activeHeader（1名）'), findsOneWidget);
-      expect(find.textContaining(_awaitingHeader), findsNothing);
-      expect(find.textContaining(_closedHeader), findsNothing);
-    });
+        expect(tester.takeException(), isNull);
+        expect(find.text('$_activeHeader（1名）'), findsOneWidget);
+        expect(find.textContaining(_awaitingHeader), findsNothing);
+        expect(find.textContaining(_closedHeader), findsNothing);
+      },
+    );
   });
 
   group(

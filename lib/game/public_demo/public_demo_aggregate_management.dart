@@ -497,10 +497,12 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   int salesOfferChanceAt(int annual) {
     final applicant = management.salesApplicant;
     if (applicant == null) return salesOfferChance;
-    final shift =
-        (PublicDemoAnnualIncome.percentOf(annual, applicant.requestedAnnual) -
-                100)
-            .round();
+    final shift = (PublicDemoAnnualIncome.percentOf(
+              annual,
+              applicant.requestedAnnual,
+            ) -
+            100)
+        .round();
     return (salesOfferChance + shift).clamp(5, 95).toInt();
   }
 

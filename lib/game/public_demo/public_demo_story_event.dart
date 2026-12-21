@@ -143,7 +143,11 @@ class PublicDemoStoryEvent {
       satisfactionDelta: 8,
       result: '来期の昇給を約束した（来期の人件費が3万円/月増える）',
     ),
-    PublicDemoStoryOption(id: 'leave', label: '本人に任せる', result: '本人の判断に任せた'),
+    PublicDemoStoryOption(
+      id: 'leave',
+      label: '本人に任せる',
+      result: '本人の判断に任せた',
+    ),
   ];
 
   static const founderOptions = [
@@ -160,7 +164,11 @@ class PublicDemoStoryEvent {
       satisfactionDelta: 5,
       result: '独立を応援すると伝えた。年度末までは残る',
     ),
-    PublicDemoStoryOption(id: 'hold', label: '返事を保留する', result: '返事を保留した'),
+    PublicDemoStoryOption(
+      id: 'hold',
+      label: '返事を保留する',
+      result: '返事を保留した',
+    ),
   ];
 
   static const yearEndOptions = [
@@ -181,14 +189,13 @@ class PublicDemoStoryEvent {
     ),
   ];
 
-  static List<PublicDemoStoryOption> optionsFor(
-    PublicDemoStoryEventKind kind,
-  ) => switch (kind) {
-    PublicDemoStoryEventKind.poaching => poachingOptions,
-    PublicDemoStoryEventKind.founderBranch => founderOptions,
-    PublicDemoStoryEventKind.yearEnd => yearEndOptions,
-    _ => const [],
-  };
+  static List<PublicDemoStoryOption> optionsFor(PublicDemoStoryEventKind kind) =>
+      switch (kind) {
+        PublicDemoStoryEventKind.poaching => poachingOptions,
+        PublicDemoStoryEventKind.founderBranch => founderOptions,
+        PublicDemoStoryEventKind.yearEnd => yearEndOptions,
+        _ => const [],
+      };
 
   static PublicDemoStoryOption? optionFor(
     PublicDemoStoryEventKind kind,

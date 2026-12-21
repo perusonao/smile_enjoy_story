@@ -37,34 +37,31 @@ void main() {
   });
 
   group('2. ordinary month close snapshot (June -> July -> August)', () {
-    test(
-      'ready status carries the exact recorded ordinary-month cash flow',
-      () {
-        final aggregate = PublicDemoAggregate.initial()
-            .closeApril(monthlyExpenses: 800000)
-            .closeMay(week: 9, monthlyExpenses: 800000)
-            .closeJune(assignedInJuly: 0, monthlyExpenses: 800000)
-            .closeJuly(monthlyExpenses: 800000)
-            .closeOrdinaryMonth(monthlyExpenses: 800000); // closes August
-        final flow = aggregate.state.latestMonthlyCashFlow!;
-        expect(flow.month, 8);
+    test('ready status carries the exact recorded ordinary-month cash flow', () {
+      final aggregate = PublicDemoAggregate.initial()
+          .closeApril(monthlyExpenses: 800000)
+          .closeMay(week: 9, monthlyExpenses: 800000)
+          .closeJune(assignedInJuly: 0, monthlyExpenses: 800000)
+          .closeJuly(monthlyExpenses: 800000)
+          .closeOrdinaryMonth(monthlyExpenses: 800000); // closes August
+      final flow = aggregate.state.latestMonthlyCashFlow!;
+      expect(flow.month, 8);
 
-        final snapshot = PublicDemoMonthlyReportSnapshot.fromAggregate(
-          aggregate,
-          closedMonth: 8,
-        );
+      final snapshot = PublicDemoMonthlyReportSnapshot.fromAggregate(
+        aggregate,
+        closedMonth: 8,
+      );
 
-        expect(snapshot.status, PublicDemoMonthlyReportStatus.ready);
-        expect(snapshot.cashFlow, same(flow));
-      },
-    );
+      expect(snapshot.status, PublicDemoMonthlyReportStatus.ready);
+      expect(snapshot.cashFlow, same(flow));
+    });
   });
 
-  group(
-    '3. finance fields agree field-for-field with latestMonthlyCashFlow',
-    () {
-      test('openingCash / closingCash / netCashMovement / revenue / payroll / '
-          'expenses / derived net income all match verbatim', () {
+  group('3. finance fields agree field-for-field with latestMonthlyCashFlow', () {
+    test(
+      'openingCash / closingCash / netCashMovement / revenue / payroll / '
+      'expenses / derived net income all match verbatim',
+      () {
         final aggregate = PublicDemoAggregate.initial().closeApril(
           monthlyExpenses: 800000,
         );
@@ -91,9 +88,9 @@ void main() {
         // domain getter already derives.
         expect(s.netIncome, flow.revenue - flow.totalOutflow);
         expect(s.netIncome, flow.netIncome);
-      });
-    },
-  );
+      },
+    );
+  });
 
   group('4. assigned/waiting agree with assignedEngineerIds', () {
     test('a genuinely-ordered founding engineer is assigned; the other '
@@ -177,61 +174,66 @@ void main() {
   });
 
   group('5. confirmed next-month joins (juneOrdered)', () {
-    test('an applicant who genuinely reached juneOrdered is reported', () {
-      // Same seeded recipe as public_demo_aggregate_test.dart's own
-      // "TEST E: genuine applicant happy path" — runSeed 1's first
-      // engineer-medium candidate genuinely clears both pre-entry
-      // interview thresholds this real chain requires.
-      var aggregate = PublicDemoAggregate.initial(runSeed: 1)
-          .recruit(PublicDemoRecruitmentMedium.engineer)
-          .aggregate!
-          .closeApril(monthlyExpenses: 800000); // -> May
-      final applicantId = aggregate.workflow.applicants.first.id;
-      aggregate = aggregate.completeInterview(applicantId).aggregate;
-      final applicant = aggregate.workflow.applicants.firstWhere(
-        (a) => a.id == applicantId,
-      );
-      final offer = PublicDemoSalaryOffer(
-        requestedMonthlySalary: applicant.requestedMonthlySalary,
-        offeredMonthlySalary: applicant.requestedMonthlySalary,
-        acceptanceScore: 100,
-        motivationDelta: 0,
-        trustDelta: 0,
-      );
-      aggregate = aggregate.acceptOffer(
-        applicantId: applicantId,
-        offer: offer,
-        fiscalCloseId: PublicDemoFiscalCloseId.forMonth(aggregate.state.month),
-      );
-      aggregate = aggregate
-          .beginPreEntrySkillSheet(applicantId)
-          .beginPreEntrySelling(applicantId)
-          .introducePreEntryProject(applicantId)
-          .recordPreEntryPartnerInterviewResult(applicantId)
-          .recordPreEntryClientInterviewResult(applicantId)
-          .recordJuneOrder(applicantId);
+    test(
+      'an applicant who genuinely reached juneOrdered is reported',
+      () {
+        // Same seeded recipe as public_demo_aggregate_test.dart's own
+        // "TEST E: genuine applicant happy path" — runSeed 1's first
+        // engineer-medium candidate genuinely clears both pre-entry
+        // interview thresholds this real chain requires.
+        var aggregate = PublicDemoAggregate.initial(runSeed: 1)
+            .recruit(PublicDemoRecruitmentMedium.engineer)
+            .aggregate!
+            .closeApril(monthlyExpenses: 800000); // -> May
+        final applicantId = aggregate.workflow.applicants.first.id;
+        aggregate = aggregate.completeInterview(applicantId).aggregate;
+        final applicant = aggregate.workflow.applicants.firstWhere(
+          (a) => a.id == applicantId,
+        );
+        final offer = PublicDemoSalaryOffer(
+          requestedMonthlySalary: applicant.requestedMonthlySalary,
+          offeredMonthlySalary: applicant.requestedMonthlySalary,
+          acceptanceScore: 100,
+          motivationDelta: 0,
+          trustDelta: 0,
+        );
+        aggregate = aggregate.acceptOffer(
+          applicantId: applicantId,
+          offer: offer,
+          fiscalCloseId: PublicDemoFiscalCloseId.forMonth(
+            aggregate.state.month,
+          ),
+        );
+        aggregate = aggregate
+            .beginPreEntrySkillSheet(applicantId)
+            .beginPreEntrySelling(applicantId)
+            .introducePreEntryProject(applicantId)
+            .recordPreEntryPartnerInterviewResult(applicantId)
+            .recordPreEntryClientInterviewResult(applicantId)
+            .recordJuneOrder(applicantId);
 
-      final closed = aggregate.closeMay(week: 9, monthlyExpenses: 800000);
-      // May's own join step consumes the juneOrdered cohort — read the
-      // snapshot from the pre-join aggregate, where the stage is still
-      // genuinely `juneOrdered`, matching the field this snapshot reads.
-      final snapshot = PublicDemoMonthlyReportSnapshot.fromAggregate(
-        aggregate,
-        closedMonth: 4,
-      );
+        final closed = aggregate.closeMay(week: 9, monthlyExpenses: 800000);
+        // May's own join step consumes the juneOrdered cohort — read the
+        // snapshot from the pre-join aggregate, where the stage is still
+        // genuinely `juneOrdered`, matching the field this snapshot reads.
+        final snapshot = PublicDemoMonthlyReportSnapshot.fromAggregate(
+          aggregate,
+          closedMonth: 4,
+        );
 
-      expect(
-        snapshot.confirmedNextMonthJoinApplicantIds,
-        contains(applicantId),
-      );
-      // Sanity: closeMay did go on to actually join/assign this same
-      // applicant, confirming the fixture reached a genuine, non-stale
-      // juneOrdered stage (not a spoofed/no-op one).
-      expect(
-        closed.workflow.assignments.any((a) => a.engineerId == applicantId),
-        isTrue,
-      );
-    });
+        expect(
+          snapshot.confirmedNextMonthJoinApplicantIds,
+          contains(applicantId),
+        );
+        // Sanity: closeMay did go on to actually join/assign this same
+        // applicant, confirming the fixture reached a genuine, non-stale
+        // juneOrdered stage (not a spoofed/no-op one).
+        expect(
+          closed.workflow.assignments.any((a) => a.engineerId == applicantId),
+          isTrue,
+        );
+      },
+    );
 
     test('no juneOrdered applicant -> empty set', () {
       final aggregate = PublicDemoAggregate.initial().closeApril(
@@ -306,56 +308,63 @@ void main() {
       },
     );
 
-    test('a later month\'s snapshot does not re-announce a completed join', () {
-      var aggregate = PublicDemoAggregate.initial(runSeed: 1)
-          .recruit(PublicDemoRecruitmentMedium.engineer)
-          .aggregate!
-          .closeApril(monthlyExpenses: 800000);
-      final applicantId = aggregate.workflow.applicants.first.id;
-      aggregate = aggregate.completeInterview(applicantId).aggregate;
-      final applicant = aggregate.workflow.applicants.firstWhere(
-        (a) => a.id == applicantId,
-      );
-      final offer = PublicDemoSalaryOffer(
-        requestedMonthlySalary: applicant.requestedMonthlySalary,
-        offeredMonthlySalary: applicant.requestedMonthlySalary,
-        acceptanceScore: 100,
-        motivationDelta: 0,
-        trustDelta: 0,
-      );
-      aggregate = aggregate.acceptOffer(
-        applicantId: applicantId,
-        offer: offer,
-        fiscalCloseId: PublicDemoFiscalCloseId.forMonth(aggregate.state.month),
-      );
-      aggregate = aggregate
-          .beginPreEntrySkillSheet(applicantId)
-          .beginPreEntrySelling(applicantId)
-          .introducePreEntryProject(applicantId)
-          .recordPreEntryPartnerInterviewResult(applicantId)
-          .recordPreEntryClientInterviewResult(applicantId)
-          .recordJuneOrder(applicantId);
+    test(
+      'a later month\'s snapshot does not re-announce a completed join',
+      () {
+        var aggregate = PublicDemoAggregate.initial(runSeed: 1)
+            .recruit(PublicDemoRecruitmentMedium.engineer)
+            .aggregate!
+            .closeApril(monthlyExpenses: 800000);
+        final applicantId = aggregate.workflow.applicants.first.id;
+        aggregate = aggregate.completeInterview(applicantId).aggregate;
+        final applicant = aggregate.workflow.applicants.firstWhere(
+          (a) => a.id == applicantId,
+        );
+        final offer = PublicDemoSalaryOffer(
+          requestedMonthlySalary: applicant.requestedMonthlySalary,
+          offeredMonthlySalary: applicant.requestedMonthlySalary,
+          acceptanceScore: 100,
+          motivationDelta: 0,
+          trustDelta: 0,
+        );
+        aggregate = aggregate.acceptOffer(
+          applicantId: applicantId,
+          offer: offer,
+          fiscalCloseId: PublicDemoFiscalCloseId.forMonth(
+            aggregate.state.month,
+          ),
+        );
+        aggregate = aggregate
+            .beginPreEntrySkillSheet(applicantId)
+            .beginPreEntrySelling(applicantId)
+            .introducePreEntryProject(applicantId)
+            .recordPreEntryPartnerInterviewResult(applicantId)
+            .recordPreEntryClientInterviewResult(applicantId)
+            .recordJuneOrder(applicantId);
 
-      // June's own close, two months after the join — the report for
-      // June must not still call this applicant a "next month" join.
-      final june = aggregate
-          .closeMay(week: 9, monthlyExpenses: 800000)
-          .closeJune(assignedInJuly: 0, monthlyExpenses: 800000);
-      expect(
-        june.workflow.applicants.firstWhere((a) => a.id == applicantId).stage,
-        PublicDemoApplicantStage.juneOrdered,
-      );
+        // June's own close, two months after the join — the report for
+        // June must not still call this applicant a "next month" join.
+        final june = aggregate
+            .closeMay(week: 9, monthlyExpenses: 800000)
+            .closeJune(assignedInJuly: 0, monthlyExpenses: 800000);
+        expect(
+          june.workflow.applicants
+              .firstWhere((a) => a.id == applicantId)
+              .stage,
+          PublicDemoApplicantStage.juneOrdered,
+        );
 
-      final snapshot = PublicDemoMonthlyReportSnapshot.fromAggregate(
-        june,
-        closedMonth: 6,
-      );
+        final snapshot = PublicDemoMonthlyReportSnapshot.fromAggregate(
+          june,
+          closedMonth: 6,
+        );
 
-      expect(
-        snapshot.confirmedNextMonthJoinApplicantIds,
-        isNot(contains(applicantId)),
-      );
-    });
+        expect(
+          snapshot.confirmedNextMonthJoinApplicantIds,
+          isNot(contains(applicantId)),
+        );
+      },
+    );
 
     test('save/reload does not change the judgment', () {
       var aggregate = PublicDemoAggregate.initial(runSeed: 1)
@@ -435,31 +444,34 @@ void main() {
   });
 
   group('7. stale month mismatch is handled safely', () {
-    test('requesting a month that does not match the recorded flow\'s own '
-        'month never surfaces that flow under the wrong label', () {
-      // Simulates exactly the no-op-close scenario Fresh Audit §4/§12
-      // warns about: `latestMonthlyCashFlow` still names the last month
-      // that genuinely closed (4) while the caller is asking about a
-      // later month (5) whose own close never actually recorded a flow
-      // (e.g. isCloseBlocked).
-      final aggregate = PublicDemoAggregate.initial().closeApril(
-        monthlyExpenses: 800000,
-      );
-      expect(aggregate.state.latestMonthlyCashFlow!.month, 4);
+    test(
+      'requesting a month that does not match the recorded flow\'s own '
+      'month never surfaces that flow under the wrong label',
+      () {
+        // Simulates exactly the no-op-close scenario Fresh Audit §4/§12
+        // warns about: `latestMonthlyCashFlow` still names the last month
+        // that genuinely closed (4) while the caller is asking about a
+        // later month (5) whose own close never actually recorded a flow
+        // (e.g. isCloseBlocked).
+        final aggregate = PublicDemoAggregate.initial().closeApril(
+          monthlyExpenses: 800000,
+        );
+        expect(aggregate.state.latestMonthlyCashFlow!.month, 4);
 
-      final snapshot = PublicDemoMonthlyReportSnapshot.fromAggregate(
-        aggregate,
-        closedMonth: 5,
-      );
+        final snapshot = PublicDemoMonthlyReportSnapshot.fromAggregate(
+          aggregate,
+          closedMonth: 5,
+        );
 
-      expect(snapshot.status, PublicDemoMonthlyReportStatus.staleClosedMonth);
-      expect(snapshot.isReady, isFalse);
-      // The stale flow must never be exposed under the wrong month.
-      expect(snapshot.cashFlow, isNull);
-      expect(snapshot.assignedEngineers, isEmpty);
-      expect(snapshot.waitingEngineers, isEmpty);
-      expect(snapshot.requestedMonth, 5);
-    });
+        expect(snapshot.status, PublicDemoMonthlyReportStatus.staleClosedMonth);
+        expect(snapshot.isReady, isFalse);
+        // The stale flow must never be exposed under the wrong month.
+        expect(snapshot.cashFlow, isNull);
+        expect(snapshot.assignedEngineers, isEmpty);
+        expect(snapshot.waitingEngineers, isEmpty);
+        expect(snapshot.requestedMonth, 5);
+      },
+    );
   });
 
   group('8. no mutation of aggregate/state/workflow', () {
@@ -472,7 +484,10 @@ void main() {
       final cashBefore = aggregate.state.cash;
       final engineersBefore = aggregate.workflow.engineers.toList();
 
-      PublicDemoMonthlyReportSnapshot.fromAggregate(aggregate, closedMonth: 4);
+      PublicDemoMonthlyReportSnapshot.fromAggregate(
+        aggregate,
+        closedMonth: 4,
+      );
       PublicDemoMonthlyReportSnapshot.fromAggregate(
         aggregate,
         closedMonth: 99, // even a mismatched read must not mutate anything.

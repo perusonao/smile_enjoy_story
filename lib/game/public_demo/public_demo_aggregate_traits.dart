@@ -27,8 +27,9 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
   /// [engineerId] のパラメータ（真の値。画面には分かった分だけ出す）。
   /// 育成とエピソード（2026-12-18）: 元の帯に、特訓・出来事・教育で貯めた
   /// 成長ポイントを足した「今の帯」.
-  PublicDemoEmployeeTraits traitsOf(String engineerId) =>
-      baseTraitsOf(engineerId).grown(management.nurture.growth[engineerId]);
+  PublicDemoEmployeeTraits traitsOf(String engineerId) => baseTraitsOf(
+    engineerId,
+  ).grown(management.nurture.growth[engineerId]);
 
   /// [engineerId] について分かったこと.
   PublicDemoTraitKnowledge traitKnowledgeOf(String engineerId) =>

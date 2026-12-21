@@ -73,7 +73,6 @@ class _PublicDemoHiringInterviewViewState
     extends State<PublicDemoHiringInterviewView> {
   late PublicDemoAggregate _game;
   late _Stage _stage;
-
   /// スライダーの位置（提示年収の候補の何番目か）. null は希望年収.
   int? _selectedOffer;
   bool? _resultGood;

@@ -168,7 +168,8 @@ class HomeOfficeStageSection extends StatelessWidget {
   /// employees).
   bool get _showOfficePhoto {
     final rendered =
-        display.visibleMembers.length + (display.hiddenMemberCount > 0 ? 1 : 0);
+        display.visibleMembers.length +
+        (display.hiddenMemberCount > 0 ? 1 : 0);
     return rendered < HomeOfficeStageDisplay.visibleSlotCount;
   }
 

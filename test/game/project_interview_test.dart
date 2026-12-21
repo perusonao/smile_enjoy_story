@@ -45,10 +45,7 @@ void main() {
           ),
         ),
       );
-      final highRate = ProjectInterviewEngine.successRate(
-        bestEngineer,
-        easyProject,
-      );
+      final highRate = ProjectInterviewEngine.successRate(bestEngineer, easyProject);
       expect(highRate, lessThanOrEqualTo(95));
 
       final hardProject = buildProject(
@@ -81,10 +78,7 @@ void main() {
           ),
         ),
       );
-      final lowRate = ProjectInterviewEngine.successRate(
-        worstEngineer,
-        hardProject,
-      );
+      final lowRate = ProjectInterviewEngine.successRate(worstEngineer, hardProject);
       expect(lowRate, greaterThanOrEqualTo(5));
 
       expect(highRate, greaterThan(lowRate));
@@ -100,11 +94,7 @@ void main() {
           salt: 'engineer-1:project-1',
         ),
       );
-      expect(
-        results.toSet().length,
-        1,
-        reason: 'same inputs must always roll the same outcome',
-      );
+      expect(results.toSet().length, 1, reason: 'same inputs must always roll the same outcome');
     });
 
     test('roll differs (in general) across different seeds', () {
@@ -143,10 +133,7 @@ void main() {
         ),
       );
 
-      final reasons = ProjectInterviewEngine.failureReasons(
-        mismatchedEngineer,
-        project,
-      );
+      final reasons = ProjectInterviewEngine.failureReasons(mismatchedEngineer, project);
       expect(reasons, isNotEmpty);
       expect(reasons.length, lessThanOrEqualTo(2));
       // The clear-cut technical mismatch should be surfaced, not a vague
@@ -182,10 +169,7 @@ void main() {
         ),
       );
 
-      final reasons = ProjectInterviewEngine.failureReasons(
-        excellentEngineer,
-        project,
-      );
+      final reasons = ProjectInterviewEngine.failureReasons(excellentEngineer, project);
       expect(reasons, ['他社の候補者が優先された']);
     });
   });

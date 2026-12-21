@@ -82,7 +82,9 @@ class PublicDemoReturnDayDecisions {
         !aggregate.returnDayActivityNeedsReview) {
       return null;
     }
-    if (aggregate.management.returnDayActivityChosenIn(aggregate.state.month)) {
+    if (aggregate.management.returnDayActivityChosenIn(
+      aggregate.state.month,
+    )) {
       return null;
     }
     return PublicDemoPendingDecision(

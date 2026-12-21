@@ -138,12 +138,11 @@ void main() {
       expect(PublicDemoOrgRules.unitLabelOf(1), '課');
       expect(PublicDemoOrgRules.unitLabelOf(2), '部');
       expect(PublicDemoOrgRules.unitLabelOf(3), '本部');
-      bool ok(int rank, int company, int size) =>
-          PublicDemoOrgRules.rankAllowed(
-            rank,
-            company: company,
-            groupSize: size,
-          );
+      bool ok(int rank, int company, int size) => PublicDemoOrgRules.rankAllowed(
+        rank,
+        company: company,
+        groupSize: size,
+      );
       expect(ok(1, 6, 3), isTrue);
       expect(ok(2, 6, 5), isFalse, reason: '会社が小さいうちは部を選べない');
       expect(ok(2, 10, 4), isFalse, reason: 'グループが小さいと部にできない');
@@ -174,10 +173,7 @@ void main() {
         PublicDemoTrait.sociability,
         PublicDemoTrait.patience,
       ]);
-      expect(
-        PublicDemoOrgField.sales.leaderTraits,
-        contains(PublicDemoTrait.proposal),
-      );
+      expect(PublicDemoOrgField.sales.leaderTraits, contains(PublicDemoTrait.proposal));
     });
   });
 
@@ -190,9 +186,8 @@ void main() {
 
     test('これまでのセーブを読めて、再保存でバイト一致し、月を進められる', () {
       var checked = 0;
-      for (final f in Directory(
-        'test/game/public_demo/fixtures',
-      ).listSync().whereType<File>()) {
+      for (final f
+          in Directory('test/game/public_demo/fixtures').listSync().whereType<File>()) {
         if (!f.path.endsWith('.json')) continue;
         final raw = f.readAsStringSync();
         if (!raw.contains('"aggregate"')) continue;
@@ -200,10 +195,7 @@ void main() {
         expect(loaded.organization.isEmpty, isTrue, reason: f.path);
         expect(codec.encode(loaded), raw, reason: f.path);
         final next = loaded.closeMonthAsPlayed();
-        expect(
-          codec.encode(codec.decode(codec.encode(next))!),
-          codec.encode(next),
-        );
+        expect(codec.encode(codec.decode(codec.encode(next))!), codec.encode(next));
         checked++;
       }
       expect(checked, greaterThanOrEqualTo(10));
@@ -222,10 +214,7 @@ void main() {
       );
       // 組織つきで月を進めても保存・読み込みできる.
       final next = restored.closeMonthAsPlayed();
-      expect(
-        codec.encode(codec.decode(codec.encode(next))!),
-        codec.encode(next),
-      );
+      expect(codec.encode(codec.decode(codec.encode(next))!), codec.encode(next));
     });
 
     test('壊れた組織（二重所属・リーダーがメンバーでない）は読まない', () {
@@ -238,8 +227,7 @@ void main() {
                   as Map)['organization']
               as Map<String, dynamic>;
       final dup = mutable();
-      final groups = (orgOf(dup)['groups'] as List)
-          .cast<Map<String, dynamic>>();
+      final groups = (orgOf(dup)['groups'] as List).cast<Map<String, dynamic>>();
       groups.add({
         'id': 'org-99',
         'field': 'dev',
@@ -248,10 +236,7 @@ void main() {
       });
       expect(codec.decode(jsonEncode(dup)), isNull);
       final badLeader = mutable();
-      (orgOf(badLeader)['groups'] as List)
-              .cast<Map<String, dynamic>>()
-              .first['leader'] =
-          'nobody';
+      (orgOf(badLeader)['groups'] as List).cast<Map<String, dynamic>>().first['leader'] = 'nobody';
       expect(codec.decode(jsonEncode(badLeader)), isNull);
     });
   });
@@ -261,10 +246,7 @@ void main() {
       final a = PublicDemoAggregate.start(runSeed: 1);
       expect(a.orgOpen, isFalse);
       expect(a.orgBlockReason, isNotNull);
-      expect(
-        a.createOrgGroup(PublicDemoOrgField.dev, memberIds: ['eng-01']),
-        same(a),
-      );
+      expect(a.createOrgGroup(PublicDemoOrgField.dev, memberIds: ['eng-01']), same(a));
     });
 
     test('職種ごとにグループを作り、リーダーは同じ職種の中から選ぶ', () {
@@ -310,8 +292,7 @@ void main() {
       expect(sat(plain), lessThan(sat(a)));
       expect(sat(explained), greaterThan(sat(plain)));
       expect(
-        a.management.satisfactionDeltaFor(id) -
-            plain.management.satisfactionDeltaFor(id),
+        a.management.satisfactionDeltaFor(id) - plain.management.satisfactionDeltaFor(id),
         -PublicDemoOrgRules.demoteDelta,
       );
       // 伝えると1on1の行動を1つ使い、1on1の記録になる.
@@ -322,9 +303,7 @@ void main() {
     test('昇進は条件（会社の人数・グループの人数）を満たさないとできない', () {
       final a = _organizedWithEngineerLeader();
       final g = a.organization.groups.firstWhere((g) => g.hasLeader);
-      final top = a.organization.groups
-          .map((x) => x.rank)
-          .fold<int>(0, (m, r) => r > m ? r : m);
+      final top = a.organization.groups.map((x) => x.rank).fold<int>(0, (m, r) => r > m ? r : m);
       expect(top, lessThanOrEqualTo(PublicDemoOrgRules.maxRank));
       var cur = a;
       var guard = 0;
@@ -353,9 +332,7 @@ void main() {
       for (var seed = 0; seed < 12; seed++) {
         final r = PublicDemoStrategyBot.run(
           seed,
-          PublicDemoStrategyPolicy.redesign[2].withOrg(
-            PublicDemoOrgStyle.eager,
-          ),
+          PublicDemoStrategyPolicy.redesign[2].withOrg(PublicDemoOrgStyle.eager),
           playMode: PublicDemoPlayMode.fixedYears(2),
         );
         for (final e in r.finalAggregate.state.management.events.where(
@@ -396,8 +373,7 @@ void main() {
             playMode: PublicDemoPlayMode.fixedYears(2),
           );
           final agg = r.finalAggregate;
-          return agg.state.financialStatus.isTerminal ||
-                  !agg.state.fiscalYearCompleted
+          return agg.state.financialStatus.isTerminal || !agg.state.fiscalYearCompleted
               ? 0
               : agg.enterpriseValue.value;
         }

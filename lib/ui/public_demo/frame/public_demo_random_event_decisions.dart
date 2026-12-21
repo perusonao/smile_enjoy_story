@@ -84,8 +84,7 @@ class PublicDemoRandomEventDecisions {
     final client = _client(aggregate, event.clientEngineerId);
     final sat = aggregate.satisfactionByEngineerId[event.targetId] ?? 50;
     return switch (event.kind) {
-      PublicDemoRandomEventKind.poachRumor =>
-        '$nameに他社から声がかかっているらしい。満足度$sat/100',
+      PublicDemoRandomEventKind.poachRumor => '$nameに他社から声がかかっているらしい。満足度$sat/100',
       PublicDemoRandomEventKind.referral => '知り合いから「会ってほしい人がいる」と紹介があった',
       PublicDemoRandomEventKind.illness => '$nameが体調を崩している。満足度$sat/100',
       PublicDemoRandomEventKind.certification => '$nameが資格試験を受けたいと言っている',
@@ -238,9 +237,7 @@ class PublicDemoRandomEventDecisions {
   ) {
     final event = aggregate.currentRandomEvent!;
     final declined = PublicDemoRandomEvent.ifDeclinedFor(event.kind);
-    final noTurn = aggregate.state.salesRemaining > 0
-        ? null
-        : '今月の行動は使い切り（来月回復）';
+    final noTurn = aggregate.state.salesRemaining > 0 ? null : '今月の行動は使い切り（来月回復）';
     final (hiyori, sales) = _opinions(aggregate, event);
     final options = aggregate.randomEventOptions;
     return PublicDemoDecisionSpec(

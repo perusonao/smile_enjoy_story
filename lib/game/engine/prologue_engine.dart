@@ -16,30 +16,8 @@ import 'sales_engine.dart';
 /// candidates. No ability ever reads from this split — see [Applicant],
 /// which has no gender field at all, so there is nothing here for a
 /// mechanical bias to attach to.
-const List<String> _maleGivenNames = [
-  '翔太',
-  '大輝',
-  '蓮',
-  '悠斗',
-  '大輔',
-  '直樹',
-  '健太',
-  '拓也',
-  '和也',
-  '亮太',
-  '亮',
-  '弘樹',
-];
-const List<String> _femaleGivenNames = [
-  '陽菜',
-  '結衣',
-  '美咲',
-  '花子',
-  '真由',
-  '智子',
-  '沙織',
-  '愛',
-];
+const List<String> _maleGivenNames = ['翔太', '大輝', '蓮', '悠斗', '大輔', '直樹', '健太', '拓也', '和也', '亮太', '亮', '弘樹'];
+const List<String> _femaleGivenNames = ['陽菜', '結衣', '美咲', '花子', '真由', '智子', '沙織', '愛'];
 
 /// Flavor lines for the 総務 navigator card (§67) — purely cosmetic.
 const List<String> _navigatorFlavors = [
@@ -55,34 +33,8 @@ const List<String> _navigatorFlavors = [
 /// spirit as real SES/IT company names (e.g. 株式会社ネクストリンク). 12×12
 /// combinations keeps repeats rare across a single session without needing a
 /// large fixed list.
-const List<String> _companyNamePrefixes = [
-  'ネクスト',
-  'ブルー',
-  'グロウ',
-  'シン',
-  'クロス',
-  'アルファ',
-  'テクノ',
-  'スマート',
-  'ライズ',
-  'コア',
-  'フロンティア',
-  'エイム',
-];
-const List<String> _companyNameSuffixes = [
-  'リンク',
-  'コード',
-  'テック',
-  'システムズ',
-  'ソリューションズ',
-  'ワークス',
-  'ソフト',
-  'フィールド',
-  'ネット',
-  'ラボ',
-  'デザイン',
-  'イノベーション',
-];
+const List<String> _companyNamePrefixes = ['ネクスト', 'ブルー', 'グロウ', 'シン', 'クロス', 'アルファ', 'テクノ', 'スマート', 'ライズ', 'コア', 'フロンティア', 'エイム'];
+const List<String> _companyNameSuffixes = ['リンク', 'コード', 'テック', 'システムズ', 'ソリューションズ', 'ワークス', 'ソフト', 'フィールド', 'ネット', 'ラボ', 'デザイン', 'イノベーション'];
 
 /// Orchestrates the Founding Prologue (Playable 0.5A): a scripted March →
 /// April sequence that drives the *existing* recruitment / interview /
@@ -115,18 +67,11 @@ class PrologueEngine {
   /// cost + the navigator's salary (no engineer salary exists yet), so
   /// runway is *less* pressured than a Free Mode start, not more (§78).
   static GameState newGame({int? seed}) {
-    final marketSeed =
-        seed ?? (DateTime.now().millisecondsSinceEpoch & 0x7fffffff);
+    final marketSeed = seed ?? (DateTime.now().millisecondsSinceEpoch & 0x7fffffff);
     final navigator = _generateNavigator(marketSeed);
     final initialClientIds = sampleClients.take(2).map((c) => c.id).toList();
     final clientRelations = sampleClients.indexed
-        .map(
-          (item) => ClientRelation(
-            clientId: item.$2.id,
-            unlocked: item.$1 < 2,
-            trust: item.$1 < 2 ? 50 : 0,
-          ),
-        )
+        .map((item) => ClientRelation(clientId: item.$2.id, unlocked: item.$1 < 2, trust: item.$1 < 2 ? 50 : 0))
         .toList();
 
     final company = Company(
@@ -156,9 +101,7 @@ class PrologueEngine {
       clientRelations: clientRelations,
       activeAssignments: const [],
       pendingHires: const [],
-      events: [
-        GameLogEntry(week: 1, message: '${navigator.name}さんが総務として入社しました。'),
-      ],
+      events: [GameLogEntry(week: 1, message: '${navigator.name}さんが総務として入社しました。')],
       stats: const GameStats.zero(),
       status: GameStatus.playing,
       gameMode: GameMode.beginner,
@@ -187,9 +130,7 @@ class PrologueEngine {
   static GameState setPresidentName(GameState state, String rawName) {
     final trimmed = rawName.trim();
     if (trimmed.isEmpty) return state;
-    final name = trimmed.length > presidentNameMaxLength
-        ? trimmed.substring(0, presidentNameMaxLength)
-        : trimmed;
+    final name = trimmed.length > presidentNameMaxLength ? trimmed.substring(0, presidentNameMaxLength) : trimmed;
     return state.copyWith(company: state.company.copyWith(presidentName: name));
   }
 
@@ -200,9 +141,7 @@ class PrologueEngine {
   static GameState setCompanyName(GameState state, String rawName) {
     final trimmed = rawName.trim();
     if (trimmed.isEmpty) return state;
-    final name = trimmed.length > companyNameMaxLength
-        ? trimmed.substring(0, companyNameMaxLength)
-        : trimmed;
+    final name = trimmed.length > companyNameMaxLength ? trimmed.substring(0, companyNameMaxLength) : trimmed;
     return state.copyWith(company: state.company.copyWith(name: name));
   }
 
@@ -212,23 +151,14 @@ class PrologueEngine {
   /// message here (rather than in [setPresidentName]/[setCompanyName]
   /// individually) means it only fires once, after both names are final,
   /// instead of once per field edit.
-  static GameState confirmCompanySetup(
-    GameState state, {
-    required String presidentName,
-    required String companyName,
-  }) {
+  static GameState confirmCompanySetup(GameState state, {required String presidentName, required String companyName}) {
     var next = setPresidentName(state, presidentName);
     next = setCompanyName(next, companyName);
-    if (next.company.presidentName.isEmpty || next.company.name.isEmpty)
-      return state;
-    return next.withLog(
-      '${next.company.presidentName}社長のもと、「${next.company.name}」を設立しました。',
-    );
+    if (next.company.presidentName.isEmpty || next.company.name.isEmpty) return state;
+    return next.withLog('${next.company.presidentName}社長のもと、「${next.company.name}」を設立しました。');
   }
 
-  static GameState markIntroSeen(GameState state) => state.copyWith(
-    prologueState: state.prologueState.copyWith(introSeen: true),
-  );
+  static GameState markIntroSeen(GameState state) => state.copyWith(prologueState: state.prologueState.copyWith(introSeen: true));
 
   /// A plausible-looking random Japanese president name (Playable 0.4C.2
   /// §5), for pre-filling Company Setup so a new player can found the
@@ -249,10 +179,8 @@ class PrologueEngine {
   /// [generateRandomPresidentName] above.
   static String generateRandomCompanyName(int seed, {int attempt = 0}) {
     final rng = seededRandom(seed, 0, 'random-company-name-$attempt');
-    final prefix =
-        _companyNamePrefixes[rng.nextInt(_companyNamePrefixes.length)];
-    final suffix =
-        _companyNameSuffixes[rng.nextInt(_companyNameSuffixes.length)];
+    final prefix = _companyNamePrefixes[rng.nextInt(_companyNamePrefixes.length)];
+    final suffix = _companyNameSuffixes[rng.nextInt(_companyNameSuffixes.length)];
     return '株式会社$prefix$suffix';
   }
 
@@ -295,16 +223,12 @@ class PrologueEngine {
   // *recommends* free recruitment via UI copy).
   // ---------------------------------------------------------------------
 
-  static GameState postFreeRecruitment(GameState state) =>
-      postRecruitment(state, RecruitmentMediaType.freeWork);
+  static GameState postFreeRecruitment(GameState state) => postRecruitment(state, RecruitmentMediaType.freeWork);
 
   static GameState postRecruitment(GameState state, RecruitmentMediaType type) {
     final next = GameEngine.postRecruitmentMedia(state, type);
-    if (identical(next, state))
-      return state; // e.g. not enough cash — no listing posted, don't record a choice that didn't happen
-    return next.copyWith(
-      prologueState: next.prologueState.copyWith(recruitmentMediaType: type),
-    );
+    if (identical(next, state)) return state; // e.g. not enough cash — no listing posted, don't record a choice that didn't happen
+    return next.copyWith(prologueState: next.prologueState.copyWith(recruitmentMediaType: type));
   }
 
   // ---------------------------------------------------------------------
@@ -332,8 +256,7 @@ class PrologueEngine {
   }
 
   static GameState _ensureCandidates(GameState state) {
-    if (state.prologueState.candidateAId != null || state.engineers.isNotEmpty)
-      return state;
+    if (state.prologueState.candidateAId != null || state.engineers.isNotEmpty) return state;
     if (state.applicants.isNotEmpty) return state;
     final rng = Random(weekSeed(state.seed, 0, 'beginner-candidates'));
     double salaryJitter() => 1.0 + (rng.nextDouble() - 0.5) * 0.08;
@@ -344,8 +267,7 @@ class PrologueEngine {
     final candidateA = _buildCandidate(
       seed: state.seed,
       salt: 'candidate-a',
-      name:
-          '${surnamePool[rng.nextInt(surnamePool.length)]} ${_maleGivenNames[rng.nextInt(_maleGivenNames.length)]}',
+      name: '${surnamePool[rng.nextInt(surnamePool.length)]} ${_maleGivenNames[rng.nextInt(_maleGivenNames.length)]}',
       type: ApplicantType.midLevelEngineer,
       age: 30,
       totalItExperienceMonths: 66 + expBonus,
@@ -364,17 +286,11 @@ class PrologueEngine {
     // [RecruitmentMediaConfig.weeklyApplicants] narrowing to 1 for
     // [RecruitmentMediaType.directScout] in the general recruitment system.
     if (mediaType == RecruitmentMediaType.directScout) {
-      final entry = ApplicantEntry(
-        applicant: candidateA,
-        appearedWeek: state.week,
-        source: mediaType!,
-      );
+      final entry = ApplicantEntry(applicant: candidateA, appearedWeek: state.week, source: mediaType!);
       return state
           .copyWith(
             applicants: [...state.applicants, entry],
-            prologueState: state.prologueState.copyWith(
-              candidateAId: candidateA.id,
-            ),
+            prologueState: state.prologueState.copyWith(candidateAId: candidateA.id),
           )
           .withLog('人材紹介会社から候補者が1名紹介されました。');
     }
@@ -382,8 +298,7 @@ class PrologueEngine {
     final candidateB = _buildCandidate(
       seed: state.seed,
       salt: 'candidate-b',
-      name:
-          '${surnamePool[rng.nextInt(surnamePool.length)]} ${_femaleGivenNames[rng.nextInt(_femaleGivenNames.length)]}',
+      name: '${surnamePool[rng.nextInt(surnamePool.length)]} ${_femaleGivenNames[rng.nextInt(_femaleGivenNames.length)]}',
       type: ApplicantType.juniorProgrammer,
       age: 26,
       totalItExperienceMonths: 30 + expBonus,
@@ -399,24 +314,13 @@ class PrologueEngine {
 
     final source = mediaType ?? RecruitmentMediaType.freeWork;
     final entries = [
-      ApplicantEntry(
-        applicant: candidateA,
-        appearedWeek: state.week,
-        source: source,
-      ),
-      ApplicantEntry(
-        applicant: candidateB,
-        appearedWeek: state.week,
-        source: source,
-      ),
+      ApplicantEntry(applicant: candidateA, appearedWeek: state.week, source: source),
+      ApplicantEntry(applicant: candidateB, appearedWeek: state.week, source: source),
     ];
     return state
         .copyWith(
           applicants: [...state.applicants, ...entries],
-          prologueState: state.prologueState.copyWith(
-            candidateAId: candidateA.id,
-            candidateBId: candidateB.id,
-          ),
+          prologueState: state.prologueState.copyWith(candidateAId: candidateA.id, candidateBId: candidateB.id),
         )
         .withLog('応募者が2名届きました。');
   }
@@ -431,18 +335,11 @@ class PrologueEngine {
     if (state.prologueState.candidateAId == null) return state;
     if (state.engineers.isNotEmpty) return state;
     if (state.applicants.isNotEmpty) return state;
-    final rng = Random(
-      weekSeed(
-        state.seed,
-        state.prologueState.prologueWeek,
-        'rescue-candidate',
-      ),
-    );
+    final rng = Random(weekSeed(state.seed, state.prologueState.prologueWeek, 'rescue-candidate'));
     final candidate = _buildCandidate(
       seed: state.seed,
       salt: 'candidate-rescue-${state.prologueState.prologueWeek}',
-      name:
-          '${surnamePool[rng.nextInt(surnamePool.length)]} ${(rng.nextBool() ? _maleGivenNames : _femaleGivenNames)[rng.nextInt(6)]}',
+      name: '${surnamePool[rng.nextInt(surnamePool.length)]} ${(rng.nextBool() ? _maleGivenNames : _femaleGivenNames)[rng.nextInt(6)]}',
       type: ApplicantType.juniorProgrammer,
       age: 27,
       totalItExperienceMonths: 36,
@@ -456,16 +353,7 @@ class PrologueEngine {
       qualifications: const [],
     );
     return state
-        .copyWith(
-          applicants: [
-            ...state.applicants,
-            ApplicantEntry(
-              applicant: candidate,
-              appearedWeek: state.week,
-              source: RecruitmentMediaType.freeWork,
-            ),
-          ],
-        )
+        .copyWith(applicants: [...state.applicants, ApplicantEntry(applicant: candidate, appearedWeek: state.week, source: RecruitmentMediaType.freeWork)])
         .withLog('${candidate.name}さんから新たに応募がありました。');
   }
 
@@ -485,25 +373,11 @@ class PrologueEngine {
     required int japaneseLevel,
     required List<String> qualifications,
   }) {
-    LanguageSkill lang(ProgrammingLanguage l, int months, int skill) =>
-        LanguageSkill(
-          language: l,
-          displayedExperienceMonths: months,
-          actualExperienceMonths: months,
-          actualSkill: skill,
-        );
+    LanguageSkill lang(ProgrammingLanguage l, int months, int skill) => LanguageSkill(language: l, displayedExperienceMonths: months, actualExperienceMonths: months, actualSkill: skill);
     final languageSkills = <ProgrammingLanguage, LanguageSkill>{
       for (final l in ProgrammingLanguage.values) l: lang(l, 0, 0),
-      ProgrammingLanguage.java: lang(
-        ProgrammingLanguage.java,
-        (totalItExperienceMonths * 0.8).round(),
-        mainSkill,
-      ),
-      ProgrammingLanguage.python: lang(
-        ProgrammingLanguage.python,
-        (totalItExperienceMonths * 0.2).round(),
-        (mainSkill * 0.6).round(),
-      ),
+      ProgrammingLanguage.java: lang(ProgrammingLanguage.java, (totalItExperienceMonths * 0.8).round(), mainSkill),
+      ProgrammingLanguage.python: lang(ProgrammingLanguage.python, (totalItExperienceMonths * 0.2).round(), (mainSkill * 0.6).round()),
     };
     return Applicant(
       id: 'applicant-prologue-$seed-$salt',
@@ -523,30 +397,9 @@ class PrologueEngine {
       languageSkills: languageSkills,
       mainLanguage: ProgrammingLanguage.java,
       subLanguages: const [ProgrammingLanguage.python],
-      techSkills: TechSkillLevels(
-        database: database,
-        network: 1,
-        infrastructure: 1,
-        frontend: frontend,
-        backend: backend,
-        leader: 0,
-        manager: 0,
-      ),
-      personality: PersonalityTraits(
-        looks: 3,
-        cleanliness: 3,
-        communication: communication,
-        alcoholTolerance: 3,
-        seriousness: 4,
-        dishonesty: 1,
-      ),
-      hidden: const HiddenParameters(
-        growthPotential: 3,
-        stressTolerance: 3,
-        retention: 4,
-        projectInterviewSkill: 3,
-        turnoverIntent: 20,
-      ),
+      techSkills: TechSkillLevels(database: database, network: 1, infrastructure: 1, frontend: frontend, backend: backend, leader: 0, manager: 0),
+      personality: PersonalityTraits(looks: 3, cleanliness: 3, communication: communication, alcoholTolerance: 3, seriousness: 4, dishonesty: 1),
+      hidden: const HiddenParameters(growthPotential: 3, stressTolerance: 3, retention: 4, projectInterviewSkill: 3, turnoverIntent: 20),
     );
   }
 
@@ -557,16 +410,10 @@ class PrologueEngine {
   /// whether that interview is still in progress or has already been
   /// decided (hired/rejected/declined). Only advancing to the next
   /// prologueWeek frees the slot again.
-  static GameState selectCandidateForInterview(
-    GameState state,
-    String applicantId,
-  ) {
+  static GameState selectCandidateForInterview(GameState state, String applicantId) {
     if (state.prologueState.interviewingCandidateId != null) return state;
-    if (state.prologueState.lastRecruitmentInterviewPrologueWeek ==
-        state.prologueState.prologueWeek)
-      return state;
-    if (!state.applicants.any((e) => e.applicant.id == applicantId))
-      return state;
+    if (state.prologueState.lastRecruitmentInterviewPrologueWeek == state.prologueState.prologueWeek) return state;
+    if (!state.applicants.any((e) => e.applicant.id == applicantId)) return state;
     final withSession = GameEngine.interviewApplicant(state, applicantId);
     return withSession.copyWith(
       prologueState: withSession.prologueState.copyWith(
@@ -584,42 +431,23 @@ class PrologueEngine {
   /// [enterAprilWeek1]'s one lump March close), but Week 3's pre-joining
   /// sales (§32-37) needs a real Engineer to run the existing Sales/Selection
   /// engines against (§2, §85).
-  static GameState decideCandidate(
-    GameState state,
-    String applicantId, {
-    required bool hire,
-  }) {
+  static GameState decideCandidate(GameState state, String applicantId, {required bool hire}) {
     if (!state.interviewedApplicantIds.contains(applicantId)) return state;
     if (!hire) {
       return GameEngine.rejectApplicant(state, applicantId).copyWith(
-        prologueState: state.prologueState.copyWith(
-          interviewingCandidateId: null,
-        ),
+        prologueState: state.prologueState.copyWith(interviewingCandidateId: null),
       );
     }
-    final entry = state.applicants
-        .where((e) => e.applicant.id == applicantId)
-        .firstOrNull;
+    final entry = state.applicants.where((e) => e.applicant.id == applicantId).firstOrNull;
     if (entry == null) return state;
     final applicant = entry.applicant;
-    final session = state.recruitmentInterviews
-        .where((s) => s.applicantId == applicantId && s.completed)
-        .lastOrNull;
+    final session = state.recruitmentInterviews.where((s) => s.applicantId == applicantId && s.completed).lastOrNull;
     final impression = session?.companyImpression ?? 50;
     final rate = (88 + (impression - 50) * 0.14).round().clamp(85, 95);
-    final accepted = RecruitmentEngine.rollAcceptance(
-      rate: rate,
-      seed: state.seed,
-      week: state.week,
-      salt: 'prologue-hire:$applicantId',
-    );
-    final clearedInterviewing = state.prologueState.copyWith(
-      interviewingCandidateId: null,
-    );
+    final accepted = RecruitmentEngine.rollAcceptance(rate: rate, seed: state.seed, week: state.week, salt: 'prologue-hire:$applicantId');
+    final clearedInterviewing = state.prologueState.copyWith(interviewingCandidateId: null);
     if (!accepted) {
-      return GameEngine.rejectApplicant(state, applicantId)
-          .copyWith(prologueState: clearedInterviewing)
-          .withLog('${applicant.name} は内定を辞退しました。');
+      return GameEngine.rejectApplicant(state, applicantId).copyWith(prologueState: clearedInterviewing).withLog('${applicant.name} は内定を辞退しました。');
     }
 
     final engineerId = 'engineer-prologue-1';
@@ -634,51 +462,32 @@ class PrologueEngine {
       morale: 65,
       talkSkill: 3,
     );
-    final sheet = SkillSheet.fromActual(
-      employeeId: engineerId,
-      languageMonths: applicant.languageSkills.map(
-        (k, v) => MapEntry(k, v.actualExperienceMonths),
-      ),
-      skills: applicant.techSkills,
-      week: state.week,
-    );
+    final sheet = SkillSheet.fromActual(employeeId: engineerId, languageMonths: applicant.languageSkills.map((k, v) => MapEntry(k, v.actualExperienceMonths)), skills: applicant.techSkills, week: state.week);
     return state
         .copyWith(
           engineers: [...state.engineers, engineer],
           skillSheets: [...state.skillSheets, sheet],
           applicants: const [],
           prologueState: clearedInterviewing,
-          company: state.company.copyWith(
-            engineerIds: [...state.company.engineerIds, engineerId],
-          ),
+          company: state.company.copyWith(engineerIds: [...state.company.engineerIds, engineerId]),
         )
-        .withLog(
-          '${applicant.name} が内定を承諾しました。(4月1週に入社予定)',
-          category: GameLogCategory.offerAccepted,
-        );
+        .withLog('${applicant.name} が内定を承諾しました。(4月1週に入社予定)', category: GameLogCategory.offerAccepted);
   }
 
   // ---------------------------------------------------------------------
   // March Week 3: SkillSheet confirm + pre-joining sales (§32-38)
   // ---------------------------------------------------------------------
 
-  static GameState confirmSkillSheet(GameState state) => state.copyWith(
-    prologueState: state.prologueState.copyWith(skillSheetConfirmed: true),
-  );
+  static GameState confirmSkillSheet(GameState state) => state.copyWith(prologueState: state.prologueState.copyWith(skillSheetConfirmed: true));
 
-  static String? _hiredEngineerId(GameState state) =>
-      state.engineers.firstOrNull?.id;
+  static String? _hiredEngineerId(GameState state) => state.engineers.firstOrNull?.id;
 
   static GameState startPreJoiningSales(GameState state) {
     final id = _hiredEngineerId(state);
     if (id == null) return state;
     var next = GameEngine.startSales(state, id);
     final targetProjectId = _ensureTargetProject(next, id);
-    return next.copyWith(
-      prologueState: next.prologueState.copyWith(
-        targetProjectId: targetProjectId,
-      ),
-    );
+    return next.copyWith(prologueState: next.prologueState.copyWith(targetProjectId: targetProjectId));
   }
 
   /// Picks a well-fit, [SelectionFlowType.standard] project for [engineerId]
@@ -691,10 +500,7 @@ class PrologueEngine {
   static String _ensureTargetProject(GameState state, String engineerId) {
     final tried = state.prologueState.triedProjectIds.toSet();
     final engineer = state.engineerById(engineerId);
-    final basePool = ProjectGenerator(
-      seed: weekSeed(state.seed, 0, 'beginner-project-pool'),
-      clients: sampleClients.take(2).toList(),
-    ).generate(40, baseWeek: 1);
+    final basePool = ProjectGenerator(seed: weekSeed(state.seed, 0, 'beginner-project-pool'), clients: sampleClients.take(2).toList()).generate(40, baseWeek: 1);
     // Always [SelectionFlowType.standard] (§43-45 needs the exact Upper
     // Company → Client Interview shape) — widened in steps if the curated
     // pool is exhausted, but never to a different flow shape, so [stage]'s
@@ -705,71 +511,32 @@ class PrologueEngine {
     // Upper/Client Interview pass rate near the §76 80-90% April-Week-1
     // target, while the per-step roll itself stays real (never scripted,
     // §53) and the rescue retry (§54-56) still covers the rest.
-    var candidates = basePool
-        .where(
-          (p) =>
-              p.selectionFlow.type == SelectionFlowType.standard &&
-              p.difficulty <= 2 &&
-              p.competitionLevel <= 3 &&
-              !tried.contains(p.id),
-        )
-        .toList();
+    var candidates = basePool.where((p) => p.selectionFlow.type == SelectionFlowType.standard && p.difficulty <= 2 && p.competitionLevel <= 3 && !tried.contains(p.id)).toList();
     if (candidates.isEmpty) {
-      candidates = basePool
-          .where(
-            (p) =>
-                p.selectionFlow.type == SelectionFlowType.standard &&
-                p.difficulty <= 3 &&
-                !tried.contains(p.id),
-          )
-          .toList();
+      candidates = basePool.where((p) => p.selectionFlow.type == SelectionFlowType.standard && p.difficulty <= 3 && !tried.contains(p.id)).toList();
     }
     if (candidates.isEmpty) {
-      candidates = basePool
-          .where(
-            (p) =>
-                p.selectionFlow.type == SelectionFlowType.standard &&
-                !tried.contains(p.id),
-          )
-          .toList();
+      candidates = basePool.where((p) => p.selectionFlow.type == SelectionFlowType.standard && !tried.contains(p.id)).toList();
     }
     if (candidates.isEmpty) {
       // Every generated standard-flow project has already been tried (very
       // unlikely — needs 10+ consecutive failures) — reuse the best-fit one
       // rather than ever leaving the player with no request at all (§71).
-      candidates = basePool
-          .where((p) => p.selectionFlow.type == SelectionFlowType.standard)
-          .toList();
+      candidates = basePool.where((p) => p.selectionFlow.type == SelectionFlowType.standard).toList();
     }
-    candidates.sort(
-      (a, b) => MatchingEngine.computeFit(
-        engineer,
-        b,
-      ).total.compareTo(MatchingEngine.computeFit(engineer, a).total),
-    );
+    candidates.sort((a, b) => MatchingEngine.computeFit(engineer, b).total.compareTo(MatchingEngine.computeFit(engineer, a).total));
     if (candidates.isNotEmpty) return candidates.first.id;
-    return ProjectGenerator(
-      seed: weekSeed(state.seed, 0, 'beginner-project-fallback'),
-      clients: sampleClients.take(2).toList(),
-    ).generate(1, baseWeek: 1).first.id;
+    return ProjectGenerator(seed: weekSeed(state.seed, 0, 'beginner-project-fallback'), clients: sampleClients.take(2).toList()).generate(1, baseWeek: 1).first.id;
   }
 
   static Project _projectById(GameState state, String projectId) {
-    final fromOpen = state.openProjects
-        .where((e) => e.project.id == projectId)
-        .firstOrNull;
+    final fromOpen = state.openProjects.where((e) => e.project.id == projectId).firstOrNull;
     if (fromOpen != null) return fromOpen.project;
     // Regenerate deterministically from the same fixed pool used to pick it.
-    final pool = ProjectGenerator(
-      seed: weekSeed(state.seed, 0, 'beginner-project-pool'),
-      clients: sampleClients.take(2).toList(),
-    ).generate(40, baseWeek: 1);
+    final pool = ProjectGenerator(seed: weekSeed(state.seed, 0, 'beginner-project-pool'), clients: sampleClients.take(2).toList()).generate(40, baseWeek: 1);
     final match = pool.where((p) => p.id == projectId).firstOrNull;
     if (match != null) return match;
-    return ProjectGenerator(
-      seed: weekSeed(state.seed, 0, 'beginner-project-fallback'),
-      clients: sampleClients.take(2).toList(),
-    ).generate(1, baseWeek: 1).first;
+    return ProjectGenerator(seed: weekSeed(state.seed, 0, 'beginner-project-fallback'), clients: sampleClients.take(2).toList()).generate(1, baseWeek: 1).first;
   }
 
   // ---------------------------------------------------------------------
@@ -789,65 +556,26 @@ class PrologueEngine {
     if (id == null) return state;
     final engineer = state.engineerById(id);
     if (engineer.salesStatus != SalesStatus.selling) return state;
-    if (state.interviewOffers.any(
-      (o) => o.employeeId == id && o.status == InterviewOfferStatus.pending,
-    ))
-      return state;
-    if (state.proposals.any(
-      (p) => p.engineerId == id && p.status == ApplicationStatus.active,
-    ))
-      return state;
+    if (state.interviewOffers.any((o) => o.employeeId == id && o.status == InterviewOfferStatus.pending)) return state;
+    if (state.proposals.any((p) => p.engineerId == id && p.status == ApplicationStatus.active)) return state;
     if (state.activeAssignments.any((a) => a.engineerId == id)) return state;
 
-    final projectId =
-        state.prologueState.targetProjectId ?? _ensureTargetProject(state, id);
+    final projectId = state.prologueState.targetProjectId ?? _ensureTargetProject(state, id);
     final project = _projectById(state, projectId);
-    final alreadyOpen = state.openProjects.any(
-      (e) => e.project.id == project.id,
-    );
-    final openProjects = alreadyOpen
-        ? state.openProjects
-        : [
-            ...state.openProjects,
-            ProjectEntry(project: project, postedWeek: state.week),
-          ];
+    final alreadyOpen = state.openProjects.any((e) => e.project.id == project.id);
+    final openProjects = alreadyOpen ? state.openProjects : [...state.openProjects, ProjectEntry(project: project, postedWeek: state.week)];
     final sheet = state.skillSheetFor(id);
     final match = SalesEngine.skillSheetMatch(sheet, project);
-    final triedProjectIds =
-        state.prologueState.triedProjectIds.contains(project.id)
-        ? state.prologueState.triedProjectIds
-        : [...state.prologueState.triedProjectIds, project.id];
-    final (next, offerId) = state
-        .copyWith(
-          openProjects: openProjects,
-          prologueState: state.prologueState.copyWith(
-            targetProjectId: project.id,
-            triedProjectIds: triedProjectIds,
-          ),
-        )
-        .mintId('interview-offer');
-    final offer = InterviewOffer(
-      id: offerId,
-      employeeId: id,
-      projectId: project.id,
-      clientId: project.clientId,
-      generatedWeek: state.week,
-      expiresWeek: state.week + 4,
-      skillSheetMatch: match,
-    );
-    return next
-        .copyWith(interviewOffers: [...next.interviewOffers, offer])
-        .withLog('「${project.title}」の面談依頼が届きました。');
+    final triedProjectIds = state.prologueState.triedProjectIds.contains(project.id) ? state.prologueState.triedProjectIds : [...state.prologueState.triedProjectIds, project.id];
+    final (next, offerId) = state.copyWith(openProjects: openProjects, prologueState: state.prologueState.copyWith(targetProjectId: project.id, triedProjectIds: triedProjectIds)).mintId('interview-offer');
+    final offer = InterviewOffer(id: offerId, employeeId: id, projectId: project.id, clientId: project.clientId, generatedWeek: state.week, expiresWeek: state.week + 4, skillSheetMatch: match);
+    return next.copyWith(interviewOffers: [...next.interviewOffers, offer]).withLog('「${project.title}」の面談依頼が届きました。');
   }
 
   static GameState acceptPrologueInterviewRequest(GameState state) {
     final id = _hiredEngineerId(state);
     if (id == null) return state;
-    final offer = state.interviewOffers
-        .where(
-          (o) => o.employeeId == id && o.status == InterviewOfferStatus.pending,
-        )
-        .firstOrNull;
+    final offer = state.interviewOffers.where((o) => o.employeeId == id && o.status == InterviewOfferStatus.pending).firstOrNull;
     if (offer == null) return state;
     return GameEngine.acceptInterviewOffer(state, offer.id);
   }
@@ -861,39 +589,12 @@ class PrologueEngine {
   static GameState finalizeContractIfReady(GameState state) {
     final id = _hiredEngineerId(state);
     if (id == null) return state;
-    final proposal = state.proposals
-        .where(
-          (p) =>
-              p.engineerId == id &&
-              p.status == ApplicationStatus.active &&
-              p.currentStep == SelectionStep.offer,
-        )
-        .firstOrNull;
+    final proposal = state.proposals.where((p) => p.engineerId == id && p.status == ApplicationStatus.active && p.currentStep == SelectionStep.offer).firstOrNull;
     if (proposal == null) return state;
     final (next, offerId) = state.mintId('offer');
-    final offer = Offer(
-      id: offerId,
-      applicationId: proposal.id,
-      projectId: proposal.project.id,
-      employeeId: id,
-      monthlyRate: proposal.project.monthlyRate,
-      startWeek: 1,
-      responseDeadlineWeek: 1,
-    );
+    final offer = Offer(id: offerId, applicationId: proposal.id, projectId: proposal.project.id, employeeId: id, monthlyRate: proposal.project.monthlyRate, startWeek: 1, responseDeadlineWeek: 1);
     final withOffer = next
-        .copyWith(
-          offers: [...next.offers, offer],
-          proposals: [
-            for (final p in next.proposals)
-              if (p.id == proposal.id)
-                p.copyWith(
-                  status: ApplicationStatus.offered,
-                  finalOfferId: offerId,
-                )
-              else
-                p,
-          ],
-        )
+        .copyWith(offers: [...next.offers, offer], proposals: [for (final p in next.proposals) if (p.id == proposal.id) p.copyWith(status: ApplicationStatus.offered, finalOfferId: offerId) else p])
         .withLog('「${proposal.project.title}」の参画オファーが届きました。');
     return GameEngine.acceptOffer(withOffer, offerId);
   }
@@ -905,19 +606,9 @@ class PrologueEngine {
   static GameState retryInterviewRequestIfNeeded(GameState state) {
     final id = _hiredEngineerId(state);
     if (id == null) return state;
-    final failedJustNow = state.proposals.any(
-      (p) =>
-          p.engineerId == id &&
-          p.status == ApplicationStatus.rejected &&
-          p.targetProjectMatches(state.prologueState.targetProjectId),
-    );
+    final failedJustNow = state.proposals.any((p) => p.engineerId == id && p.status == ApplicationStatus.rejected && p.targetProjectMatches(state.prologueState.targetProjectId));
     if (!failedJustNow) return state;
-    final withCount = state.copyWith(
-      prologueState: state.prologueState.copyWith(
-        failedAttempts: state.prologueState.failedAttempts + 1,
-        targetProjectId: null,
-      ),
-    );
+    final withCount = state.copyWith(prologueState: state.prologueState.copyWith(failedAttempts: state.prologueState.failedAttempts + 1, targetProjectId: null));
     return ensureInterviewRequest(withCount);
   }
 
@@ -928,19 +619,11 @@ class PrologueEngine {
   static GameState advanceWeek(GameState state) {
     var next = retryInterviewRequestIfNeeded(state);
     final week = next.prologueState.prologueWeek;
-    if (week >= 4 &&
-        next.activeAssignments.isEmpty &&
-        _hiredEngineerId(next) != null) {
-      final contractSecured = next.proposals.any(
-        (p) =>
-            p.engineerId == _hiredEngineerId(next) &&
-            p.status == ApplicationStatus.accepted,
-      );
+    if (week >= 4 && next.activeAssignments.isEmpty && _hiredEngineerId(next) != null) {
+      final contractSecured = next.proposals.any((p) => p.engineerId == _hiredEngineerId(next) && p.status == ApplicationStatus.accepted);
       if (contractSecured) return enterAprilWeek1(next);
     }
-    next = next.copyWith(
-      prologueState: next.prologueState.copyWith(prologueWeek: week + 1),
-    );
+    next = next.copyWith(prologueState: next.prologueState.copyWith(prologueWeek: week + 1));
     if (week + 1 == 2) {
       next = _ensureCandidates(next);
     } else if (week + 1 > 2) {
@@ -957,21 +640,13 @@ class PrologueEngine {
   static GameState enterAprilWeek1(GameState state) {
     final id = _hiredEngineerId(state);
     if (id == null) return state;
-    final proposal = state.proposals
-        .where(
-          (p) =>
-              p.engineerId == id &&
-              p.status == ApplicationStatus.accepted &&
-              p.assignWeek == 1,
-        )
-        .firstOrNull;
+    final proposal = state.proposals.where((p) => p.engineerId == id && p.status == ApplicationStatus.accepted && p.assignWeek == 1).firstOrNull;
     if (proposal == null) return state;
     final engineer = state.engineerById(id);
     final marchRent = FinanceEngine.monthlyRent(state);
     const marchOtherFixedCost = otherMonthlyFixedCost;
     final marchNavigatorSalary = state.generalAffairsStaff?.salary ?? 0;
-    final marchFixedCost =
-        marchRent + marchOtherFixedCost + marchNavigatorSalary;
+    final marchFixedCost = marchRent + marchOtherFixedCost + marchNavigatorSalary;
     // Any March recruitment-listing cost was already deducted from cash the
     // instant it was posted (postRecruitmentMedia) — it's a March expense,
     // fully settled in cash terms, not an unpaid April one. This lump sum,
@@ -983,22 +658,10 @@ class PrologueEngine {
     // GameStats. Recording it here, before the accrual counter is cleared,
     // is March's only accounting close.
     final marchRecruitmentCost = state.pendingMiscExpense;
-    final assignment = ActiveAssignment(
-      engineerId: id,
-      project: proposal.project,
-      remainingWeeks: proposal.project.durationWeeks,
-      assignedWeek: 1,
-    );
+    final assignment = ActiveAssignment(engineerId: id, project: proposal.project, remainingWeeks: proposal.project.durationWeeks, assignedWeek: 1);
     final engineers = [
       for (final e in state.engineers)
-        if (e.id == id)
-          e.copyWith(
-            status: EngineerStatus.assigned,
-            salesStatus: SalesStatus.assigned,
-            availableFromWeek: 1 + proposal.project.durationWeeks,
-          )
-        else
-          e,
+        if (e.id == id) e.copyWith(status: EngineerStatus.assigned, salesStatus: SalesStatus.assigned, availableFromWeek: 1 + proposal.project.durationWeeks) else e,
     ];
     final cashAfterMarchClose = state.company.cash - marchFixedCost;
     var next = state
@@ -1007,13 +670,10 @@ class PrologueEngine {
           activeAssignments: [...state.activeAssignments, assignment],
           company: state.company.copyWith(cash: cashAfterMarchClose),
           stats: state.stats.copyWith(
-            cumulativeRecruitmentCost:
-                state.stats.cumulativeRecruitmentCost + marchRecruitmentCost,
+            cumulativeRecruitmentCost: state.stats.cumulativeRecruitmentCost + marchRecruitmentCost,
             cumulativeRent: state.stats.cumulativeRent + marchRent,
-            cumulativeSalary:
-                state.stats.cumulativeSalary + marchNavigatorSalary,
-            cumulativeFixedCost:
-                state.stats.cumulativeFixedCost + marchOtherFixedCost,
+            cumulativeSalary: state.stats.cumulativeSalary + marchNavigatorSalary,
+            cumulativeFixedCost: state.stats.cumulativeFixedCost + marchOtherFixedCost,
           ),
           // Cash was never touched above for these stats — only the
           // cumulative accounting figures are. Clearing the accrual
@@ -1030,19 +690,10 @@ class PrologueEngine {
           // P2, Codex review on PR #13).
           monthStartCash: cashAfterMarchClose,
         )
-        .withLog(
-          '${engineer.profile.name}さんが入社しました！',
-          category: GameLogCategory.engineerJoined,
-        )
-        .withLog(
-          '${engineer.profile.name}さんが「${proposal.project.title}」に参画しました！(-¥$marchFixedCost 3月分固定費)',
-          category: GameLogCategory.assignmentStarted,
-        );
+        .withLog('${engineer.profile.name}さんが入社しました！', category: GameLogCategory.engineerJoined)
+        .withLog('${engineer.profile.name}さんが「${proposal.project.title}」に参画しました！(-¥$marchFixedCost 3月分固定費)', category: GameLogCategory.assignmentStarted);
     next = GameEngine.recordMilestone(next, FoundingMilestone.inspectEmployee);
-    next = GameEngine.recordMilestone(
-      next,
-      FoundingMilestone.inspectSkillSheet,
-    );
+    next = GameEngine.recordMilestone(next, FoundingMilestone.inspectSkillSheet);
     next = GameEngine.recordMilestone(next, FoundingMilestone.welfareIntroSeen);
     return next;
   }
@@ -1056,14 +707,7 @@ class PrologueEngine {
     // (receiveInterviewOffer, firstAssignment, ...) could still read as
     // not-yet-achieved right when `freeManagement` is recorded, leaving
     // [ProgressionEngine.currentStage] one step behind reality.
-    var next = ProgressionEngine.reconcile(
-      state.copyWith(
-        prologueState: state.prologueState.copyWith(
-          active: false,
-          completed: true,
-        ),
-      ),
-    );
+    var next = ProgressionEngine.reconcile(state.copyWith(prologueState: state.prologueState.copyWith(active: false, completed: true)));
     next = GameEngine.completeFoundingTutorial(next);
     // Phase 3A (S.E.S. Development Plan §3.2): the Founding Prologue ending
     // is not the end of guidance — it's the "創業編クリア → 初心者経営編開始"
@@ -1071,10 +715,7 @@ class PrologueEngine {
     // recorded at the exact moment the transition actually happens, the
     // same way `firstAssignmentCelebration` is marked seen right on this
     // same completion screen.
-    next = BeginnerModeEngine.markShown(
-      next,
-      BeginnerMilestone.managementPhaseStarted,
-    );
+    next = BeginnerModeEngine.markShown(next, BeginnerMilestone.managementPhaseStarted);
     return next;
   }
 
@@ -1087,27 +728,22 @@ class PrologueEngine {
 
   static PrologueStage stage(GameState state) {
     final ps = state.prologueState;
-    if (state.company.presidentName.isEmpty || state.company.name.isEmpty)
-      return PrologueStage.presidentNaming;
+    if (state.company.presidentName.isEmpty || state.company.name.isEmpty) return PrologueStage.presidentNaming;
     if (!ps.introSeen) return PrologueStage.intro;
 
     final hiredId = _hiredEngineerId(state);
     if (hiredId == null) {
       if (ps.interviewingCandidateId != null) {
         final applicantId = ps.interviewingCandidateId!;
-        final session = state.recruitmentInterviews
-            .where((s) => s.applicantId == applicantId)
-            .lastOrNull;
+        final session = state.recruitmentInterviews.where((s) => s.applicantId == applicantId).lastOrNull;
         // `conversationComplete` (questions asked + reverse question
         // answered), not `completed` — the latter is only set by the
         // explicit hire/reject decision, which is exactly what
         // week2Decision exists to prompt (§21-29).
-        if (session == null || !session.conversationComplete)
-          return PrologueStage.week2Interview;
+        if (session == null || !session.conversationComplete) return PrologueStage.week2Interview;
         return PrologueStage.week2Decision;
       }
-      if (state.applicants.isNotEmpty)
-        return PrologueStage.week2CandidateSelect;
+      if (state.applicants.isNotEmpty) return PrologueStage.week2CandidateSelect;
       if (state.listings.isNotEmpty) return PrologueStage.week2AwaitingReply;
       return PrologueStage.week1Recruitment;
     }
@@ -1119,36 +755,20 @@ class PrologueEngine {
     // hiring resolves here regardless of which half the player already saw.
     if (!ps.skillSheetConfirmed) return PrologueStage.week3SkillSheet;
     final engineer = state.engineerById(hiredId);
-    if (engineer.salesStatus == SalesStatus.notSelling)
-      return PrologueStage.week3Sales;
+    if (engineer.salesStatus == SalesStatus.notSelling) return PrologueStage.week3Sales;
 
-    final pendingOffer = state.interviewOffers
-        .where(
-          (o) =>
-              o.employeeId == hiredId &&
-              o.status == InterviewOfferStatus.pending,
-        )
-        .firstOrNull;
+    final pendingOffer = state.interviewOffers.where((o) => o.employeeId == hiredId && o.status == InterviewOfferStatus.pending).firstOrNull;
     if (pendingOffer != null) return PrologueStage.week4InterviewRequest;
 
-    final activeProposal = state.proposals
-        .where(
-          (p) =>
-              p.engineerId == hiredId && p.status == ApplicationStatus.active,
-        )
-        .firstOrNull;
+    final activeProposal = state.proposals.where((p) => p.engineerId == hiredId && p.status == ApplicationStatus.active).firstOrNull;
     if (activeProposal != null) {
-      if (activeProposal.currentStep == SelectionStep.upperCompanyInterview)
-        return PrologueStage.week4UpperInterview;
-      if (activeProposal.currentStep == SelectionStep.clientInterview)
-        return PrologueStage.week4ClientInterview;
+      if (activeProposal.currentStep == SelectionStep.upperCompanyInterview) return PrologueStage.week4UpperInterview;
+      if (activeProposal.currentStep == SelectionStep.clientInterview) return PrologueStage.week4ClientInterview;
       // currentStep == offer: passed the Client Interview, awaiting
       // [finalizeContractIfReady] to mint + auto-accept the Offer (§52-56).
       return PrologueStage.week4Contract;
     }
-    final acceptedProposal = state.proposals.any(
-      (p) => p.engineerId == hiredId && p.status == ApplicationStatus.accepted,
-    );
+    final acceptedProposal = state.proposals.any((p) => p.engineerId == hiredId && p.status == ApplicationStatus.accepted);
     if (acceptedProposal) return PrologueStage.week4Contract;
 
     return PrologueStage.week4AwaitingRequest;
@@ -1193,12 +813,8 @@ class PrologueEngine {
 
     final interviewing = ps.interviewingCandidateId;
     if (interviewing != null) {
-      final stillApplicant = state.applicants.any(
-        (e) => e.applicant.id == interviewing,
-      );
-      final hasSession = state.recruitmentInterviews.any(
-        (s) => s.applicantId == interviewing,
-      );
+      final stillApplicant = state.applicants.any((e) => e.applicant.id == interviewing);
+      final hasSession = state.recruitmentInterviews.any((s) => s.applicantId == interviewing);
       if (!stillApplicant && !hasSession) {
         ps = ps.copyWith(interviewingCandidateId: null);
       }
@@ -1209,9 +825,7 @@ class PrologueEngine {
     // first), but clearing it keeps [PrologueState] internally consistent
     // for anything (tooling, future refactors) that reads those fields
     // directly instead of going through [stage].
-    if (state.engineers.isNotEmpty &&
-        (ps.candidateAId != null || ps.candidateBId != null) &&
-        state.applicants.isEmpty) {
+    if (state.engineers.isNotEmpty && (ps.candidateAId != null || ps.candidateBId != null) && state.applicants.isEmpty) {
       ps = ps.copyWith(candidateAId: null, candidateBId: null);
     }
 
@@ -1227,6 +841,5 @@ class PrologueEngine {
 }
 
 extension _ProposalTargetMatch on ProjectProposal {
-  bool targetProjectMatches(String? targetProjectId) =>
-      targetProjectId == null || project.id == targetProjectId;
+  bool targetProjectMatches(String? targetProjectId) => targetProjectId == null || project.id == targetProjectId;
 }

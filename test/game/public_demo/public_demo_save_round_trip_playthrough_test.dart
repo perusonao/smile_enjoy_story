@@ -196,10 +196,7 @@ void main() {
     });
 
     test('the assigned count may not exceed the pre-entry join rows', () {
-      final aggregate = firstMonthStartInSeeds(
-        'standard',
-        countsPreEntryJoinRow,
-      );
+      final aggregate = firstMonthStartInSeeds('standard', countsPreEntryJoinRow);
       final json = mutableJson(aggregate);
       final state = stateOf(json);
       state['engineersAssigned'] = (state['engineersAssigned'] as int) + 1;

@@ -344,9 +344,7 @@ class PublicDemoSaveCodec {
       return false;
     }
     // 製品版3モード: 終わる月はモードで決まる（体験版は3月=15）.
-    final runEndMonth = PublicDemoPlayMode.fromJson(
-      state['playMode'],
-    ).runEndMonth;
+    final runEndMonth = PublicDemoPlayMode.fromJson(state['playMode']).runEndMonth;
     if (fiscalYearCompleted && (month != runEndMonth || status != 'normal')) {
       return false;
     }

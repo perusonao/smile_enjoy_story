@@ -44,10 +44,7 @@ class TaskCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: color.withValues(alpha: bgAlpha),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: color.withValues(alpha: borderAlpha),
-            width: borderWidth,
-          ),
+          border: Border.all(color: color.withValues(alpha: borderAlpha), width: borderWidth),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,14 +55,7 @@ class TaskCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    task.priorityLabel,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: color,
-                    ),
-                  ),
+                  Text(task.priorityLabel, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color)),
                   Text(
                     task.title,
                     style: TextStyle(
@@ -78,22 +68,12 @@ class TaskCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       task.subtitle!,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: Colors.black54,
-                      ),
+                      style: const TextStyle(fontSize: 11.5, color: Colors.black54),
                     ),
                   ],
                   if (onTap != null) ...[
                     const SizedBox(height: 5),
-                    Text(
-                      '→ ${task.nextActionLabel}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: color,
-                      ),
-                    ),
+                    Text('→ ${task.nextActionLabel}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color)),
                   ],
                 ],
               ),

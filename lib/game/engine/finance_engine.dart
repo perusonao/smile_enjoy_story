@@ -80,8 +80,11 @@ class FinanceEngine {
       monthlySalaryTotal(state) + monthlyRent(state) + otherMonthlyFixedCost;
 
   /// Recurring monthly revenue from every currently active assignment.
-  static int projectedMonthlyIncome(GameState state) => state.activeAssignments
-      .fold<int>(0, (sum, a) => sum + a.project.monthlyRate);
+  static int projectedMonthlyIncome(GameState state) =>
+      state.activeAssignments.fold<int>(
+        0,
+        (sum, a) => sum + a.project.monthlyRate,
+      );
 
   static int totalPendingAr(GameState state) => state.accountsReceivable
       .where((ar) => ar.status == ArStatus.pending)
@@ -93,9 +96,7 @@ class FinanceEngine {
   static int expectedInflowThisMonth(GameState state) {
     final currentMonth = GameCalendar.absoluteMonth(state.week);
     return state.accountsReceivable
-        .where(
-          (ar) => ar.status == ArStatus.pending && ar.dueMonth == currentMonth,
-        )
+        .where((ar) => ar.status == ArStatus.pending && ar.dueMonth == currentMonth)
         .fold<int>(0, (sum, ar) => sum + ar.amount);
   }
 
@@ -112,7 +113,9 @@ class FinanceEngine {
   /// `cashDelta`), which has the identical exclusion for the identical
   /// reason.
   static int expectedOutflowThisMonth(GameState state) =>
-      monthlySalaryTotal(state) + monthlyRent(state) + otherMonthlyFixedCost;
+      monthlySalaryTotal(state) +
+      monthlyRent(state) +
+      otherMonthlyFixedCost;
 
   /// 月末予想現金: today's cash, plus what's expected in, minus what's
   /// expected out, by this month's close.
@@ -149,8 +152,7 @@ class FinanceEngine {
   /// employee capacity. Counts current engineers plus already-accepted
   /// pending hires, since both occupy a seat.
   static bool hasOfficeCapacity(GameState state, {int additional = 1}) {
-    final projected =
-        state.engineers.length + state.pendingHires.length + additional;
+    final projected = state.engineers.length + state.pendingHires.length + additional;
     return projected <= officeConfigs[state.officeType]!.employeeCapacity;
   }
 }

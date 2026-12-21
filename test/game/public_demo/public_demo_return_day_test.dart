@@ -81,10 +81,7 @@ void main() {
       expect(deltas[hybrid]!, greaterThan(deltas[remote]!));
       for (final role in PublicDemoReturnDayRole.values) {
         expect(person(forced, role).attends, isTrue);
-        expect(
-          person(forced, role).revealChance,
-          PublicDemoReturnDay.forcedRevealChance,
-        );
+        expect(person(forced, role).revealChance, PublicDemoReturnDay.forcedRevealChance);
       }
     });
 

@@ -22,11 +22,7 @@ String portraitAssetFor(ApplicantType type) => switch (type) {
 /// bundled `characters/engineer_*` assets ([AssetPaths]) instead of an
 /// icon placeholder.
 class EngineerAvatar extends StatelessWidget {
-  const EngineerAvatar({
-    super.key,
-    required this.applicantType,
-    this.radius = 22,
-  });
+  const EngineerAvatar({super.key, required this.applicantType, this.radius = 22});
 
   final ApplicantType applicantType;
   final double radius;

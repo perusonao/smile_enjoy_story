@@ -695,7 +695,8 @@ class PublicDemoOneOnOneGame {
             PublicDemoOneOnOneHope.grow => '「もっと難しい案件や研修で、力をつけたいです」',
             PublicDemoOneOnOneHope.stable => '「今の現場で、安定して長く働けたら嬉しいです」',
             PublicDemoOneOnOneHope.team => '「人と関わる、チームで動く仕事がしたいです」',
-            PublicDemoOneOnOneHope.returnHome => '「実は、母国に戻って働くことも、考えているんです」',
+            PublicDemoOneOnOneHope.returnHome =>
+              '「実は、母国に戻って働くことも、考えているんです」',
           };
         }
         return switch (fit) {

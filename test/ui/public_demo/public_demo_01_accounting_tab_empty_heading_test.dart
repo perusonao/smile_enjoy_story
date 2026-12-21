@@ -75,30 +75,36 @@ void main() {
     });
 
     for (final month in [9, 10, 11, 12, 13, 14]) {
-      testWidgets('month $month renders no "○月開始結果" heading (no body ever '
-          'existed for it)', (tester) async {
-        await pumpDemoWith(tester, await _at(month));
+      testWidgets(
+        'month $month renders no "○月開始結果" heading (no body ever '
+        'existed for it)',
+        (tester) async {
+          await pumpDemoWith(tester, await _at(month));
 
-        expect(find.textContaining('開始結果'), findsNothing);
-      });
+          expect(find.textContaining('開始結果'), findsNothing);
+        },
+      );
     }
 
-    testWidgets('March (15) before fiscal-year completion renders no "○月開始結果" '
-        'heading either', (tester) async {
-      final aggregate = await _at(15);
-      expect(
-        aggregate.state.fiscalYearCompleted,
-        isFalse,
-        reason: 'this fixture must land before fiscal-year completion',
-      );
+    testWidgets(
+      'March (15) before fiscal-year completion renders no "○月開始結果" '
+      'heading either',
+      (tester) async {
+        final aggregate = await _at(15);
+        expect(
+          aggregate.state.fiscalYearCompleted,
+          isFalse,
+          reason: 'this fixture must land before fiscal-year completion',
+        );
 
-      await pumpDemoWith(tester, aggregate);
+        await pumpDemoWith(tester, aggregate);
 
-      expect(find.textContaining('開始結果'), findsNothing);
-      expect(
-        find.byKey(const Key('public-demo-fiscal-year-complete')),
-        findsNothing,
-      );
-    });
+        expect(find.textContaining('開始結果'), findsNothing);
+        expect(
+          find.byKey(const Key('public-demo-fiscal-year-complete')),
+          findsNothing,
+        );
+      },
+    );
   });
 }

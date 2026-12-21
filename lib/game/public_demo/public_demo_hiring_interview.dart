@@ -539,7 +539,10 @@ class PublicDemoHiringInterview {
 
   /// 技術者の応募者: 受けてくれる一番低い提示年収（円）. 手応えの補正つき.
   /// 希望年収の7割でも受けてくれるなら、その額. どの額でも受けなければ null.
-  static int? lowestAcceptingAnnual(PublicDemoHiringSubject subject, int step) {
+  static int? lowestAcceptingAnnual(
+    PublicDemoHiringSubject subject,
+    int step,
+  ) {
     final requested = PublicDemoAnnualIncome.requestedAnnualOf(
       subject.requestedMonthlySalary,
     );
@@ -670,10 +673,7 @@ class PublicDemoHiringInterview {
     final int shown = switch (clarity) {
       PublicDemoHiringClarity.clear => truth,
       PublicDemoHiringClarity.faint => scoreAtAnnual(
-        _withBaseScore(
-          subject,
-          (subject.baseAcceptanceScore / 10).round() * 10,
-        ),
+        _withBaseScore(subject, (subject.baseAcceptanceScore / 10).round() * 10),
         annual,
         step,
       ),
@@ -789,16 +789,19 @@ class PublicDemoHiringInterview {
       PublicDemoHiringClarity.clear => truth,
       PublicDemoHiringClarity.faint =>
         (((subject.baseOfferPercent +
-                            expectationPercent(subject.expectation) ~/ 2 +
-                            step * percentPerStep +
-                            shift)
-                        .clamp(5, 95) /
-                    10)
-                .round()
-                .clamp(1, 9)) *
+                                expectationPercent(subject.expectation) ~/ 2 +
+                                step * percentPerStep +
+                                shift)
+                            .clamp(5, 95) /
+                        10)
+                    .round()
+                    .clamp(1, 9)) *
             10,
       PublicDemoHiringClarity.none =>
-        (subject.baseOfferPercent + step * percentPerStep + shift).clamp(5, 95),
+        (subject.baseOfferPercent + step * percentPerStep + shift).clamp(
+          5,
+          95,
+        ),
     };
     final band = PublicDemoHiringBand.ofPercent(shown);
     final delta = annual - requested;

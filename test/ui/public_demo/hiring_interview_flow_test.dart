@@ -239,10 +239,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const Key('public-demo-hiring-offer-gross')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('public-demo-hiring-offer-gross')), findsOneWidget);
     expect(
       find.byKey(const Key('public-demo-hiring-offer-satisfaction')),
       findsOneWidget,
@@ -320,10 +317,7 @@ void main() {
     expect(stop, findsOneWidget);
     expect(find.textContaining('さすがに失礼です'), findsOneWidget);
     expect(textOf('public-demo-hiring-offer-gross'), isNot(requestedGross));
-    expect(
-      textOf('public-demo-hiring-offer-satisfaction'),
-      isNot(requestedSat),
-    );
+    expect(textOf('public-demo-hiring-offer-satisfaction'), isNot(requestedSat));
     expect(textOf('public-demo-hiring-offer-satisfaction'), contains('低め'));
     // 止めはしない: 提示ボタンは押せる.
     expect(

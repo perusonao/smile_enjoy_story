@@ -34,6 +34,7 @@ import 'public_demo_sales.dart';
 import 'public_demo_sales_review.dart';
 import 'public_demo_salary_offer.dart';
 import 'public_demo_state.dart';
+import 'public_demo_annual_income.dart';
 import 'public_demo_summer_bonus_plan.dart';
 import 'public_demo_workflow_state.dart';
 import 'public_demo_candidate_archetype.dart';

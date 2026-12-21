@@ -1,6 +1,7 @@
 import '../../domain/generation/applicant_distribution.dart';
 import '../../domain/models/employee_relationship_event.dart';
 import '../../domain/models/engineer.dart';
+import 'public_demo_annual_income.dart';
 import 'public_demo_binding_offer.dart';
 import 'public_demo_fiscal_close_id.dart';
 import 'public_demo_state.dart';
@@ -88,6 +89,7 @@ class PublicDemoApplicant {
     required this.salesSkillFit,
     this.experienceMonths = 36,
     this.requestedMonthlySalary = 320000,
+    this.previousAnnualIncome,
     this.acceptedMonthlySalary,
     this.salaryMotivationDelta = 0,
     this.salaryTrustDelta = 0,
@@ -122,6 +124,11 @@ class PublicDemoApplicant {
   /// pre-entry interview and post-entry initial-skill responsibilities.
   final int experienceMonths;
   final int requestedMonthlySalary;
+
+  /// 前職の年収（円・賞与込み）。履歴書と採用の提示に出す（Owner決定
+  /// 2026-12-21）。null は以前のセーブの応募者で、[previousAnnual] が希望
+  /// 給与から自然な値を決める. 保存は値があるときだけ.
+  final int? previousAnnualIncome;
   final int? acceptedMonthlySalary;
   final int salaryMotivationDelta;
   final int salaryTrustDelta;
@@ -133,6 +140,18 @@ class PublicDemoApplicant {
   final int? raisedMonthlySalary;
   final int? raiseEffectiveMonth;
   final PublicDemoApplicantStage stage;
+
+  /// 前職年収（円）. [previousAnnualIncome] がなければ希望給与とIDから決める.
+  int get previousAnnual =>
+      previousAnnualIncome ??
+      PublicDemoAnnualIncome.previousFor(
+        requestedMonthlySalary: requestedMonthlySalary,
+        key: id,
+      );
+
+  /// 希望年収（円・賞与込み）.
+  int get requestedAnnual =>
+      PublicDemoAnnualIncome.requestedAnnualOf(requestedMonthlySalary);
 
   /// Authoritative provenance for this applicant's accepted salary, minted
   /// only by [PublicDemoOfferAcceptance.accept] (WORKFLOW-STATE-1 §9). Once
@@ -227,6 +246,7 @@ class PublicDemoApplicant {
     experienceMonths: experienceMonths,
     requestedMonthlySalary:
         requestedMonthlySalary ?? this.requestedMonthlySalary,
+    previousAnnualIncome: previousAnnualIncome,
     acceptedMonthlySalary: acceptedMonthlySalary ?? this.acceptedMonthlySalary,
     salaryMotivationDelta: salaryMotivationDelta ?? this.salaryMotivationDelta,
     salaryTrustDelta: salaryTrustDelta ?? this.salaryTrustDelta,
@@ -260,6 +280,8 @@ class PublicDemoApplicant {
     'salesSkillFit': salesSkillFit,
     'experienceMonths': experienceMonths,
     'requestedMonthlySalary': requestedMonthlySalary,
+    if (previousAnnualIncome != null)
+      'previousAnnualIncome': previousAnnualIncome,
     'acceptedMonthlySalary': acceptedMonthlySalary,
     'salaryMotivationDelta': salaryMotivationDelta,
     'salaryTrustDelta': salaryTrustDelta,
@@ -327,6 +349,7 @@ class PublicDemoApplicant {
       salesSkillFit: required<int>('salesSkillFit'),
       experienceMonths: required<int>('experienceMonths'),
       requestedMonthlySalary: required<int>('requestedMonthlySalary'),
+      previousAnnualIncome: json['previousAnnualIncome'] as int?,
       acceptedMonthlySalary: json['acceptedMonthlySalary'] as int?,
       salaryMotivationDelta: required<int>('salaryMotivationDelta'),
       salaryTrustDelta: required<int>('salaryTrustDelta'),
@@ -508,6 +531,7 @@ const publicDemoMayApplicants = <PublicDemoApplicant>[
     salesSkillFit: 76,
     experienceMonths: 48,
     requestedMonthlySalary: 320000,
+    previousAnnualIncome: 4100000,
   ),
   PublicDemoApplicant(
     id: 'app-02',
@@ -518,6 +542,7 @@ const publicDemoMayApplicants = <PublicDemoApplicant>[
     salesSkillFit: 62,
     experienceMonths: 36,
     requestedMonthlySalary: 300000,
+    previousAnnualIncome: 3800000,
   ),
 ];
 
@@ -536,6 +561,7 @@ const publicDemoFreeApplicants = <PublicDemoApplicant>[
     salesSkillFit: 26,
     experienceMonths: 0,
     requestedMonthlySalary: 220000,
+    previousAnnualIncome: 2700000,
   ),
   PublicDemoApplicant(
     id: 'free-template-experienced-01',
@@ -546,5 +572,6 @@ const publicDemoFreeApplicants = <PublicDemoApplicant>[
     salesSkillFit: 58,
     experienceMonths: 24,
     requestedMonthlySalary: 250000,
+    previousAnnualIncome: 3200000,
   ),
 ];

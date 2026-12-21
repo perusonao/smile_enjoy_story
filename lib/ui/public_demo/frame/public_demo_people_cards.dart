@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../game/public_demo/public_demo_hiring_offer_outlook.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_offer_candidate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
@@ -1134,11 +1135,8 @@ class PublicDemoCandidateCardData {
 
   /// 経験から見た単価帯（見込み）。年齢・性別・学歴は使わない.
   static String rateBandFor(int experienceMonths) {
-    if (experienceMonths < 12) return '40〜50万円';
-    if (experienceMonths < 36) return '50〜65万円';
-    if (experienceMonths < 72) return '60〜75万円';
-    if (experienceMonths < 120) return '70〜85万円';
-    return '80〜95万円';
+    final band = PublicDemoHiringOfferOutlook.rateBandOf(experienceMonths);
+    return '${band.$1 ~/ 10000}〜${band.$2 ~/ 10000}万円';
   }
 
   static List<PublicDemoCandidateCardData> ofAll(

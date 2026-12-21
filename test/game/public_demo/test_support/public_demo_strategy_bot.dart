@@ -1,5 +1,6 @@
 import 'package:smile_enjoy_story/domain/domain.dart' show Industry;
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_annual_income.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_life_events.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
@@ -832,11 +833,16 @@ class PublicDemoStrategyBot {
                         applicant.experienceMonths >=
                             policy.minExperienceMonthsForHire));
             if (passesSelection) {
-              final offer = PublicDemoSalaryOfferEvaluator.evaluate(
+              final offer = PublicDemoSalaryOfferEvaluator.evaluateAnnual(
                 applicant: applicant,
-                offeredMonthlySalary: applicant.requestedMonthlySalary,
+                annualIncome: policy.offerStyle.annualFor(
+                  applicant.requestedAnnual,
+                ),
               );
-              if (offer.accepted) {
+              // 希望どおりは、受けてくれるときだけ提示する（これまでと同じ）.
+              // 最安・高めは、受けてくれるか分からなくても提示する.
+              if (offer.accepted ||
+                  policy.offerStyle != PublicDemoOfferStyle.requested) {
                 // オフィス4段階: いっぱいなら、移転できるときだけ移転して採る.
                 current = _makeRoom(current, policy);
                 current = current.acceptOffer(
@@ -1102,7 +1108,7 @@ class PublicDemoStrategyBot {
     // 応募が来ていれば、面接（行動1）して採用を提示する.
     final repFrom = policy.salesRepHireMonth;
     if (repFrom != null && month >= repFrom) {
-      current = _recruitAndHireSales(current);
+      current = _recruitAndHireSales(current, policy);
     }
 
     // 再設計 第4段階: this month's random event.
@@ -1213,7 +1219,10 @@ class PublicDemoStrategyBot {
 
   /// 営業の複数採用（2026-12-20）: [PublicDemoSalesStyle] の方針で、営業の求人を
   /// 出し、面接して、採用するかを決める.
-  static PublicDemoAggregate _recruitAndHireSales(PublicDemoAggregate input) {
+  static PublicDemoAggregate _recruitAndHireSales(
+    PublicDemoAggregate input,
+    PublicDemoStrategyPolicy policy,
+  ) {
     var current = input;
     final style = PublicDemoSalesStyle.current;
     final applicant = current.management.salesApplicant;
@@ -1236,10 +1245,10 @@ class PublicDemoStrategyBot {
     );
     if (current.management.salesStaffCount < style.target &&
         style.accepts(gain: gain, salary: met.requestedSalary)) {
-      return _makeRoom(
-        current,
-        PublicDemoStrategyPolicy.standard,
-      ).offerSalesApplicant();
+      return _makeRoom(current, PublicDemoStrategyPolicy.standard)
+          .offerSalesApplicant(
+            annualIncome: policy.offerStyle.annualFor(met.requestedAnnual),
+          );
     }
     return current.declineSalesApplicant();
   }
@@ -1827,6 +1836,30 @@ enum PublicDemoOrgStyle {
   final String label;
 }
 
+/// 入社時の提示年収の方針（Owner決定 2026-12-21・検証用）.
+enum PublicDemoOfferStyle {
+  /// 希望年収どおり（これまでと同じ）。受けてくれるときだけ提示する.
+  requested('希望どおり', 100),
+
+  /// いつも最安（希望の7割）. 受けてくれなくても提示する.
+  lowest('常に最安', 70),
+
+  /// いつも高め（希望の12割）. 受けてくれなくても提示する.
+  high('常に高め', 120);
+
+  const PublicDemoOfferStyle(this.label, this.percent);
+  final String label;
+
+  /// 希望年収に対する提示年収の割合（%）.
+  final int percent;
+
+  /// 希望年収 [requested]（円）に対する提示年収（10万円刻みに丸める）.
+  int annualFor(int requested) => percent == 100
+      ? requested
+      : (requested * percent / 100 / PublicDemoAnnualIncome.stepYen).round() *
+            PublicDemoAnnualIncome.stepYen;
+}
+
 class PublicDemoStrategyPolicy {
   const PublicDemoStrategyPolicy({
     required this.kind,
@@ -1861,6 +1894,7 @@ class PublicDemoStrategyPolicy {
     this.foreign = PublicDemoForeignStyle.neutral,
     this.tripStyle = PublicDemoTripStyle.situational,
     this.orgStyle = PublicDemoOrgStyle.none,
+    this.offerStyle = PublicDemoOfferStyle.requested,
   });
 
   /// 外国籍エンジニア（2026-12-20）: 採用・育成の方針.
@@ -1872,9 +1906,18 @@ class PublicDemoStrategyPolicy {
   /// 組織編成の方針.
   final PublicDemoOrgStyle orgStyle;
 
+  /// 入社時の提示年収の方針.
+  final PublicDemoOfferStyle offerStyle;
+
   /// This policy with a different [foreign] style (検証用).
   PublicDemoStrategyPolicy withForeign(PublicDemoForeignStyle style) =>
       _copy(foreign: style, label: '$name(${style.label})');
+
+  /// This policy with a different [offerStyle] (検証用).
+  PublicDemoStrategyPolicy withOffer(PublicDemoOfferStyle style) => _copy(
+    offerStyle: style,
+    label: style == PublicDemoOfferStyle.requested ? name : '$name(${style.label})',
+  );
 
   /// This policy with a different [tripStyle] (検証用).
   PublicDemoStrategyPolicy withTrip(PublicDemoTripStyle style) =>
@@ -1890,6 +1933,7 @@ class PublicDemoStrategyPolicy {
     PublicDemoForeignStyle? foreign,
     PublicDemoTripStyle? tripStyle,
     PublicDemoOrgStyle? orgStyle,
+    PublicDemoOfferStyle? offerStyle,
     required String label,
   }) => PublicDemoStrategyPolicy(
     kind: kind,
@@ -1923,6 +1967,7 @@ class PublicDemoStrategyPolicy {
     foreign: foreign ?? this.foreign,
     tripStyle: tripStyle ?? this.tripStyle,
     orgStyle: orgStyle ?? this.orgStyle,
+    offerStyle: offerStyle ?? this.offerStyle,
     label: label,
   );
 

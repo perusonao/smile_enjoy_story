@@ -13,7 +13,7 @@
 // `rep` runs the 営業あり variants.
 //
 // Run with:
-//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|privacy|modes|rate|hiyori|foreign|org|news]
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|privacy|modes|rate|hiyori|foreign|org|news|offer]
 //
 // 帰社日（2026-12-17）: `return` runs the four main strategies with each
 // 帰社日 policy fixed for the year and with the situational choice, and
@@ -171,6 +171,26 @@ Future<void> main(List<String> args) async {
     ]);
     print('');
     print('=== 営業の複数採用: シードごとに一番よかった採り方（企業価値、破産=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
+  // 入社時の年収スライダー（2026-12-21）: `offer` で、主な4方針を提示年収の
+  // 方針（希望どおり・常に最安=7割・常に高め=12割）ごとに回す.
+  if (args.length > 2 && args[2] == 'offer') {
+    final modes = args.length > 3
+        ? [PublicDemoPlayMode.fixedYears(int.parse(args[3]))]
+        : [PublicDemoPlayMode.trial, PublicDemoPlayMode.fixedYears(2)];
+    final shares = await Future.wait([
+      for (final playMode in modes)
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _offerBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== 入社時の提示年収: シードごとに一番よかった方針（最後の企業価値、破産・未完走=0） ===');
     for (final line in shares) {
       print(line);
     }
@@ -752,6 +772,75 @@ String _orgBestShare(
       '  完走: ${row((p) => pct(done[p] ?? 0))} ／ 破産: ${row((p) => pct(bankrupt[p] ?? 0))}\n'
       '  組織を作った: ${row((p) => pct(opened[p] ?? 0))} ／ 終了時 好調/回: ${row((p) => avg(good[p] ?? 0))} 不調/回: ${row((p) => avg(bad[p] ?? 0))}\n'
       '  退職予兆/回: ${row((p) => avg(warnings[p] ?? 0))} ／ 退職/回: ${row((p) => avg(departures[p] ?? 0))} ／ 休職/回: ${row((p) => avg(leaves[p] ?? 0))} ／ 平均満足度: ${row((p) => ((avgSat[p] ?? 0) / count).toStringAsFixed(1))}';
+}
+
+/// 入社時の年収スライダー（2026-12-21）: [base] を提示年収の方針それぞれ
+/// （希望どおり・常に最安・常に高め）で回し、シードごとに最後の企業価値
+/// （破産・未完走=0）が一番高かった方針を数える（同じ値は「同点」）.
+String _offerBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  const styles = PublicDemoOfferStyle.values;
+  final wins = <String, int>{};
+  final sums = <PublicDemoOfferStyle, int>{};
+  final bankrupt = <PublicDemoOfferStyle, int>{};
+  final done = <PublicDemoOfferStyle, int>{};
+  final departures = <PublicDemoOfferStyle, int>{};
+  final warnings = <PublicDemoOfferStyle, int>{};
+  final hires = <PublicDemoOfferStyle, int>{};
+  final avgSat = <PublicDemoOfferStyle, double>{};
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoOfferStyle, int>{};
+    for (final style in styles) {
+      final r = PublicDemoStrategyBot.run(
+        offset + i,
+        base.withOffer(style),
+        playMode: playMode,
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      final completed = aggregate.state.fiscalYearCompleted;
+      values[style] = terminal || !completed
+          ? 0
+          : aggregate.enterpriseValue.value;
+      sums[style] = (sums[style] ?? 0) + values[style]!;
+      if (terminal) bankrupt[style] = (bankrupt[style] ?? 0) + 1;
+      if (completed && !terminal) done[style] = (done[style] ?? 0) + 1;
+      final m = aggregate.state.management;
+      departures[style] = (departures[style] ?? 0) + m.departures.length;
+      warnings[style] =
+          (warnings[style] ?? 0) +
+          m.events
+              .where(
+                (e) => e.kind == PublicDemoManagementEventKind.departureWarning,
+              )
+              .length;
+      hires[style] =
+          (hires[style] ?? 0) + aggregate.workflow.joinedApplicants.length;
+      avgSat[style] =
+          (avgSat[style] ?? 0) +
+          PublicDemoSatisfaction.averageOf(aggregate.satisfactionByEngineerId);
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  String avg(num a) => (a / count).toStringAsFixed(2);
+  String row(String Function(PublicDemoOfferStyle) f) =>
+      [for (final p in styles) '${p.label} ${f(p)}'].join(' / ');
+  return '${base.name}［${playMode.label}］: '
+      '${row((p) => pct(wins[p.label] ?? 0))} / 同点 ${pct(wins['同点'] ?? 0)}\n'
+      '  平均企業価値: ${row((p) => '${((sums[p] ?? 0) / count / 10000).round()}万')}\n'
+      '  完走: ${row((p) => pct(done[p] ?? 0))} ／ 破産: ${row((p) => pct(bankrupt[p] ?? 0))}\n'
+      '  入社人数/回: ${row((p) => avg(hires[p] ?? 0))} ／ 退職予兆/回: ${row((p) => avg(warnings[p] ?? 0))} ／ 退職/回: ${row((p) => avg(departures[p] ?? 0))} ／ 平均満足度: ${row((p) => ((avgSat[p] ?? 0) / count).toStringAsFixed(1))}';
 }
 
 /// ひよりの成長（2026-12-20）: [base] を進路それぞれ（選ばない・総務・営業・

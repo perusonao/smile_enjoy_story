@@ -1,3 +1,4 @@
+import 'public_demo_annual_income.dart';
 import '../../domain/domain.dart';
 import 'public_demo_recruitment.dart';
 import 'public_demo_recruitment_medium.dart';
@@ -330,6 +331,10 @@ class PublicDemoSeededRecruitmentGenerator {
       nationality: a.nationality,
       japaneseLevel: a.japaneseLevel,
       englishLevel: a.englishLevel,
+      previousAnnualIncome: PublicDemoAnnualIncome.previousFor(
+        requestedMonthlySalary: _mapSalary(a, medium),
+        key: id,
+      ),
     );
   }
 
@@ -370,6 +375,10 @@ class PublicDemoSeededRecruitmentGenerator {
       nationality: flavor.nationality,
       japaneseLevel: flavor.japaneseLevel,
       englishLevel: flavor.englishLevel,
+      previousAnnualIncome: PublicDemoAnnualIncome.previousFor(
+        requestedMonthlySalary: 220000,
+        key: id,
+      ),
     );
   }
 

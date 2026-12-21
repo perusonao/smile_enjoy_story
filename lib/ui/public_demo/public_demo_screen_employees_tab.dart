@@ -57,6 +57,7 @@ extension _SEmployeesTab on _S {
                   _tabDetailsCloser(),
                   _employeeRosterSection(),
                   _pendingJoinRosterSection(),
+                  _departedEntry(),
                   _employeeNextActionsSection(),
                   _employeeActiveProjectsSection(),
                   _employeeGrowthSection(),

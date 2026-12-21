@@ -227,7 +227,7 @@ class PublicDemoRandomEventDecisions {
       if (option.cost > 0) publicDemoManYen(option.cost),
       if (option.usesTurn) '行動1',
     ];
-    return parts.isEmpty ? 'なし' : parts.join('＋');
+    return parts.isEmpty ? 'なし' : parts.join('+');
   }
 
   /// 判断シート.

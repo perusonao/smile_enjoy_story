@@ -413,7 +413,7 @@ class _PublicDemoOneOnOneViewState extends State<PublicDemoOneOnOneView> {
                   '相手の様子に合う話題だと本音ゲージが上がり、${tiers.first.gauge}以上で満足度は満額、'
                   '${tiers.last.gauge}未満だと上がりません。途中で終えても構いません。'
             : 'ゲージ${tiers.first.gauge}以上で満足度は満額、${tiers.last.gauge}未満は上がりません。'
-                  '本音が十分に聞けたら、ここで終えてもOKです。',
+                  '本音が十分に聞けたら、ここで終えても大丈夫です。',
         style: const TextStyle(fontSize: 11.5, height: 1.3),
       ),
     );

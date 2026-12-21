@@ -42,6 +42,8 @@ class PublicDemoUpperClientEntry {
     required this.nextLine,
     required this.referral,
     required this.traitLine,
+    this.seatLine = '',
+    this.fullReason,
   });
 
   final String clientId;
@@ -67,6 +69,11 @@ class PublicDemoUpperClientEntry {
   final String nextLine;
   final String referral;
   final String traitLine;
+
+  /// 受け入れ枠（「枠1/2人（顔なじみ）」）と、満員のときの理由（Owner決定
+  /// 2026-12-21: 取引先枠が満員の理由をその場で明示）.
+  final String seatLine;
+  final String? fullReason;
 
   /// 「信頼度 42/100」.
   String get pointsLabel => '信頼度 $points/100';
@@ -167,6 +174,8 @@ class PublicDemoUpperClientEntry {
             nextLine: book.nextUnlockLine(id),
             referral: company?.referral ?? persona?.memo ?? '',
             traitLine: company?.traitLine ?? '',
+            seatLine: game.clientSeatLine(id),
+            fullReason: game.clientFullReason(id),
           );
         }(),
     ];
@@ -410,6 +419,23 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _header('取引先'),
+        if (widget.game.clientBook.prospect case final prospect?)
+          Container(
+            key: const Key('public-demo-client-prospect-info'),
+            margin: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF2F2F2),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              '開拓中：${PublicDemoCompanyCatalog.nameOf(prospect.clientId)}'
+              '（${prospect.progress}/${PublicDemoClientBook.prospectGoal}・'
+              '${publicDemoMonthLabel(widget.game.prospectOpenMonth)}末に開通）\n'
+              '${widget.game.prospectStallNote ?? widget.game.prospectConditionLine}',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
         _section('上位会社', uppers.length),
         for (final u in uppers.take(_maxRows))
           _row(
@@ -591,6 +617,8 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
             key: Key('public-demo-trust-bar-${u.clientId}'),
           ),
           _kv('次に開く', u.nextLine),
+          _kv('受け入れ枠', u.seatLine),
+          if (u.fullReason != null) _kv('満員の理由', u.fullReason!),
           _kv('得意分野', u.fieldLabel),
           if (u.traitLine.isNotEmpty) _kv('特徴', u.traitLine),
           if (u.referral.isNotEmpty) _kv('紹介の傾向', u.referral),

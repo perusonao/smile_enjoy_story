@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_client_catalog.dart';
-import '../../../game/public_demo/public_demo_sales_rep.dart';
+import '../../../game/public_demo/public_demo_month_label.dart';
 import 'public_demo_client_directory.dart' show PublicDemoTrustBar;
 import 'public_demo_face.dart';
+import 'public_demo_frame_widgets.dart' show PublicDemoFrameColors;
 import 'public_demo_home_view.dart' show PublicDemoClientColors;
 
 /// 営業タブの取引先（Owner決定 2026-12-20）: 会社ごとのカード（会社名・
@@ -27,18 +28,8 @@ class PublicDemoClientStrip extends StatelessWidget {
   static const int maxCompanies = 4;
 
   /// 開拓があと何か月で終わるか（月単位。営業の力で進みが変わる）.
-  static int monthsLeft(PublicDemoAggregate aggregate) {
-    final prospect = aggregate.clientBook.prospect;
-    if (prospect == null) return 0;
-    final pace =
-        1 +
-        PublicDemoSalesRep.developmentBonusIn(
-          aggregate.state,
-          month: aggregate.state.month,
-        );
-    final left = PublicDemoClientBook.prospectGoal - prospect.progress;
-    return left <= 0 ? 0 : (left / pace).ceil();
-  }
+  static int monthsLeft(PublicDemoAggregate aggregate) =>
+      aggregate.clientBook.prospect == null ? 0 : aggregate.prospectClosesToOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -107,15 +98,21 @@ class PublicDemoClientStrip extends StatelessWidget {
           Row(
             key: const Key('public-demo-prospect-progress'),
             children: [
-              Text(
-                '開拓中 ${PublicDemoCompanyCatalog.nameOf(prospect.clientId)}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                flex: 3,
+                child: Text(
+                  '開拓中 ${PublicDemoCompanyCatalog.nameOf(prospect.clientId)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(width: 6),
               Expanded(
+                flex: 2,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
@@ -127,14 +124,36 @@ class PublicDemoClientStrip extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
+              // 進み（n/4）と開通する月. 営業担当がいると進みが増えて早く開通する.
               Text(
-                monthsLeft(aggregate) <= 1
-                    ? '今月末まで'
-                    : 'あと${monthsLeft(aggregate)}か月',
+                '${prospect.progress}/${PublicDemoClientBook.prospectGoal}'
+                '・${publicDemoMonthLabel(aggregate.prospectOpenMonth)}末に開通',
                 key: const Key('public-demo-prospect-months'),
-                style: const TextStyle(fontSize: 11),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: aggregate.prospectStallNote == null
+                      ? null
+                      : PublicDemoFrameColors.danger,
+                  fontWeight: aggregate.prospectStallNote == null
+                      ? null
+                      : FontWeight.w800,
+                ),
               ),
             ],
+          ),
+          Text(
+            aggregate.prospectStallNote ?? aggregate.prospectConditionLine,
+            key: const Key('public-demo-prospect-condition'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10,
+              color: aggregate.prospectStallNote == null
+                  ? scheme.onSurfaceVariant
+                  : PublicDemoFrameColors.danger,
+            ),
           ),
         ],
         const SizedBox(height: 3),

@@ -221,7 +221,7 @@ extension _SMenuTab on _S {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('キャンセル'),
+            child: const Text('やめる'),
           ),
           FilledButton(
             key: confirmKey,

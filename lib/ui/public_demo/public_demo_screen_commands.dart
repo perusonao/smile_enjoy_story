@@ -635,7 +635,7 @@ extension _SCommands on _S {
           TextButton(
             key: const Key('public-demo-restart-april-cancel'),
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('キャンセル'),
+            child: const Text('やめる'),
           ),
           FilledButton(
             key: const Key('public-demo-restart-april-confirm'),
@@ -678,7 +678,7 @@ extension _SCommands on _S {
           TextButton(
             key: const Key('public-demo-next-term-cancel'),
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('キャンセル'),
+            child: const Text('やめる'),
           ),
           FilledButton(
             key: const Key('public-demo-next-term-confirm'),

@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_guide_store.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_annual_income.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_employee_traits.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
@@ -311,7 +312,13 @@ void main() {
     expect(_text(tester, 'public-demo-resume-skills'), contains('年'));
     expect(
       _text(tester, 'public-demo-resume-salary'),
-      '月${candidate.salary ~/ 10000}万円',
+      // 年収（賞与込み）: 前職年収と希望年収（希望月給×14か月）を出す.
+      allOf(
+        contains('前職年収'),
+        contains(
+          '希望年収${candidate.salary * PublicDemoAnnualIncome.totalMonths ~/ 10000}万円',
+        ),
+      ),
     );
     expect(_text(tester, 'public-demo-resume-personality'), isNotEmpty);
     // パラメータ11種は見せない.

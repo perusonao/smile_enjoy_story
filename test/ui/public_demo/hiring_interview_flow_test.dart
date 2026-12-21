@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_annual_income.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_hiring_offer_outlook.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_hiring_interview.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
@@ -159,6 +161,16 @@ Future<void> _playQuestions(
   }
 }
 
+/// スライダーを [index] 番目の提示年収へ動かす.
+Future<void> _setSlider(WidgetTester tester, int index) async {
+  final slider = tester.widget<Slider>(
+    find.byKey(const Key('public-demo-hiring-offer-slider')),
+  );
+  slider.onChanged!(index.toDouble());
+  await tester.pumpAndSettle();
+  _expectFits(tester, 'スライダー $index');
+}
+
 void main() {
   testWidgets('技術者の応募者: 面談 → 3問 → 提示 → 採用が 360×800 に収まる', (tester) async {
     final board = _applicantBoard();
@@ -210,23 +222,51 @@ void main() {
     await tester.tap(find.byKey(const Key('public-demo-hiring-to-offer')));
     await tester.pumpAndSettle();
     _expectFits(tester, '採用の提示');
-    for (var i = 0; i < 3; i++) {
-      expect(find.byKey(Key('public-demo-hiring-offer-$i')), findsOneWidget);
-    }
+    // 前職年収と希望年収、スライダー、成功率・粗利・満足度が出る.
+    expect(
+      find.byKey(const Key('public-demo-hiring-offer-previous')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('public-demo-hiring-offer-slider')),
+      findsOneWidget,
+    );
     expect(
       find.byWidgetPredicate(
         (w) =>
             w.key is Key &&
             w.key.toString().contains('public-demo-hiring-chance-'),
       ),
-      findsNWidgets(3),
+      findsOneWidget,
     );
-    // 受けてくれる額を選ぶ（成功率が「低」でない提示）.
+    expect(find.byKey(const Key('public-demo-hiring-offer-gross')), findsOneWidget);
+    expect(
+      find.byKey(const Key('public-demo-hiring-offer-satisfaction')),
+      findsOneWidget,
+    );
+    // 初めは希望年収どおり. 動かすと年収・月給・賞与の内訳が変わる.
     final views = save.aggregate.hiringOfferViews(applicant.id);
+    final requestedAt = views.indexWhere(
+      (v) => v.annualIncome == v.requestedAnnual,
+    );
+    String annualText() => tester
+        .widget<Text>(find.byKey(const Key('public-demo-hiring-offer-annual')))
+        .data!;
+    expect(annualText(), contains('希望どおり'));
+    // 受けてくれる額まで下げる（成功率が「低」でない提示）.
     final index = views.indexWhere((v) => v.accepts);
     expect(index, greaterThanOrEqualTo(0));
-    await tester.tap(find.byKey(Key('public-demo-hiring-offer-$index')));
-    await tester.pumpAndSettle();
+    await _setSlider(tester, index);
+    if (index != requestedAt) {
+      expect(annualText(), isNot(contains('希望どおり')));
+    }
+    expect(
+      find.text(
+        '＝月給${PublicDemoAnnualIncome.monthlyMan(views[index].monthlySalary)}'
+        '＋賞与年2回・各${PublicDemoAnnualIncome.monthlyMan(views[index].bonusEach)}',
+      ),
+      findsOneWidget,
+    );
     _expectFits(tester, '採用の提示（選択後）');
     await tester.tap(find.byKey(const Key('public-demo-hiring-offer-submit')));
     await tester.pumpAndSettle();
@@ -239,6 +279,76 @@ void main() {
       PublicDemoApplicantStage.offerAccepted,
     );
     _expectFits(tester, '結果');
+  });
+
+  testWidgets('スライダーを動かすと成功率・粗利・満足度が変わり、希望の8割未満はひよりが止める', (tester) async {
+    final board = _applicantBoard();
+    final applicant = board.workflow.applicants.firstWhere(
+      (a) => !a.hasBeenInterviewed && !a.hasJoined,
+    );
+    final subject = board.hiringSubjectFor(applicant.id)!;
+    final save = _MemorySaveService(board);
+    await _pump(tester, save);
+    await _openTitled(tester, '${applicant.name}と面接するか');
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-interview')),
+    );
+    await tester.pumpAndSettle();
+    await _playQuestions(
+      tester,
+      _picks(subject, best: true),
+      onReaction: (_) {},
+    );
+    await tester.tap(find.byKey(const Key('public-demo-hiring-to-offer')));
+    await tester.pumpAndSettle();
+
+    final views = save.aggregate.hiringOfferViews(applicant.id);
+    String textOf(String key) =>
+        tester.widget<Text>(find.byKey(Key(key))).data!;
+    final stop = find.byKey(const Key('public-demo-hiring-hiyori-stop'));
+
+    // 希望どおり: ひよりは止めない.
+    expect(stop, findsNothing);
+    final requestedGross = textOf('public-demo-hiring-offer-gross');
+    final requestedSat = textOf('public-demo-hiring-offer-satisfaction');
+
+    // 一番安い（希望の7割）: ひよりが「さすがに失礼です」. 見込みも変わる.
+    await _setSlider(tester, 0);
+    expect(stop, findsOneWidget);
+    expect(find.textContaining('さすがに失礼です'), findsOneWidget);
+    expect(textOf('public-demo-hiring-offer-gross'), isNot(requestedGross));
+    expect(textOf('public-demo-hiring-offer-satisfaction'), isNot(requestedSat));
+    expect(textOf('public-demo-hiring-offer-satisfaction'), contains('低め'));
+    // 止めはしない: 提示ボタンは押せる.
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.descendant(
+              of: find.byKey(const Key('public-demo-hiring-offer-submit')),
+              matching: find.byType(FilledButton),
+            ),
+          )
+          .onPressed,
+      isNotNull,
+    );
+
+    // 一番高い（希望の13割）: 満足度は高め、粗利は薄くなる.
+    await _setSlider(tester, views.length - 1);
+    expect(stop, findsNothing);
+    expect(textOf('public-demo-hiring-offer-satisfaction'), contains('高め'));
+    final lowGross = PublicDemoHiringOfferOutlook.of(
+      annual: views.first.annualIncome,
+      requestedAnnual: views.first.requestedAnnual,
+      requestedMonthlySalary: applicant.requestedMonthlySalary,
+      experienceMonths: applicant.experienceMonths,
+    ).grossLow!;
+    final highGross = PublicDemoHiringOfferOutlook.of(
+      annual: views.last.annualIncome,
+      requestedAnnual: views.last.requestedAnnual,
+      requestedMonthlySalary: applicant.requestedMonthlySalary,
+      experienceMonths: applicant.experienceMonths,
+    ).grossLow!;
+    expect(highGross, lessThan(lowGross));
   });
 
   testWidgets('聞き方を間違えると本音を聞けず、情報が少ないまま提示になる', (tester) async {
@@ -320,7 +430,7 @@ void main() {
     expect(save.aggregate.state.salesRemaining, before - 1);
   });
 
-  testWidgets('営業の応募者も同じ形: 面談 → 3問 → 提示（月給固定）', (tester) async {
+  testWidgets('営業の応募者も同じ形: 面談 → 3問 → 提示（年収スライダー）', (tester) async {
     PublicDemoAggregate? board;
     for (var seed = 0; seed < 30 && board == null; seed++) {
       PublicDemoStrategyBot.run(
@@ -358,8 +468,11 @@ void main() {
     await tester.tap(find.byKey(const Key('public-demo-hiring-to-offer')));
     await tester.pumpAndSettle();
     _expectFits(tester, '営業の提示');
-    expect(find.byKey(const Key('public-demo-hiring-offer-0')), findsOneWidget);
-    expect(find.byKey(const Key('public-demo-hiring-offer-1')), findsNothing);
-    expect(find.textContaining('固定'), findsWidgets);
+    expect(
+      find.byKey(const Key('public-demo-hiring-offer-slider')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('固定'), findsNothing);
+    expect(find.textContaining('前職の年収'), findsOneWidget);
   });
 }

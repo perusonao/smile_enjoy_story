@@ -673,6 +673,47 @@ void main() {
       expect(bad.salesOfferChance, inInclusiveRange(5, 95));
     });
 
+    test('営業も年収スライダー: 安いほど入社確率が下がり、入社すれば月給は年収から逆算される', () {
+      final board = salesBoard();
+      final id = board.management.salesApplicant!.id;
+      final subject = board.hiringSubjectFor(id)!;
+      final done = _answerAll(board, id, _picks(subject, best: true));
+      final applicant = done.management.salesApplicant!;
+      final requested = applicant.requestedAnnual;
+      final choices = PublicDemoAnnualIncome.choices(requested);
+      var last = -1;
+      for (final annual in choices) {
+        final chance = done.salesOfferChanceAt(annual);
+        expect(chance, greaterThanOrEqualTo(last));
+        expect(chance, inInclusiveRange(5, 95));
+        last = chance;
+      }
+      expect(
+        done.salesOfferChanceAt(choices.last),
+        greaterThan(done.salesOfferChanceAt(choices.first)),
+      );
+      expect(done.salesOfferChanceAt(requested), done.salesOfferChance);
+      // 入社が決まる年収を探して、月給が年収÷14を千円に丸めた額になる.
+      for (final annual in choices.reversed) {
+        final hired = done.offerSalesApplicant(annualIncome: annual);
+        if (hired.management.salesApplicant != null) continue;
+        final team = hired.management.journey.salesTeam;
+        final salary = team.members.isNotEmpty
+            ? team.members.last.salary
+            : team.legacySalary;
+        if (salary == null) continue;
+        expect(
+          salary,
+          PublicDemoAnnualIncome.monthlyFor(
+            annual: annual,
+            requestedAnnual: requested,
+            requestedMonthlySalary: applicant.requestedSalary,
+          ),
+        );
+        return;
+      }
+    });
+
     test('営業の応募者の聞き方もセーブから戻る', () {
       final board = salesBoard();
       final id = board.management.salesApplicant!.id;

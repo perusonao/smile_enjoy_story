@@ -342,10 +342,13 @@ void main() {
       );
       expect(log.valueIn(23, monthClosed: false), 0);
       expect(log.valueIn(23, monthClosed: true), greaterThan(0));
+      // リリース直後は3か月分、1か月たつごとに1か月ずつ増え、上限は9か月分.
+      final rev = PublicDemoInHouseTheme.aiService.hitRevenue;
+      expect(log.valueIn(24, monthClosed: false), rev * 4);
+      expect(log.valueIn(30, monthClosed: false), rev * 9);
       expect(
-        log.valueIn(24, monthClosed: false),
-        PublicDemoInHouseTheme.aiService.hitRevenue *
-            PublicDemoInHouse.hitValueMonths,
+        log.valueIn(40, monthClosed: false),
+        rev * PublicDemoInHouse.hitValueMonths,
       );
       final flop = PublicDemoInHouseLog(
         projects: [_project(start: 18, roll: 90)],

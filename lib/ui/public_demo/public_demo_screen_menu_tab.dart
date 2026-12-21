@@ -65,7 +65,9 @@ extension _SMenuTab on _S {
         ),
         const SizedBox(height: 16),
         // 自社開発（Owner決定 2026-12-21）: 設定からも開ける.
-        if (PublicDemoInHouseCard.visible(_game)) ...[
+        // 開く前の説明は営業タブだけに出す（設定の並びを長くしない）.
+        if (PublicDemoInHouseCard.visible(_game) &&
+            _game.inHouseUnlocked) ...[
           PublicDemoInHouseCard(
             aggregate: _game,
             onOpen: _openInHouse,

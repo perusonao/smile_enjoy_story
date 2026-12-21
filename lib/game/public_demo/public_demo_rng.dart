@@ -74,6 +74,10 @@ enum PublicDemoRngNamespace {
   foreign,
   /// 業界ニュース（2026-12-20）: 月の始まりに出るニュースの並び（良い・悪い・種類）.
   industryNews,
+
+  /// 受託案件（2026-12-21）: オファーの有無・内容、月ごとの進みのぶれ、
+  /// 納期交渉の成否.
+  contractWork,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

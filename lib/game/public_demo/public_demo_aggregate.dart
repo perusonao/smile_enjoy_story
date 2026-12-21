@@ -19,6 +19,7 @@ import 'public_demo_monthly_close.dart';
 import 'public_demo_office.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_foreign.dart';
+import 'public_demo_contract_work.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_offer_candidate.dart';
 import 'public_demo_position.dart';
@@ -97,6 +98,7 @@ part 'public_demo_aggregate_continue.dart';
 part 'public_demo_aggregate_partner.dart';
 part 'public_demo_aggregate_welfare.dart';
 part 'public_demo_aggregate_privacy.dart';
+part 'public_demo_aggregate_contract_work.dart';
 part 'public_demo_aggregate_contract_talks.dart';
 part 'public_demo_aggregate_troubles.dart';
 part 'public_demo_aggregate_life.dart';
@@ -268,7 +270,9 @@ class PublicDemoAggregate {
       for (final engineer in workflow.engineers)
         if (!assignedIds.contains(engineer.id) &&
             engineer.stage != PublicDemoSalesStage.clientInterviewPassed &&
-            engineer.stage != PublicDemoSalesStage.ordered)
+            engineer.stage != PublicDemoSalesStage.ordered &&
+            // 受託案件（2026-12-21）: 担当のあいだはSESの案件に出せない.
+            !state.management.contractWork.isStaffed(engineer.id, state.month))
           engineer,
     ];
   }

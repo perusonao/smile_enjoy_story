@@ -12,6 +12,7 @@ import 'public_demo_partner_staff.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_play_mode.dart';
 import 'public_demo_industry_news.dart';
+import 'public_demo_contract_work.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_random_event.dart';
 import 'public_demo_reputation.dart';
@@ -120,7 +121,10 @@ enum PublicDemoManagementEventKind {
   /// 組織編成（2026-12-20）: グループ・リーダー・昇進・降格・休職の記録.
   organization,
   /// 業界ニュース（2026-12-20）: 悪いニュースへの対応の記録.
-  industryNews;
+  industryNews,
+
+  /// 受託案件（2026-12-21）: 受注・遅れの判断・納品・失敗の記録.
+  contractWork;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
@@ -325,6 +329,7 @@ class PublicDemoManagementState {
     this.bonusValue,
     this.privacyValue,
     this.industryNewsValue,
+    this.contractWorkValue,
   });
 
   static const initial = PublicDemoManagementState();
@@ -435,6 +440,12 @@ class PublicDemoManagementState {
 
   PublicDemoNewsLog get industryNews =>
       industryNewsValue ?? PublicDemoNewsLog.empty;
+
+  /// 受託案件（Owner決定 2026-12-21）: 何もなければ null（セーブに書かない）.
+  final PublicDemoContractWork? contractWorkValue;
+
+  PublicDemoContractWork get contractWork =>
+      contractWorkValue ?? PublicDemoContractWork.empty;
 
   PublicDemoTroubles get troubles => troublesValue ?? PublicDemoTroubles.empty;
 
@@ -756,6 +767,7 @@ class PublicDemoManagementState {
     PublicDemoBonusState? bonus,
     PublicDemoPrivacyCert? privacy,
     PublicDemoNewsLog? industryNews,
+    PublicDemoContractWork? contractWork,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
       satisfactionDeltas ?? this.satisfactionDeltas,
@@ -847,6 +859,9 @@ class PublicDemoManagementState {
     industryNewsValue: industryNews == null
         ? industryNewsValue
         : (industryNews.isEmpty ? null : industryNews),
+    contractWorkValue: contractWork == null
+        ? contractWorkValue
+        : (contractWork.isEmpty ? null : contractWork),
   );
 
   /// Adds [amount] to the money settled at [month]'s close.
@@ -911,7 +926,8 @@ class PublicDemoManagementState {
       bonusValue == null &&
       firstAsks.isEmpty &&
       privacyValue == null &&
-      industryNewsValue == null;
+      industryNewsValue == null &&
+      contractWorkValue == null;
 
   Map<String, dynamic> toJson() => {
     'satisfactionDeltas': satisfactionDeltas,
@@ -1007,6 +1023,7 @@ class PublicDemoManagementState {
     if (privacyValue != null) 'privacy': privacyValue!.toJson(),
     // 業界ニュース（2026-12-20）: same rule — only when present.
     if (industryNewsValue != null) 'industryNews': industryNewsValue!.toJson(),
+    if (contractWorkValue != null) 'contractWork': contractWorkValue!.toJson(),
   };
 
   /// 福利厚生パッケージ: 変えた月が数字で、段階が1〜3のときだけ読む.
@@ -1405,6 +1422,14 @@ class PublicDemoManagementState {
           return log.isEmpty ? null : log;
         }(),
         _ => throw const FormatException('Invalid industry news'),
+      },
+      contractWorkValue: switch (json['contractWork']) {
+        null => null,
+        final Map raw => () {
+          final work = PublicDemoContractWork.fromJson(raw);
+          return work.isEmpty ? null : work;
+        }(),
+        _ => throw const FormatException('Invalid contract work'),
       },
     );
   }

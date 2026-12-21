@@ -220,7 +220,7 @@ class _PublicDemoOfferComparisonScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('キャンセル'),
+            child: const Text('やめる'),
           ),
           FilledButton(
             key: const Key('public-demo-offer-comparison-order-confirm-yes'),

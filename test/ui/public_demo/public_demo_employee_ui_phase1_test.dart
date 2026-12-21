@@ -268,7 +268,7 @@ void main() {
 
   group('Section 2 (今やるべき社員の行動): next actionable employee state', () {
     testWidgets(
-      'April: the ready engineer (capability >= 60) gets 営業準備OK and a '
+      'April: the ready engineer (capability >= 60) gets 営業準備完了 and a '
       'スキルシート確認 action; the not-yet-ready one gets the truthful lock '
       'banner instead — both under the Section 2 header',
       (tester) async {
@@ -276,7 +276,7 @@ void main() {
         await pumpDemoWith(tester, aggregate);
 
         expect(find.text('今やるべき社員の行動'), findsOneWidget);
-        expect(find.text('営業準備OK'), findsOneWidget);
+        expect(find.text('営業準備完了'), findsOneWidget);
         expect(find.text('スキルシート確認'), findsOneWidget);
         expect(find.byKey(const Key('public-demo-field-sales-lock-eng-02')), findsOneWidget);
       },

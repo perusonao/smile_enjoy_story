@@ -204,7 +204,7 @@ class _PublicDemoWatchViewState extends State<PublicDemoWatchView>
                 Expanded(
                   child: _stat(
                     '成長',
-                    '＋${_scene.growthTotal}段',
+                    '+${_scene.growthTotal}段',
                     key: 'public-demo-watch-growth',
                     color: const Color(0xFF81C784),
                   ),
@@ -290,7 +290,7 @@ class _PublicDemoWatchViewState extends State<PublicDemoWatchView>
       if (a.monthlyRate != null) '単価${publicDemoManYen(a.monthlyRate!)}/月',
       if (a.remainingMonths != null) '残り${a.remainingMonths}か月',
       if (a.chance != null) '面談の見込み${a.chance}%',
-      '成長＋${a.growthSteps}段',
+      '成長+${a.growthSteps}段',
     ];
     return Container(
       key: const Key('public-demo-watch-focus'),
@@ -663,7 +663,7 @@ class _StagePainter extends CustomPainter {
       _label(
         canvas,
         cell,
-        '＋${(frame.popupYen! / 10000).round()}万',
+        '+${(frame.popupYen! / 10000).round()}万',
         Offset(frame.position.dx, frame.position.dy - 15 - rise),
         const Color(0xFFFFD54F),
         const Color(0xFF3E2723),

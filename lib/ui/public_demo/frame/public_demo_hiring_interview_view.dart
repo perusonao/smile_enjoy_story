@@ -1062,7 +1062,7 @@ class _OfferPanel extends StatelessWidget {
           ),
           Text(
             '＝月給${PublicDemoAnnualIncome.monthlyMan(outlook.monthly)}'
-            '＋賞与年${PublicDemoAnnualIncome.bonusPayments}回'
+            '+賞与年${PublicDemoAnnualIncome.bonusPayments}回'
             '・各${PublicDemoAnnualIncome.monthlyMan(outlook.bonusEach)}',
             key: const Key('public-demo-hiring-offer-breakdown'),
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),

@@ -315,7 +315,7 @@ PublicDemoFaceRing publicDemoRingOf(PublicDemoFaceState state) =>
 
 String publicDemoManYen(int yen, {bool signed = false}) {
   final man = (yen.abs() / 10000).round();
-  final sign = yen < 0 ? '−' : (signed ? '＋' : '');
+  final sign = yen < 0 ? '−' : (signed ? '+' : '');
   return '$sign$man万円';
 }
 
@@ -323,23 +323,11 @@ String publicDemoManYen(int yen, {bool signed = false}) {
 /// 元の文字列（`行動1`・`なし`）はそのまま持ち、画面に出すときだけ、
 /// 「何が減るのか」「何もかからないのか」が単体で読める形にする.
 /// ホームの判断一覧は幅に余裕があるので「行動・費用なし」「行動1回使う」と
-/// 長めに書く。判断シートの選択肢は360×800ぎりぎりのため
-/// [publicDemoSheetCostChipText] の短い形を使う.
+/// 長めに書く。判断シートの選択肢は360×800ぎりぎりで、チップが1文字伸びる
+/// だけで説明が折り返す（contract_talks_flow_test等が検知する）ため、
+/// チップの文字は変えず、長押し・読み上げでこの言い換えを出す.
 String publicDemoCostChipText(String raw) {
   if (raw == 'なし' || raw == '行動なし') return '行動・費用なし';
   if (raw == '行動1') return '行動1回使う';
   return raw.replaceAll(RegExp(r'行動1(?![0-9回])'), '行動1回');
-}
-
-/// 判断シートの選択肢チップ用の短い言い換え（項目12）.
-/// 「なし」だけでは行動なのかお金なのか分からないので「費用なし」、
-/// 「行動1」は数え方が分かるように「行動1回」とする。「行動1＋お金」のような
-/// 全角「＋」は「・」でつなぐ.
-String publicDemoSheetCostChipText(String raw) {
-  if (raw == 'なし') return '費用なし';
-  return raw
-      .replaceAll(RegExp(r'行動1(?![0-9回])'), '行動1回')
-      .replaceAll('＋行動1回', '・行動1回')
-      .replaceAll('なし〜行動1回', '費用なし〜行動1回')
-      .replaceAll('行動1回・お金・なし', '行動1回・お金・費用なし');
 }

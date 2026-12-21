@@ -1479,7 +1479,7 @@ class PublicDemoSalesDecisions {
   /// 「人件費＝月給36万円＋社会保険など15%＝月41万円」（360幅で1行に収まる長さ）.
   static String laborCostLine(int salary) {
     final extra = PublicDemoSalary.employerCostPercent - 100; // 会社負担の割合（%）.
-    return '人件費＝月給${publicDemoManYen(salary)}＋社会保険など$extra%'
+    return '人件費＝月給${publicDemoManYen(salary)}+社会保険など$extra%'
         '＝月${publicDemoManYen(PublicDemoSalary.laborCostFor(salary))}';
   }
 
@@ -1779,7 +1779,7 @@ class PublicDemoSalesDecisions {
       title: '営業2人目かマネージャーを雇うか',
       situation: [
         if (full != null) '⚠ $full',
-        'どちらか1名だけ。案件には出ない',
+        'どちらか1名だけ。案件には参画しない',
         '営業2人目：毎月の行動回数+$added',
         'マネージャー：毎月の行動回数+$added、全員の満足度が毎月+${PublicDemoSecondStaff.managerSatisfactionDelta}',
       ].join('\n'),
@@ -1834,7 +1834,7 @@ class PublicDemoSalesDecisions {
         '面接でわかった能力：${applicant.abilities.summary}'
       else
         '能力（交渉力・社交性・提案力）は面接でわかる',
-      '案件には出ず、営業だけを担当する（${PublicDemoSalesTeam.maxStaff}名まで。2人目以降は効きが小さくなる）',
+      '案件には参画せず、営業だけを担当する（${PublicDemoSalesTeam.maxStaff}名まで。2人目以降は効きが小さくなる）',
     ].join('\n');
     if (applicant == null || !applicant.interviewed || pending) {
       return PublicDemoDecisionSpec(
@@ -2053,7 +2053,7 @@ class PublicDemoSalesDecisions {
       label:
           '日本語研修（${PublicDemoForeign.label(level)}→'
           '${PublicDemoForeign.label(level + 1)}）',
-      cost: '${publicDemoManYen(aggregate.japaneseStudyCostOf(level))}＋行動1',
+      cost: '${publicDemoManYen(aggregate.japaneseStudyCostOf(level))}+行動1',
       outcome: '$monthsか月で日本語が1つ上がる。求める日本語が高い案件を提案しやすくなる',
       ifDeclined: '日本語は今のまま',
       disabledReason: aggregate.japaneseStudyBlockReason(id),
@@ -2072,7 +2072,7 @@ class PublicDemoSalesDecisions {
     id: 'talk',
     label: pending ? '1on1の続き' : '1on1で話す',
     cost: pending ? '行動は使用済み' : '行動1',
-    outcome: '顔と様子を見て聞き方を3択で選ぶ（途中終了OK）。本音が分かるほど満足度が上がる',
+    outcome: '顔と様子を見て聞き方を3択で選ぶ（途中終了可）。本音が分かるほど満足度が上がる',
     ifDeclined: '満足度は今の流れのまま',
     disabledReason: canTalk
         ? null

@@ -113,5 +113,5 @@ class PublicDemoAnnualIncome {
     required int monthly,
   }) =>
       '年収${man(annual)}＝月給${monthlyMan(monthly)}'
-      '＋賞与年$bonusPayments回・各${monthlyMan(bonusEachFor(annual: annual, monthly: monthly))}';
+      '+賞与年$bonusPayments回・各${monthlyMan(bonusEachFor(annual: annual, monthly: monthly))}';
 }

@@ -380,7 +380,7 @@ class PublicDemoWatchScene {
       lines.add(
         PublicDemoWatchFeedLine(
           deliveryTime(i),
-          '${w.name} 納品 ＋${publicDemoManYen(w.monthlyRate ?? 0)}'
+          '${w.name} 納品 +${publicDemoManYen(w.monthlyRate ?? 0)}'
           '（${w.clientName ?? '客先'}）',
           highlight: true,
         ),

@@ -48,7 +48,7 @@ extension PublicDemoForeignCommands on PublicDemoAggregate {
 
   /// 日本語研修を始められない理由（始められるなら null）.
   String? japaneseStudyBlockReason(String engineerId) {
-    if (state.isCloseBlocked) return '今は決められない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     final profile = languageProfileOf(engineerId);
     if (profile == null || !profile.isForeign) return '日本語が母語の人は対象外';
     if (!_isOnRoster(engineerId)) return 'この社員はいない';
@@ -60,7 +60,7 @@ extension PublicDemoForeignCommands on PublicDemoAggregate {
       return '日本語はもう最高レベル（N1）';
     }
     if (state.month < PublicDemoSatisfaction.firstEffectiveMonth) {
-      return '今は決められない';
+      return '${publicDemoMonthLabel(PublicDemoSatisfaction.firstEffectiveMonth)}から決められます';
     }
     final months = japaneseStudyMonthsOf(profile.japaneseLevel);
     if (state.month + months > state.runEndMonth) {
@@ -68,7 +68,9 @@ extension PublicDemoForeignCommands on PublicDemoAggregate {
     }
     if (state.salesRemaining <= 0) return '今月の行動が残っていません';
     if (japaneseStudyCostOf(profile.japaneseLevel) > _spendableCash) {
-      return 'お金が足りない';
+      return publicDemoShortCashReason(
+        japaneseStudyCostOf(profile.japaneseLevel),
+      );
     }
     return null;
   }
@@ -142,7 +144,7 @@ extension PublicDemoForeignCommands on PublicDemoAggregate {
 
   /// 更新を手続きできない理由（できるなら null）.
   String? visaRenewalBlockReason(String engineerId) {
-    if (state.isCloseBlocked) return '今は決められない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう決められません';
     if (!_isOnRoster(engineerId)) return 'この社員はいない';
     final profile = languageProfileOf(engineerId);
     if (profile == null || profile.visaExpiryMonth == null) {
@@ -154,7 +156,9 @@ extension PublicDemoForeignCommands on PublicDemoAggregate {
       return '期限の${PublicDemoForeign.visaWindowMonths}か月前から手続きできる';
     }
     if (state.salesRemaining <= 0) return '今月の行動が残っていません';
-    if (visaRenewalCostOf(engineerId) > _spendableCash) return 'お金が足りない';
+    if (visaRenewalCostOf(engineerId) > _spendableCash) {
+      return publicDemoShortCashReason(visaRenewalCostOf(engineerId));
+    }
     return null;
   }
 

@@ -20,7 +20,7 @@ PublicDemoApplicant _applicant({int monthly = 300000, int? previous}) =>
 
 void main() {
   group('年収（賞与込み）の計算', () {
-    test('賞与は会社として固定（年2回・各1か月）: 年収420万円＝月給30万円＋賞与30万円×2', () {
+    test('賞与は会社として固定（年2回・各1か月）: 年収420万円＝月給30万円+賞与30万円×2', () {
       expect(PublicDemoAnnualIncome.totalMonths, 14);
       const annual = 4200000;
       final monthly = PublicDemoAnnualIncome.monthlyFor(
@@ -35,7 +35,7 @@ void main() {
       );
       expect(
         PublicDemoAnnualIncome.breakdownLine(annual: annual, monthly: monthly),
-        '年収420万円＝月給30万円＋賞与年2回・各30万円',
+        '年収420万円＝月給30万円+賞与年2回・各30万円',
       );
     });
 

@@ -315,15 +315,17 @@ PublicDemoFaceRing publicDemoRingOf(PublicDemoFaceState state) =>
 
 String publicDemoManYen(int yen, {bool signed = false}) {
   final man = (yen.abs() / 10000).round();
-  final sign = yen < 0 ? '−' : (signed ? '＋' : '');
+  final sign = yen < 0 ? '−' : (signed ? '+' : '');
   return '$sign$man万円';
 }
 
 /// 選択肢・判断一覧の「費用」チップの表示用の言い換え.
 /// 元の文字列（`行動1`・`なし`）はそのまま持ち、画面に出すときだけ、
-/// 「何が減るのか」「何もかからないのか」が単体で読める形にする
-/// 判断シートの選択肢は360×800ぎりぎりで、チップが1文字伸びるだけで説明が折り返す
-/// ため、シート内は元のまま。判断の一覧（ホーム）だけこの言い換えを使う.
+/// 「何が減るのか」「何もかからないのか」が単体で読める形にする.
+/// ホームの判断一覧は幅に余裕があるので「行動・費用なし」「行動1回使う」と
+/// 長めに書く。判断シートの選択肢は360×800ぎりぎりで、チップが1文字伸びる
+/// だけで説明が折り返す（contract_talks_flow_test等が検知する）ため、
+/// チップの文字は変えず、長押し・読み上げでこの言い換えを出す.
 String publicDemoCostChipText(String raw) {
   if (raw == 'なし' || raw == '行動なし') return '行動・費用なし';
   if (raw == '行動1') return '行動1回使う';

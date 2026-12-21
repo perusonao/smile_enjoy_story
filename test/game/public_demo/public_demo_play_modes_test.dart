@@ -105,6 +105,21 @@ void main() {
       );
     });
 
+    test('後半の緩和: 5年目までは3,000万円ずつ、6年目からは2,500万円ずつ', () {
+      expect(PublicDemoCompanyTitle.sThresholdForYear(4), 95000000);
+      expect(PublicDemoCompanyTitle.sThresholdForYear(5), 125000000);
+      expect(PublicDemoCompanyTitle.sThresholdForYear(6), 150000000);
+      expect(PublicDemoCompanyTitle.sThresholdForYear(10), 250000000);
+      expect(
+        PublicDemoCompanyTitle.forYearValue(250000000, year: 10),
+        PublicDemoCompanyTitle.s,
+      );
+      expect(
+        PublicDemoCompanyTitle.forYearValue(249999999, year: 10),
+        PublicDemoCompanyTitle.a,
+      );
+    });
+
     test('1年目の称号は今までと同じ', () {
       for (final value in [0, 6000000, 9000000, 12000000, 15000000]) {
         expect(

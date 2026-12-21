@@ -51,7 +51,7 @@ class PublicDemoRescueSheet {
             outcome: '現金が${publicDemoManYen(s.cash + offer)}になり、続けられる',
             merit: '不足を埋めて、約${PublicDemoEmergencyLoan.coverMonths}か月分の支払いに回せる',
             demerit:
-                '毎月 利息${publicDemoManYen(interest)}＋返済${publicDemoManYen(monthly)}。'
+                '毎月 利息${publicDemoManYen(interest)}+返済${publicDemoManYen(monthly)}。'
                 '企業価値 −${publicDemoManYen(PublicDemoEmergencyLoan.creditPenalty)}。'
                 '次にマイナスになったら終了',
           ),
@@ -211,7 +211,7 @@ class PublicDemoRescueEffectDialog extends StatelessWidget {
                 children: [
                   Text(
                     '毎月の締めで 利息${publicDemoManYen(interest)}'
-                    '＋返済${publicDemoManYen(monthly)}'
+                    '+返済${publicDemoManYen(monthly)}'
                     '（${PublicDemoEmergencyLoan.repaymentMonths}か月）',
                     key: const Key('public-demo-rescue-effect-terms'),
                     style: const TextStyle(fontSize: 12, height: 1.3),

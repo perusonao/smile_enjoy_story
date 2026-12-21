@@ -93,13 +93,13 @@ void main() {
       'public-demo-delete-save-confirm',
     ),
   ]) {
-    testWidgets('$rowKey: 確認のダイアログを挟み、キャンセルでは何も消えない', (tester) async {
+    testWidgets('$rowKey: 確認のダイアログを挟み、やめるでは何も消えない', (tester) async {
       PublicDemo01PlaceholderScreen.devMenuVisibleForTesting = false;
       final service = await _pumpMenu(tester);
       await tester.tap(find.byKey(Key(rowKey)));
       await tester.pumpAndSettle();
       expect(find.byKey(Key(dialogKey)), findsOneWidget);
-      await tester.tap(find.text('キャンセル'));
+      await tester.tap(find.text('やめる'));
       await tester.pumpAndSettle();
       expect(find.byKey(Key(dialogKey)), findsNothing);
       expect(service.clears, 0);

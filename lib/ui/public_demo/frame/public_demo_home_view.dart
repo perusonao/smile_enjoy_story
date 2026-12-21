@@ -962,6 +962,12 @@ class PublicDemoHomeRoster {
           name: member.name,
           kind: PublicDemoOfficeMemberKind.salesRep,
         ),
+      if (aggregate.management.secondStaffHiredMonth != null)
+        PublicDemoOfficeMember(
+          id: 'second-staff',
+          name: aggregate.management.secondStaffKind?.label ?? '営業',
+          kind: PublicDemoOfficeMemberKind.salesRep,
+        ),
       for (final applicant in aggregate.workflow.applicants)
         if ((applicant.hasJoined || PublicDemoOffice.isCommitted(applicant)) &&
             !engineerIds.contains(applicant.id) &&

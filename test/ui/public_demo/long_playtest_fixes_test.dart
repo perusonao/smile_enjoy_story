@@ -1,0 +1,208 @@
+// 長期テストプレイ指摘修正の回帰テスト（360×800 スクロールなしを含む）.
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_office.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_office_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
+import 'package:smile_enjoy_story/ui/theme.dart';
+
+import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
+
+class _MemorySaveService extends PublicDemoSaveService {
+  _MemorySaveService(this.aggregate);
+  PublicDemoAggregate aggregate;
+
+  @override
+  Future<PublicDemoAggregate?> load() async => aggregate;
+
+  @override
+  Future<void> save(PublicDemoAggregate next) async => aggregate = next;
+
+  @override
+  Future<bool> clear() async => true;
+}
+
+const _size = Size(360, 800);
+
+Future<void> _pump(
+  WidgetTester tester,
+  PublicDemoAggregate game, {
+  _MemorySaveService? save,
+}) async {
+  tester.view.physicalSize = _size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  PublicDemo01PlaceholderScreen.legacyTabDetailsForTesting = false;
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: SesTheme.build(),
+      home: PublicDemo01PlaceholderScreen(
+        key: UniqueKey(),
+        saveService: save ?? _MemorySaveService(game),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void _expectNoVerticalScroll(WidgetTester tester, String reason) {
+  expect(tester.takeException(), isNull, reason: reason);
+  for (final element in find.byType(Scrollable).evaluate()) {
+    final state = (element as StatefulElement).state as ScrollableState;
+    final pos = state.position;
+    if (pos.axis != Axis.vertical || !pos.hasContentDimensions) continue;
+    expect(pos.maxScrollExtent, 0, reason: reason);
+  }
+}
+
+/// 採用予定者（入社前）を含めてワンルーム 5/5 満員かつ未面接応募者が1名いる盤面.
+PublicDemoAggregate _fullOfficeWithApplicantBoard() {
+  for (var seed = 0; seed < 80; seed++) {
+    PublicDemoAggregate? found;
+    PublicDemoStrategyBot.run(
+      seed,
+      PublicDemoStrategyPolicy.standard,
+      onMonthStart: (a) {
+        if (found != null ||
+            !a.recruitmentUnlocked ||
+            a.state.salesRemaining < 2 ||
+            a.officeStage != PublicDemoOfficeStage.oneRoom) {
+          return;
+        }
+        final recruited = a
+            .recruit(PublicDemoRecruitmentMedium.engineer)
+            .aggregate;
+        if (recruited == null) return;
+        final waiting = recruited.workflow.applicants
+            .where(
+              (x) =>
+                  !x.hasBeenInterviewed &&
+                  x.stage != PublicDemoApplicantStage.rejected &&
+                  !x.hasJoined,
+            )
+            .toList();
+        if (waiting.isEmpty) return;
+        // 満員（5/5）を再現するため、不足分を「入社予定（offerAccepted）」で補う.
+        final json =
+            (jsonDecode(jsonEncode(recruited.toJson())) as Map)
+                .cast<String, dynamic>();
+        final wf = (json['workflow'] as Map).cast<String, dynamic>();
+        final applicants = [
+          for (final item in (wf['applicants'] as List))
+            (item as Map).cast<String, dynamic>(),
+        ];
+        final missing = 5 - recruited.officeHeadcount;
+        final template = applicants.firstWhere(
+          (item) => item['id'] == waiting.first.id,
+        );
+        for (var i = 0; i < missing; i++) {
+          applicants.add({
+            ...template,
+            'id': 'prejoin-$i',
+            'name': '入社 予定$i',
+            'stage': PublicDemoApplicantStage.offerAccepted.name,
+            'hasJoined': false,
+          });
+        }
+        wf['applicants'] = applicants;
+        json['workflow'] = wf;
+        final built = PublicDemoAggregate.fromJson(json);
+        if (built.officeIsFull) {
+          found = built;
+        }
+      },
+    );
+    if (found != null) return found!;
+  }
+  fail('満員かつ未面接応募者がいる盤面を作れない');
+}
+
+void main() {
+  setUp(() => PublicDemoStage4Rules.randomEventsEnabled = false);
+  tearDown(() => PublicDemoStage4Rules.randomEventsEnabled = true);
+
+  group('項目1: 採用前のオフィス満員チェックと人数カウント統一', () {
+    testWidgets('採用予定者込みで満員なら面接前に警告し、同じ画面に「移転先を選ぶ」導線を出す', (tester) async {
+      final board = _fullOfficeWithApplicantBoard();
+      expect(board.officeHeadcount, 5);
+      expect(board.officeBreakdown.total, 5);
+      expect(board.officeIsFull, isTrue);
+      final applicant = board.workflow.applicants.firstWhere(
+        (a) =>
+            !a.hasBeenInterviewed &&
+            !a.hasJoined &&
+            !PublicDemoOffice.isCommitted(a) &&
+            a.stage != PublicDemoApplicantStage.rejected,
+      );
+
+      await _pump(tester, board);
+      // HOME のオフィス札と breakdown の人数が一致している.
+      expect(
+        find.text('ワンルーム ${board.officeHeadcount}/5人'),
+        findsOneWidget,
+      );
+
+      // 社員タブでも同じ人数表示＋応募者欄に「移転先を選ぶ」が出る（360×800 スクロールなし）.
+      await tester.tap(find.byKey(const Key('public-demo-nav-employees')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('public-demo-people-move-office')),
+        findsOneWidget,
+      );
+      _expectNoVerticalScroll(tester, '満員時の社員タブ');
+
+      // 履歴書シートを開くと満員警告＋「移転先を選ぶ」が同じ画面に出て、面接ボタンは無効.
+      await tester.tap(
+        find.byKey(Key('public-demo-candidate-card-${applicant.id}')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('public-demo-resume-office-full-warning')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(PublicDemoOfficeDecisions.breakdownLabel(board)),
+        findsWidgets,
+      );
+      expect(
+        find.byKey(const Key('public-demo-resume-move-office')),
+        findsOneWidget,
+      );
+      final interviewBtn = tester.widget<FilledButton>(
+        find.byKey(Key('public-demo-resume-interview-${applicant.id}')),
+      );
+      expect(interviewBtn.onPressed, isNull);
+
+      // 同じ画面の「移転先を選ぶ」から移転シートへ進める.
+      await tester.tap(find.byKey(const Key('public-demo-resume-move-office')));
+      await tester.pumpAndSettle();
+      expect(find.text('オフィスを移転するか'), findsOneWidget);
+      await tester.tap(find.text('今は移転しない'));
+      await tester.pumpAndSettle();
+
+      // 面接ボタン（判断シート）でも満員警告＋「移転先を選ぶ」が同じ画面に出る.
+      final pending = PublicDemoDecisions.of(board).firstWhere(
+        (d) =>
+            d.kind == PublicDemoDecisionKind.candidateInterview &&
+            d.applicantId == applicant.id,
+      );
+      final spec = PublicDemoDecisions.specFor(board, pending);
+      expect(spec.situation, contains('5/5人'));
+      expect(spec.situation, contains(PublicDemoOfficeDecisions.breakdownLabel(board)));
+      expect(
+        spec.options.firstWhere((o) => o.id == 'interview').disabledReason,
+        isNotNull,
+      );
+      expect(spec.options.any((o) => o.id == 'move-office'), isTrue);
+    });
+  });
+}

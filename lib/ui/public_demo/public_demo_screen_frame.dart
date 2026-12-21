@@ -453,6 +453,12 @@ extension _SFrame on _S {
       if (!mounted || picked == null) return;
       choice = picked;
     }
+    // 採用前・採用提示シートから「移転先を選ぶ」を選んだら移転シートを開く.
+    if (choice == 'move-office') {
+      final move = PublicDemoOfficeDecisions.decisionFor(_game);
+      if (move != null) await _openDecision(move);
+      return;
+    }
     // 採用面談ミニゲーム: 「面談する」を選んだら、履歴書のあと3問の面談へ
     // （面接の行動1は最初の質問に答えたときに使う）.
     if (hiringId != null && choice == 'interview') {
@@ -585,6 +591,17 @@ extension _SFrame on _S {
       applicantId: applicantId,
       currentGame: () => _game,
       commit: _commitAggregate,
+      onMoveOffice: (dialogContext) async {
+        final move = PublicDemoOfficeDecisions.decisionFor(_game);
+        if (move == null) return null;
+        final spec = PublicDemoOfficeDecisions.specFor(_game, move);
+        final picked = await showPublicDemoDecisionSheet(dialogContext, spec);
+        if (!mounted || picked == null) return null;
+        final next = PublicDemoOfficeDecisions.apply(_game, picked).aggregate;
+        if (identical(next, _game)) return null;
+        _commitAggregate(next);
+        return next;
+      },
     );
     if (!mounted) return;
     _setState(() {});
@@ -1222,16 +1239,33 @@ extension _SFrameTabs on _S {
     final data = PublicDemoResumeData.of(_game, applicantId);
     if (data == null) return;
     final decision = _candidateDecisionFor(applicantId);
-    final picked = await showPublicDemoResumeSheet(
+    final pendingInterview = _game.hiringInterviewPending(applicantId);
+    final officeWarning =
+        _game.officeIsFull && !data.interviewed && !pendingInterview
+        ? PublicDemoOfficeDecisions.fullWarning(_game)
+        : null;
+    final canMoveOffice = _game.officeIsFull && _game.officeStage.next != null;
+    final action = await showPublicDemoResumeSheet(
       context,
       data: data,
-      disabledReason: decision != null
-          ? null
-          : _game.state.salesRemaining <= 0
-          ? '今月の行動は使い切り（来月回復）'
-          : 'この応募者は、今の状態では面接できません',
+      officeFullWarning: _game.officeIsFull
+          ? PublicDemoOfficeDecisions.fullWarning(_game)
+          : null,
+      canMoveOffice: canMoveOffice,
+      disabledReason: officeWarning ??
+          (decision != null
+              ? null
+              : _game.state.salesRemaining <= 0
+              ? '今月の行動は使い切り（来月回復）'
+              : 'この応募者は、今の状態では面接できません'),
     );
-    if (!picked || !mounted || decision == null) return;
+    if (!mounted) return;
+    if (action == PublicDemoResumeAction.moveOffice) {
+      final move = PublicDemoOfficeDecisions.decisionFor(_game);
+      if (move != null) await _openDecision(move);
+      return;
+    }
+    if (action != PublicDemoResumeAction.interview || decision == null) return;
     // 2026-12-20: 履歴書で「面接する」を押したのに、判断シートでもう一度
     // 「面接する」を選ばせていた。ここからは面接の画面へ直接進む.
     if (decision.kind == PublicDemoDecisionKind.candidateInterview &&
@@ -1635,7 +1669,35 @@ extension _SFrameTabs on _S {
         _recruitButton(),
         if (candidates.isNotEmpty) ...[
           const SizedBox(height: 4),
-          _stage3SectionTitle('応募者', trailing: '${candidates.length}名'),
+          _stage3SectionTitle(
+            '応募者',
+            trailing: _game.officeIsFull
+                ? '${candidates.length}名・満員(${_game.officeHeadcount}/${office.capacity}人)'
+                : '${candidates.length}名',
+            action: _game.officeIsFull && _game.officeStage.next != null
+                ? TextButton(
+                    key: const Key('public-demo-people-move-office'),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      minimumSize: const Size(0, 24),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      foregroundColor: PublicDemoFrameColors.danger,
+                    ),
+                    onPressed: () {
+                      final move = PublicDemoOfficeDecisions.decisionFor(_game);
+                      if (move != null) unawaited(_openDecision(move));
+                    },
+                    child: const Text(
+                      '移転先を選ぶ',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  )
+                : null,
+          ),
           for (final data in shownCandidates) ...[
             PublicDemoCandidateCard(
               data: data,

@@ -405,16 +405,22 @@ class _InfoRow extends StatelessWidget {
   );
 }
 
+/// 履歴書シートの結果.
+enum PublicDemoResumeAction { close, interview, moveOffice }
+
 /// 候補者の履歴書シート（Owner決定 2026-12-18）: 顔・名前・エンジニア歴・
 /// 使える技術と経験年数・希望給与・人柄の手がかり1行。パラメータ11種は
 /// 見せない. シートの中の「面接する」（面接済みなら「採用を決める」）を
-/// 押すと true を返す.
-Future<bool> showPublicDemoResumeSheet(
+/// 押すと [PublicDemoResumeAction.interview]、「移転先を選ぶ」なら
+/// [PublicDemoResumeAction.moveOffice] を返す.
+Future<PublicDemoResumeAction> showPublicDemoResumeSheet(
   BuildContext context, {
   required PublicDemoResumeData data,
   required String? disabledReason,
+  String? officeFullWarning,
+  bool canMoveOffice = false,
 }) async {
-  final picked = await showModalBottomSheet<bool>(
+  final picked = await showModalBottomSheet<PublicDemoResumeAction>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
@@ -424,11 +430,19 @@ Future<bool> showPublicDemoResumeSheet(
     builder: (sheetContext) => PublicDemoResumeSheet(
       data: data,
       disabledReason: disabledReason,
-      onInterview: () => Navigator.of(sheetContext).pop(true),
-      onClose: () => Navigator.of(sheetContext).pop(false),
+      officeFullWarning: officeFullWarning,
+      onMoveOffice: canMoveOffice
+          ? () => Navigator.of(
+              sheetContext,
+            ).pop(PublicDemoResumeAction.moveOffice)
+          : null,
+      onInterview: () =>
+          Navigator.of(sheetContext).pop(PublicDemoResumeAction.interview),
+      onClose: () =>
+          Navigator.of(sheetContext).pop(PublicDemoResumeAction.close),
     ),
   );
-  return picked ?? false;
+  return picked ?? PublicDemoResumeAction.close;
 }
 
 class PublicDemoResumeSheet extends StatelessWidget {
@@ -438,12 +452,20 @@ class PublicDemoResumeSheet extends StatelessWidget {
     required this.disabledReason,
     required this.onInterview,
     required this.onClose,
+    this.officeFullWarning,
+    this.onMoveOffice,
   });
 
   final PublicDemoResumeData data;
 
-  /// 面接できない理由（行動切れなど）. null なら押せる.
+  /// 面接できない理由（行動切れ・オフィス満員など）. null なら押せる.
   final String? disabledReason;
+
+  /// オフィス満員の事前警告（面接前に人数内訳つきで知らせる）.
+  final String? officeFullWarning;
+
+  /// 同じ画面から「移転先を選ぶ」を開くコールバック.
+  final VoidCallback? onMoveOffice;
   final VoidCallback onInterview;
   final VoidCallback onClose;
 
@@ -526,7 +548,46 @@ class PublicDemoResumeSheet extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          if (officeFullWarning case final warning?) ...[
+            const SizedBox(height: 8),
+            Container(
+              key: const Key('public-demo-resume-office-full-warning'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF3E0),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFEF6C00)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    warning,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: PublicDemoFrameColors.danger,
+                    ),
+                  ),
+                  if (onMoveOffice != null) ...[
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: 40,
+                      child: FilledButton.tonal(
+                        key: const Key('public-demo-resume-move-office'),
+                        onPressed: onMoveOffice,
+                        child: const Text(
+                          '移転先を選ぶ',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
           SizedBox(
             height: 48,
             child: FilledButton(
@@ -541,7 +602,8 @@ class PublicDemoResumeSheet extends StatelessWidget {
               ),
             ),
           ),
-          if (disabledReason case final reason?)
+          if (disabledReason case final reason?
+              when reason != officeFullWarning)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(

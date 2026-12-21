@@ -12,6 +12,10 @@ extension PublicDemoOfficeCommands on PublicDemoAggregate {
     management: management,
   );
 
+  /// オフィスにいる人数の内訳（HOME・社員タブ・採用画面で共通）.
+  PublicDemoOfficeHeadcountBreakdown get officeBreakdown =>
+      PublicDemoOffice.breakdown(workflow: workflow, management: management);
+
   /// オフィスがいっぱいで、これ以上採用できない.
   bool get officeIsFull => officeHeadcount >= officeStage.capacity;
 

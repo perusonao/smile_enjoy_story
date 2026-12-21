@@ -14,6 +14,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_first_ask.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_client_directory.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decision_groups.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decision_queue.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_person_profile.dart';
@@ -311,7 +312,11 @@ void main() {
     Future<void> show(PublicDemoPendingDecision d) => tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: PublicDemoDecisionEventCard(decision: d, position: 1, total: 2),
+          body: PublicDemoDecisionEventCard(
+            group: PublicDemoDecisionGroup.single(d),
+            position: 1,
+            total: 2,
+          ),
         ),
       ),
     );

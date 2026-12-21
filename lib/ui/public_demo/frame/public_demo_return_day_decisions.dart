@@ -8,7 +8,7 @@ import 'public_demo_frame_display.dart';
 ///
 /// 帰社日がある月は、決め方（強制／任意／オンライン併用／廃止）を1件の判断
 /// として出し、選ぶまで月を進められない。毎月同じことを繰り返すだけにならない
-/// よう、前回の選択を一番上に「前回と同じ」として置き、1タップで決められる。
+/// よう、前回の選択に「（前回と同じ）」と付け、1タップで決められる（並びは固定）。
 /// 効果（満足度・客先担当者との関係・来やすさ）は選択肢ごとに1行で示す.
 class PublicDemoReturnDayDecisions {
   const PublicDemoReturnDayDecisions._();
@@ -158,6 +158,9 @@ class PublicDemoReturnDayDecisions {
         cost: cost == 0 ? 'なし' : '今月${publicDemoManYen(cost)}',
         outcome: effectLine(aggregate, policy),
         ifDeclined: '',
+        // 廃止は取り返しにくい（来やすさ・関係が戻りにくい）ので、赤い別ボタンで
+        // 出して確認を1回挟む（2026-12-21 誤って廃止にした事故への対応）.
+        destructive: policy == PublicDemoReturnDayPolicy.abolished,
       );
     }
 
@@ -166,23 +169,58 @@ class PublicDemoReturnDayDecisions {
       title: '今月の帰社日',
       situation: previous == null
           ? '社員が会社に集まる日の決め方を選びます。月を進める前に、毎月1回決めます'
-          : '前回は「${previous.label}」でした。同じでよければ、一番上を1タップ',
+          : '前回は「${previous.label}」でした。同じでよければ「前回と同じ」を1タップ',
       hiyoriOpinion: '強制は社員のことがよく分かりますが、嫌がる人もいます。',
       salesOpinion: '顔を合わせると、客先の担当者にも報告しやすくなります。',
       salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(aggregate),
+      // 並びはいつも 強制・任意・オンライン併用・廃止（前回の選択で並びが入れ替わると、
+      // 同じ位置のボタンの意味が月ごとに変わり、廃止を誤って押す）. 前回と同じ
+      // 方針は、その位置のまま「（前回と同じ）」と付ける.
       options: [
-        if (previous != null)
-          option(previous, id: sameOptionId, label: '前回と同じ（${previous.label}）'),
         for (final policy in PublicDemoReturnDayPolicy.values)
-          if (policy != previous)
-            option(
-              policy,
-              id: '$_samePrefix${policy.name}',
-              label: policy.label,
-            ),
+          option(
+            policy,
+            id: policy == previous
+                ? sameOptionId
+                : '$_samePrefix${policy.name}',
+            label: policy == previous ? '${policy.label}（前回と同じ）' : policy.label,
+          ),
       ],
     );
   }
+
+  /// 廃止の確認（取り返しにくいので、選んだあとに1回挟む. 2026-12-21）.
+  static const String abolishOptionId = 'return:abolished';
+
+  /// 「廃止」を選んだあとの確認シート. 「廃止する」を選ぶと [abolishOptionId]
+  /// （そのまま廃止）、「やめる」なら null 相当（決め直す）.
+  static PublicDemoDecisionSpec abolishConfirmSpec(
+    PublicDemoAggregate aggregate,
+  ) => PublicDemoDecisionSpec(
+    id: 'return-day-abolish-confirm',
+    title: '帰社日を廃止しますか？',
+    situation: '今月から集まらなくなり、待機中の人の満足度が下がります。戻すには、来月以降に決め直します',
+    hiyoriOpinion: '廃止は、顔を合わせる機会がなくなります。よく考えて決めましょう。',
+    salesOpinion: '客先の担当者への報告も減ります。',
+    salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(aggregate),
+    options: const [
+      PublicDemoDecisionOption(
+        id: abolishOptionId,
+        label: '廃止する',
+        destructive: true,
+        cost: 'なし',
+        ifDeclined: '',
+      ),
+      PublicDemoDecisionOption(
+        id: 'cancel',
+        label: 'やめる（決め直す）',
+        cost: 'なし',
+        outcome: '決め方の選択に戻る',
+        ifDeclined: '',
+        pass: true,
+      ),
+    ],
+  );
 
   static PublicDemoDecisionResult apply(
     PublicDemoAggregate aggregate,

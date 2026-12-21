@@ -1110,6 +1110,22 @@ extension _SFrame on _S {
     );
   }
 
+  /// 退職の記録（Owner決定 2026-12-21）: 社員タブの「退職した人」の入口.
+  /// 退職した人がいるときだけ出て、押すと一覧（顔・名前・退職した年月・
+  /// 在籍期間・理由）のシートが開く。この1行は「詳しい操作」の中（スクロール
+  /// する画面）に置く。標準の画面は、募集ボタンの横の [PublicDemoDepartedChip].
+  Widget _departedEntry() => PublicDemoDepartedEntry(
+    management: _game.management,
+    onOpen: _openDepartedSheet,
+  );
+
+  void _openDepartedSheet() => unawaited(
+    showPublicDemoDepartedSheet(
+      context,
+      list: PublicDemoDepartedData.of(_game.management),
+    ),
+  );
+
   /// 公開版検証の指摘: 名前付きの候補者12名以外（求人で生成された応募者と、
   /// その人が入社した社員）にも顔の絵を当てるため、今の状態の名前を絵の
   /// 引き当てに渡す（表示専用、セーブには持たない）.
@@ -1119,6 +1135,9 @@ extension _SFrame on _S {
       for (final applicant in workflow.joinedApplicants)
         applicant.id: applicant.name,
       for (final engineer in workflow.engineers) engineer.id: engineer.name,
+      // 退職した人の顔（退職の記録の一覧）も、同じ絵を当てる.
+      for (final departure in _game.management.departures)
+        departure.engineerId: departure.name,
       // 営業担当の応募者と、雇った営業担当（早川 誠は専用の絵）.
       if (_game.management.salesApplicant case final sales?)
         sales.personId: sales.name,
@@ -1657,20 +1676,35 @@ extension _SFrameTabs on _S {
           (d) => d.kind == PublicDemoDecisionKind.recruit && d.id == 'recruit',
         )
         .firstOrNull;
+    final button = FilledButton.icon(
+      key: const Key('public-demo-people-recruit-button'),
+      onPressed: pending == null
+          ? null
+          : () => unawaited(_openDecision(pending)),
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
+      icon: const Icon(Icons.person_add_alt_1, size: 20),
+      label: Text(
+        pending == null ? '募集する（今は出せない）' : '募集する',
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+      ),
+    );
+    // 退職の記録（2026-12-21）: 退職した人がいるときだけ、募集ボタンの横に
+    // 「退職 N名」を並べる（行を増やさない. 360×800でスクロールさせない）.
+    final departed = _game.management.departures.length;
     return Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 4),
-      child: FilledButton.icon(
-        key: const Key('public-demo-people-recruit-button'),
-        onPressed: pending == null
-            ? null
-            : () => unawaited(_openDecision(pending)),
-        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
-        icon: const Icon(Icons.person_add_alt_1, size: 20),
-        label: Text(
-          pending == null ? '募集する（今は出せない）' : '募集する',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-        ),
-      ),
+      child: departed == 0
+          ? button
+          : Row(
+              children: [
+                Expanded(child: button),
+                const SizedBox(width: 8),
+                PublicDemoDepartedChip(
+                  count: departed,
+                  onOpen: _openDepartedSheet,
+                ),
+              ],
+            ),
     );
   }
 

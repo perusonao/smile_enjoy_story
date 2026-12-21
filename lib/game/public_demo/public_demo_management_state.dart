@@ -424,6 +424,49 @@ class PublicDemoManagementState {
 
   final List<PublicDemoDeparture> departures;
 
+  /// 退職の記録（2026-12-21）: [departure] の理由. 記録に理由があればそれを、
+  /// 古いセーブの記録（理由なし）は、その月に残っている退職の出来事の文面
+  /// から読む. どちらにも無ければ null（理由は出さない）.
+  PublicDemoDepartureReason? departureReasonOf(PublicDemoDeparture departure) {
+    final recorded = departure.reason;
+    if (recorded != null) return recorded;
+    for (final event in events) {
+      if (event.engineerId != departure.engineerId ||
+          event.month != departure.month) {
+        continue;
+      }
+      if (event.kind == PublicDemoManagementEventKind.suddenQuit) {
+        return event.text.contains('退職代行')
+            ? PublicDemoDepartureReason.agency
+            : PublicDemoDepartureReason.suddenQuit;
+      }
+      if (event.kind != PublicDemoManagementEventKind.departure) continue;
+      if (event.text.contains('帰国した')) {
+        return PublicDemoDepartureReason.returnHome;
+      }
+      if (event.text.contains('退職を受け入れた')) {
+        return PublicDemoDepartureReason.consultation;
+      }
+      if (event.text.contains('が退職した')) {
+        return PublicDemoDepartureReason.lowSatisfaction;
+      }
+    }
+    return null;
+  }
+
+  /// 退職の記録（2026-12-21）: 退職した人を、新しい順に.
+  List<PublicDemoDeparture> get departuresNewestFirst {
+    final indexed = [
+      for (var i = 0; i < departures.length; i++) (i, departures[i]),
+    ];
+    // 同じ月は、あとから記録した人を先に（並べ替えの順序に頼らない）.
+    indexed.sort((a, b) {
+      final byMonth = b.$2.month.compareTo(a.$2.month);
+      return byMonth != 0 ? byMonth : b.$1.compareTo(a.$1);
+    });
+    return [for (final e in indexed) e.$2];
+  }
+
   /// 製品版3モード: [month] と同じ年度の退職者数（体験版は1年なので全員）.
   int departuresInYearOf(int month) {
     final year = PublicDemoCalendar.yearOf(month);

@@ -76,8 +76,8 @@ void main() {
   group('terminal financial status', () {
     test('recoverAssignment is a no-op once bankruptcy is reached, even '
         'while the internal month is otherwise inside the Recovery window', () {
-      // Two consecutive negative closes (already in cashShortage on the
-      // second) reach bankruptcy while state.month lands on 8 — squarely
+      // A negative close followed by declining the emergency loan reaches
+      // bankruptcy while state.month lands on 9 — squarely
       // inside Recovery's window, proving this is the terminal guard doing
       // the work, not the month guard.
       var aggregate = publicDemoAggregateAtMonth(
@@ -91,9 +91,9 @@ void main() {
         aggregate.state.financialStatus,
         PublicDemoFinancialStatus.cashShortage,
       );
-      aggregate = aggregate.closeOrdinaryMonth(
-        monthlyExpenses: 50000000,
-      ); // month 9 -> 10, still negative while already cashShortage -> bankruptcy
+      // 月末の資金ショート（Owner決定 2026-12-20）: 融資を受けずに終える
+      // 選択でゲームオーバー（倒産）になる.
+      aggregate = aggregate.declineEmergencyLoan();
       expect(
         aggregate.state.financialStatus,
         PublicDemoFinancialStatus.bankruptcy,

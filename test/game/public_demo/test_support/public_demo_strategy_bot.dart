@@ -91,6 +91,7 @@ class PublicDemoStrategyBot {
     final recruitmentSpendByMonth = <int, int>{};
     var totalTrainingSpend = 0;
     int? terminalMonth;
+    int? rescueMonth;
     PublicDemoFinancialStatus? terminalStatus;
     final joinedIdsSoFar = <String>{};
 
@@ -266,6 +267,16 @@ class PublicDemoStrategyBot {
           recordNewJoins(month);
       }
 
+      // 月末の資金ショート（2026-12-20）: 現金がマイナスで締めたら、緊急融資を
+      // 受けるか（初期値）、受けずにゲームオーバーにするか（検証用）を選ぶ.
+      if (aggregate.isRescuePending) {
+        if (declineEmergencyLoan) {
+          aggregate = aggregate.declineEmergencyLoan();
+        } else {
+          aggregate = aggregate.takeEmergencyLoan();
+          rescueMonth ??= month;
+        }
+      }
       onStep?.call(aggregate);
       cashByMonth[month] = aggregate.state.cash;
       if (aggregate.canContinueToNextYear && year < continueYears) {
@@ -291,9 +302,14 @@ class PublicDemoStrategyBot {
       terminalMonth: terminalMonth,
       terminalStatus: terminalStatus,
       reachedMarch: aggregate.state.fiscalYearCompleted,
+      rescueMonth: rescueMonth,
       interviewTally: _tally,
     );
   }
+
+  /// 月末の資金ショートで緊急融資を断ってゲームオーバーにする（検証用.
+  /// 初期値は融資を受ける）.
+  static bool declineEmergencyLoan = false;
 
   static PublicDemoInterviewTally _tally = PublicDemoInterviewTally();
   static int _year = 1;
@@ -422,7 +438,8 @@ class PublicDemoStrategyBot {
         current = _tendGroup(current, id, style, tidy, allowance);
       }
       // 人数が目安を超えたまま昇進もできないなら、グループを分ける.
-      if (tidy && current.organization.groups.length < PublicDemoOrgRules.maxGroups) {
+      if (tidy &&
+          current.organization.groups.length < PublicDemoOrgRules.maxGroups) {
         for (final g in current.organization.ofField(field).toList()) {
           final status = current.orgStatusOf(g.id);
           if (status == null || status.over <= 0) continue;
@@ -1799,55 +1816,52 @@ class PublicDemoStrategyPolicy {
   final PublicDemoOrgStyle orgStyle;
 
   /// This policy with a different [tripStyle] (検証用).
-  PublicDemoStrategyPolicy withTrip(PublicDemoTripStyle style) => _copy(
-        tripStyle: style,
-        label: '$name(${style.label})',
-      );
+  PublicDemoStrategyPolicy withTrip(PublicDemoTripStyle style) =>
+      _copy(tripStyle: style, label: '$name(${style.label})');
 
   /// This policy with a different 組織編成の方針 (検証用).
   PublicDemoStrategyPolicy withOrg(PublicDemoOrgStyle style) => _copy(
-        orgStyle: style,
-        label: style == PublicDemoOrgStyle.none ? name : '$name(${style.label})',
-      );
+    orgStyle: style,
+    label: style == PublicDemoOrgStyle.none ? name : '$name(${style.label})',
+  );
 
   PublicDemoStrategyPolicy _copy({
     PublicDemoTripStyle? tripStyle,
     PublicDemoOrgStyle? orgStyle,
     required String label,
-  }) =>
-      PublicDemoStrategyPolicy(
-        kind: kind,
-        recruitMonths: recruitMonths,
-        selectiveHiring: selectiveHiring,
-        minQualityForHire: minQualityForHire,
-        maxSalaryForHire: maxSalaryForHire,
-        cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
-        trainWaitingEngineers: trainWaitingEngineers,
-        releaseDeclinedAssignments: releaseDeclinedAssignments,
-        ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
-        takeFoundingLoan: takeFoundingLoan,
-        maxTotalHires: maxTotalHires,
-        minExperienceMonthsForHire: minExperienceMonthsForHire,
-        renewalStyle: renewalStyle,
-        useOneOnOne: useOneOnOne,
-        oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
-        pursueTeamProjects: pursueTeamProjects,
-        salesRepHireMonth: salesRepHireMonth,
-        maxIdleForOffer: maxIdleForOffer,
-        ignoreRandomEvents: ignoreRandomEvents,
-        officeMoveReserveMonths: officeMoveReserveMonths,
-        padding: padding,
-        attendStyle: attendStyle,
-        returnDay: returnDay,
-        partnerStyle: partnerStyle,
-        welfare: welfare,
-        rateStyle: rateStyle,
-        privacy: privacy,
-        hiyoriPath: hiyoriPath,
-        tripStyle: tripStyle ?? this.tripStyle,
-        orgStyle: orgStyle ?? this.orgStyle,
-        label: label,
-      );
+  }) => PublicDemoStrategyPolicy(
+    kind: kind,
+    recruitMonths: recruitMonths,
+    selectiveHiring: selectiveHiring,
+    minQualityForHire: minQualityForHire,
+    maxSalaryForHire: maxSalaryForHire,
+    cashBufferForDiscretionarySpend: cashBufferForDiscretionarySpend,
+    trainWaitingEngineers: trainWaitingEngineers,
+    releaseDeclinedAssignments: releaseDeclinedAssignments,
+    ignoreCashBufferForRecruitment: ignoreCashBufferForRecruitment,
+    takeFoundingLoan: takeFoundingLoan,
+    maxTotalHires: maxTotalHires,
+    minExperienceMonthsForHire: minExperienceMonthsForHire,
+    renewalStyle: renewalStyle,
+    useOneOnOne: useOneOnOne,
+    oneOnOneBelowSatisfaction: oneOnOneBelowSatisfaction,
+    pursueTeamProjects: pursueTeamProjects,
+    salesRepHireMonth: salesRepHireMonth,
+    maxIdleForOffer: maxIdleForOffer,
+    ignoreRandomEvents: ignoreRandomEvents,
+    officeMoveReserveMonths: officeMoveReserveMonths,
+    padding: padding,
+    attendStyle: attendStyle,
+    returnDay: returnDay,
+    partnerStyle: partnerStyle,
+    welfare: welfare,
+    rateStyle: rateStyle,
+    privacy: privacy,
+    hiyoriPath: hiyoriPath,
+    tripStyle: tripStyle ?? this.tripStyle,
+    orgStyle: orgStyle ?? this.orgStyle,
+    label: label,
+  );
 
   /// ひよりの成長（2026-12-20）: 進路イベントで選ぶ進路（null＝選ばない＝今までと同じ）.
   final PublicDemoHiyoriPath? hiyoriPath;
@@ -2403,8 +2417,15 @@ class PublicDemoStrategyPlaythroughResult {
     required this.terminalMonth,
     required this.terminalStatus,
     required this.reachedMarch,
+    this.rescueMonth,
     PublicDemoInterviewTally? interviewTally,
   }) : interviewTally = interviewTally ?? PublicDemoInterviewTally();
+
+  /// 緊急融資を受けた月（受けていなければ `null`）.
+  final int? rescueMonth;
+
+  /// 緊急融資を受けたか.
+  bool get tookEmergencyLoan => rescueMonth != null;
 
   /// 上位会社面談・客先面談の実施数と合格数（この1回のプレイ分）.
   final PublicDemoInterviewTally interviewTally;

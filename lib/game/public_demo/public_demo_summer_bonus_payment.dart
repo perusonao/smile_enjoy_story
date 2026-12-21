@@ -42,7 +42,7 @@ class PublicDemoSummerBonusPayment {
     );
     final projectedCash = state.cash - monthlyExpenses - bonusAmount;
     final isApplicable =
-        state.month == 7 && !state.summerBonusPaid && !state.isCloseBlocked;
+        state.month == 7 && !state.summerBonusPaid && !state.isMonthCloseBlocked;
     final eligibility = !isApplicable
         ? PublicDemoSummerBonusEligibility.notApplicable
         : plan == PublicDemoSummerBonusPlan.none || projectedCash >= 0
@@ -102,6 +102,7 @@ class PublicDemoSummerBonusPayment {
             previous: state.financialStatus,
             isMarch: false,
             closingCash: nextCash,
+            rescueUsed: state.emergencyLoanTaken,
           ),
         )
         .markSummerBonusPaid(month: 7, amount: bonusAmount)

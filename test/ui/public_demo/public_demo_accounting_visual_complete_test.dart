@@ -82,6 +82,9 @@ PublicDemoAggregate shortageAtMonth9() =>
     publicDemoAggregateAtMonth(9, monthlyExpenses: 1000000);
 
 void main() {
+  // 判断待ち（資金ショート）の盤面そのものを画面で確かめるので、判断シートは
+  // 自動で開かない.
+  PublicDemo01PlaceholderScreen.rescueEventForTesting = false;
   group('現在の現金 hero (Section 1)', () {
     testWidgets('April (before the first close): hero shows cash + 健全 '
         'badge, no 前回決算の収支 line and no 今月の売上/支出 tiles yet', (tester) async {
@@ -137,7 +140,7 @@ void main() {
     );
 
     testWidgets(
-      'an actual cash shortage: badge tone/label read 資金不足（猶予期間中）, never '
+      'an actual cash shortage: badge tone/label read 資金不足（融資の判断待ち）, never '
       '健全',
       (tester) async {
         final game = shortageAtMonth9();
@@ -147,7 +150,7 @@ void main() {
           find.byWidgetPredicate(
             (w) =>
                 w is PublicDemoAccountingStatusBadge &&
-                w.label == '資金不足（猶予期間中）' &&
+                w.label == '資金不足（融資の判断待ち）' &&
                 w.tone == PublicDemoAccountingTone.caution,
           ),
           findsOneWidget,

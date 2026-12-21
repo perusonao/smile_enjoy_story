@@ -236,6 +236,7 @@ extension _SFrame on _S {
       if (mounted) {
         unawaited(_runForcedSales());
         unawaited(_showPendingScene());
+        unawaited(_runRescueEvent());
       }
     });
   }
@@ -1015,7 +1016,7 @@ extension _SFrame on _S {
             child: PublicDemoCashShortageCard(
               state: s,
               nextClose: _nextCloseForecastEntry,
-              onConfirm: () => unawaited(_showCashShortageExplanation()),
+              onConfirm: () => unawaited(_runRescueEvent()),
             ),
           ),
         if (s.isFinanciallyTerminal)

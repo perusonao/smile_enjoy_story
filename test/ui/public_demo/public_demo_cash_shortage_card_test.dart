@@ -135,26 +135,24 @@ void main() {
       // true` is required for `find.text`/`find.textContaining` to look
       // inside it at all; without it these would trivially find nothing
       // and assert nothing real.
+      // 月末の資金ショート（Owner決定 2026-12-20）: 見込みの文章の代わりに、
+      // 融資かゲームオーバーを選ぶまで月が進まないことを伝える（判断待ちの
+      // 間は、次回決算の見込みで「回復」とは言わない）.
       expect(
         find.textContaining(
-          '次回決算後も資金不足の見込みです。赤字のままの場合は倒産となります。',
+          '緊急融資',
           findRichText: true,
         ),
         findsOneWidget,
       );
       expect(
-        find.textContaining(
-          '入金予定 ¥500,000 に対し、見込み費用 ¥800,000。',
-          findRichText: true,
-        ),
+        find.textContaining('選ぶまで、月は進みません', findRichText: true),
         findsOneWidget,
       );
       expect(
         find.textContaining('0円以上になれば回復', findRichText: true),
         findsNothing,
-        reason:
-            'a next-close forecast that is still negative must never '
-            'read as if it will recover',
+        reason: 'a pending shortage must never read as if it will recover',
       );
       expect(find.textContaining('回復します', findRichText: true), findsNothing);
     });
@@ -178,24 +176,19 @@ void main() {
 
         expect(find.text('次回決算後見込み'), findsOneWidget);
         expect(find.text('¥265,000'), findsOneWidget);
+        // 判断待ちの間は、次回決算の見込みが黒字でも「回復した」とは言わず、
+        // 融資かゲームオーバーの選択を求める（月は選ぶまで進まない）.
         expect(
-          find.textContaining(
-            '次回の月次決算で現金が¥265,000となり、資金不足から回復する見込みです。',
-            findRichText: true,
-          ),
+          find.textContaining('選ぶまで、月は進みません', findRichText: true),
           findsOneWidget,
+        );
+        expect(
+          find.textContaining('回復する見込み', findRichText: true),
+          findsNothing,
         );
         expect(
           find.textContaining('倒産となります', findRichText: true),
           findsNothing,
-        );
-        expect(
-          find.textContaining(
-            '入金予定 ¥500,000 に対し、見込み費用 ¥200,000。',
-            findRichText: true,
-          ),
-          findsNothing,
-          reason: 'the AR/expected-cost evidence line is shortage-only',
         );
       },
     );

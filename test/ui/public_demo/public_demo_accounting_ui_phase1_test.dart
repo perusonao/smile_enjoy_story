@@ -103,6 +103,9 @@ PublicDemoAggregate shortageAtMonth9() =>
     publicDemoAggregateAtMonth(9, monthlyExpenses: 1000000);
 
 void main() {
+  // 判断待ち（資金ショート）の盤面そのものを画面で確かめるので、判断シートは
+  // 自動で開かない.
+  PublicDemo01PlaceholderScreen.rescueEventForTesting = false;
   group('Section 1 (現在の資金状態): always renders a truthful snapshot', () {
     testWidgets('April: cash and financial status match PublicDemoState '
         'exactly', (tester) async {
@@ -132,7 +135,7 @@ void main() {
 
         await pumpAccountingTab(tester, game);
 
-        expect(find.textContaining('資金不足（猶予期間中）'), findsOneWidget);
+        expect(find.textContaining('資金不足（融資の判断待ち）'), findsOneWidget);
         expect(find.textContaining('健全'), findsNothing);
       },
     );

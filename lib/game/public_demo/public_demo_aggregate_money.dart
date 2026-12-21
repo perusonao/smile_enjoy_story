@@ -87,7 +87,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
   }
 
   PublicDemoMoneyOutlook? _trialOutlook() {
-    if (state.isCloseBlocked) return null;
+    if (state.isMonthCloseBlocked) return null;
     _moneyTrialDepth++;
     try {
       var closed = closeMonthAsPlayed();

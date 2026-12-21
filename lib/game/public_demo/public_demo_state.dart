@@ -7,6 +7,7 @@ import '../../domain/models/programming_language.dart';
 import 'public_demo_client_book.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_financial_status.dart';
+import 'public_demo_emergency_loan.dart';
 import 'public_demo_founding_loan.dart';
 import 'public_demo_growth_engine.dart';
 import 'public_demo_management_state.dart';
@@ -81,6 +82,9 @@ class PublicDemoState {
     int runSeed = 0,
     bool foundingLoanTaken = false,
     int foundingLoanBalance = 0,
+    bool emergencyLoanTaken = false,
+    int emergencyLoanPrincipal = 0,
+    int emergencyLoanBalance = 0,
     PublicDemoManagementState management = PublicDemoManagementState.initial,
     PublicDemoPlayMode playMode = PublicDemoPlayMode.trial,
   }) => PublicDemoState._(
@@ -138,6 +142,13 @@ class PublicDemoState {
     foundingLoanBalance: foundingLoanTaken && foundingLoanBalance > 0
         ? foundingLoanBalance
         : 0,
+    emergencyLoanTaken: emergencyLoanTaken,
+    emergencyLoanPrincipal: emergencyLoanTaken && emergencyLoanPrincipal > 0
+        ? emergencyLoanPrincipal
+        : 0,
+    emergencyLoanBalance: emergencyLoanTaken && emergencyLoanBalance > 0
+        ? emergencyLoanBalance
+        : 0,
     management: management,
     playMode: playMode,
   );
@@ -172,6 +183,9 @@ class PublicDemoState {
     required this.runSeed,
     required this.foundingLoanTaken,
     required this.foundingLoanBalance,
+    required this.emergencyLoanTaken,
+    required this.emergencyLoanPrincipal,
+    required this.emergencyLoanBalance,
     required this.management,
     required this.playMode,
   });
@@ -274,6 +288,96 @@ class PublicDemoState {
     month: month,
     balance: foundingLoanBalance,
   );
+
+  /// 月末の資金ショート（Owner決定 2026-12-20）: 緊急融資を受けたか.
+  /// 1プレイにつき1回だけ（返し終えても true のまま）.
+  final bool emergencyLoanTaken;
+
+  /// 緊急融資の元本（円）. 受けていなければ 0.
+  final int emergencyLoanPrincipal;
+
+  /// 緊急融資の残高（円）. 創業融資とは別に持つ.
+  final int emergencyLoanBalance;
+
+  /// 創業融資と緊急融資を合わせた借入残.
+  int get totalLoanBalance => foundingLoanBalance + emergencyLoanBalance;
+
+  /// 緊急融資の利息（この月の締めで払う. 通常の締め=8月以降だけ）.
+  int get emergencyLoanInterestDue => month >= 8
+      ? PublicDemoEmergencyLoan.interestFor(emergencyLoanBalance)
+      : 0;
+
+  /// 緊急融資の元本返済（この月の締めで払う. 通常の締め=8月以降だけ）.
+  int get emergencyLoanRepaymentDue => month >= 8
+      ? PublicDemoEmergencyLoan.repaymentFor(
+          principal: emergencyLoanPrincipal,
+          balance: emergencyLoanBalance,
+        )
+      : 0;
+
+  /// 月末の締めの結果、現金がマイナスで、緊急融資かゲームオーバーかの判断を
+  /// 待っている状態. この間は月の締めが進まない（[isMonthCloseBlocked]）.
+  bool get isRescuePending =>
+      financialStatus == PublicDemoFinancialStatus.cashShortage;
+
+  /// 緊急融資を今受けられるか（判断待ちで、まだ使っていない）.
+  bool get canTakeEmergencyLoan =>
+      isRescuePending && !emergencyLoanTaken && !isCloseBlocked;
+
+  /// 判断待ちでこれから受ける緊急融資の額. 判断待ちでなければ 0.
+  int get emergencyLoanOffer {
+    if (!isRescuePending || emergencyLoanTaken) return 0;
+    final flow = latestMonthlyCashFlow;
+    return PublicDemoEmergencyLoan.principalFor(
+      shortfall: cash < 0 ? -cash : 0,
+      monthlyFixedCost: flow == null ? 0 : flow.salaryPaid + flow.fixedCostsPaid,
+    );
+  }
+
+  /// 判断待ちになった締めが、このプレイの最後の月（3月）の締めか.
+  /// 最終月の締めは月が進まず、年度完了も判断のあとまで保留する.
+  bool get _pendingAtFinalClose =>
+      isRescuePending &&
+      month == runEndMonth &&
+      latestMonthlyCashFlow?.month == runEndMonth;
+
+  /// 緊急融資を受ける: 現金 +[emergencyLoanOffer]、同額の借入残. 判断待ちの
+  /// ときだけ（それ以外は何もしない）. 締めた月の最終結果にも借入として
+  /// 載せる（月の初めの現金と一致させる）. 最終月の締めなら、ここで年度が
+  /// 完了する.
+  PublicDemoState takeEmergencyLoan() {
+    if (!canTakeEmergencyLoan) return this;
+    final amount = emergencyLoanOffer;
+    final flow = latestMonthlyCashFlow;
+    final finalClose = _pendingAtFinalClose;
+    return _copyWith(
+      cash: cash + amount,
+      monthOpeningCash: monthOpeningCash + amount,
+      emergencyLoanTaken: true,
+      emergencyLoanPrincipal: amount,
+      emergencyLoanBalance: amount,
+      financialStatus: PublicDemoFinancialStatus.normal,
+      fiscalYearCompleted: finalClose ? true : fiscalYearCompleted,
+      latestMonthlyCashFlow: flow?.withEmergencyLoan(amount),
+    );
+  }
+
+  /// 緊急融資を受けない: ゲームオーバー（倒産. 最終月の締めなら3月の資金
+  /// 不足）になる. 判断待ちのときだけ.
+  PublicDemoState declineEmergencyLoan() {
+    if (!isRescuePending || isCloseBlocked) return this;
+    return _copyWith(
+      financialStatus: _pendingAtFinalClose
+          ? PublicDemoFinancialStatus.marchCashShortageFailure
+          : PublicDemoFinancialStatus.bankruptcy,
+    );
+  }
+
+  /// 月の締めを進められない状態か: 年度が終わった／ゲームオーバー（
+  /// [isCloseBlocked]）か、緊急融資の判断待ち（[isRescuePending]）.
+  /// 判断待ちの間は、締め（売上の入金・給与・成長・現金の動き）を一切
+  /// 二重に進めない.
+  bool get isMonthCloseBlocked => isCloseBlocked || isRescuePending;
 
   /// Starts a brand-new playthrough (SEEDED-RNG-REUSE-1). [runSeed] is the
   /// stable per-playthrough seed every future independently-reproducible
@@ -600,7 +704,7 @@ class PublicDemoState {
     required int monthlyExpenses,
     required int orderedEngineers,
   }) {
-    if (month != 4 || isCloseBlocked) return this;
+    if (month != 4 || isMonthCloseBlocked) return this;
     final assigned = orderedEngineers.clamp(0, engineerCount);
     final nextCash = cash - monthlyExpenses;
     return copyWith(
@@ -613,6 +717,7 @@ class PublicDemoState {
         previous: financialStatus,
         isMarch: false,
         closingCash: nextCash,
+        rescueUsed: emergencyLoanTaken,
       ),
       monthOpeningCash: nextCash,
       monthTrainingSpent: 0,
@@ -651,7 +756,7 @@ class PublicDemoState {
     required int hiredWithOrders,
     Iterable<PublicDemoApplicant> joinedApplicants = const [],
   }) {
-    if (month != 5 || isCloseBlocked) return this;
+    if (month != 5 || isMonthCloseBlocked) return this;
     final hires = acceptedHires < 0 ? 0 : acceptedHires;
     final ordered = hiredWithOrders.clamp(0, hires);
     final nextCash = cash - monthlyExpenses;
@@ -678,6 +783,7 @@ class PublicDemoState {
         previous: financialStatus,
         isMarch: false,
         closingCash: nextCash,
+        rescueUsed: emergencyLoanTaken,
       ),
       monthOpeningCash: nextCash,
       monthTrainingSpent: 0,
@@ -689,7 +795,7 @@ class PublicDemoState {
     required int monthlyExpenses,
     required int assignedInJuly,
   }) {
-    if (month != 6 || isCloseBlocked) return this;
+    if (month != 6 || isMonthCloseBlocked) return this;
     final assigned = assignedInJuly.clamp(0, engineerCount);
     final nextCash = cash - monthlyExpenses;
     return copyWith(
@@ -702,6 +808,7 @@ class PublicDemoState {
         previous: financialStatus,
         isMarch: false,
         closingCash: nextCash,
+        rescueUsed: emergencyLoanTaken,
       ),
       monthOpeningCash: nextCash,
       monthTrainingSpent: 0,
@@ -733,11 +840,19 @@ class PublicDemoState {
   PublicDemoState advanceToNextOrdinaryMonth({required int monthlyExpenses}) {
     // 製品版3モード: 年の変わり目の3月も、この締めで翌年の4月へ進む
     // （体験版は runEndMonth=15 なので今までどおり8〜14月だけ）.
-    if (month < 8 || month >= runEndMonth || isCloseBlocked) return this;
+    if (month < 8 || month >= runEndMonth || isMonthCloseBlocked) return this;
     final repayment = foundingLoanRepaymentDue;
-    final nextCash = cash - monthlyExpenses - repayment;
+    final emergencyInterest = emergencyLoanInterestDue;
+    final emergencyRepayment = emergencyLoanRepaymentDue;
+    final nextCash =
+        cash -
+        monthlyExpenses -
+        repayment -
+        emergencyInterest -
+        emergencyRepayment;
     return _copyWith(
       foundingLoanBalance: foundingLoanBalance - repayment,
+      emergencyLoanBalance: emergencyLoanBalance - emergencyRepayment,
       month: month + 1,
       cash: nextCash,
       salesUsed: 0,
@@ -745,6 +860,7 @@ class PublicDemoState {
         previous: financialStatus,
         isMarch: false,
         closingCash: nextCash,
+        rescueUsed: emergencyLoanTaken,
       ),
       monthOpeningCash: nextCash,
       monthTrainingSpent: 0,
@@ -767,19 +883,32 @@ class PublicDemoState {
   /// did. Calling this again once already completed (by either outcome) is
   /// a no-op, matching every other idempotent close guard in this class.
   PublicDemoState completeFiscalYear({required int monthlyExpenses}) {
-    if (month != runEndMonth || isCloseBlocked) return this;
+    if (month != runEndMonth || isMonthCloseBlocked) return this;
     final repayment = foundingLoanRepaymentDue;
-    final nextCash = cash - monthlyExpenses - repayment;
+    final emergencyInterest = emergencyLoanInterestDue;
+    final emergencyRepayment = emergencyLoanRepaymentDue;
+    final nextCash =
+        cash -
+        monthlyExpenses -
+        repayment -
+        emergencyInterest -
+        emergencyRepayment;
     final nextStatus = PublicDemoFinancialStatus.afterClose(
       previous: financialStatus,
       isMarch: true,
       closingCash: nextCash,
+      rescueUsed: emergencyLoanTaken,
     );
     return _copyWith(
       foundingLoanBalance: foundingLoanBalance - repayment,
+      emergencyLoanBalance: emergencyLoanBalance - emergencyRepayment,
       cash: nextCash,
       salesUsed: 0,
-      fiscalYearCompleted: !nextStatus.isTerminal,
+      // 資金ショートの判断待ち（融資かゲームオーバーか）の間は、年度の完了を
+      // 保留する. 融資を受けた時点で完了する（[takeEmergencyLoan]）.
+      fiscalYearCompleted:
+          !nextStatus.isTerminal &&
+          nextStatus != PublicDemoFinancialStatus.cashShortage,
       financialStatus: nextStatus,
       monthOpeningCash: nextCash,
       monthTrainingSpent: 0,
@@ -1137,6 +1266,9 @@ class PublicDemoState {
     PublicDemoMonthlyCashFlow? latestMonthlyCashFlow,
     bool? foundingLoanTaken,
     int? foundingLoanBalance,
+    bool? emergencyLoanTaken,
+    int? emergencyLoanPrincipal,
+    int? emergencyLoanBalance,
     PublicDemoManagementState? management,
     PublicDemoPlayMode? playMode,
   }) => PublicDemoState(
@@ -1175,6 +1307,10 @@ class PublicDemoState {
     latestMonthlyCashFlow: latestMonthlyCashFlow ?? this.latestMonthlyCashFlow,
     foundingLoanTaken: foundingLoanTaken ?? this.foundingLoanTaken,
     foundingLoanBalance: foundingLoanBalance ?? this.foundingLoanBalance,
+    emergencyLoanTaken: emergencyLoanTaken ?? this.emergencyLoanTaken,
+    emergencyLoanPrincipal:
+        emergencyLoanPrincipal ?? this.emergencyLoanPrincipal,
+    emergencyLoanBalance: emergencyLoanBalance ?? this.emergencyLoanBalance,
     management: management ?? this.management,
     playMode: playMode ?? this.playMode,
     // Always this.runSeed, never a parameter: every ordinary transition
@@ -1223,6 +1359,11 @@ class PublicDemoState {
     // round-trips byte-for-byte through the strict save codec.
     if (foundingLoanTaken) 'foundingLoanTaken': true,
     if (foundingLoanTaken) 'foundingLoanBalance': foundingLoanBalance,
+    // 月末の資金ショート（2026-12-20）: 緊急融資を受けたときだけ書く（受けて
+    // いないセーブは今までとバイト一致）.
+    if (emergencyLoanTaken) 'emergencyLoanTaken': true,
+    if (emergencyLoanTaken) 'emergencyLoanPrincipal': emergencyLoanPrincipal,
+    if (emergencyLoanTaken) 'emergencyLoanBalance': emergencyLoanBalance,
     // 再設計 第2段階: emitted only once something stage 2 tracks happened,
     // so a save without it round-trips byte-for-byte.
     if (!management.isInitial) 'management': management.toJson(),
@@ -1348,6 +1489,13 @@ class PublicDemoState {
     foundingLoanTaken: json['foundingLoanTaken'] == true,
     foundingLoanBalance: json['foundingLoanBalance'] is int
         ? json['foundingLoanBalance'] as int
+        : 0,
+    emergencyLoanTaken: json['emergencyLoanTaken'] == true,
+    emergencyLoanPrincipal: json['emergencyLoanPrincipal'] is int
+        ? json['emergencyLoanPrincipal'] as int
+        : 0,
+    emergencyLoanBalance: json['emergencyLoanBalance'] is int
+        ? json['emergencyLoanBalance'] as int
         : 0,
     management: json['management'] is Map
         ? PublicDemoManagementState.fromJson(

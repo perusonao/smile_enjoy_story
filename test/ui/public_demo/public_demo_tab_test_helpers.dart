@@ -5,6 +5,7 @@ import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_one_on_one_vi
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
 import '../../game/public_demo/test_support/public_demo_one_on_one_test_helpers.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 /// PUBLIC-DEMO-HOME-UI-3B: shared test helper for switching the Public
 /// Demo screen's real bottom-navigation tab. HOME stopped being the one
@@ -121,6 +122,9 @@ Future<void> dismissMonthlyReportIfPresent(WidgetTester tester) async {
   if (dialog.evaluate().isEmpty) return;
   await tester.tap(find.byKey(const Key('public-demo-monthly-report-dismiss')));
   await tester.pumpAndSettle();
+  // 月末の資金ショート（Owner決定 2026-12-20）: レポートを閉じると、続けて
+  // 融資かゲームオーバーかの判断シートが出る. 既定の答え方で答える.
+  await resolveRescueIfOpen(tester);
 }
 
 /// 経済構造の再設計 第2段階: a waiting engineer's satisfaction now falls every

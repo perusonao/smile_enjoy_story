@@ -332,19 +332,23 @@ void main() {
 
       // The March failure really is produced by the real close rule, and is
       // distinct from bankruptcy.
+      // 月末の資金ショート（Owner決定 2026-12-20）: 3月のマイナスも判断待ち
+      // （cashShortage）になり、融資を受けない選択で3月の資金不足になる.
       expect(
         PublicDemoFinancialStatus.afterClose(
           previous: PublicDemoFinancialStatus.normal,
           isMarch: true,
           closingCash: -1,
         ),
-        PublicDemoFinancialStatus.marchCashShortageFailure,
+        PublicDemoFinancialStatus.cashShortage,
       );
+      // 融資を使ったあとのマイナスは、すぐ倒産.
       expect(
         PublicDemoFinancialStatus.afterClose(
-          previous: PublicDemoFinancialStatus.cashShortage,
+          previous: PublicDemoFinancialStatus.normal,
           isMarch: false,
           closingCash: -1,
+          rescueUsed: true,
         ),
         PublicDemoFinancialStatus.bankruptcy,
       );

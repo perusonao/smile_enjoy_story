@@ -35,6 +35,20 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-20）— 月末の資金ショート（緊急融資かゲームオーバー）
+
+Owner決定（2026-12-20）。月末の締めで現金がマイナスになったときの扱いを、「次の月も続けられるが、そのまた次の月も赤字なら倒産」の猶予方式から、**強制イベント（緊急融資を受ける／受けずにゲームオーバー）** に変える。実施はDraft PR（ブランチ `claude/keen-cerf-30f3bg`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_CASH-SHORTAGE-RESCUE_Result.md`。
+
+1. **強制イベント**：月末の締めで現金がマイナスなら、月を進める前に「緊急融資を受ける」か「受けずにゲームオーバー」かを必ず選ぶ（閉じて先送りはできない。選ぶまで締めは進まない）。3月末も同じ（受けなければ「3月の資金不足」で終了、受ければ年度完了）。
+2. **追加融資は1プレイ1回だけ**：金額は不足額＋直近の固定支出2か月分（150万〜800万円、10万円単位）。月利2%・元本4か月均等返済（8月の締め以降に利息と一緒に引く）。創業融資（300万円・5月・利息なし・11月から月10万円）とは別枠で、残高も別に持つ。
+3. **融資後にもう一度マイナスになったら即ゲームオーバー**（猶予なし）。
+4. **常にお得にならない**：利息・短い返済期間で資金繰りが重くなり、借入残は企業価値の純資金から引かれ、さらに資金ショート歴として企業価値−150万円。1000シード経済検証の合格4件を維持（成長＋融資の完走率80.3%）。
+5. **ゲームオーバー画面**と**融資を選んだときの演出**（銀行から入金され、現金がマイナスからプラスへ戻る）を用意する。
+
+検証条件（Owner指定）: flutter test 全件、Draft PR、マージしない、1000シード合格4件維持。仕様外で決めた点（融資の数値・1回の範囲・3月の扱い・旧セーブの扱いなど）はPR本文と結果レポートに明記する。
+
+---
+
 ## Owner決定（2026-12-19）— 強制判断（どちらかを必ず選ぶイベント）
 
 Owner決定（2026-12-19）。どちらかを必ず選ぶイベント（例：5月の創業融資300万円を借りる／借りない）は、月を進める前に選ばせる強制イベントにする。判断待ちに残して見送れるのは、後回し自体が選択になるものだけ。実施はDraft PR（ブランチ `claude/zealous-curie-97eaju`、未マージ、PR #280は取り込まない）、結果は `docs/reports/SES_FORCED-DECISIONS_Result.md`。
@@ -481,6 +495,11 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Fresh-Audit.md` / `docs/design/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Implementation-Plan.md` / `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-PHASE1_Result.md` — Public Demo Mission System（初心者オンボーディング）系列の監査・設計・各Phaseの実施結果。上記AI Replay Audit系列と同様、本文書の「Current execution order」「Prioritized backlog」には含めず、各Phase完了時にUpdate historyへ記録する。
 
 ## Update history
+
+### 2026-12-20（Owner決定 — 月末の資金ショートは緊急融資かゲームオーバー / governing plan sync）
+
+- 月末にマイナスなら、緊急融資（1プレイ1回・利息月2%・4か月返済・企業価値−150万円）かゲームオーバーを強制で選ぶ。融資後の次のマイナスは即ゲームオーバー。ゲームオーバー画面と融資の演出を追加。創業融資とは別枠。
+- 1000シード経済検証（0〜2999）で合格4件を維持。詳細: `docs/reports/SES_CASH-SHORTAGE-RESCUE_Result.md`。
 
 ### 2026-12-20（Owner決定 — 判断は1件ずつイベントカードで処理 / テストプレイ改修 / governing plan sync）
 

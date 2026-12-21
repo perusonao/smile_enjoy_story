@@ -1,4 +1,5 @@
 import 'public_demo_assignment_pricing.dart';
+import 'public_demo_emergency_loan.dart';
 import 'public_demo_founding_loan.dart';
 import 'public_demo_revenue.dart';
 import 'public_demo_office.dart';
@@ -118,6 +119,8 @@ class PublicDemoCashForecast {
       // this class's own doc comment.
       var assignedCount = state.engineersAssigned;
       var loanBalance = state.foundingLoanBalance;
+      // 月末の資金ショート（2026-12-20）: 緊急融資の残高（8月の締めから利息と返済）.
+      var emergencyBalance = state.emergencyLoanBalance;
       // 再設計 第1段階: the contract rates already on the roster. The one
       // later change (April's close installing May's ordered count) has no
       // priced contracts yet, so it falls back to the unpriced rate.
@@ -172,13 +175,25 @@ class PublicDemoCashForecast {
           month: closedMonth,
           balance: loanBalance,
         );
+        final emergencyInterest = closedMonth >= 8
+            ? PublicDemoEmergencyLoan.interestFor(emergencyBalance)
+            : 0;
+        final emergencyRepaid = closedMonth >= 8
+            ? PublicDemoEmergencyLoan.repaymentFor(
+                principal: state.emergencyLoanPrincipal,
+                balance: emergencyBalance,
+              )
+            : 0;
         final closingCash =
             openingCash +
             cashReceived -
             monthlyExpenses -
             bonusPaid -
-            loanRepaid;
+            loanRepaid -
+            emergencyRepaid -
+            emergencyInterest;
         loanBalance -= loanRepaid;
+        emergencyBalance -= emergencyRepaid;
 
         months.add(
           PublicDemoCashForecastMonth(
@@ -188,7 +203,8 @@ class PublicDemoCashForecast {
             revenueRecognized: revenueRecognized,
             monthlyExpenses: monthlyExpenses,
             bonusPaid: bonusPaid,
-            loanRepaid: loanRepaid,
+            loanRepaid: loanRepaid + emergencyRepaid,
+            interestPaid: emergencyInterest,
             closingCash: closingCash,
           ),
         );
@@ -250,8 +266,12 @@ class PublicDemoCashForecastMonth {
     required this.monthlyExpenses,
     required this.bonusPaid,
     this.loanRepaid = 0,
+    this.interestPaid = 0,
     required this.closingCash,
   });
+
+  /// 月末の資金ショート（2026-12-20）: 緊急融資の利息.
+  final int interestPaid;
 
   /// 再設計 第1段階: founding-loan repayment at this close.
   final int loanRepaid;

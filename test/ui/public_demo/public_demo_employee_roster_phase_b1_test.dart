@@ -507,7 +507,7 @@ void main() {
       '月給/単価 all coexist on the same roster row without dropping any '
       'existing text — eng-01 (ready) reads 営業可能, eng-02 (not ready) '
       'reads 研修が必要 plus its existing reason caption, and Section 2\'s '
-      '営業準備OK/lock banner clarity this issue\'s regression rule protects '
+      '営業準備完了/lock banner clarity this issue\'s regression rule protects '
       'still renders unchanged',
       (tester) async {
         final aggregate = PublicDemoAggregate.initial();
@@ -548,7 +548,7 @@ void main() {
 
         // Section 2's own, independent sales-readiness clarity (unchanged
         // by either PR) still renders.
-        expect(find.text('営業準備OK'), findsOneWidget);
+        expect(find.text('営業準備完了'), findsOneWidget);
         expect(
           find.byKey(const Key('public-demo-field-sales-lock-eng-02')),
           findsOneWidget,

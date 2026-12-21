@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import 'public_demo_face.dart';
+import 'public_demo_frame_display.dart';
 import 'public_demo_glossary.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_person_profile.dart';
@@ -751,18 +752,26 @@ class _Chip extends StatelessWidget {
 
   final String text;
 
+  /// 「行動1」「なし」だけでは何が減る・かからないのか分かりにくい（Issue #324
+  /// 項目12）。チップの幅は変えられない（360×800）ので、長押し・読み上げに
+  /// 「行動1回使う」「行動・費用なし」の言い換えを出す.
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-    decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.07),
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final full = publicDemoCostChipText(text);
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+      ),
+    );
+    if (full == text) return chip;
+    return Tooltip(message: full, child: chip);
+  }
 }
 
 /// 判断の結果（面談の結果など）を大きく出すシート.

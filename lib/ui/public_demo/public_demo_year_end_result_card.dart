@@ -20,7 +20,7 @@ String publicDemoYearEndMan(int yen) {
 /// 増減（＋／−つき）.
 String publicDemoYearEndSignedMan(int yen) {
   final text = publicDemoYearEndMan(yen.abs());
-  return yen > 0 ? '＋$text' : (yen < 0 ? '−$text' : text);
+  return yen > 0 ? '+$text' : (yen < 0 ? '−$text' : text);
 }
 
 Color _titleColor(PublicDemoCompanyTitle title) => switch (title) {
@@ -359,7 +359,7 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
         const SizedBox(height: 10),
         Text(
           '企業価値の内訳  純資金 ${publicDemoYearEndMan(value.netCash)}'
-          ' ＋ 稼ぐ力（6か月）${publicDemoYearEndMan(value.earningPower)}'
+          ' + 稼ぐ力（6か月）${publicDemoYearEndMan(value.earningPower)}'
           ' − 待機（6か月）${publicDemoYearEndMan(value.waitingCost)}'
           '${value.departureCount > 0 ? ' − 退職 ${publicDemoYearEndMan(value.departureLoss)}' : ''}',
           key: const Key('public-demo-year-end-breakdown'),
@@ -415,7 +415,7 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        '${f.capabilityDelta >= 0 ? '＋' : '−'}${f.capabilityDelta.abs()}',
+                        '${f.capabilityDelta >= 0 ? '+' : '−'}${f.capabilityDelta.abs()}',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,

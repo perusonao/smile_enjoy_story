@@ -403,7 +403,7 @@ void main() {
     await _open(tester, game, hire);
     final text = _allText(tester);
     expect(text, contains('人件費＝月給'));
-    expect(text, contains('＋社会保険など15%＝月'));
+    expect(text, contains('+社会保険など15%＝月'));
     await _shot(tester, 'hire_sheet');
     await _closeSheet(tester);
   });

@@ -109,6 +109,21 @@ extension _SSalesTab on _S {
                   ),
                 ],
               ),
+              // 自社開発（Owner決定 2026-12-21）: 待機の人を開発に回す入口.
+              if (PublicDemoInHouseCard.visible(_game))
+                _salesSection(
+                  key: 'public-demo-sales-in-house-section',
+                  title: '自社開発',
+                  icon: Icons.rocket_launch_outlined,
+                  cards: [
+                    PublicDemoSalesCard(
+                      child: PublicDemoInHouseCard(
+                        aggregate: _game,
+                        onOpen: _openInHouse,
+                      ),
+                    ),
+                  ],
+                ),
               // Pマーク／ISMSの取得（Owner決定 2026-12-20）: いつでも申請できる入口.
               if (PublicDemoPrivacyCard.visible(_game))
                 _salesSection(

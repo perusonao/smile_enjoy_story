@@ -275,7 +275,7 @@ extension _SRecommendedActions on _S {
 
     switch (e.stage) {
       case PublicDemoSalesStage.waiting:
-        if (readyForFieldSales(e.id)) {
+        if (readyForFieldSales(e.id) && !_game.isInHouseDeveloper(e.id)) {
           emit(
             HomeRecommendedActionKind.employeeSkillSheetReview,
             () => unawaited(_openSkillSheetReview(e)),

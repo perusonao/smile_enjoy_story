@@ -14,7 +14,8 @@ import 'public_demo_rng.dart';
 ///   立て替えるか、本人に任せるか.
 /// - 勤怠不良・客先トラブル・副業バレ・SNS炎上.
 ///
-/// 素行・勤怠が低い人ほど起きやすい。ただし頻度は低く、月に1件まで。対応を
+/// 素行・勤怠が低い人ほど起きやすい。頻度は低めだが少し多め（2026-12-21）で、
+/// 同じ人は3か月に1回、月の件数は人数が多いほど増える（1〜3件）。対応を
 /// 誤る（放置する・安く済ませる）と取引先の信頼度が下がり、底（初取引）を
 /// 割ると、その取引先に参画している全員の契約が終わる。きちんと対応すれば
 /// 避けられる形にし、防げない理不尽な発生にはしない.
@@ -613,7 +614,16 @@ class PublicDemoTroubles {
   // ---- 数値（仕様外で決めた値。PR本文に書く） ----
 
   /// 同じ人に次のトラブルが起きるまで、あけるべき月数.
-  static const int cooldownMonths = 5;
+  /// （Owner決定 2026-12-21: 5か月→3か月に短くした）.
+  static const int cooldownMonths = 3;
+
+  /// 起きる確率にかける倍率（％）。Owner決定 2026-12-21: 少し多めに（1.4倍）.
+  static const int chanceScalePercent = 140;
+
+  /// 1か月に出るトラブルの上限. 人数が多いほど増える（10人未満は1件、
+  /// 10人以上は2件、25人以上は3件）.
+  static int monthlyCap(int headcount) =>
+      headcount >= 25 ? 3 : (headcount >= 10 ? 2 : 1);
 
   /// 起きた月の翌月から、このあいだは「対応した印」が効く.
   static const int markMonths = 6;
@@ -758,7 +768,7 @@ class PublicDemoTroubles {
     if (kind.isSecurity && certChancePercent < 100) {
       bp = bp * certChancePercent ~/ 100;
     }
-    return bp;
+    return bp * chanceScalePercent ~/ 100;
   }
 
   /// [month] に、[engineerId] に [kind] が起きるかの抽選.

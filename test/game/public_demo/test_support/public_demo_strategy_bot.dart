@@ -346,7 +346,7 @@ class PublicDemoStrategyBot {
                         offer.feePerPersonMonth,
                         _tierOf(current, offer.clientId),
                       ) *
-                      100,
+                      95,
       };
       if (take) {
         current = current.acceptContractWork([

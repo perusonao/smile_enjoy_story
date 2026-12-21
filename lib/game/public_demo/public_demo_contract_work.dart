@@ -559,7 +559,7 @@ class PublicDemoContractRules {
   /// 単価（人月）から見た、要求の重さの目安（％）. 単価が高い案件ほど
   /// 要求が重い傾向がある（画面には出さない。プレイヤーは単価から察する）.
   static int difficultyHintFromRate(int ratePerPersonMonth, int tier) =>
-      90 + (ratePerPersonMonth - 475000 - tier * 20000) ~/ 2000;
+      90 + (ratePerPersonMonth - 435000 - tier * 20000) ~/ 2000;
 
   /// 月ごとのぶれ（％。仕様変更・手戻り・順調など。82〜112）.
   static int noisePercent({
@@ -646,7 +646,7 @@ class PublicDemoContractRules {
     // 人月単価: 難度が高いほど高い（察せる手がかり）。信頼が高い取引先は
     // 少し上乗せ。SESの単価と同じくらい（50万円台後半〜80万円台前半）.
     final rate =
-        450000 +
+        410000 +
         tier * 20000 +
         (difficulty - 90) * 2000 +
         rng.nextInt(6) * 10000;

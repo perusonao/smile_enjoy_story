@@ -742,8 +742,9 @@ extension _SCommands on _S {
     );
   }
 
-  /// 年度結果の「次の期を始める」: 今の遊び方のまま、新しい会社を4月から始める
-  /// （遊び方の選び直しは出さない）. 今のプレイの保存は消えるので確認する.
+  /// 年度結果の「新しい会社を最初から始める」: 今の遊び方のまま、引き継ぎなしで
+  /// 新しい会社を1年目4月から始める（遊び方の選び直しは出さない）.
+  /// 今のプレイの保存は消えるので確認する.
   Future<void> _confirmStartNextTerm() async {
     if (_isRestoring || _isRestarting) return;
     final mode = s.playMode.freshRun;
@@ -751,10 +752,10 @@ extension _SCommands on _S {
       context: context,
       builder: (dialogContext) => AlertDialog(
         key: const Key('public-demo-next-term-dialog'),
-        title: Text('第${s.year + 1}期を始めますか？'),
+        title: const Text('新しい会社を最初から始めますか？'),
         content: Text(
-          '今の結果を閉じて、「${mode.label}」のまま新しい会社を'
-          '1年目4月から始めます。今のプレイの保存データは消えます。',
+          '今の結果を閉じて、引き継ぎなしで「${mode.label}」を'
+          '1年目4月から新規開始します。今のプレイの保存データは消えます。',
         ),
         actions: [
           TextButton(

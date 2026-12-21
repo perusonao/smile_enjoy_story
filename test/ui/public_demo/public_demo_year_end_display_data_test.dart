@@ -76,10 +76,10 @@ void main() {
       expect(data.cashDelta, 5200000 - PublicDemoState.aprilStart().cash);
       expect(
         data.finalEmployeeCount,
-        4,
-        reason: 'engineerCount(3) + adminCount(1), matching the existing '
-            'HOME total-headcount composition (Issue #122)',
+        3,
+        reason: 'engineerCount(3), matching 社員タブ and 参画(2)+待機(1)',
       );
+      expect(data.finalAdminCount, 1);
       expect(data.annualHireCount, 1);
       expect(data.finalParticipatingCount, 2);
       expect(data.finalWaitingCount, 1);

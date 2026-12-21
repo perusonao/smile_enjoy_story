@@ -17,6 +17,8 @@ import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_guide.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_office_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_year_end_display_data.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_year_end_result_card.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
@@ -439,6 +441,65 @@ void main() {
         mission: PublicDemoMonthMission.of(full, listed),
       );
       expect(hint?.decisionId, isNot(interview.id));
+    });
+  });
+
+  group('項目5: 年度結果の表示修正（▼−二重表記・社員数統一・新規開始表現）', () {
+    testWidgets('赤字でも「▼123万円」と二重表記にならず、社員数が社員タブと一致し、新規開始が明確（360×800）', (
+      tester,
+    ) async {
+      tester.view.physicalSize = _size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      const data = PublicDemoYearEndDisplayData(
+        startingCash: 4000000,
+        finalCash: 2770000, // delta = -1,230,000 (-123万円)
+        finalEmployeeCount: 2,
+        finalAdminCount: 1,
+        annualHireCount: 0,
+        finalParticipatingCount: 2,
+        finalWaitingCount: 0,
+        founderGrowth: [],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SesTheme.build(),
+          home: Scaffold(
+            body: PublicDemoYearEndPager(
+              data: data,
+              onReplay: () {},
+              onNextTerm: () {},
+              nextTermLabel: '3年プレイ',
+              termNumber: 3,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 2ページ目（資金と人員）へ移動.
+      await tester.tap(find.byKey(const Key('public-demo-year-end-page-next')));
+      await tester.pumpAndSettle();
+      final deltaText = tester
+          .widget<Text>(find.byKey(const Key('public-demo-year-end-cash-delta')))
+          .data!;
+      expect(deltaText, contains('▼123万円'));
+      expect(deltaText, isNot(contains('▼−')));
+      expect(deltaText, isNot(contains('▼-')));
+      // 社員数はエンジニア2名（参画2＋待機0と一致）.
+      expect(find.text('2名'), findsNWidgets(2)); // 社員2名・参画2名
+
+      // 4ページ目（ボタン確認）へ移動.
+      await tester.tap(find.byKey(const Key('public-demo-year-end-page-next')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('public-demo-year-end-page-next')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('新しい会社を最初から始める'), findsOneWidget);
+      expect(find.textContaining('第4期'), findsNothing);
+      expect(find.textContaining('引き継ぎなし'), findsOneWidget);
+      _expectNoVerticalScroll(tester, '年度結果ページ送り');
     });
   });
 }

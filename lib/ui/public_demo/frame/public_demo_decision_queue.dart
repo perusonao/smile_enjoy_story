@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'public_demo_decision_groups.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
@@ -10,15 +11,26 @@ import 'public_demo_home_view.dart';
 /// 「判断N件」から1件ずつカードで出して、選んだら次の1件へ進む.
 ///
 /// 順番は期限つき契約更新 → 必須 → 重要 → 任意の重要度順。後回しできる判断は
-/// 「あとで」で次へ送れる。任意判断が積み上がったときは「一覧」から直接選ぶか、
-/// 「残りの任意を今月見送る」でまとめて整理できる。強制イベントと期限つき
-/// 契約更新は月を進める前に処理する既存仕様を維持する.
+/// 「あとで」で次へ送れる。判断が積み上がったときは、同じ区分の判断を1件の
+/// カードに束ね（[publicDemoDecisionGroups]）、「一覧」から直接選ぶか、
+/// 「まとめて今月見送る」で整理できる。強制イベントと期限つき契約更新は月を
+/// 進める前に処理する既存仕様を維持する.
+///
+/// ボタンの位置と意味（2026-12-21 固定）: 上から
+/// ①「決める」（必ず先頭・塗りつぶし）、
+/// ②「あとで」（必ず2番目。必須の判断では「先にほかを見る」）、
+/// ③「まとめて…」（まとめて処理できる束のときだけ・件数つき）。
+/// 先頭の判断の種類が変わっても、同じ位置のボタンの意味は変わらない.
 enum PublicDemoQueueAnswer {
   decide,
   later,
+
+  /// ③ 期限の契約更新をまとめて同条件で更新する.
   batchRenew,
   pickFromList,
-  dismissOptional,
+
+  /// ③ 束の中身をまとめて今月見送る.
+  batchDismiss,
 }
 
 /// 判断キューでの優先度区分（上が先に出る）.
@@ -95,25 +107,22 @@ abstract final class PublicDemoDecisionEventMetrics {
   static const double maxWidth = 340;
 }
 
-/// 判断を1件ずつ出すカード。閉じる（外を押す・×）と null（キューを抜ける）.
+/// 判断を1件ずつ（束は1件として）出すカード。閉じる（外を押す・×）と null
+/// （キューを抜ける）.
 Future<PublicDemoQueueAnswer?> showPublicDemoDecisionEventCard(
   BuildContext context, {
-  required PublicDemoPendingDecision decision,
+  required PublicDemoDecisionGroup group,
   required int position,
   required int total,
   bool canDefer = true,
-  int renewalCount = 0,
-  int optionalCount = 0,
   bool canPickFromList = false,
 }) => showDialog<PublicDemoQueueAnswer>(
   context: context,
   builder: (dialogContext) => PublicDemoDecisionEventCard(
-    decision: decision,
+    group: group,
     position: position,
     total: total,
     canDefer: canDefer,
-    renewalCount: renewalCount,
-    optionalCount: optionalCount,
     canPickFromList: canPickFromList,
   ),
 );
@@ -121,25 +130,19 @@ Future<PublicDemoQueueAnswer?> showPublicDemoDecisionEventCard(
 class PublicDemoDecisionEventCard extends StatelessWidget {
   const PublicDemoDecisionEventCard({
     super.key,
-    required this.decision,
+    required this.group,
     required this.position,
     required this.total,
     this.canDefer = true,
-    this.renewalCount = 0,
-    this.optionalCount = 0,
     this.canPickFromList = false,
   });
 
-  /// 期限の契約更新が何件残っているか（2件以上なら、まとめて同条件で更新できる）.
-  final int renewalCount;
-
-  /// 残っている任意判断の件数（2件以上ならまとめて今月見送りできる）.
-  final int optionalCount;
+  /// このカードが表す判断（1件だけか、同じ区分の束）.
+  final PublicDemoDecisionGroup group;
 
   /// 一覧から直接選ぶボタンを出すか（残り2件以上・通常キュー時）.
   final bool canPickFromList;
 
-  final PublicDemoPendingDecision decision;
   final int position;
   final int total;
 
@@ -157,207 +160,261 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
         PublicDemoDecisionTier.optional => Colors.black54,
       };
 
+  /// ③ まとめて処理するボタン（なければ null）. 状態を変えるのは契約更新だけで、
+  /// 押すと確認を1回挟む。ほかは今月の見送りで、判断そのものは変わらない.
+  Widget? _batchButton(BuildContext context) {
+    if (!canDefer) return null;
+    if (group.isRenewalBundle) {
+      return OutlinedButton(
+        key: const Key('public-demo-queue-batch-renew'),
+        onPressed: () async {
+          final ok = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('同条件でまとめて更新'),
+              content: Text(
+                '期限の契約更新${group.count}件を、今の条件のまま更新を申し込みます。'
+                '単価の交渉はしません。',
+              ),
+              actions: [
+                TextButton(
+                  key: const Key('public-demo-queue-batch-renew-cancel'),
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('やめる'),
+                ),
+                FilledButton(
+                  key: const Key('public-demo-queue-batch-renew-ok'),
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: const Text('更新する'),
+                ),
+              ],
+            ),
+          );
+          if (ok == true && context.mounted) {
+            Navigator.of(context).pop(PublicDemoQueueAnswer.batchRenew);
+          }
+        },
+        child: Text(
+          'まとめて同条件で更新（${group.count}件）',
+          style: const TextStyle(fontSize: 14),
+        ),
+      );
+    }
+    if (group.canDismissAll) {
+      return OutlinedButton(
+        key: const Key('public-demo-queue-batch-dismiss'),
+        onPressed: () =>
+            Navigator.of(context).pop(PublicDemoQueueAnswer.batchDismiss),
+        child: Text(
+          'まとめて今月は見送る（${group.count}件）',
+          style: const TextStyle(fontSize: 14),
+        ),
+      );
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final must = decision.mustDecide;
-    final tier = publicDemoDecisionTierOf(decision);
+    final decision = group.focus;
+    final must = group.hasMust;
+    final tier = group.tier;
     final tierColor = _tierColor(tier, scheme);
-    final showDismissOptional =
-        canDefer &&
-        tier == PublicDemoDecisionTier.optional &&
-        optionalCount >= 2;
+    final batch = _batchButton(context);
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           maxWidth: PublicDemoDecisionEventMetrics.maxWidth,
         ),
-        child: Padding(
-          key: Key('public-demo-queue-card-${decision.id}'),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+        // テストと読み上げのために、束の中身の id を1つのキーに持たせる.
+        child: KeyedSubtree(
+          key: Key(
+            'public-demo-queue-members:${group.members.map((d) => d.id).join(',')}',
+          ),
+          child: KeyedSubtree(
+            key: Key(
+              'public-demo-queue-titles:${group.members.map((d) => d.title).join('|')}',
+            ),
+            child: Padding(
+              key: Key('public-demo-queue-card-${decision.id}'),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Row(
+                    children: [
+                      Text(
+                        '$position/$total件目',
+                        key: const Key('public-demo-queue-progress'),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        key: const Key('public-demo-queue-tier'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tierColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          tier.label,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: tierColor,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      if (canPickFromList)
+                        TextButton(
+                          key: const Key('public-demo-queue-open-list'),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            minimumSize: const Size(0, 32),
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () => Navigator.of(
+                            context,
+                          ).pop(PublicDemoQueueAnswer.pickFromList),
+                          child: const Text(
+                            '一覧',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      IconButton(
+                        key: const Key('public-demo-queue-close'),
+                        tooltip: '閉じる',
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
+                  ),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: total <= 0 ? 0 : (position - 1) / total,
+                      minHeight: 6,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: decision.personId != null && group.isSingle
+                        ? PublicDemoFace(personId: decision.personId!, size: 68)
+                        : Icon(
+                            PublicDemoNextActionData.iconFor(decision.kind),
+                            size: 52,
+                            color: scheme.primary,
+                          ),
+                  ),
+                  const SizedBox(height: 8),
                   Text(
-                    '$position/$total件目',
-                    key: const Key('public-demo-queue-progress'),
+                    group.title,
+                    key: const Key('public-demo-queue-title'),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 18,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Container(
-                    key: const Key('public-demo-queue-tier'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tierColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      tier.label,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: tierColor,
-                      ),
-                    ),
+                  const SizedBox(height: 6),
+                  Text(
+                    group.detail,
+                    key: const Key('public-demo-queue-detail'),
+                    textAlign: TextAlign.center,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14),
                   ),
-                  const Spacer(),
-                  if (canPickFromList)
-                    TextButton(
-                      key: const Key('public-demo-queue-open-list'),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        minimumSize: const Size(0, 32),
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  if (!group.isSingle && !group.isRenewalBundle) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '最初に開く：${decision.title}',
+                      key: const Key('public-demo-queue-first'),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.black54,
                       ),
+                    ),
+                  ],
+                  if (must) ...[
+                    const SizedBox(height: 8),
+                    const Text(
+                      '必須：月を進める前に必ず決めます（見送れません）',
+                      key: Key('public-demo-queue-must'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: PublicDemoFrameColors.danger,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  // ① 決める（いつも先頭）.
+                  SizedBox(
+                    height: 50,
+                    child: FilledButton(
+                      key: const Key('public-demo-queue-decide'),
                       onPressed: () => Navigator.of(
                         context,
-                      ).pop(PublicDemoQueueAnswer.pickFromList),
-                      child: const Text(
-                        '一覧',
-                        style: TextStyle(
-                          fontSize: 12.5,
+                      ).pop(PublicDemoQueueAnswer.decide),
+                      child: Text(
+                        group.buttonLabel,
+                        style: const TextStyle(
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                  IconButton(
-                    key: const Key('public-demo-queue-close'),
-                    tooltip: '閉じる',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
                   ),
+                  // ② あとで（いつも2番目）. 必須の判断に「あとで」を並べると矛盾して
+                  // 見えた（2026-12-20 公開版通し検証）。必須では「あとで」とは書かず、
+                  // 順番を入れ替えるだけであること（月を進める前には必ず決める）を
+                  // 文言で示す.
+                  if (canDefer) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 44,
+                      child: OutlinedButton(
+                        key: const Key('public-demo-queue-later'),
+                        onPressed: () => Navigator.of(
+                          context,
+                        ).pop(PublicDemoQueueAnswer.later),
+                        child: Text(
+                          must ? '先にほかを見る（決めるのは月末まで）' : 'あとで',
+                          style: const TextStyle(fontSize: 15),
+                        ),
+                      ),
+                    ),
+                  ],
+                  // ③ まとめて処理（できる束のときだけ。件数を必ず書く）.
+                  if (batch != null) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(height: 44, child: batch),
+                  ],
                 ],
               ),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: total <= 0 ? 0 : (position - 1) / total,
-                  minHeight: 6,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Center(
-                child: decision.personId != null
-                    ? PublicDemoFace(personId: decision.personId!, size: 68)
-                    : Icon(
-                        PublicDemoNextActionData.iconFor(decision.kind),
-                        size: 52,
-                        color: scheme.primary,
-                      ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                decision.title,
-                key: const Key('public-demo-queue-title'),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                decision.detail,
-                textAlign: TextAlign.center,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14),
-              ),
-              if (must) ...[
-                const SizedBox(height: 8),
-                const Text(
-                  '必須：月を進める前に必ず決めます（見送れません）',
-                  key: Key('public-demo-queue-must'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: PublicDemoFrameColors.danger,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 50,
-                child: FilledButton(
-                  key: const Key('public-demo-queue-decide'),
-                  onPressed: () =>
-                      Navigator.of(context).pop(PublicDemoQueueAnswer.decide),
-                  child: Text(
-                    decision.buttonLabel,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-              if (decision.kind == PublicDemoDecisionKind.renewal &&
-                  renewalCount >= 2) ...[
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 44,
-                  child: OutlinedButton(
-                    key: const Key('public-demo-queue-batch-renew'),
-                    onPressed: () => Navigator.of(
-                      context,
-                    ).pop(PublicDemoQueueAnswer.batchRenew),
-                    child: Text(
-                      'まとめて同条件で更新（$renewalCount件）',
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  ),
-                ),
-              ],
-              // 必須の判断に「あとで」を並べると矛盾して見えた（2026-12-20 公開版
-              // 通し検証）。必須では「あとで」とは書かず、順番を入れ替えるだけで
-              // あること（月を進める前には必ず決める）を文言で示す.
-              if (canDefer) ...[
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 44,
-                  child: OutlinedButton(
-                    key: const Key('public-demo-queue-later'),
-                    onPressed: () =>
-                        Navigator.of(context).pop(PublicDemoQueueAnswer.later),
-                    child: Text(
-                      must ? '先にほかを見る（決めるのは月末まで）' : 'あとで',
-                      style: const TextStyle(fontSize: 15),
-                    ),
-                  ),
-                ),
-              ],
-              if (showDismissOptional) ...[
-                const SizedBox(height: 6),
-                SizedBox(
-                  height: 40,
-                  child: TextButton(
-                    key: const Key('public-demo-queue-dismiss-optional'),
-                    onPressed: () => Navigator.of(
-                      context,
-                    ).pop(PublicDemoQueueAnswer.dismissOptional),
-                    child: Text(
-                      '残りの任意を今月見送る（$optionalCount件）',
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

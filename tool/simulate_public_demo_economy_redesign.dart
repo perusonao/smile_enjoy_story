@@ -81,6 +81,13 @@
 // which style gave the highest final enterprise value seed by seed
 // (「常に外国籍を採る」「常に採らない」のどちらも最適にならないかを見る).
 //
+// 評判の回復手段（2026-12-21）: `reputation` runs the four main strategies with
+// each way of recovering the reputation (回復なし・福利厚生「手厚い」だけ・
+// 賞与を常に増額だけ・認証（Pマーク＋ISMS）だけ・常に全部) in the 2-year and
+// 5-year runs, and prints, per strategy and mode, which one gave the highest
+// final enterprise value seed by seed, the average value, how many runs went
+// bankrupt, and the final reputation (常に回復行動を取るのが最適にならないかを見る).
+//
 // 単価交渉（2026-12-18）: `rate` runs the four main strategies with the
 // new-contract negotiation style (提示単価で受ける・いつも交渉・状況を見て
 // 交渉) and with every renewal negotiated too, and prints, per strategy,
@@ -337,6 +344,30 @@ Future<void> main(List<String> args) async {
     ]);
     print('');
     print('=== 業界ニュース: シードごとに一番よかった対応・分野（最後の企業価値、破産=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
+  // 評判の回復手段（2026-12-21）: `reputation` は2年・5年を回す.
+  if (args.length > 2 && args[2] == 'reputation') {
+    final years = args.length > 3
+        ? [for (final y in args[3].split(',')) int.parse(y)]
+        : [2, 5];
+    final shares = await Future.wait([
+      for (final year in years)
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _reputationBestShare(
+              base,
+              seedCount,
+              seedOffset,
+              PublicDemoPlayMode.fixedYears(year),
+            ),
+          ),
+    ]);
+    print('');
+    print('=== 評判の回復手段: シードごとに一番よかった方針（最後の企業価値、破産=0） ===');
     for (final line in shares) {
       print(line);
     }
@@ -720,6 +751,82 @@ String _welfareBestShare(
       ' ／ 退職予兆/回: ${[for (final p in all) '${p.label} ${avg(warnings[p] ?? 0)}'].join(' / ')}'
       ' ／ 退職/回: ${[for (final p in all) '${p.label} ${avg(departures[p] ?? 0)}'].join(' / ')}'
       ' ／ 入社/回: ${[for (final p in all) '${p.label} ${avg(hires[p] ?? 0)}'].join(' / ')}';
+}
+
+/// 評判の回復手段（2026-12-21）: [base] を回復の仕方それぞれ（回復なし・福利厚生
+/// 「手厚い」だけ・賞与を常に増額だけ・認証だけ・常に全部）で回し、シードごとに
+/// 最後の企業価値（破産=0）が一番高かった仕方を数える（同じ値は「同点」）.
+String _reputationBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  final styles = <String, PublicDemoStrategyPolicy>{
+    '回復なし': base
+        .withWelfare(PublicDemoWelfarePackage.basic)
+        .withPrivacy(PublicDemoPrivacyStyle.none)
+        .withBonus(PublicDemoBonusStyle.skip),
+    '福利厚生だけ': base
+        .withWelfare(PublicDemoWelfarePackage.generous)
+        .withPrivacy(PublicDemoPrivacyStyle.none)
+        .withBonus(PublicDemoBonusStyle.skip),
+    '賞与増額だけ': base
+        .withWelfare(PublicDemoWelfarePackage.basic)
+        .withPrivacy(PublicDemoPrivacyStyle.none)
+        .withBonus(PublicDemoBonusStyle.allRaise),
+    '認証だけ': base
+        .withWelfare(PublicDemoWelfarePackage.basic)
+        .withPrivacy(PublicDemoPrivacyStyle.withIsms)
+        .withBonus(PublicDemoBonusStyle.skip),
+    '常に全部': base
+        .withWelfare(PublicDemoWelfarePackage.generous)
+        .withPrivacy(PublicDemoPrivacyStyle.withIsms)
+        .withBonus(PublicDemoBonusStyle.allRaise),
+  };
+  final wins = <String, int>{};
+  final sums = <String, int>{};
+  final bankrupt = <String, int>{};
+  final repSum = <String, int>{};
+  final repLow = <String, int>{};
+  var allBeatsNone = 0;
+  var allBest = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <String, int>{};
+    for (final entry in styles.entries) {
+      final r = PublicDemoStrategyBot.run(
+        offset + i,
+        entry.value,
+        playMode: playMode,
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      values[entry.key] = terminal ? 0 : aggregate.enterpriseValue.value;
+      sums[entry.key] = (sums[entry.key] ?? 0) + values[entry.key]!;
+      if (terminal) bankrupt[entry.key] = (bankrupt[entry.key] ?? 0) + 1;
+      final rep = aggregate.management.reputation;
+      repSum[entry.key] = (repSum[entry.key] ?? 0) + rep;
+      if (rep <= 20) repLow[entry.key] = (repLow[entry.key] ?? 0) + 1;
+    }
+    if (values['常に全部']! > values['回復なし']!) allBeatsNone++;
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    if (best.length == 1 && best.single == '常に全部') allBest++;
+    final key = best.length == 1 ? best.single : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  final names = styles.keys.toList();
+  return '${base.name}［${playMode.label}］: '
+      '${[for (final n in names) '$n ${pct(wins[n] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}'
+      '（常に全部＞回復なし ${pct(allBeatsNone)}／常に全部が単独最良 ${pct(allBest)}）\n'
+      '  平均企業価値: ${[for (final n in names) '$n ${((sums[n] ?? 0) / count / 10000).round()}万'].join(' / ')}\n'
+      '  破産: ${[for (final n in names) '$n ${pct(bankrupt[n] ?? 0)}'].join(' / ')}'
+      ' ／ 最後の評判の平均: ${[for (final n in names) '$n ${((repSum[n] ?? 0) / count).toStringAsFixed(1)}'].join(' / ')}'
+      ' ／ 最後の評判が20以下: ${[for (final n in names) '$n ${pct(repLow[n] ?? 0)}'].join(' / ')}';
 }
 
 /// 組織編成（2026-12-20）: [base] を組織の作り方それぞれ（組織なし・慎重・

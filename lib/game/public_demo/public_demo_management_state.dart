@@ -120,6 +120,7 @@ enum PublicDemoManagementEventKind {
 
   /// 組織編成（2026-12-20）: グループ・リーダー・昇進・降格・休職の記録.
   organization,
+
   /// 業界ニュース（2026-12-20）: 悪いニュースへの対応の記録.
   industryNews,
 
@@ -174,6 +175,51 @@ class PublicDemoManagementEvent {
   }
 }
 
+/// 退職の記録（2026-12-21）: 退職した理由の分類. 1行で読める文は [label].
+///
+/// 退職の処理（月末）が決めた経路そのものを残す。あとから推測した理由は
+/// 入れない（古いセーブには理由が無く、[PublicDemoDeparture.reason] が
+/// null のまま）.
+enum PublicDemoDepartureReason {
+  /// 満足度が下がり続けた（ほかの理由が目立たないとき）.
+  lowSatisfaction('満足度の低下'),
+
+  /// 待機が長く続いて満足度が下がった.
+  waiting('待機が長く続き、満足度が低下'),
+
+  /// 給与が相場より低くて満足度が下がった.
+  salary('給与への不満（相場より低い給与）'),
+
+  /// 単価に見合わない働きで満足度が下がった.
+  rate('単価への不満'),
+
+  /// 力を持て余して満足度が下がった.
+  underused('力を持て余し、満足度が低下'),
+
+  /// 母国へ帰る（外国籍の人）.
+  returnHome('帰国（母国で働くことを選んだ）'),
+
+  /// 相談を受け入れて、本人の希望どおり退職した.
+  consultation('本人の希望（相談で退職を受け入れた）'),
+
+  /// 相談を放っておいた・無理を続けさせたために、即日退職した.
+  suddenQuit('即日退職（相談を放置・無理が続いた）'),
+
+  /// 上と同じ理由で、退職代行から連絡が来た.
+  agency('退職代行（相談を放置・無理が続いた）');
+
+  const PublicDemoDepartureReason(this.label);
+
+  final String label;
+
+  static PublicDemoDepartureReason? fromName(Object? name) {
+    for (final reason in values) {
+      if (reason.name == name) return reason;
+    }
+    return null;
+  }
+}
+
 /// An engineer who left the company (満足度→退職予兆→退職).
 class PublicDemoDeparture {
   const PublicDemoDeparture({
@@ -182,6 +228,8 @@ class PublicDemoDeparture {
     required this.month,
     required this.monthlySalary,
     required this.wasFounder,
+    this.reason,
+    this.joinedMonth,
   });
 
   final String engineerId;
@@ -196,12 +244,36 @@ class PublicDemoDeparture {
   /// next month on.
   final bool wasFounder;
 
+  /// 退職の記録（2026-12-21）: 退職した理由. 以前のセーブの記録には無く
+  /// （null）、そのときは理由を出さない（書かれるのは値があるときだけ）.
+  final PublicDemoDepartureReason? reason;
+
+  /// 退職の記録（2026-12-21）: 働き始めた月（内部の月）. 以前のセーブの
+  /// 記録には無い（null）。創業メンバーは [PublicDemoCalendar.firstMonth]
+  /// から数える（[tenureStartMonth]）.
+  final int? joinedMonth;
+
+  /// 在籍期間の数え始めの月. 分からない人は null.
+  int? get tenureStartMonth =>
+      joinedMonth ?? (wasFounder ? PublicDemoCalendar.firstMonth : null);
+
+  /// 在籍した月数（入社した月と退職した月を含む）. 分からないときは null.
+  int? get tenureMonths {
+    final start = tenureStartMonth;
+    if (start == null || month < start) return null;
+    return month - start + 1;
+  }
+
   Map<String, dynamic> toJson() => {
     'engineerId': engineerId,
     'name': name,
     'month': month,
     'monthlySalary': monthlySalary,
     'wasFounder': wasFounder,
+    // 退職の記録（2026-12-21）: 値があるときだけ書く（以前のセーブは同じ形
+    // のまま読み書きできる）.
+    if (reason != null) 'reason': reason!.name,
+    if (joinedMonth != null) 'joinedMonth': joinedMonth,
   };
 
   factory PublicDemoDeparture.fromJson(Map<String, dynamic> json) {
@@ -210,12 +282,14 @@ class PublicDemoDeparture {
     final month = json['month'];
     final salary = json['monthlySalary'];
     final founder = json['wasFounder'];
+    final joined = json['joinedMonth'];
     if (id is! String ||
         name is! String ||
         month is! int ||
         salary is! int ||
         salary < 0 ||
-        founder is! bool) {
+        founder is! bool ||
+        (joined != null && joined is! int)) {
       throw const FormatException('Invalid departure');
     }
     return PublicDemoDeparture(
@@ -224,6 +298,9 @@ class PublicDemoDeparture {
       month: month,
       monthlySalary: salary,
       wasFounder: founder,
+      // 知らない理由の名前（新しい版のセーブ）は、理由なしとして読む.
+      reason: PublicDemoDepartureReason.fromName(json['reason']),
+      joinedMonth: joined as int?,
     );
   }
 }
@@ -302,6 +379,7 @@ class PublicDemoManagementState {
     this.traitKnowledge = const {},
     this.salesTransfers = const {},
     this.attendanceIssueMonths = const {},
+    this.joinMonths = const {},
     this.salesApplicant,
     this.salesRepName,
     this.salesApplicantsMet = 0,
@@ -350,6 +428,49 @@ class PublicDemoManagementState {
   final Map<String, PublicDemoRenewalChoice> renewalChoices;
 
   final List<PublicDemoDeparture> departures;
+
+  /// 退職の記録（2026-12-21）: [departure] の理由. 記録に理由があればそれを、
+  /// 古いセーブの記録（理由なし）は、その月に残っている退職の出来事の文面
+  /// から読む. どちらにも無ければ null（理由は出さない）.
+  PublicDemoDepartureReason? departureReasonOf(PublicDemoDeparture departure) {
+    final recorded = departure.reason;
+    if (recorded != null) return recorded;
+    for (final event in events) {
+      if (event.engineerId != departure.engineerId ||
+          event.month != departure.month) {
+        continue;
+      }
+      if (event.kind == PublicDemoManagementEventKind.suddenQuit) {
+        return event.text.contains('退職代行')
+            ? PublicDemoDepartureReason.agency
+            : PublicDemoDepartureReason.suddenQuit;
+      }
+      if (event.kind != PublicDemoManagementEventKind.departure) continue;
+      if (event.text.contains('帰国した')) {
+        return PublicDemoDepartureReason.returnHome;
+      }
+      if (event.text.contains('退職を受け入れた')) {
+        return PublicDemoDepartureReason.consultation;
+      }
+      if (event.text.contains('が退職した')) {
+        return PublicDemoDepartureReason.lowSatisfaction;
+      }
+    }
+    return null;
+  }
+
+  /// 退職の記録（2026-12-21）: 退職した人を、新しい順に.
+  List<PublicDemoDeparture> get departuresNewestFirst {
+    final indexed = [
+      for (var i = 0; i < departures.length; i++) (i, departures[i]),
+    ];
+    // 同じ月は、あとから記録した人を先に（並べ替えの順序に頼らない）.
+    indexed.sort((a, b) {
+      final byMonth = b.$2.month.compareTo(a.$2.month);
+      return byMonth != 0 ? byMonth : b.$1.compareTo(a.$1);
+    });
+    return [for (final e in indexed) e.$2];
+  }
 
   /// 製品版3モード: [month] と同じ年度の退職者数（体験版は1年なので全員）.
   int departuresInYearOf(int month) {
@@ -532,6 +653,12 @@ class PublicDemoManagementState {
   /// 社員パラメータと配置転換: 社員 id → 最後に勤怠の問題が起きた月
   /// （翌月から2か月、案件面談に響く）.
   final Map<String, int> attendanceIssueMonths;
+
+  /// 退職の記録（2026-12-21）: 社員が働き始めた月（社員id → 内部の月）.
+  /// 月末に初めて名簿で見た月を残す（入社は翌月からなので、その月が
+  /// 働き始めた月）。退職の記録の在籍期間がこれを読む。創業メンバーは
+  /// 持たない（[PublicDemoDeparture.tenureStartMonth] が 4 月から数える）.
+  final Map<String, int> joinMonths;
 
   /// 帰社日（2026-12-17）: 決めた月（文字列のキー）→ 方針
   /// （[PublicDemoReturnDayPolicy.name]）. 決めなかった月は前の方針が続く.
@@ -738,6 +865,7 @@ class PublicDemoManagementState {
     Map<String, PublicDemoTraitKnowledge>? traitKnowledge,
     Map<String, int>? salesTransfers,
     Map<String, int>? attendanceIssueMonths,
+    Map<String, int>? joinMonths,
     PublicDemoSalesApplicant? salesApplicant,
     bool clearSalesApplicant = false,
     String? salesRepName,
@@ -805,6 +933,7 @@ class PublicDemoManagementState {
     attendanceIssueMonths: Map.unmodifiable(
       attendanceIssueMonths ?? this.attendanceIssueMonths,
     ),
+    joinMonths: Map.unmodifiable(joinMonths ?? this.joinMonths),
     salesApplicant: clearSalesApplicant
         ? null
         : (salesApplicant ?? this.salesApplicant),
@@ -899,6 +1028,7 @@ class PublicDemoManagementState {
       traitKnowledge.isEmpty &&
       salesTransfers.isEmpty &&
       attendanceIssueMonths.isEmpty &&
+      joinMonths.isEmpty &&
       salesApplicant == null &&
       salesRepName == null &&
       salesApplicantsMet == 0 &&
@@ -973,6 +1103,8 @@ class PublicDemoManagementState {
     if (salesTransfers.isNotEmpty) 'salesTransfers': salesTransfers,
     if (attendanceIssueMonths.isNotEmpty)
       'attendanceIssueMonths': attendanceIssueMonths,
+    // 退職の記録（2026-12-21）: same rule — only when present.
+    if (joinMonths.isNotEmpty) 'joinMonths': joinMonths,
     // 営業担当の応募者（2026-12-17）: same rule — only when present.
     if (salesApplicant != null) 'salesApplicant': salesApplicant!.toJson(),
     if (salesRepName != null) 'salesRepName': salesRepName,
@@ -1248,6 +1380,7 @@ class PublicDemoManagementState {
       attendanceIssueMonths: Map.unmodifiable(
         intMap(json['attendanceIssueMonths']),
       ),
+      joinMonths: Map.unmodifiable(intMap(json['joinMonths'])),
       salesApplicant: json['salesApplicant'] == null
           ? null
           : PublicDemoSalesApplicant.fromJson(json['salesApplicant']),

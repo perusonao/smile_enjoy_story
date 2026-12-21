@@ -54,6 +54,18 @@ Future<bool> answerForcedDecisionIfOpen(WidgetTester tester) async {
       await tester.pumpAndSettle();
       await tester.tap(choice);
       await tester.pumpAndSettle();
+      // 帰社日の廃止は、確認を1回挟む（2026-12-21）.
+      final confirm = find.byKey(
+        const Key('public-demo-decision-sheet-return-day-abolish-confirm'),
+      );
+      if (confirm.evaluate().isNotEmpty) {
+        final ok = find.byKey(
+          const Key('public-demo-decision-option-return:abolished'),
+        );
+        await tester.ensureVisible(ok);
+        await tester.tap(ok);
+        await tester.pumpAndSettle();
+      }
       hit = true;
       answered = true;
       break;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import 'public_demo_face.dart';
+import 'public_demo_frame_display.dart';
 import 'public_demo_glossary.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_person_profile.dart';
@@ -137,6 +138,7 @@ class PublicDemoDecisionSpec {
     this.facts = const [],
     this.factsNote,
     this.profile,
+    this.tall = false,
     this.profileActionsLabel = '研修・1on1',
     this.profileAggregate,
   }) : assert(options.length >= 1 && options.length <= absoluteMaxOptions);
@@ -217,6 +219,13 @@ class PublicDemoDecisionSpec {
   /// Max share of the screen height the sheet may take.
   static const double maxHeightFactor = 0.78;
 
+  /// 社員詳細（タブつき）は、提案ボタンまで入るので少し高く取る（Owner決定
+  /// 2026-12-21. 360×800 でスクロールなしに収める）.
+  static const double profileMaxHeightFactor = 0.9;
+
+  /// 案件名が長い盤面でも 360×800 でスクロールしないよう、高めに取る（BPの紹介）.
+  final bool tall;
+
   final String id;
   final String title;
 
@@ -255,7 +264,10 @@ Future<String?> showPublicDemoDecisionSheet(
       maxWidth: PublicDemoSheetMetrics.maxWidth,
       // 画面の大きさが分からないとき（0）は高さを絞らない.
       maxHeight: height > 0
-          ? height * PublicDemoDecisionSpec.maxHeightFactor
+          ? height *
+                (spec.profile != null || spec.tall
+                    ? PublicDemoDecisionSpec.profileMaxHeightFactor
+                    : PublicDemoDecisionSpec.maxHeightFactor)
           : double.infinity,
     ),
     builder: (sheetContext) => PopScope(
@@ -751,18 +763,26 @@ class _Chip extends StatelessWidget {
 
   final String text;
 
+  /// 「行動1」「なし」だけでは何が減る・かからないのか分かりにくい（Issue #324
+  /// 項目12）。チップの幅は変えられない（360×800）ので、長押し・読み上げに
+  /// 「行動1回使う」「行動・費用なし」の言い換えを出す.
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-    decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.07),
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final full = publicDemoCostChipText(text);
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+      ),
+    );
+    if (full == text) return chip;
+    return Tooltip(message: full, child: chip);
+  }
 }
 
 /// 判断の結果（面談の結果など）を大きく出すシート.

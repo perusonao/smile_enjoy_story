@@ -646,7 +646,7 @@ class _PublicDemoOrgGroupSheetState extends State<PublicDemoOrgGroupSheet> {
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
-                  '昇進できない: $promoteBlock',
+                  '昇進できない：$promoteBlock',
                   key: const Key('org-promote-block'),
                   style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
                 ),
@@ -720,10 +720,10 @@ class _PublicDemoOrgGroupSheetState extends State<PublicDemoOrgGroupSheet> {
 
   static String _effectLine(PublicDemoOrgField field) => switch (field) {
     PublicDemoOrgField.dev =>
-      '開発部のリーダー: 満足度・定着・面談通過・分野経験の共有に効く（適性＝交渉力・社交性・忍耐力）',
+      '開発部のリーダー：満足度・定着・面談通過・分野経験の共有に効く（適性＝交渉力・社交性・忍耐力）',
     PublicDemoOrgField.sales =>
-      '営業部のリーダー: 営業成績と開拓・関係構築に効く（適性＝交渉力・社交性・提案力）',
+      '営業部のリーダー：営業成績と開拓・関係構築に効く（適性＝交渉力・社交性・提案力）',
     PublicDemoOrgField.admin =>
-      '総務部のリーダー: 制度・福利厚生・帰社日の効果と満足度の下支えに効く（適性＝社交性・忍耐力・素行）',
+      '総務部のリーダー：制度・福利厚生・帰社日の効果と満足度の下支えに効く（適性＝社交性・忍耐力・素行）',
   };
 }

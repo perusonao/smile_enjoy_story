@@ -218,7 +218,7 @@ class _PublicDemoSkillSheetEditSheetState
                         '${widget.engineerId}',
                       ),
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('キャンセル'),
+                      child: const Text('やめる'),
                     ),
                   ),
                   const SizedBox(width: 12),

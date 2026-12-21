@@ -42,7 +42,7 @@ class PublicDemoForeignDecisions {
           : left <= 0
           ? '今月が期限。更新しないと参画が止まる'
           : 'あと$leftか月で期限',
-      costLabel: '${_man(a.visaRenewalCostOf(engineerId))}＋行動1',
+      costLabel: '${_man(a.visaRenewalCostOf(engineerId))}+行動1',
       importance: importance,
       engineerId: engineerId,
       forced: a.visaRenewalForced(engineerId),
@@ -78,7 +78,7 @@ class PublicDemoForeignDecisions {
         PublicDemoDecisionOption(
           id: 'renew',
           label: lapsed ? '再申請する' : '更新する',
-          cost: '${_man(cost)}＋行動1',
+          cost: '${_man(cost)}+行動1',
           outcome: '在留が延びて、安心して働ける',
           merit: '参画が止まらない',
           demerit: '手続き費用と行動を使う',

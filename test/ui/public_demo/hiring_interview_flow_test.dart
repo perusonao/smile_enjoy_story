@@ -263,7 +263,7 @@ void main() {
     expect(
       find.text(
         '＝月給${PublicDemoAnnualIncome.monthlyMan(views[index].monthlySalary)}'
-        '＋賞与年2回・各${PublicDemoAnnualIncome.monthlyMan(views[index].bonusEach)}',
+        '+賞与年2回・各${PublicDemoAnnualIncome.monthlyMan(views[index].bonusEach)}',
       ),
       findsOneWidget,
     );

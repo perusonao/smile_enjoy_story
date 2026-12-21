@@ -503,6 +503,16 @@ extension _SFrame on _S {
       );
       if (!mounted || confirmed != choice) return;
     }
+    // 帰社日の廃止: 取り返しにくく、並びの入れ替わりで誤って押した事故があるため、
+    // 確認を1回挟む（「やめる」なら何も決めず、判断は残る）.
+    if (choice == PublicDemoReturnDayDecisions.abolishOptionId &&
+        decision.kind == PublicDemoDecisionKind.returnDay) {
+      final confirmed = await showPublicDemoDecisionSheet(
+        context,
+        PublicDemoReturnDayDecisions.abolishConfirmSpec(_game),
+      );
+      if (!mounted || confirmed != choice) return;
+    }
     // 初回だけ強制の「取引先を増やしますか？」: 「増やす」なら続けてタイプを選ぶ.
     // タイプを選ばずに閉じたら何も決まらず、まだ強制のまま残る.
     if (decision.kind == PublicDemoDecisionKind.prospect &&
@@ -534,6 +544,15 @@ extension _SFrame on _S {
             decision.kind == PublicDemoDecisionKind.trainIdle ||
             decision.kind == PublicDemoDecisionKind.departureWarning)) {
       await _playOneOnOne(decision.engineerId!);
+      return;
+    }
+    // 社員詳細の「案件を提案する」（Owner決定 2026-12-21）: 提案先の案件を
+    // 選んで、ふだんの提案の流れ（盛る→同席→合否）へ.
+    if (choice == 'propose' &&
+        decision.engineerId != null &&
+        (decision.kind == PublicDemoDecisionKind.employee ||
+            decision.kind == PublicDemoDecisionKind.trainIdle)) {
+      await _proposeFromEmployee(decision.engineerId!);
       return;
     }
     // 2026-12-17: 提案〜面談〜合否は一本道. 出す人を選んだら、スキル
@@ -714,6 +733,16 @@ extension _SFrame on _S {
   /// 提案の一本道（2026-12-17）: スキルシートの出し方（盛るなら、ひよりが
   /// 「本当にやりますか」と止める）→ 提案 → 面談に同席するかの判断シート.
   /// 途中で閉じたら、そこで止まる（提案前なら何も変わらない）.
+  /// 社員詳細から提案する: 提案先の案件を選んでから、ふだんの提案の流れへ.
+  Future<void> _proposeFromEmployee(String engineerId) async {
+    final picked = await showPublicDemoDecisionSheet(
+      context,
+      PublicDemoSalesDecisions.employeeProposeSpec(_game, engineerId),
+    );
+    if (!mounted || picked == null || !picked.startsWith('project:')) return;
+    await _proposeAndInterview(engineerId, picked.substring('project:'.length));
+  }
+
   Future<void> _proposeAndInterview(String engineerId, String projectId) async {
     final sheet = await showPublicDemoDecisionSheet(
       context,
@@ -959,18 +988,28 @@ extension _SFrame on _S {
     await _openDecision(picked);
   }
 
+  /// ホームの「判断N件」・キューが数える、キューに1件として出る判断の束
+  /// （同じ区分の判断は1件に束ねる。2026-12-21 判断キューの圧縮）.
+  List<PublicDemoDecisionGroup> get _decisionGroups =>
+      publicDemoDecisionGroups(_listedDecisions, head: _headDecision);
+
   /// 判断を1件ずつイベントとして順に処理する（Owner決定 2026-12-20）.
   ///
-  /// 先頭はホームのカード・ガイドと同じ [_headDecision]。「あとで」は次へ送る
-  /// （この周回だけ。判断は残る）。どちらかを必ず選ぶ判断は「あとで」を出さない。
-  /// [mustOnly] は月を進める前の確認で、必須の判断だけを1件ずつ処理する.
+  /// 先頭はホームのカード・ガイドと同じ [_headDecision]。同じ区分の判断は1件の
+  /// カードに束ね（[publicDemoDecisionGroups]）、「1件ずつ決める」で中身を順に
+  /// 開く。「あとで」は束ごと次へ送る（この周回だけ。判断は残る）。どちらかを
+  /// 必ず選ぶ判断は「あとで」を出さない。[mustOnly] は月を進める前の確認で、
+  /// 必須の判断だけを1件ずつ処理する.
   /// 処理したら `true`（判断が1件もなければ `false`）.
   Future<bool> _runDecisionQueue({bool mustOnly = false}) async {
     final deferred = <String>{};
-    List<PublicDemoPendingDecision> queue() => mustOnly
+    List<PublicDemoDecisionGroup> queue() => mustOnly
         // 月を進める前の確認は、判断の重要度の順（ホームの先頭とは別）.
-        ? PublicDemoDecisions.forcedOf(_game, dismissed: _dismissedThisMonth)
-        : publicDemoDecisionQueue(
+        ? publicDemoDecisionGroups(
+            PublicDemoDecisions.forcedOf(_game, dismissed: _dismissedThisMonth),
+            mustOnly: true,
+          )
+        : publicDemoDecisionGroups(
             _listedDecisions,
             head: _headDecision,
             deferred: deferred,
@@ -982,54 +1021,61 @@ extension _SFrame on _S {
     while (mounted) {
       final rest = queue();
       if (rest.isEmpty) break;
-      final decision = rest.first;
+      final group = rest.first;
       final total = math.max(startTotal, done + rest.length);
-      final optionalRest = [
-        for (final d in rest)
-          if (publicDemoDecisionTierOf(d) == PublicDemoDecisionTier.optional) d,
-      ];
       // 必須が1件だけのときは、カードを挟まず判断シートを直接開く.
       final PublicDemoQueueAnswer? answer = mustOnly && total == 1
           ? PublicDemoQueueAnswer.decide
           : await showPublicDemoDecisionEventCard(
               context,
-              decision: decision,
+              group: group,
               position: done + 1,
               total: total,
               canDefer: !mustOnly,
-              renewalCount: rest.where(publicDemoIsDeadlineDecision).length,
-              optionalCount: optionalRest.length,
-              canPickFromList: !mustOnly && rest.length >= 2,
+              canPickFromList: !mustOnly && _listedDecisions.length >= 2,
             );
       if (!mounted || answer == null) break;
+      // 束の中身がすべて片づいた（または送った）数だけ進める. 束が1件に
+      // 減って id が変わっても、中身が残っていれば進めない.
+      void advance() {
+        final now = {
+          for (final g in queue())
+            for (final d in g.members) d.id,
+        };
+        done += rest.where((g) => g.members.every((d) => !now.contains(d.id))).length;
+      }
+
       if (answer == PublicDemoQueueAnswer.later) {
-        deferred.add(decision.id);
-        done++;
+        deferred.addAll([for (final d in group.members) d.id]);
+        advance();
         continue;
       }
       if (answer == PublicDemoQueueAnswer.pickFromList) {
-        final picked = await showPublicDemoPendingListSheet(context, rest);
+        final picked = await showPublicDemoPendingListSheet(context, [
+          for (final g in rest) ...g.members,
+        ]);
         if (!mounted || picked == null) break;
         await _openDecision(picked);
         if (!mounted) break;
         final stillPending = _listedDecisions.any((d) => d.id == picked.id);
         if (stillPending || _selectedTabIndex != _S._homeTabIndex) break;
-        done++;
+        advance();
         continue;
       }
-      if (answer == PublicDemoQueueAnswer.dismissOptional) {
-        // 必須・期限つき契約更新・重要判断は残し、任意の判断だけ今月見送りにする.
+      if (answer == PublicDemoQueueAnswer.batchDismiss) {
+        // 束の中身をまとめて今月見送りにする（必須・期限つき契約更新は束ねて
+        // いないので、見送れるものだけ）.
         _setState(() {
-          for (final d in optionalRest) {
-            _dismissedDecisionKeys.add('${s.month}:${d.id}');
+          for (final d in group.members) {
+            if (!d.mustDecide) _dismissedDecisionKeys.add('${s.month}:${d.id}');
           }
         });
-        done += optionalRest.length;
+        advance();
         continue;
       }
       if (answer == PublicDemoQueueAnswer.batchRenew) {
         // 期限の契約更新を、すべて同条件で更新する（1件ずつ決めるのと同じ操作）.
-        for (final renewal in rest.where(publicDemoIsDeadlineDecision)) {
+        for (final renewal in group.members) {
           final result = PublicDemoDecisions.apply(
             _game,
             renewal,
@@ -1038,17 +1084,18 @@ extension _SFrame on _S {
           if (!identical(result.aggregate, _game)) {
             _commitAggregate(result.aggregate);
           }
-          done++;
         }
+        advance();
         continue;
       }
+      final decision = group.focus;
       await _openDecision(decision);
       if (!mounted) break;
       // 選べたら次の1件へ。選ばずに閉じた・別のタブへ案内された判断は、
       // そこで止める（判断は残る）.
       final stillPending = _listedDecisions.any((d) => d.id == decision.id);
       if (stillPending || _selectedTabIndex != _S._homeTabIndex) break;
-      done++;
+      advance();
     }
     return true;
   }
@@ -1063,7 +1110,11 @@ extension _SFrame on _S {
     // 山場の判断も「ほかの判断」に入れる.
     final monthly = _monthlyPrimaryAction;
     final terminal = s.isFinanciallyTerminal;
-    final urgentCount = listed.where(publicDemoIsUrgentDecision).length;
+    // 判断キューの圧縮（2026-12-21）: 「判断N件」は、同じ区分を1件に束ねた数.
+    final groups = _decisionGroups;
+    final urgentCount = groups
+        .where((g) => g.isRenewalBundle || publicDemoIsUrgentDecision(g.focus))
+        .length;
     return PublicDemoHomeView(
       terminal: terminal,
       urgentCount: terminal ? 0 : urgentCount,
@@ -1074,7 +1125,7 @@ extension _SFrame on _S {
       monthReady: mission.buttonReady,
       glowNext: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeNext,
       glowMonth: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
-      otherCount: terminal ? 0 : listed.length,
+      otherCount: terminal ? 0 : groups.length,
       onNext: () => unawaited(_openDecision(next!)),
       onOpenOthers: () => unawaited(_runDecisionQueue()),
       roster: terminal
@@ -1089,6 +1140,15 @@ extension _SFrame on _S {
       onOpenReturnDay: terminal ? null : () => unawaited(_openReturnDay()),
       onOpenBoard: terminal ? null : () => unawaited(_openDispatchBoard(pending)),
       onOpenCert: terminal ? null : () => unawaited(_openPrivacyCert()),
+      cashRoad: terminal
+          ? null
+          : switch ((PublicDemoCashRoadData.of(_game), _game.moneyOutlook)) {
+              (final road?, final outlook?) => PublicDemoCashRoad(
+                data: road,
+                onTap: () => unawaited(showPublicDemoMoneySheet(c, outlook)),
+              ),
+              _ => null,
+            },
       newsStrip: !terminal && PublicDemoNewsStrip.visible(_game)
           ? PublicDemoNewsStrip(
               aggregate: _game,
@@ -1153,6 +1213,22 @@ extension _SFrame on _S {
     );
   }
 
+  /// 退職の記録（Owner決定 2026-12-21）: 社員タブの「退職した人」の入口.
+  /// 退職した人がいるときだけ出て、押すと一覧（顔・名前・退職した年月・
+  /// 在籍期間・理由）のシートが開く。この1行は「詳しい操作」の中（スクロール
+  /// する画面）に置く。標準の画面は、募集ボタンの横の [PublicDemoDepartedChip].
+  Widget _departedEntry() => PublicDemoDepartedEntry(
+    management: _game.management,
+    onOpen: _openDepartedSheet,
+  );
+
+  void _openDepartedSheet() => unawaited(
+    showPublicDemoDepartedSheet(
+      context,
+      list: PublicDemoDepartedData.of(_game.management),
+    ),
+  );
+
   /// 公開版検証の指摘: 名前付きの候補者12名以外（求人で生成された応募者と、
   /// その人が入社した社員）にも顔の絵を当てるため、今の状態の名前を絵の
   /// 引き当てに渡す（表示専用、セーブには持たない）.
@@ -1162,6 +1238,9 @@ extension _SFrame on _S {
       for (final applicant in workflow.joinedApplicants)
         applicant.id: applicant.name,
       for (final engineer in workflow.engineers) engineer.id: engineer.name,
+      // 退職した人の顔（退職の記録の一覧）も、同じ絵を当てる.
+      for (final departure in _game.management.departures)
+        departure.engineerId: departure.name,
       // 営業担当の応募者と、雇った営業担当（早川 誠は専用の絵）.
       if (_game.management.salesApplicant case final sales?)
         sales.personId: sales.name,
@@ -1227,6 +1306,17 @@ extension _SFrame on _S {
                       label: PublicDemoReputation.labelFor(
                         _game.management.reputation,
                       ),
+                      recentLines: [
+                        for (final event
+                            in _game.management.events.reversed
+                                .where(
+                                  (e) =>
+                                      e.kind ==
+                                      PublicDemoManagementEventKind.reputation,
+                                )
+                                .take(3))
+                          '${publicDemoMonthLabel(event.month)} ${event.text}',
+                      ],
                     ),
                   ),
                 ),
@@ -1700,20 +1790,35 @@ extension _SFrameTabs on _S {
           (d) => d.kind == PublicDemoDecisionKind.recruit && d.id == 'recruit',
         )
         .firstOrNull;
+    final button = FilledButton.icon(
+      key: const Key('public-demo-people-recruit-button'),
+      onPressed: pending == null
+          ? null
+          : () => unawaited(_openDecision(pending)),
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
+      icon: const Icon(Icons.person_add_alt_1, size: 20),
+      label: Text(
+        pending == null ? '募集する（今は出せない）' : '募集する',
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+      ),
+    );
+    // 退職の記録（2026-12-21）: 退職した人がいるときだけ、募集ボタンの横に
+    // 「退職 N名」を並べる（行を増やさない. 360×800でスクロールさせない）.
+    final departed = _game.management.departures.length;
     return Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 4),
-      child: FilledButton.icon(
-        key: const Key('public-demo-people-recruit-button'),
-        onPressed: pending == null
-            ? null
-            : () => unawaited(_openDecision(pending)),
-        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
-        icon: const Icon(Icons.person_add_alt_1, size: 20),
-        label: Text(
-          pending == null ? '募集する（今は出せない）' : '募集する',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-        ),
-      ),
+      child: departed == 0
+          ? button
+          : Row(
+              children: [
+                Expanded(child: button),
+                const SizedBox(width: 8),
+                PublicDemoDepartedChip(
+                  count: departed,
+                  onOpen: _openDepartedSheet,
+                ),
+              ],
+            ),
     );
   }
 

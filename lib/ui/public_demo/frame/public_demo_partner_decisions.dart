@@ -66,6 +66,7 @@ class PublicDemoPartnerDecisions {
     final working = aggregate.activePartnerContracts.length;
     return PublicDemoDecisionSpec(
       id: decision.id,
+      tall: true,
       title: '協力会社のBPを提案するか',
       situation:
           '単価から支払いを引いた差額が粗利。来月から3か月か6か月で契約は終わる${working > 0 ? '（今働いているBP $working人）' : ''}',

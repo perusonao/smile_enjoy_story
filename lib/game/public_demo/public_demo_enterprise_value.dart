@@ -293,10 +293,16 @@ enum PublicDemoCompanyTitle {
   /// 1年目 1,500万円 / 2年目 3,500万円 / 3年目 6,500万円. A・B・C は1年目と
   /// 同じ割合（S の8割・6割・4割）. 4年目より先（破産までモード）は1年ごとに
   /// S を3,000万円ずつ上げる（仕様外の決定）.
+  ///
+  /// 後半の緩和（Owner決定 2026-12-21）: 5・10年のテストプレイで、Sの余裕が
+  /// 3年目 +1,246万円から10年目 +793万円へ縮んだ. 3〜5年目は今まで通り
+  /// 3,000万円ずつ（5年目 1億2,500万円）、6年目からは2,500万円ずつ上げる
+  /// （10年目 2億5,000万円）.
   static int sThresholdForYear(int year) {
     if (year <= 1) return sThreshold;
     if (year == 2) return 35000000;
-    return 65000000 + (year - 3) * 30000000;
+    if (year <= 5) return 65000000 + (year - 3) * 30000000;
+    return 125000000 + (year - 5) * 25000000;
   }
 
   static PublicDemoCompanyTitle forYearValue(int value, {required int year}) {

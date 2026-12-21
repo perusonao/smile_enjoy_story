@@ -78,10 +78,14 @@ class PublicDemoDepartedRow extends StatelessWidget {
     super.key,
     required this.data,
     this.faceSize = 40,
+    this.compact = false,
   });
 
   final PublicDemoDepartedData data;
   final double faceSize;
+
+  /// 年度結果の小さな欄用: 名前と年月・在籍を1行にまとめる（理由は次の1行）.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -105,22 +109,53 @@ class PublicDemoDepartedRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                data.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
+              if (compact)
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(
+                        text: '退職 ',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: PublicDemoFrameColors.danger,
+                        ),
+                      ),
+                      TextSpan(
+                        text: data.name,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      TextSpan(
+                        text: '  ${data.monthLabel}・${data.tenureLabel}',
+                        style: TextStyle(fontSize: 11.5, color: muted),
+                      ),
+                    ],
+                  ),
+                  key: Key('public-demo-departed-when-${data.engineerId}'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                )
+              else ...[
+                Text(
+                  data.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              Text(
-                '${data.monthLabel}に退職・${data.tenureLabel}',
-                key: Key('public-demo-departed-when-${data.engineerId}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: muted),
-              ),
+                Text(
+                  '${data.monthLabel}に退職・${data.tenureLabel}',
+                  key: Key('public-demo-departed-when-${data.engineerId}'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
+              ],
               Text(
                 data.reasonLabel,
                 key: Key('public-demo-departed-reason-${data.engineerId}'),
@@ -303,19 +338,13 @@ class PublicDemoYearDepartedBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    if (list.isEmpty) {
-      return Text(
-        '$title なし',
-        key: const Key('public-demo-year-end-departed-none'),
-        textAlign: TextAlign.center,
-      );
-    }
+    // 退職がなければ何も出さない（年度結果のページを詰めない）.
+    if (list.isEmpty) return const SizedBox.shrink();
     final shown = list.take(shownRows).toList();
     final rest = list.length - shown.length;
     return Container(
       key: const Key('public-demo-year-end-departed'),
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
       decoration: BoxDecoration(
         color: PublicDemoFrameColors.danger.withValues(alpha: .06),
         borderRadius: BorderRadius.circular(12),
@@ -326,14 +355,9 @@ class PublicDemoYearDepartedBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            '$title ${list.length}名',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 6),
           for (final data in shown) ...[
-            PublicDemoDepartedRow(data: data, faceSize: 32),
-            const SizedBox(height: 6),
+            PublicDemoDepartedRow(data: data, faceSize: 28, compact: true),
+            const SizedBox(height: 4),
           ],
           if (rest > 0)
             Align(
@@ -355,7 +379,10 @@ class PublicDemoYearDepartedBlock extends StatelessWidget {
                 ),
                 child: Text(
                   'ほか$rest名を見る',
-                  style: TextStyle(fontSize: 12, color: muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),

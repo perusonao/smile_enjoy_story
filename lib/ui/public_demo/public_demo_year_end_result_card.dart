@@ -356,8 +356,10 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
         key: const Key('public-demo-year-end-hires'),
         textAlign: TextAlign.center,
       ),
-      const SizedBox(height: 8),
-      PublicDemoYearDepartedBlock(list: d.departed),
+      if (d.departed.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        PublicDemoYearDepartedBlock(list: d.departed),
+      ],
       if (value != null) ...[
         const SizedBox(height: 10),
         Text(

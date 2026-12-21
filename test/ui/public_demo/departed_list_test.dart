@@ -384,13 +384,13 @@ void main() {
       return a.closeOrdinaryMonth(monthlyExpenses: 10000);
     }
 
-    testWidgets('退職がなければ「退職 なし」', (tester) async {
+    testWidgets('退職がなければ、退職の欄を出さない', (tester) async {
       await openYearEnd(tester, yearEnd(const []));
       expect(
-        find.byKey(const Key('public-demo-year-end-departed-none')),
-        findsOneWidget,
+        find.byKey(const Key('public-demo-year-end-departed')),
+        findsNothing,
       );
-      expect(find.textContaining('この一年の退職 なし'), findsOneWidget);
+      expect(find.textContaining('この一年の退職'), findsNothing);
       final sheet = find.byKey(const Key('public-demo-year-end-sheet'));
       expect(_maxScroll(tester, within: sheet), 0);
       expect(tester.takeException(), isNull);
@@ -408,12 +408,12 @@ void main() {
         find.byKey(const Key('public-demo-year-end-departed')),
         findsOneWidget,
       );
-      expect(find.textContaining('この一年の退職 2名'), findsOneWidget);
+
       expect(
         find.byKey(const Key('public-demo-departed-row-gone-1')),
         findsOneWidget,
       );
-      expect(find.textContaining('1年目 12月に退職・在籍 7か月'), findsOneWidget);
+      expect(find.textContaining('1年目 12月・在籍 7か月'), findsOneWidget);
       expect(
         find.text(PublicDemoDepartureReason.waiting.label),
         findsOneWidget,
@@ -437,7 +437,7 @@ void main() {
           _departure('g4', '四人目', 9),
         ]),
       );
-      expect(find.textContaining('この一年の退職 4名'), findsOneWidget);
+
       expect(
         find.byKey(const Key('public-demo-departed-row-g1')),
         findsOneWidget,

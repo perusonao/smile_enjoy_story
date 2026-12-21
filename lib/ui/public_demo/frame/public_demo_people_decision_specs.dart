@@ -76,7 +76,7 @@ class PublicDemoFollowUpSheet {
   static String effectLine(PublicDemoFounderFollowUpDecision decision) {
     final cost = PublicDemoFounderFollowUp.costFor(decision);
     return 'メンタル${_signed(PublicDemoFounderFollowUp.mentalDeltaFor(decision))}・'
-        '信頼${_signed(PublicDemoFounderFollowUp.trustDeltaFor(decision))}'
+        '会社への信頼${_signed(PublicDemoFounderFollowUp.trustDeltaFor(decision))}'
         '${cost > 0 ? '（費用${cost ~/ 10000}万円）' : ''}';
   }
 
@@ -98,7 +98,7 @@ class PublicDemoFollowUpSheet {
         cost: cost > 0 ? '${cost ~/ 10000}万円' : 'なし',
         outcome:
             'メンタル${_signed(PublicDemoFounderFollowUp.mentalDeltaFor(decision))}・'
-            '信頼${_signed(PublicDemoFounderFollowUp.trustDeltaFor(decision))}',
+            '会社への信頼${_signed(PublicDemoFounderFollowUp.trustDeltaFor(decision))}',
         ifDeclined: '',
         disabledReason: disabledReason,
         pass: decision == PublicDemoFounderFollowUpDecision.holdBack,

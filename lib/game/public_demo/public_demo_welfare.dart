@@ -56,7 +56,7 @@ enum PublicDemoWelfarePackage {
   String get effectLabel => switch (this) {
     basic => '効果なし',
     fulfilling => '満足度が下がりにくい（下限+10）・求人の応募が毎回+1人',
-    generous => '満足度が下がりにくい（下限+20）・求人の応募が毎回+2人・応募者の希望給与−5％・退職の予兆が出る確率は半分',
+    generous => '満足度が下がりにくい（下限+20）・求人の応募が毎回+2人・応募者の希望給与−5%・退職の予兆が出る確率は半分',
   };
 
   static PublicDemoWelfarePackage? fromLevel(Object? level) =>

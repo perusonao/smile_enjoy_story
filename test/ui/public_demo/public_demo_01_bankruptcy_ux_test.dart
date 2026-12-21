@@ -331,7 +331,7 @@ void main() {
       // (which remains in the widget tree while the dialog is open) do
       // not produce false "too many" failures.
       expect(
-        find.descendant(of: dialogFinder, matching: find.text('現在の現預金')),
+        find.descendant(of: dialogFinder, matching: find.text('現在の現金')),
         findsOneWidget,
       );
       expect(

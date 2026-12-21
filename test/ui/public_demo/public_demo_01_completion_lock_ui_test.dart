@@ -237,7 +237,7 @@ void main() {
       // F: read-only navigation still works — cash remains visible on
       // HOME's own terminal card, and the page still scrolls.
       await switchPublicDemoTab(tester, PublicDemoTab.home);
-      expect(find.textContaining('現預金'), findsWidgets);
+      expect(find.textContaining('現金'), findsWidgets);
 
       // PLAYTEST-BLOCKER-1A: the terminal card is shown so the player
       // understands the game ended, not because a button stopped working.

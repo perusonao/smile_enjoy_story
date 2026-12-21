@@ -122,7 +122,7 @@ void main() {
           onDone: (_) {},
         ),
       );
-      expect(find.text('上位面談に合格'), findsOneWidget);
+      expect(find.text('上位会社面談に合格'), findsOneWidget);
       expect(find.text('客先面談の結果を受ける'), findsOneWidget);
       _expectFits(tester, 'pass scene');
       // 押すまで結果は出ない（勝手に進まない）.

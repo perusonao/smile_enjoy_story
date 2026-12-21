@@ -168,12 +168,12 @@ _guidanceCopyFor(HomeRecommendedActionKind kind) => switch (kind) {
   ),
   HomeRecommendedActionKind.summerBonusDecision => (
     message: '夏季賞与の支給内容を決めましょう。',
-    explanation: '賞与は従業員への報酬に関する決定です。内容を確認し、既存の選択肢から方針を決めます。',
+    explanation: '賞与は社員への報酬に関する決定です。内容を確認し、既存の選択肢から方針を決めます。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.raiseRequest => (
     message: '昇給要求への回答を確認しましょう。',
-    explanation: '昇給の相談は、従業員との条件を確認する機会です。既存の選択肢を読んで回答を決めます。',
+    explanation: '昇給の相談は、社員との条件を確認する機会です。既存の選択肢を読んで回答を決めます。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.founderFollowUp => (
@@ -246,8 +246,8 @@ _guidanceCopyFor(HomeRecommendedActionKind kind) => switch (kind) {
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.applicantReviewResume => (
-    message: '経歴書の内容を確認しましょう。',
-    explanation: '経歴書は、応募者の経験や経歴を確認するための資料です。内容を読んで次の手続きに進みます。',
+    message: '履歴書の内容を確認しましょう。',
+    explanation: '履歴書は、応募者のこれまでの経歴を確認するための資料です。内容を読んで採用面接に進みます。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.assignmentConfirmNextOrder => (

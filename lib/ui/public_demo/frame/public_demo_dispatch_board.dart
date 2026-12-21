@@ -232,7 +232,7 @@ class PublicDemoWhiteboard extends StatelessWidget {
     return Semantics(
       button: true,
       label:
-          '出向先ボード 参画中${board.workingCount}人'
+          '参画先ボード 参画中${board.workingCount}人'
           '${board.pendingCount > 0 ? '・参画決定${board.pendingCount}人' : ''}',
       excludeSemantics: true,
       child: Material(
@@ -274,7 +274,7 @@ class PublicDemoWhiteboard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const Text(
-          '出向先',
+          '参画先',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w900,
@@ -406,7 +406,7 @@ Future<String?> showPublicDemoDispatchBoard(
   builder: (_) => PublicDemoDispatchBoardSheet(board: board),
 );
 
-/// 出向先ボードのモーダル（参画中・参画決定の人を1人1行で）.
+/// 参画先ボードのモーダル（参画中・参画決定の人を1人1行で）.
 class PublicDemoDispatchBoardSheet extends StatelessWidget {
   const PublicDemoDispatchBoardSheet({super.key, required this.board});
 
@@ -434,7 +434,7 @@ class PublicDemoDispatchBoardSheet extends StatelessWidget {
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text(
-                    '出向先ボード',
+                    '参画先ボード',
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -459,7 +459,7 @@ class PublicDemoDispatchBoardSheet extends StatelessWidget {
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Center(
                   child: Text(
-                    'まだ客先に出ている人はいません。\n営業で参画が決まると、ここに札が並びます。',
+                    'まだ客先に参画している人はいません。\n営業で参画が決まると、ここに札が並びます。',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 16, color: Colors.black54),
                   ),

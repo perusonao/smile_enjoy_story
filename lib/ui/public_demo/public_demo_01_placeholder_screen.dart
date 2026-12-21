@@ -190,7 +190,7 @@ enum _ApplicantLifecycleBucket { active, awaitingJoin, closed }
 /// This function's own `>= 60` line is unchanged; only what callers feed it
 /// changed.
 String publicDemoApplicantEvaluationLabel(int evaluationScore) =>
-    evaluationScore >= 60 ? '評価: 採用基準を満たしています' : '評価: 採用基準を下回っています';
+    evaluationScore >= 60 ? '評価：採用基準を満たしています' : '評価：採用基準を下回っています';
 
 // ---------------------------------------------------------------------------
 // PUBLIC-DEMO-HOME-UI-3A P2 fix (PR #150 review): "今月の重要タスク"'s 営業/採用
@@ -860,7 +860,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     if (!result.isSuccess) {
       final message = switch (result.status) {
         PublicDemoRecruitmentTransactionStatus.insufficientCash =>
-          '現預金が不足しているため利用できません。',
+          '現金が不足しているため利用できません。',
         PublicDemoRecruitmentTransactionStatus.alreadyUsedThisMonth =>
           '今月はすでに求人媒体を利用しています。',
         PublicDemoRecruitmentTransactionStatus.generationFailed =>
@@ -1057,7 +1057,7 @@ class _RecruitmentMediaCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text('現預金 ${formatYen(state.cash)}'),
+          Text('現金 ${formatYen(state.cash)}'),
           const SizedBox(height: 8),
           FilledButton.tonal(
             key: const Key('public-demo-open-recruitment-media'),
@@ -1091,7 +1091,7 @@ class _RecruitmentMediaSheet extends StatelessWidget {
           children: [
             Text('求人媒体を選ぶ', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text('現在の現預金 ${formatYen(state.cash)}'),
+            Text('現在の現金 ${formatYen(state.cash)}'),
             const SizedBox(height: 12),
             for (final medium in PublicDemoRecruitmentMedium.values)
               _RecruitmentMediumOption(state: state, medium: medium),
@@ -1117,7 +1117,7 @@ class _RecruitmentMediumOption extends StatelessWidget {
     final description = medium == PublicDemoRecruitmentMedium.free
         ? '費用をかけずに募集'
         : '費用をかけて候補を増やす';
-    final unavailable = !affordable ? '現預金が不足しています。' : null;
+    final unavailable = !affordable ? '現金が不足しています。' : null;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -1126,12 +1126,12 @@ class _RecruitmentMediumOption extends StatelessWidget {
           children: [
             Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(
-              '費用: ${formatYen(medium.cost)} / 応募: '
+              '費用：${formatYen(medium.cost)} / 応募：'
               '${PublicDemoRecruitmentSeason.applicantCountFor(medium, state.month)}名',
             ),
             Text(description),
             if (medium.cost > 0)
-              Text('利用後の現預金: ${formatYen(state.cash - medium.cost)}'),
+              Text('利用後の現金：${formatYen(state.cash - medium.cost)}'),
             if (unavailable != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),

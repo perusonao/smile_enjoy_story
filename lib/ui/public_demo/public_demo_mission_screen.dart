@@ -478,7 +478,7 @@ class _MissionTile extends StatelessWidget {
                     if (isCurrent) ...[
                       const SizedBox(height: 4),
                       Text(
-                        '次に行う操作: ${copy.nextAction}',
+                        '次に行う操作：${copy.nextAction}',
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
@@ -488,7 +488,7 @@ class _MissionTile extends StatelessWidget {
                     if (isCompleted) ...[
                       const SizedBox(height: 4),
                       Text(
-                        'ひより: ${copy.hiyoriComment}',
+                        'ひより：${copy.hiyoriComment}',
                         style: TextStyle(
                           fontSize: 12.5,
                           color: Colors.grey.shade700,

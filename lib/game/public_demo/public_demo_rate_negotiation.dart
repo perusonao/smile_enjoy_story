@@ -106,7 +106,7 @@ class PublicDemoRateNegotiation {
       null => '直契約の相手',
     },
     if (relationLabel != null) '客先との関係$relationLabel',
-    if (satisfaction != null) '満足度$satisfaction',
+    if (satisfaction != null) '満足度$satisfaction/100',
     salesRep ? '営業担当あり' : '営業担当なし',
     if (padded) '経歴を盛って出している',
   ].join('・');

@@ -46,7 +46,7 @@ extension PublicDemoOfficeCommands on PublicDemoAggregate {
                 month: state.month,
                 kind: PublicDemoManagementEventKind.officeMove,
                 text:
-                    '${to.label}に移転した（最大${to.capacity}人・家賃${to.monthlyRent ~/ 10000}万円）',
+                    '${to.label}に移転した（最大${to.capacity}人・家賃${to.monthlyRent ~/ 10000}万円/月）',
               ),
             ),
       ),

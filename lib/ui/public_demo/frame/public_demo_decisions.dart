@@ -17,6 +17,7 @@ import 'public_demo_office_decisions.dart';
 import 'public_demo_hiyori_decisions.dart';
 import 'public_demo_foreign_decisions.dart';
 import 'public_demo_privacy_decisions.dart';
+import 'public_demo_contract_work_decisions.dart';
 import 'public_demo_partner_decisions.dart';
 import 'public_demo_return_day_decisions.dart';
 import 'public_demo_sales_review_decisions.dart';
@@ -90,6 +91,12 @@ enum PublicDemoDecisionKind {
   /// Pマーク／ISMSの取得（2026-12-20）: 取るかどうかの判断（急がない）.
   privacyCert,
 
+  /// 受託案件（Owner決定 2026-12-21）: 取引先からのオファー（その月かぎり）.
+  contractOffer,
+
+  /// 受託案件: 進捗が遅れたときの判断（残業・増員・納期交渉）.
+  contractDelay,
+
   /// 外国籍エンジニアの在留資格の更新（2026-12-20）: 期限の月は強制.
   visaRenewal,
 
@@ -160,6 +167,8 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.returnDay => '帰社日',
     PublicDemoDecisionKind.salesReview => '営業の評価',
     PublicDemoDecisionKind.privacyCert => 'セキュリティ認証（Pマーク・ISMS）',
+    PublicDemoDecisionKind.contractOffer => '受託の依頼',
+    PublicDemoDecisionKind.contractDelay => '受託の遅れ',
     PublicDemoDecisionKind.visaRenewal => '在留資格',
     PublicDemoDecisionKind.hiyoriPath => 'ひよりの進路',
     PublicDemoDecisionKind.consultation => '社員の相談',
@@ -262,6 +271,7 @@ class PublicDemoDecisionOutcome {
     required this.line,
     this.personId,
     this.detail,
+    this.basis = const [],
   });
 
   final bool success;
@@ -271,6 +281,9 @@ class PublicDemoDecisionOutcome {
 
   /// 社員パラメータ（2026-12-16）: 「何が効いたか」など、結果の補足1行.
   final String? detail;
+
+  /// 判定の理由（2026-12-21）: 客先判定に効いたこと（短い文を最大3つ）.
+  final List<String> basis;
 }
 
 class PublicDemoDecisionResult {
@@ -488,12 +501,13 @@ class PublicDemoDecisions {
       items.add(privacy);
     }
 
+    // 受託案件（Owner決定 2026-12-21）: オファーと、遅れの判断.
+    items.addAll(PublicDemoContractWorkDecisions.pending(aggregate));
+
     // 外国籍エンジニアの在留資格の更新（2026-12-20）.
     items.addAll(PublicDemoForeignDecisions.pending(aggregate));
 
-    final departedIds = {
-      for (final d in management.departures) d.engineerId,
-    };
+    final departedIds = {for (final d in management.departures) d.engineerId};
     final activeEngineerIds = {
       for (final e in aggregate.workflow.engineers)
         if (!departedIds.contains(e.id)) e.id,
@@ -617,6 +631,9 @@ class PublicDemoDecisions {
       ? PublicDemoSalesReviewDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.privacyCert
       ? PublicDemoPrivacyDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.contractOffer ||
+            decision.kind == PublicDemoDecisionKind.contractDelay
+      ? PublicDemoContractWorkDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.visaRenewal
       ? PublicDemoForeignDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.hiyoriPath
@@ -685,6 +702,7 @@ class PublicDemoDecisions {
         ? PublicDemoSatisfaction.repeatedOneOnOneDelta
         : PublicDemoSatisfaction.oneOnOneDelta;
     final after = sat + gain;
+    final warn = PublicDemoSatisfaction.warningThreshold;
     final line = PublicDemoSatisfaction.departureThreshold;
     final canTalk = aggregate.canPlayOneOnOne(id);
     final pending = aggregate.oneOnOnePending(id);
@@ -702,7 +720,7 @@ class PublicDemoDecisions {
           label: pending ? '1on1の続き' : '1on1で話す',
           cost: pending ? '行動は使用済み' : '行動1',
           outcome:
-              '顔と様子を見て聞き方を選ぶ（途中終了可）。うまく聞けると月末に満足度が最大+$gain（満足度$after/100・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
+              '顔と様子を見て聞き方を選ぶ（途中終了可）。うまく聞けると月末に満足度が最大+$gain（満足度$after/100・$warn未満で退職の予兆・$line以上へ戻せば安心）。外すと上がらず、聞きすぎると少し下がる',
           ifDeclined: '満足度は下がり続け、予兆から2か月で退職することがある',
           disabledReason: canTalk
               ? null
@@ -1071,6 +1089,14 @@ class PublicDemoDecisions {
     }
     if (decision.kind == PublicDemoDecisionKind.privacyCert) {
       return PublicDemoPrivacyDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.contractOffer ||
+        decision.kind == PublicDemoDecisionKind.contractDelay) {
+      return PublicDemoContractWorkDecisions.apply(
+        aggregate,
+        decision,
+        optionId,
+      );
     }
     if (decision.kind == PublicDemoDecisionKind.visaRenewal) {
       return PublicDemoForeignDecisions.apply(aggregate, decision, optionId);

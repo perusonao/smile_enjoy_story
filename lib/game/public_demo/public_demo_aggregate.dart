@@ -9,6 +9,7 @@ import 'public_demo_assignment.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_enterprise_value.dart';
+import 'public_demo_exact_man.dart';
 import 'public_demo_fiscal_close_id.dart';
 import 'public_demo_founder_follow_up.dart';
 import 'public_demo_interview.dart';
@@ -19,6 +20,7 @@ import 'public_demo_monthly_close.dart';
 import 'public_demo_office.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_foreign.dart';
+import 'public_demo_contract_work.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_offer_candidate.dart';
 import 'public_demo_position.dart';
@@ -99,6 +101,7 @@ part 'public_demo_aggregate_partner.dart';
 part 'public_demo_aggregate_welfare.dart';
 part 'public_demo_aggregate_privacy.dart';
 part 'public_demo_aggregate_in_house.dart';
+part 'public_demo_aggregate_contract_work.dart';
 part 'public_demo_aggregate_contract_talks.dart';
 part 'public_demo_aggregate_troubles.dart';
 part 'public_demo_aggregate_life.dart';
@@ -270,7 +273,9 @@ class PublicDemoAggregate {
       for (final engineer in workflow.engineers)
         if (!assignedIds.contains(engineer.id) &&
             engineer.stage != PublicDemoSalesStage.clientInterviewPassed &&
-            engineer.stage != PublicDemoSalesStage.ordered)
+            engineer.stage != PublicDemoSalesStage.ordered &&
+            // 受託案件（2026-12-21）: 担当のあいだはSESの案件に出せない.
+            !state.management.contractWork.isStaffed(engineer.id, state.month))
           engineer,
     ];
   }
@@ -2566,11 +2571,17 @@ class PublicDemoAggregate {
       return this;
     }
     final year = PublicDemoCalendar.yearOf(closedMonth);
-    return _copyWith(
-      state: state.withPlayMode(
-        state.playMode.withYearValue(year, enterpriseValue.value),
-      ),
-    );
+    var mode = state.playMode.withYearValue(year, enterpriseValue.value);
+    // 年をまたいで続くなら、次の年の期首の現金と採用数も残す（年度結果の
+    // 「期首→期末」と「この一年の採用」を、その年だけの数字にする）.
+    if (closedMonth < state.runEndMonth) {
+      mode = mode.withYearStart(
+        year: year + 1,
+        cash: state.cash,
+        hires: state.joinedApplicantIds.length,
+      );
+    }
+    return _copyWith(state: state.withPlayMode(mode));
   }
 
   PublicDemoAggregate _closeOrdinaryMonthOnce({required int monthlyExpenses}) {

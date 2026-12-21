@@ -43,7 +43,11 @@ class ProjectInterviewResultCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 passed ? '合格' : '不合格',
-                style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 17),
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 17,
+                ),
               ),
             ],
           ),
@@ -64,9 +68,15 @@ class ProjectInterviewResultCard extends StatelessWidget {
               emphasis: true,
             ),
           ] else ...[
-            const Text('今回の主な理由:', style: TextStyle(fontSize: 12.5, color: Colors.black54)),
+            const Text(
+              '今回の主な理由:',
+              style: TextStyle(fontSize: 12.5, color: Colors.black54),
+            ),
             const SizedBox(height: 4),
-            for (final reason in ProjectInterviewEngine.failureReasons(engineer, project))
+            for (final reason in ProjectInterviewEngine.failureReasons(
+              engineer,
+              project,
+            ))
               Padding(
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Text('・$reason', style: const TextStyle(fontSize: 13)),
@@ -92,7 +102,10 @@ class _Row extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+            ),
           ),
           Text(
             value,

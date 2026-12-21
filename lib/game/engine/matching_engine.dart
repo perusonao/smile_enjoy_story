@@ -24,12 +24,12 @@ class MatchingEngine {
 
     final languageResult = _languageScore(profile, project);
     final domainResult = _domainScore(profile, project);
-    final techScore = (languageResult.score + domainResult.score)
-        .round()
-        .clamp(0, 55);
+    final techScore = (languageResult.score + domainResult.score).round().clamp(
+      0,
+      55,
+    );
 
-    final expectation =
-        _rankExperienceExpectationMonths[project.rank] ?? 36;
+    final expectation = _rankExperienceExpectationMonths[project.rank] ?? 36;
     final expRatio = (profile.totalItExperienceMonths / expectation).clamp(
       0.0,
       1.0,
@@ -42,10 +42,10 @@ class MatchingEngine {
         (pt.communication + pt.cleanliness + hp.projectInterviewSkill) / 15.0;
     final personalityScore = (personalityRaw * 20).round().clamp(0, 20);
 
-    final conditionScore = _conditionScore(profile, project).round().clamp(
-      0,
-      10,
-    );
+    final conditionScore = _conditionScore(
+      profile,
+      project,
+    ).round().clamp(0, 10);
 
     final details = <FitDetailItem>[
       if (languageResult.language != null)
@@ -141,18 +141,19 @@ class MatchingEngine {
     final ratios = needed
         .map((d) => (d.$1, (d.$3 / d.$2).clamp(0.0, 1.0)))
         .toList();
-    final avg =
-        ratios.map((r) => r.$2).reduce((a, b) => a + b) / ratios.length;
+    final avg = ratios.map((r) => r.$2).reduce((a, b) => a + b) / ratios.length;
 
     // The dominant dimension is the one the project requires most; ties
     // break toward the first in declaration order above.
     needed.sort((a, b) => b.$2.compareTo(a.$2));
     final dominantDim = needed.first.$1;
-    final dominantRatio = ratios
-        .firstWhere((r) => r.$1 == dominantDim)
-        .$2;
+    final dominantRatio = ratios.firstWhere((r) => r.$1 == dominantDim).$2;
 
-    return (score: avg * 25, dominant: dominantDim, dominantRatio: dominantRatio);
+    return (
+      score: avg * 25,
+      dominant: dominantDim,
+      dominantRatio: dominantRatio,
+    );
   }
 
   static double _conditionScore(Applicant profile, Project project) {
@@ -160,7 +161,8 @@ class MatchingEngine {
     final jpRatio = (profile.japaneseLevel / project.requiredJapaneseLevel)
         .clamp(0.0, 1.0);
     score += jpRatio * 5;
-    score += _workStyleCompatible(profile.desiredWorkStyle, project.remotePolicy)
+    score +=
+        _workStyleCompatible(profile.desiredWorkStyle, project.remotePolicy)
         ? 5
         : 2;
     return score;

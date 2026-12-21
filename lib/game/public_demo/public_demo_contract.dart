@@ -201,7 +201,7 @@ class PublicDemoContract {
                     satisfaction: satisfaction,
                   ) -
                   afterFailedNegotiationPenalty +
-              newsPoints)
+                  newsPoints)
               .clamp(5, 95);
     return rng.nextInt(100) < fallback
         ? PublicDemoRenewalOutcome.negotiationFailedButRenewed

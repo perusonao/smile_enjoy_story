@@ -125,7 +125,7 @@ extension PublicDemoHiyoriCommands on PublicDemoAggregate {
             kind: PublicDemoManagementEventKind.journey,
             text:
                 'ひよりが${PublicDemoHiyoriVoice.titleOf(h.copyWith(stageMonths: [...h.stageMonths, month]), month + 1)}'
-                'になった（月給${PublicDemoHiyoriRules.salaryIn(h.copyWith(stageMonths: [...h.stageMonths, month]), month + 1) ~/ 10000}万円）',
+                'になった（月給${publicDemoExactManYen(PublicDemoHiyoriRules.salaryIn(h.copyWith(stageMonths: [...h.stageMonths, month]), month + 1))}）',
           ),
         );
     return built._copyWith(state: built.state.withManagement(managed));

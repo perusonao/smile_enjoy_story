@@ -497,7 +497,10 @@ class _PublicDemoOrgGroupSheetState extends State<PublicDemoOrgGroupSheet> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1,
+                  ),
                   decoration: BoxDecoration(
                     color: color,
                     borderRadius: BorderRadius.circular(8),
@@ -514,7 +517,10 @@ class _PublicDemoOrgGroupSheetState extends State<PublicDemoOrgGroupSheet> {
                 const SizedBox(width: 6),
                 Text(
                   g.name,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const Spacer(),
                 IconButton(
@@ -524,10 +530,7 @@ class _PublicDemoOrgGroupSheetState extends State<PublicDemoOrgGroupSheet> {
                 ),
               ],
             ),
-            Text(
-              _effectLine(g.field),
-              style: const TextStyle(fontSize: 11.5),
-            ),
+            Text(_effectLine(g.field), style: const TextStyle(fontSize: 11.5)),
             const SizedBox(height: 4),
             Text(
               '人数 ${g.memberIds.length}（目安${PublicDemoOrgRules.spanOf(g.rank)}人）'
@@ -554,7 +557,10 @@ class _PublicDemoOrgGroupSheetState extends State<PublicDemoOrgGroupSheet> {
                       padding: EdgeInsets.only(top: 4),
                       child: Text(
                         '未配属から入れる',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     Wrap(
@@ -568,7 +574,8 @@ class _PublicDemoOrgGroupSheetState extends State<PublicDemoOrgGroupSheet> {
                               p.name,
                               style: const TextStyle(fontSize: 11),
                             ),
-                            onPressed: () => _do(a.assignToOrgGroup(g.id, p.id)),
+                            onPressed: () =>
+                                _do(a.assignToOrgGroup(g.id, p.id)),
                           ),
                       ],
                     ),
@@ -648,7 +655,10 @@ class _PublicDemoOrgGroupSheetState extends State<PublicDemoOrgGroupSheet> {
                 child: Text(
                   '昇進できない：$promoteBlock',
                   key: const Key('org-promote-block'),
-                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
           ],
@@ -719,10 +729,8 @@ class _PublicDemoOrgGroupSheetState extends State<PublicDemoOrgGroupSheet> {
   }
 
   static String _effectLine(PublicDemoOrgField field) => switch (field) {
-    PublicDemoOrgField.dev =>
-      '開発部のリーダー：満足度・定着・面談通過・分野経験の共有に効く（適性＝交渉力・社交性・忍耐力）',
-    PublicDemoOrgField.sales =>
-      '営業部のリーダー：営業成績と開拓・関係構築に効く（適性＝交渉力・社交性・提案力）',
+    PublicDemoOrgField.dev => '開発部のリーダー：満足度・定着・面談通過・分野経験の共有に効く（適性＝交渉力・社交性・忍耐力）',
+    PublicDemoOrgField.sales => '営業部のリーダー：営業成績と開拓・関係構築に効く（適性＝交渉力・社交性・提案力）',
     PublicDemoOrgField.admin =>
       '総務部のリーダー：制度・福利厚生・帰社日の効果と満足度の下支えに効く（適性＝社交性・忍耐力・素行）',
   };

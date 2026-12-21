@@ -66,8 +66,7 @@ extension _SMenuTab on _S {
         const SizedBox(height: 16),
         // 自社開発（Owner決定 2026-12-21）: 設定からも開ける.
         // 開く前の説明は営業タブだけに出す（設定の並びを長くしない）.
-        if (PublicDemoInHouseCard.visible(_game) &&
-            _game.inHouseUnlocked) ...[
+        if (PublicDemoInHouseCard.visible(_game) && _game.inHouseUnlocked) ...[
           PublicDemoInHouseCard(
             aggregate: _game,
             onOpen: _openInHouse,
@@ -81,6 +80,15 @@ extension _SMenuTab on _S {
             aggregate: _game,
             onOpen: _openPrivacyCert,
             cardKey: 'public-demo-menu-privacy-card',
+          ),
+          const SizedBox(height: 16),
+        ],
+        // 受託案件（Owner決定 2026-12-21）: オファー・進捗・遅れの判断の入口.
+        if (PublicDemoContractWorkCard.visible(_game)) ...[
+          PublicDemoContractWorkCard(
+            aggregate: _game,
+            onOpen: _openContractWork,
+            cardKey: 'public-demo-menu-contract-work-card',
           ),
           const SizedBox(height: 16),
         ],

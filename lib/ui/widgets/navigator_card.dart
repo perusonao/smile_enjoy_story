@@ -17,17 +17,34 @@ class _MoodStyle {
 }
 
 const _moodStyles = <NavigatorMood, _MoodStyle>{
-  NavigatorMood.normal: _MoodStyle(icon: Icons.support_agent, color: SesTheme.primaryBlue),
-  NavigatorMood.moneyDanger: _MoodStyle(icon: Icons.sentiment_dissatisfied, color: Color(0xFFC62828)),
-  NavigatorMood.firstHire: _MoodStyle(icon: Icons.sentiment_satisfied, color: Color(0xFF2E7D32)),
-  NavigatorMood.firstContract: _MoodStyle(icon: Icons.celebration, color: Color(0xFFF9A825)),
+  NavigatorMood.normal: _MoodStyle(
+    icon: Icons.support_agent,
+    color: SesTheme.primaryBlue,
+  ),
+  NavigatorMood.moneyDanger: _MoodStyle(
+    icon: Icons.sentiment_dissatisfied,
+    color: Color(0xFFC62828),
+  ),
+  NavigatorMood.firstHire: _MoodStyle(
+    icon: Icons.sentiment_satisfied,
+    color: Color(0xFF2E7D32),
+  ),
+  NavigatorMood.firstContract: _MoodStyle(
+    icon: Icons.celebration,
+    color: Color(0xFFF9A825),
+  ),
 };
 
 /// `state`'s cash runway overrides any [base] mood (Playable 0.4C.4 §12) —
 /// money trouble is the one thing the 総務 should never look upbeat about,
 /// even mid-celebration-flavored stage.
-NavigatorMood navigatorMoodFor(GameState state, {NavigatorMood base = NavigatorMood.normal}) {
-  final level = FinanceEngine.classifyRunway(FinanceEngine.cashRunwayMonths(state));
+NavigatorMood navigatorMoodFor(
+  GameState state, {
+  NavigatorMood base = NavigatorMood.normal,
+}) {
+  final level = FinanceEngine.classifyRunway(
+    FinanceEngine.cashRunwayMonths(state),
+  );
   return level == RunwayLevel.danger ? NavigatorMood.moneyDanger : base;
 }
 
@@ -71,10 +88,20 @@ class NavigatorCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(radius: 16, backgroundColor: style.color, child: Icon(style.icon, color: Colors.white, size: 18)),
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: style.color,
+                child: Icon(style.icon, color: Colors.white, size: 18),
+              ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('総務 $navigatorName', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                child: Text(
+                  '総務 $navigatorName',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13.5,
+                  ),
+                ),
               ),
             ],
           ),
@@ -82,15 +109,31 @@ class NavigatorCard extends StatelessWidget {
           Text(message, style: const TextStyle(fontSize: 14, height: 1.5)),
           if (secondaryMessage != null) ...[
             const SizedBox(height: 8),
-            Text(secondaryMessage!, style: const TextStyle(fontSize: 12.5, color: Colors.black54, height: 1.4)),
+            Text(
+              secondaryMessage!,
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: Colors.black54,
+                height: 1.4,
+              ),
+            ),
           ],
           if (ctaLabel != null) ...[
             const SizedBox(height: 14),
-            SizedBox(width: double.infinity, child: FilledButton(onPressed: onCta, child: Text(ctaLabel!))),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(onPressed: onCta, child: Text(ctaLabel!)),
+            ),
           ],
           if (secondaryCtaLabel != null) ...[
             const SizedBox(height: 8),
-            SizedBox(width: double.infinity, child: OutlinedButton(onPressed: onSecondaryCta, child: Text(secondaryCtaLabel!))),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: onSecondaryCta,
+                child: Text(secondaryCtaLabel!),
+              ),
+            ),
           ],
         ],
       ),

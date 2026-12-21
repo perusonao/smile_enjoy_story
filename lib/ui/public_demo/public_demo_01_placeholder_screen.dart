@@ -1,3 +1,4 @@
+import '../../game/public_demo/public_demo_exact_man.dart';
 import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
@@ -64,11 +65,13 @@ import 'frame/public_demo_forced_sales.dart';
 import 'frame/public_demo_office_decisions.dart';
 import 'frame/public_demo_milestone_dialog.dart';
 import 'frame/public_demo_privacy_decisions.dart';
+import 'frame/public_demo_contract_work_decisions.dart';
 import 'frame/public_demo_rescue.dart';
 import '../../game/public_demo/public_demo_in_house.dart';
 import 'public_demo_in_house_card.dart';
 import 'public_demo_in_house_sheet.dart';
 import 'public_demo_privacy_card.dart';
+import 'public_demo_contract_work_card.dart';
 import '../../game/public_demo/public_demo_welfare.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_editor_sheet.dart';
@@ -549,7 +552,8 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     if (identical(next, _game)) return;
     // 月末の資金ショート: 今回の変更でゲームオーバーになったら、ゲームオーバー
     // 画面を出す印を立てる（読み込んだ終了済みのセーブでは立たない）.
-    if (!_game.state.isFinanciallyTerminal && next.state.isFinanciallyTerminal) {
+    if (!_game.state.isFinanciallyTerminal &&
+        next.state.isFinanciallyTerminal) {
       _gameOverPending = true;
     }
     setState(() => _game = next);
@@ -668,7 +672,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     );
     final option = choice == null
         ? null
-        : PublicDemoStoryEvent.optionFor(PublicDemoStoryEventKind.yearEnd, choice);
+        : PublicDemoStoryEvent.optionFor(
+            PublicDemoStoryEventKind.yearEnd,
+            choice,
+          );
     return showPublicDemoYearEndSheet(
       context,
       data: PublicDemoYearEndDisplayData.fromPublicDemoState(s),
@@ -678,9 +685,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         departureCount: _game.management.departuresInYearOf(_game.state.month),
       ),
       // 来期の方針は1年目の3月にだけ選ぶ（2年目以降の結果には出さない）.
-      policyLine: option == null || s.year > 1
-          ? null
-          : '来期の方針：${option.label}',
+      policyLine: option == null || s.year > 1 ? null : '来期の方針：${option.label}',
       isReplaying: _isRestarting,
       onReplay: _confirmRestartFromApril,
       onContinue: _game.canContinueToNextYear ? _continueToNextYear : null,

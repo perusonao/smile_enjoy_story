@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_employee_traits.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_game.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
@@ -175,8 +174,10 @@ void main() {
       expect(
         alonePlan.baseRate,
         fit.stepRate -
-            PublicDemoInterviewPlan.aloneWeakPenalty *
+            alonePlan.strictness.aloneWeakPenalty *
                 alonePlan.strong.where((s) => !s).length +
+            // 同席判断（2026-12-21）: 担当のタイプの分.
+            alonePlan.interviewerType.aloneAdjust +
             // 帰社日・面談形式（2026-12-17）: 対面なら表情が伝わる.
             alonePlan.format.aloneAdjustment(
               proposed.traitsOf('eng-01').bandOf(PublicDemoTrait.sociability),

@@ -430,6 +430,12 @@ extension _SFrame on _S {
     );
   }
 
+  /// 受託案件のオファー・遅れの判断シート（営業タブのカードから）.
+  Future<void> _openContractWork() async {
+    final decision = PublicDemoContractWorkDecisions.decisionFor(_game);
+    if (decision != null) await _openDecision(decision);
+  }
+
   Future<void> _openDecisionSheet(PublicDemoPendingDecision decision) async {
     // 合格オファーの比較（月を進める前の強制の選択もここ）.
     if (decision.kind == PublicDemoDecisionKind.joinOffer &&
@@ -713,9 +719,9 @@ extension _SFrame on _S {
     final next = _game.respondToNews(startMonth);
     if (identical(next, _game)) return;
     _commitAggregate(next);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')));
   }
 
   Future<void> _openReturnDay() async {
@@ -723,11 +729,15 @@ extension _SFrame on _S {
     final policy = await showPublicDemoReturnDaySheet(context, _game);
     if (!mounted || policy == null) return;
     final next = _game.chooseReturnDay(policy);
-    if (identical(next, _game)) return;
-    _commitAggregate(next);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('帰社日を「${policy.label}」にしました。')));
+    if (!identical(next, _game)) {
+      _commitAggregate(next);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('帰社日を「${policy.label}」にしました。')));
+    }
+    // 前回のやることは自動で続く。開いたときは、やることも変えられる.
+    final activity = PublicDemoReturnDayDecisions.activityChangeDecision(_game);
+    if (activity != null && mounted) await _openDecision(activity);
   }
 
   /// 提案の一本道（2026-12-17）: スキルシートの出し方（盛るなら、ひよりが
@@ -1042,7 +1052,9 @@ extension _SFrame on _S {
           for (final g in queue())
             for (final d in g.members) d.id,
         };
-        done += rest.where((g) => g.members.every((d) => !now.contains(d.id))).length;
+        done += rest
+            .where((g) => g.members.every((d) => !now.contains(d.id)))
+            .length;
       }
 
       if (answer == PublicDemoQueueAnswer.later) {
@@ -1138,7 +1150,9 @@ extension _SFrame on _S {
               if (move != null) unawaited(_openDecision(move));
             },
       onOpenReturnDay: terminal ? null : () => unawaited(_openReturnDay()),
-      onOpenBoard: terminal ? null : () => unawaited(_openDispatchBoard(pending)),
+      onOpenBoard: terminal
+          ? null
+          : () => unawaited(_openDispatchBoard(pending)),
       onOpenCert: terminal ? null : () => unawaited(_openPrivacyCert()),
       cashRoad: terminal
           ? null
@@ -1155,9 +1169,7 @@ extension _SFrame on _S {
               onOpen: () => unawaited(_openIndustryNews()),
             )
           : null,
-      onOpenPeople: terminal
-          ? null
-          : () => _switchTab(_S._employeesTabIndex),
+      onOpenPeople: terminal ? null : () => _switchTab(_S._employeesTabIndex),
       onOpenPerson: terminal
           ? null
           : (id) {
@@ -1455,7 +1467,8 @@ extension _SFrameTabs on _S {
           ? PublicDemoOfficeDecisions.fullWarning(_game)
           : null,
       canMoveOffice: canMoveOffice,
-      disabledReason: officeWarning ??
+      disabledReason:
+          officeWarning ??
           (decision != null
               ? null
               : _game.state.salesRemaining <= 0
@@ -2143,8 +2156,9 @@ extension _SFrameTabs on _S {
   static const int _maxProjectCards = 3;
 
   /// 開拓中は進捗バーの1行が増えるので、案件カードを1枚減らす.
-  int get _projectCardLimit =>
-      _game.clientBook.prospect == null ? _maxProjectCards : _maxProjectCards - 1;
+  int get _projectCardLimit => _game.clientBook.prospect == null
+      ? _maxProjectCards
+      : _maxProjectCards - 1;
 
   /// 会計タブ: 現金推移・収支・企業価値の内訳（グラフと大きな数字）.
   Widget _accountingTopSection() => Column(

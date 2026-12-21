@@ -70,9 +70,7 @@ class PublicDemoAnnualIncome {
 
   /// 年収÷12×1.15 ＝ 月あたりの人件費の目安.
   static int monthlyLaborCostFor(int annual) =>
-      annual *
-      PublicDemoSalary.employerCostPercent ~/
-      (12 * 100);
+      annual * PublicDemoSalary.employerCostPercent ~/ (12 * 100);
 
   /// 希望年収に対する提示年収の割合（%）. 100が希望どおり.
   static double percentOf(int annual, int requestedAnnual) =>
@@ -108,10 +106,7 @@ class PublicDemoAnnualIncome {
   }
 
   /// 「年収420万円＝月給30万円＋賞与年2回・各30万円」.
-  static String breakdownLine({
-    required int annual,
-    required int monthly,
-  }) =>
+  static String breakdownLine({required int annual, required int monthly}) =>
       '年収${man(annual)}＝月給${monthlyMan(monthly)}'
       '+賞与年$bonusPayments回・各${monthlyMan(bonusEachFor(annual: annual, monthly: monthly))}';
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_hiring_aim.dart';
 import '../../../game/public_demo/public_demo_hiyori.dart';
 import '../../../game/public_demo/public_demo_sales_applicant.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
@@ -284,6 +285,10 @@ class PublicDemoHiyoriLines {
         ),
       );
     }
+    // 2年目以降も、ひよりが「今年の採用目安」を案内し続ける（Owner決定 2026-12-21）.
+    if (PublicDemoHiringAim.appliesTo(aggregate)) {
+      lines.add(PublicDemoHiringAim.of(aggregate).line);
+    }
     if (story != null && pending.any((d) => d.storyKind == story)) {
       lines.add('今月は「${story.title}」の月です。');
     }
@@ -433,6 +438,8 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.partnerStaff => Icons.handshake,
     PublicDemoDecisionKind.welfare => Icons.volunteer_activism,
     PublicDemoDecisionKind.privacyCert => Icons.verified_user,
+    PublicDemoDecisionKind.contractOffer => Icons.assignment_turned_in,
+    PublicDemoDecisionKind.contractDelay => Icons.timer_off,
     PublicDemoDecisionKind.visaRenewal => Icons.badge_outlined,
     PublicDemoDecisionKind.hiyoriPath => Icons.person_pin,
     PublicDemoDecisionKind.consultation => Icons.forum,
@@ -1148,10 +1155,7 @@ class PublicDemoHomeView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          if (cashRoad case final road?) ...[
-            road,
-            const SizedBox(height: 6),
-          ],
+          if (cashRoad case final road?) ...[road, const SizedBox(height: 6)],
           if (next case final next?)
             PublicDemoNextActionCard(
               data: next,

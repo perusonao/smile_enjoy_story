@@ -356,9 +356,8 @@ class PublicDemoGroupStatus {
   /// 手当が他のグループより大きく少ない.
   final bool unfair;
 
-  PublicDemoLeaderFit? get fitBand => fit == null
-      ? null
-      : PublicDemoOrgRules.fitBandOf(fit!);
+  PublicDemoLeaderFit? get fitBand =>
+      fit == null ? null : PublicDemoOrgRules.fitBandOf(fit!);
 }
 
 /// 組織編成の決まり（数字はここだけに置く）.
@@ -379,7 +378,8 @@ class PublicDemoOrgRules {
   static String titleOf(int rank) => titles[rank];
 
   /// 単位名（課・課・部・本部）.
-  static String unitLabelOf(int rank) => rank <= 1 ? '課' : (rank == 2 ? '部' : '本部');
+  static String unitLabelOf(int rank) =>
+      rank <= 1 ? '課' : (rank == 2 ? '部' : '本部');
 
   /// 役職ごとの目安人数（リーダーを含む）. これを超えると逆効果.
   static const List<int> span = [3, 5, 9, 15];
@@ -530,14 +530,16 @@ class PublicDemoOrgRules {
         ? 0
         : switch (state) {
             PublicDemoOrgState.good => goodFloorBonus,
-            PublicDemoOrgState.normal => band == PublicDemoLeaderFit.mid ? 1 : 0,
+            PublicDemoOrgState.normal =>
+              band == PublicDemoLeaderFit.mid ? 1 : 0,
             PublicDemoOrgState.bad => 0,
           };
     final interviewBonus = leaderless
         ? 0
         : switch (state) {
             PublicDemoOrgState.good => goodInterviewBonus,
-            PublicDemoOrgState.normal => band == PublicDemoLeaderFit.mid ? 1 : 0,
+            PublicDemoOrgState.normal =>
+              band == PublicDemoLeaderFit.mid ? 1 : 0,
             PublicDemoOrgState.bad => -4,
           };
     return PublicDemoGroupStatus(

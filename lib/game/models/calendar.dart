@@ -31,7 +31,8 @@ class GameCalendar {
 
   /// 1-based month-of-year within the fiscal year (1 = April, ..., 12 =
   /// March), for a given (1-based) [week].
-  static int monthOfYear(int week) => (((week - 1) ~/ weeksPerMonth) % monthsPerYear) + 1;
+  static int monthOfYear(int week) =>
+      (((week - 1) ~/ weeksPerMonth) % monthsPerYear) + 1;
 
   /// 1-based absolute month count since game start (never wraps — used for
   /// AR generatedMonth/dueMonth bookkeeping across multiple years).
@@ -49,7 +50,8 @@ class GameCalendar {
   /// The real-world-style calendar month name for [week] (April-start
   /// fiscal year), e.g. week 1-4 → "4月".
   static String monthName(int week) {
-    final calendarMonthIndex = (fiscalStartMonthIndex + monthOfYear(week) - 1) % 12;
+    final calendarMonthIndex =
+        (fiscalStartMonthIndex + monthOfYear(week) - 1) % 12;
     return monthNames[calendarMonthIndex];
   }
 
@@ -72,5 +74,6 @@ class GameCalendar {
   /// e.g. "5月末" for a given absolute month number (see [absoluteMonth]) —
   /// used by the Payment Schedule list (§16) to show when an accounts
   /// receivable record is due, without needing exact date math.
-  static String monthEndLabel(int absoluteMonth) => '${monthName(absoluteMonth * weeksPerMonth)}末';
+  static String monthEndLabel(int absoluteMonth) =>
+      '${monthName(absoluteMonth * weeksPerMonth)}末';
 }

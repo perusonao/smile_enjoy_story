@@ -261,6 +261,9 @@ class PublicDemoSatisfaction {
           reasons.add(reasonRateUnderpaid);
         }
       }
+    } else if (state.management.contractWork.isStaffed(engineerId, month)) {
+      // 受託案件（2026-12-21）: 受託の担当は働いている（待機の減りがない）.
+      reasons.add('受託案件で働いている');
     } else if (state.management.isTransferredToSales(engineerId)) {
       // 社員パラメータと配置転換（2026-12-16）: 営業として働いている人は
       // 待機の減りがない.

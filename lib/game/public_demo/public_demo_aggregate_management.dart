@@ -453,7 +453,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         month: state.month,
         kind: PublicDemoManagementEventKind.randomEvent,
         engineerId: event.targetId ?? event.clientEngineerId,
-        text: '${event.kind.title}：${effect.text}',
+        text: '${randomEventHeading(event)}：${effect.text}',
       ),
     );
     return _copyWith(state: next.withManagement(m), workflow: nextWorkflow);
@@ -727,6 +727,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     adjustment += PublicDemoPrivacy.costIn(management, month);
     // 自社開発（2026-12-21）: 開発費（締めで払う）.
     adjustment += management.inHouse.costIn(month);
+    // 受託案件（2026-12-21）: 残業代・違約金（出）と納品の報酬（入）.
+    adjustment += management.contractWork.cashIn(month);
     // 帰社日（2026-12-17）: 来た人の交通費・会場費.
     adjustment += _returnDayCashFor(month);
     // 撤退・契約終了・相談（2026-12-18）: 引き留めの昇給（人件費）.
@@ -842,6 +844,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ._afterPartnerClose(closedMonth: state.month)
         ._afterPrivacyClose(closedMonth: state.month)
         ._afterInHouseClose(closedMonth: state.month)
+        ._afterContractClose(closedMonth: state.month)
         ._afterForeignClose(closedMonth: state.month)
         ._withMonthPlan();
   }
@@ -1056,7 +1059,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             kind: PublicDemoManagementEventKind.randomEvent,
             engineerId: randomEvent.clientEngineerId,
             text:
-                '${randomEvent.kind.title}：${PublicDemoRandomEvent.bankruptcyCloseText(optionId: optionId, success: success, misfortune: misfortune)}',
+                '${randomEventHeading(randomEvent)}：${PublicDemoRandomEvent.bankruptcyCloseText(optionId: optionId, success: success, misfortune: misfortune)}',
           ),
         );
       }
@@ -1073,7 +1076,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             month: month,
             kind: PublicDemoManagementEventKind.randomEvent,
             engineerId: randomEvent.targetId ?? randomEvent.clientEngineerId,
-            text: '${randomEvent.kind.title}：${eventEffect.text}',
+            text: '${randomEventHeading(randomEvent)}：${eventEffect.text}',
           ),
         );
       }

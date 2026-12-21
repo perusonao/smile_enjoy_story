@@ -266,8 +266,8 @@ void main() {
   testWidgets('第3.5段階: 次にやること → 案件 → 提案 → 面談同席 → 結果', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     // 2026-12-17: 面談は一本道で自動に合否まで進む。4月の2件とも受注できる
-    // seed 4 で、受注までの連動を確かめる.
-    await _pump(tester, PublicDemoAggregate.initial(runSeed: 4));
+    // seed 2 で、受注までの連動を確かめる.
+    await _pump(tester, PublicDemoAggregate.initial(runSeed: 2));
 
     // ホーム: 次にやること1件（待機中の佐藤 健を案件に提案する）.
     expect(find.byKey(const Key('public-demo-next-action')), findsOneWidget);
@@ -368,7 +368,9 @@ void main() {
             Key(
               confident
                   ? 'public-demo-interview-move-leave'
-                  : 'public-demo-interview-move-support',
+                  // 同席判断（2026-12-21）: 本人重視の担当には補足が減点になるので、
+                  // 詰まる質問は期待値の調整で支える.
+                  : 'public-demo-interview-move-adjust',
             ),
           ),
         );

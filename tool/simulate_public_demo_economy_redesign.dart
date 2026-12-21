@@ -349,6 +349,26 @@ Future<void> main(List<String> args) async {
     }
     return;
   }
+  // 受託案件（2026-12-21）: `contract` は1年・2年・3年を回す.
+  if (args.length > 2 && args[2] == 'contract') {
+    final reports = await Future.wait([
+      for (final playMode in [
+        PublicDemoPlayMode.trial,
+        PublicDemoPlayMode.fixedYears(2),
+        PublicDemoPlayMode.fixedYears(3),
+      ])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _contractBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== 受託案件: シードごとに一番よかった方針（最後の企業価値、破産=0） ===');
+    for (final line in reports) {
+      print(line);
+    }
+    return;
+  }
   // 評判の回復手段（2026-12-21）: `reputation` は2年・5年を回す.
   if (args.length > 2 && args[2] == 'reputation') {
     final years = args.length > 3
@@ -1457,6 +1477,81 @@ String _foreignBestShare(
       '  平均企業価値: ${row((s) => '${((sums[s] ?? 0) / count / 10000).round()}万')}\n'
       '  破産: ${row((s) => pct(bankrupt[s] ?? 0))} ／ 外国籍の人数/回: ${row((s) => avg(foreignHeads[s] ?? 0))}'
       ' ／ 帰国/回: ${row((s) => avg(homeReturns[s] ?? 0))} ／ 在留切れ/回: ${row((s) => avg(lapses[s] ?? 0))}';
+}
+
+/// 受託案件（2026-12-21）: [base] を受託の方針それぞれで回し、シードごとに
+/// 最後の企業価値（破産・未完走=0）が一番高かった方針を数える（同じ値は
+/// 「同点」）。受託なしを基準に、いつも受ける／選んで受ける／遅れへの対応を比べ、
+/// 常に受ける・常に断るのどちらも最適にならないかを見る.
+String _contractBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  const variants = <(String, PublicDemoContractStyle, PublicDemoContractDelayStyle)>[
+    ('断る', PublicDemoContractStyle.none, PublicDemoContractDelayStyle.smart),
+    ('いつも受ける・そのまま', PublicDemoContractStyle.always, PublicDemoContractDelayStyle.hold),
+    ('いつも受ける・残業', PublicDemoContractStyle.always, PublicDemoContractDelayStyle.overtime),
+    ('いつも受ける・状況', PublicDemoContractStyle.always, PublicDemoContractDelayStyle.smart),
+    ('選んで受ける・状況', PublicDemoContractStyle.selective, PublicDemoContractDelayStyle.smart),
+    ('選んで受ける・そのまま', PublicDemoContractStyle.selective, PublicDemoContractDelayStyle.hold),
+  ];
+  final wins = <String, int>{};
+  final sums = <String, int>{};
+  final bankrupt = <String, int>{};
+  final accepted = <String, int>{};
+  final delivered = <String, int>{};
+  final failed = <String, int>{};
+  var alwaysBeatsNone = 0;
+  var noneBeatsAlways = 0;
+  var selectiveBeatsNone = 0;
+  var noneBeatsSelective = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <String, int>{};
+    for (final v in variants) {
+      PublicDemoStrategyBot.contractStyle = v.$2;
+      PublicDemoStrategyBot.contractDelayStyle = v.$3;
+      final r = PublicDemoStrategyBot.run(offset + i, base, playMode: playMode);
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      final done = aggregate.state.fiscalYearCompleted || terminal;
+      values[v.$1] = terminal || !done ? 0 : aggregate.enterpriseValue.value;
+      sums[v.$1] = (sums[v.$1] ?? 0) + values[v.$1]!;
+      if (terminal) bankrupt[v.$1] = (bankrupt[v.$1] ?? 0) + 1;
+      final work = aggregate.state.management.contractWork;
+      accepted[v.$1] = (accepted[v.$1] ?? 0) + work.acceptedCount;
+      delivered[v.$1] = (delivered[v.$1] ?? 0) + work.deliveredCount;
+      failed[v.$1] = (failed[v.$1] ?? 0) + work.failedCount;
+    }
+    PublicDemoStrategyBot.contractStyle = PublicDemoContractStyle.none;
+    PublicDemoStrategyBot.contractDelayStyle = PublicDemoContractDelayStyle.smart;
+    final none = values['断る']!;
+    final always = values['いつも受ける・状況']!;
+    final selective = values['選んで受ける・状況']!;
+    if (always > none) alwaysBeatsNone++;
+    if (none > always) noneBeatsAlways++;
+    if (selective > none) selectiveBeatsNone++;
+    if (none > selective) noneBeatsSelective++;
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    // 全方針が同じ値（オファーが届かない・受けられない）は「差なし」.
+    final allEqual = values.values.every((v) => v == values.values.first);
+    final key = allEqual ? '差なし' : (best.length == 1 ? best.single : '同点');
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  final names = [for (final v in variants) v.$1];
+  return '${base.name}［${playMode.label}］: '
+      '${[for (final n in names) '$n ${pct(wins[n] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}', '差なし ${pct(wins['差なし'] ?? 0)}'].join(' / ')}\n'
+      '  受ける(状況)＞断る ${pct(alwaysBeatsNone)}・断る＞受ける ${pct(noneBeatsAlways)}'
+      ' ／ 選ぶ＞断る ${pct(selectiveBeatsNone)}・断る＞選ぶ ${pct(noneBeatsSelective)}\n'
+      '  平均企業価値: ${[for (final n in names) '$n ${((sums[n] ?? 0) / count / 10000).round()}万'].join(' / ')}\n'
+      '  破産: ${[for (final n in names) '$n ${pct(bankrupt[n] ?? 0)}'].join(' / ')}\n'
+      '  受注/納品/失敗(1回あたり): ${[for (final n in names) '$n ${((accepted[n] ?? 0) / count).toStringAsFixed(2)}/${((delivered[n] ?? 0) / count).toStringAsFixed(2)}/${((failed[n] ?? 0) / count).toStringAsFixed(2)}'].join(' / ')}';
 }
 
 /// Pマーク／ISMS（2026-12-20）: [base] を認証の方針それぞれで回し、シードごとに

@@ -124,7 +124,8 @@ class PublicDemoSalesRep {
     final base = memberCapacityIn(state, month: month);
     if (base == 0) return 0;
     // 組織編成: 営業部のリーダーの効き.
-    final v = base + PublicDemoOrgEffects.salesEffectIn(state, month).development;
+    final v =
+        base + PublicDemoOrgEffects.salesEffectIn(state, month).development;
     return v < 0 ? 0 : v;
   }
 

@@ -81,7 +81,7 @@ void main() {
       expect(deltas[hybrid]!, greaterThan(deltas[remote]!));
       for (final role in PublicDemoReturnDayRole.values) {
         expect(person(forced, role).attends, isTrue);
-        expect(person(forced, role).revealChance, 100);
+        expect(person(forced, role).revealChance, PublicDemoReturnDay.forcedRevealChance);
       }
     });
 
@@ -125,15 +125,31 @@ void main() {
       );
       expect(person(voluntary, onsite).satisfactionDelta, greaterThan(0));
       expect(person(voluntary, remote).satisfactionDelta, 0);
-      expect(person(voluntary, onsite).revealChance, 0);
+      // 参加形態の差を緩める（2026-12-21）: 任意でも来た人は分かることがある.
+      expect(
+        person(voluntary, onsite).revealChance,
+        PublicDemoReturnDay.voluntaryRevealChance,
+      );
+      expect(person(voluntary, remote).revealChance, 0, reason: '来ない人は分からない');
+      expect(
+        PublicDemoReturnDay.voluntaryRevealChance,
+        lessThan(PublicDemoReturnDay.onlineRevealChance),
+      );
+      expect(
+        PublicDemoReturnDay.onlineRevealChance,
+        lessThan(PublicDemoReturnDay.forcedRevealChance),
+      );
     });
 
-    test('オンライン併用: 強制の不満も、分かる見込みも半分', () {
+    test('オンライン併用: 強制の不満も、分かる見込みも弱い', () {
       for (final role in PublicDemoReturnDayRole.values) {
         final full = person(forced, role).satisfactionDelta;
         final half = person(online, role).satisfactionDelta;
         expect(half, full ~/ 2, reason: role.name);
-        expect(person(online, role).revealChance, 50);
+        expect(
+          person(online, role).revealChance,
+          PublicDemoReturnDay.onlineRevealChance,
+        );
       }
       expect(
         PublicDemoReturnDay.costFor(online, 4),

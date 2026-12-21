@@ -19,7 +19,12 @@ import '../projects/project_comparison_screen.dart';
 /// levels the row-list below already shows, just scannable at a glance.
 List<Widget> _techSkillChips(TechSkillLevels skills) {
   final chips = <Widget>[];
-  void add(String label, int level, {IconData? icon, Color color = Colors.teal}) {
+  void add(
+    String label,
+    int level, {
+    IconData? icon,
+    Color color = Colors.teal,
+  }) {
     if (level >= 2) {
       chips.add(SkillChip('$label Lv.$level', icon: icon, color: color));
     }
@@ -30,8 +35,18 @@ List<Widget> _techSkillChips(TechSkillLevels skills) {
   add('DB', skills.database);
   add('Network', skills.network);
   add('Infrastructure', skills.infrastructure);
-  add('Leader', skills.leader, icon: Icons.star_outline, color: Colors.deepPurple);
-  add('Manager', skills.manager, icon: Icons.star_outline, color: Colors.deepPurple);
+  add(
+    'Leader',
+    skills.leader,
+    icon: Icons.star_outline,
+    color: Colors.deepPurple,
+  );
+  add(
+    'Manager',
+    skills.manager,
+    icon: Icons.star_outline,
+    color: Colors.deepPurple,
+  );
   return chips;
 }
 
@@ -54,7 +69,9 @@ class EngineerDetailScreen extends StatelessWidget {
     final engineer = display.summary.engineer;
     if (!state.foundingProgress.has(FoundingMilestone.inspectEmployee)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!controller.state.foundingProgress.has(FoundingMilestone.inspectEmployee)) {
+        if (!controller.state.foundingProgress.has(
+          FoundingMilestone.inspectEmployee,
+        )) {
           controller.recordMilestone(FoundingMilestone.inspectEmployee);
         }
       });
@@ -62,7 +79,9 @@ class EngineerDetailScreen extends StatelessWidget {
     if (ProgressionEngine.currentStage(state) == FoundingStage.welfare &&
         !state.foundingProgress.has(FoundingMilestone.welfareIntroSeen)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!controller.state.foundingProgress.has(FoundingMilestone.welfareIntroSeen)) {
+        if (!controller.state.foundingProgress.has(
+          FoundingMilestone.welfareIntroSeen,
+        )) {
           controller.recordMilestone(FoundingMilestone.welfareIntroSeen);
         }
       });
@@ -87,9 +106,18 @@ class EngineerDetailScreen extends StatelessWidget {
         .toList();
     final waitingWeeks = state.waitingStreakFor(engineerId);
     final skillSheet = display.skillSheet.sheet;
-    final interviewOffers = state.interviewOffers.where((o)=>o.employeeId==engineerId && o.status==InterviewOfferStatus.pending).toList();
+    final interviewOffers = state.interviewOffers
+        .where(
+          (o) =>
+              o.employeeId == engineerId &&
+              o.status == InterviewOfferStatus.pending,
+        )
+        .toList();
     final guided = ProgressionEngine.guidedAction(state);
-    final isGuideTarget = guided != null && guided.targetType == TaskTargetType.employeeDetail && guided.targetId == engineerId;
+    final isGuideTarget =
+        guided != null &&
+        guided.targetType == TaskTargetType.employeeDetail &&
+        guided.targetId == engineerId;
 
     return Scaffold(
       appBar: AppBar(title: Text(profile.name)),
@@ -110,9 +138,22 @@ class EngineerDetailScreen extends StatelessWidget {
               onCta: !isGuideTarget
                   ? null
                   : switch (guided.stage) {
-                      FoundingStage.skillSheet when skillSheet != null => () => _editSkillSheet(context, engineer, skillSheet),
-                      FoundingStage.clientInterview when state.proposalForEngineer(engineerId)?.currentStep == SelectionStep.clientInterview =>
-                        () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClientInterviewScreen(applicationId: state.proposalForEngineer(engineerId)!.id))),
+                      FoundingStage.skillSheet when skillSheet != null =>
+                        () => _editSkillSheet(context, engineer, skillSheet),
+                      FoundingStage.clientInterview
+                          when state
+                                  .proposalForEngineer(engineerId)
+                                  ?.currentStep ==
+                              SelectionStep.clientInterview =>
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ClientInterviewScreen(
+                              applicationId: state
+                                  .proposalForEngineer(engineerId)!
+                                  .id,
+                            ),
+                          ),
+                        ),
                       _ => null,
                     },
             ),
@@ -136,7 +177,10 @@ class EngineerDetailScreen extends StatelessWidget {
           // "現在の状況" first, above skills/personality/history — a
           // first-time player needs one glance to know what this employee
           // is doing right now, not a scroll (Playable 0.4C.3 §27-32).
-          _CurrentStatusCard(display: display.currentStatus, engineer: engineer),
+          _CurrentStatusCard(
+            display: display.currentStatus,
+            engineer: engineer,
+          ),
           const SizedBox(height: 12),
           if (workflowState == EmployeeWorkflowState.waiting)
             _WaitingWarningBanner(
@@ -145,29 +189,94 @@ class EngineerDetailScreen extends StatelessWidget {
             ),
           _ConditionCard(engineer: engineer, state: state),
           const SizedBox(height: 12),
-          if (assignment != null && assignment.remainingWeeks <= 4 && assignment.contractDecision == ContractDecision.undecided) ...[
-            _ContractPreferenceHint(engineer: engineer, assignment: assignment, currentWeek: state.week),
+          if (assignment != null &&
+              assignment.remainingWeeks <= 4 &&
+              assignment.contractDecision == ContractDecision.undecided) ...[
+            _ContractPreferenceHint(
+              engineer: engineer,
+              assignment: assignment,
+              currentWeek: state.week,
+            ),
             const SizedBox(height: 12),
           ],
-          _SkillSheetSalesCard(engineer: engineer, display: display.skillSheet, workflowState: workflowState, unlockedClientCount: display.currentStatus.unlockedClientCount, onEdit: skillSheet == null ? null : () => _editSkillSheet(context, engineer, skillSheet), onStartSales: skillSheet == null ? null : () => _confirmSalesStart(context, engineer, skillSheet)),
+          _SkillSheetSalesCard(
+            engineer: engineer,
+            display: display.skillSheet,
+            workflowState: workflowState,
+            unlockedClientCount: display.currentStatus.unlockedClientCount,
+            onEdit: skillSheet == null
+                ? null
+                : () => _editSkillSheet(context, engineer, skillSheet),
+            onStartSales: skillSheet == null
+                ? null
+                : () => _confirmSalesStart(context, engineer, skillSheet),
+          ),
           if (display.currentAssignment != null) ...[
             const SizedBox(height: 12),
             _CurrentAssignmentCard(display: display.currentAssignment!),
             const SizedBox(height: 12),
           ],
-          if(interviewOffers.isNotEmpty)...[const SizedBox(height:12),_SectionCard(title:'面談依頼',children:[
-            // Null-safe lookup, not `firstWhere` (Playable Phase 3A UX
-            // review, P1-2 hardening): a project can legitimately leave
-            // `openProjects` while an offer referencing it is still
-            // pending in rare timing windows (fixed at the source in
-            // GameEngine.advanceWeek's survivingOpenProjects filter), and a
-            // corrupted/legacy save could still hit this — skip that one
-            // card instead of crashing the whole screen.
-            for(final offer in interviewOffers)
-              if(state.openProjects.where((e)=>e.project.id==offer.projectId).firstOrNull case final entry?)
-                _InterviewOfferCard(offer:offer,project:entry.project),
-          ])],
-          if(assignment != null && assignment.remainingWeeks <= 4 && assignment.contractDecision==ContractDecision.undecided)...[const SizedBox(height:12),_SectionCard(title:'契約更新判断（終了4週前）',children:[Text('${assignment.project.title} / 残り${assignment.remainingWeeks}週'),Row(children:[Expanded(child:FilledButton(onPressed:(){context.game.decideContract(engineerId,extend:true);ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${assignment.project.title}の契約延長を決めました')));},child:const Text('延長する'))),const SizedBox(width:8),Expanded(child:OutlinedButton(onPressed:()=>_confirmWithdraw(context,engineerId,assignment),child:const Text('撤退する')))])])],
+          if (interviewOffers.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _SectionCard(
+              title: '面談依頼',
+              children: [
+                // Null-safe lookup, not `firstWhere` (Playable Phase 3A UX
+                // review, P1-2 hardening): a project can legitimately leave
+                // `openProjects` while an offer referencing it is still
+                // pending in rare timing windows (fixed at the source in
+                // GameEngine.advanceWeek's survivingOpenProjects filter), and a
+                // corrupted/legacy save could still hit this — skip that one
+                // card instead of crashing the whole screen.
+                for (final offer in interviewOffers)
+                  if (state.openProjects
+                          .where((e) => e.project.id == offer.projectId)
+                          .firstOrNull
+                      case final entry?)
+                    _InterviewOfferCard(offer: offer, project: entry.project),
+              ],
+            ),
+          ],
+          if (assignment != null &&
+              assignment.remainingWeeks <= 4 &&
+              assignment.contractDecision == ContractDecision.undecided) ...[
+            const SizedBox(height: 12),
+            _SectionCard(
+              title: '契約更新判断（終了4週前）',
+              children: [
+                Text(
+                  '${assignment.project.title} / 残り${assignment.remainingWeeks}週',
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () {
+                          context.game.decideContract(engineerId, extend: true);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                '${assignment.project.title}の契約延長を決めました',
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Text('延長する'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () =>
+                            _confirmWithdraw(context, engineerId, assignment),
+                        child: const Text('撤退する'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
           _SectionCard(
             title: '基本情報',
             children: [
@@ -224,8 +333,11 @@ class EngineerDetailScreen extends StatelessWidget {
                 _ApplicationRow(application: application),
                 const Divider(height: 18),
               ],
-              if (applications.isEmpty && engineer.salesStatus == SalesStatus.selling)
-                Text('面談依頼待ち\n現在${state.unlockedClientCount}社へ公開中です。条件に合う案件が見つかると面談依頼が届きます。'),
+              if (applications.isEmpty &&
+                  engineer.salesStatus == SalesStatus.selling)
+                Text(
+                  '面談依頼待ち\n現在${state.unlockedClientCount}社へ公開中です。条件に合う案件が見つかると面談依頼が届きます。',
+                ),
             ],
           ),
           if (pendingOffers.isNotEmpty) ...[
@@ -243,22 +355,192 @@ class EngineerDetailScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _editSkillSheet(BuildContext context,Engineer engineer,SkillSheet original) async {
+  Future<void> _editSkillSheet(
+    BuildContext context,
+    Engineer engineer,
+    SkillSheet original,
+  ) async {
     context.game.recordMilestone(FoundingMilestone.inspectSkillSheet);
-    var months=original.displayedLanguageExperience[engineer.profile.mainLanguage] ?? 0; var backend=original.displayedBackend; var leader=original.displayedLeader;
-    await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(builder:(context,setState){
-      final actualMonths=engineer.profile.skillFor(engineer.profile.mainLanguage).actualExperienceMonths;
-      final draft=original.copyWith(displayedLanguageExperience:{...original.displayedLanguageExperience,engineer.profile.mainLanguage:months},displayedBackend:backend,displayedLeader:leader);
-      final risk=SalesEngine.riskFor(engineer,draft);
-      Widget adjust(String label,int actual,int value,void Function(int) change,{String suffix=''})=>Row(children:[Expanded(child:Text('$label  実際 $actual$suffix / 記載 $value$suffix')),IconButton(onPressed:value>0?()=>setState(()=>change(value-1)):null,icon:const Icon(Icons.remove)),IconButton(onPressed:()=>setState(()=>change(value+1)),icon:const Icon(Icons.add))]);
-      return AlertDialog(title:Text('${engineer.profile.name}\n営業用スキルシート'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('取引先へ公開する経歴です。強い記載は機会を増やしますが、実態との差にはリスクがあります。'),const SizedBox(height:10),Text('スキルシート信頼性\n${SalesEngine.riskLabel(risk)}',style:const TextStyle(fontWeight:FontWeight.bold)),Text(SalesEngine.employeeReaction(risk)),const Divider(),adjust(languageLabels[engineer.profile.mainLanguage] ?? engineer.profile.mainLanguage.name,actualMonths~/12,months~/12,(v)=>months=v*12,suffix:'年'),adjust('Backend',engineer.profile.techSkills.backend,backend,(v)=>backend=v),adjust('Leader',engineer.profile.techSkills.leader,leader,(v)=>leader=v),const Divider(),Text('営業機会: ${risk==SkillSheetRisk.honest?'→':risk==SkillSheetRisk.moderate?'↑':'↑↑'}'),Text('社員信頼リスク: ${risk==SkillSheetRisk.honest?'なし':risk==SkillSheetRisk.moderate?'小':risk==SkillSheetRisk.aggressive?'中':'大'}'),Text('面談リスク: ${risk==SkillSheetRisk.honest?'低い':risk==SkillSheetRisk.moderate?'やや上昇':'上昇'}')])),actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('キャンセル')),FilledButton(onPressed:()async{if(risk==SkillSheetRisk.aggressive||risk==SkillSheetRisk.extreme){final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('スキルシートを保存しますか？'),content:Text('実態との差が大きい項目があります。\n\n・${SalesEngine.inflationDetails(engineer,draft).join('\n・')}\n\n社員からの信頼や面談結果へ影響する可能性があります。'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('戻る')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('この内容で保存'))]));if(ok!=true)return;}if(context.mounted){context.game.editSkillSheet(draft);Navigator.pop(dialog);}},child:const Text('保存'))]);
-    }));
+    var months =
+        original.displayedLanguageExperience[engineer.profile.mainLanguage] ??
+        0;
+    var backend = original.displayedBackend;
+    var leader = original.displayedLeader;
+    await showDialog<void>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (context, setState) {
+          final actualMonths = engineer.profile
+              .skillFor(engineer.profile.mainLanguage)
+              .actualExperienceMonths;
+          final draft = original.copyWith(
+            displayedLanguageExperience: {
+              ...original.displayedLanguageExperience,
+              engineer.profile.mainLanguage: months,
+            },
+            displayedBackend: backend,
+            displayedLeader: leader,
+          );
+          final risk = SalesEngine.riskFor(engineer, draft);
+          Widget adjust(
+            String label,
+            int actual,
+            int value,
+            void Function(int) change, {
+            String suffix = '',
+          }) => Row(
+            children: [
+              Expanded(
+                child: Text('$label  実際 $actual$suffix / 記載 $value$suffix'),
+              ),
+              IconButton(
+                onPressed: value > 0
+                    ? () => setState(() => change(value - 1))
+                    : null,
+                icon: const Icon(Icons.remove),
+              ),
+              IconButton(
+                onPressed: () => setState(() => change(value + 1)),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          );
+          return AlertDialog(
+            title: Text('${engineer.profile.name}\n営業用スキルシート'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('取引先へ公開する経歴です。強い記載は機会を増やしますが、実態との差にはリスクがあります。'),
+                  const SizedBox(height: 10),
+                  Text(
+                    'スキルシート信頼性\n${SalesEngine.riskLabel(risk)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  Text(SalesEngine.employeeReaction(risk)),
+                  const Divider(),
+                  adjust(
+                    languageLabels[engineer.profile.mainLanguage] ??
+                        engineer.profile.mainLanguage.name,
+                    actualMonths ~/ 12,
+                    months ~/ 12,
+                    (v) => months = v * 12,
+                    suffix: '年',
+                  ),
+                  adjust(
+                    'Backend',
+                    engineer.profile.techSkills.backend,
+                    backend,
+                    (v) => backend = v,
+                  ),
+                  adjust(
+                    'Leader',
+                    engineer.profile.techSkills.leader,
+                    leader,
+                    (v) => leader = v,
+                  ),
+                  const Divider(),
+                  Text(
+                    '営業機会: ${risk == SkillSheetRisk.honest
+                        ? '→'
+                        : risk == SkillSheetRisk.moderate
+                        ? '↑'
+                        : '↑↑'}',
+                  ),
+                  Text(
+                    '社員信頼リスク: ${risk == SkillSheetRisk.honest
+                        ? 'なし'
+                        : risk == SkillSheetRisk.moderate
+                        ? '小'
+                        : risk == SkillSheetRisk.aggressive
+                        ? '中'
+                        : '大'}',
+                  ),
+                  Text(
+                    '面談リスク: ${risk == SkillSheetRisk.honest
+                        ? '低い'
+                        : risk == SkillSheetRisk.moderate
+                        ? 'やや上昇'
+                        : '上昇'}',
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog),
+                child: const Text('キャンセル'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  if (risk == SkillSheetRisk.aggressive ||
+                      risk == SkillSheetRisk.extreme) {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: const Text('スキルシートを保存しますか？'),
+                        content: Text(
+                          '実態との差が大きい項目があります。\n\n・${SalesEngine.inflationDetails(engineer, draft).join('\n・')}\n\n社員からの信頼や面談結果へ影響する可能性があります。',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(c, false),
+                            child: const Text('戻る'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(c, true),
+                            child: const Text('この内容で保存'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (ok != true) return;
+                  }
+                  if (context.mounted) {
+                    context.game.editSkillSheet(draft);
+                    Navigator.pop(dialog);
+                  }
+                },
+                child: const Text('保存'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
-  Future<void> _confirmSalesStart(BuildContext context,Engineer engineer,SkillSheet sheet) async {
-    final state=context.game.state; final clients=sampleClients.where((c)=>state.relationFor(c.id).unlocked).map((c)=>c.name).join('\n');
-    final accepted=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text('${engineer.profile.name}の営業を開始します'),content:Text('公開先:\n$clients\n\n参画可能: ${engineer.availableFromWeek<=state.week?'現在':'Week ${engineer.availableFromWeek}'}\nスキルシート: ${SalesEngine.riskLabel(SalesEngine.riskFor(engineer,sheet))}\n\n条件に合う案件があると、取引先から面談依頼が届きます。'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('戻る')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('営業開始'))]));
-    if(accepted==true&&context.mounted) {
+  Future<void> _confirmSalesStart(
+    BuildContext context,
+    Engineer engineer,
+    SkillSheet sheet,
+  ) async {
+    final state = context.game.state;
+    final clients = sampleClients
+        .where((c) => state.relationFor(c.id).unlocked)
+        .map((c) => c.name)
+        .join('\n');
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('${engineer.profile.name}の営業を開始します'),
+        content: Text(
+          '公開先:\n$clients\n\n参画可能: ${engineer.availableFromWeek <= state.week ? '現在' : 'Week ${engineer.availableFromWeek}'}\nスキルシート: ${SalesEngine.riskLabel(SalesEngine.riskFor(engineer, sheet))}\n\n条件に合う案件があると、取引先から面談依頼が届きます。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('戻る'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('営業開始'),
+          ),
+        ],
+      ),
+    );
+    if (accepted == true && context.mounted) {
       context.game.startSales(engineer.id);
     }
   }
@@ -266,7 +548,11 @@ class EngineerDetailScreen extends StatelessWidget {
   /// Contract withdrawal is a real dead end for this assignment (Playable
   /// 0.4C.4 §16) — the employee leaves the project outright, unlike
   /// "延長する" which is always revisitable next week.
-  Future<void> _confirmWithdraw(BuildContext context, String engineerId, ActiveAssignment assignment) async {
+  Future<void> _confirmWithdraw(
+    BuildContext context,
+    String engineerId,
+    ActiveAssignment assignment,
+  ) async {
     final confirmed = await confirmIrreversibleAction(
       context,
       title: '契約から撤退しますか？',
@@ -276,17 +562,114 @@ class EngineerDetailScreen extends StatelessWidget {
     if (!confirmed || !context.mounted) return;
     context.game.decideContract(engineerId, extend: false);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${assignment.project.title}は満了で撤退します')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${assignment.project.title}は満了で撤退します')),
+      );
     }
   }
 }
 
 class _SkillSheetSalesCard extends StatelessWidget {
-  const _SkillSheetSalesCard({required this.engineer,required this.display,required this.workflowState,required this.unlockedClientCount,required this.onEdit,required this.onStartSales});
-  final Engineer engineer; final EngineerSkillSheetDisplay display; final EmployeeWorkflowState workflowState; final int unlockedClientCount; final VoidCallback? onEdit; final VoidCallback? onStartSales;
-  @override Widget build(BuildContext context) { final sheet=display.sheet; if(sheet==null) { return const _SectionCard(title:'スキルシート / 営業',children:[Text('営業用スキルシートを確認できません。')]); } final p=engineer.profile.mainLanguage; return _SectionCard(title:'スキルシート / 営業',children:[_Row('会社信頼',display.companyTrust>=70?'高い':display.companyTrust>=45?'普通':'低下中'),_Row(languageLabels[p]??p.name,'実際 ${formatExperience(display.actualPrimaryLanguageMonths)} / 記載 ${formatExperience(sheet.displayedLanguageExperience[p]??0)}'),_Row('Backend','実際 Lv.${display.actualBackend} / 記載 Lv.${sheet.displayedBackend}'),_Row('Leader','実際 Lv.${display.actualLeader} / 記載 Lv.${sheet.displayedLeader}'),_Row('営業状態',display.salesStatus==SalesStatus.selling?'営業中（公開先 $unlockedClientCount社）':EmployeeWorkflowEngine.labels[workflowState]!),_Row('参画可能','Week ${display.availableFromWeek}〜'),const Text('会社信頼が低い社員は、現場の増員情報を持ち帰りにくくなります。',style:TextStyle(fontSize:12,color:Colors.black54)),Row(children:[Expanded(child:OutlinedButton(onPressed:onEdit,child:const Text('営業用記載を編集'))),const SizedBox(width:8),Expanded(child:FilledButton(onPressed:display.salesStatus==SalesStatus.selling?null:onStartSales,child:const Text('営業を開始する')))])]); }
+  const _SkillSheetSalesCard({
+    required this.engineer,
+    required this.display,
+    required this.workflowState,
+    required this.unlockedClientCount,
+    required this.onEdit,
+    required this.onStartSales,
+  });
+  final Engineer engineer;
+  final EngineerSkillSheetDisplay display;
+  final EmployeeWorkflowState workflowState;
+  final int unlockedClientCount;
+  final VoidCallback? onEdit;
+  final VoidCallback? onStartSales;
+  @override
+  Widget build(BuildContext context) {
+    final sheet = display.sheet;
+    if (sheet == null) {
+      return const _SectionCard(
+        title: 'スキルシート / 営業',
+        children: [Text('営業用スキルシートを確認できません。')],
+      );
+    }
+    final p = engineer.profile.mainLanguage;
+    return _SectionCard(
+      title: 'スキルシート / 営業',
+      children: [
+        _Row(
+          '会社信頼',
+          display.companyTrust >= 70
+              ? '高い'
+              : display.companyTrust >= 45
+              ? '普通'
+              : '低下中',
+        ),
+        _Row(
+          languageLabels[p] ?? p.name,
+          '実際 ${formatExperience(display.actualPrimaryLanguageMonths)} / 記載 ${formatExperience(sheet.displayedLanguageExperience[p] ?? 0)}',
+        ),
+        _Row(
+          'Backend',
+          '実際 Lv.${display.actualBackend} / 記載 Lv.${sheet.displayedBackend}',
+        ),
+        _Row(
+          'Leader',
+          '実際 Lv.${display.actualLeader} / 記載 Lv.${sheet.displayedLeader}',
+        ),
+        _Row(
+          '営業状態',
+          display.salesStatus == SalesStatus.selling
+              ? '営業中（公開先 $unlockedClientCount社）'
+              : EmployeeWorkflowEngine.labels[workflowState]!,
+        ),
+        _Row('参画可能', 'Week ${display.availableFromWeek}〜'),
+        const Text(
+          '会社信頼が低い社員は、現場の増員情報を持ち帰りにくくなります。',
+          style: TextStyle(fontSize: 12, color: Colors.black54),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: onEdit,
+                child: const Text('営業用記載を編集'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton(
+                onPressed: display.salesStatus == SalesStatus.selling
+                    ? null
+                    : onStartSales,
+                child: const Text('営業を開始する'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
-class _CurrentAssignmentCard extends StatelessWidget { const _CurrentAssignmentCard({required this.display}); final EngineerCurrentAssignmentDisplay display; @override Widget build(BuildContext context){final a=display.assignment;return _SectionCard(title:'現在の案件',children:[_Row('案件',a.project.title),_Row('顧客',clientNameById(a.project.clientId)),_Row('契約期間','Week ${a.contractStartWeek} 〜 Week ${a.contractEndWeek}'),_Row('残り','${a.remainingWeeks}週'),_Row('月単価',formatYen(a.project.monthlyRate))]);}}
+
+class _CurrentAssignmentCard extends StatelessWidget {
+  const _CurrentAssignmentCard({required this.display});
+  final EngineerCurrentAssignmentDisplay display;
+  @override
+  Widget build(BuildContext context) {
+    final a = display.assignment;
+    return _SectionCard(
+      title: '現在の案件',
+      children: [
+        _Row('案件', a.project.title),
+        _Row('顧客', clientNameById(a.project.clientId)),
+        _Row('契約期間', 'Week ${a.contractStartWeek} 〜 Week ${a.contractEndWeek}'),
+        _Row('残り', '${a.remainingWeeks}週'),
+        _Row('月単価', formatYen(a.project.monthlyRate)),
+      ],
+    );
+  }
+}
 
 /// The single "what is this employee doing right now" block, driven by
 /// [EmployeeWorkflowState] — the same derived state Home and the employee
@@ -317,37 +700,53 @@ class _CurrentStatusCard extends StatelessWidget {
     switch (workflowState) {
       case EmployeeWorkflowState.assigned:
         final a = display.assignment;
-        if(a==null){detail='現在の案件情報を確認できません。';break;}
-        detail = '${a.project.title}\n'
+        if (a == null) {
+          detail = '現在の案件情報を確認できません。';
+          break;
+        }
+        detail =
+            '${a.project.title}\n'
             '残り${a.remainingWeeks}週 / 単価 ${formatYen(a.project.monthlyRate)}\n'
             '月間想定粗利 ${formatYen(MatchingEngine.monthlyProfit(engineer, a.project))}';
       case EmployeeWorkflowState.assignmentScheduled:
         final p = display.scheduledProposal;
-        if(p==null){detail='参画予定の案件情報を確認できません。';break;}
-        detail = '${p.project.title}\n'
+        if (p == null) {
+          detail = '参画予定の案件情報を確認できません。';
+          break;
+        }
+        detail =
+            '${p.project.title}\n'
             'Week ${p.assignWeek} から参画開始\n'
             '参画開始までは待機給与が発生します。';
       case EmployeeWorkflowState.finalOfferPending:
         final o = display.pendingOffer;
-        if(o==null){detail='参画オファー情報を確認できません。';break;}
-        detail = '${display.pendingOfferProposal?.project.title ?? '案件情報を確認できません'}\n'
+        if (o == null) {
+          detail = '参画オファー情報を確認できません。';
+          break;
+        }
+        detail =
+            '${display.pendingOfferProposal?.project.title ?? '案件情報を確認できません'}\n'
             '月単価 ${formatYen(o.monthlyRate)}\n'
             '下記「参画オファー比較・回答」から回答してください。';
       case EmployeeWorkflowState.clientInterviewActionRequired:
         final id = display.clientInterviewApplicationId;
-        detail = '${display.activeProposal?.project.title ?? '案件情報を確認できません'}\n今週中に面談をプレイするか、社員に任せてください。';
-        if(id!=null) {
+        detail =
+            '${display.activeProposal?.project.title ?? '案件情報を確認できません'}\n今週中に面談をプレイするか、社員に任せてください。';
+        if (id != null) {
           action = FilledButton(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => ClientInterviewScreen(applicationId: id)),
-          ),
-          child: const Text('面談をプレイ'),
-        );
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ClientInterviewScreen(applicationId: id),
+              ),
+            ),
+            child: const Text('面談をプレイ'),
+          );
         }
       case EmployeeWorkflowState.waitingSelectionResult:
         final p = display.activeProposal;
-        detail = '${p?.project.title ?? '案件情報を確認できません'}\n'
-            '現在: ${p==null?'確認できません':selectionStepLabels[p.currentStep]}\n'
+        detail =
+            '${p?.project.title ?? '案件情報を確認できません'}\n'
+            '現在: ${p == null ? '確認できません' : selectionStepLabels[p.currentStep]}\n'
             '次の週へ進めると選考が進みます。';
       case EmployeeWorkflowState.interviewRequestPending:
         detail = '下記「面談依頼」から回答してください。';
@@ -370,7 +769,11 @@ class _CurrentStatusCard extends StatelessWidget {
         children: [
           Text(
             EmployeeWorkflowEngine.labels[workflowState]!,
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: color.withValues(alpha: 0.95)),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+              color: color.withValues(alpha: 0.95),
+            ),
           ),
           const SizedBox(height: 6),
           Text(detail, style: const TextStyle(fontSize: 12.5, height: 1.4)),
@@ -396,13 +799,22 @@ class _ConditionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final risk = MoraleEngine.turnoverRisk(engineer);
-    final pcTier = state.equipmentFor(engineer.id)?.pcTier ?? PcTier.standardLaptop;
-    final recent = engineer.relationshipHistory.reversed.take(maxRelationshipHistory).toList();
+    final pcTier =
+        state.equipmentFor(engineer.id)?.pcTier ?? PcTier.standardLaptop;
+    final recent = engineer.relationshipHistory.reversed
+        .take(maxRelationshipHistory)
+        .toList();
     return _SectionCard(
       title: '社員コンディション',
       children: [
-        _Row('モチベーション', '${MoraleEngine.moraleEmoji(engineer.morale)} ${MoraleEngine.moraleLabel(engineer.morale)}'),
-        _Row('会社への信頼', '${MoraleEngine.trustSymbol(engineer.companyTrust)} ${MoraleEngine.trustLabel(engineer.companyTrust)}'),
+        _Row(
+          'モチベーション',
+          '${MoraleEngine.moraleEmoji(engineer.morale)} ${MoraleEngine.moraleLabel(engineer.morale)}',
+        ),
+        _Row(
+          '会社への信頼',
+          '${MoraleEngine.trustSymbol(engineer.companyTrust)} ${MoraleEngine.trustLabel(engineer.companyTrust)}',
+        ),
         _Row('重視すること', engineer.preference.label),
         if (risk != TurnoverRisk.low)
           Padding(
@@ -410,7 +822,9 @@ class _ConditionCard extends StatelessWidget {
             child: Text(
               '⚠ 退職リスク: ${MoraleEngine.turnoverRiskLabel(risk)}',
               style: TextStyle(
-                color: risk == TurnoverRisk.high ? Colors.red.shade700 : Colors.orange.shade800,
+                color: risk == TurnoverRisk.high
+                    ? Colors.red.shade700
+                    : Colors.orange.shade800,
                 fontWeight: FontWeight.bold,
                 fontSize: 12.5,
               ),
@@ -428,7 +842,10 @@ class _ConditionCard extends StatelessWidget {
         ),
         if (recent.isNotEmpty) ...[
           const Divider(height: 18),
-          const Text('最近の変化', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+          const Text(
+            '最近の変化',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+          ),
           const SizedBox(height: 4),
           for (final event in recent) _RelationshipHistoryRow(event: event),
         ],
@@ -444,7 +861,8 @@ class _RelationshipHistoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String signed(int delta) => delta == 0 ? '' : (delta > 0 ? '+$delta' : '$delta');
+    String signed(int delta) =>
+        delta == 0 ? '' : (delta > 0 ? '+$delta' : '$delta');
     final parts = <String>[
       if (event.moraleDelta != 0) 'モチベ${signed(event.moraleDelta)}',
       if (event.trustDelta != 0) '信頼${signed(event.trustDelta)}',
@@ -463,7 +881,11 @@ class _RelationshipHistoryRow extends StatelessWidget {
   }
 }
 
-Future<void> _showPcUpgradeDialog(BuildContext context, Engineer engineer, PcTier current) async {
+Future<void> _showPcUpgradeDialog(
+  BuildContext context,
+  Engineer engineer,
+  PcTier current,
+) async {
   final chosen = await showDialog<PcTier>(
     context: context,
     builder: (dialog) => AlertDialog(
@@ -474,14 +896,25 @@ Future<void> _showPcUpgradeDialog(BuildContext context, Engineer engineer, PcTie
         children: [
           for (final tier in PcTier.values)
             ListTile(
-              leading: Icon(tier == current ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+              leading: Icon(
+                tier == current
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+              ),
               title: Text(pcTierConfigs[tier]!.label),
-              subtitle: Text('${formatYen(pcTierConfigs[tier]!.cost)}${tier == current ? ' (現在)' : ''}'),
+              subtitle: Text(
+                '${formatYen(pcTierConfigs[tier]!.cost)}${tier == current ? ' (現在)' : ''}',
+              ),
               onTap: tier == current ? null : () => Navigator.pop(dialog, tier),
             ),
         ],
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('閉じる'))],
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog),
+          child: const Text('閉じる'),
+        ),
+      ],
     ),
   );
   if (chosen != null && chosen != current && context.mounted) {
@@ -490,7 +923,11 @@ Future<void> _showPcUpgradeDialog(BuildContext context, Engineer engineer, PcTie
 }
 
 class _ContractPreferenceHint extends StatelessWidget {
-  const _ContractPreferenceHint({required this.engineer, required this.assignment, required this.currentWeek});
+  const _ContractPreferenceHint({
+    required this.engineer,
+    required this.assignment,
+    required this.currentWeek,
+  });
 
   final Engineer engineer;
   final ActiveAssignment assignment;
@@ -498,7 +935,11 @@ class _ContractPreferenceHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final preference = MoraleEngine.contractPreference(engineer, assignment, currentWeek);
+    final preference = MoraleEngine.contractPreference(
+      engineer,
+      assignment,
+      currentWeek,
+    );
     if (preference == ContractPreference.neutral) {
       return const SizedBox.shrink();
     }
@@ -516,21 +957,91 @@ class _ContractPreferenceHint extends StatelessWidget {
   }
 }
 
-class _InterviewOfferCard extends StatelessWidget { const _InterviewOfferCard({required this.offer,required this.project}); final InterviewOffer offer; final Project project; @override Widget build(BuildContext context){
-  // `Project.paymentTermDays` is never populated by ProjectGenerator (it
-  // just sits at the class default of 30) — `paymentTermDaysById` looks up
-  // the real, canonical value from the client instead. Reading the dead
-  // field here was why this card could show "30日" while Selection/Offer
-  // screens correctly showed the client's actual (possibly 60-day) term
-  // for the very same project (Playable 0.4C.3 §22-26).
-  final paymentTermDays=paymentTermDaysById(project.clientId);
-  final good=<String>[if(offer.skillSheetMatch>=70)'スキルシートとの相性が高い',if(paymentTermDays==30)'30日サイト'];final cautions=<String>[if(project.competitionLevel>=4)'競争度が高い',if(project.difficulty>=4)'要求水準が高い'];
-  // Both mutations remove `offer` from the pending list this card is built
-  // from, unmounting the card itself — capture the messenger first (same
-  // stale-context class of bug as `_OfferRow._accept`/`_decline`).
-  void decline(){final messenger=ScaffoldMessenger.of(context);context.game.declineInterviewOffer(offer.id);messenger.showSnackBar(SnackBar(content:Text('${project.title}の面談依頼を断りました')));}
-  void accept(){final messenger=ScaffoldMessenger.of(context);context.game.acceptInterviewOffer(offer.id);messenger.showSnackBar(SnackBar(content:Text('${project.title}の選考に進みます')));}
-  return Card(color:Colors.blue.shade50,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('面談依頼！',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold)),Text('${clientNameById(project.clientId)}  ${project.title}',style:const TextStyle(fontWeight:FontWeight.bold)),Text('単価 ${formatYen(project.monthlyRate)} / ${project.location.name} / ${project.industry.name}'),Text('契約 ${project.contractTermMonths}か月 / 支払 $paymentTermDays日'),if(good.isNotEmpty)Text('良い点\n・${good.take(2).join('\n・')}'),if(cautions.isNotEmpty)Text('注意点\n・${cautions.take(2).join('\n・')}'),Row(children:[Expanded(child:OutlinedButton(onPressed:decline,child:const Text('断る'))),const SizedBox(width:8),Expanded(child:FilledButton(onPressed:accept,child:const Text('面談へ進む')))])]))); } }
+class _InterviewOfferCard extends StatelessWidget {
+  const _InterviewOfferCard({required this.offer, required this.project});
+  final InterviewOffer offer;
+  final Project project;
+  @override
+  Widget build(BuildContext context) {
+    // `Project.paymentTermDays` is never populated by ProjectGenerator (it
+    // just sits at the class default of 30) — `paymentTermDaysById` looks up
+    // the real, canonical value from the client instead. Reading the dead
+    // field here was why this card could show "30日" while Selection/Offer
+    // screens correctly showed the client's actual (possibly 60-day) term
+    // for the very same project (Playable 0.4C.3 §22-26).
+    final paymentTermDays = paymentTermDaysById(project.clientId);
+    final good = <String>[
+      if (offer.skillSheetMatch >= 70) 'スキルシートとの相性が高い',
+      if (paymentTermDays == 30) '30日サイト',
+    ];
+    final cautions = <String>[
+      if (project.competitionLevel >= 4) '競争度が高い',
+      if (project.difficulty >= 4) '要求水準が高い',
+    ];
+    // Both mutations remove `offer` from the pending list this card is built
+    // from, unmounting the card itself — capture the messenger first (same
+    // stale-context class of bug as `_OfferRow._accept`/`_decline`).
+    void decline() {
+      final messenger = ScaffoldMessenger.of(context);
+      context.game.declineInterviewOffer(offer.id);
+      messenger.showSnackBar(
+        SnackBar(content: Text('${project.title}の面談依頼を断りました')),
+      );
+    }
+
+    void accept() {
+      final messenger = ScaffoldMessenger.of(context);
+      context.game.acceptInterviewOffer(offer.id);
+      messenger.showSnackBar(
+        SnackBar(content: Text('${project.title}の選考に進みます')),
+      );
+    }
+
+    return Card(
+      color: Colors.blue.shade50,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '面談依頼！',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+            Text(
+              '${clientNameById(project.clientId)}  ${project.title}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            Text(
+              '単価 ${formatYen(project.monthlyRate)} / ${project.location.name} / ${project.industry.name}',
+            ),
+            Text('契約 ${project.contractTermMonths}か月 / 支払 $paymentTermDays日'),
+            if (good.isNotEmpty) Text('良い点\n・${good.take(2).join('\n・')}'),
+            if (cautions.isNotEmpty)
+              Text('注意点\n・${cautions.take(2).join('\n・')}'),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: decline,
+                    child: const Text('断る'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: accept,
+                    child: const Text('面談へ進む'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _ApplicationRow extends StatelessWidget {
   const _ApplicationRow({required this.application});
@@ -561,27 +1072,32 @@ class _ApplicationRow extends StatelessWidget {
         Text(
           application.status == ApplicationStatus.active
               ? (application.currentStep == SelectionStep.clientInterview
-                  // Client interviews resolve immediately when played/auto
-                  // -resolved, not on next week's tick — saying "次週に判定
-                  // されます" here directly contradicted the action buttons
-                  // shown below for the same card (Playable 0.4C.3 §17-20).
-                  ? '操作が必要・客先面談を進めてください'
-                  : '結果待ち・次週に判定されます')
+                    // Client interviews resolve immediately when played/auto
+                    // -resolved, not on next week's tick — saying "次週に判定
+                    // されます" here directly contradicted the action buttons
+                    // shown below for the same card (Playable 0.4C.3 §17-20).
+                    ? '操作が必要・客先面談を進めてください'
+                    : '結果待ち・次週に判定されます')
               : application.status == ApplicationStatus.offered
-                  ? 'Offer獲得・今週中に回答してください'
-                  : '選考終了',
+              ? 'Offer獲得・今週中に回答してください'
+              : '選考終了',
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.bold,
             color: application.status != ApplicationStatus.active
                 ? Colors.black54
                 : application.currentStep == SelectionStep.clientInterview
-                    ? Colors.deepOrange
-                    : Colors.orange.shade800,
+                ? Colors.deepOrange
+                : Colors.orange.shade800,
           ),
         ),
-        if (application.status == ApplicationStatus.active && application.currentStepIndex + 1 < application.project.selectionFlow.steps.length)
-          Text('次: ${selectionStepLabels[application.project.selectionFlow.steps[application.currentStepIndex + 1]]}', style: const TextStyle(fontSize: 12.5)),
+        if (application.status == ApplicationStatus.active &&
+            application.currentStepIndex + 1 <
+                application.project.selectionFlow.steps.length)
+          Text(
+            '次: ${selectionStepLabels[application.project.selectionFlow.steps[application.currentStepIndex + 1]]}',
+            style: const TextStyle(fontSize: 12.5),
+          ),
         const SizedBox(height: 6),
         SelectionStepper(
           steps: application.project.selectionFlow.steps,
@@ -624,7 +1140,41 @@ class _ApplicationRow extends StatelessWidget {
                 .join('\n'),
             style: const TextStyle(fontSize: 12, color: Colors.black54),
           ),
-        if(application.status==ApplicationStatus.active&&application.currentStep==SelectionStep.clientInterview)...[const SizedBox(height:8),const Text('操作: 面談をプレイできます',style:TextStyle(fontWeight:FontWeight.bold,color:Colors.deepOrange)),Row(children:[Expanded(child:FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ClientInterviewScreen(applicationId:application.id))),child:const Text('面談をプレイ'))),const SizedBox(width:8),Expanded(child:OutlinedButton(onPressed:()=>context.game.autoResolveClientInterview(application.id),child:const Text('社員に任せる')))])],
+        if (application.status == ApplicationStatus.active &&
+            application.currentStep == SelectionStep.clientInterview) ...[
+          const SizedBox(height: 8),
+          const Text(
+            '操作: 面談をプレイできます',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Colors.deepOrange,
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ClientInterviewScreen(applicationId: application.id),
+                    ),
+                  ),
+                  child: const Text('面談をプレイ'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () =>
+                      context.game.autoResolveClientInterview(application.id),
+                  child: const Text('社員に任せる'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -666,7 +1216,8 @@ class _FitReasonLink extends StatelessWidget {
     // (the exact same callback) or the button reports as clickable while
     // silently doing nothing — pure a11y annotation otherwise, changes no
     // visual, no FitReasonSheet content.
-    void openSheet() => showFitReasonSheet(context, engineer: engineer, project: project);
+    void openSheet() =>
+        showFitReasonSheet(context, engineer: engineer, project: project);
     return Semantics(
       container: true,
       button: true,
@@ -685,7 +1236,11 @@ class _FitReasonLink extends StatelessWidget {
               SizedBox(width: 3),
               Text(
                 'Fitの理由を見る',
-                style: TextStyle(fontSize: 12, color: SesTheme.primaryBlue, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: SesTheme.primaryBlue,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -717,7 +1272,8 @@ class _OffersComparisonSection extends StatefulWidget {
   final ProjectApplication Function(String applicationId) applicationFor;
 
   @override
-  State<_OffersComparisonSection> createState() => _OffersComparisonSectionState();
+  State<_OffersComparisonSection> createState() =>
+      _OffersComparisonSectionState();
 }
 
 class _OffersComparisonSectionState extends State<_OffersComparisonSection> {
@@ -743,7 +1299,8 @@ class _OffersComparisonSectionState extends State<_OffersComparisonSection> {
   void _openComparison(BuildContext context) {
     final projects = [
       for (final offer in widget.pendingOffers)
-        if (_selectedOfferIds.contains(offer.id)) widget.applicationFor(offer.applicationId).project,
+        if (_selectedOfferIds.contains(offer.id))
+          widget.applicationFor(offer.applicationId).project,
     ];
     showProjectComparisonScreen(
       context,
@@ -767,7 +1324,10 @@ class _OffersComparisonSectionState extends State<_OffersComparisonSection> {
                 _comparing = !_comparing;
                 if (!_comparing) _selectedOfferIds.clear();
               }),
-              icon: Icon(_comparing ? Icons.close : Icons.compare_arrows, size: 18),
+              icon: Icon(
+                _comparing ? Icons.close : Icons.compare_arrows,
+                size: 18,
+              ),
               label: Text(_comparing ? '比較をやめる' : '比較する'),
             ),
           ),
@@ -787,7 +1347,10 @@ class _OffersComparisonSectionState extends State<_OffersComparisonSection> {
                   }),
                 ),
               Expanded(
-                child: _OfferRow(offer: offer, application: widget.applicationFor(offer.applicationId)),
+                child: _OfferRow(
+                  offer: offer,
+                  application: widget.applicationFor(offer.applicationId),
+                ),
               ),
             ],
           ),
@@ -796,7 +1359,9 @@ class _OffersComparisonSectionState extends State<_OffersComparisonSection> {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: _selectedOfferIds.length >= 2 ? () => _openComparison(context) : null,
+              onPressed: _selectedOfferIds.length >= 2
+                  ? () => _openComparison(context)
+                  : null,
               child: Text('選択した案件を比較（${_selectedOfferIds.length}件選択中）'),
             ),
           ),
@@ -837,7 +1402,12 @@ class _OfferRow extends StatelessWidget {
           '参画開始: Week ${offer.startWeek}\n\n'
           '現在: 参画開始待ち',
         ),
-        actions: [FilledButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('OK'))],
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('OK'),
+          ),
+        ],
       ),
     );
   }
@@ -885,7 +1455,10 @@ class _OfferRow extends StatelessWidget {
               children: [
                 Text('月単価 ${formatYen(offer.monthlyRate)}'),
                 FitBadge(fit: PlayerVisibleFit.fromScore(application.fitScore)),
-                _FitReasonLink(engineer: engineer, project: application.project),
+                _FitReasonLink(
+                  engineer: engineer,
+                  project: application.project,
+                ),
               ],
             ),
             Text(
@@ -925,7 +1498,11 @@ class _OfferRow extends StatelessWidget {
 /// screen the current [GuidedAction] actually targets — the action itself,
 /// so it never gets buried at the bottom of a long SkillSheet/営業 card.
 class _GuideBanner extends StatelessWidget {
-  const _GuideBanner({required this.action, required this.highlighted, required this.onCta});
+  const _GuideBanner({
+    required this.action,
+    required this.highlighted,
+    required this.onCta,
+  });
 
   final GuidedAction action;
   final bool highlighted;
@@ -938,10 +1515,17 @@ class _GuideBanner extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(color: Colors.indigo.shade50, borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(
+            color: Colors.indigo.shade50,
+            borderRadius: BorderRadius.circular(20),
+          ),
           child: Text(
             '創業ガイド STEP ${action.stepNumber} / ${action.totalSteps}',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.indigo.shade700),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: Colors.indigo.shade700,
+            ),
           ),
         ),
       );
@@ -959,15 +1543,31 @@ class _GuideBanner extends StatelessWidget {
         children: [
           Text(
             '創業ガイド STEP ${action.stepNumber} / ${action.totalSteps}',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.indigo.shade700),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: Colors.indigo.shade700,
+            ),
           ),
           const SizedBox(height: 4),
-          Text(action.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
+          Text(
+            action.title,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+          ),
           const SizedBox(height: 3),
-          Text(action.description, style: const TextStyle(fontSize: 12.5, height: 1.4)),
+          Text(
+            action.description,
+            style: const TextStyle(fontSize: 12.5, height: 1.4),
+          ),
           if (onCta != null) ...[
             const SizedBox(height: 8),
-            SizedBox(width: double.infinity, child: FilledButton(onPressed: onCta, child: Text(action.ctaLabel ?? '確認する'))),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: onCta,
+                child: Text(action.ctaLabel ?? '確認する'),
+              ),
+            ),
           ],
         ],
       ),

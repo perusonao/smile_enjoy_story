@@ -185,6 +185,14 @@ class PublicDemoFrameDisplay {
     // 社員パラメータと配置転換（2026-12-16）: 営業へ配置転換した社員は
     // 営業として働いている（待機に数えず、案件にも出さない）.
     if (isInSales(aggregate, engineerId)) return true;
+    // 受託案件（2026-12-21）: 担当のあいだは働いている（待機に数えず、SESの
+    // 案件にも出さない）.
+    if (aggregate.management.contractWork.isStaffed(
+      engineerId,
+      aggregate.state.month,
+    )) {
+      return true;
+    }
     final workflow = aggregate.workflow;
     if (!workflow
         .assignedEngineerIds(month: aggregate.state.month)

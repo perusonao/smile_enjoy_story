@@ -521,8 +521,12 @@ class PublicDemoClientBook {
   /// 今月の研修で経験を埋める技術（社員 → 言語名）.
   final Map<String, String> trainingLanguages;
 
-  /// 応募者 → 応募した月（翌月末で他社に決まる）.
+  /// 応募者 → 応募した月（面接しなければ翌月末で他社に決まる）.
   final Map<String, int> appliedMonths;
+
+  /// 面接を受けて返事を保留した応募者が、他社に決まる月数（応募から数える.
+  /// 応募の月末を0として2か月目の月末. Owner決定 2026-12-21）.
+  static const int heldApplicantMonths = 2;
 
   /// スキルシートの「盛り」（2026-12-17）: 経験を1年盛って出した社員 →
   /// その案件. 提案中から参画中まで残り、契約が終わるか、盛らずに出し直すと
@@ -737,8 +741,10 @@ class PublicDemoClientBook {
     final level = trust[clientId];
     if (level == null) return 'まだ取引がない';
     return switch (level) {
-      PublicDemoClientTrust.firstDeal => '信頼度40で「顔なじみ」: 案件が1件増える（あと${40 - points}点）',
-      PublicDemoClientTrust.familiar => '信頼度70で「信頼」: 高単価の案件が開く（あと${70 - points}点）',
+      PublicDemoClientTrust.firstDeal =>
+        '信頼度40で「顔なじみ」: 案件が1件増える（あと${40 - points}点）',
+      PublicDemoClientTrust.familiar =>
+        '信頼度70で「信頼」: 高単価の案件が開く（あと${70 - points}点）',
       PublicDemoClientTrust.trusted =>
         points >= leadPoints
             ? 'リードを任される案件も出る'
@@ -1372,12 +1378,13 @@ class PublicDemoClientBook {
         ProgrammingLanguage.typescript => 'TypeScript',
       };
 
-  /// 経験の月数を「3年」「1年半」「半年」で言う.
+  /// 経験の月数を「3年」「1年6か月」「7か月」で言う（画面ごとに言い方が
+  /// 変わらないよう、半年刻みに丸めず月まで正確に出す）.
   static String yearsLabel(int months) {
     final years = months ~/ 12;
     final rest = months % 12;
-    if (years == 0) return rest >= 6 ? '半年' : '$restか月';
-    return rest >= 6 ? '$years年半' : '$years年';
+    if (years == 0) return '$restか月';
+    return rest == 0 ? '$years年' : '$years年$restか月';
   }
 
   // -------------------------------------------------------------------------

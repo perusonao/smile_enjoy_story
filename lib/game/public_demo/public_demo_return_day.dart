@@ -51,7 +51,7 @@ enum PublicDemoReturnDayActivity {
       values.where((value) => value.name == name).firstOrNull;
 
   /// 新入社員の紹介: 新人の満足度（定着）.
-  static const int introductionDelta = 3;
+  static const int introductionDelta = 2;
 
   /// 現場情報の共有: 来た現場の客先担当者との関係（帰社日の分に上乗せ）.
   static const int fieldShareRelationGain = 2;
@@ -60,7 +60,7 @@ enum PublicDemoReturnDayActivity {
   static const int fieldShareExperienceMonths = 2;
 
   /// 社内会議: 来た人の満足度（制度への不満が解ける）.
-  static const int meetingDelta = 1;
+  static const int meetingDelta = 2;
 
   /// 社内会議が効くのは、満足度がこれ未満の人だけ.
   static const int meetingBelow = 60;
@@ -262,14 +262,14 @@ class PublicDemoReturnDay {
   static int forcedDeltaFor(PublicDemoReturnDayRole role) => switch (role) {
     PublicDemoReturnDayRole.onsite => -1,
     PublicDemoReturnDayRole.hybrid => -2,
-    PublicDemoReturnDayRole.remote => -4,
+    PublicDemoReturnDayRole.remote => -3,
     PublicDemoReturnDayRole.waiting => -1,
   };
 
   /// 強制が続いた月ごとに、さらに下がる分（[maxStreak] か月分まで）.
   static const int forcedStreakPenalty = 1;
 
-  static const int maxStreak = 3;
+  static const int maxStreak = 2;
 
   /// 我慢が苦手な人は、強制でさらに下がる.
   static const int lowPatiencePenalty = 1;
@@ -278,10 +278,14 @@ class PublicDemoReturnDay {
   static const int abolishedWaitingDelta = -2;
 
   /// 強制で、来た人のパラメータが1つ分かる見込み（%）.
-  static const int forcedRevealChance = 100;
+  /// 2026-12-21: 参加形態の差を緩める（強制100/任意0 → 75/25）.
+  static const int forcedRevealChance = 75;
 
-  /// オンライン併用は半分.
-  static const int onlineRevealChance = 50;
+  /// オンライン併用.
+  static const int onlineRevealChance = 40;
+
+  /// 任意で来た人.
+  static const int voluntaryRevealChance = 25;
 
   /// 帰社日で分かるパラメータ（分かっていない最初の1つ）.
   static const List<PublicDemoTrait> revealOrder = [
@@ -341,7 +345,8 @@ class PublicDemoReturnDay {
       revealChance: switch (policy) {
         PublicDemoReturnDayPolicy.forced => forcedRevealChance,
         PublicDemoReturnDayPolicy.onlineHybrid => onlineRevealChance,
-        _ => 0,
+        PublicDemoReturnDayPolicy.voluntary => come ? voluntaryRevealChance : 0,
+        PublicDemoReturnDayPolicy.abolished => 0,
       },
     );
   }

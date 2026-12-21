@@ -384,7 +384,10 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
                   children: [
                     const Text(
                       '契約更新の結果',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     for (final line in data.renewalLines)
                       Text(line, style: const TextStyle(fontSize: 13)),

@@ -6,6 +6,7 @@ import 'selection_flow.dart';
 import 'sales_profile.dart';
 
 enum WorkCategory { development, maintenance, infrastructure, testing, support }
+
 enum CommercialFlow { prime, firstTier, secondTier, thirdTier }
 
 /// A project engagement offered by a [Client], as produced by
@@ -163,11 +164,17 @@ class Project {
       competitionLevel: json['competitionLevel'] as int? ?? 3,
       difficulty: json['difficulty'] as int,
       industry: Industry.values.byName(json['industry'] as String? ?? 'other'),
-      location: ResidenceArea.values.byName(json['location'] as String? ?? 'tokyo'),
+      location: ResidenceArea.values.byName(
+        json['location'] as String? ?? 'tokyo',
+      ),
       availableStartWeek: json['availableStartWeek'] as int? ?? 1,
       plannedDurationMonths: json['plannedDurationMonths'] as int? ?? 3,
-      workCategory: WorkCategory.values.byName(json['workCategory'] as String? ?? 'development'),
-      commercialFlow: CommercialFlow.values.byName(json['commercialFlow'] as String? ?? 'secondTier'),
+      workCategory: WorkCategory.values.byName(
+        json['workCategory'] as String? ?? 'development',
+      ),
+      commercialFlow: CommercialFlow.values.byName(
+        json['commercialFlow'] as String? ?? 'secondTier',
+      ),
       contractTermMonths: json['contractTermMonths'] as int? ?? 3,
       paymentTermDays: json['paymentTermDays'] as int? ?? 30,
     );

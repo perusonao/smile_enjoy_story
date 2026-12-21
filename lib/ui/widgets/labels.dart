@@ -1,5 +1,6 @@
 import '../../domain/domain.dart';
 import '../../game/game.dart';
+import '../../game/public_demo/public_demo_client_book.dart';
 
 /// Japanese display labels for domain enums, centralized so every screen
 /// renders the same wording.
@@ -182,11 +183,6 @@ String fitDetailLabel(FitDetailItem item) => switch (item.dimension) {
   FitDimension.japanese => '日本語',
 };
 
-/// Formats a total-IT-experience month count as e.g. `3年2ヶ月`.
-String formatExperience(int months) {
-  final years = months ~/ 12;
-  final rest = months % 12;
-  if (years == 0) return '$rest ヶ月';
-  if (rest == 0) return '$years 年';
-  return '$years 年 $rest ヶ月';
-}
+/// Formats a total-IT-experience month count as e.g. `3年2か月`.
+/// Same wording as [PublicDemoClientBook.yearsLabel] so every screen agrees.
+String formatExperience(int months) => PublicDemoClientBook.yearsLabel(months);

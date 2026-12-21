@@ -27,8 +27,10 @@ class FitBreakdown {
   });
 
   int get total =>
-      (techScore + experienceScore + personalityScore + conditionScore)
-          .clamp(0, 100);
+      (techScore + experienceScore + personalityScore + conditionScore).clamp(
+        0,
+        100,
+      );
 }
 
 /// Which sub-dimension a [FitDetailItem] rates.
@@ -55,7 +57,15 @@ class FitDetailItem {
 /// [Project]'s `required*` fields, named so [FitDetailItem] can point at
 /// "whichever one this project cares about most" without stringly-typed
 /// keys.
-enum TechDomain { database, network, infrastructure, frontend, backend, leader, manager }
+enum TechDomain {
+  database,
+  network,
+  infrastructure,
+  frontend,
+  backend,
+  leader,
+  manager,
+}
 
 /// The four-tier rating shown to the player instead of a raw score (§15).
 enum PlayerVisibleFit {

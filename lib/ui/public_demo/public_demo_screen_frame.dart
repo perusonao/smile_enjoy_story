@@ -387,6 +387,12 @@ extension _SFrame on _S {
   Future<void> _openPrivacyCert() =>
       _openDecision(PublicDemoPrivacyDecisions.decisionFor(_game));
 
+  /// 受託案件のオファー・遅れの判断シート（営業タブのカードから）.
+  Future<void> _openContractWork() async {
+    final decision = PublicDemoContractWorkDecisions.decisionFor(_game);
+    if (decision != null) await _openDecision(decision);
+  }
+
   Future<void> _openDecisionSheet(PublicDemoPendingDecision decision) async {
     // 合格オファーの比較（月を進める前の強制の選択もここ）.
     if (decision.kind == PublicDemoDecisionKind.joinOffer &&

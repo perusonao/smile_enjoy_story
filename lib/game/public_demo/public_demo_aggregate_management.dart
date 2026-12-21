@@ -725,6 +725,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     adjustment += PublicDemoOrgEffects.allowanceCostIn(state, month);
     // Pマーク／ISMS（2026-12-20）: 申請費用・維持費（締めで払う）.
     adjustment += PublicDemoPrivacy.costIn(management, month);
+    // 受託案件（2026-12-21）: 残業代・違約金（出）と納品の報酬（入）.
+    adjustment += management.contractWork.cashIn(month);
     // 帰社日（2026-12-17）: 来た人の交通費・会場費.
     adjustment += _returnDayCashFor(month);
     // 撤退・契約終了・相談（2026-12-18）: 引き留めの昇給（人件費）.
@@ -839,6 +841,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ._afterTraitClose(before: this, closedMonth: state.month)
         ._afterPartnerClose(closedMonth: state.month)
         ._afterPrivacyClose(closedMonth: state.month)
+        ._afterContractClose(closedMonth: state.month)
         ._afterForeignClose(closedMonth: state.month)
         ._withMonthPlan();
   }

@@ -29,6 +29,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_skill_sheet_padding.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_hiyori.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_organization.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_contract_work.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_privacy_cert.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_welfare.dart';
 
@@ -310,6 +311,127 @@ class PublicDemoStrategyBot {
       rescueMonth: rescueMonth,
       interviewTally: _tally,
     );
+  }
+
+  /// 受託案件（2026-12-21）: オファーを受けるか（検証用. 初期値は受けない
+  /// ＝ これまでの出力と変わらない）.
+  static PublicDemoContractStyle contractStyle = PublicDemoContractStyle.none;
+
+  /// 受託案件: 進捗が遅れたときの対応（検証用）.
+  static PublicDemoContractDelayStyle contractDelayStyle =
+      PublicDemoContractDelayStyle.smart;
+
+  static PublicDemoAggregate _applyContractWork(PublicDemoAggregate aggregate) {
+    if (contractStyle == PublicDemoContractStyle.none) return aggregate;
+    var current = aggregate;
+    final offer = current.contractOffer;
+    if (offer != null) {
+      final always = contractStyle == PublicDemoContractStyle.always;
+      final eligible = always
+          ? current.contractEligibleByCapability
+          : current.contractEligibleByIdleness;
+      final take = switch (contractStyle) {
+        PublicDemoContractStyle.none => false,
+        PublicDemoContractStyle.always => eligible.length >= offer.headcount,
+        // 待機が長い人だけで足り、失敗しても耐えられる資金があり、単価から
+        // 察する要求の重さに対して担当の力が十分なときだけ.
+        PublicDemoContractStyle.selective =>
+          eligible.length >= offer.headcount &&
+              eligible
+                  .take(offer.headcount)
+                  .every((e) => current.contractIdleMonthsOf(e.id) >= 1) &&
+              current.state.cash >= offer.penalty * 4 &&
+              _teamOutputPercent(current, offer, eligible) * 100 >=
+                  PublicDemoContractRules.difficultyHintFromRate(
+                        offer.feePerPersonMonth,
+                        _tierOf(current, offer.clientId),
+                      ) *
+                      95,
+      };
+      if (take) {
+        current = current.acceptContractWork([
+          for (final e in eligible.take(offer.headcount)) e.id,
+        ]);
+        _onStep?.call(current);
+      } else if (contractStyle == PublicDemoContractStyle.selective) {
+        current = current.declineContractWork();
+        _onStep?.call(current);
+      }
+    }
+    final due = current.contractDelayDue;
+    if (due != null) {
+      final action = _chooseDelayAction(current, due);
+      current = current.answerContractDelay(action);
+      _onStep?.call(current);
+    }
+    return current;
+  }
+
+  static int _tierOf(PublicDemoAggregate aggregate, String clientId) {
+    final points = aggregate.clientBook.pointsOf(clientId);
+    return points >= 70 ? 2 : (points >= 40 ? 1 : 0);
+  }
+
+  /// 上位の人から [offer] の人数だけ当てたときの、1人あたりの進み（標準＝100）.
+  static int _teamOutputPercent(
+    PublicDemoAggregate current,
+    PublicDemoContractOffer offer,
+    List<PublicDemoEngineerSales> eligible,
+  ) {
+    final team = eligible.take(offer.headcount).toList();
+    if (team.isEmpty) return 0;
+    var sum = 0;
+    for (final e in team) {
+      sum += PublicDemoContractRules.productivityPercent(
+        current.state.runtimeForOrNull(e.id)?.actualCapability ?? 0,
+      );
+    }
+    return sum *
+        97 ~/
+        100 *
+        PublicDemoContractRules.teamEfficiencyPercent(team.length) ~/
+        100 ~/
+        team.length;
+  }
+
+  static PublicDemoContractDelayAction _chooseDelayAction(
+    PublicDemoAggregate current,
+    PublicDemoContractWorkProject project,
+  ) {
+    PublicDemoContractDelayAction pick(PublicDemoContractDelayAction a) =>
+        current.contractDelayBlocker(a) == null
+        ? a
+        : PublicDemoContractDelayAction.hold;
+    switch (contractDelayStyle) {
+      case PublicDemoContractDelayStyle.hold:
+        return PublicDemoContractDelayAction.hold;
+      case PublicDemoContractDelayStyle.overtime:
+        return pick(PublicDemoContractDelayAction.overtime);
+      case PublicDemoContractDelayStyle.negotiate:
+        return pick(PublicDemoContractDelayAction.negotiate);
+      case PublicDemoContractDelayStyle.smart:
+        final projected = current.contractProjectedPercent(project);
+        final remaining = project.deadlineMonth - current.state.month + 1;
+        // 少し足りない → 残業. 大きく足りず、期間が残っている → 増員か交渉.
+        if (projected >= 85 || remaining <= 1) {
+          return pick(PublicDemoContractDelayAction.overtime);
+        }
+        if (current.contractAddCandidates.isNotEmpty &&
+            remaining >= 2 &&
+            current.contractDelayBlocker(
+                  PublicDemoContractDelayAction.addMember,
+                ) ==
+                null) {
+          return PublicDemoContractDelayAction.addMember;
+        }
+        if (current.contractDelayBlocker(
+              PublicDemoContractDelayAction.negotiate,
+            ) ==
+            null) {
+          return PublicDemoContractDelayAction.negotiate;
+        }
+        return pick(PublicDemoContractDelayAction.overtime);
+    }
   }
 
   /// 月末の資金ショートで緊急融資を断ってゲームオーバーにする（検証用.
@@ -687,6 +809,8 @@ class PublicDemoStrategyBot {
     }
     // Pマーク／ISMS（2026-12-20）: 方針に合わせて申請する.
     current = _applyPrivacy(current, policy);
+    // 受託案件（2026-12-21）: 方針に合わせてオファーを受け、遅れに対応する.
+    current = _applyContractWork(current);
     // 業界ニュース（2026-12-20）: 悪いニュースに、方針に合わせて対応する.
     current = _applyNews(current, policy);
     // ひよりの成長（2026-12-20）: 進路イベントで選び、評価ではよい成績なら上げる.
@@ -1739,6 +1863,32 @@ enum PublicDemoReturnDayStyle {
   adaptive('状況で選ぶ');
 
   const PublicDemoReturnDayStyle(this.label);
+  final String label;
+}
+
+/// 受託案件（2026-12-21）: 戦略ボットがオファーを受けるか.
+enum PublicDemoContractStyle {
+  /// 受けない（これまでどおり）.
+  none('受託なし'),
+
+  /// 待機の人が足りれば、いつも受ける.
+  always('いつも受ける'),
+
+  /// 単価・担当の力・資金を見て、選んで受ける.
+  selective('選んで受ける');
+
+  const PublicDemoContractStyle(this.label);
+  final String label;
+}
+
+/// 受託案件: 進捗が遅れたときの戦略ボットの対応.
+enum PublicDemoContractDelayStyle {
+  hold('そのまま'),
+  overtime('いつも残業'),
+  negotiate('いつも交渉'),
+  smart('状況を見て');
+
+  const PublicDemoContractDelayStyle(this.label);
   final String label;
 }
 

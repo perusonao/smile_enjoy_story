@@ -106,6 +106,8 @@ extension PublicDemoOneOnOneCommands on PublicDemoAggregate {
       ambition: traits.bandOf(PublicDemoTrait.ambition),
       dislikesEngineering: traits.dislikesEngineering,
       repeated: management.hadOneOnOne(engineerId, month - 1),
+      homeReturnRisk:
+          languageProfileOf(engineerId)?.homeReturnSignalMonth != null,
     );
   }
 

@@ -1,3 +1,4 @@
+import '../../domain/generation/applicant_distribution.dart';
 import '../../domain/models/employee_relationship_event.dart';
 import '../../domain/models/engineer.dart';
 import 'public_demo_annual_income.dart';
@@ -104,6 +105,9 @@ class PublicDemoApplicant {
     this.interviewRecord,
     this.joinRecord,
     this.qaEvaluationApplies = false,
+    this.nationality,
+    this.japaneseLevel,
+    this.englishLevel,
   }) : assert(experienceMonths >= 0, 'experienceMonths must not be negative');
 
   final String id;
@@ -189,6 +193,31 @@ class PublicDemoApplicant {
   /// changes how a *new* decision is scored.
   final bool qaEvaluationApplies;
 
+  /// 外国籍の仕組み（2026-12-20）: 履歴書の国籍・日本語レベル（1〜5＝N5〜N1）・
+  /// 英語レベル（1〜5）。この仕組みより前のセーブや手書きの候補者には無く
+  /// （null）、そのときは日本語が母語の人として扱う（セーブには書かない）.
+  final String? nationality;
+  final int? japaneseLevel;
+  final int? englishLevel;
+
+  /// 外国籍の人か（国籍が日本以外）.
+  bool get isForeign => nationality != null && nationality != '日本';
+
+  /// この人の日本語レベル（1〜5。分からなければ母語のLv5）.
+  int get effectiveJapaneseLevel => japaneseLevel ?? 5;
+
+  /// 履歴書の国籍・語学の一行（日本人で語学が無ければ null）.
+  /// 例：「ベトナム籍・日本語N3・英語Lv3」.
+  String? get languageLine {
+    final jp = japaneseLevel;
+    final en = englishLevel;
+    if (nationality == null && jp == null && en == null) return null;
+    final first = isForeign
+        ? '$nationality籍・日本語${japaneseLevelLabel(effectiveJapaneseLevel)}'
+        : '日本語は母語';
+    return [first, if (en != null) '英語Lv.$en'].join('・');
+  }
+
   PublicDemoApplicant copyWith({
     String? name,
     PublicDemoApplicantStage? stage,
@@ -234,6 +263,9 @@ class PublicDemoApplicant {
     interviewRecord: interviewRecord ?? this.interviewRecord,
     joinRecord: joinRecord ?? this.joinRecord,
     qaEvaluationApplies: qaEvaluationApplies ?? this.qaEvaluationApplies,
+    nationality: nationality,
+    japaneseLevel: japaneseLevel,
+    englishLevel: englishLevel,
   );
 
   /// Complete persistence form for this workflow entity.  The record IDs are
@@ -256,7 +288,9 @@ class PublicDemoApplicant {
     'salaryRelationshipReason': salaryRelationshipReason,
     'employeeMorale': employeeMorale,
     'employeeCompanyTrust': employeeCompanyTrust,
-    'relationshipHistory': relationshipHistory.map((event) => event.toJson()).toList(),
+    'relationshipHistory': relationshipHistory
+        .map((event) => event.toJson())
+        .toList(),
     'raiseDecision': raiseDecision?.name,
     'raisedMonthlySalary': raisedMonthlySalary,
     'raiseEffectiveMonth': raiseEffectiveMonth,
@@ -265,6 +299,10 @@ class PublicDemoApplicant {
     'interviewRecordApplicantId': interviewRecord?.applicantId,
     'joinRecordApplicantId': joinRecord?.applicantId,
     'qaEvaluationApplies': qaEvaluationApplies,
+    // 外国籍の仕組み（2026-12-20）: 無ければ書かない（前のセーブはそのまま）.
+    if (nationality != null) 'nationality': nationality,
+    if (japaneseLevel != null) 'japaneseLevel': japaneseLevel,
+    if (englishLevel != null) 'englishLevel': englishLevel,
   };
 
   factory PublicDemoApplicant.fromJson(Map<String, dynamic> json) {
@@ -276,12 +314,16 @@ class PublicDemoApplicant {
 
     final id = required<String>('id');
     final stageName = required<String>('stage');
-    final stage = PublicDemoApplicantStage.values.where((value) => value.name == stageName).firstOrNull;
+    final stage = PublicDemoApplicantStage.values
+        .where((value) => value.name == stageName)
+        .firstOrNull;
     if (stage == null) throw const FormatException('Invalid applicant stage');
     final raiseName = json['raiseDecision'];
     final raiseDecision = raiseName == null
         ? null
-        : PublicDemoRaiseDecision.values.where((value) => value.name == raiseName).firstOrNull;
+        : PublicDemoRaiseDecision.values
+              .where((value) => value.name == raiseName)
+              .firstOrNull;
     if (raiseName != null && (raiseName is! String || raiseDecision == null)) {
       throw const FormatException('Invalid applicant raise decision');
     }
@@ -293,7 +335,8 @@ class PublicDemoApplicant {
         (joinId != null && joinId is! String)) {
       throw const FormatException('Invalid applicant provenance');
     }
-    if ((interviewId != null && interviewId != id) || (joinId != null && joinId != id)) {
+    if ((interviewId != null && interviewId != id) ||
+        (joinId != null && joinId != id)) {
       throw const FormatException('Mismatched applicant provenance');
     }
     final historyRaw = required<List>('relationshipHistory');
@@ -314,8 +357,12 @@ class PublicDemoApplicant {
       employeeMorale: json['employeeMorale'] as int?,
       employeeCompanyTrust: json['employeeCompanyTrust'] as int?,
       relationshipHistory: historyRaw.map((event) {
-        if (event is! Map) throw const FormatException('Invalid relationship event');
-        return EmployeeRelationshipEvent.fromJson(event.cast<String, dynamic>());
+        if (event is! Map) {
+          throw const FormatException('Invalid relationship event');
+        }
+        return EmployeeRelationshipEvent.fromJson(
+          event.cast<String, dynamic>(),
+        );
       }).toList(),
       raiseDecision: raiseDecision,
       raisedMonthlySalary: json['raisedMonthlySalary'] as int?,
@@ -323,16 +370,31 @@ class PublicDemoApplicant {
       stage: stage,
       bindingOffer: offerRaw == null
           ? null
-          : PublicDemoBindingOffer.fromJson((offerRaw as Map).cast<String, dynamic>()),
+          : PublicDemoBindingOffer.fromJson(
+              (offerRaw as Map).cast<String, dynamic>(),
+            ),
       interviewRecord: interviewId == null
           ? null
           : PublicDemoInterviewRecord._(applicantId: interviewId),
-      joinRecord: joinId == null ? null : PublicDemoJoinRecord._(applicantId: joinId),
+      joinRecord: joinId == null
+          ? null
+          : PublicDemoJoinRecord._(applicantId: joinId),
       // Absent for any save written before this field existed -- defaults
       // to `false`, which is exactly the "grandfathered" state this P1-1
       // fix requires (see this field's own doc).
       qaEvaluationApplies: json['qaEvaluationApplies'] as bool? ?? false,
+      nationality: json['nationality'] as String?,
+      japaneseLevel: _levelOrNull(json['japaneseLevel']),
+      englishLevel: _levelOrNull(json['englishLevel']),
     );
+  }
+
+  static int? _levelOrNull(Object? raw) {
+    if (raw == null) return null;
+    if (raw is! int || raw < 1 || raw > 5) {
+      throw const FormatException('Invalid applicant language level');
+    }
+    return raw;
   }
 
   /// Whether this applicant has authoritative, domain-issued provenance for

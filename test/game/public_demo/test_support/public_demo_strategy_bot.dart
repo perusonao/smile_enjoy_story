@@ -400,6 +400,30 @@ class PublicDemoStrategyBot {
     return current;
   }
 
+  static PublicDemoAggregate _applyForeign(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    var current = aggregate;
+    for (final engineer in current.workflow.engineers.toList()) {
+      if (!current.isForeignEngineer(engineer.id)) continue;
+      // 期限が近い・切れた人は更新する（お金と行動が足りなければ見送る）.
+      if (current.visaRenewalDue(engineer.id) &&
+          current.visaRenewalBlockReason(engineer.id) == null) {
+        current = current.renewVisa(engineer.id);
+        _onStep?.call(current);
+      }
+      if (policy.foreign == PublicDemoForeignStyle.study &&
+          current.state.cash >= current.japaneseStudyCostOf(5) * 8 &&
+          current.japaneseStudyBlockReason(engineer.id) == null &&
+          current.japaneseLevelOf(engineer.id) <= 3) {
+        current = current.startJapaneseStudy(engineer.id);
+        _onStep?.call(current);
+      }
+    }
+    return current;
+  }
+
   /// 組織編成（2026-12-20）: 開いていれば、職種ごとにグループを作り、リーダーと
   /// 手当を決める。慎重・手厚い編成は、人数が目安を超えたら昇進か分割で受け皿を
   /// 広げ、適性が低いと分かったリーダーは理由を伝えて外す。雑な編成は何も直さない.
@@ -618,6 +642,8 @@ class PublicDemoStrategyBot {
     current = _applyNews(current, policy);
     // ひよりの成長（2026-12-20）: 進路イベントで選び、評価ではよい成績なら上げる.
     current = _applyHiyori(current, policy);
+    // 外国籍エンジニア（2026-12-20）: 在留資格の更新と日本語研修.
+    current = _applyForeign(current, policy);
     // 組織編成（2026-12-20）: 方針に合わせてグループ・リーダー・手当を決める.
     current = _applyOrganization(current, policy);
     // BP人材（2026-12-18）: いつもBP優先なら、自社の営業より先に出す.
@@ -790,8 +816,15 @@ class PublicDemoStrategyBot {
                     _committedHires(current) < policy.maxTotalHires! * _year) &&
                 (policy.maxIdleForOffer == null ||
                     _idleHeadcount(current) < policy.maxIdleForOffer!);
+            final foreignOk = switch (policy.foreign) {
+              PublicDemoForeignStyle.neutral ||
+              PublicDemoForeignStyle.study => true,
+              PublicDemoForeignStyle.avoid => !applicant.isForeign,
+              PublicDemoForeignStyle.only => applicant.isForeign,
+            };
             final passesSelection =
                 underHireCap &&
+                foreignOk &&
                 (!policy.selectiveHiring ||
                     (applicant.interviewScore >= policy.minQualityForHire &&
                         applicant.acceptanceScore >= policy.minQualityForHire &&
@@ -1682,6 +1715,26 @@ enum PublicDemoPrivacyStyle {
   final String label;
 }
 
+/// 外国籍エンジニア（2026-12-20）: 戦略ボットの採用・育成方針.
+///
+/// どの方針でも在留資格は期限までに更新する（切れると参画が止まるため）.
+enum PublicDemoForeignStyle {
+  /// 国籍を見ない（これまでどおり。更新だけする）.
+  neutral('国籍を見ない'),
+
+  /// 外国籍は採らない.
+  avoid('外国籍は採らない'),
+
+  /// 外国籍の応募者だけ採る（日本人は採らない）.
+  only('外国籍だけ採る'),
+
+  /// 国籍を見ずに採り、外国籍には日本語研修を受けさせる.
+  study('国籍を見ない＋日本語研修');
+
+  const PublicDemoForeignStyle(this.label);
+  final String label;
+}
+
 /// 社員旅行（2026-12-20）: 戦略ボットが社員旅行をどうするか.
 enum PublicDemoTripStyle {
   /// いつもやらない.
@@ -1838,10 +1891,14 @@ class PublicDemoStrategyPolicy {
     this.rateStyle = PublicDemoRateStyle.accept,
     this.privacy = PublicDemoPrivacyStyle.none,
     this.hiyoriPath,
+    this.foreign = PublicDemoForeignStyle.neutral,
     this.tripStyle = PublicDemoTripStyle.situational,
     this.orgStyle = PublicDemoOrgStyle.none,
     this.offerStyle = PublicDemoOfferStyle.requested,
   });
+
+  /// 外国籍エンジニア（2026-12-20）: 採用・育成の方針.
+  final PublicDemoForeignStyle foreign;
 
   /// 社員旅行（2026-12-20）: 毎年11月の判断（初期値は状況を見て）.
   final PublicDemoTripStyle tripStyle;
@@ -1851,6 +1908,10 @@ class PublicDemoStrategyPolicy {
 
   /// 入社時の提示年収の方針.
   final PublicDemoOfferStyle offerStyle;
+
+  /// This policy with a different [foreign] style (検証用).
+  PublicDemoStrategyPolicy withForeign(PublicDemoForeignStyle style) =>
+      _copy(foreign: style, label: '$name(${style.label})');
 
   /// This policy with a different [offerStyle] (検証用).
   PublicDemoStrategyPolicy withOffer(PublicDemoOfferStyle style) => _copy(
@@ -1869,6 +1930,7 @@ class PublicDemoStrategyPolicy {
   );
 
   PublicDemoStrategyPolicy _copy({
+    PublicDemoForeignStyle? foreign,
     PublicDemoTripStyle? tripStyle,
     PublicDemoOrgStyle? orgStyle,
     PublicDemoOfferStyle? offerStyle,
@@ -1902,6 +1964,7 @@ class PublicDemoStrategyPolicy {
     rateStyle: rateStyle,
     privacy: privacy,
     hiyoriPath: hiyoriPath,
+    foreign: foreign ?? this.foreign,
     tripStyle: tripStyle ?? this.tripStyle,
     orgStyle: orgStyle ?? this.orgStyle,
     offerStyle: offerStyle ?? this.offerStyle,

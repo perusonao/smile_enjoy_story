@@ -177,16 +177,21 @@ class PublicDemoSeededRecruitmentGenerator {
       applicantId: applicant.id,
     );
     if (projected == null ||
-        projected.name != applicant.name ||
+        // 外国籍の仕組み（2026-12-20）: 前のセーブの応募者（国籍の記録なし）は、
+        // 今の生成で外国籍になる人でも、保存済みの名前（日本名）を同じ人と
+        // みなす.
+        (projected.name != applicant.name &&
+            !(applicant.nationality == null && projected.isForeign)) ||
         projected.resumeSummary != applicant.resumeSummary ||
         projected.experienceMonths != applicant.experienceMonths ||
         projected.salesSkillFit != applicant.salesSkillFit ||
         projected.interviewScore != applicant.interviewScore ||
         projected.acceptanceScore != applicant.acceptanceScore ||
-        // 再設計 第4段階: the company's reputation may have raised the
-        // requested salary by [salaryPremium] when they applied.
-        projected.requestedMonthlySalary + salaryPremium !=
-            applicant.requestedMonthlySalary) {
+        !_salaryMatches(
+          projected: projected,
+          stored: applicant,
+          salaryPremium: salaryPremium,
+        )) {
       return null;
     }
     return regenerateDomainApplicant(
@@ -194,6 +199,28 @@ class PublicDemoSeededRecruitmentGenerator {
       applicantId: applicant.id,
     );
   }
+
+  /// 再設計 第4段階: the company's reputation may have raised the requested
+  /// salary by [salaryPremium] when they applied.
+  ///
+  /// 外国籍の仕組み（2026-12-20）: 外国籍の希望給与は少し安い。この仕組みより前
+  /// のセーブに残る応募者（国籍の記録がない）は、安くなる前の給与で保存されて
+  /// いるので、そのときだけ [foreignSalaryTolerance] 円までの差を同じ人と
+  /// みなす（取り込みの条件を保ち、前のセーブの応募者をそのまま使える）.
+  static bool _salaryMatches({
+    required PublicDemoApplicant projected,
+    required PublicDemoApplicant stored,
+    required int salaryPremium,
+  }) {
+    final expected = projected.requestedMonthlySalary + salaryPremium;
+    if (expected == stored.requestedMonthlySalary) return true;
+    if (stored.nationality != null || !projected.isForeign) return false;
+    final gap = stored.requestedMonthlySalary - expected;
+    return gap > 0 && gap <= foreignSalaryTolerance;
+  }
+
+  /// 前のセーブの応募者の給与が、外国籍の割引で動く最大の幅（円）.
+  static const int foreignSalaryTolerance = 30000;
 
   static (int, PublicDemoRecruitmentMedium, int)? _parseId(String id) {
     final parts = id.split('-');
@@ -301,6 +328,9 @@ class PublicDemoSeededRecruitmentGenerator {
       salesSkillFit: skill.actualSkill,
       experienceMonths: a.totalItExperienceMonths,
       requestedMonthlySalary: _mapSalary(a, medium),
+      nationality: a.nationality,
+      japaneseLevel: a.japaneseLevel,
+      englishLevel: a.englishLevel,
       previousAnnualIncome: PublicDemoAnnualIncome.previousFor(
         requestedMonthlySalary: _mapSalary(a, medium),
         key: id,
@@ -342,6 +372,9 @@ class PublicDemoSeededRecruitmentGenerator {
               .clamp(0, 100),
       experienceMonths: 0,
       requestedMonthlySalary: 220000,
+      nationality: flavor.nationality,
+      japaneseLevel: flavor.japaneseLevel,
+      englishLevel: flavor.englishLevel,
       previousAnnualIncome: PublicDemoAnnualIncome.previousFor(
         requestedMonthlySalary: 220000,
         key: id,

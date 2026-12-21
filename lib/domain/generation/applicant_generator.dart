@@ -75,27 +75,73 @@ class ApplicantGenerator {
         ? pickWeighted(higherEducationMajorWeights, _rng)
         : Major.informationTechnology;
 
+    // 国籍・日本語レベル・希望給与は、上の乱数列を1つも動かさずに決める
+    // （外国籍の仕組み 2026-12-20）: 以前と同じ回数だけ引いた値は捨て、
+    // 外国籍かどうかは [seed] と連番だけから決まる別の乱数で決める。
+    // 能力（経験・スキル・性格）は国籍で決まらない.
+    // 引く順番は以前のコンストラクタ呼び出しと同じ（名前→国籍→転職回数→
+    // 働き方→日本語→英語→資格）.
+    final name = _pickName();
+    _rng.nextInt(nationalityPool.length); // 以前の国籍の抽選（値は使わない）
+    final jobChangeCount = jobChangeCountRange.pick(_rng);
+    final desiredWorkStyle = pickWeighted(workStyleWeights, _rng);
+    pickWeighted(japaneseLevelDistribution, _rng); // 以前の日本語の抽選（値は使わない）
+    final englishLevel = pickWeighted(englishLevelDistribution, _rng);
+    final qualifications = _pickQualifications();
+
+    final profile = _pickForeignProfile(id: id, fallbackName: name);
+
     return Applicant(
       id: id,
       type: type,
-      name: _pickName(),
+      name: profile.name,
       age: age,
-      nationality: nationalityPool[_rng.nextInt(nationalityPool.length)],
+      nationality: profile.nationality,
       education: education,
       major: major,
       totalItExperienceMonths: totalItExperienceMonths,
-      jobChangeCount: jobChangeCountRange.pick(_rng),
-      desiredMonthlySalary: desiredMonthlySalary,
-      desiredWorkStyle: pickWeighted(workStyleWeights, _rng),
-      japaneseLevel: pickWeighted(japaneseLevelDistribution, _rng),
-      englishLevel: pickWeighted(englishLevelDistribution, _rng),
-      qualifications: _pickQualifications(),
+      jobChangeCount: jobChangeCount,
+      desiredMonthlySalary: profile.isForeign
+          ? foreignDesiredSalary(desiredMonthlySalary)
+          : desiredMonthlySalary,
+      desiredWorkStyle: desiredWorkStyle,
+      japaneseLevel: profile.japaneseLevel,
+      englishLevel: englishLevel,
+      qualifications: qualifications,
       languageSkills: languageSkills,
       mainLanguage: mainLanguage,
       subLanguages: subLanguages,
       techSkills: techSkills,
       personality: personality,
       hidden: hidden,
+    );
+  }
+
+  /// 外国籍の仕組み（2026-12-20）: 一定割合が外国籍になり、日本語レベルが
+  /// 付く。決めるのは別の乱数（[seed]・連番だけが元）で、能力の乱数列には
+  /// 触れない。外国籍でない人は日本語が母語（Lv5）.
+  ({String name, String nationality, int japaneseLevel, bool isForeign})
+  _pickForeignProfile({required String id, required String fallbackName}) {
+    final rng = Random(seed * 1000003 + _sequence * 7919 + 20261220);
+    if (rng.nextDouble() >= foreignApplicantChance) {
+      return (
+        name: fallbackName,
+        nationality: nativeNationality,
+        japaneseLevel: nativeJapaneseLevel,
+        isForeign: false,
+      );
+    }
+    final nationality =
+        foreignNationalityPool[rng.nextInt(foreignNationalityPool.length)];
+    final japaneseLevel = pickWeighted(foreignJapaneseLevelDistribution, rng);
+    final names = foreignNamePools[nationality]!;
+    final surname = names.surnames[rng.nextInt(names.surnames.length)];
+    final given = names.givenNames[rng.nextInt(names.givenNames.length)];
+    return (
+      name: '$surname $given',
+      nationality: nationality,
+      japaneseLevel: japaneseLevel,
+      isForeign: true,
     );
   }
 

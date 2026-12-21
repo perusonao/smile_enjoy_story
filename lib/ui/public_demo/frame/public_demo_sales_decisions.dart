@@ -1,4 +1,5 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_foreign.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_client_catalog.dart';
@@ -110,7 +111,7 @@ class PublicDemoSalesDecisions {
   }
 
   /// 待機中だが、力が案件の基準（[PublicDemoEngineerRuntime
-  /// .fieldSalesCapabilityRequirement]）に届かず、まだ案件に出せない社員.
+  /// .fieldSalesCapabilityRequirement]）に届かず、まだ案件に提案できない社員.
   static List<PublicDemoEngineerSales> untrainedIdleEngineers(
     PublicDemoAggregate aggregate,
   ) {
@@ -2054,6 +2055,7 @@ class PublicDemoSalesDecisions {
         // 代わりに「契約を延長しない」「途中で撤退する」を出す.
         if (working && !inSales) ...[
           _talkOption(aggregate, id, canTalk, talkPending),
+          if (aggregate.isForeignEngineer(id)) _studyOption(aggregate, id),
           ..._contractOptions(aggregate, id),
         ] else ...[
           PublicDemoDecisionOption(
@@ -2075,6 +2077,7 @@ class PublicDemoSalesDecisions {
                 : '今月は研修できない',
           ),
           _talkOption(aggregate, id, canTalk, talkPending),
+          if (aggregate.isForeignEngineer(id)) _studyOption(aggregate, id),
           if (suggested)
             PublicDemoDecisionOption(
               id: 'transfer',
@@ -2098,6 +2101,25 @@ class PublicDemoSalesDecisions {
             ),
         ],
       ],
+    );
+  }
+
+  /// 日本語研修（2026-12-20）: 外国籍の人の日本語レベルを1つ上げる.
+  static PublicDemoDecisionOption _studyOption(
+    PublicDemoAggregate aggregate,
+    String id,
+  ) {
+    final level = aggregate.japaneseLevelOf(id);
+    final months = aggregate.japaneseStudyMonthsOf(level);
+    return PublicDemoDecisionOption(
+      id: 'jpstudy',
+      label:
+          '日本語研修（${PublicDemoForeign.label(level)}→'
+          '${PublicDemoForeign.label(level + 1)}）',
+      cost: '${publicDemoManYen(aggregate.japaneseStudyCostOf(level))}＋行動1',
+      outcome: '$monthsか月で日本語が1つ上がる。求める日本語が高い案件を提案しやすくなる',
+      ifDeclined: '日本語は今のまま',
+      disabledReason: aggregate.japaneseStudyBlockReason(id),
     );
   }
 
@@ -2495,6 +2517,27 @@ class PublicDemoSalesDecisions {
         }
         if (optionId == 'train') {
           return PublicDemoDecisionResult(aggregate.selectInternalTraining(id));
+        }
+        if (optionId == 'jpstudy') {
+          final next = aggregate.startJapaneseStudy(id);
+          if (identical(next, aggregate)) {
+            return PublicDemoDecisionResult(aggregate);
+          }
+          final from = aggregate.japaneseLevelOf(id);
+          return PublicDemoDecisionResult(
+            next,
+            PublicDemoDecisionFollowUp.none,
+            PublicDemoDecisionOutcome(
+              success: true,
+              title: '日本語研修を始めた',
+              line:
+                  '${PublicDemoForeign.label(from)}→${PublicDemoForeign.label(from + 1)}'
+                  '・${aggregate.japaneseStudyMonthsOf(from)}か月',
+              detail:
+                  '費用${publicDemoManYen(aggregate.japaneseStudyCostOf(from))}は今月の締めで払う',
+              personId: id,
+            ),
+          );
         }
         if (optionId == 'talk') {
           final next = aggregate.holdOneOnOne(id);

@@ -392,8 +392,10 @@ void main() {
                 sum + PublicDemoSalary.laborCostFor(a.acceptedMonthlySalary!),
           );
       expect(juneExpenses, expectedTotal);
-      // 942,500 baseline (office rent 80,000) + (320,000 + 410,000) x 1.15
-      expect(juneExpenses, 1782000);
+      // 942,500 baseline (office rent 80,000) + two May hires x 1.15.
+      // 外国籍の仕組み（2026-12-20）: 外国籍の応募者は希望給与が約8%低いため、
+      // 旧値1,782,000から1,736,000に変わった（人件費の合計が減っただけ）.
+      expect(juneExpenses, 1736000);
     });
 
     test('an applicant whose offer is never accepted contributes nothing '

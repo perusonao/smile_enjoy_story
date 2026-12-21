@@ -209,11 +209,14 @@ void main() {
           );
           final shortage = find.byKey(const Key('public-demo-bankruptcy-card'));
           expect(shortage, findsOneWidget);
-          // PR #333 (ae805e0): 倒産時は倒産カードのみ表示し、オフィス絵などの
-          // 非終了導線はすべて非表示にする仕様になった.
+          // PR #333（倒産後の導線整理）: 倒産・終了状態のホームは倒産カード
+          // だけを見せ、オフィスの絵・判断・ニュースなど他の導線は一切出さない.
+          // 以前はオフィス絵との上下関係（倒産カードが上）を見ていたが、絵自体が
+          // 出なくなったため「倒産カードが単独で出る」ことを確かめる.
           expect(
             find.byKey(const Key('public-demo-office-picture')),
             findsNothing,
+            reason: 'bankrupt Home shows only the bankruptcy card (PR #333)',
           );
           await switchPublicDemoTab(tester, PublicDemoTab.accounting);
           expect(

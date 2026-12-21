@@ -521,8 +521,12 @@ class PublicDemoClientBook {
   /// 今月の研修で経験を埋める技術（社員 → 言語名）.
   final Map<String, String> trainingLanguages;
 
-  /// 応募者 → 応募した月（翌月末で他社に決まる）.
+  /// 応募者 → 応募した月（面接しなければ翌月末で他社に決まる）.
   final Map<String, int> appliedMonths;
+
+  /// 面接を受けて返事を保留した応募者が、他社に決まる月数（応募から数える.
+  /// 応募の月末を0として2か月目の月末. Owner決定 2026-12-21）.
+  static const int heldApplicantMonths = 2;
 
   /// スキルシートの「盛り」（2026-12-17）: 経験を1年盛って出した社員 →
   /// その案件. 提案中から参画中まで残り、契約が終わるか、盛らずに出し直すと

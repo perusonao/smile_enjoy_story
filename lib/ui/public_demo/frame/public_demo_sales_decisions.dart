@@ -1391,6 +1391,15 @@ class PublicDemoSalesDecisions {
     return '今月のうちに会わないと他社に決まる';
   }
 
+  /// 面接のあと返事を保留した応募者がいつまで待ってくれるか
+  /// （Owner決定 2026-12-21: 保留は1〜2か月で他社に決まる）.
+  static String holdLine(PublicDemoAggregate aggregate, String applicantId) {
+    final applied = aggregate.clientBook.appliedMonthOf(applicantId);
+    if (applied == null) return '返事を待ってくれるのは1〜2か月。その後は他社へ';
+    final last = applied + PublicDemoClientBook.heldApplicantMonths;
+    return '返事を待ってくれるのは${publicDemoMonthLabel(last)}末まで。その後は他社へ';
+  }
+
   static PublicDemoDecisionOption? _moveOfficeOption(
     PublicDemoAggregate aggregate,
   ) {
@@ -1400,8 +1409,7 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionOption(
       id: 'move-office',
       label: '移転先を選ぶ',
-      cost:
-          '行動1・${publicDemoManYen(aggregate.officeMoveCostTo(next))}',
+      cost: '行動1・${publicDemoManYen(aggregate.officeMoveCostTo(next))}',
       outcome:
           '${next.label}なら最大${next.capacity}人（家賃 月${publicDemoManYen(next.monthlyRent)}）',
       ifDeclined: '今のオフィスのまま',
@@ -1525,6 +1533,7 @@ class PublicDemoSalesDecisions {
         if (full != null) '⚠ $full',
         if (resume?.impression != null) '人柄：${resume!.impression}',
         if (resume?.negotiationLine != null) resume!.negotiationLine!,
+        holdLine(aggregate, decision.applicantId ?? ''),
         laborCostLine(salary),
         ?_rateReferenceLine(aggregate),
       ].join('\n'),
@@ -2502,7 +2511,8 @@ class PublicDemoSalesDecisions {
             PublicDemoDecisionOutcome(
               success: wanted,
               title: '営業へ配置転換',
-              line: '来月から営業として毎月の行動回数+${aggregate.transferCapacityGain(id)}。給与はそのまま',
+              line:
+                  '来月から営業として毎月の行動回数+${aggregate.transferCapacityGain(id)}。給与はそのまま',
               detail: wanted
                   ? '本人の希望どおりで、満足度が上がった'
                   : '本人は望んでいない。満足度が大きく下がり、退職の予兆が出た',

@@ -73,6 +73,7 @@ class _PublicDemoHiringInterviewViewState
     extends State<PublicDemoHiringInterviewView> {
   late PublicDemoAggregate _game;
   late _Stage _stage;
+
   /// スライダーの位置（提示年収の候補の何番目か）. null は希望年収.
   int? _selectedOffer;
   bool? _resultGood;
@@ -514,12 +515,34 @@ class _PublicDemoHiringInterviewViewState
           color: PublicDemoHiringInterviewView.goodColor,
           onTap: () => setState(() => _stage = _Stage.offer),
         ),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          key: const Key('public-demo-hiring-later'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('あとで決める（閉じる）'),
+        const SizedBox(height: 6),
+        const Text(
+          '決めないまま待たせると、1〜2か月で他社に決まります',
+          key: Key('public-demo-hiring-hold-note'),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12.5, color: Colors.black54),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                key: const Key('public-demo-hiring-summary-decline'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
+                onPressed: _decline,
+                child: const Text('見送る'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                key: const Key('public-demo-hiring-later'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('あとで決める'),
+              ),
+            ),
+          ],
         ),
       ],
     );

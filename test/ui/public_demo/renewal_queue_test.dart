@@ -154,6 +154,16 @@ void main() {
     expect(find.text('まとめて同条件で更新（$before件）'), findsOneWidget);
     await tester.tap(batch);
     await tester.pumpAndSettle();
+    // 状態が変わる一括操作なので、確認を1回挟む（やめると何も変わらない）.
+    await tester.tap(
+      find.byKey(const Key('public-demo-queue-batch-renew-cancel')),
+    );
+    await tester.pumpAndSettle();
+    expect(service.lastSaved, isNull);
+    await tester.tap(batch);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('public-demo-queue-batch-renew-ok')));
+    await tester.pumpAndSettle();
     expect(_renewals(service.lastSaved!), 0);
     expect(tester.takeException(), isNull);
   });

@@ -51,6 +51,49 @@ void main() {
     expect(status.decidedThisMonth, isTrue, reason: '札に未決の点を付けない');
   });
 
+  test('並びは前回の選択に関わらず 強制・任意・オンライン併用・廃止 で固定（位置の意味が変わらない）', () {
+    for (final previous in [
+      null,
+      ...PublicDemoReturnDayPolicy.values,
+    ]) {
+      var a = publicDemoAggregateAtMonth(8, runSeed: 1);
+      if (previous != null) {
+        a = a.chooseReturnDay(previous, markChosen: false);
+      }
+      final spec = PublicDemoReturnDayDecisions.specFor(
+        a,
+        const PublicDemoPendingDecision(
+          id: PublicDemoReturnDayDecisions.decisionId,
+          kind: PublicDemoDecisionKind.returnDay,
+          title: '今月の帰社日を決める',
+          detail: '',
+          costLabel: '',
+          importance: 8,
+        ),
+      );
+      final labels = [
+        for (final o in spec.options)
+          o.label.replaceAll('（前回と同じ）', ''),
+      ];
+      expect(labels, ['強制', '任意', 'オンライン併用', '廃止'], reason: '前回=$previous');
+      // 廃止だけが赤い別ボタン（取り返しにくい）.
+      expect(
+        [for (final o in spec.options) o.destructive],
+        [false, false, false, true],
+        reason: '前回=$previous',
+      );
+      // 前回と同じ方針には印が付き、その位置のまま.
+      final marked = [
+        for (var i = 0; i < spec.options.length; i++)
+          if (spec.options[i].label.contains('前回と同じ')) i,
+      ];
+      expect(
+        marked,
+        previous == null ? isEmpty : [PublicDemoReturnDayPolicy.values.indexOf(previous)],
+      );
+    }
+  });
+
   group('帰社日のやること', () {
     PublicDemoAggregate chosen(PublicDemoReturnDayPolicy policy) {
       final a = publicDemoAggregateAtMonth(8, runSeed: 1);

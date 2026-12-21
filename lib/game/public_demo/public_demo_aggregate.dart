@@ -1195,9 +1195,14 @@ class PublicDemoAggregate {
     // applicant fewer to a paid batch, and moves what applicants ask for.
     if (candidateGenerator == null && PublicDemoReputation.enabled) {
       final reputation = nextState.management.reputation;
-      if (reputation < PublicDemoReputation.fewerApplicantsBelow &&
-          medium != PublicDemoRecruitmentMedium.free &&
-          generated.length > 1) {
+      // 評判が低いと有料求人の応募が1人減る。ただし評判が0まで下がっても、
+      // 応募を [PublicDemoReputation.guaranteedPaidApplicants] 人より減らさない.
+      if (medium != PublicDemoRecruitmentMedium.free &&
+          PublicDemoReputation.paidApplicantsAfter(
+                reputation,
+                generated.length,
+              ) <
+              generated.length) {
         final dropIndex = generated.indexWhere(
           (a) => PublicDemoCandidateArchetype.forApplicantId(a.id) == null,
         );

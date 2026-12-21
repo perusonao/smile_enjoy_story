@@ -137,6 +137,7 @@ class PublicDemoDecisionSpec {
     this.facts = const [],
     this.factsNote,
     this.profile,
+    this.tall = false,
     this.profileActionsLabel = '研修・1on1',
     this.profileAggregate,
   }) : assert(options.length >= 1 && options.length <= absoluteMaxOptions);
@@ -221,6 +222,9 @@ class PublicDemoDecisionSpec {
   /// 2026-12-21. 360×800 でスクロールなしに収める）.
   static const double profileMaxHeightFactor = 0.9;
 
+  /// 案件名が長い盤面でも 360×800 でスクロールしないよう、高めに取る（BPの紹介）.
+  final bool tall;
+
   final String id;
   final String title;
 
@@ -260,7 +264,7 @@ Future<String?> showPublicDemoDecisionSheet(
       // 画面の大きさが分からないとき（0）は高さを絞らない.
       maxHeight: height > 0
           ? height *
-                (spec.profile != null
+                (spec.profile != null || spec.tall
                     ? PublicDemoDecisionSpec.profileMaxHeightFactor
                     : PublicDemoDecisionSpec.maxHeightFactor)
           : double.infinity,

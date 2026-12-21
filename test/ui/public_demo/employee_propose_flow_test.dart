@@ -6,8 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_guide_store.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_interview.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
@@ -23,29 +21,6 @@ class _Save extends PublicDemoSaveService {
   Future<void> save(PublicDemoAggregate x) async {}
   @override
   Future<bool> clear() async => true;
-}
-
-PublicDemoAggregate _satoOrdered() {
-  for (var seed = 1; seed < 60; seed++) {
-    final a = PublicDemoAggregate.initial(runSeed: seed)
-        .startSkillSheetReview('eng-01')
-        .beginSelling('eng-01')
-        .proposeMatch(engineerId: 'eng-01', projectId: 'project-4-12')
-        .introduceProject('eng-01')
-        .recordEngineerInterviewResult(
-          engineerId: 'eng-01',
-          type: PublicDemoInterviewType.partner,
-        )
-        .recordEngineerInterviewResult(
-          engineerId: 'eng-01',
-          type: PublicDemoInterviewType.client,
-        );
-    if (a.workflow.engineers.firstWhere((e) => e.id == 'eng-01').stage ==
-        PublicDemoSalesStage.clientInterviewPassed) {
-      return a.recordOrder('eng-01');
-    }
-  }
-  throw StateError('no seed');
 }
 
 Future<void> _pump(WidgetTester tester, PublicDemoAggregate game) async {

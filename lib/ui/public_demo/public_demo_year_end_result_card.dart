@@ -39,14 +39,6 @@ String _hiyoriAsset(PublicDemoCompanyTitle title) => switch (title) {
   PublicDemoCompanyTitle.d => AssetPaths.navigatorCaution,
 };
 
-String _hiyoriLine(PublicDemoCompanyTitle title) => switch (title) {
-  PublicDemoCompanyTitle.s => 'すごいです！業界で名前が出る会社になりました！',
-  PublicDemoCompanyTitle.a => '頼られる会社になれましたね。胸を張っていいですよ。',
-  PublicDemoCompanyTitle.b => '手堅く伸びた一年でした。次はもう一歩いきましょう。',
-  PublicDemoCompanyTitle.c => '小さくても、堅実に走り切りました。',
-  PublicDemoCompanyTitle.d => '苦しい一年でしたね。ここから立て直しましょう。',
-};
-
 Widget _hiyori(String asset, {double size = 88}) => ClipOval(
   child: Image.asset(
     asset,
@@ -63,7 +55,14 @@ Widget _hiyori(String asset, {double size = 88}) => ClipOval(
 
 /// ひよりの吹き出し（顔＋ひとこと）.
 class _HiyoriBubble extends StatelessWidget {
-  const _HiyoriBubble({required this.asset, required this.text, this.textKey});
+  const _HiyoriBubble({
+    required this.asset,
+    required this.text,
+    this.textKey,
+    this.avatarSize = 88,
+  });
+
+  final double avatarSize;
 
   final String asset;
   final String text;
@@ -73,7 +72,7 @@ class _HiyoriBubble extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
-      _hiyori(asset),
+      _hiyori(asset, size: avatarSize),
       const SizedBox(width: 10),
       Expanded(
         child: Container(
@@ -94,6 +93,117 @@ class _HiyoriBubble extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// 前年比（企業価値の増減）. 1年目や記録がないときは「前年なし」.
+class _YearOverYear extends StatelessWidget {
+  const _YearOverYear({super.key, required this.delta, required this.previous});
+
+  final int? delta;
+  final int? previous;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = delta;
+    final p = previous;
+    if (d == null || p == null) {
+      return const Text(
+        '前年比：なし（初めての決算）',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 13, color: Colors.black54),
+      );
+    }
+    final color = d > 0
+        ? const Color(0xFF2E7D32)
+        : d < 0
+        ? const Color(0xFFD32F2F)
+        : Colors.black54;
+    final percent = (d * 100 / p).round();
+    final sign = d > 0 ? '+' : (d < 0 ? '−' : '±');
+    final arrow = d > 0 ? '▲' : (d < 0 ? '▼' : '→');
+    return Text(
+      '前年比 $arrow $sign${publicDemoYearEndMan(d.abs())}'
+      '（$sign${percent.abs()}%）',
+      textAlign: TextAlign.center,
+      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color),
+    );
+  }
+}
+
+/// C・B・A・S の線（その年の下限）. 今の企業価値がどの線まで届いたかを、
+/// 4つの札で並べる（届いた線は塗る）.
+class _TitleLines extends StatelessWidget {
+  const _TitleLines({
+    super.key,
+    required this.year,
+    required this.value,
+    required this.reached,
+  });
+
+  final int year;
+  final int value;
+  final PublicDemoCompanyTitle reached;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = PublicDemoCompanyTitle.linesForYear(year);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$year年目の称号の線',
+          style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+        ),
+        const SizedBox(height: 3),
+        Row(
+          children: [
+            for (final (title, line) in lines)
+              Expanded(
+                child: Container(
+                  key: Key('public-demo-year-end-line-${title.label}'),
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  decoration: BoxDecoration(
+                    color: value >= line
+                        ? _titleColor(title).withValues(alpha: .18)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: title == reached
+                          ? _titleColor(title)
+                          : Colors.black26,
+                      width: title == reached ? 2 : 1,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title.label,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                          color: value >= line
+                              ? _titleColor(title)
+                              : Colors.black45,
+                        ),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          publicDemoYearEndMan(line),
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _StatTile extends StatelessWidget {
@@ -230,8 +340,8 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
       Center(
         child: Container(
           key: const Key('public-demo-year-end-title-badge'),
-          width: 124,
-          height: 124,
+          width: 88,
+          height: 88,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -241,7 +351,7 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
           child: Text(
             title.label,
             style: TextStyle(
-              fontSize: 72,
+              fontSize: 52,
               fontWeight: FontWeight.w900,
               color: color,
             ),
@@ -263,16 +373,37 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
           child: Text(
             publicDemoYearEndMan(value.value),
             key: const Key('public-demo-year-end-enterprise-value'),
-            style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w900),
+            style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w900),
           ),
         ),
-      Text(
-        '$year年目のSは${publicDemoYearEndMan(PublicDemoCompanyTitle.sThresholdForYear(year))}から',
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 12, color: Colors.black54),
+      if (value != null)
+        _YearOverYear(
+          key: const Key('public-demo-year-end-yoy'),
+          delta: publicDemoYearEndDelta(
+            value.value,
+            widget.data.previousYearValue,
+          ),
+          previous: widget.data.previousYearValue,
+        ),
+      const SizedBox(height: 8),
+      _TitleLines(
+        key: const Key('public-demo-year-end-lines'),
+        year: year,
+        value: value?.value ?? 0,
+        reached: title,
       ),
-      const SizedBox(height: 18),
-      _HiyoriBubble(asset: _hiyoriAsset(title), text: _hiyoriLine(title)),
+      const SizedBox(height: 12),
+      _HiyoriBubble(
+        avatarSize: 60,
+        asset: _hiyoriAsset(title),
+        textKey: const Key('public-demo-year-end-hiyori-line'),
+        text: publicDemoYearEndHiyoriLine(
+          title: title,
+          value: value?.value ?? 0,
+          year: year,
+          previousYearValue: widget.data.previousYearValue,
+        ),
+      ),
     ]);
   }
 

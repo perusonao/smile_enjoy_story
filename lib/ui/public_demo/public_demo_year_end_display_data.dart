@@ -1,4 +1,5 @@
 import '../../game/public_demo/public_demo_engineer_runtime.dart';
+import '../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../game/public_demo/public_demo_sales.dart';
 import '../../game/public_demo/public_demo_state.dart';
 import 'public_demo_year_end_result_card.dart' show publicDemoYearEndMan;
@@ -59,6 +60,7 @@ class PublicDemoYearEndDisplayData {
     required this.finalWaitingCount,
     required this.founderGrowth,
     this.finalAdminCount = 1,
+    this.previousYearValue,
   });
 
   /// Cash at company founding — [PublicDemoState.aprilStart]'s own `cash`,
@@ -84,6 +86,10 @@ class PublicDemoYearEndDisplayData {
   /// 総務（ひより等）の人数（[PublicDemoState.adminCount]）.
   final int finalAdminCount;
 
+  /// 前の年の企業価値（円. 1年目、または記録がなければ null）.
+  /// 年度結果の「前年比」に使う（Owner決定 2026-12-21）.
+  final int? previousYearValue;
+
   /// Applicants hired at any point during the fiscal year —
   /// [PublicDemoState.joinedApplicantIds]'s length. That field is itself a
   /// derived projection of [PublicDemoWorkflowState]'s own
@@ -105,6 +111,13 @@ class PublicDemoYearEndDisplayData {
   /// roster member (currently the two founders, `eng-01`/`eng-02`), in that
   /// roster's own order.
   final List<PublicDemoFounderGrowthDisplay> founderGrowth;
+
+  static int? _previousYearValueOf(PublicDemoState state) {
+    final index = state.year - 2;
+    final values = state.playMode.yearValues;
+    if (index < 0 || index >= values.length || values[index] <= 0) return null;
+    return values[index];
+  }
 
   /// Builds this projection from the authoritative fiscal-year-end
   /// [state]. Pure and read-only — [state] is never mutated.
@@ -128,6 +141,7 @@ class PublicDemoYearEndDisplayData {
           (state.playMode.startHiresOf(state.year) ?? 0),
       finalParticipatingCount: state.engineersAssigned,
       finalWaitingCount: state.engineersWaiting,
+      previousYearValue: _previousYearValueOf(state),
       founderGrowth: [
         for (final baseline in publicDemoInitialEngineerRuntimes)
           PublicDemoFounderGrowthDisplay(
@@ -191,4 +205,49 @@ String publicDemoYearEndHiyoriSummary(PublicDemoYearEndDisplayData data) {
   }
 
   return sentences.join('');
+}
+
+/// 前年比（円）. 前年の記録がなければ null.
+int? publicDemoYearEndDelta(int value, int? previousYearValue) =>
+    previousYearValue == null ? null : value - previousYearValue;
+
+/// 年度結果のひよりの一言（Owner決定 2026-12-21）. 称号だけで決めず、前年比と
+/// 次の称号の線までの距離で言い分ける. D でも前の年より伸びていれば励まし、
+/// 苦しいと言うのは前年より下がったときだけ.
+String publicDemoYearEndHiyoriLine({
+  required PublicDemoCompanyTitle title,
+  required int value,
+  required int year,
+  int? previousYearValue,
+}) {
+  final delta = publicDemoYearEndDelta(value, previousYearValue);
+  final next = PublicDemoCompanyTitle.nextLine(value, year: year);
+  final gap = next == null
+      ? ''
+      : '${next.$1.label}の線まであと${publicDemoYearEndMan(next.$2)}。';
+  final rose = delta != null && delta > 0;
+  final fell = delta != null && delta < 0;
+  final trend = delta == null
+      ? ''
+      : rose
+      ? '前年より${publicDemoYearEndMan(delta)}伸びました。'
+      : fell
+      ? '前年より${publicDemoYearEndMan(-delta)}下がりました。'
+      : '前年と同じ水準でした。';
+  switch (title) {
+    case PublicDemoCompanyTitle.s:
+      return rose || delta == null
+          ? 'すごいです！業界で名前が出る会社になりました！'
+          : 'Sを守りました。業界で名前が出る会社です。$trend';
+    case PublicDemoCompanyTitle.a:
+      return fell ? '頼られる会社です。$trend$gap' : '頼られる会社になれましたね。$trend$gap';
+    case PublicDemoCompanyTitle.b:
+      return fell ? '手堅い会社です。$trend$gap' : '手堅く伸びた一年でした。$trend$gap';
+    case PublicDemoCompanyTitle.c:
+      return fell ? '堅実に走り切りました。$trend$gap' : '小さくても、堅実に走り切りました。$trend$gap';
+    case PublicDemoCompanyTitle.d:
+      if (fell) return '苦しい一年でしたね。$trend$gap立て直しましょう。';
+      if (rose) return '$trend$gap伸びています。この調子です。';
+      return '$trend$gapここからが勝負です。';
+  }
 }

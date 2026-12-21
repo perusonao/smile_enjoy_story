@@ -6,12 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_office.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decision_queue.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_guide.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_office_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
@@ -358,6 +360,85 @@ void main() {
       await tester.tap(find.byKey(const Key('public-demo-queue-open-list')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('public-demo-pending-sheet')), findsOneWidget);
+    });
+  });
+
+  group('項目4: ガイドの提案前チェック（満員取引先・低成功率を促さない）', () {
+    test('参画上限満員・低成功率（△）案件は推奨対象にならず、ガイドが提案を促し続けない', () {
+      // 満員取引先や低成功率（outlook == low）の案件がある盤面を探索.
+      PublicDemoAggregate? found;
+      String? lowEngineerId;
+      String? lowProjectId;
+      for (var seed = 0; seed < 80 && found == null; seed++) {
+        PublicDemoStrategyBot.run(
+          seed,
+          PublicDemoStrategyPolicy.standard,
+          onMonthStart: (a) {
+            if (found != null) return;
+            for (final eng in PublicDemoSalesDecisions.idleEngineers(a)) {
+              for (final c in a.projectCandidatesForMonth(a.state.month)) {
+                final blocked = a.proposalBlockReason(eng.id, c.id) != null;
+                final fit = a.offerFitFor(eng.id, c.id);
+                if (!blocked &&
+                    fit != null &&
+                    fit.outlook == PublicDemoOfferOutlook.low) {
+                  found = a;
+                  lowEngineerId = eng.id;
+                  lowProjectId = c.id;
+                  return;
+                }
+              }
+            }
+          },
+        );
+      }
+      expect(found, isNotNull);
+      final board = found!;
+      final engId = lowEngineerId!;
+      final projId = lowProjectId!;
+
+      // 低成功率案件は isProjectRecommendedFor が false.
+      expect(
+        PublicDemoSalesDecisions.isProjectRecommendedFor(board, engId, projId),
+        isFalse,
+      );
+      // 仮に低成功率案件の placeIdle 判断が渡されても isActionable は false.
+      final fakeLowPlace = PublicDemoPendingDecision(
+        id: 'place-$engId',
+        kind: PublicDemoDecisionKind.placeIdle,
+        title: '待機中の社員を案件に提案する',
+        detail: '低成功率',
+        costLabel: '行動1',
+        importance: 15,
+        engineerId: engId,
+        projectId: projId,
+      );
+      expect(PublicDemoGuide.isActionable(board, fakeLowPlace), isFalse);
+      // ガイドのヒントがこの実行不可な提案を指さない.
+      final hint = PublicDemoGuide.hintFor(
+        board,
+        listed: [fakeLowPlace],
+        mission: PublicDemoMonthMission.of(board, [fakeLowPlace]),
+      );
+      expect(hint?.decisionId, isNot('place-$engId'));
+    });
+
+    test('オフィス満員のときはガイドが採用面接を促さない', () {
+      final full = _fullOfficeWithApplicantBoard();
+      final interview = PublicDemoDecisions.of(full).firstWhere(
+        (d) => d.kind == PublicDemoDecisionKind.candidateInterview,
+      );
+      expect(PublicDemoGuide.isActionable(full, interview), isFalse);
+      final listed = [
+        for (final d in PublicDemoDecisions.of(full))
+          if (d.listed) d,
+      ];
+      final hint = PublicDemoGuide.hintFor(
+        full,
+        listed: listed,
+        mission: PublicDemoMonthMission.of(full, listed),
+      );
+      expect(hint?.decisionId, isNot(interview.id));
     });
   });
 }

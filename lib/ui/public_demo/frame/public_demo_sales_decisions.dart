@@ -244,6 +244,23 @@ class PublicDemoSalesDecisions {
     );
   }
 
+  /// [engineerId] を [projectId] に無理なく提案できるか（参画上限で満員の取引先・
+  /// 枠満員・見送り済み等のブロック理由がなく、かつ帳簿の案件なら成功率が「低」でない）.
+  static bool isProjectRecommendedFor(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+    String projectId,
+  ) {
+    if (aggregate.proposalBlockReason(engineerId, projectId) != null) {
+      return false;
+    }
+    final fit = aggregate.offerFitFor(engineerId, projectId);
+    if (fit != null && fit.outlook == PublicDemoOfferOutlook.low) {
+      return false;
+    }
+    return true;
+  }
+
   /// [engineerId] に一番合う今月の案件（相性順）.
   static PublicDemoProjectCandidate? bestProjectFor(
     PublicDemoAggregate aggregate,
@@ -258,6 +275,30 @@ class PublicDemoSalesDecisions {
         aggregate.state.month,
       ))
         if (aggregate.proposalBlockReason(engineerId, candidate.id) == null)
+          candidate,
+    ];
+    if (candidates.isEmpty) return null;
+    int value(PublicDemoProjectCandidate candidate) =>
+        (aggregate.offerFitFor(engineerId, candidate.id)?.chance ?? 50) *
+        candidate.monthlyRate;
+    final ranked = [...candidates]
+      ..sort((a, b) => value(b).compareTo(value(a)));
+    return ranked.first;
+  }
+
+  /// ガイド・推奨提案用: 参画上限満員の取引先や成功率の低い（△）案件を除いて
+  /// [engineerId] に提案できる一番よい今月の案件.
+  static PublicDemoProjectCandidate? recommendedProjectFor(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+  ) {
+    final runtime = aggregate.state.runtimeForOrNull(engineerId);
+    if (runtime == null) return null;
+    final candidates = [
+      for (final candidate in aggregate.projectCandidatesForMonth(
+        aggregate.state.month,
+      ))
+        if (isProjectRecommendedFor(aggregate, engineerId, candidate.id))
           candidate,
     ];
     if (candidates.isEmpty) return null;
@@ -438,9 +479,11 @@ class PublicDemoSalesDecisions {
     }
 
     // 待機中 → 案件に入れる（営業タブの該当案件へ）.
+    // 参画上限で満員の取引先や成功率の低い（△）案件だけのときは推奨しない
+    // （営業タブから手動で挑むこと自体は可能）.
     if (hasTurn) {
       for (final engineer in idleEngineers(aggregate)) {
-        final project = bestProjectFor(aggregate, engineer.id);
+        final project = recommendedProjectFor(aggregate, engineer.id);
         if (project == null) continue;
         final cost = PublicDemoFrameDisplay.laborCostOf(aggregate, engineer.id);
         items.add(

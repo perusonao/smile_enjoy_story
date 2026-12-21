@@ -5,6 +5,7 @@ import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import 'public_demo_decisions.dart';
+import 'public_demo_office_decisions.dart';
 import 'public_demo_sales_decisions.dart';
 import 'public_demo_home_view.dart';
 
@@ -73,6 +74,63 @@ class PublicDemoGuide {
   /// 初めての判断の案内を出し始める月（6月）.
   static const int tipsFromMonth = 6;
 
+  /// ガイドが指す [decision] を今実際に実行できるか（満員取引先・低成功率案件・
+  /// オフィス満員での面接・行動切れなど、実行できない行動を促さないための事前チェック）.
+  static bool isActionable(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) {
+    final state = aggregate.state;
+    if (state.isCloseBlocked) return false;
+    switch (decision.kind) {
+      case PublicDemoDecisionKind.placeIdle:
+        if (state.salesRemaining <= 0) return false;
+        final engineerId = decision.engineerId;
+        if (engineerId == null) return false;
+        if (decision.projectId != null &&
+            !PublicDemoSalesDecisions.isProjectRecommendedFor(
+              aggregate,
+              engineerId,
+              decision.projectId!,
+            )) {
+          return false;
+        }
+        return PublicDemoSalesDecisions.recommendedProjectFor(
+              aggregate,
+              engineerId,
+            ) !=
+            null;
+      case PublicDemoDecisionKind.candidateInterview:
+        final applicantId = decision.applicantId;
+        if (applicantId == null) return false;
+        final pending = aggregate.hiringInterviewPending(applicantId);
+        if (pending) return true;
+        return state.salesRemaining > 0 && !aggregate.officeIsFull;
+      case PublicDemoDecisionKind.hireDecision:
+        return !aggregate.officeIsFull && !state.isFinanciallyRestricted;
+      case PublicDemoDecisionKind.officeMove:
+        return PublicDemoOfficeDecisions.destinations(
+          aggregate,
+        ).any((stage) => aggregate.officeMoveBlockers(stage).isEmpty);
+      case PublicDemoDecisionKind.prospect:
+        return decision.forced || aggregate.prospectBlockReason() == null;
+      case PublicDemoDecisionKind.trainIdle:
+        final engineerId = decision.engineerId;
+        return engineerId != null &&
+            PublicDemoSalesDecisions.canTrain(aggregate, engineerId);
+      case PublicDemoDecisionKind.departureWarning:
+        final engineerId = decision.engineerId;
+        return state.salesRemaining > 0 ||
+            (engineerId != null && aggregate.oneOnOnePending(engineerId));
+      case PublicDemoDecisionKind.teamProposal ||
+          PublicDemoDecisionKind.partnerStaff ||
+          PublicDemoDecisionKind.contact:
+        return state.salesRemaining > 0;
+      default:
+        return true;
+    }
+  }
+
   /// 今の案内（なければ null: ふだんのひより1行に戻る）.
   ///
   /// [listed] はホームに並ぶ判断、[mission] は今月のミッション、
@@ -90,11 +148,15 @@ class PublicDemoGuide {
     final progress = PublicDemoGuideProgress.of(aggregate);
     PublicDemoPendingDecision? find(
       bool Function(PublicDemoPendingDecision) t,
-    ) => listed.where(t).firstOrNull;
+    ) => listed.where((d) => t(d) && isActionable(aggregate, d)).firstOrNull;
 
     final candidates = <PublicDemoGuideHint>[];
     void add(int step, PublicDemoPendingDecision? decision, String text) {
-      if (decision == null || progress.isDone(step)) return;
+      if (decision == null ||
+          progress.isDone(step) ||
+          !isActionable(aggregate, decision)) {
+        return;
+      }
       candidates.add(
         PublicDemoGuideHint(
           step: step,
@@ -201,27 +263,34 @@ class PublicDemoGuide {
           .firstOrNull;
       if (matching != null) return matching;
       if (mission.buttonReady) return candidates.first;
-      return _forMission(progress, mission) ?? candidates.first;
+      return _forMission(aggregate, progress, mission) ?? candidates.first;
     }
 
     // 8: 年度末.
     if (!progress.isDone(8) &&
         state.month == PublicDemoStoryEventKind.yearEnd.month) {
+      final missionActionable =
+          mission.decision != null && isActionable(aggregate, mission.decision!);
+      final ready = mission.buttonReady || !missionActionable;
       return PublicDemoGuideHint(
         step: 8,
         doneCount: progress.doneCount,
-        text: mission.buttonReady
+        text: ready
             ? '3月を終えて1年の企業価値の内訳を見るなら、$pressThis'
             : '3月を終えると、1年の企業価値の内訳が見られます。先に今月の判断をするなら、$pressThis',
-        target: mission.buttonReady
+        target: ready
             ? PublicDemoGuideTarget.month
             : PublicDemoGuideTarget.mission,
-        decisionId: mission.buttonReady ? null : mission.decision?.id,
+        decisionId: ready ? null : mission.decision?.id,
       );
     }
 
-    // 6月以降: 初めての判断だけ1行.
-    final first = mission.decision ?? listed.firstOrNull;
+    // 6月以降: 初めての判断だけ1行（実際にできる判断だけ）.
+    final first =
+        (mission.decision != null && isActionable(aggregate, mission.decision!)
+            ? mission.decision
+            : null) ??
+        listed.where((d) => isActionable(aggregate, d)).firstOrNull;
     if (first != null && state.month >= tipsFromMonth) {
       final tip = tipTextFor(first);
       final key = tipKeyFor(first.kind);
@@ -237,16 +306,21 @@ class PublicDemoGuide {
       }
     }
 
-    // 提案できる案件が1件もない月は、再営業ではなく待つことを案内する
-    // （Owner実プレイ指摘 2026-12-20）.
+    // 無理なく提案できる案件が1件もない月（満員取引先や成功率の低い案件のみを含む）は、
+    // 提案を促し続けず来月を待つことを案内する.
     if (mission.buttonReady &&
         state.month >= 4 &&
         PublicDemoSalesDecisions.idleEngineers(aggregate).isNotEmpty &&
         PublicDemoSalesDecisions.idleEngineers(aggregate).every(
           (e) =>
-              PublicDemoSalesDecisions.bestProjectFor(aggregate, e.id) == null,
+              PublicDemoSalesDecisions.recommendedProjectFor(aggregate, e.id) ==
+              null,
         ) &&
-        listed.every((d) => d.kind != PublicDemoDecisionKind.placeIdle)) {
+        listed.every(
+          (d) =>
+              d.kind != PublicDemoDecisionKind.placeIdle ||
+              !isActionable(aggregate, d),
+        )) {
       return PublicDemoGuideHint(
         step: 0,
         doneCount: progress.doneCount,
@@ -283,11 +357,12 @@ class PublicDemoGuide {
   }
 
   static PublicDemoGuideHint? _forMission(
+    PublicDemoAggregate aggregate,
     PublicDemoGuideProgress progress,
     PublicDemoMonthMission mission,
   ) {
     final decision = mission.decision;
-    if (decision == null) return null;
+    if (decision == null || !isActionable(aggregate, decision)) return null;
     return PublicDemoGuideHint(
       step: 0,
       doneCount: progress.doneCount,
@@ -507,12 +582,17 @@ class PublicDemoMonthMission {
                     d.kind == PublicDemoDecisionKind.attendInterview ||
                     d.kind == PublicDemoDecisionKind.rateOffer ||
                     d.kind == PublicDemoDecisionKind.joinOffer ||
-                    d.kind == PublicDemoDecisionKind.startWork),
+                    d.kind == PublicDemoDecisionKind.startWork) &&
+                PublicDemoGuide.isActionable(aggregate, d),
           )
           .firstOrNull;
       // 佐藤が全案件で見送られたら、ミッションは鈴木の提案に切り替える.
       final suzukiPlace = listed
-          .where((d) => d.id == 'place-${PublicDemoGuide.suzukiId}')
+          .where(
+            (d) =>
+                d.id == 'place-${PublicDemoGuide.suzukiId}' &&
+                PublicDemoGuide.isActionable(aggregate, d),
+          )
           .firstOrNull;
       final decision2 =
           decision ?? (aggregate.satoExhaustedThisMonth ? suzukiPlace : null);
@@ -558,7 +638,11 @@ class PublicDemoMonthMission {
         );
       }
     }
-    final required = listed.where((d) => !optionalKinds.contains(d.kind));
+    final required = listed.where(
+      (d) =>
+          !optionalKinds.contains(d.kind) &&
+          PublicDemoGuide.isActionable(aggregate, d),
+    );
     // 期限のある契約更新を先に（2026-12-20）.
     final decision =
         required

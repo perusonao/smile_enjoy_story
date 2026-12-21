@@ -151,14 +151,28 @@ extension _SFrame on _S {
           return _GuideFocus(hint.text, _GuideSpot.salesBand);
         }
         if (decision.kind == PublicDemoDecisionKind.placeIdle) {
-          final projectId = _highlightProjectId ?? decision.projectId;
+          final engineerId = decision.engineerId;
+          if (engineerId == null) return null;
+          final rawId = _highlightProjectId ?? decision.projectId;
+          final projectId =
+              rawId != null &&
+                  PublicDemoSalesDecisions.isProjectRecommendedFor(
+                    _game,
+                    engineerId,
+                    rawId,
+                  )
+              ? rawId
+              : PublicDemoSalesDecisions.recommendedProjectFor(
+                  _game,
+                  engineerId,
+                )?.id;
           if (projectId == null ||
               !_salesProjectCards().shown.any(
                 (p) => p.projectId == projectId,
               )) {
             return null;
           }
-          final name = nameOf(decision.engineerId);
+          final name = nameOf(engineerId);
           final lead = hint.text.startsWith('見送り：')
               ? '${hint.text.split('。').first}。'
               : '';

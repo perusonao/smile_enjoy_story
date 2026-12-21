@@ -123,7 +123,7 @@ const Map<EmployeeAbility, String> _abilityLabels = {
   EmployeeAbility.fastLearner: '成長が早い',
   EmployeeAbility.toughUnderPressure: 'プレッシャーに強い',
   EmployeeAbility.leaderType: 'リーダー気質',
-  EmployeeAbility.clientFriendly: '顧客受けが良い',
+  EmployeeAbility.clientFriendly: '客先受けが良い',
   EmployeeAbility.interviewPoor: '面談がやや苦手',
   EmployeeAbility.commuteSensitive: '通勤条件に敏感',
 };
@@ -261,8 +261,8 @@ class PublicDemoSkillSheetDisplayFactory {
   static String? _nextOrderStatusLabel(PublicDemoNextOrderStatus status) =>
       switch (status) {
         PublicDemoNextOrderStatus.undecided => null,
-        PublicDemoNextOrderStatus.offered => '翌月オファーあり（回答待ち）',
+        PublicDemoNextOrderStatus.offered => '翌月の継続オファーあり（回答待ち）',
         PublicDemoNextOrderStatus.accepted => '翌月も継続予定',
-        PublicDemoNextOrderStatus.notOffered => '翌月オファーなし',
+        PublicDemoNextOrderStatus.notOffered => '翌月の継続オファーなし',
       };
 }

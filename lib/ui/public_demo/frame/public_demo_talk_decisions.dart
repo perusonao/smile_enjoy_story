@@ -84,7 +84,7 @@ class PublicDemoTalkDecisions {
         id: decision.id,
         title: '$nameの「${c.kind.label}」にどう答えるか',
         situation:
-            '満足度$sat（${PublicDemoSatisfaction.labelFor(sat)}）。理由はまだ分からない',
+            '満足度$sat/100（${PublicDemoSatisfaction.labelFor(sat)}）。理由はまだ分からない',
         hiyoriOpinion: quit
             ? '$nameさん、思いつめた顔でした。まずは理由を聞いてあげてください。'
             : '今の現場で何かあったみたいです。話を聞けば手が打てます。',
@@ -152,7 +152,7 @@ class PublicDemoTalkDecisions {
           ? PublicDemoContractTalks.matchedRemedyDelta
           : PublicDemoContractTalks.otherRemedyDelta;
       final tail = switch (remedy) {
-        PublicDemoRetentionRemedy.reassign => '。来月は待機で、別の案件に出せる',
+        PublicDemoRetentionRemedy.reassign => '。来月は待機で、別の案件に提案できる',
         PublicDemoRetentionRemedy.training => '。外部の研修を受けさせる',
         PublicDemoRetentionRemedy.raise => '。給与がずっと上がる',
       };
@@ -162,7 +162,7 @@ class PublicDemoTalkDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '$nameをどう引き留めるか',
-      situation: '理由：${c.reason.label}。満足度$sat',
+      situation: '理由：${c.reason.label}。満足度$sat/100',
       hiyoriOpinion: '理由に合う手なら、気持ちがしっかり戻ります。',
       salesOpinion: '',
       ifNothing: '話を聞いてもらえただけで満足度+${PublicDemoContractTalks.heardOnlyDelta}',

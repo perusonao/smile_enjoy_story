@@ -255,6 +255,11 @@ void main() {
         .closeJuly(monthlyExpenses: expense);
     while (!aggregate.state.isCloseBlocked && aggregate.state.month <= 15) {
       aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: expense);
+      // 月末の資金ショート（Owner決定 2026-12-20）: 最初のマイナスは判断待ち.
+      // 融資を受けない選択で、ゲームオーバー（倒産）にする.
+      if (aggregate.state.isRescuePending) {
+        aggregate = aggregate.declineEmergencyLoan();
+      }
     }
     expect(
       aggregate.state.isCloseBlocked,

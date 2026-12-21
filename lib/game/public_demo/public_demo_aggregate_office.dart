@@ -12,6 +12,10 @@ extension PublicDemoOfficeCommands on PublicDemoAggregate {
     management: management,
   );
 
+  /// オフィスにいる人数の内訳（HOME・社員タブ・採用画面で共通）.
+  PublicDemoOfficeHeadcountBreakdown get officeBreakdown =>
+      PublicDemoOffice.breakdown(workflow: workflow, management: management);
+
   /// オフィスがいっぱいで、これ以上採用できない.
   bool get officeIsFull => officeHeadcount >= officeStage.capacity;
 
@@ -46,7 +50,7 @@ extension PublicDemoOfficeCommands on PublicDemoAggregate {
                 month: state.month,
                 kind: PublicDemoManagementEventKind.officeMove,
                 text:
-                    '${to.label}に移転した（最大${to.capacity}人・家賃${to.monthlyRent ~/ 10000}万円）',
+                    '${to.label}に移転した（最大${to.capacity}人・家賃${to.monthlyRent ~/ 10000}万円/月）',
               ),
             ),
       ),

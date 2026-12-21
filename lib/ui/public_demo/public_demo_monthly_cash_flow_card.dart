@@ -29,16 +29,16 @@ class PublicDemoMonthlyCashFlowCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '$monthLabel 月次決算：現預金の内訳',
+              '$monthLabel 月次決算：現金の内訳',
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            _Row('月初現預金', formatYen(flow.openingCash)),
+            _Row('月初現金', formatYen(flow.openingCash)),
             _Row('入金', '+${formatYen(flow.cashReceived)}'),
             _Row('支出合計', '-${formatYen(flow.totalOutflow)}'),
             const Divider(height: 16),
             _Row(
-              '月末現預金',
+              '月末現金',
               formatYen(flow.closingCash),
               emphasis: true,
               color: flow.closingCash >= 0
@@ -80,9 +80,11 @@ class PublicDemoMonthlyCashFlowCard extends StatelessWidget {
                     if (flow.recruitmentCost > 0)
                       _Row('採用費', '-${formatYen(flow.recruitmentCost)}'),
                     if (flow.loanReceived > 0)
-                      _Row('創業融資（入金）', '+${formatYen(flow.loanReceived)}'),
+                      _Row('融資（入金）', '+${formatYen(flow.loanReceived)}'),
                     if (flow.loanRepaid > 0)
                       _Row('融資返済', '-${formatYen(flow.loanRepaid)}'),
+                    if (flow.interestPaid > 0)
+                      _Row('利息', '-${formatYen(flow.interestPaid)}'),
                   ],
                 ),
               ),

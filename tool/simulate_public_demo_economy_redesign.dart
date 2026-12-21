@@ -87,6 +87,7 @@ import 'package:smile_enjoy_story/domain/domain.dart' show Industry;
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_catalog.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_industry_news.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_emergency_loan.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_hiyori.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
@@ -298,6 +299,21 @@ Future<void> main(List<String> args) async {
   }
   // 再設計 第2段階: with `rep` as the third argument, also run every
   // strategy with the sales rep hired (営業あり) in each candidate month.
+  // 月末の資金ショート（2026-12-20）: `rescue` で、主な4方針を「緊急融資を
+  // 受ける」「断ってゲームオーバー」の2通りで回し、融資が常にお得にならない
+  // かを見る.
+  if (args.length > 2 && args[2] == 'rescue') {
+    final lines = await Future.wait([
+      for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+        Isolate.run(() => _rescueCompare(base, seedCount, seedOffset)),
+    ]);
+    print('');
+    print('=== 月末の資金ショート: 緊急融資を受ける／断る（企業価値、未完走=0） ===');
+    for (final line in lines) {
+      print(line);
+    }
+    return;
+  }
   final withRep = args.length > 2 && args[2] == 'rep';
   // 再設計 第3段階: with `no1on1`, also run every strategy without 1on1s
   // (退職の損失計上で「1on1をしない方が得」が消えたかを見る).
@@ -1198,8 +1214,28 @@ String _summarize(
   var officeMoves = 0;
   final finalStages = <PublicDemoOfficeStage, int>{};
   final titles = {for (final t in sThresholds) t: <String, int>{}};
+  // 月末の資金ショート（2026-12-20）: 緊急融資を受けた回の数・その後の結果.
+  var rescued = 0, rescuedCompleted = 0, rescuedValueSum = 0;
+  var plainCompleted = 0, plainValueSum = 0;
+  var rescuePrincipalSum = 0, rescueInterestSum = 0;
+  final rescueMonths = <int, int>{};
   for (var i = 0; i < count; i++) {
     final r = PublicDemoStrategyBot.run(offset + i, policy);
+    if (r.tookEmergencyLoan) {
+      rescued++;
+      rescueMonths[r.rescueMonth!] = (rescueMonths[r.rescueMonth!] ?? 0) + 1;
+      final principal = r.finalAggregate.state.emergencyLoanPrincipal;
+      rescuePrincipalSum += principal;
+      rescueInterestSum += PublicDemoEmergencyLoan.totalInterestFor(principal);
+      final done = r.yearEndValue;
+      if (done != null) {
+        rescuedCompleted++;
+        rescuedValueSum += done.value;
+      }
+    } else if (r.yearEndValue != null) {
+      plainCompleted++;
+      plainValueSum += r.yearEndValue!.value;
+    }
     partnerAttempts += r.interviewTally.partnerAttempts;
     partnerPasses += r.interviewTally.partnerPasses;
     clientAttempts += r.interviewTally.clientAttempts;
@@ -1353,10 +1389,51 @@ String _summarize(
   b.writeln(
     '未完走の終了月: ${months.isEmpty ? "なし" : months.map((m) => "${m > 12 ? m - 12 : m}月 ${terminalMonths[m]}").join(" / ")}',
   );
+  if (rescued > 0) {
+    final rescueMonthKeys = rescueMonths.keys.toList()..sort();
+    b.writeln(
+      '緊急融資: 受けた ${pct(rescued, count)} ($rescued/$count)'
+      '（月: ${rescueMonthKeys.map((m) => "${m > 12 ? m - 12 : m}月 ${rescueMonths[m]}").join(" / ")}）'
+      ' | 受けた会社の完走 ${pct(rescuedCompleted, rescued)}'
+      ' | 平均借入 ${man(rescuePrincipalSum / rescued)}'
+      '（利息 ${man(rescueInterestSum / rescued)} + 信用減点 ${man(PublicDemoEmergencyLoan.creditPenalty)}）'
+      ' | 完走時の企業価値 受けた ${rescuedCompleted == 0 ? "n/a" : man(rescuedValueSum / rescuedCompleted)}'
+      ' / 受けなかった ${plainCompleted == 0 ? "n/a" : man(plainValueSum / plainCompleted)}',
+    );
+  } else {
+    b.writeln('緊急融資: 受けた 0.0% (0/$count)');
+  }
   for (final t in sThresholds) {
     b.writeln('称号（S≥${man(t)}）: ${dist(titles[t]!)}');
   }
   return b.toString();
+}
+
+/// 月末の資金ショート: [policy] を、緊急融資を受ける／断る の2通りで回す.
+String _rescueCompare(PublicDemoStrategyPolicy policy, int count, int offset) {
+  ({int done, int valueSum, int rescued}) run(bool decline) {
+    PublicDemoStrategyBot.declineEmergencyLoan = decline;
+    var done = 0, valueSum = 0, rescued = 0;
+    for (var i = 0; i < count; i++) {
+      final r = PublicDemoStrategyBot.run(offset + i, policy);
+      if (r.tookEmergencyLoan) rescued++;
+      final v = r.yearEndValue;
+      if (v != null) {
+        done++;
+        valueSum += v.value;
+      }
+    }
+    return (done: done, valueSum: valueSum, rescued: rescued);
+  }
+
+  final borrow = run(false);
+  final decline = run(true);
+  PublicDemoStrategyBot.declineEmergencyLoan = false;
+  String man(num yen) => '${(yen / 10000).round()}万';
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  return '${policy.name}: 受ける 完走 ${pct(borrow.done)} 平均 ${man(borrow.valueSum / count)}'
+      '（融資を受けた回 ${pct(borrow.rescued)}）'
+      ' | 断る 完走 ${pct(decline.done)} 平均 ${man(decline.valueSum / count)}';
 }
 
 /// 製品版3モード: 遊び方ごとの結果（`modes`）.

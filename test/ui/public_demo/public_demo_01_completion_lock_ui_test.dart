@@ -90,6 +90,8 @@ Future<void> scrollToEnd(WidgetTester tester) async {
 }
 
 void main() {
+  // 月末の資金ショートの判断: この通しは終わり方（ゲームオーバー）を調べる.
+  rescueAnswer = RescueAnswer.gameOver;
   testWidgets(
     'after reaching a terminal financial state, '
     'the internal-training mutation CTA is hidden and read-only content '
@@ -237,7 +239,7 @@ void main() {
       // F: read-only navigation still works — cash remains visible on
       // HOME's own terminal card, and the page still scrolls.
       await switchPublicDemoTab(tester, PublicDemoTab.home);
-      expect(find.textContaining('現預金'), findsWidgets);
+      expect(find.textContaining('現金'), findsWidgets);
 
       // PLAYTEST-BLOCKER-1A: the terminal card is shown so the player
       // understands the game ended, not because a button stopped working.

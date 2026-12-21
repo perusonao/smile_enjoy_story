@@ -186,16 +186,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('無料求人'), findsOneWidget);
     expect(find.text('エンジニア求人'), findsOneWidget);
-    expect(find.text('費用: ¥0 / 応募: 1名'), findsOneWidget);
-    expect(find.text('費用: ¥100,000 / 応募: 2名'), findsOneWidget);
+    expect(find.text('費用：¥0 / 応募：1名'), findsOneWidget);
+    expect(find.text('費用：¥100,000 / 応募：2名'), findsOneWidget);
     // April close at 942,500 (labor cost x 1.15 + office rent 80,000).
-    expect(find.text('利用後の現預金: ¥2,957,500'), findsOneWidget);
+    expect(find.text('利用後の現金：¥2,957,500'), findsOneWidget);
 
     await tester.tap(
       find.byKey(const Key('public-demo-recruitment-medium-engineer')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('現預金 ¥2,957,500'), findsWidgets);
+    expect(find.text('現金 ¥2,957,500'), findsWidgets);
     expect(
       find.byKey(const Key('public-demo-open-recruitment-media')),
       findsOneWidget,

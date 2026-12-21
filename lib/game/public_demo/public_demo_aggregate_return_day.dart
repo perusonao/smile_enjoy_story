@@ -472,7 +472,7 @@ extension PublicDemoReturnDayCommands on PublicDemoAggregate {
               text:
                   '${_engineerName(id)}を送り出した。退職の理由：'
                   '${waiting ? '待機が続き、居場所がなかった' : '現場と処遇への不満がたまっていた'}'
-                  '（満足度${sat[id] ?? 50}）',
+                  '（満足度${sat[id] ?? 50}/100）',
             ),
           );
         }

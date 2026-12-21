@@ -69,7 +69,7 @@ class PublicDemoRandomEventDecisions {
         PublicDemoRandomEventKind.fiscalRush => '+30万円',
         PublicDemoRandomEventKind.clientReorg => '客先との関係−8',
         PublicDemoRandomEventKind.lifeEvent => '満足度+8',
-        PublicDemoRandomEventKind.certPassed => '単価+2万円',
+        PublicDemoRandomEventKind.certPassed => '単価+2万円/月',
         PublicDemoRandomEventKind.clientBankruptcy => '−30万円',
         PublicDemoRandomEventKind.poachDrive => '満足度−6',
         PublicDemoRandomEventKind.companyTrip => '年1回の社員旅行',
@@ -84,9 +84,9 @@ class PublicDemoRandomEventDecisions {
     final client = _client(aggregate, event.clientEngineerId);
     final sat = aggregate.satisfactionByEngineerId[event.targetId] ?? 50;
     return switch (event.kind) {
-      PublicDemoRandomEventKind.poachRumor => '$nameに他社から声がかかっているらしい。満足度$sat',
+      PublicDemoRandomEventKind.poachRumor => '$nameに他社から声がかかっているらしい。満足度$sat/100',
       PublicDemoRandomEventKind.referral => '知り合いから「会ってほしい人がいる」と紹介があった',
-      PublicDemoRandomEventKind.illness => '$nameが体調を崩している。満足度$sat',
+      PublicDemoRandomEventKind.illness => '$nameが体調を崩している。満足度$sat/100',
       PublicDemoRandomEventKind.certification => '$nameが資格試験を受けたいと言っている',
       PublicDemoRandomEventKind.budgetCut =>
         '$clientが予算を削りたいと言ってきた。今の単価${publicDemoManYen(_rateOf(aggregate, event.clientEngineerId))}',
@@ -149,7 +149,7 @@ class PublicDemoRandomEventDecisions {
         '休ませると客先が困ります。業務量の相談で乗り切りましょう。',
       ),
       PublicDemoRandomEventKind.certification => (
-        '資格は本人のやる気につながります。応援しましょう。',
+        '資格は本人の満足度につながります。応援しましょう。',
         '受かれば単価交渉の材料になります。受験費くらいは安いものです。',
       ),
       PublicDemoRandomEventKind.budgetCut => (
@@ -170,7 +170,7 @@ class PublicDemoRandomEventDecisions {
       ),
       PublicDemoRandomEventKind.taxAdvice => (
         '顧問料はかかりますが、確実に戻ってくる方が安心です。',
-        '自分で調べれば顧問料が浮きます。行動1で済みます。',
+        '自分で調べれば顧問料が浮きます。行動1回で済みます。',
       ),
       PublicDemoRandomEventKind.extraLoan => (
         '借りると返済が続きます。現金が足りているなら見送りましょう。',
@@ -182,7 +182,7 @@ class PublicDemoRandomEventDecisions {
       ),
       PublicDemoRandomEventKind.yearEndParty => (
         'みんなをねぎらう良い機会です。社員だけで楽しみましょう。',
-        '客先も呼べば来年の更新に効きます。行動1つの価値はあります。',
+        '客先も呼べば来年の更新に効きます。行動1回の価値はあります。',
       ),
       PublicDemoRandomEventKind.fiscalRush => (
         '待機の人がいるなら、残業より待機の人に頼みましょう。',
@@ -197,7 +197,7 @@ class PublicDemoRandomEventDecisions {
         'お祝い金なら行動を使いません。営業は続けられます。',
       ),
       PublicDemoRandomEventKind.certPassed => (
-        'まずはお祝いしましょう。本人のやる気が上がります。',
+        'まずはお祝いしましょう。本人の満足度が上がります。',
         '資格は単価交渉の材料です。今のうちに客先に伝えましょう。',
       ),
       PublicDemoRandomEventKind.clientBankruptcy => (

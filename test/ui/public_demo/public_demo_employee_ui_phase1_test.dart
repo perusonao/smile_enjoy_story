@@ -149,7 +149,7 @@ void main() {
           // count next to the new HOME-社員-count reconciliation line below
           // it — the underlying counts (engineersWaiting/engineersAssigned/
           // engineers.length) are unchanged.
-          find.text('技術者: 待機 2・参画中 0・合計 2'),
+          find.text('技術者：待機 2・参画中 0・合計 2'),
           findsOneWidget,
           reason:
               'the roster summary must read straight off '

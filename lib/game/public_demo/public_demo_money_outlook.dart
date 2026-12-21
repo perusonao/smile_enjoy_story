@@ -56,6 +56,9 @@ enum PublicDemoMoneyItemKind {
   /// 借入れの返済.
   loanRepaid('返済'),
 
+  /// 緊急融資の利息（2026-12-20. 締めで払う）.
+  interest('利息'),
+
   /// 創業融資の入金 (May).
   foundingLoan('融資'),
 
@@ -76,6 +79,7 @@ enum PublicDemoMoneyItemKind {
     partner ||
     welfare ||
     certification ||
+    interest ||
     loanRepaid => false,
   };
 }
@@ -166,6 +170,11 @@ class PublicDemoMoneyMonth {
         PublicDemoMoneyItem(
           PublicDemoMoneyItemKind.loanRepaid,
           flow.loanRepaid,
+        ),
+      if (flow.interestPaid != 0)
+        PublicDemoMoneyItem(
+          PublicDemoMoneyItemKind.interest,
+          flow.interestPaid,
         ),
       if (flow.loanReceived != 0)
         PublicDemoMoneyItem(

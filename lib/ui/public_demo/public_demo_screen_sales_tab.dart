@@ -89,7 +89,7 @@ extension _SSalesTab on _S {
                 ),
               _salesSection(
                 key: 'public-demo-sales-matching-section',
-                title: '案件マッチング',
+                title: '案件への提案',
                 icon: Icons.travel_explore_outlined,
                 cards: [_matchingEntryCard()],
               ),

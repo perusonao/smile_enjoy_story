@@ -347,7 +347,7 @@ class _SummaryPhase extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              '本人の反応: ${session.applicantReaction}',
+              '本人の反応：${session.applicantReaction}',
               style: const TextStyle(fontSize: 12.5, color: Colors.black54),
             ),
           ),

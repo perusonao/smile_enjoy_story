@@ -387,7 +387,7 @@ void main() {
       expect(find.text('参画中0人'), findsOneWidget);
       await tester.tap(find.byKey(const Key('public-demo-dispatch-board')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('まだ客先に出ている人はいません'), findsOneWidget);
+      expect(find.textContaining('まだ客先に参画している人はいません'), findsOneWidget);
     });
   });
 

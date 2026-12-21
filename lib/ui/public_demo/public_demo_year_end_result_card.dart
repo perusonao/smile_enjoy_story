@@ -305,7 +305,7 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
             ),
             Text(
               '期首 ${publicDemoYearEndMan(d.startingCash)} → '
-              '${up ? '▲' : '▼'}${publicDemoYearEndSignedMan(d.cashDelta)}',
+              '${d.cashDelta == 0 ? '±0万円' : '${up ? '▲' : '▼'}${publicDemoYearEndMan(d.cashDelta.abs())}'}',
               key: const Key('public-demo-year-end-cash-delta'),
               style: TextStyle(
                 fontSize: 15,
@@ -509,14 +509,14 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
             child: Text(
               w.isReplaying
                   ? '準備中…'
-                  : '新しい会社で第${w.termNumber + 1}期を始める'
+                  : '新しい会社を最初から始める'
                         '${w.nextTermLabel == null ? '' : '（${w.nextTermLabel}）'}',
             ),
           ),
           const Padding(
             padding: EdgeInsets.only(top: 3, bottom: 6),
             child: Text(
-              '同じ遊び方で、新しい会社を4月から始めます。',
+              '引き継ぎなし・同じ遊び方で1年目4月から新規開始します。',
               key: Key('public-demo-year-end-next-term-note'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: Colors.black54),
@@ -666,14 +666,14 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
                   child: Text(
                     isReplaying
                         ? '準備中…'
-                        : '新しい会社で第${termNumber + 1}期を始める'
+                        : '新しい会社を最初から始める'
                               '${nextTermLabel == null ? '' : '（$nextTermLabel）'}',
                   ),
                 ),
               ),
               const SizedBox(height: 4),
               const Text(
-                '同じ遊び方で、新しい会社を4月から始めます。',
+                '引き継ぎなし・同じ遊び方で1年目4月から新規開始します。',
                 key: Key('public-demo-year-end-next-term-note'),
                 style: TextStyle(fontSize: 12, color: Colors.black54),
               ),

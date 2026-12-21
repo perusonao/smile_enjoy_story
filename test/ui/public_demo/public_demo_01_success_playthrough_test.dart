@@ -227,9 +227,9 @@ void main() {
     // -- it would reveal the pass/fail read before the interactive
     // interview (and its real effect on the outcome) has even happened.
     // It only appears once the interview is actually decided below.
-    expect(find.textContaining('評価:'), findsNothing);
+    expect(find.textContaining('評価：'), findsNothing);
     await driveRecruitmentInterviewToHireDecision(tester);
-    expect(find.text('評価: 採用基準を満たしています'), findsOneWidget);
+    expect(find.text('評価：採用基準を満たしています'), findsOneWidget);
     await tapAndSettle(tester, '合格・給与提示');
     expect(find.text('給与を提示'), findsOneWidget);
     expect(find.text('月給 ¥37万'), findsWidgets);
@@ -291,7 +291,7 @@ void main() {
     expect(bandFaces('working'), findsNWidgets(2));
     // Employee condition is employee detail — on 社員 now.
     await switchPublicDemoTab(tester, PublicDemoTab.employees);
-    expect(find.text('社員コンディション'), findsOneWidget);
+    expect(find.text('社員の満足度'), findsOneWidget);
     expect(find.text('満足度：高い'), findsOneWidget);
     expect(find.text('会社への信頼：高い'), findsOneWidget);
     // Scoped to the 社員コンディション card itself (Issue #231 FIRST-FUN-YEAR
@@ -302,7 +302,7 @@ void main() {
     // the condition card states morale/trust as 高い/低い labels and never
     // leaks the underlying raw score, is unaffected and still checked here).
     final conditionCard = find.ancestor(
-      of: find.text('社員コンディション'),
+      of: find.text('社員の満足度'),
       matching: find.byType(Card),
     );
     expect(

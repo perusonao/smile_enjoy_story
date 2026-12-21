@@ -73,10 +73,10 @@ class PublicDemoSummerBonusDialog extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       Text('支給総額 ${formatYen(preview.bonusAmount)}'),
-                      Text('支給後の予想現預金 ${formatYen(preview.projectedCash)}'),
+                      Text('支給後の予想現金 ${formatYen(preview.projectedCash)}'),
                       if (preview.eligibility ==
                           PublicDemoSummerBonusEligibility.insufficientCash)
-                        const Text('現預金不足のため選択できません'),
+                        const Text('現金不足のため選択できません'),
                     ],
                   ),
                 ),

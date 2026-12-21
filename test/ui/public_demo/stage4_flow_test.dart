@@ -324,7 +324,13 @@ void main() {
     await _pump(tester, _botMonth(1, 11));
     final count = int.parse(_textOf(tester, 'public-demo-decisions-count')!);
     expect(count, greaterThan(10));
-    expect(find.text('判断が$count件あります・1件ずつ進める'), findsOneWidget);
+    final label = _textOf(tester, 'public-demo-decisions-label')!;
+    expect(label, contains('$count件'));
+    expect(
+      label.contains('必須・期限') || label.contains('見送り可'),
+      isTrue,
+      reason: '件数の内訳がひと目で分かる表示になる: $label',
+    );
     // 月を進めるボタンは画面内に固定され、ホームはスクロールしない.
     final cta = find.byKey(const Key('public-demo-monthly-primary-cta'));
     expect(tester.getBottomLeft(cta).dy, lessThanOrEqualTo(_size.height));

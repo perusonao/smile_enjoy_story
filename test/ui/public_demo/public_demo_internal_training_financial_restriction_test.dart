@@ -51,6 +51,9 @@ PublicDemoAggregate withFinancialStatus(
 }
 
 void main() {
+  // 判断待ち（資金ショート）の盤面そのものを画面で確かめるので、判断シートは
+  // 自動で開かない.
+  PublicDemo01PlaceholderScreen.rescueEventForTesting = false;
   testWidgets('資金繰り悪化中（cashShortage）は研修ボタンが消え、理由と回復条件が表示される'
       '（カード自体は消えない）', (tester) async {
     final aggregate = withFinancialStatus(
@@ -83,7 +86,7 @@ void main() {
         of: card,
         matching: find.text(
           '資金繰りが悪化しているため、今月は社内研修を利用できません。'
-          '現預金が回復すると再び利用できます。',
+          '現金が回復すると再び利用できます。',
         ),
       ),
       findsOneWidget,

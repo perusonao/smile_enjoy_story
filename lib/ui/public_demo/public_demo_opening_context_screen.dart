@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../game/public_demo/public_demo_play_mode.dart';
 import '../../game/public_demo/public_demo_sales.dart';
 import 'frame/public_demo_face.dart';
 
@@ -219,7 +220,27 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
               key: Key('public-demo-opening-subtitle'),
               style: TextStyle(color: Colors.white, fontSize: 12),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
+            Container(
+              key: const Key('public-demo-opening-play-rules'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                PublicDemoPlayMode.isTrialUnlimitedYears
+                    ? 'テスト版のため年数制限なし（年度末から継続可／赤字続きで倒産）'
+                    : '体験版は1年経営（3月決算で終了／赤字続きで倒産）',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

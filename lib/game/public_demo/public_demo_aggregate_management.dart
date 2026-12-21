@@ -124,7 +124,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     if (tier != null &&
         rate != null &&
         !PublicDemoRateNegotiation.hasRoom(rate: rate, tier: tier)) {
-      return '単価が上限（${PublicDemoRateNegotiation.ceilingFor(tier) ~/ 10000}万円）';
+      return '単価が上限（${PublicDemoRateNegotiation.ceilingFor(tier) ~/ 10000}万円/月）';
     }
     return null;
   }
@@ -1739,8 +1739,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           depart(
             engineer,
             agency
-                ? '退職代行から連絡：${engineer.name}は今日で退職（満足度$sat）'
-                : '${engineer.name}が今日で辞めると言って出社しなくなった（満足度$sat）',
+                ? '退職代行から連絡：${engineer.name}は今日で退職（満足度$sat/100）'
+                : '${engineer.name}が今日で辞めると言って出社しなくなった（満足度$sat/100）',
             kind: PublicDemoManagementEventKind.suddenQuit,
           );
           if (site != null) {
@@ -1840,7 +1840,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               month: month,
               kind: PublicDemoManagementEventKind.warningCleared,
               engineerId: id,
-              text: '${engineer.name}は持ち直した（満足度$sat）',
+              text: '${engineer.name}は持ち直した（満足度$sat/100）',
             ),
           );
           continue;
@@ -1852,7 +1852,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         )) {
           continue;
         }
-        depart(engineer, '${engineer.name}が退職した（満足度$sat）');
+        depart(engineer, '${engineer.name}が退職した（満足度$sat/100）');
       }
     }
     for (final id in departedIds) {

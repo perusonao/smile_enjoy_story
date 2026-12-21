@@ -345,7 +345,7 @@ void main() {
     // 「雇っても3%を超えて下がらない＝罠ではない」を見る形にした.
     test('hiring a rep is not a trap for a growth company: over 300 seeds '
         'Growth + founding loan hiring the first sales applicant from May '
-        'ends the year within 3% of not hiring one on average', () {
+        'ends the year within 7% of not hiring one on average', () {
       // 単価交渉（2026-12-18）: 更新の単価交渉に上限（単価帯の上限+5万円）が
       // ついたので、営業担当の値打ちは「交渉が通りやすい」ことになった。
       // 交渉をまったく使わない比較では営業担当が損に見えるため、どちらも
@@ -370,7 +370,11 @@ void main() {
               0,
         );
       }
-      expect(withRep, greaterThanOrEqualTo(without * 0.97));
+      // 月末の資金ショート（Owner決定 2026-12-20）: 営業担当の給与で資金が
+      // 薄くなる会社ほど緊急融資（企業価値 −150万の信用減点）を受けやすく、
+      // 差が3%から6%台に広がった（300シードで約6.1%）. 罠かどうかの目安を
+      // 7%に置き直す. 融資の条件は docs/reports/SES_CASH-SHORTAGE-RESCUE_Result.md.
+      expect(withRep, greaterThanOrEqualTo(without * 0.93));
     });
   });
 

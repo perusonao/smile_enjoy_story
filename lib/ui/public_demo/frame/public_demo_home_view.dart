@@ -341,7 +341,7 @@ class PublicDemoHiyoriLines {
       lines.add('参画が決まった${counts.pending}人は来月から稼働します。待機には数えません。');
     }
     if (counts.salesRep) {
-      lines.add('営業担当は案件に出ないので、稼働・待機の人数に入りません。');
+      lines.add('営業担当は案件に参画しないため、参画中・待機の人数に入りません。');
     }
     lines.add('稼ぐ力は「単価−人件費」の合計です。企業価値はこれの6か月分が中心です。');
     // ひよりの成長: 進路を選んだあとは、進路の目線の一言を最後に足す.
@@ -962,6 +962,12 @@ class PublicDemoHomeRoster {
           name: member.name,
           kind: PublicDemoOfficeMemberKind.salesRep,
         ),
+      if (aggregate.management.secondStaffHiredMonth != null)
+        PublicDemoOfficeMember(
+          id: 'second-staff',
+          name: aggregate.management.secondStaffKind?.label ?? '営業',
+          kind: PublicDemoOfficeMemberKind.salesRep,
+        ),
       for (final applicant in aggregate.workflow.applicants)
         if ((applicant.hasJoined || PublicDemoOffice.isCommitted(applicant)) &&
             !engineerIds.contains(applicant.id) &&
@@ -1002,9 +1008,18 @@ class PublicDemoHomeView extends StatelessWidget {
     this.monthReady = true,
     this.glowNext = false,
     this.glowMonth = false,
+    this.terminal = false,
+    this.urgentCount = 0,
   });
 
   final PublicDemoNextActionData? next;
+
+  /// 倒産・3月資金不足など終了状態か. true のあいだは倒産カードだけを見せ、
+  /// 案件ミッション・判断・ニュース・オフィスなどの他導線を一切出さない.
+  final bool terminal;
+
+  /// 必須・今月末期限の判断の件数（件数表示の内訳に使う）.
+  final int urgentCount;
 
   /// 1年目のガイド: 今月のミッション（題と進み具合）.
   final PublicDemoMonthMission? mission;
@@ -1080,12 +1095,21 @@ class PublicDemoHomeView extends StatelessWidget {
           ),
         ),
       ),
-      _monthArea(context),
+      if (!terminal) _monthArea(context),
     ],
   );
 
   Widget _content(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (terminal) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [...alerts],
+        ),
+      );
+    }
     // 序盤の選択肢を絞る（Owner決定 2026-12-16）: ホームはオフィスの絵が主役。
     // 今月のミッション1件と「ほかの判断」の入口だけを出し、説明カード（山場・
     // 見込み・みんなの様子）は出さない。360×800 でスクロールしない.
@@ -1195,7 +1219,9 @@ class PublicDemoHomeView extends StatelessWidget {
                             vertical: 1,
                           ),
                           decoration: BoxDecoration(
-                            color: PublicDemoFacePalette.danger,
+                            color: urgentCount > 0
+                                ? PublicDemoFacePalette.danger
+                                : scheme.primary,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -1211,7 +1237,9 @@ class PublicDemoHomeView extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '判断が$otherCount件あります・1件ずつ進める',
+                            urgentCount > 0
+                                ? '判断$otherCount件（必須・期限$urgentCount件）・進める'
+                                : '任意の判断$otherCount件（見送り可）・見る',
                             key: const Key('public-demo-decisions-label'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1229,6 +1257,16 @@ class PublicDemoHomeView extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _forcedWarningText(List<String> forcedLabels) {
+    final cleaned = [
+      for (final label in forcedLabels)
+        label.endsWith('を決める')
+            ? label.substring(0, label.length - 'を決める'.length)
+            : label,
+    ];
+    return '${cleaned.join('・')}を決めてから月を進めます';
   }
 
   Widget _monthArea(BuildContext context) {
@@ -1249,7 +1287,7 @@ class PublicDemoHomeView extends StatelessWidget {
                 child: Text(
                   // Owner実プレイ指摘: 何が未決定かを書く.
                   forcedLabels.isNotEmpty
-                      ? '${forcedLabels.join('・')}を決めてから月を進めます'
+                      ? _forcedWarningText(forcedLabels)
                       : '未決定（${pendingLabels.length <= 3 ? pendingLabels.join('・') : '${pendingLabels.take(3).join('・')}ほか${pendingLabels.length - 3}種'}）は今月見送り',
                   key: const Key('public-demo-undecided-warning'),
                   maxLines: 1,

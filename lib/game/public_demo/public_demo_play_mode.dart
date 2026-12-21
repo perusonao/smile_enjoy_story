@@ -104,7 +104,25 @@ class PublicDemoPlayMode {
     runEndMonth: PublicDemoCalendar.firstYearLastMonth,
   );
 
-  /// 年数を決めるモードで選べる年数.
+  /// リリース時に体験版を1年制限へ切り替えるためのフラグ（Owner決定 2026-12-21）.
+  ///
+  /// - `true`（テスト版・既定）: 公開版（体験版）でも年度末から次期へ進み続けられ、
+  ///   最大3年の上限も外して5年・10年以上までテストプレイできる。
+  /// - `false`（リリース時: `--dart-define=SES_TRIAL_UNLIMITED_YEARS=false` または
+  ///   この定数の `defaultValue` を `false` に変更）: 体験版（[PublicDemoPlayModeKind.trial]）は
+  ///   1年目の年度末で終了し、2年目へ進めない。
+  static const bool trialUnlimitedYears = bool.fromEnvironment(
+    'SES_TRIAL_UNLIMITED_YEARS',
+    defaultValue: true,
+  );
+
+  /// テスト用の上書き（null なら [trialUnlimitedYears] を使う）.
+  static bool? trialUnlimitedYearsForTesting;
+
+  static bool get isTrialUnlimitedYears =>
+      trialUnlimitedYearsForTesting ?? trialUnlimitedYears;
+
+  /// 年数を決めるモードで選べる年数（製品版のモード選択画面の3ボタン）.
   static const List<int> fixedYearChoices = [1, 2, 3];
 
   /// 仕様外の決定: 目的達成モードは5年目の3月まで. 届かなければ未達で終わる.
@@ -115,7 +133,7 @@ class PublicDemoPlayMode {
   static const int untilBankruptcyMaxYears = 10;
 
   factory PublicDemoPlayMode.fixedYears(int years) {
-    final clamped = years.clamp(1, fixedYearChoices.last);
+    final clamped = years < 1 ? 1 : years;
     return PublicDemoPlayMode._(
       kind: PublicDemoPlayModeKind.fixedYears,
       years: clamped,
@@ -196,12 +214,18 @@ class PublicDemoPlayMode {
     yearStartHires: yearStartHires,
   );
 
-  /// 年度の終わりで「次の年へ進める」遊び方か（体験版と年数を決めるモードの
-  /// 3年目まで）. 目的達成・破産までは、もともと続けて遊ぶ.
-  bool get canContinueAfterYearEnd =>
-      (kind == PublicDemoPlayModeKind.trial ||
-          kind == PublicDemoPlayModeKind.fixedYears) &&
-      lastYear < fixedYearChoices.last;
+  /// 年度の終わりで「次の年へ進める」遊び方か.
+  ///
+  /// - テスト版（[isTrialUnlimitedYears] == true）: 体験版・年数モードとも
+  ///   年数上限なしで年度末から次期へ進み続けられる（5年・10年までテスト可）.
+  /// - リリース時（[isTrialUnlimitedYears] == false）: 体験版は1年目の年度末で
+  ///   終了し、年数モードのみ [fixedYearChoices.last] まで継続可能.
+  /// 目的達成・破産までは、もともと続けて遊ぶので対象外.
+  bool get canContinueAfterYearEnd => isTrialUnlimitedYears
+      ? (kind == PublicDemoPlayModeKind.trial ||
+            kind == PublicDemoPlayModeKind.fixedYears)
+      : (kind == PublicDemoPlayModeKind.fixedYears &&
+            lastYear < fixedYearChoices.last);
 
   /// 年度の終わりから、もう1年続けるモード（年ごとの記録を引き継ぐ）.
   /// [year] 年目の企業価値 [value] を残し、次の年の期首の現金と採用数を記録する.

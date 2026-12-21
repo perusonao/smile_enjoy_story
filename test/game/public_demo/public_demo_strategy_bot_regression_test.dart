@@ -161,10 +161,10 @@ void main() {
       },
       PublicDemoStrategyKind.standard: {
         0: (reachedMarch: true, terminal: null, finalCash: 3541000),
-        1: (reachedMarch: true, terminal: null, finalCash: 1097500),
+        1: (reachedMarch: true, terminal: null, finalCash: 1438000),
         42: (reachedMarch: true, terminal: null, finalCash: 1277000),
         13: (reachedMarch: true, terminal: null, finalCash: 3484500),
-        666: (reachedMarch: true, terminal: null, finalCash: 3687500),
+        666: (reachedMarch: true, terminal: null, finalCash: 3417500),
         315: (reachedMarch: true, terminal: null, finalCash: 1350000),
         2147483000: (reachedMarch: true, terminal: null, finalCash: 1760000),
       },
@@ -177,7 +177,7 @@ void main() {
           finalCash: -919500,
         ),
         13: (reachedMarch: true, terminal: null, finalCash: 7218500),
-        666: (reachedMarch: true, terminal: null, finalCash: 3342000),
+        666: (reachedMarch: true, terminal: null, finalCash: 3178500),
         315: (reachedMarch: true, terminal: null, finalCash: 3690000),
         2147483000: (reachedMarch: true, terminal: null, finalCash: 4708000),
       },
@@ -186,7 +186,7 @@ void main() {
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1815000,
+          finalCash: -1701000,
         ),
         42: (
           reachedMarch: false,
@@ -201,7 +201,7 @@ void main() {
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -3707000,
+          finalCash: -3581000,
         ),
         315: (
           reachedMarch: false,
@@ -216,11 +216,7 @@ void main() {
       },
       PublicDemoStrategyKind.growth: {
         0: (reachedMarch: true, terminal: null, finalCash: 3166000),
-        1: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -9500,
-        ),
+        1: (reachedMarch: true, terminal: null, finalCash: 789000),
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
@@ -234,7 +230,7 @@ void main() {
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -807500,
+          finalCash: -470500,
         ),
         315: (reachedMarch: true, terminal: null, finalCash: 1860000),
         2147483000: (reachedMarch: true, terminal: null, finalCash: 2080000),

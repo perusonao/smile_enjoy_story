@@ -233,178 +233,187 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
           key: Key(
             'public-demo-queue-members:${group.members.map((d) => d.id).join(',')}',
           ),
-          child: Padding(
-            key: Key('public-demo-queue-card-${decision.id}'),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      '$position/$total件目',
-                      key: const Key('public-demo-queue-progress'),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      key: const Key('public-demo-queue-tier'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: tierColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        tier.label,
-                        style: TextStyle(
-                          fontSize: 11,
+          child: KeyedSubtree(
+            key: Key(
+              'public-demo-queue-titles:${group.members.map((d) => d.title).join('|')}',
+            ),
+            child: Padding(
+              key: Key('public-demo-queue-card-${decision.id}'),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        '$position/$total件目',
+                        key: const Key('public-demo-queue-progress'),
+                        style: const TextStyle(
+                          fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: tierColor,
                         ),
                       ),
-                    ),
-                    const Spacer(),
-                    if (canPickFromList)
-                      TextButton(
-                        key: const Key('public-demo-queue-open-list'),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          minimumSize: const Size(0, 32),
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      const SizedBox(width: 6),
+                      Container(
+                        key: const Key('public-demo-queue-tier'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
                         ),
-                        onPressed: () => Navigator.of(
-                          context,
-                        ).pop(PublicDemoQueueAnswer.pickFromList),
-                        child: const Text(
-                          '一覧',
+                        decoration: BoxDecoration(
+                          color: tierColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          tier.label,
                           style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: tierColor,
                           ),
                         ),
                       ),
-                    IconButton(
-                      key: const Key('public-demo-queue-close'),
-                      tooltip: '閉じる',
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.of(context).pop(),
+                      const Spacer(),
+                      if (canPickFromList)
+                        TextButton(
+                          key: const Key('public-demo-queue-open-list'),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            minimumSize: const Size(0, 32),
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () => Navigator.of(
+                            context,
+                          ).pop(PublicDemoQueueAnswer.pickFromList),
+                          child: const Text(
+                            '一覧',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      IconButton(
+                        key: const Key('public-demo-queue-close'),
+                        tooltip: '閉じる',
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
+                  ),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: total <= 0 ? 0 : (position - 1) / total,
+                      minHeight: 6,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: decision.personId != null && group.isSingle
+                        ? PublicDemoFace(personId: decision.personId!, size: 68)
+                        : Icon(
+                            PublicDemoNextActionData.iconFor(decision.kind),
+                            size: 52,
+                            color: scheme.primary,
+                          ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    group.title,
+                    key: const Key('public-demo-queue-title'),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    group.detail,
+                    key: const Key('public-demo-queue-detail'),
+                    textAlign: TextAlign.center,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  if (!group.isSingle && !group.isRenewalBundle) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '最初に開く：${decision.title}',
+                      key: const Key('public-demo-queue-first'),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.black54,
+                      ),
                     ),
                   ],
-                ),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: total <= 0 ? 0 : (position - 1) / total,
-                    minHeight: 6,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Center(
-                  child: decision.personId != null && group.isSingle
-                      ? PublicDemoFace(personId: decision.personId!, size: 68)
-                      : Icon(
-                          PublicDemoNextActionData.iconFor(decision.kind),
-                          size: 52,
-                          color: scheme.primary,
-                        ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  group.title,
-                  key: const Key('public-demo-queue-title'),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  group.detail,
-                  key: const Key('public-demo-queue-detail'),
-                  textAlign: TextAlign.center,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14),
-                ),
-                if (!group.isSingle && !group.isRenewalBundle) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    '最初に開く：${decision.title}',
-                    key: const Key('public-demo-queue-first'),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                ],
-                if (must) ...[
-                  const SizedBox(height: 8),
-                  const Text(
-                    '必須：月を進める前に必ず決めます（見送れません）',
-                    key: Key('public-demo-queue-must'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: PublicDemoFrameColors.danger,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                // ① 決める（いつも先頭）.
-                SizedBox(
-                  height: 50,
-                  child: FilledButton(
-                    key: const Key('public-demo-queue-decide'),
-                    onPressed: () =>
-                        Navigator.of(context).pop(PublicDemoQueueAnswer.decide),
-                    child: Text(
-                      group.buttonLabel,
-                      style: const TextStyle(
-                        fontSize: 16,
+                  if (must) ...[
+                    const SizedBox(height: 8),
+                    const Text(
+                      '必須：月を進める前に必ず決めます（見送れません）',
+                      key: Key('public-demo-queue-must'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
+                        color: PublicDemoFrameColors.danger,
                       ),
                     ),
-                  ),
-                ),
-                // ② あとで（いつも2番目）. 必須の判断に「あとで」を並べると矛盾して
-                // 見えた（2026-12-20 公開版通し検証）。必須では「あとで」とは書かず、
-                // 順番を入れ替えるだけであること（月を進める前には必ず決める）を
-                // 文言で示す.
-                if (canDefer) ...[
-                  const SizedBox(height: 8),
+                  ],
+                  const SizedBox(height: 12),
+                  // ① 決める（いつも先頭）.
                   SizedBox(
-                    height: 44,
-                    child: OutlinedButton(
-                      key: const Key('public-demo-queue-later'),
+                    height: 50,
+                    child: FilledButton(
+                      key: const Key('public-demo-queue-decide'),
                       onPressed: () => Navigator.of(
                         context,
-                      ).pop(PublicDemoQueueAnswer.later),
+                      ).pop(PublicDemoQueueAnswer.decide),
                       child: Text(
-                        must ? '先にほかを見る（決めるのは月末まで）' : 'あとで',
-                        style: const TextStyle(fontSize: 15),
+                        group.buttonLabel,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
+                  // ② あとで（いつも2番目）. 必須の判断に「あとで」を並べると矛盾して
+                  // 見えた（2026-12-20 公開版通し検証）。必須では「あとで」とは書かず、
+                  // 順番を入れ替えるだけであること（月を進める前には必ず決める）を
+                  // 文言で示す.
+                  if (canDefer) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 44,
+                      child: OutlinedButton(
+                        key: const Key('public-demo-queue-later'),
+                        onPressed: () => Navigator.of(
+                          context,
+                        ).pop(PublicDemoQueueAnswer.later),
+                        child: Text(
+                          must ? '先にほかを見る（決めるのは月末まで）' : 'あとで',
+                          style: const TextStyle(fontSize: 15),
+                        ),
+                      ),
+                    ),
+                  ],
+                  // ③ まとめて処理（できる束のときだけ。件数を必ず書く）.
+                  if (batch != null) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(height: 44, child: batch),
+                  ],
                 ],
-                // ③ まとめて処理（できる束のときだけ。件数を必ず書く）.
-                if (batch != null) ...[
-                  const SizedBox(height: 8),
-                  SizedBox(height: 44, child: batch),
-                ],
-              ],
+              ),
             ),
           ),
         ),

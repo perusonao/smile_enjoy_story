@@ -22,38 +22,32 @@ class PublicDemoReputationExplanation {
 
   /// 「回復する方法」の行（小幅。どれも費用か手間がかかる）.
   static List<String> recoveries() => [
-    '契約更新が通った月 +${PublicDemoReputation.renewalGain}。',
-    '賞与を増額（1.5か月分）した人1人につき +1（最大+3）。',
-    '福利厚生「手厚い」は毎月 +${PublicDemoReputation.generousWelfareGain}、'
-        '「充実」は${PublicDemoReputation.fulfillingWelfareGainEveryMonths}か月に1回 +1。',
+    '契約更新が通った月 +${PublicDemoReputation.renewalGain}。賞与の増額は1人 +1（最大+3）。',
+    '福利厚生は「手厚い」が毎月 +${PublicDemoReputation.generousWelfareGain}、'
+        '「充実」が${PublicDemoReputation.fulfillingWelfareGainEveryMonths}か月に1回 +1。',
     'Pマーク取得で +${PublicDemoReputation.pmarkGain}、'
-        'ISMS取得で +${PublicDemoReputation.ismsGain}（1回だけ）。',
-    '毎月の回復は最大 +${PublicDemoReputation.maxMonthlyRecovery}（認証の取得は別）。'
-        '福利厚生・賞与・認証は費用がかかります。',
+        'ISMS取得で +${PublicDemoReputation.ismsGain}（1回だけ）。'
+        '毎月の回復は最大+${PublicDemoReputation.maxMonthlyRecovery}。費用がかかります。',
   ];
 
   /// 下限の説明.
   static String floorNote() =>
-      '評判が${PublicDemoReputation.effectFloor}以下になっても、応募と希望給与への効きはそれ以上は悪くなりません。'
+      '評判が${PublicDemoReputation.effectFloor}以下でも、応募と希望給与への効きはそれ以上悪くなりません。'
       '評判が0でも有料求人の応募は${PublicDemoReputation.guaranteedPaidApplicants}人は来ます。';
 
   /// 「月末の締めで何によって上下するか」の行.
   static List<String> changes() => [
-    '社員が1人退職すると−${PublicDemoReputation.departurePenalty}。',
-    '満足度${PublicDemoReputation.lowSatisfactionThreshold}未満の社員1人につき'
+    '社員が1人退職すると−${PublicDemoReputation.departurePenalty}。'
+        '満足度${PublicDemoReputation.lowSatisfactionThreshold}未満の社員1人につき'
         '−${PublicDemoReputation.lowSatisfactionPenalty}'
         '（最大−${PublicDemoReputation.maxLowSatisfactionPenalty}）。',
-    '退職がなく、社員の平均満足度が'
-        '${PublicDemoReputation.goodAverageSatisfaction}以上の月は'
-        '+${PublicDemoReputation.goodMonthBonus}。',
-    '月の出来事の判断でも上下します。',
+    '退職がなく平均満足度が${PublicDemoReputation.goodAverageSatisfaction}以上の月は'
+        '+${PublicDemoReputation.goodMonthBonus}。月の出来事の判断でも上下します。',
   ];
 
   /// 退職・満足度の低さとのつながり（1行）.
   static String chain() =>
-      '満足度が下がる → 評判が下がる／退職する → 評判が'
-      '${PublicDemoReputation.departurePenalty}下がる → 次の採用で希望月給が上がる。'
-      '1on1や昇給で満足度を保つと、評判も守れます。';
+      '満足度が下がる→評判が下がる→応募が減り、希望月給が上がる。1on1や昇給で守れます。';
 }
 
 Future<void> showPublicDemoReputationSheet(
@@ -67,7 +61,7 @@ Future<void> showPublicDemoReputationSheet(
     showDragHandle: true,
     constraints: BoxConstraints(
       maxWidth: PublicDemoSheetMetrics.maxWidth,
-      maxHeight: height > 0 ? height * 0.78 : double.infinity,
+      maxHeight: height > 0 ? height * 0.92 : double.infinity,
     ),
     builder: (sheetContext) => SafeArea(
       top: false,
@@ -102,7 +96,7 @@ Future<void> showPublicDemoReputationSheet(
             if (data.recentLines.isNotEmpty) ...[
               Container(
                 key: const Key('public-demo-reputation-sheet-recent'),
-                child: _section('最近の動き（理由つき）', data.recentLines),
+                child: _section('最近の動き（理由つき）', data.recentLines.take(2).toList()),
               ),
               const SizedBox(height: 8),
             ],

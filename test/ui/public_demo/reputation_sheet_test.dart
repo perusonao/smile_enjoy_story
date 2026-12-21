@@ -42,6 +42,7 @@ void main() {
     );
     expect(find.byKey(const Key('public-demo-reputation-sheet-recent')), findsOneWidget);
     expect(find.textContaining('退職1人 −10'), findsWidgets);
+    expect(find.textContaining('7月 会社の評判'), findsNothing);
     expect(find.byKey(const Key('public-demo-reputation-sheet-recoveries')), findsOneWidget);
     expect(find.textContaining('契約更新が通った月 +1'), findsOneWidget);
     expect(find.textContaining('Pマーク取得で +5'), findsOneWidget);

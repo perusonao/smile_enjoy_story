@@ -5,6 +5,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_return_day_decisions.dart';
 
 import 'test_support/public_demo_recovery_test_helpers.dart';
 
@@ -61,7 +62,17 @@ void main() {
       if (previous != null) {
         a = a.chooseReturnDay(previous, markChosen: false);
       }
-      final spec = PublicDemoDecisions.specFor(a, _day(a)!);
+      final spec = PublicDemoReturnDayDecisions.specFor(
+        a,
+        const PublicDemoPendingDecision(
+          id: PublicDemoReturnDayDecisions.decisionId,
+          kind: PublicDemoDecisionKind.returnDay,
+          title: '今月の帰社日を決める',
+          detail: '',
+          costLabel: '',
+          importance: 8,
+        ),
+      );
       final labels = [
         for (final o in spec.options)
           o.label.replaceAll('（前回と同じ）', ''),

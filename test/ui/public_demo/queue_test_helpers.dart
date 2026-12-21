@@ -45,7 +45,7 @@ Future<bool> openQueuedDecision(
         }
       }
     }
-    if (id == null && members.length > 1) {
+    if (id == null && _memberTitles(tester).any((t) => t.contains(title!))) {
       final list = find.byKey(const Key('public-demo-queue-open-list'));
       if (list.evaluate().isNotEmpty) {
         await tester.tap(list);
@@ -76,6 +76,20 @@ Future<bool> openQueuedDecision(
     await tester.pumpAndSettle();
   }
   return false;
+}
+
+/// カードが束ねている判断の題名.
+List<String> _memberTitles(WidgetTester tester) {
+  const prefix = 'public-demo-queue-titles:';
+  for (final e in find.byWidgetPredicate((w) {
+    final k = w.key;
+    return k is ValueKey<String> && k.value.startsWith(prefix);
+  }).evaluate()) {
+    return (e.widget.key! as ValueKey<String>).value
+        .substring(prefix.length)
+        .split('|');
+  }
+  return const [];
 }
 
 /// カードが束ねている判断の id（1件だけならその1件）.

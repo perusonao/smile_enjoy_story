@@ -333,11 +333,8 @@ class _OfferCard extends StatelessWidget {
                   style: const TextStyle(fontSize: 11, color: Colors.black54),
                 ),
                 Text(
-                  (offer.position ?? PublicDemoPosition.forRate(offer.rate))
-                      .short,
-                  key: Key(
-                    'public-demo-join-offer-position-${offer.projectId}',
-                  ),
+                  (offer.position ?? PublicDemoPosition.forRate(offer.rate)).short,
+                  key: Key('public-demo-join-offer-position-${offer.projectId}'),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
@@ -387,9 +384,7 @@ class _OfferCard extends StatelessWidget {
                     if (offer.fieldLabel.isNotEmpty)
                       Text(
                         offer.fieldLabel,
-                        key: Key(
-                          'public-demo-join-offer-field-${offer.projectId}',
-                        ),
+                        key: Key('public-demo-join-offer-field-${offer.projectId}'),
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -400,9 +395,7 @@ class _OfferCard extends StatelessWidget {
                     if (offer.gapLabel.isNotEmpty)
                       Text(
                         offer.gapLabel,
-                        key: Key(
-                          'public-demo-join-offer-gap-${offer.projectId}',
-                        ),
+                        key: Key('public-demo-join-offer-gap-${offer.projectId}'),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,

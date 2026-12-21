@@ -55,7 +55,6 @@ enum PublicDemoMoneyItemKind {
 
   /// 自社開発（2026-12-21）: 開発費（締めで払う）.
   inHouse('自社開発'),
-
   /// 受託案件（2026-12-21）: 残業代・違約金・納品の報酬（締めで動く）.
   contractWork('受託'),
 
@@ -149,7 +148,7 @@ class PublicDemoMoneyMonth {
         welfareCost -
         certificationCost -
         inHouseCost;
-    contractCash;
+        contractCash;
     final items = <PublicDemoMoneyItem>[
       if (flow.bonusPaid != 0)
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.bonus, flow.bonusPaid),

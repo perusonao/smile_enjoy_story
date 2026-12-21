@@ -331,9 +331,7 @@ class PublicDemoState {
     final flow = latestMonthlyCashFlow;
     return PublicDemoEmergencyLoan.principalFor(
       shortfall: cash < 0 ? -cash : 0,
-      monthlyFixedCost: flow == null
-          ? 0
-          : flow.salaryPaid + flow.fixedCostsPaid,
+      monthlyFixedCost: flow == null ? 0 : flow.salaryPaid + flow.fixedCostsPaid,
     );
   }
 
@@ -943,7 +941,9 @@ class PublicDemoState {
   /// 年度の終わり（3月の締め済み）から、次の年の4月へ進む（公開版でも2年目へ
   /// 続けられる）. 現金・社員・参画などはそのまま引き継ぐ。[playMode] は
   /// 続きの遊び方（年ごとの記録つき）. 締め済みでなければ何もしない.
-  PublicDemoState continuedToNextYear({required PublicDemoPlayMode playMode}) {
+  PublicDemoState continuedToNextYear({
+    required PublicDemoPlayMode playMode,
+  }) {
     if (!fiscalYearCompleted || isFinanciallyTerminal) return this;
     return _copyWith(
       month: month + 1,

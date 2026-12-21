@@ -1155,7 +1155,10 @@ class PublicDemoHomeView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          if (cashRoad case final road?) ...[road, const SizedBox(height: 6)],
+          if (cashRoad case final road?) ...[
+            road,
+            const SizedBox(height: 6),
+          ],
           if (next case final next?)
             PublicDemoNextActionCard(
               data: next,

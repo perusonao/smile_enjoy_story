@@ -48,10 +48,7 @@ enum _SalesFilter { all, selling, inSelection, offer }
 /// even though `forEngineer` always reports `assigned` for them (correctly,
 /// for their headline status everywhere else in the app). Returns `null`
 /// when none of the three apply.
-EmployeeWorkflowState? _secondarySalesActionState(
-  GameState state,
-  String engineerId,
-) {
+EmployeeWorkflowState? _secondarySalesActionState(GameState state, String engineerId) {
   final hasPendingOffer = state.offers.any(
     (o) => o.employeeId == engineerId && o.status == OfferStatus.pending,
   );
@@ -62,16 +59,12 @@ EmployeeWorkflowState? _secondarySalesActionState(
         p.engineerId == engineerId &&
         p.status == ApplicationStatus.active &&
         p.currentStep == SelectionStep.clientInterview &&
-        !state.clientInterviews.any(
-          (s) => s.applicationId == p.id && s.completed,
-        ),
+        !state.clientInterviews.any((s) => s.applicationId == p.id && s.completed),
   );
-  if (clientInterviewPending)
-    return EmployeeWorkflowState.clientInterviewActionRequired;
+  if (clientInterviewPending) return EmployeeWorkflowState.clientInterviewActionRequired;
 
   final hasInterviewRequest = state.interviewOffers.any(
-    (o) =>
-        o.employeeId == engineerId && o.status == InterviewOfferStatus.pending,
+    (o) => o.employeeId == engineerId && o.status == InterviewOfferStatus.pending,
   );
   if (hasInterviewRequest) return EmployeeWorkflowState.interviewRequestPending;
 
@@ -83,14 +76,9 @@ EmployeeWorkflowState? _secondarySalesActionState(
 /// is `assigned`/`assignmentScheduled` — the hidden secondary state from
 /// [_secondarySalesActionState]. `null` means nothing needs the player's
 /// attention right now.
-EmployeeWorkflowState? _actionStateFor(
-  GameState state,
-  Engineer engineer,
-  EmployeeWorkflowState primary,
-) {
+EmployeeWorkflowState? _actionStateFor(GameState state, Engineer engineer, EmployeeWorkflowState primary) {
   if (EmployeeWorkflowEngine.requiresAction(primary)) return primary;
-  if (primary == EmployeeWorkflowState.assigned ||
-      primary == EmployeeWorkflowState.assignmentScheduled) {
+  if (primary == EmployeeWorkflowState.assigned || primary == EmployeeWorkflowState.assignmentScheduled) {
     return _secondarySalesActionState(state, engineer.id);
   }
   return null;
@@ -115,10 +103,7 @@ _PrimaryContext _primaryContextFor(
   switch (workflowState) {
     case EmployeeWorkflowState.finalOfferPending:
       final offers = state.offers
-          .where(
-            (o) =>
-                o.employeeId == engineer.id && o.status == OfferStatus.pending,
-          )
+          .where((o) => o.employeeId == engineer.id && o.status == OfferStatus.pending)
           .toList();
       if (offers.length == 1) {
         final project = state.proposals
@@ -137,15 +122,12 @@ _PrimaryContext _primaryContextFor(
       return _PrimaryContext(project: p.project);
     case EmployeeWorkflowState.waitingSelectionResult:
       final p = state.proposals.firstWhere(
-        (p) =>
-            p.engineerId == engineer.id && p.status == ApplicationStatus.active,
+        (p) => p.engineerId == engineer.id && p.status == ApplicationStatus.active,
       );
       return _PrimaryContext(project: p.project);
     case EmployeeWorkflowState.interviewRequestPending:
       final offer = state.interviewOffers.firstWhere(
-        (o) =>
-            o.employeeId == engineer.id &&
-            o.status == InterviewOfferStatus.pending,
+        (o) => o.employeeId == engineer.id && o.status == InterviewOfferStatus.pending,
       );
       for (final entry in state.openProjects) {
         if (entry.project.id == offer.projectId) {
@@ -182,8 +164,7 @@ class _SalesOverviewScreenState extends State<SalesOverviewScreen> {
   Widget build(BuildContext context) {
     final state = context.game.state;
     final workflowStates = {
-      for (final e in state.engineers)
-        e.id: EmployeeWorkflowEngine.forEngineer(state, e.id),
+      for (final e in state.engineers) e.id: EmployeeWorkflowEngine.forEngineer(state, e.id),
     };
     final buckets = {
       for (final e in state.engineers) e.id: _bucketFor(workflowStates[e.id]!),
@@ -196,30 +177,21 @@ class _SalesOverviewScreenState extends State<SalesOverviewScreen> {
     final assignedCount = countFor(_SalesBucket.assigned);
 
     final actionStates = {
-      for (final e in state.engineers)
-        e.id: _actionStateFor(state, e, workflowStates[e.id]!),
+      for (final e in state.engineers) e.id: _actionStateFor(state, e, workflowStates[e.id]!),
     };
-    final actionNeeded =
-        state.engineers.where((e) => actionStates[e.id] != null).toList()..sort(
-          (a, b) =>
-              actionStates[a.id]!.index.compareTo(actionStates[b.id]!.index),
-        );
+    final actionNeeded = state.engineers.where((e) => actionStates[e.id] != null).toList()
+      ..sort((a, b) => actionStates[a.id]!.index.compareTo(actionStates[b.id]!.index));
 
-    final pipeline =
-        state.engineers.where((e) {
-          final bucket = buckets[e.id];
-          if (bucket == null || bucket == _SalesBucket.assigned) return false;
-          return switch (_filter) {
-            _SalesFilter.all => true,
-            _SalesFilter.selling => bucket == _SalesBucket.selling,
-            _SalesFilter.inSelection => bucket == _SalesBucket.inSelection,
-            _SalesFilter.offer => bucket == _SalesBucket.offer,
-          };
-        }).toList()..sort(
-          (a, b) => workflowStates[a.id]!.index.compareTo(
-            workflowStates[b.id]!.index,
-          ),
-        );
+    final pipeline = state.engineers.where((e) {
+      final bucket = buckets[e.id];
+      if (bucket == null || bucket == _SalesBucket.assigned) return false;
+      return switch (_filter) {
+        _SalesFilter.all => true,
+        _SalesFilter.selling => bucket == _SalesBucket.selling,
+        _SalesFilter.inSelection => bucket == _SalesBucket.inSelection,
+        _SalesFilter.offer => bucket == _SalesBucket.offer,
+      };
+    }).toList()..sort((a, b) => workflowStates[a.id]!.index.compareTo(workflowStates[b.id]!.index));
 
     // 参画中の案件 (§11): [GameState.activeAssignments] alone misses an
     // engineer whose offer was accepted but whose contract hasn't started
@@ -233,18 +205,10 @@ class _SalesOverviewScreenState extends State<SalesOverviewScreen> {
     // project.
     final assignmentCards = [
       for (final a in state.activeAssignments)
-        _AssignmentCardData(
-          engineerId: a.engineerId,
-          project: a.project,
-          remainingWeeks: a.remainingWeeks,
-        ),
+        _AssignmentCardData(engineerId: a.engineerId, project: a.project, remainingWeeks: a.remainingWeeks),
       for (final p in state.proposals)
         if (p.status == ApplicationStatus.accepted)
-          _AssignmentCardData(
-            engineerId: p.engineerId,
-            project: p.project,
-            startWeek: p.assignWeek,
-          ),
+          _AssignmentCardData(engineerId: p.engineerId, project: p.project, startWeek: p.assignWeek),
     ];
 
     return Scaffold(
@@ -287,10 +251,7 @@ class _SalesOverviewScreenState extends State<SalesOverviewScreen> {
           if (pipeline.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
-              child: Text(
-                '該当する営業案件はありません。',
-                style: TextStyle(color: Colors.black54),
-              ),
+              child: Text('該当する営業案件はありません。', style: TextStyle(color: Colors.black54)),
             )
           else
             for (final e in pipeline)
@@ -328,10 +289,8 @@ class _SectionTitle extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-  );
+  Widget build(BuildContext context) =>
+      Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold));
 }
 
 /// フィルター行と常に同じ4件のカウントを表示する概要カード（§3, §5）。
@@ -386,15 +345,9 @@ class _SummaryMetric extends StatelessWidget {
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
-          ),
+          child: Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
         ),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 10, color: Colors.black54),
-        ),
+        Text(label, style: const TextStyle(fontSize: 10, color: Colors.black54)),
       ],
     );
   }
@@ -421,12 +374,7 @@ class _SalesFilterRow extends StatelessWidget {
   final int offerCount;
   final ValueChanged<_SalesFilter> onChanged;
 
-  Widget _chip(
-    BuildContext context,
-    _SalesFilter filter,
-    String label,
-    int count,
-  ) {
+  Widget _chip(BuildContext context, _SalesFilter filter, String label, int count) {
     final isSelected = selected == filter;
     return ChoiceChip(
       label: Text(
@@ -442,9 +390,7 @@ class _SalesFilterRow extends StatelessWidget {
       selectedColor: SesTheme.primaryBlue,
       backgroundColor: Colors.white,
       side: BorderSide(
-        color: isSelected
-            ? SesTheme.primaryBlue
-            : Theme.of(context).colorScheme.outlineVariant,
+        color: isSelected ? SesTheme.primaryBlue : Theme.of(context).colorScheme.outlineVariant,
       ),
       onSelected: (_) => onChanged(filter),
     );
@@ -481,10 +427,9 @@ class _ActionNeededCard extends StatelessWidget {
   final _PrimaryContext primary;
 
   String get _message => switch (workflowState) {
-    EmployeeWorkflowState.finalOfferPending =>
-      primary.pendingOfferCount >= 2
-          ? 'オファーが${primary.pendingOfferCount}件届いています'
-          : 'オファーが届いています',
+    EmployeeWorkflowState.finalOfferPending => primary.pendingOfferCount >= 2
+        ? 'オファーが${primary.pendingOfferCount}件届いています'
+        : 'オファーが届いています',
     EmployeeWorkflowState.clientInterviewActionRequired => '客先面談の対応が必要です',
     EmployeeWorkflowState.interviewRequestPending => '面談依頼が届いています',
     _ => '対応が必要です',
@@ -493,13 +438,10 @@ class _ActionNeededCard extends StatelessWidget {
   void _openComparison(BuildContext context) {
     final state = context.game.state;
     final offers = state.offers
-        .where(
-          (o) => o.employeeId == engineer.id && o.status == OfferStatus.pending,
-        )
+        .where((o) => o.employeeId == engineer.id && o.status == OfferStatus.pending)
         .toList();
     final projects = [
-      for (final o in offers)
-        state.proposals.firstWhere((p) => p.id == o.applicationId).project,
+      for (final o in offers) state.proposals.firstWhere((p) => p.id == o.applicationId).project,
     ];
     showProjectComparisonScreen(
       context,
@@ -531,29 +473,20 @@ class _ActionNeededCard extends StatelessWidget {
                 child: Text(
                   engineer.profile.name,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14.5,
-                  ),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            _message,
-            style: const TextStyle(fontSize: 13, color: Colors.black87),
-          ),
+          Text(_message, style: const TextStyle(fontSize: 13, color: Colors.black87)),
           const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          EngineerDetailScreen(engineerId: engineer.id),
-                    ),
+                    MaterialPageRoute(builder: (_) => EngineerDetailScreen(engineerId: engineer.id)),
                   ),
                   child: const Text('社員詳細を見る'),
                 ),
@@ -597,18 +530,14 @@ class _SalesStatusCard extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => EngineerDetailScreen(engineerId: engineer.id),
-        ),
+        MaterialPageRoute(builder: (_) => EngineerDetailScreen(engineerId: engineer.id)),
       ),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
+          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -625,10 +554,7 @@ class _SalesStatusCard extends StatelessWidget {
                         child: Text(
                           engineer.profile.name,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14.5,
-                          ),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -644,11 +570,7 @@ class _SalesStatusCard extends StatelessWidget {
                               : '案件未定'),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
-                    ),
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.black87),
                   ),
                   if (project != null) ...[
                     const SizedBox(height: 2),
@@ -656,10 +578,7 @@ class _SalesStatusCard extends StatelessWidget {
                       clientNameById(project.clientId),
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black54,
-                      ),
+                      style: const TextStyle(fontSize: 12, color: Colors.black54),
                     ),
                     const SizedBox(height: 6),
                     FitBadge(fit: MatchingEngine.visibleFit(engineer, project)),
@@ -706,18 +625,14 @@ class _AssignmentCard extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => EngineerDetailScreen(engineerId: data.engineerId),
-        ),
+        MaterialPageRoute(builder: (_) => EngineerDetailScreen(engineerId: data.engineerId)),
       ),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
+          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -729,10 +644,7 @@ class _AssignmentCard extends StatelessWidget {
                     data.project.title,
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14.5,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
                   ),
                 ),
                 if (data.startWeek != null)
@@ -747,16 +659,11 @@ class _AssignmentCard extends StatelessWidget {
               spacing: 12,
               runSpacing: 4,
               children: [
-                _Bit(
-                  Icons.business_outlined,
-                  clientNameById(data.project.clientId),
-                ),
+                _Bit(Icons.business_outlined, clientNameById(data.project.clientId)),
                 _Bit(Icons.person_outline, engineer.profile.name),
                 _Bit(
                   Icons.schedule_outlined,
-                  data.remainingWeeks != null
-                      ? '残り${data.remainingWeeks}週'
-                      : 'Week ${data.startWeek}〜',
+                  data.remainingWeeks != null ? '残り${data.remainingWeeks}週' : 'Week ${data.startWeek}〜',
                 ),
               ],
             ),
@@ -782,11 +689,7 @@ class _StatusTag extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(
-          color: SesTheme.primaryBlue,
-          fontSize: 10.5,
-          fontWeight: FontWeight.bold,
-        ),
+        style: TextStyle(color: SesTheme.primaryBlue, fontSize: 10.5, fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -805,13 +708,7 @@ class _Bit extends StatelessWidget {
       children: [
         Icon(icon, size: 13, color: Colors.black54),
         const SizedBox(width: 3),
-        Flexible(
-          child: Text(
-            text,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12),
-          ),
-        ),
+        Flexible(child: Text(text, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
       ],
     );
   }

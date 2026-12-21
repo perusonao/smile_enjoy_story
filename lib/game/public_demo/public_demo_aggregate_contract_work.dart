@@ -95,9 +95,11 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
     final eligible = {for (final e in contractEligibleEngineers) e.id};
     return [
       if (state.isCloseBlocked) '年度が終わっています',
-      if (memberIds.length != offer.headcount) '担当は${offer.headcount}名です',
+      if (memberIds.length != offer.headcount)
+        '担当は${offer.headcount}名です',
       if (memberIds.toSet().length != memberIds.length) '同じ人は重ねられません',
-      if (memberIds.any((id) => !eligible.contains(id))) '待機中の人だけ担当にできます',
+      if (memberIds.any((id) => !eligible.contains(id)))
+        '待機中の人だけ担当にできます',
       if (eligible.length < offer.headcount)
         '待機中の人が足りません（あと${offer.headcount - eligible.length}名）',
     ];
@@ -161,9 +163,7 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
     return sum *
         97 ~/
         100 *
-        PublicDemoContractRules.teamEfficiencyPercent(
-          project.memberIds.length,
-        ) ~/
+        PublicDemoContractRules.teamEfficiencyPercent(project.memberIds.length) ~/
         100;
   }
 
@@ -206,9 +206,7 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
     for (final id in project.memberIds) {
       if (!workflow.engineers.any((e) => e.id == id)) continue;
       pay +=
-          _bonusSalaryOf(id) *
-          PublicDemoContractRules.overtimePayPercent ~/
-          100;
+          _bonusSalaryOf(id) * PublicDemoContractRules.overtimePayPercent ~/ 100;
     }
     return pay;
   }
@@ -254,9 +252,7 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
     final project = contractDelayDue;
     if (project == null || contractDelayBlocker(action) != null) return this;
     final month = state.month;
-    var next = project.copyWith(
-      answeredMonths: [...project.answeredMonths, month],
-    );
+    var next = project.copyWith(answeredMonths: [...project.answeredMonths, month]);
     var mgmt = management;
     var work = contractWork;
     var line = '';
@@ -268,12 +264,11 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
         final delta = PublicDemoContractRules.overtimeSatisfactionDelta(
           project.overtimeStreakBefore(month),
         );
-        next = next.copyWith(
-          overtimeMonths: [...project.overtimeMonths, month],
-        );
+        next = next.copyWith(overtimeMonths: [...project.overtimeMonths, month]);
         work = work.withCash(month, pay);
         mgmt = _withSatisfactionShift(mgmt, project.memberIds, delta);
-        line = '「${project.title}」は残業で巻き返す（残業代${_manYen(pay)}・担当の満足度$delta）';
+        line =
+            '「${project.title}」は残業で巻き返す（残業代${_manYen(pay)}・担当の満足度$delta）';
       case PublicDemoContractDelayAction.addMember:
         final candidates = contractAddCandidates;
         final chosen =
@@ -294,9 +289,7 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
         );
         if (accepted) {
           final newFee =
-              project.fee *
-              PublicDemoContractRules.extensionFeePercent ~/
-              100 ~/
+              project.fee * PublicDemoContractRules.extensionFeePercent ~/ 100 ~/
               10000 *
               10000;
           next = next.copyWith(
@@ -312,7 +305,8 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
               PublicDemoContractRules.extensionTrustOnSuccess,
             ),
           );
-          line = '「${project.title}」の納期が1か月のびた（報酬は${_manYen(newFee)}に）';
+          line =
+              '「${project.title}」の納期が1か月のびた（報酬は${_manYen(newFee)}に）';
         } else {
           next = next.copyWith(extensionUsed: true);
           mgmt = mgmt.copyWith(
@@ -407,13 +401,10 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
       projectId: project.id,
       month: closedMonth,
     );
-    output =
-        output *
+    output = output *
         noise ~/
         100 *
-        PublicDemoContractRules.teamEfficiencyPercent(
-          project.memberIds.length,
-        ) ~/
+        PublicDemoContractRules.teamEfficiencyPercent(project.memberIds.length) ~/
         100;
     if (project.isOvertimeIn(closedMonth)) {
       output = output * PublicDemoContractRules.overtimeOutputPercent ~/ 100;

@@ -72,30 +72,35 @@ class CareerHistoryEntry {
     if (padded) 'padded': true,
   };
 
-  factory CareerHistoryEntry.fromJson(
-    Map<String, dynamic> json,
-  ) => CareerHistoryEntry(
-    id: json['id'] as String,
-    projectName: json['projectName'] as String,
-    experienceMonths: json['experienceMonths'] as int,
-    languages: (json['languages'] as List? ?? const [])
-        .map((e) => ProgrammingLanguage.fromJson(e as String))
-        .toList(),
-    technologies: (json['technologies'] as List? ?? const []).cast<String>(),
-    processes: (json['processes'] as List? ?? const []).cast<String>(),
-    role: json['role'] as String? ?? '',
-    teamSize: json['teamSize'] as int? ?? 0,
-    industry: _industryFromJson(json['industry'] as String?),
-    startWeek: json['startWeek'] as int?,
-    endWeek: json['endWeek'] as int?,
-    clientNameSnapshot: json['clientNameSnapshot'] as String?,
-    summary: json['summary'] as String? ?? '',
-    monthlyRate: json['monthlyRate'] is int ? json['monthlyRate'] as int : null,
-    endMonth: json['endMonth'] is int ? json['endMonth'] as int : null,
-    workStyle: json['workStyle'] is String ? json['workStyle'] as String : null,
-    endReason: json['endReason'] is String ? json['endReason'] as String : null,
-    padded: json['padded'] == true,
-  );
+  factory CareerHistoryEntry.fromJson(Map<String, dynamic> json) =>
+      CareerHistoryEntry(
+        id: json['id'] as String,
+        projectName: json['projectName'] as String,
+        experienceMonths: json['experienceMonths'] as int,
+        languages: (json['languages'] as List? ?? const [])
+            .map((e) => ProgrammingLanguage.fromJson(e as String))
+            .toList(),
+        technologies: (json['technologies'] as List? ?? const []).cast<String>(),
+        processes: (json['processes'] as List? ?? const []).cast<String>(),
+        role: json['role'] as String? ?? '',
+        teamSize: json['teamSize'] as int? ?? 0,
+        industry: _industryFromJson(json['industry'] as String?),
+        startWeek: json['startWeek'] as int?,
+        endWeek: json['endWeek'] as int?,
+        clientNameSnapshot: json['clientNameSnapshot'] as String?,
+        summary: json['summary'] as String? ?? '',
+        monthlyRate: json['monthlyRate'] is int
+            ? json['monthlyRate'] as int
+            : null,
+        endMonth: json['endMonth'] is int ? json['endMonth'] as int : null,
+        workStyle: json['workStyle'] is String
+            ? json['workStyle'] as String
+            : null,
+        endReason: json['endReason'] is String
+            ? json['endReason'] as String
+            : null,
+        padded: json['padded'] == true,
+      );
 }
 
 Industry? _industryFromJson(String? value) {

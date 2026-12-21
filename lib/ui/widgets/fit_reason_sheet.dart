@@ -31,9 +31,7 @@ Future<void> showFitReasonSheet(
 }) async {
   final controller = context.game;
   if (BeginnerModeEngine.isBeginnerJourney(controller.state) &&
-      !controller.state.beginnerModeState.has(
-        BeginnerMilestone.fitReasonViewed,
-      )) {
+      !controller.state.beginnerModeState.has(BeginnerMilestone.fitReasonViewed)) {
     controller.markBeginnerMilestoneShown(BeginnerMilestone.fitReasonViewed);
   }
   await showModalBottomSheet<void>(
@@ -48,11 +46,7 @@ Future<void> showFitReasonSheet(
 /// tests can pump it directly without going through a real
 /// [showModalBottomSheet] call / [GameScope].
 class FitReasonSheet extends StatelessWidget {
-  const FitReasonSheet({
-    super.key,
-    required this.engineer,
-    required this.project,
-  });
+  const FitReasonSheet({super.key, required this.engineer, required this.project});
 
   final Engineer engineer;
   final Project project;
@@ -77,12 +71,7 @@ class FitReasonSheet extends StatelessWidget {
     }
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        10,
-        16,
-        16 + MediaQuery.of(context).viewInsets.bottom,
-      ),
+      padding: EdgeInsets.fromLTRB(16, 10, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,11 +90,7 @@ class FitReasonSheet extends StatelessWidget {
             ),
             Text(
               'Fitの理由',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-                color: SesTheme.primaryBlue,
-              ),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: SesTheme.primaryBlue),
             ),
             const SizedBox(height: 2),
             Text(
@@ -115,29 +100,17 @@ class FitReasonSheet extends StatelessWidget {
               style: const TextStyle(fontSize: 12.5, color: Colors.black54),
             ),
             const SizedBox(height: 14),
-            const Text(
-              '総合Fit',
-              style: TextStyle(fontSize: 12.5, color: Colors.black54),
-            ),
+            const Text('総合Fit', style: TextStyle(fontSize: 12.5, color: Colors.black54)),
             const SizedBox(height: 4),
             Row(
               children: [
                 FitBadge(fit: overall),
                 const SizedBox(width: 10),
-                Text(
-                  '${fit.total}',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                Text('${fit.total}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Fit内訳',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
-            ),
+            const Text('Fit内訳', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
             const SizedBox(height: 6),
             _BreakdownRow(label: '技術', score: fit.techScore, max: 55),
             _BreakdownRow(label: '経験', score: fit.experienceScore, max: 15),
@@ -147,11 +120,7 @@ class FitReasonSheet extends StatelessWidget {
               const SizedBox(height: 16),
               const Text(
                 '良い点',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13.5,
-                  color: Colors.teal,
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: Colors.teal),
               ),
               const SizedBox(height: 4),
               for (final item in positives) _ReasonLine(item: item),
@@ -160,11 +129,7 @@ class FitReasonSheet extends StatelessWidget {
               const SizedBox(height: 16),
               const Text(
                 '注意点',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13.5,
-                  color: Colors.deepOrange,
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: Colors.deepOrange),
               ),
               const SizedBox(height: 4),
               for (final item in cautions) _ReasonLine(item: item),
@@ -178,11 +143,7 @@ class FitReasonSheet extends StatelessWidget {
               ),
               child: const Text(
                 'Fitは案件との相性を表します。\n単価だけでなく、技術・経験・条件も確認しましょう。',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.black87,
-                  height: 1.4,
-                ),
+                style: TextStyle(fontSize: 12, color: Colors.black87, height: 1.4),
               ),
             ),
           ],
@@ -210,11 +171,7 @@ class FitReasonSheet extends StatelessWidget {
 /// rows would look like an inconsistent, oddly-vague UI — so every row
 /// stays qualitative.
 class _BreakdownRow extends StatelessWidget {
-  const _BreakdownRow({
-    required this.label,
-    required this.score,
-    required this.max,
-  });
+  const _BreakdownRow({required this.label, required this.score, required this.max});
 
   final String label;
   final int score;
@@ -227,20 +184,11 @@ class _BreakdownRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          SizedBox(
-            width: 68,
-            child: Text(label, style: const TextStyle(fontSize: 13)),
-          ),
+          SizedBox(width: 68, child: Text(label, style: const TextStyle(fontSize: 13))),
           const Spacer(),
-          Text(
-            rating.symbol,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-          ),
+          Text(rating.symbol, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
           const SizedBox(width: 4),
-          Text(
-            rating.label,
-            style: const TextStyle(fontSize: 11.5, color: Colors.black54),
-          ),
+          Text(rating.label, style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
         ],
       ),
     );

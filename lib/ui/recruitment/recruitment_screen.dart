@@ -22,9 +22,7 @@ class RecruitmentScreen extends StatelessWidget {
     // only ever narrows further, and only for a Prologue-completed game (see
     // UnlockEngine.currentPhase).
     if (!UnlockEngine.canUseRecruitment(state)) {
-      return _RecruitmentLockedScreen(
-        reason: UnlockEngine.lockedReason(state, UnlockPhase.companyGrowth),
-      );
+      return _RecruitmentLockedScreen(reason: UnlockEngine.lockedReason(state, UnlockPhase.companyGrowth));
     }
     final applicants = [...state.applicants]
       ..sort((a, b) => b.appearedWeek.compareTo(a.appearedWeek));
@@ -46,10 +44,7 @@ class RecruitmentScreen extends StatelessWidget {
             children: [
               Text('応募者一覧', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(width: 8),
-              Text(
-                '(${applicants.length}名)',
-                style: const TextStyle(color: Colors.black45),
-              ),
+              Text('(${applicants.length}名)', style: const TextStyle(color: Colors.black45)),
             ],
           ),
           const SizedBox(height: 8),
@@ -59,9 +54,7 @@ class RecruitmentScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
+                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
               ),
               child: const Text('現在応募者はいません。求人媒体に掲載してみましょう。'),
             )
@@ -109,27 +102,19 @@ class _MediaCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  config.label,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
+                child: Text(config.label, style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
               Text(
                 config.cost == 0 ? '無料' : formatYen(config.cost),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: config.cost == 0
-                      ? Colors.green.shade700
-                      : SesTheme.primaryBlue,
+                  color: config.cost == 0 ? Colors.green.shade700 : SesTheme.primaryBlue,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            config.description,
-            style: const TextStyle(fontSize: 12.5, color: Colors.black54),
-          ),
+          Text(config.description, style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
           const SizedBox(height: 4),
           Text(
             '掲載${config.durationWeeks}週間 / 週${config.weeklyApplicants.min}-${config.weeklyApplicants.max}名応募',
@@ -165,11 +150,10 @@ class _ApplicantCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final applicant = entry.applicant;
     final state = context.game.state;
-    final interviewed = state.interviewedApplicantIds.contains(applicant.id);
-    final assessment = RecommendationEngine.candidateAssessment(
-      applicant,
-      state,
+    final interviewed = state.interviewedApplicantIds.contains(
+      applicant.id,
     );
+    final assessment = RecommendationEngine.candidateAssessment(applicant, state);
     final recommendation = switch (assessment.level) {
       AssessmentLevel.attention => '◎ 注目',
       AssessmentLevel.candidate => '○ 候補',
@@ -189,9 +173,7 @@ class _ApplicantCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
+          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,10 +183,7 @@ class _ApplicantCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     applicant.name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
                 ),
                 if (interviewed)
@@ -214,25 +193,11 @@ class _ApplicantCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
-              recommendation,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Colors.indigo,
-              ),
-            ),
+            Text(recommendation, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.indigo)),
             if (assessment.good.isNotEmpty)
-              Text(
-                '理由: ${assessment.good.join('・')}',
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
-                maxLines: 2,
-              ),
+              Text('理由: ${assessment.good.join('・')}', style: const TextStyle(fontSize: 12, color: Colors.black54), maxLines: 2),
             if (assessment.cautions.isNotEmpty)
-              Text(
-                '注意: ${assessment.cautions.join('・')}',
-                style: TextStyle(fontSize: 12, color: Colors.orange.shade800),
-                maxLines: 2,
-              ),
+              Text('注意: ${assessment.cautions.join('・')}', style: TextStyle(fontSize: 12, color: Colors.orange.shade800), maxLines: 2),
             Text(
               applicantTypeLabels[applicant.type] ?? applicant.type.name,
               style: const TextStyle(fontSize: 12.5, color: Colors.black54),
@@ -244,10 +209,7 @@ class _ApplicantCard extends StatelessWidget {
               children: [
                 _Bit('${applicant.age}歳'),
                 _Bit(formatExperience(applicant.totalItExperienceMonths)),
-                _Bit(
-                  languageLabels[applicant.mainLanguage] ??
-                      applicant.mainLanguage.name,
-                ),
+                _Bit(languageLabels[applicant.mainLanguage] ?? applicant.mainLanguage.name),
                 _Bit(formatYen(applicant.desiredMonthlySalary)),
               ],
             ),
@@ -284,11 +246,7 @@ class _Tag extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(
-          color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-        ),
+        style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold),
       ),
     );
   }

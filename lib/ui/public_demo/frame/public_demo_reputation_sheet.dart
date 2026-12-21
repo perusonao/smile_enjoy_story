@@ -46,7 +46,8 @@ class PublicDemoReputationExplanation {
   ];
 
   /// 退職・満足度の低さとのつながり（1行）.
-  static String chain() => '満足度が下がる→評判が下がる→応募が減り、希望月給が上がる。1on1や昇給で守れます。';
+  static String chain() =>
+      '満足度が下がる→評判が下がる→応募が減り、希望月給が上がる。1on1や昇給で守れます。';
 }
 
 Future<void> showPublicDemoReputationSheet(
@@ -95,10 +96,7 @@ Future<void> showPublicDemoReputationSheet(
             if (data.recentLines.isNotEmpty) ...[
               Container(
                 key: const Key('public-demo-reputation-sheet-recent'),
-                child: _section(
-                  '最近の動き（理由つき）',
-                  data.recentLines.take(2).toList(),
-                ),
+                child: _section('最近の動き（理由つき）', data.recentLines.take(2).toList()),
               ),
               const SizedBox(height: 8),
             ],

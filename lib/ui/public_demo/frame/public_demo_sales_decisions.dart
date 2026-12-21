@@ -328,7 +328,8 @@ class PublicDemoSalesDecisions {
       final clientId = PublicDemoClientBook.parseId(candidate.id)?.clientId;
       final isFull =
           clientId != null &&
-          aggregate.clientFullReason(clientId, excluding: engineerId) == reason;
+          aggregate.clientFullReason(clientId, excluding: engineerId) ==
+              reason;
       (isFull ? full : others).add(reason);
     }
     return [...full, ...others].take(max).toList();
@@ -408,9 +409,8 @@ class PublicDemoSalesDecisions {
     // 出せない案件は、理由ごとに1件だけ（同じ会社の満員は1つにまとめる）.
     final blockedSeen = <String>{};
     final blocked = <(PublicDemoProjectCandidate, String)>[];
-    for (final candidate in [
-      ...all,
-    ]..sort((a, b) => b.monthlyRate.compareTo(a.monthlyRate))) {
+    for (final candidate in [...all]
+      ..sort((a, b) => b.monthlyRate.compareTo(a.monthlyRate))) {
       final reason = aggregate.proposalBlockReason(engineerId, candidate.id);
       if (reason == null || !blockedSeen.add(reason)) continue;
       blocked.add((candidate, reason));
@@ -448,8 +448,7 @@ class PublicDemoSalesDecisions {
       salesVoiceName: _voice(aggregate),
       options: [
         for (final c in shownOpen) option(c),
-        for (final (c, reason) in shownBlocked)
-          option(c, blockedReason: reason),
+        for (final (c, reason) in shownBlocked) option(c, blockedReason: reason),
         const PublicDemoDecisionOption(
           id: _skip,
           label: '今は提案しない',
@@ -1213,7 +1212,6 @@ class PublicDemoSalesDecisions {
       final list = attend ? advice?.attendFactors : advice?.aloneFactors;
       return list?.where((f) => f.good == good).firstOrNull?.text;
     }
-
     final knownAlone =
         fit != null &&
         [
@@ -1453,8 +1451,7 @@ class PublicDemoSalesDecisions {
           id: 'attend',
           label: '面談に同席して案件に提案する',
           cost: free ? 'なし' : '行動1',
-          outcome:
-              '受かれば${publicDemoMonthLabel(aggregate.state.month + 1)}の入社月から稼働',
+          outcome: '受かれば${publicDemoMonthLabel(aggregate.state.month + 1)}の入社月から稼働',
           chance: score >= 70
               ? PublicDemoChance.high
               : score >= 65
@@ -2159,7 +2156,9 @@ class PublicDemoSalesDecisions {
     final transferBlock = aggregate.salesTransferBlockReason(id);
     // 待機中（案件に提案できる人）だけ、提案ボタンを出す.
     final proposeOutlook =
-        !inSales && !working && idleEngineers(aggregate).any((e) => e.id == id)
+        !inSales &&
+            !working &&
+            idleEngineers(aggregate).any((e) => e.id == id)
         ? idleProposalOutlook(aggregate, id)
         : null;
     return PublicDemoDecisionSpec(
@@ -2258,7 +2257,9 @@ class PublicDemoSalesDecisions {
     outlook,
   ) {
     final project = outlook.project;
-    final fit = project == null ? null : aggregate.offerFitFor(id, project.id);
+    final fit = project == null
+        ? null
+        : aggregate.offerFitFor(id, project.id);
     final cost = PublicDemoFrameDisplay.laborCostOf(aggregate, id);
     return PublicDemoDecisionOption(
       id: 'propose',

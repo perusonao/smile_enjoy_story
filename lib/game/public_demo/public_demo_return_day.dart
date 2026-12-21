@@ -345,7 +345,8 @@ class PublicDemoReturnDay {
       revealChance: switch (policy) {
         PublicDemoReturnDayPolicy.forced => forcedRevealChance,
         PublicDemoReturnDayPolicy.onlineHybrid => onlineRevealChance,
-        PublicDemoReturnDayPolicy.voluntary => come ? voluntaryRevealChance : 0,
+        PublicDemoReturnDayPolicy.voluntary =>
+          come ? voluntaryRevealChance : 0,
         PublicDemoReturnDayPolicy.abolished => 0,
       },
     );

@@ -237,9 +237,7 @@ class PublicDemoSalesApplicant {
       appliedMonth: month,
       interviewed: interviewed,
       salary: salary as int?,
-      profile: profile == null
-          ? null
-          : PublicDemoSalesProfile.fromJson(profile),
+      profile: profile == null ? null : PublicDemoSalesProfile.fromJson(profile),
       previousAnnualIncome: previous as int?,
     );
   }

@@ -59,7 +59,8 @@ class PublicDemoNurtureDecisions {
   ) {
     String signed(int v) => v > 0 ? '+$v' : '$v';
     final parts = [
-      if (option.specialty != 0) '専門の技術${signed(option.specialty)}',
+      if (option.specialty != 0)
+        '専門の技術${signed(option.specialty)}',
       for (final entry in option.growth.entries)
         '${entry.key.label}${signed(entry.value)}',
       if (option.mentor && episode.targetTrait != null)
@@ -154,8 +155,7 @@ class PublicDemoNurtureDecisions {
     if (parts.length >= 5 && parts[1] == 'train') {
       final trait = PublicDemoTrait.fromName(parts[2]);
       final mode = PublicDemoTrainingMode.fromName(parts[3]);
-      if (trait == null || mode == null)
-        return PublicDemoDecisionResult(aggregate);
+      if (trait == null || mode == null) return PublicDemoDecisionResult(aggregate);
       next = aggregate.trainSpecial(
         engineerId,
         trait,

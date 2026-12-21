@@ -10,12 +10,7 @@ import 'package:flutter/material.dart';
 /// fires, then swaps for `result-revealed` — a locator waiting on either key
 /// settles naturally.
 class ResultReveal extends StatefulWidget {
-  const ResultReveal({
-    super.key,
-    required this.builder,
-    this.duration = defaultDuration,
-    this.pendingLabel = '判定しています…',
-  });
+  const ResultReveal({super.key, required this.builder, this.duration = defaultDuration, this.pendingLabel = '判定しています…'});
 
   /// Exposed so callers that must sequence something *after* the reveal
   /// (e.g. a one-time tutorial dialog that shouldn't cover up the "判定して
@@ -54,18 +49,12 @@ class _ResultRevealState extends State<ResultReveal> {
             children: [
               const CircularProgressIndicator(),
               const SizedBox(height: 16),
-              Text(
-                widget.pendingLabel,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
+              Text(widget.pendingLabel, style: Theme.of(context).textTheme.bodyMedium),
             ],
           ),
         ),
       );
     }
-    return KeyedSubtree(
-      key: const ValueKey('result-revealed'),
-      child: widget.builder(context),
-    );
+    return KeyedSubtree(key: const ValueKey('result-revealed'), child: widget.builder(context));
   }
 }

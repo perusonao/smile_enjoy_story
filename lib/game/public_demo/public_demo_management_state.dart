@@ -567,8 +567,7 @@ class PublicDemoManagementState {
   /// 自社開発（2026-12-21）: 開発の記録。空なら null（セーブに書かない）.
   final PublicDemoInHouseLog? inHouseValue;
 
-  PublicDemoInHouseLog get inHouse =>
-      inHouseValue ?? PublicDemoInHouseLog.empty;
+  PublicDemoInHouseLog get inHouse => inHouseValue ?? PublicDemoInHouseLog.empty;
 
   PublicDemoNewsLog get industryNews =>
       industryNewsValue ?? PublicDemoNewsLog.empty;

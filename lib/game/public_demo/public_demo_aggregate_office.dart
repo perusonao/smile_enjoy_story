@@ -7,8 +7,10 @@ extension PublicDemoOfficeCommands on PublicDemoAggregate {
       PublicDemoOffice.stageIn(management, state.month);
 
   /// オフィスにいる人数（社員・総務・営業担当。社長は数えない）.
-  int get officeHeadcount =>
-      PublicDemoOffice.headcount(workflow: workflow, management: management);
+  int get officeHeadcount => PublicDemoOffice.headcount(
+    workflow: workflow,
+    management: management,
+  );
 
   /// オフィスにいる人数の内訳（HOME・社員タブ・採用画面で共通）.
   PublicDemoOfficeHeadcountBreakdown get officeBreakdown =>
@@ -41,10 +43,7 @@ extension PublicDemoOfficeCommands on PublicDemoAggregate {
       state: slotted.withManagement(
         management
             .copyWith(
-              officeMoves: {
-                ...management.officeMoves,
-                '${state.month}': to.level,
-              },
+              officeMoves: {...management.officeMoves, '${state.month}': to.level},
             )
             .withEvent(
               PublicDemoManagementEvent(

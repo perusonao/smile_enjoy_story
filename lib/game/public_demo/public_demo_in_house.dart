@@ -249,8 +249,8 @@ class PublicDemoInHouseProject {
       developingIn(month) ? theme.monthlyFeePerPerson * teamSize : 0;
 
   /// 全期間にかかる開発費（円）.
-  int get totalFee =>
-      theme.monthlyFeePerPerson * teamSize * PublicDemoInHouse.devMonths;
+  int get totalFee => theme.monthlyFeePerPerson * teamSize *
+      PublicDemoInHouse.devMonths;
 
   /// 毎月入る収益（円. 結果が決まっていれば）.
   int get monthlyRevenue {
@@ -296,9 +296,7 @@ class PublicDemoInHouseProject {
   /// [month] までに見えている手応え（開発1か月目＝開始月の締め）.
   List<PublicDemoInHouseFeel> feelsThrough(int month) {
     final last = min(month, lastDevMonth);
-    final until = withdrawnMonth == null
-        ? last
-        : min(last, withdrawnMonth! - 1);
+    final until = withdrawnMonth == null ? last : min(last, withdrawnMonth! - 1);
     return [
       for (var m = startMonth; m <= until; m++) feelAt(m - startMonth + 1),
     ];
@@ -500,10 +498,8 @@ class PublicDemoInHouse {
 
   /// 開始する月から見て、リリースの締めが年度の中に収まるか. 収益が最低
   /// 1か月は入る月まで続く必要がある.
-  static bool fitsInRun({
-    required int startMonth,
-    required PublicDemoPlayMode playMode,
-  }) => startMonth + devMonths <= playMode.runEndMonth;
+  static bool fitsInRun({required int startMonth, required PublicDemoPlayMode playMode}) =>
+      startMonth + devMonths <= playMode.runEndMonth;
 
   static int _points(PublicDemoTraitBand band) => switch (band) {
     PublicDemoTraitBand.high => 2,
@@ -588,8 +584,7 @@ class PublicDemoInHouse {
     double avg(PublicDemoTrait t) =>
         members.map((m) => _points(m.knownBandOf(t))).reduce((a, b) => a + b) /
         members.length;
-    bool anyUnknown(PublicDemoTrait t) =>
-        members.any((m) => !m.known.contains(t));
+    bool anyUnknown(PublicDemoTrait t) => members.any((m) => !m.known.contains(t));
     String describe(PublicDemoTrait t, double v) {
       final label = switch (t) {
         PublicDemoTrait.techDev => '開発力',

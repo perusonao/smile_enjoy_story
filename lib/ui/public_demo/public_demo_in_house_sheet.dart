@@ -261,7 +261,11 @@ class _PublicDemoInHouseSheetState extends State<PublicDemoInHouseSheet> {
   };
 
   String _nameOf(String id) =>
-      _game.workflow.engineers.where((e) => e.id == id).firstOrNull?.name ?? id;
+      _game.workflow.engineers
+          .where((e) => e.id == id)
+          .firstOrNull
+          ?.name ??
+      id;
 
   // ---- 始める ----------------------------------------------------------
 
@@ -315,10 +319,7 @@ class _PublicDemoInHouseSheetState extends State<PublicDemoInHouseSheet> {
               Text(
                 '担当（待機中の人から ${PublicDemoInHouse.minTeam}〜${PublicDemoInHouse.maxTeam}名）'
                 '　${_picked.length}名選択中',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -338,8 +339,7 @@ class _PublicDemoInHouseSheetState extends State<PublicDemoInHouseSheet> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   itemCount: candidates.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, index) =>
-                      _candidateRow(candidates[index]),
+                  itemBuilder: (context, index) => _candidateRow(candidates[index]),
                 ),
         ),
         const Divider(height: 1),
@@ -364,10 +364,7 @@ class _PublicDemoInHouseSheetState extends State<PublicDemoInHouseSheet> {
                 Text(
                   blockers.first,
                   key: const Key('public-demo-in-house-blocker'),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFFC62828),
-                  ),
+                  style: const TextStyle(fontSize: 11, color: Color(0xFFC62828)),
                 ),
               const SizedBox(height: 4),
               SizedBox(

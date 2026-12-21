@@ -85,6 +85,27 @@ class PublicDemoSatisfaction {
   static const String reasonOrgLeaderHeavy = 'リーダーの負担が重い';
   static const String reasonOrgLeave = '休職して休んでいる';
 
+  /// 退職の記録（2026-12-21）: 退職の月の満足度の理由（[monthlyDeltaFor]）から、
+  /// 退職の理由を1つ選ぶ。満足度を下げる力の大きいものを先に（待機は月に
+  /// 4〜8、単価志向は3、相場より低い給与は2）. どれも当てはまらなければ
+  /// 「満足度の低下」.
+  static PublicDemoDepartureReason departureReasonFrom(
+    Iterable<String> reasons,
+  ) {
+    final set = reasons.toSet();
+    if (set.contains(reasonWaiting)) return PublicDemoDepartureReason.waiting;
+    if (set.contains(reasonUnderused)) {
+      return PublicDemoDepartureReason.underused;
+    }
+    if (set.contains(reasonRateUnderpaid)) {
+      return PublicDemoDepartureReason.rate;
+    }
+    if (set.contains(reasonBelowMarket)) {
+      return PublicDemoDepartureReason.salary;
+    }
+    return PublicDemoDepartureReason.lowSatisfaction;
+  }
+
   static const int oneOnOneDelta = 12;
   static const int repeatedOneOnOneDelta = 8;
 
@@ -319,7 +340,9 @@ class PublicDemoSatisfaction {
           } else if (!status.leaderless) {
             delta += status.leaderDelta;
             reasons.add(
-              status.leaderDelta >= 0 ? reasonOrgLeaderGood : reasonOrgLeaderHeavy,
+              status.leaderDelta >= 0
+                  ? reasonOrgLeaderGood
+                  : reasonOrgLeaderHeavy,
             );
           }
         } else if (status.group.memberIds.contains(engineerId) &&

@@ -66,11 +66,11 @@ void _expectNoScroll(WidgetTester tester, String reason) {
   expect(_scrollExtents(tester).every((s) => s == 0), isTrue, reason: reason);
 }
 
-/// 成長＋融資 seed 50（業界ニュースで応募者の抽選が変わり seed 13 から探し直した。以前は ポジション＝単価帯で抽選が変わり、seed 9 から探し直した）: 8月にワンルームがいっぱいになり、小さなオフィスへ移る.
+/// 成長＋融資 seed 14（入社前受注の稼働直結 2026-12-21 で seed 50 から探し直した。seed 50 は8月に6人）（業界ニュースで応募者の抽選が変わり seed 13 から探し直した。以前は ポジション＝単価帯で抽選が変わり、seed 9 から探し直した）: 8月にワンルームがいっぱいになり、小さなオフィスへ移る.
 PublicDemoAggregate _botMonth(int month) {
   PublicDemoAggregate? captured;
   PublicDemoStrategyBot.run(
-    50,
+    14,
     PublicDemoStrategyPolicy.growthWithLoan,
     onMonthStart: (aggregate) {
       if (aggregate.state.month == month) captured ??= aggregate;

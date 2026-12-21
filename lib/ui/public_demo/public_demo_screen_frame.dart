@@ -493,6 +493,15 @@ extension _SFrame on _S {
       await _playOneOnOne(decision.engineerId!);
       return;
     }
+    // 社員詳細の「案件を提案する」（Owner決定 2026-12-21）: 提案先の案件を
+    // 選んで、ふだんの提案の流れ（盛る→同席→合否）へ.
+    if (choice == 'propose' &&
+        decision.engineerId != null &&
+        (decision.kind == PublicDemoDecisionKind.employee ||
+            decision.kind == PublicDemoDecisionKind.trainIdle)) {
+      await _proposeFromEmployee(decision.engineerId!);
+      return;
+    }
     // 2026-12-17: 提案〜面談〜合否は一本道. 出す人を選んだら、スキル
     // シートの出し方（盛るか）→ 同席するか、と続けて決め、合否まで進む.
     if (decision.kind == PublicDemoDecisionKind.proposeProject &&
@@ -671,6 +680,16 @@ extension _SFrame on _S {
   /// 提案の一本道（2026-12-17）: スキルシートの出し方（盛るなら、ひよりが
   /// 「本当にやりますか」と止める）→ 提案 → 面談に同席するかの判断シート.
   /// 途中で閉じたら、そこで止まる（提案前なら何も変わらない）.
+  /// 社員詳細から提案する: 提案先の案件を選んでから、ふだんの提案の流れへ.
+  Future<void> _proposeFromEmployee(String engineerId) async {
+    final picked = await showPublicDemoDecisionSheet(
+      context,
+      PublicDemoSalesDecisions.employeeProposeSpec(_game, engineerId),
+    );
+    if (!mounted || picked == null || !picked.startsWith('project:')) return;
+    await _proposeAndInterview(engineerId, picked.substring('project:'.length));
+  }
+
   Future<void> _proposeAndInterview(String engineerId, String projectId) async {
     final sheet = await showPublicDemoDecisionSheet(
       context,

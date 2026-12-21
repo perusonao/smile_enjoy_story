@@ -79,12 +79,39 @@ void main() {
             !aggregate.workflow.assignments.any((a) => a.engineerId == e.id),
       );
 
-  bool countsPreEntryJoinRow(PublicDemoAggregate aggregate) =>
+  /// 7月以降に、入社前受注つきで入社した人の行がある盤面. 入社前受注は入社月から
+  /// 稼働に数える（2026-12-21）ので、その行は accepted / ordered を持つ.
+  bool hasPreEntryJoinRow(PublicDemoAggregate aggregate) =>
       aggregate.state.month >= 7 &&
-      aggregate.state.engineersAssigned >
-          aggregate.workflow
-              .assignedEngineerIds(month: aggregate.state.month)
-              .length;
+      aggregate.workflow.assignments.any(
+        (row) => aggregate.workflow.applicants.any(
+          (a) =>
+              a.id == row.engineerId &&
+              a.hasJoined &&
+              a.stage == PublicDemoApplicantStage.juneOrdered,
+        ),
+      );
+
+  /// 2026-12-21 より前のセーブの形: 入社前受注の行が「契約が続く／次が決まった」を
+  /// 持たず、配属数にだけ入っている.
+  Map<String, dynamic> legacyPreEntryJson(PublicDemoAggregate aggregate) {
+    final json = mutableJson(aggregate);
+    final rows = ((json['aggregate'] as Map)['workflow'] as Map)['assignments']
+        as List;
+    for (final raw in rows) {
+      final row = (raw as Map).cast<String, dynamic>();
+      final applicant = aggregate.workflow.applicants.where(
+        (a) => a.id == row['engineerId'],
+      );
+      if (applicant.isNotEmpty &&
+          applicant.first.hasJoined &&
+          applicant.first.stage == PublicDemoApplicantStage.juneOrdered) {
+        raw['nextOrderStatus'] = 'undecided';
+        raw['replacementStage'] = 'none';
+      }
+    }
+    return json;
+  }
 
   bool afterExtraLoanMonth(PublicDemoAggregate aggregate) {
     final flow = aggregate.state.latestMonthlyCashFlow;
@@ -118,9 +145,14 @@ void main() {
 
     test('7月以降に受注付きで入社した人の行が配属数に入っている', () {
       expectRoundTrip(
-        firstMonthStartInSeeds('standard', countsPreEntryJoinRow),
+        firstMonthStartInSeeds('standard', hasPreEntryJoinRow),
         'pre-entry join row',
       );
+    });
+
+    test('以前のセーブ（入社前受注の行が稼働に数えられていない形）も読める', () {
+      final aggregate = firstMonthStartInSeeds('standard', hasPreEntryJoinRow);
+      expect(codec.fromJson(legacyPreEntryJson(aggregate)), isNotNull);
     });
 
     test('銀行の追加融資を受けた翌月（収支記録に融資の行がない）', () {
@@ -196,8 +228,8 @@ void main() {
     });
 
     test('the assigned count may not exceed the pre-entry join rows', () {
-      final aggregate = firstMonthStartInSeeds('standard', countsPreEntryJoinRow);
-      final json = mutableJson(aggregate);
+      final aggregate = firstMonthStartInSeeds('standard', hasPreEntryJoinRow);
+      final json = legacyPreEntryJson(aggregate);
       final state = stateOf(json);
       state['engineersAssigned'] = (state['engineersAssigned'] as int) + 1;
       state['engineersWaiting'] = (state['engineersWaiting'] as int) - 1;
@@ -220,22 +252,23 @@ void main() {
   });
 
   test('pre-entry join rows belong to joined, June-ordered applicants', () {
-    // Guards the assumption the projection check makes: the uncounted row
-    // is the pre-entry hire's own, and that hire is still `juneOrdered`.
-    final aggregate = firstMonthStartInSeeds('standard', countsPreEntryJoinRow);
+    // 入社前受注の行は、入社した June-ordered の本人のもので、入社月から
+    // 稼働（accepted / ordered）に数える.
+    final aggregate = firstMonthStartInSeeds('standard', hasPreEntryJoinRow);
     final assigned = aggregate.workflow.assignedEngineerIds(
       month: aggregate.state.month,
     );
-    final extra = aggregate.workflow.assignments.where(
-      (a) => !assigned.contains(a.engineerId),
+    final rows = aggregate.workflow.assignments.where(
+      (row) => aggregate.workflow.applicants.any(
+        (a) =>
+            a.id == row.engineerId &&
+            a.hasJoined &&
+            a.stage == PublicDemoApplicantStage.juneOrdered,
+      ),
     );
-    expect(extra, isNotEmpty);
-    for (final row in extra) {
-      final applicant = aggregate.workflow.applicants.firstWhere(
-        (a) => a.id == row.engineerId,
-      );
-      expect(applicant.hasJoined, isTrue);
-      expect(applicant.stage, PublicDemoApplicantStage.juneOrdered);
+    expect(rows, isNotEmpty);
+    for (final row in rows) {
+      expect(assigned, contains(row.engineerId));
     }
   });
 }

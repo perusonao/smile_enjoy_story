@@ -196,6 +196,10 @@ PublicDemoAggregate _botMonth(int seed, int month) {
 }
 
 /// The first bot month (seed order) whose random event is [kind].
+///
+/// 社員タブは 5名＋応募者 までが 360×800 に収まる設計。入社前受注の稼働直結
+/// （Owner決定 2026-12-21）でBPの走り方が変わり、待機が3人並ぶ盤面が先に
+/// 当たったため、社員が 6人以上（創業者含む）の盤面は選ばない.
 PublicDemoAggregate _eventBoard(PublicDemoRandomEventKind kind) {
   for (var seed = 0; seed < 200; seed++) {
     PublicDemoAggregate? captured;
@@ -203,7 +207,10 @@ PublicDemoAggregate _eventBoard(PublicDemoRandomEventKind kind) {
       seed,
       PublicDemoStrategyPolicy.growthWithLoan,
       onMonthStart: (aggregate) {
-        if (aggregate.currentRandomEvent?.kind == kind) captured ??= aggregate;
+        if (aggregate.currentRandomEvent?.kind == kind &&
+            aggregate.officeHeadcount <= 5) {
+          captured ??= aggregate;
+        }
       },
     );
     if (captured != null) return captured!;

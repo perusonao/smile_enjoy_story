@@ -1101,6 +1101,15 @@ extension _SFrame on _S {
       onOpenReturnDay: terminal ? null : () => unawaited(_openReturnDay()),
       onOpenBoard: terminal ? null : () => unawaited(_openDispatchBoard(pending)),
       onOpenCert: terminal ? null : () => unawaited(_openPrivacyCert()),
+      cashRoad: terminal
+          ? null
+          : switch ((PublicDemoCashRoadData.of(_game), _game.moneyOutlook)) {
+              (final road?, final outlook?) => PublicDemoCashRoad(
+                data: road,
+                onTap: () => unawaited(showPublicDemoMoneySheet(c, outlook)),
+              ),
+              _ => null,
+            },
       newsStrip: !terminal && PublicDemoNewsStrip.visible(_game)
           ? PublicDemoNewsStrip(
               aggregate: _game,

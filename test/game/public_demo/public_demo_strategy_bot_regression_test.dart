@@ -154,7 +154,7 @@ void main() {
     // 測り直した（1000シードの合格4件は維持。PR #343 に記録）.
     // 帰社日と面談の形骸化対策（Owner決定 2026-12-21）: 上位会社の担当のタイプと
     // 案件の厳しさで同席の効き方が変わり、面談の乱数結果が動いたため測り直した
-    // （main の #347・#341・#343 を取り込んだ上で。1000シードの合格4件は維持）.
+    // （main の #347・#341・#343・#339・#346 を取り込んだ上で。1000シードの合格4件は維持）.
     const expected = {
       PublicDemoStrategyKind.conservative: {
         0: (
@@ -244,7 +244,7 @@ void main() {
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -919500,
+          finalCash: -195000,
         ),
         13: (
           reachedMarch: true,
@@ -254,7 +254,7 @@ void main() {
         666: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3178500,
+          finalCash: 3323500,
         ),
         315: (
           reachedMarch: true,

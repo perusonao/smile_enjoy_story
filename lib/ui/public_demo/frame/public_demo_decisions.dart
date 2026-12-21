@@ -689,6 +689,7 @@ class PublicDemoDecisions {
         ? PublicDemoSatisfaction.repeatedOneOnOneDelta
         : PublicDemoSatisfaction.oneOnOneDelta;
     final after = sat + gain;
+    final warn = PublicDemoSatisfaction.warningThreshold;
     final line = PublicDemoSatisfaction.departureThreshold;
     final canTalk = aggregate.canPlayOneOnOne(id);
     final pending = aggregate.oneOnOnePending(id);
@@ -706,7 +707,7 @@ class PublicDemoDecisions {
           label: pending ? '1on1の続き' : '1on1で話す',
           cost: pending ? '行動は使用済み' : '行動1',
           outcome:
-              '顔と様子を見て聞き方を選ぶ（途中終了可）。うまく聞けると月末に満足度が最大+$gain（満足度$after/100・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
+              '顔と様子を見て聞き方を選ぶ（途中終了可）。うまく聞けると月末に満足度が最大+$gain（満足度$after/100・$warn未満で退職の予兆・$line以上へ戻せば安心）。外すと上がらず、聞きすぎると少し下がる',
           ifDeclined: '満足度は下がり続け、予兆から2か月で退職することがある',
           disabledReason: canTalk
               ? null

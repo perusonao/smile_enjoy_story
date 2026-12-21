@@ -9,6 +9,7 @@ import 'public_demo_assignment.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_enterprise_value.dart';
+import 'public_demo_exact_man.dart';
 import 'public_demo_fiscal_close_id.dart';
 import 'public_demo_founder_follow_up.dart';
 import 'public_demo_interview.dart';
@@ -2559,11 +2560,17 @@ class PublicDemoAggregate {
       return this;
     }
     final year = PublicDemoCalendar.yearOf(closedMonth);
-    return _copyWith(
-      state: state.withPlayMode(
-        state.playMode.withYearValue(year, enterpriseValue.value),
-      ),
-    );
+    var mode = state.playMode.withYearValue(year, enterpriseValue.value);
+    // 年をまたいで続くなら、次の年の期首の現金と採用数も残す（年度結果の
+    // 「期首→期末」と「この一年の採用」を、その年だけの数字にする）.
+    if (closedMonth < state.runEndMonth) {
+      mode = mode.withYearStart(
+        year: year + 1,
+        cash: state.cash,
+        hires: state.joinedApplicantIds.length,
+      );
+    }
+    return _copyWith(state: state.withPlayMode(mode));
   }
 
   PublicDemoAggregate _closeOrdinaryMonthOnce({required int monthlyExpenses}) {

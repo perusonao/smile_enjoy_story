@@ -1,9 +1,9 @@
+import '../../../game/public_demo/public_demo_exact_man.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_hiyori.dart';
 import '../../../game/public_demo/public_demo_sales_review.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_decisions.dart';
-import 'public_demo_frame_display.dart';
 
 /// 営業の評価と給与改定の判断（Owner決定 2026-12-20）: 年度末（2月）.
 class PublicDemoSalesReviewDecisions {
@@ -44,7 +44,7 @@ class PublicDemoSalesReviewDecisions {
       title: '${person?.name ?? '営業'}の評価：${grade.label}',
       situation:
           '今年の成績：${a.salesRecordLineOf(id, (r) => '${recordLine(r)}（${PublicDemoSalesReview.pointsOf(r)}点）')}。'
-          '月給は${publicDemoManYen(person?.salary ?? 0)}',
+          '月給は${publicDemoExactManYen(person?.salary ?? 0)}',
       hiyoriOpinion: grade.isGood
           ? '成績がいいので、据え置くと本人はがっかりします。'
           : grade.isPoor
@@ -54,8 +54,8 @@ class PublicDemoSalesReviewDecisions {
       options: [
         PublicDemoDecisionOption(
           id: 'review:raise',
-          label: '月給を${amount ~/ 10000}万円上げる',
-          cost: '月+${publicDemoManYen(amount)}',
+          label: '月給を${publicDemoExactManYen(amount)}上げる',
+          cost: '月+${publicDemoExactManYen(amount)}',
           outcome: grade.isPoor
               ? '月給が上がるが、成績が悪いのでほかの社員の満足度が下がる'
               : '本人が報われる。人件費が毎月増える',

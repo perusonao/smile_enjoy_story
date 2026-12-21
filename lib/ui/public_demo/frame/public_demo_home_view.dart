@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_hiring_aim.dart';
 import '../../../game/public_demo/public_demo_hiyori.dart';
 import '../../../game/public_demo/public_demo_sales_applicant.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
@@ -283,6 +284,10 @@ class PublicDemoHiyoriLines {
           noMore: true,
         ),
       );
+    }
+    // 2年目以降も、ひよりが「今年の採用目安」を案内し続ける（Owner決定 2026-12-21）.
+    if (PublicDemoHiringAim.appliesTo(aggregate)) {
+      lines.add(PublicDemoHiringAim.of(aggregate).line);
     }
     if (story != null && pending.any((d) => d.storyKind == story)) {
       lines.add('今月は「${story.title}」の月です。');
@@ -1005,6 +1010,7 @@ class PublicDemoHomeView extends StatelessWidget {
     this.onOpenBoard,
     this.onOpenCert,
     this.newsStrip,
+    this.cashRoad,
     this.mission,
     this.monthReady = true,
     this.glowNext = false,
@@ -1070,6 +1076,10 @@ class PublicDemoHomeView extends StatelessWidget {
   /// 業界ニュース（Owner決定 2026-12-20）: 今のニュースと影響の常駐1行
   /// （null なら出さない）.
   final Widget? newsStrip;
+
+  /// 序盤の資金繰り（2026-12-21）: 参画決定→稼働→入金の「お金の道」
+  /// （null なら出さない）. [PublicDemoCashRoad].
+  final Widget? cashRoad;
 
   /// 2026-12-20 テストプレイ: 月を進めるボタン（と未決定の警告）は常に下に
   /// 固定する。判断の件数が増えても、押し出されて画面の外に出ない。判断は
@@ -1143,6 +1153,10 @@ class PublicDemoHomeView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
+          if (cashRoad case final road?) ...[
+            road,
+            const SizedBox(height: 6),
+          ],
           if (next case final next?)
             PublicDemoNextActionCard(
               data: next,

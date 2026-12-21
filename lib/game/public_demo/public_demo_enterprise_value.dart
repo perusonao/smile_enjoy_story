@@ -286,6 +286,31 @@ enum PublicDemoCompanyTitle {
     return 125000000 + (year - 5) * 25000000;
   }
 
+  /// [year] 年目の称号の線（C・B・A・S の下限. 円. 小さい順）.
+  /// 年度結果に「あと何万円で次の称号か」を出すために使う（Owner決定
+  /// 2026-12-21）. 判定（[forYearValue]）と同じ割合: C は S の4割・B は6割・
+  /// A は8割.
+  static List<(PublicDemoCompanyTitle, int)> linesForYear(int year) {
+    final top = year <= 1 ? sThreshold : sThresholdForYear(year);
+    return [
+      (c, top * 4 ~/ 10),
+      (b, top * 6 ~/ 10),
+      (a, top * 8 ~/ 10),
+      (s, top),
+    ];
+  }
+
+  /// [value] の次の称号の線（すでに S なら null）と、そこまでの不足（円）.
+  static (PublicDemoCompanyTitle, int)? nextLine(
+    int value, {
+    required int year,
+  }) {
+    for (final (title, line) in linesForYear(year)) {
+      if (value < line) return (title, line - value);
+    }
+    return null;
+  }
+
   static PublicDemoCompanyTitle forYearValue(int value, {required int year}) {
     if (year <= 1) return forValue(value);
     final top = sThresholdForYear(year);

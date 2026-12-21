@@ -23,8 +23,12 @@ class PublicDemoRandomEventDecisions {
   static String _name(PublicDemoAggregate aggregate, String? id) =>
       PublicDemoRandomEvent.nameOf(aggregate.workflow, id);
 
-  static String _client(PublicDemoAggregate aggregate, String? id) =>
-      PublicDemoRandomEvent.clientNameOf(aggregate.workflow, id);
+  /// 客先名と、入っている実際の案件名（Owner決定 2026-12-21: 出来事の文に
+  /// 案件名を入れる）. 入っている案件が分からないときは「客先」「案件」.
+  static ({String client, String title}) _place(
+    PublicDemoAggregate aggregate,
+    String? id,
+  ) => aggregate.assignmentPlaceOf(id) ?? (client: '客先', title: '案件');
 
   static int _rateOf(PublicDemoAggregate aggregate, String? id) =>
       aggregate.workflow.assignments
@@ -81,20 +85,24 @@ class PublicDemoRandomEventDecisions {
     PublicDemoRandomEventInstance event,
   ) {
     final name = _name(aggregate, event.targetId);
-    final client = _client(aggregate, event.clientEngineerId);
+    final place = _place(aggregate, event.clientEngineerId);
+    final client = place.client;
+    final title = place.title;
     final sat = aggregate.satisfactionByEngineerId[event.targetId] ?? 50;
     return switch (event.kind) {
-      PublicDemoRandomEventKind.poachRumor => '$nameに他社から声がかかっているらしい。満足度$sat/100',
+      PublicDemoRandomEventKind.poachRumor =>
+        '$nameに他社から声がかかっているらしい。満足度$sat/100',
       PublicDemoRandomEventKind.referral => '知り合いから「会ってほしい人がいる」と紹介があった',
       PublicDemoRandomEventKind.illness => '$nameが体調を崩している。満足度$sat/100',
       PublicDemoRandomEventKind.certification => '$nameが資格試験を受けたいと言っている',
       PublicDemoRandomEventKind.budgetCut =>
-        '$clientが予算を削りたいと言ってきた。今の単価${publicDemoManYen(_rateOf(aggregate, event.clientEngineerId))}',
+        '$clientが「$title」の予算を削りたいと言ってきた。今の単価${publicDemoManYen(_rateOf(aggregate, event.clientEngineerId))}',
       PublicDemoRandomEventKind.staffRequest =>
-        '$clientが「もう1人ほしい」と言っている。待機の$nameを出せる',
-      PublicDemoRandomEventKind.fireSupport => '$clientの別チームが炎上し、今月だけ応援を頼まれた',
+        '$clientの「$title」で「もう1人ほしい」と言っている。待機の$nameを出せる',
+      PublicDemoRandomEventKind.fireSupport =>
+        '$clientの「$title」の別チームが炎上し、今月だけ応援を頼まれた',
       PublicDemoRandomEventKind.earlyEnd =>
-        '$clientが「来月の期限で終えたい」と言ってきた。${_name(aggregate, event.clientEngineerId)}が待機になる',
+        '$clientが「$title」を「来月の期限で終えたい」と言ってきた。${_name(aggregate, event.clientEngineerId)}が待機になる',
       PublicDemoRandomEventKind.taxAdvice => '税理士が決算の節税を手伝うと言ってきた',
       PublicDemoRandomEventKind.extraLoan => '銀行が200万円の追加融資を案内してきた',
       PublicDemoRandomEventKind.summerHeat =>
@@ -108,12 +116,12 @@ class PublicDemoRandomEventDecisions {
             ? '年度末で、取引先が「今月中に片付けたい仕事がある」と言ってきた'
             : '年度末で、取引先が「今月中に片付けたい仕事がある」と言ってきた。待機の$nameを出せる',
       PublicDemoRandomEventKind.clientReorg =>
-        '$clientで組織変更があり、担当者が替わった。${_name(aggregate, event.clientEngineerId)}の評価を知らない人だ',
+        '$clientで組織変更があり、「$title」の担当者が替わった。${_name(aggregate, event.clientEngineerId)}の評価を知らない人だ',
       PublicDemoRandomEventKind.lifeEvent =>
         '$nameから「${event.month.isEven ? '結婚します' : '子どもが生まれます'}」と報告があった',
       PublicDemoRandomEventKind.certPassed => '$nameが自分で勉強した資格試験に合格した',
       PublicDemoRandomEventKind.clientBankruptcy =>
-        '$clientの資金繰りが危ないという噂。${_name(aggregate, event.clientEngineerId)}が入っている',
+        '$clientの資金繰りが危ないという噂。「$title」に${_name(aggregate, event.clientEngineerId)}が入っている',
       PublicDemoRandomEventKind.poachDrive =>
         '競合が人集めを強めている。${_people(aggregate, event)}に声がかかっている',
     };
@@ -237,7 +245,9 @@ class PublicDemoRandomEventDecisions {
   ) {
     final event = aggregate.currentRandomEvent!;
     final declined = PublicDemoRandomEvent.ifDeclinedFor(event.kind);
-    final noTurn = aggregate.state.salesRemaining > 0 ? null : '今月の行動は使い切り（来月回復）';
+    final noTurn = aggregate.state.salesRemaining > 0
+        ? null
+        : '今月の行動は使い切り（来月回復）';
     final (hiyori, sales) = _opinions(aggregate, event);
     final options = aggregate.randomEventOptions;
     return PublicDemoDecisionSpec(

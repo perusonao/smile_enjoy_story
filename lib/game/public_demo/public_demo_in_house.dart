@@ -32,8 +32,8 @@ enum PublicDemoInHouseTheme {
     hitSlope: 20,
     modestBase: 44,
     modestSlope: 14,
-    hitRevenue: 500000,
-    modestRevenue: 250000,
+    hitRevenue: 600000,
+    modestRevenue: 300000,
     monthlyFeePerPerson: 80000,
   ),
 
@@ -47,8 +47,8 @@ enum PublicDemoInHouseTheme {
     hitSlope: 34,
     modestBase: 28,
     modestSlope: 14,
-    hitRevenue: 900000,
-    modestRevenue: 280000,
+    hitRevenue: 1100000,
+    modestRevenue: 300000,
     monthlyFeePerPerson: 120000,
   ),
 
@@ -62,8 +62,8 @@ enum PublicDemoInHouseTheme {
     hitSlope: 46,
     modestBase: 20,
     modestSlope: 16,
-    hitRevenue: 1400000,
-    modestRevenue: 250000,
+    hitRevenue: 1800000,
+    modestRevenue: 300000,
     monthlyFeePerPerson: 180000,
   );
 
@@ -416,9 +416,14 @@ class PublicDemoInHouseLog {
           ? month >= p.lastDevMonth
           : month > p.lastDevMonth;
       if (!released) continue;
-      final horizon = o == PublicDemoInHouseOutcome.hit
+      // 出たばかりのプロダクトは、まだ続くか分からない. リリースから日が
+      // 浅いほど短く数える（リリース直後は3か月分、1か月たつごとに1か月ずつ
+      // 増え、上限まで）.
+      final sinceRelease = max(0, month - p.lastDevMonth);
+      final cap = o == PublicDemoInHouseOutcome.hit
           ? PublicDemoInHouse.hitValueMonths
           : PublicDemoInHouse.modestValueMonths;
+      final horizon = min(cap, 3 + sinceRelease);
       total += p.monthlyRevenue * horizon;
     }
     return total;

@@ -96,6 +96,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_industry_news.dar
 import 'package:smile_enjoy_story/game/public_demo/public_demo_emergency_loan.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_hiyori.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_in_house.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_office.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_organization.dart';
@@ -233,6 +234,25 @@ Future<void> main(List<String> args) async {
     ]);
     print('');
     print('=== 賞与の査定: シードごとに一番よかった付け方（最後の企業価値、破産・未完走=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
+  // 自社開発（2026-12-21）: `inhouse` で、主な4方針を自社開発の方針ごとに回す.
+  if (args.length > 2 && args[2] == 'inhouse') {
+    final modes = args.length > 3
+        ? [PublicDemoPlayMode.fixedYears(int.parse(args[3]))]
+        : [PublicDemoPlayMode.fixedYears(2), PublicDemoPlayMode.fixedYears(3)];
+    final shares = await Future.wait([
+      for (final playMode in modes)
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _inHouseBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== 自社開発: シードごとに一番よかった方針（最後の企業価値、破産・未完走=0） ===');
     for (final line in shares) {
       print(line);
     }
@@ -942,6 +962,83 @@ String _bonusBestShare(
       '  平均企業価値: ${row((p) => '${((sums[p] ?? 0) / count / 10000).round()}万')}\n'
       '  完走: ${row((p) => pct(done[p] ?? 0))} ／ 破産: ${row((p) => pct(bankrupt[p] ?? 0))}\n'
       '  退職予兆/回: ${row((p) => avg(warnings[p] ?? 0))} ／ 退職/回: ${row((p) => avg(departures[p] ?? 0))} ／ 平均満足度: ${row((p) => ((avgSat[p] ?? 0) / count).toStringAsFixed(1))} ／ 評判: ${row((p) => ((reputation[p] ?? 0) / count).toStringAsFixed(1))}';
+}
+
+/// 自社開発（2026-12-21）: [base] を自社開発の方針それぞれ（やらない・いつも
+/// 業務ツール・いつもスマホアプリ・いつもAI・見極める）で回し、シードごとに最後の
+/// 企業価値（破産・未完走=0）が一番高かった方針を数える（同じ値は「同点」）.
+String _inHouseBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  final styles = PublicDemoInHouseStyle.values;
+  final wins = <String, int>{};
+  final sums = <PublicDemoInHouseStyle, int>{};
+  final bankrupt = <PublicDemoInHouseStyle, int>{};
+  final done = <PublicDemoInHouseStyle, int>{};
+  final started = <PublicDemoInHouseStyle, int>{};
+  final hits = <PublicDemoInHouseStyle, int>{};
+  final modests = <PublicDemoInHouseStyle, int>{};
+  final flops = <PublicDemoInHouseStyle, int>{};
+  final withdrawn = <PublicDemoInHouseStyle, int>{};
+  final departures = <PublicDemoInHouseStyle, int>{};
+  var judgedBeatsSkip = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoInHouseStyle, int>{};
+    for (final style in styles) {
+      final r = PublicDemoStrategyBot.run(
+        offset + i,
+        base.withInHouse(style),
+        playMode: playMode,
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      final completed = aggregate.state.fiscalYearCompleted;
+      values[style] = terminal || !completed
+          ? 0
+          : aggregate.enterpriseValue.value;
+      sums[style] = (sums[style] ?? 0) + values[style]!;
+      if (terminal) bankrupt[style] = (bankrupt[style] ?? 0) + 1;
+      if (completed && !terminal) done[style] = (done[style] ?? 0) + 1;
+      final m = aggregate.state.management;
+      departures[style] = (departures[style] ?? 0) + m.departures.length;
+      for (final p in m.inHouse.projects) {
+        started[style] = (started[style] ?? 0) + 1;
+        if (p.isWithdrawn) {
+          withdrawn[style] = (withdrawn[style] ?? 0) + 1;
+        } else if (p.outcome == PublicDemoInHouseOutcome.hit) {
+          hits[style] = (hits[style] ?? 0) + 1;
+        } else if (p.outcome == PublicDemoInHouseOutcome.modest) {
+          modests[style] = (modests[style] ?? 0) + 1;
+        } else {
+          flops[style] = (flops[style] ?? 0) + 1;
+        }
+      }
+    }
+    if (values[PublicDemoInHouseStyle.judged]! >
+        values[PublicDemoInHouseStyle.skip]!) {
+      judgedBeatsSkip++;
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  String avg(num a) => (a / count).toStringAsFixed(2);
+  String row(String Function(PublicDemoInHouseStyle) f) =>
+      [for (final p in styles) '${p.label} ${f(p)}'].join(' / ');
+  return '${base.name}［${playMode.label}］: '
+      '${row((p) => pct(wins[p.label] ?? 0))} / 同点 ${pct(wins['同点'] ?? 0)}'
+      '（見極める＞やらない ${pct(judgedBeatsSkip)}）\n'
+      '  平均企業価値: ${row((p) => '${((sums[p] ?? 0) / count / 10000).round()}万')}\n'
+      '  完走: ${row((p) => pct(done[p] ?? 0))} ／ 破産: ${row((p) => pct(bankrupt[p] ?? 0))}\n'
+      '  開発/回: ${row((p) => avg(started[p] ?? 0))} ／ 大ヒット/回: ${row((p) => avg(hits[p] ?? 0))} ／ そこそこ/回: ${row((p) => avg(modests[p] ?? 0))} ／ 不発/回: ${row((p) => avg(flops[p] ?? 0))} ／ 撤退/回: ${row((p) => avg(withdrawn[p] ?? 0))} ／ 退職/回: ${row((p) => avg(departures[p] ?? 0))}';
 }
 
 /// ひよりの成長（2026-12-20）: [base] を進路それぞれ（選ばない・総務・営業・

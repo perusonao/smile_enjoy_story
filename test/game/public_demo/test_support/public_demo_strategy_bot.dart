@@ -1,6 +1,7 @@
 import 'package:smile_enjoy_story/domain/domain.dart' show Industry;
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_bonus.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_in_house.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_summer_bonus_plan.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_annual_income.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
@@ -1138,6 +1139,91 @@ class PublicDemoStrategyBot {
   /// 再設計 第2段階: this month's management decisions — hire the sales
   /// rep, propose a lead/team project, hold 1on1s for anyone under a
   /// departure warning, and choose how to renew the contracts ending now.
+  /// 自社開発（2026-12-21）: 方針どおりに始める・撤退する.
+  static PublicDemoAggregate _manageInHouse(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    final style = policy.inHouseStyle;
+    if (style == PublicDemoInHouseStyle.skip) return aggregate;
+    var current = aggregate;
+    final running = current.inHouseCurrent;
+    if (running != null) {
+      if (style != PublicDemoInHouseStyle.judged) return current;
+      // 見極める: 3か月たって、手応えが「いまひとつ」以下ばかりなら撤退する.
+      final feels = running.feelsThrough(current.state.month - 1);
+      if (feels.length >= 3) {
+        final good = feels
+            .where(
+              (f) =>
+                  f == PublicDemoInHouseFeel.great ||
+                  f == PublicDemoInHouseFeel.good,
+            )
+            .length;
+        final bad = feels.where((f) => f == PublicDemoInHouseFeel.bad).length;
+        if (good == 0 && bad >= 2) return current.withdrawInHouse();
+      }
+      return current;
+    }
+    if (!current.inHouseUnlocked) return current;
+    final candidates = current.inHouseCandidateIds;
+    if (candidates.isEmpty) return current;
+    switch (style) {
+      case PublicDemoInHouseStyle.skip:
+        return current;
+      case PublicDemoInHouseStyle.alwaysTool:
+      case PublicDemoInHouseStyle.alwaysApp:
+      case PublicDemoInHouseStyle.alwaysAi:
+        final theme = switch (style) {
+          PublicDemoInHouseStyle.alwaysTool =>
+            PublicDemoInHouseTheme.businessTool,
+          PublicDemoInHouseStyle.alwaysApp => PublicDemoInHouseTheme.mobileApp,
+          _ => PublicDemoInHouseTheme.aiService,
+        };
+        return current.startInHouse(theme, [candidates.first]);
+      case PublicDemoInHouseStyle.judged:
+        // 時間: リリースのあと、収益が3か月以上入る見込み.
+        final month = current.state.month;
+        if (month + PublicDemoInHouse.devMonths + 2 >
+            current.state.runEndMonth) {
+          return current;
+        }
+        // 資金: 開発の6か月ぶんの開発費を払っても、まだ余裕がある.
+        if (current.state.cash < 5000000) return current;
+        // 稼ぎ頭は回さない（直近の単価が高い人）。分かっている相性だけで、
+        // 収益の見込みが一番大きい（人・テーマ）を選ぶ.
+        PublicDemoInHouseTheme? bestTheme;
+        String? bestId;
+        double bestValue = 0;
+        for (final id in candidates) {
+          final rate = current.inHouseRecentRateOf(id);
+          if (rate != null && rate >= 900000) continue;
+          final member = current.inHouseMemberOf(id);
+          for (final theme in PublicDemoInHouseTheme.values) {
+            final fit = PublicDemoInHouse.teamFit(theme, [
+              member,
+            ], knownOnly: true);
+            if (PublicDemoInHouse.oddsForFit(fit) ==
+                PublicDemoInHouseOdds.low) {
+              continue;
+            }
+            final chances = PublicDemoInHouse.chancesForFit(theme, fit);
+            final value =
+                chances.hit * theme.hitRevenue +
+                chances.modest * theme.modestRevenue -
+                100 * theme.monthlyFeePerPerson * 0.5;
+            if (bestTheme == null || value > bestValue) {
+              bestTheme = theme;
+              bestId = id;
+              bestValue = value;
+            }
+          }
+        }
+        if (bestTheme == null || bestId == null) return current;
+        return current.startInHouse(bestTheme, [bestId]);
+    }
+  }
+
   static PublicDemoAggregate _manage(
     PublicDemoAggregate aggregate,
     PublicDemoStrategyPolicy policy,
@@ -1145,6 +1231,9 @@ class PublicDemoStrategyBot {
     var current = aggregate;
     final month = current.state.month;
     if (current.state.isCloseBlocked) return current;
+
+    // 自社開発（2026-12-21）: 担当は、営業より先に決める.
+    current = _manageInHouse(current, policy);
 
     // 帰社日（2026-12-17）: 決めた方針を毎月選ぶ（行動は使わない）.
     final returnDay = _returnDayChoice(current, policy);
@@ -1889,6 +1978,28 @@ enum PublicDemoBonusStyle {
   final String label;
 }
 
+/// 自社開発（2026-12-21）: 戦略ボットが自社開発をどうするか.
+enum PublicDemoInHouseStyle {
+  /// やらない（これまでと同じ. 経済検証の既定）.
+  skip('自社開発なし'),
+
+  /// 開けば、いつも待機の1人で業務ツールを作る（撤退しない）.
+  alwaysTool('いつも業務ツール'),
+
+  /// 開けば、いつも待機の1人でスマホアプリを作る（撤退しない）.
+  alwaysApp('いつもスマホアプリ'),
+
+  /// 開けば、いつも待機の1人でAIサービスを作る（撤退しない）.
+  alwaysAi('いつもAI'),
+
+  /// 見極める: 時間と資金に余裕があり、見込みが「中」以上の相性がある人だけ
+  /// 回す（稼ぎ頭は回さない）。手応えが続けて悪ければ撤退する.
+  judged('見極める');
+
+  const PublicDemoInHouseStyle(this.label);
+  final String label;
+}
+
 enum PublicDemoOrgStyle {
   /// 組織を作らない（これまでと同じ）.
   none('組織なし'),
@@ -1966,7 +2077,17 @@ class PublicDemoStrategyPolicy {
     this.orgStyle = PublicDemoOrgStyle.none,
     this.bonusStyle = PublicDemoBonusStyle.skip,
     this.offerStyle = PublicDemoOfferStyle.requested,
+    this.inHouseStyle = PublicDemoInHouseStyle.skip,
   });
+
+  /// 自社開発（2026-12-21）: 初期値はやらない＝これまでと同じ.
+  final PublicDemoInHouseStyle inHouseStyle;
+
+  /// This policy with a different 自社開発の方針 (検証用).
+  PublicDemoStrategyPolicy withInHouse(PublicDemoInHouseStyle style) => _copy(
+    inHouseStyle: style,
+    label: style == PublicDemoInHouseStyle.skip ? name : '$name(${style.label})',
+  );
 
   /// 賞与の査定の付け方（初期値は判断なし＝これまでと同じ）.
   final PublicDemoBonusStyle bonusStyle;
@@ -2015,6 +2136,7 @@ class PublicDemoStrategyPolicy {
     PublicDemoOrgStyle? orgStyle,
     PublicDemoBonusStyle? bonusStyle,
     PublicDemoOfferStyle? offerStyle,
+    PublicDemoInHouseStyle? inHouseStyle,
     required String label,
   }) => PublicDemoStrategyPolicy(
     kind: kind,
@@ -2050,6 +2172,7 @@ class PublicDemoStrategyPolicy {
     orgStyle: orgStyle ?? this.orgStyle,
     bonusStyle: bonusStyle ?? this.bonusStyle,
     offerStyle: offerStyle ?? this.offerStyle,
+    inHouseStyle: inHouseStyle ?? this.inHouseStyle,
     label: label,
   );
 

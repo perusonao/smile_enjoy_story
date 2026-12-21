@@ -25,6 +25,19 @@ class PublicDemoOfficeDecisions {
   static String capacityLabel(PublicDemoAggregate aggregate) =>
       '${aggregate.officeStage.label} ${aggregate.officeHeadcount}/${aggregate.officeStage.capacity}人';
 
+  /// 「社員2・ひより1・入社予定1・営業1」のような共通の内訳表記.
+  static String breakdownLabel(PublicDemoAggregate aggregate) =>
+      aggregate.officeBreakdown.summary;
+
+  /// 採用前・採用提示画面で共通に使うオフィス満員の警告文.
+  static String fullWarning(PublicDemoAggregate aggregate) {
+    final nextNote = aggregate.officeStage.next != null
+        ? '先に移転が必要'
+        : 'これ以上は採用できない';
+    return 'オフィスが満員（${aggregate.officeHeadcount}/${aggregate.officeStage.capacity}人：'
+        '${breakdownLabel(aggregate)}）。$nextNote';
+  }
+
   /// 移転先の候補（今より広い段階のうち、近い2つまで）.
   static List<PublicDemoOfficeStage> destinations(
     PublicDemoAggregate aggregate,
@@ -51,7 +64,7 @@ class PublicDemoOfficeDecisions {
       kind: PublicDemoDecisionKind.officeMove,
       title: full ? 'オフィスがいっぱい（${capacityLabel(aggregate)}）' : 'オフィスを移転するか',
       detail: full
-          ? 'これ以上は採用できない。${next.label}なら最大${next.capacity}人・家賃${_man(next.monthlyRent)}'
+          ? 'これ以上は採用できない（${breakdownLabel(aggregate)}）。${next.label}なら最大${next.capacity}人・家賃${_man(next.monthlyRent)}'
           : '${next.label}なら最大${next.capacity}人・家賃${_man(next.monthlyRent)}',
       costLabel: '行動1・${_man(aggregate.officeMoveCostTo(next))}',
       importance: importance,
@@ -69,7 +82,7 @@ class PublicDemoOfficeDecisions {
       id: decision.id,
       title: 'オフィスを移転するか',
       situation:
-          '今は${current.label}（$headcount/${current.capacity}人・家賃${_man(current.monthlyRent)}）。'
+          '今は${current.label}（$headcount/${current.capacity}人：${breakdownLabel(aggregate)}・家賃${_man(current.monthlyRent)}）。'
           '移転費用は月末の締めで払う',
       hiyoriOpinion: current.deposit > 0
           ? '今の敷金${_man(current.deposit)}は移転の締めで戻ります。'

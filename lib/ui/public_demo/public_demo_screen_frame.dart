@@ -13,6 +13,7 @@ extension _SFrame on _S {
   };
 
   List<PublicDemoPendingDecision> get _pendingDecisions {
+    if (s.isCloseBlocked) return const [];
     final base = PublicDemoDecisions.of(_game, dismissed: _dismissedThisMonth);
     return [...base, ..._monthTaskDecisions(base)];
   }
@@ -150,14 +151,28 @@ extension _SFrame on _S {
           return _GuideFocus(hint.text, _GuideSpot.salesBand);
         }
         if (decision.kind == PublicDemoDecisionKind.placeIdle) {
-          final projectId = _highlightProjectId ?? decision.projectId;
+          final engineerId = decision.engineerId;
+          if (engineerId == null) return null;
+          final rawId = _highlightProjectId ?? decision.projectId;
+          final projectId =
+              rawId != null &&
+                  PublicDemoSalesDecisions.isProjectRecommendedFor(
+                    _game,
+                    engineerId,
+                    rawId,
+                  )
+              ? rawId
+              : PublicDemoSalesDecisions.recommendedProjectFor(
+                  _game,
+                  engineerId,
+                )?.id;
           if (projectId == null ||
               !_salesProjectCards().shown.any(
                 (p) => p.projectId == projectId,
               )) {
             return null;
           }
-          final name = nameOf(decision.engineerId);
+          final name = nameOf(engineerId);
           final lead = hint.text.startsWith('見送り：')
               ? '${hint.text.split('。').first}。'
               : '';
@@ -454,6 +469,12 @@ extension _SFrame on _S {
       if (!mounted || picked == null) return;
       choice = picked;
     }
+    // 採用前・採用提示シートから「移転先を選ぶ」を選んだら移転シートを開く.
+    if (choice == 'move-office') {
+      final move = PublicDemoOfficeDecisions.decisionFor(_game);
+      if (move != null) await _openDecision(move);
+      return;
+    }
     // 採用面談ミニゲーム: 「面談する」を選んだら、履歴書のあと3問の面談へ
     // （面接の行動1は最初の質問に答えたときに使う）.
     if (hiringId != null && choice == 'interview') {
@@ -586,6 +607,17 @@ extension _SFrame on _S {
       applicantId: applicantId,
       currentGame: () => _game,
       commit: _commitAggregate,
+      onMoveOffice: (dialogContext) async {
+        final move = PublicDemoOfficeDecisions.decisionFor(_game);
+        if (move == null) return null;
+        final spec = PublicDemoOfficeDecisions.specFor(_game, move);
+        final picked = await showPublicDemoDecisionSheet(dialogContext, spec);
+        if (!mounted || picked == null) return null;
+        final next = PublicDemoOfficeDecisions.apply(_game, picked).aggregate;
+        if (identical(next, _game)) return null;
+        _commitAggregate(next);
+        return next;
+      },
     );
     if (!mounted) return;
     _setState(() {});
@@ -907,6 +939,10 @@ extension _SFrame on _S {
       if (rest.isEmpty) break;
       final decision = rest.first;
       final total = math.max(startTotal, done + rest.length);
+      final optionalRest = [
+        for (final d in rest)
+          if (publicDemoDecisionTierOf(d) == PublicDemoDecisionTier.optional) d,
+      ];
       // 必須が1件だけのときは、カードを挟まず判断シートを直接開く.
       final PublicDemoQueueAnswer? answer = mustOnly && total == 1
           ? PublicDemoQueueAnswer.decide
@@ -917,11 +953,33 @@ extension _SFrame on _S {
               total: total,
               canDefer: !mustOnly,
               renewalCount: rest.where(publicDemoIsDeadlineDecision).length,
+              optionalCount: optionalRest.length,
+              canPickFromList: !mustOnly && rest.length >= 2,
             );
       if (!mounted || answer == null) break;
       if (answer == PublicDemoQueueAnswer.later) {
         deferred.add(decision.id);
         done++;
+        continue;
+      }
+      if (answer == PublicDemoQueueAnswer.pickFromList) {
+        final picked = await showPublicDemoPendingListSheet(context, rest);
+        if (!mounted || picked == null) break;
+        await _openDecision(picked);
+        if (!mounted) break;
+        final stillPending = _listedDecisions.any((d) => d.id == picked.id);
+        if (stillPending || _selectedTabIndex != _S._homeTabIndex) break;
+        done++;
+        continue;
+      }
+      if (answer == PublicDemoQueueAnswer.dismissOptional) {
+        // 必須・期限つき契約更新・重要判断は残し、任意の判断だけ今月見送りにする.
+        _setState(() {
+          for (final d in optionalRest) {
+            _dismissedDecisionKeys.add('${s.month}:${d.id}');
+          }
+        });
+        done += optionalRest.length;
         continue;
       }
       if (answer == PublicDemoQueueAnswer.batchRenew) {
@@ -959,52 +1017,74 @@ extension _SFrame on _S {
     // 序盤の選択肢を絞る（2026-12-16）: 山場のカードは出さないので、
     // 山場の判断も「ほかの判断」に入れる.
     final monthly = _monthlyPrimaryAction;
+    final terminal = s.isFinanciallyTerminal;
+    final urgentCount = listed.where(publicDemoIsUrgentDecision).length;
     return PublicDemoHomeView(
-      next: next == null ? null : PublicDemoNextActionData.of(_game, next),
-      mission: mission,
+      terminal: terminal,
+      urgentCount: terminal ? 0 : urgentCount,
+      next: terminal || next == null
+          ? null
+          : PublicDemoNextActionData.of(_game, next),
+      mission: terminal ? null : mission,
       monthReady: mission.buttonReady,
-      glowNext: _guideFocus(hint)?.spot == _GuideSpot.homeNext,
-      glowMonth: _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
-      otherCount: listed.length,
+      glowNext: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeNext,
+      glowMonth: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
+      otherCount: terminal ? 0 : listed.length,
       onNext: () => unawaited(_openDecision(next!)),
       onOpenOthers: () => unawaited(_runDecisionQueue()),
-      roster: PublicDemoHomeRoster.of(_game, pending: pending),
-      onOpenOffice: () {
-        final move = PublicDemoOfficeDecisions.decisionFor(_game);
-        if (move != null) unawaited(_openDecision(move));
-      },
-      onOpenReturnDay: () => unawaited(_openReturnDay()),
-      onOpenBoard: () => unawaited(_openDispatchBoard(pending)),
-      onOpenCert: () => unawaited(_openPrivacyCert()),
-      newsStrip: PublicDemoNewsStrip.visible(_game)
+      roster: terminal
+          ? null
+          : PublicDemoHomeRoster.of(_game, pending: pending),
+      onOpenOffice: terminal
+          ? null
+          : () {
+              final move = PublicDemoOfficeDecisions.decisionFor(_game);
+              if (move != null) unawaited(_openDecision(move));
+            },
+      onOpenReturnDay: terminal ? null : () => unawaited(_openReturnDay()),
+      onOpenBoard: terminal ? null : () => unawaited(_openDispatchBoard(pending)),
+      onOpenCert: terminal ? null : () => unawaited(_openPrivacyCert()),
+      newsStrip: !terminal && PublicDemoNewsStrip.visible(_game)
           ? PublicDemoNewsStrip(
               aggregate: _game,
               onOpen: () => unawaited(_openIndustryNews()),
             )
           : null,
-      onOpenPeople: () => _switchTab(_S._employeesTabIndex),
-      onOpenPerson: (id) {
-        final decision = pending
-            .where((d) => d.engineerId == id || d.personId == id)
-            .firstOrNull;
-        if (decision != null) {
-          unawaited(_openDecision(decision));
-        } else {
-          _switchTab(_S._employeesTabIndex);
-        }
-      },
-      pendingLabels: {for (final d in listed) d.kind.shortLabel}.toList(),
-      forcedLabels: [
-        for (final d in listed)
-          if (d.mustDecide) d.title,
-      ],
+      onOpenPeople: terminal
+          ? null
+          : () => _switchTab(_S._employeesTabIndex),
+      onOpenPerson: terminal
+          ? null
+          : (id) {
+              final decision = pending
+                  .where((d) => d.engineerId == id || d.personId == id)
+                  .firstOrNull;
+              if (decision != null) {
+                unawaited(_openDecision(decision));
+              } else {
+                _switchTab(_S._employeesTabIndex);
+              }
+            },
+      pendingLabels: terminal
+          ? const []
+          : {for (final d in listed) d.kind.shortLabel}.toList(),
+      forcedLabels: terminal
+          ? const []
+          : [
+              for (final d in listed)
+                if (d.mustDecide) d.title,
+            ],
       // 年度が終わったあとは、月を進める代わりに「年度結果を見る」を固定表示
       // する（再読み込みしても同じ。行き止まりにしない）.
-      monthLabel: s.fiscalYearCompleted && !s.isFinanciallyTerminal
+      monthLabel: terminal
+          ? null
+          : s.fiscalYearCompleted
           ? '年度結果を見る'
           : monthly?.label,
       scrollController: _scrollController,
-      onAdvanceMonth: s.fiscalYearCompleted && !s.isFinanciallyTerminal
+      onAdvanceMonth: terminal
+          ? null
+          : s.fiscalYearCompleted
           ? () => unawaited(_showYearEndResult())
           : monthly == null || !monthly.enabled
           ? null
@@ -1056,6 +1136,7 @@ extension _SFrame on _S {
     final lines = _hiyoriLines;
     final guideHint = _guideHint;
     final focus = _guideFocus(guideHint);
+    final terminal = s.isFinanciallyTerminal;
     final caution =
         (display.monthEndCash ?? display.cash) < 0 ||
         display.faces.any((f) => f.state == PublicDemoFaceState.danger);
@@ -1070,17 +1151,19 @@ extension _SFrame on _S {
             display: display,
             onSettings: _openSettings,
             settingsOpen: _selectedTabIndex == _S._menuTabIndex,
-            onMoney: switch (display.outlook) {
-              final outlook? => () => unawaited(
-                showPublicDemoMoneySheet(c, outlook),
-              ),
-              null => null,
-            },
+            onMoney: terminal
+                ? null
+                : switch (display.outlook) {
+                    final outlook? => () => unawaited(
+                      showPublicDemoMoneySheet(c, outlook),
+                    ),
+                    null => null,
+                  },
           ),
         ),
         PublicDemoEarningBand(
           display: display,
-          onTap: () => _switchTab(_S._employeesTabIndex),
+          onTap: terminal ? null : () => _switchTab(_S._employeesTabIndex),
           reputation: PublicDemoReputation.enabled
               ? PublicDemoReputationBadgeData(
                   value: _game.management.reputation,
@@ -1089,8 +1172,9 @@ extension _SFrame on _S {
                   ),
                 )
               : null,
-          onReputationTap: PublicDemoReputation.enabled
-              ? () => unawaited(
+          onReputationTap: terminal || !PublicDemoReputation.enabled
+              ? null
+              : () => unawaited(
                   showPublicDemoReputationSheet(
                     c,
                     PublicDemoReputationBadgeData(
@@ -1100,8 +1184,7 @@ extension _SFrame on _S {
                       ),
                     ),
                   ),
-                )
-              : null,
+                ),
         ),
         Expanded(
           child: Stack(
@@ -1115,7 +1198,7 @@ extension _SFrame on _S {
               ),
               // 1年目のガイド（2026-12-18 作り直し）: 押すボタンのそばに
               // ひよりの大きな吹き出しと矢印.
-              if (guideHint != null && focus != null)
+              if (!terminal && guideHint != null && focus != null)
                 Positioned.fill(
                   child: PublicDemoGuideModalGate(
                     child: PublicDemoGuideCallout(
@@ -1127,7 +1210,7 @@ extension _SFrame on _S {
                     ),
                   ),
                 ),
-              if (_hiyoriExpanded)
+              if (!terminal && _hiyoriExpanded)
                 Positioned(
                   left: 0,
                   right: 0,
@@ -1144,18 +1227,19 @@ extension _SFrame on _S {
             ],
           ),
         ),
-        PublicDemoHiyoriLine(
-          message: lines.first,
-          expanded: _hiyoriExpanded,
-          onToggle: _toggleHiyori,
-          caution: caution,
-          // ART-25: 今月やることが済んだら喜び（困り顔の条件が優先）.
-          mood: caution
-              ? null
-              : _pendingDecisions.any((d) => d.listed)
-              ? null
-              : PublicDemoHiyoriMood.joy,
-        ),
+        if (!terminal)
+          PublicDemoHiyoriLine(
+            message: lines.first,
+            expanded: _hiyoriExpanded,
+            onToggle: _toggleHiyori,
+            caution: caution,
+            // ART-25: 今月やることが済んだら喜び（困り顔の条件が優先）.
+            mood: caution
+                ? null
+                : _pendingDecisions.any((d) => d.listed)
+                ? null
+                : PublicDemoHiyoriMood.joy,
+          ),
       ],
     );
   }
@@ -1223,16 +1307,33 @@ extension _SFrameTabs on _S {
     final data = PublicDemoResumeData.of(_game, applicantId);
     if (data == null) return;
     final decision = _candidateDecisionFor(applicantId);
-    final picked = await showPublicDemoResumeSheet(
+    final pendingInterview = _game.hiringInterviewPending(applicantId);
+    final officeWarning =
+        _game.officeIsFull && !data.interviewed && !pendingInterview
+        ? PublicDemoOfficeDecisions.fullWarning(_game)
+        : null;
+    final canMoveOffice = _game.officeIsFull && _game.officeStage.next != null;
+    final action = await showPublicDemoResumeSheet(
       context,
       data: data,
-      disabledReason: decision != null
-          ? null
-          : _game.state.salesRemaining <= 0
-          ? '今月の行動は使い切り（来月回復）'
-          : 'この応募者は、今の状態では面接できません',
+      officeFullWarning: _game.officeIsFull
+          ? PublicDemoOfficeDecisions.fullWarning(_game)
+          : null,
+      canMoveOffice: canMoveOffice,
+      disabledReason: officeWarning ??
+          (decision != null
+              ? null
+              : _game.state.salesRemaining <= 0
+              ? '今月の行動は使い切り（来月回復）'
+              : 'この応募者は、今の状態では面接できません'),
     );
-    if (!picked || !mounted || decision == null) return;
+    if (!mounted) return;
+    if (action == PublicDemoResumeAction.moveOffice) {
+      final move = PublicDemoOfficeDecisions.decisionFor(_game);
+      if (move != null) await _openDecision(move);
+      return;
+    }
+    if (action != PublicDemoResumeAction.interview || decision == null) return;
     // 2026-12-20: 履歴書で「面接する」を押したのに、判断シートでもう一度
     // 「面接する」を選ばせていた。ここからは面接の画面へ直接進む.
     if (decision.kind == PublicDemoDecisionKind.candidateInterview &&
@@ -1636,7 +1737,35 @@ extension _SFrameTabs on _S {
         _recruitButton(),
         if (candidates.isNotEmpty) ...[
           const SizedBox(height: 4),
-          _stage3SectionTitle('応募者', trailing: '${candidates.length}名'),
+          _stage3SectionTitle(
+            '応募者',
+            trailing: _game.officeIsFull
+                ? '${candidates.length}名・満員(${_game.officeHeadcount}/${office.capacity}人)'
+                : '${candidates.length}名',
+            action: _game.officeIsFull && _game.officeStage.next != null
+                ? TextButton(
+                    key: const Key('public-demo-people-move-office'),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      minimumSize: const Size(0, 24),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      foregroundColor: PublicDemoFrameColors.danger,
+                    ),
+                    onPressed: () {
+                      final move = PublicDemoOfficeDecisions.decisionFor(_game);
+                      if (move != null) unawaited(_openDecision(move));
+                    },
+                    child: const Text(
+                      '移転先を選ぶ',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  )
+                : null,
+          ),
           for (final data in shownCandidates) ...[
             PublicDemoCandidateCard(
               data: data,

@@ -262,6 +262,7 @@ class PublicDemoDecisionOutcome {
     required this.line,
     this.personId,
     this.detail,
+    this.basis = const [],
   });
 
   final bool success;
@@ -271,6 +272,9 @@ class PublicDemoDecisionOutcome {
 
   /// 社員パラメータ（2026-12-16）: 「何が効いたか」など、結果の補足1行.
   final String? detail;
+
+  /// 判定の理由（2026-12-21）: 客先判定に効いたこと（短い文を最大3つ）.
+  final List<String> basis;
 }
 
 class PublicDemoDecisionResult {

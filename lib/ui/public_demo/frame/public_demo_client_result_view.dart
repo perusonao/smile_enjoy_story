@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../game/public_demo/public_demo_interview_game.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
@@ -66,10 +67,12 @@ class PublicDemoClientResultFlow extends StatefulWidget {
     this.gauge,
     this.missedLine,
     this.rateLowered = false,
+    this.reasonLines = const [],
   });
 
   final String engineerId;
   final String engineerName;
+  final List<String> reasonLines;
 
   /// 上位会社の担当（取引先の担当の顔）.
   final String interviewerId;
@@ -115,6 +118,7 @@ class _PublicDemoClientResultFlowState
         gauge: widget.gauge,
         missedLine: widget.missedLine,
         rateLowered: widget.rateLowered,
+        reasonLines: widget.reasonLines,
         onReceive: _receive,
       );
     }
@@ -139,6 +143,7 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
     this.gauge,
     this.missedLine,
     this.rateLowered = false,
+    this.reasonLines = const [],
   });
 
   final String engineerId;
@@ -148,6 +153,9 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
   final String? missedLine;
   final bool rateLowered;
   final VoidCallback onReceive;
+
+  /// 上位面談の合否の理由（同席・本人だけで効いたこと）.
+  final List<String> reasonLines;
 
   static const Color passColor = PublicDemoInterviewGameView.passColor;
 
@@ -255,6 +263,15 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
           if (gauge != null) ...[
             const SizedBox(height: 14),
             PublicDemoInterviewGauge(value: gauge!),
+            const SizedBox(height: 4),
+            Text(
+              '合格ライン${PublicDemoInterviewPlan.passLine}を超えた'
+              '${reasonLines.isEmpty ? '' : '：${reasonLines.first}'}',
+              key: const Key('public-demo-partner-passed-reason'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
+            ),
           ],
           if (rateLowered) ...[
             const SizedBox(height: 10),
@@ -464,6 +481,46 @@ class _PublicDemoClientContactSceneState
               emphasis: true,
             ),
           ),
+          // 判定の理由（2026-12-21）: 何が客先の判定に効いたか.
+          if (widget.outcome?.basis.isNotEmpty ?? false) ...[
+            const SizedBox(height: 10),
+            FadeTransition(
+              opacity: _step(0.7, 1.0),
+              child: Container(
+                key: const Key('public-demo-client-contact-basis'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.black12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '判定の理由',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black54,
+                      ),
+                    ),
+                    for (final line in widget.outcome!.basis.take(3))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          '・$line',
+                          style: const TextStyle(fontSize: 12.5, height: 1.25),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const Spacer(flex: 2),
           SizedBox(
             height: 56,

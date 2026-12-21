@@ -661,11 +661,15 @@ extension _SFrame on _S {
     final policy = await showPublicDemoReturnDaySheet(context, _game);
     if (!mounted || policy == null) return;
     final next = _game.chooseReturnDay(policy);
-    if (identical(next, _game)) return;
-    _commitAggregate(next);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('帰社日を「${policy.label}」にしました。')));
+    if (!identical(next, _game)) {
+      _commitAggregate(next);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('帰社日を「${policy.label}」にしました。')));
+    }
+    // 前回のやることは自動で続く。開いたときは、やることも変えられる.
+    final activity = PublicDemoReturnDayDecisions.activityChangeDecision(_game);
+    if (activity != null && mounted) await _openDecision(activity);
   }
 
   /// 提案の一本道（2026-12-17）: スキルシートの出し方（盛るなら、ひよりが

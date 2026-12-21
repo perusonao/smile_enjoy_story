@@ -17,6 +17,7 @@ import '../../../game/public_demo/public_demo_founder_follow_up.dart';
 import '../../../game/public_demo/public_demo_hiring_interview.dart';
 import '../../../game/public_demo/public_demo_interview.dart';
 import '../../../game/public_demo/public_demo_interview_game.dart';
+import '../../../game/public_demo/public_demo_interview_judgement.dart';
 import '../../../game/public_demo/public_demo_internal_training_transaction.dart';
 import '../../../game/public_demo/public_demo_project_generator.dart';
 import '../../../game/public_demo/public_demo_raise.dart';
@@ -1040,9 +1041,19 @@ class PublicDemoSalesDecisions {
     final traits = aggregate.traitsOf(id);
     // 面談形式（2026-12-17）: オンラインは補足が伝わりにくく、対面は表情ごと
     // 伝わりやすい.
-    final format = aggregate
-        .interviewPlanFor(id, partner: true, attended: true)
-        ?.format;
+    final attendPlan = aggregate.interviewPlanFor(
+      id,
+      partner: true,
+      attended: true,
+    );
+    final format = attendPlan?.format;
+    // 同席判断（2026-12-21）: 相手担当のタイプと案件の厳しさで、同席した方が
+    // いい面談と、本人だけの方が伸びる面談が分かれる.
+    final advice = attendPlan?.advice;
+    String? factorText(bool attend, {required bool good}) {
+      final list = attend ? advice?.attendFactors : advice?.aloneFactors;
+      return list?.where((f) => f.good == good).firstOrNull?.text;
+    }
     final knownAlone =
         fit != null &&
         [
@@ -1066,6 +1077,8 @@ class PublicDemoSalesDecisions {
           '上位会社面談→客先面談に合格で受注',
       hiyoriOpinion: fit?.padded == true
           ? '盛って出しています。突っ込まれないよう、同席して支えましょう。'
+          : advice != null && advice.fit != PublicDemoAttendFit.either
+          ? '${advice.contextLine}。${advice.headline}'
           : knownAlone
           ? '$nameさんは一人の方が話せるタイプです。任せてみましょう。'
           : switch (chance) {
@@ -1081,12 +1094,16 @@ class PublicDemoSalesDecisions {
           label: '同席して面談に臨む',
           cost: '行動1',
           outcome: '3問の面談で、補足するか本人に任せるかを選ぶ',
-          merit: format == PublicDemoInterviewFormat.inPerson
-              ? format!.attendNote
-              : '補足できて手応えを上げられる',
-          demerit: format == PublicDemoInterviewFormat.online
-              ? '${format!.attendNote}。行動を1回使う'
-              : '行動を1回使う。補足しすぎると本人が答えられないと見られる',
+          merit:
+              factorText(true, good: true) ??
+              (format == PublicDemoInterviewFormat.inPerson
+                  ? format!.attendNote
+                  : '補足できて手応えを上げられる'),
+          demerit:
+              factorText(true, good: false) ??
+              (format == PublicDemoInterviewFormat.online
+                  ? '${format!.attendNote}。行動を1回使う'
+                  : '行動を1回使う。補足しすぎると本人が答えられないと見られる'),
           chance: chance,
           chanceReason: reason,
           ifDeclined: '同席なしで受けるか、取り下げる',
@@ -1097,6 +1114,8 @@ class PublicDemoSalesDecisions {
           label: '同席せず本人だけで受ける',
           cost: 'なし',
           outcome: '本人が3問に答える。ボタンで1問ずつ進めて合否を見る',
+          merit: factorText(false, good: true),
+          demerit: factorText(false, good: false),
           chance: aloneChance,
           chanceReason: reason,
           ifDeclined: '行動を使わない',
@@ -2672,6 +2691,8 @@ class PublicDemoSalesDecisions {
         ?.stage;
     final project = proposedProjectTitle(aggregate, engineerId);
     final fit = aggregate.proposedOfferFitFor(engineerId);
+    // 客先判定の理由（2026-12-21）: 結果を受ける前の状態から求める.
+    final basis = aggregate.clientJudgementLinesFor(engineerId);
     if (stageOf() == PublicDemoSalesStage.partnerInterviewPassed) {
       current = current.recordEngineerInterviewResult(
         engineerId: engineerId,
@@ -2688,6 +2709,7 @@ class PublicDemoSalesDecisions {
             title: '客先面談で見送り',
             line: failureLine(current, engineerId, fit),
             personId: engineerId,
+            basis: basis,
           ),
         );
       }
@@ -2707,10 +2729,25 @@ class PublicDemoSalesDecisions {
               '合格オファーとして月末まで保持される',
           personId: engineerId,
           detail: current.interviewKeyFactorLineFor(engineerId, passed: true),
+          basis: basis,
         ),
       );
     }
-    return completeOrder(current, engineerId, project: project);
+    final ordered = completeOrder(current, engineerId, project: project);
+    final done = ordered.outcome;
+    if (done == null) return ordered;
+    return PublicDemoDecisionResult(
+      ordered.aggregate,
+      ordered.followUp,
+      PublicDemoDecisionOutcome(
+        success: done.success,
+        title: done.title,
+        line: done.line,
+        personId: done.personId,
+        detail: done.detail,
+        basis: basis,
+      ),
+    );
   }
 
   /// 合格オファー（Owner決定 2026-12-19）: 参画先を決める判断（保持している

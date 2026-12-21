@@ -5,6 +5,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_return_day_view.dart';
 
 import 'test_support/public_demo_recovery_test_helpers.dart';
 
@@ -33,23 +34,20 @@ void main() {
     expect(spec.options.any((o) => o.label.contains('前回と同じ')), isFalse);
   });
 
-  test('選ぶと今月の判断は消え、翌月は前回を既定に「前回と同じ」が1タップで選べる', () {
+  test('選ぶと今月の判断は消え、翌月からは前回の方針が自動で続く（判断は出ない）', () {
     var a = publicDemoAggregateAtMonth(8, runSeed: 1);
     final d = _day(a)!;
     a = PublicDemoDecisions.apply(a, d, 'return:forced').aggregate;
     expect(a.returnDayPolicy, PublicDemoReturnDayPolicy.forced);
     expect(_day(a), isNull);
-    var next = a.closeOrdinaryMonth(monthlyExpenses: 10000);
+    final next = a.closeOrdinaryMonth(monthlyExpenses: 10000);
     if (next.state.month != 9) return;
-    final d2 = _day(next);
-    expect(d2, isNotNull, reason: '翌月もまた決める');
-    final spec = PublicDemoDecisions.specFor(next, d2!);
-    expect(spec.options.first.label, '前回と同じ（強制）');
-    expect(spec.options.length, 4);
-    next = PublicDemoDecisions.apply(next, d2, 'return:same').aggregate;
+    // Owner決定 2026-12-21: 前回の方針は自動で続き、変えたい時だけ開く.
     expect(next.returnDayPolicy, PublicDemoReturnDayPolicy.forced);
-    expect(_day(next), isNull);
-    expect(next.management.returnDayChosenIn(next.state.month), isTrue);
+    expect(next.management.returnDayChosenIn(next.state.month), isFalse);
+    expect(_day(next), isNull, reason: '続く月は判断を出さない');
+    final status = PublicDemoReturnDayStatus.of(next)!;
+    expect(status.decidedThisMonth, isTrue, reason: '札に未決の点を付けない');
   });
 
   group('帰社日のやること', () {

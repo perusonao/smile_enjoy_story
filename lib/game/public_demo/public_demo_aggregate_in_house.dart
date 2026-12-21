@@ -42,6 +42,9 @@ extension PublicDemoInHouseCommands on PublicDemoAggregate {
     if (workflow.assignedEngineerIds(month: state.month).contains(engineerId)) {
       return '参画中（待機の人だけ回せる）';
     }
+    if (management.contractWork.isStaffed(engineerId, state.month)) {
+      return '受託案件に入っている';
+    }
     if (engineer.stage != PublicDemoSalesStage.waiting) {
       return '営業の途中（待機の人だけ回せる）';
     }

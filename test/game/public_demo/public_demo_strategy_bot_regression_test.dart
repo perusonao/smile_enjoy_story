@@ -177,10 +177,10 @@ void main() {
         42: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -919500,
+          finalCash: -195000,
         ),
         13: (reachedMarch: true, terminal: null, finalCash: 8456500),
-        666: (reachedMarch: true, terminal: null, finalCash: 3178500),
+        666: (reachedMarch: true, terminal: null, finalCash: 3323500),
         315: (reachedMarch: true, terminal: null, finalCash: 4250000),
         2147483000: (reachedMarch: true, terminal: null, finalCash: 4708000),
       },

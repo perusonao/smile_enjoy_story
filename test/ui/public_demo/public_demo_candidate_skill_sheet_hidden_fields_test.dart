@@ -69,7 +69,7 @@ void main() {
       // test succeeding.
       expect(find.text('非表示検証 太郎\nスキルシート'), findsOneWidget);
       expect(find.text(applicant.resumeSummary), findsOneWidget);
-      expect(find.textContaining('3 年'), findsOneWidget, reason: '経験 row');
+      expect(find.textContaining('3年'), findsOneWidget, reason: '経験 row');
       expect(find.textContaining('30万円'), findsOneWidget, reason: '希望給与 row');
 
       // The actual regression guard: none of the three interview-only

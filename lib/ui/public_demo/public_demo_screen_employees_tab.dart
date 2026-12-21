@@ -471,7 +471,7 @@ extension _SEmployeesTab on _S {
                   [
                     if (experienceMonths != null)
                       '経験 ${formatExperience(experienceMonths)}',
-                    '月給 ${monthlySalary == null ? '—' : '${monthlySalary ~/ 10000}万円'}',
+                    '月給 ${monthlySalary == null ? '—' : publicDemoExactManYen(monthlySalary)}',
                     '単価 ${unitPriceDisplay ?? '—'}',
                     if (_orderedProjectRosterSegment(e, unitPriceDisplay)
                         case final segment?)

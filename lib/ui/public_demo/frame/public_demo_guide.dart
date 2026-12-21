@@ -1,5 +1,6 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_hiring_aim.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
@@ -55,7 +56,8 @@ class PublicDemoGuide {
     PublicDemoDecisionKind.raise: '昇給の相談です。答えを選ぶなら、$pressThis',
     PublicDemoDecisionKind.summerBonus: '賞与の査定をするなら、$pressThis',
     PublicDemoDecisionKind.officeMove: 'オフィスが満員です。移転先を選ぶなら、$pressThis',
-    PublicDemoDecisionKind.partnerStaff: '協力会社から人材の紹介です。案件に提案するか選ぶなら、$pressThis',
+    PublicDemoDecisionKind.partnerStaff:
+        '協力会社から人材の紹介です。案件に提案するか選ぶなら、$pressThis',
     PublicDemoDecisionKind.returnDay: '今月の帰社日を決めるなら、$pressThis（前回と同じは1タップ）',
     PublicDemoDecisionKind.salesReview: '営業の評価と給与を決めるなら、$pressThis',
     PublicDemoDecisionKind.welfare: '福利厚生を見直せる月です。段階を選ぶなら、$pressThis',
@@ -266,11 +268,17 @@ class PublicDemoGuide {
       return _forMission(aggregate, progress, mission) ?? candidates.first;
     }
 
+    // 2年目以降（Owner決定 2026-12-21）: ひよりの案内を「今年の採用目安」として
+    // 続ける. 判断の先頭は「待機中の人を提案」に固定する.
+    final yearly = _yearlyHint(aggregate, listed, mission, progress);
+    if (yearly != null) return yearly;
+
     // 8: 年度末.
     if (!progress.isDone(8) &&
         state.month == PublicDemoStoryEventKind.yearEnd.month) {
       final missionActionable =
-          mission.decision != null && isActionable(aggregate, mission.decision!);
+          mission.decision != null &&
+          isActionable(aggregate, mission.decision!);
       final ready = mission.buttonReady || !missionActionable;
       return PublicDemoGuideHint(
         step: 8,
@@ -354,6 +362,60 @@ class PublicDemoGuide {
       );
     }
     return null;
+  }
+
+  /// 2年目以降の案内: ①待機中の人を提案（常に先頭）②今年の採用目安.
+  static PublicDemoGuideHint? _yearlyHint(
+    PublicDemoAggregate aggregate,
+    List<PublicDemoPendingDecision> listed,
+    PublicDemoMonthMission mission,
+    PublicDemoGuideProgress progress,
+  ) {
+    if (!PublicDemoHiringAim.appliesTo(aggregate)) return null;
+    final head = mission.decision;
+    if (head != null &&
+        head.kind == PublicDemoDecisionKind.placeIdle &&
+        isActionable(aggregate, head)) {
+      return PublicDemoGuideHint(
+        step: 0,
+        doneCount: progress.doneCount,
+        text:
+            '待機中の${_surname(aggregate, head.engineerId ?? '')}さんを案件に提案するなら、$pressThis',
+        target: PublicDemoGuideTarget.mission,
+        decisionId: head.id,
+      );
+    }
+    if (!mission.buttonReady) return null;
+    final aim = PublicDemoHiringAim.of(aggregate);
+    if (aim.remaining <= 0) return null;
+    PublicDemoPendingDecision? find(PublicDemoDecisionKind kind) => listed
+        .where((d) => d.kind == kind && isActionable(aggregate, d))
+        .firstOrNull;
+    final hire = find(PublicDemoDecisionKind.hireDecision);
+    final interview = find(PublicDemoDecisionKind.candidateInterview);
+    final recruit = find(PublicDemoDecisionKind.recruit);
+    final lead = '今年の採用目安：あと${aim.remaining}人。';
+    final (decision, text) = hire != null
+        ? (
+            hire,
+            '$lead${_applicantName(aggregate, hire)}さんを採用するか決めるなら、$pressThis',
+          )
+        : interview != null
+        ? (
+            interview,
+            '$lead${_applicantName(aggregate, interview)}さんの面接をするなら、$pressThis',
+          )
+        : recruit != null
+        ? (recruit, '$lead社員の募集を出すなら、$pressThis')
+        : (null, '');
+    if (decision == null) return null;
+    return PublicDemoGuideHint(
+      step: 0,
+      doneCount: progress.doneCount,
+      text: text,
+      target: PublicDemoGuideTarget.mission,
+      decisionId: decision.id,
+    );
   }
 
   static PublicDemoGuideHint? _forMission(

@@ -1,3 +1,4 @@
+import '../../game/public_demo/public_demo_exact_man.dart';
 import '../../game/public_demo/public_demo_recruitment.dart';
 import '../widgets/labels.dart';
 
@@ -61,8 +62,9 @@ class PublicDemoCandidateSkillSheetDisplayFactory {
     name: applicant.name,
     summaryText: applicant.resumeSummary,
     experienceLabel: formatExperience(applicant.experienceMonths),
-    requestedMonthlySalaryLabel:
-        '${applicant.requestedMonthlySalary ~/ 10000}万円',
+    requestedMonthlySalaryLabel: publicDemoExactManYen(
+      applicant.requestedMonthlySalary,
+    ),
     languageLabel: applicant.languageLine,
   );
 }

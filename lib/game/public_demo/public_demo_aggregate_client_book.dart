@@ -14,6 +14,45 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     state: state.withManagement(state.management.copyWith(clientBook: book)),
   );
 
+  /// [engineerId] が今入っている案件の（客先名, 案件名）. 入っていなければ
+  /// null. 出来事の文に実際の案件名を入れるために使う（Owner決定 2026-12-21:
+  /// 「客先が…」と案件名が混ざらず、どの案件の話か分かるように）.
+  ({String client, String title})? assignmentPlaceOf(String? engineerId) {
+    if (engineerId == null) return null;
+    final assignment = workflow.assignments
+        .where((a) => a.engineerId == engineerId)
+        .firstOrNull;
+    if (assignment == null) return null;
+    final projectId = assignment.projectId;
+    if (projectId != null) {
+      for (var month = state.month; month >= 1; month--) {
+        final hit = projectCandidatesForMonth(
+          month,
+        ).where((c) => c.id == projectId).firstOrNull;
+        if (hit != null) return (client: hit.clientName, title: hit.title);
+      }
+    }
+    return (client: '客先', title: assignment.projectName);
+  }
+
+  /// 出来事の題（案件の話なら「題（客先「案件名」）」）.
+  String randomEventHeading(PublicDemoRandomEventInstance event) {
+    final place = switch (event.kind) {
+      PublicDemoRandomEventKind.budgetCut ||
+      PublicDemoRandomEventKind.staffRequest ||
+      PublicDemoRandomEventKind.fireSupport ||
+      PublicDemoRandomEventKind.earlyEnd ||
+      PublicDemoRandomEventKind.clientReorg ||
+      PublicDemoRandomEventKind.clientBankruptcy => assignmentPlaceOf(
+        event.clientEngineerId,
+      ),
+      _ => null,
+    };
+    return place == null
+        ? event.kind.title
+        : '${event.kind.title}（${place.client}「${place.title}」）';
+  }
+
   /// 佐藤が一度参画するまでは、佐藤以外は案件に出せない.
   bool canProposeEngineer(String engineerId) {
     // 営業へ配置転換した社員は案件に出さない.
@@ -465,7 +504,8 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (clientBook.hasNegotiated(engineerId, projectId)) {
       block = 'この案件ではもう交渉した';
     } else if (!PublicDemoRateNegotiation.hasRoom(rate: offered, tier: tier)) {
-      block = '単価が上限（${PublicDemoRateNegotiation.ceilingFor(tier) ~/ 10000}万円/月）';
+      block =
+          '単価が上限（${PublicDemoRateNegotiation.ceilingFor(tier) ~/ 10000}万円/月）';
     } else if (state.isCloseBlocked || state.salesRemaining <= 0) {
       block = '今月の行動は使い切り（来月回復）';
     } else {
@@ -1164,8 +1204,76 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         ),
       );
     }
+    return next._closeHeldApplicants(closedMonth);
+  }
+
+  /// 面接のあと返事を保留した応募者は、応募から2か月目の月末で他社に決まる
+  /// （Owner決定 2026-12-21: 10年テストプレイで、保留した応募者が17か月残って
+  /// 採用の判断が詰まった）. 面接は応募の月か翌月に受けるので、面接から
+  /// 1〜2か月で流れる. 営業の応募者も同じ.
+  PublicDemoAggregate _closeHeldApplicants(int closedMonth) {
+    var next = this;
+    for (final applicant in workflow.applicants) {
+      if (applicant.hasJoined ||
+          applicant.stage != PublicDemoApplicantStage.interviewed) {
+        continue;
+      }
+      final applied = next.clientBook.appliedMonthOf(applicant.id);
+      if (applied == null) {
+        // 応募の月が記録にない人（出来事で来た人・前のセーブ）は、今月末から
+        // 数え始める（いつまでも残らない）.
+        final book = next.clientBook;
+        next = next._withBook(
+          book.copyWith(
+            appliedMonths: {...book.appliedMonths, applicant.id: closedMonth},
+          ),
+        );
+        continue;
+      }
+      if (closedMonth < applied + PublicDemoClientBook.heldApplicantMonths) {
+        continue;
+      }
+      final rejected = next.rejectApplicant(applicant.id);
+      if (identical(rejected, next)) continue;
+      next = rejected._withStoryEvent(
+        closedMonth,
+        '${applicant.name}さんは返事を待ちきれず、他社に決まった',
+      );
+    }
+    final sales = next.management.salesApplicant;
+    if (sales != null) {
+      final limit = sales.interviewed
+          ? PublicDemoClientBook.heldApplicantMonths
+          : 1;
+      if (closedMonth >= sales.appliedMonth + limit) {
+        next = next
+            ._copyWith(
+              state: next.state.withManagement(
+                next.management.copyWith(clearSalesApplicant: true),
+              ),
+            )
+            ._withStoryEvent(
+              closedMonth,
+              sales.interviewed
+                  ? '営業の${sales.name}さんは返事を待ちきれず、他社に決まった'
+                  : '営業の${sales.name}さんは他社に決まった',
+            );
+      }
+    }
     return next;
   }
+
+  PublicDemoAggregate _withStoryEvent(int month, String text) => _copyWith(
+    state: state.withManagement(
+      management.withEvent(
+        PublicDemoManagementEvent(
+          month: month,
+          kind: PublicDemoManagementEventKind.story,
+          text: text,
+        ),
+      ),
+    ),
+  );
 
   /// 受けてくれる一番低い年収 [lowest] を、希望月給からいくら下げられるか
   /// （円・1万円単位の月給換算。0 なら下げられない）に直す.

@@ -56,7 +56,14 @@ class PublicDemoPlayModeResult {
         '目標${_man(goal.targetValue)}まであと${_man(goal.targetValue - value)}。',
       null => '',
     };
-    return '$year年目の結果：企業価値${_man(value)}・称号${title.label}。'
+    // 前年比（Owner決定 2026-12-21）.
+    final previous = year >= 2 && mode.yearValues.length >= year - 1
+        ? mode.yearValues[year - 2]
+        : 0;
+    final yoy = previous > 0
+        ? '（前年比${value >= previous ? '+' : '−'}${_man((value - previous).abs())}）'
+        : '';
+    return '$year年目の結果：企業価値${_man(value)}$yoy・称号${title.label}。'
         '$goalPart${year + 1}年目へ進みます';
   }
 

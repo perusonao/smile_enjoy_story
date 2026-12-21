@@ -248,6 +248,40 @@ class PublicDemoPlayMode {
     );
   }
 
+  /// [year] 年目（2以上）の期首の現金と採用数を残したもの（年をまたいで自動で
+  /// 続くモード用. 「N年目へ進む」を押すモードは [continuedFrom] が残す）.
+  /// すでにあれば上書き（緊急融資のあとなど、作り直しても同じ結果になる）.
+  /// Owner決定 2026-12-21: 3年目以降の年度結果で、期首が創業時の現金のまま・
+  /// 採用が累計のままになり、数字が食い違っていた.
+  PublicDemoPlayMode withYearStart({
+    required int year,
+    required int cash,
+    required int hires,
+  }) {
+    final index = year - 2;
+    if (index < 0) return this;
+    List<int> put(List<int> list, int value) {
+      if (index > list.length) return list;
+      final out = [...list];
+      if (index < out.length) {
+        out[index] = value;
+      } else {
+        out.add(value);
+      }
+      return out;
+    }
+
+    return PublicDemoPlayMode._(
+      kind: kind,
+      years: years,
+      goal: goal,
+      runEndMonth: runEndMonth,
+      yearValues: yearValues,
+      yearStartCashes: put(yearStartCashes, cash),
+      yearStartHires: put(yearStartHires, hires),
+    );
+  }
+
   /// 締め終えた年の企業価値を足したもの.
   PublicDemoPlayMode withYearValue(int year, int value) => PublicDemoPlayMode._(
     kind: kind,

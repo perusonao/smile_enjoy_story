@@ -483,9 +483,51 @@ class PublicDemoDecisions {
       items.add(privacy);
     }
 
+    final departedIds = {
+      for (final d in management.departures) d.engineerId,
+    };
+    final activeEngineerIds = {
+      for (final e in aggregate.workflow.engineers)
+        if (!departedIds.contains(e.id)) e.id,
+    };
+    final applicantById = {
+      for (final a in aggregate.workflow.applicants) a.id: a,
+    };
+    bool isExpiredOrInvalid(PublicDemoPendingDecision item) {
+      // 退職済み・名簿外の社員に関する判断は自動整理（空いた現場への補充は除く）.
+      if (item.engineerId != null &&
+          item.kind != PublicDemoDecisionKind.vacancy &&
+          !activeEngineerIds.contains(item.engineerId)) {
+        return true;
+      }
+      // 応募者に関する採用判断で、すでに入社・不採用・辞退・応募期限切れになったものは自動整理.
+      if (item.applicantId != null &&
+          (item.kind == PublicDemoDecisionKind.candidateInterview ||
+              item.kind == PublicDemoDecisionKind.hireDecision ||
+              item.kind == PublicDemoDecisionKind.preEntrySales)) {
+        final applicant = applicantById[item.applicantId];
+        if (applicant == null ||
+            applicant.hasJoined ||
+            applicant.stage == PublicDemoApplicantStage.rejected ||
+            applicant.stage == PublicDemoApplicantStage.offerDeclined) {
+          return true;
+        }
+        if (item.kind == PublicDemoDecisionKind.candidateInterview &&
+            !aggregate.hiringInterviewPending(applicant.id)) {
+          final applied = aggregate.clientBook.appliedMonthOf(applicant.id);
+          if (applied != null && applied + 1 < month) return true;
+        }
+      }
+      return false;
+    }
+
+    final seenIds = <String>{};
     final open = [
       for (final item in items)
-        if (!dismissed.contains(item.id)) item,
+        if (!dismissed.contains(item.id) &&
+            !isExpiredOrInvalid(item) &&
+            seenIds.add(item.id))
+          item,
     ]..sort((a, b) => a.importance.compareTo(b.importance));
     return open;
   }

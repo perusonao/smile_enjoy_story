@@ -1009,6 +1009,7 @@ class PublicDemoHomeView extends StatelessWidget {
     this.glowNext = false,
     this.glowMonth = false,
     this.terminal = false,
+    this.urgentCount = 0,
   });
 
   final PublicDemoNextActionData? next;
@@ -1016,6 +1017,9 @@ class PublicDemoHomeView extends StatelessWidget {
   /// 倒産・3月資金不足など終了状態か. true のあいだは倒産カードだけを見せ、
   /// 案件ミッション・判断・ニュース・オフィスなどの他導線を一切出さない.
   final bool terminal;
+
+  /// 必須・今月末期限の判断の件数（件数表示の内訳に使う）.
+  final int urgentCount;
 
   /// 1年目のガイド: 今月のミッション（題と進み具合）.
   final PublicDemoMonthMission? mission;
@@ -1215,7 +1219,9 @@ class PublicDemoHomeView extends StatelessWidget {
                             vertical: 1,
                           ),
                           decoration: BoxDecoration(
-                            color: PublicDemoFacePalette.danger,
+                            color: urgentCount > 0
+                                ? PublicDemoFacePalette.danger
+                                : scheme.primary,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -1231,7 +1237,9 @@ class PublicDemoHomeView extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '判断が$otherCount件あります・1件ずつ進める',
+                            urgentCount > 0
+                                ? '判断$otherCount件（必須・期限$urgentCount件）・進める'
+                                : '任意の判断$otherCount件（見送り可）・見る',
                             key: const Key('public-demo-decisions-label'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1249,6 +1257,16 @@ class PublicDemoHomeView extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _forcedWarningText(List<String> forcedLabels) {
+    final cleaned = [
+      for (final label in forcedLabels)
+        label.endsWith('を決める')
+            ? label.substring(0, label.length - 'を決める'.length)
+            : label,
+    ];
+    return '${cleaned.join('・')}を決めてから月を進めます';
   }
 
   Widget _monthArea(BuildContext context) {
@@ -1269,7 +1287,7 @@ class PublicDemoHomeView extends StatelessWidget {
                 child: Text(
                   // Owner実プレイ指摘: 何が未決定かを書く.
                   forcedLabels.isNotEmpty
-                      ? '${forcedLabels.join('・')}を決めてから月を進めます'
+                      ? _forcedWarningText(forcedLabels)
                       : '未決定（${pendingLabels.length <= 3 ? pendingLabels.join('・') : '${pendingLabels.take(3).join('・')}ほか${pendingLabels.length - 3}種'}）は今月見送り',
                   key: const Key('public-demo-undecided-warning'),
                   maxLines: 1,

@@ -4,6 +4,9 @@ part of 'public_demo_01_placeholder_screen.dart';
 /// 元は [_S] のメソッドで、同じライブラリの拡張に移しただけです。
 extension _SMonthFlow on _S {
   void _resetMonthScroll() {
+    // 前の月までの見送り履歴は自動で掃除する.
+    final prefix = '${s.month}:';
+    _dismissedDecisionKeys.removeWhere((k) => !k.startsWith(prefix));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) _scrollController.jumpTo(0);
     });

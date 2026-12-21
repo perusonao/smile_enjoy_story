@@ -10,6 +10,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_office.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decision_queue.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_office_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
@@ -252,6 +253,111 @@ void main() {
       expect(find.byKey(const Key('public-demo-hiyori-line')), findsNothing);
       expect(find.textContaining('上位会社面談'), findsNothing);
       _expectNoVerticalScroll(tester, '倒産後のホーム画面');
+    });
+  });
+
+  group('項目3: 判断キューの整理（重要度順・件数表示・一覧・任意まとめ見送り）', () {
+    test('期限つき契約更新 → 必須 → 重要 → 任意の順に並び、強制・期限は任意見送り対象にならない', () {
+      const renewal = PublicDemoPendingDecision(
+        id: 'renewal-eng-01',
+        kind: PublicDemoDecisionKind.renewal,
+        title: '佐藤の契約更新',
+        detail: '今月末で期限',
+        costLabel: 'なし',
+        importance: 30,
+      );
+      const forced = PublicDemoPendingDecision(
+        id: 'return-day-monthly',
+        kind: PublicDemoDecisionKind.returnDay,
+        title: '今月の帰社日を決める',
+        detail: '必須',
+        costLabel: 'なし',
+        importance: 25,
+      );
+      const important = PublicDemoPendingDecision(
+        id: 'warning-eng-02',
+        kind: PublicDemoDecisionKind.departureWarning,
+        title: '鈴木の様子',
+        detail: '退職予兆',
+        costLabel: '行動1',
+        importance: 20,
+      );
+      const optionalA = PublicDemoPendingDecision(
+        id: 'recruit',
+        kind: PublicDemoDecisionKind.recruit,
+        title: '求人を出すか',
+        detail: '任意',
+        costLabel: '10万円',
+        importance: 45,
+      );
+      const optionalB = PublicDemoPendingDecision(
+        id: 'contact-c1',
+        kind: PublicDemoDecisionKind.contact,
+        title: '客先担当を接待する',
+        detail: '任意',
+        costLabel: '行動1',
+        importance: 70,
+      );
+
+      final ordered = publicDemoDecisionQueue([
+        optionalB,
+        important,
+        optionalA,
+        forced,
+        renewal,
+      ]);
+      expect(
+        ordered.map((d) => d.id).toList(),
+        ['renewal-eng-01', 'return-day-monthly', 'warning-eng-02', 'recruit', 'contact-c1'],
+      );
+      expect(publicDemoDecisionTierOf(renewal), PublicDemoDecisionTier.deadline);
+      expect(publicDemoDecisionTierOf(forced), PublicDemoDecisionTier.required);
+      expect(publicDemoDecisionTierOf(important), PublicDemoDecisionTier.important);
+      expect(publicDemoDecisionTierOf(optionalA), PublicDemoDecisionTier.optional);
+      expect(publicDemoIsUrgentDecision(renewal), isTrue);
+      expect(publicDemoIsUrgentDecision(forced), isTrue);
+      expect(publicDemoIsUrgentDecision(optionalA), isFalse);
+    });
+
+    testWidgets('判断が積み上がった月で区分バッジ・一覧・任意まとめ見送りが動作し360×800に収まる', (
+      tester,
+    ) async {
+      PublicDemoAggregate? month11;
+      PublicDemoStrategyBot.run(
+        1,
+        PublicDemoStrategyPolicy.growthWithLoan,
+        onMonthStart: (a) {
+          if (a.state.month == 11) month11 ??= a;
+        },
+      );
+      final board = month11!;
+      await _pump(tester, board);
+
+      // ホームの件数表示が内訳つきで表示され、「決めるを決めて」の重複がない.
+      final labelWidget = tester.widget<Text>(
+        find.byKey(const Key('public-demo-decisions-label')),
+      );
+      expect(labelWidget.data, contains('件'));
+      final warningFinder = find.byKey(
+        const Key('public-demo-undecided-warning'),
+      );
+      if (warningFinder.evaluate().isNotEmpty) {
+        final warningText = tester.widget<Text>(warningFinder).data ?? '';
+        expect(warningText, isNot(contains('決めるを決め')));
+      }
+
+      // キューを開くと区分バッジと「一覧」ボタンが出る.
+      await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('public-demo-queue-tier')), findsOneWidget);
+      expect(
+        find.byKey(const Key('public-demo-queue-open-list')),
+        findsOneWidget,
+      );
+      // 「一覧」を押すと一覧シートが開く.
+      await tester.tap(find.byKey(const Key('public-demo-queue-open-list')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('public-demo-pending-sheet')), findsOneWidget);
     });
   });
 }

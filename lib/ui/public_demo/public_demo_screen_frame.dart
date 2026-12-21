@@ -924,6 +924,10 @@ extension _SFrame on _S {
       if (rest.isEmpty) break;
       final decision = rest.first;
       final total = math.max(startTotal, done + rest.length);
+      final optionalRest = [
+        for (final d in rest)
+          if (publicDemoDecisionTierOf(d) == PublicDemoDecisionTier.optional) d,
+      ];
       // 必須が1件だけのときは、カードを挟まず判断シートを直接開く.
       final PublicDemoQueueAnswer? answer = mustOnly && total == 1
           ? PublicDemoQueueAnswer.decide
@@ -934,11 +938,33 @@ extension _SFrame on _S {
               total: total,
               canDefer: !mustOnly,
               renewalCount: rest.where(publicDemoIsDeadlineDecision).length,
+              optionalCount: optionalRest.length,
+              canPickFromList: !mustOnly && rest.length >= 2,
             );
       if (!mounted || answer == null) break;
       if (answer == PublicDemoQueueAnswer.later) {
         deferred.add(decision.id);
         done++;
+        continue;
+      }
+      if (answer == PublicDemoQueueAnswer.pickFromList) {
+        final picked = await showPublicDemoPendingListSheet(context, rest);
+        if (!mounted || picked == null) break;
+        await _openDecision(picked);
+        if (!mounted) break;
+        final stillPending = _listedDecisions.any((d) => d.id == picked.id);
+        if (stillPending || _selectedTabIndex != _S._homeTabIndex) break;
+        done++;
+        continue;
+      }
+      if (answer == PublicDemoQueueAnswer.dismissOptional) {
+        // 必須・期限つき契約更新・重要判断は残し、任意の判断だけ今月見送りにする.
+        _setState(() {
+          for (final d in optionalRest) {
+            _dismissedDecisionKeys.add('${s.month}:${d.id}');
+          }
+        });
+        done += optionalRest.length;
         continue;
       }
       if (answer == PublicDemoQueueAnswer.batchRenew) {
@@ -977,8 +1003,10 @@ extension _SFrame on _S {
     // 山場の判断も「ほかの判断」に入れる.
     final monthly = _monthlyPrimaryAction;
     final terminal = s.isFinanciallyTerminal;
+    final urgentCount = listed.where(publicDemoIsUrgentDecision).length;
     return PublicDemoHomeView(
       terminal: terminal,
+      urgentCount: terminal ? 0 : urgentCount,
       next: terminal || next == null
           ? null
           : PublicDemoNextActionData.of(_game, next),

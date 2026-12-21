@@ -321,7 +321,7 @@ class PublicDemoHiringInterview {
   static const int scorePerStep = 4;
 
   /// 提示年収が希望年収より1%高い（低い）ときの、承諾の点数の補正.
-  static const double scorePerPercent = 1.3;
+  static const double scorePerPercent = 0.8;
 
   /// 手応え1段あたりの補正: 営業の応募者の入社確率（%）.
   static const int percentPerStep = 10;
@@ -514,7 +514,7 @@ class PublicDemoHiringInterview {
       : '${trait.label} ${band.label}・${PublicDemoTraitWords.phrase(trait, band)}';
 
   /// 提示年収 [annual] への承諾の点数への補正（希望年収を100%として、
-  /// 1%あたり1.3点。年収の差が大きいほど動く）.
+  /// 1%あたり0.8点。年収の差が大きいほど動く）.
   static int scoreShiftOf(int annual, int requestedAnnual) =>
       ((PublicDemoAnnualIncome.percentOf(annual, requestedAnnual) - 100) *
               scorePerPercent)

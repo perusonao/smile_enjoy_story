@@ -20,6 +20,23 @@ class PublicDemoReputationExplanation {
         'いまいる社員の給与は変わりません。',
   ];
 
+  /// 「回復する方法」の行（小幅。どれも費用か手間がかかる）.
+  static List<String> recoveries() => [
+    '契約更新が通った月 +${PublicDemoReputation.renewalGain}。',
+    '賞与を増額（1.5か月分）した人1人につき +1（最大+3）。',
+    '福利厚生「手厚い」は毎月 +${PublicDemoReputation.generousWelfareGain}、'
+        '「充実」は${PublicDemoReputation.fulfillingWelfareGainEveryMonths}か月に1回 +1。',
+    'Pマーク取得で +${PublicDemoReputation.pmarkGain}、'
+        'ISMS取得で +${PublicDemoReputation.ismsGain}（1回だけ）。',
+    '毎月の回復は最大 +${PublicDemoReputation.maxMonthlyRecovery}（認証の取得は別）。'
+        '福利厚生・賞与・認証は費用がかかります。',
+  ];
+
+  /// 下限の説明.
+  static String floorNote() =>
+      '評判が${PublicDemoReputation.effectFloor}以下になっても、応募と希望給与への効きはそれ以上は悪くなりません。'
+      '評判が0でも有料求人の応募は${PublicDemoReputation.guaranteedPaidApplicants}人は来ます。';
+
   /// 「月末の締めで何によって上下するか」の行.
   static List<String> changes() => [
     '社員が1人退職すると−${PublicDemoReputation.departurePenalty}。',
@@ -82,7 +99,22 @@ Future<void> showPublicDemoReputationSheet(
             const SizedBox(height: 10),
             _section('何に効くか', PublicDemoReputationExplanation.effects()),
             const SizedBox(height: 8),
+            if (data.recentLines.isNotEmpty) ...[
+              Container(
+                key: const Key('public-demo-reputation-sheet-recent'),
+                child: _section('最近の動き（理由つき）', data.recentLines),
+              ),
+              const SizedBox(height: 8),
+            ],
             _section('月末に何で上下するか', PublicDemoReputationExplanation.changes()),
+            const SizedBox(height: 8),
+            Container(
+              key: const Key('public-demo-reputation-sheet-recoveries'),
+              child: _section('回復する方法', [
+                ...PublicDemoReputationExplanation.recoveries(),
+                PublicDemoReputationExplanation.floorNote(),
+              ]),
+            ),
             const SizedBox(height: 8),
             Container(
               key: const Key('public-demo-reputation-sheet-chain'),

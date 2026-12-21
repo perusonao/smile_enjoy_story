@@ -1184,6 +1184,17 @@ extension _SFrame on _S {
                       label: PublicDemoReputation.labelFor(
                         _game.management.reputation,
                       ),
+                      recentLines: [
+                        for (final event
+                            in _game.management.events.reversed
+                                .where(
+                                  (e) =>
+                                      e.kind ==
+                                      PublicDemoManagementEventKind.reputation,
+                                )
+                                .take(3))
+                          '${publicDemoMonthLabel(event.month)} ${event.text}',
+                      ],
                     ),
                   ),
                 ),

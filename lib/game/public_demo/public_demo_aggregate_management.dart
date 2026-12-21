@@ -1249,7 +1249,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       events: events,
     );
     m = bonusStep.m;
-    eventReputation += bonusStep.reputation;
+    final bonusReputation = bonusStep.reputation;
 
     m = m.copyWith(satisfactionDeltas: deltas);
     nextState = nextState.withManagement(m);
@@ -2385,24 +2385,33 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         state: nextState.withManagement(m.copyWith(satisfactionDeltas: deltas)),
         workflow: nextWorkflow,
       );
-      final change =
-          PublicDemoReputation.monthlyDeltaFor(
-            departures: departedIds.length,
-            satisfaction: settled.values,
-          ) +
-          eventReputation;
+      final breakdown = PublicDemoReputation.breakdownFor(
+        month: month,
+        departures: departedIds.length,
+        satisfaction: settled.values,
+        renewals: renewals.length,
+        welfare: PublicDemoWelfare.packageIn(m, month),
+        acquired: [
+          for (final kind in PublicDemoCertKind.values)
+            if (m.privacy.appliedMonthOf(kind) case final at?)
+              if (month == at + kind.reviewMonths) kind,
+        ],
+        bonus: bonusReputation,
+        events: eventReputation,
+      );
+      final change = breakdown.total;
       if (change != 0) {
         final before = m.reputation;
         reputation = PublicDemoReputation.clamp(before + change);
-        if (reputation != before) {
-          events.add(
-            PublicDemoManagementEvent(
-              month: month,
-              kind: PublicDemoManagementEventKind.reputation,
-              text: '会社の評判 $before→$reputation',
-            ),
-          );
-        }
+        // 評判が下限・上限で動かなくても、理由は残す（なぜ下がり続けるのかを
+        // 画面で読めるように）.
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.reputation,
+            text: '会社の評判 $before→$reputation（${breakdown.reasonText}）',
+          ),
+        );
       }
     }
 

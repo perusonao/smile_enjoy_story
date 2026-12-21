@@ -217,6 +217,10 @@ class PublicDemoDecisionSpec {
   /// Max share of the screen height the sheet may take.
   static const double maxHeightFactor = 0.78;
 
+  /// 社員詳細（タブつき）は、提案ボタンまで入るので少し高く取る（Owner決定
+  /// 2026-12-21. 360×800 でスクロールなしに収める）.
+  static const double profileMaxHeightFactor = 0.9;
+
   final String id;
   final String title;
 
@@ -255,7 +259,10 @@ Future<String?> showPublicDemoDecisionSheet(
       maxWidth: PublicDemoSheetMetrics.maxWidth,
       // 画面の大きさが分からないとき（0）は高さを絞らない.
       maxHeight: height > 0
-          ? height * PublicDemoDecisionSpec.maxHeightFactor
+          ? height *
+                (spec.profile != null
+                    ? PublicDemoDecisionSpec.profileMaxHeightFactor
+                    : PublicDemoDecisionSpec.maxHeightFactor)
           : double.infinity,
     ),
     builder: (sheetContext) => PopScope(

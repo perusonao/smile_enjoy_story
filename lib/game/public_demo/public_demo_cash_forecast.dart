@@ -143,7 +143,9 @@ class PublicDemoCashForecast {
               rates: assignedRates,
             ) +
             // BP人材（2026-12-18）: 受注済みのBPの契約は確定した売上.
-            PublicDemoPartnerStaff.billingIn(state.management, closedMonth);
+            PublicDemoPartnerStaff.billingIn(state.management, closedMonth) +
+            // 自社開発（2026-12-21）: リリースした自社プロダクトの収益.
+            state.management.inHouse.billingIn(closedMonth);
         final monthlyExpenses =
             PublicDemoSalaryFinance.monthlyExpenses(
               baselineExpenses: PublicDemoSalary.baselineMonthlyExpenses,
@@ -164,6 +166,8 @@ class PublicDemoCashForecast {
             ) +
             // Pマーク／ISMS（2026-12-20）: 申請費用・維持費.
             PublicDemoPrivacy.costIn(state.management, closedMonth) +
+            // 自社開発（2026-12-21）: 開発費.
+            state.management.inHouse.costIn(closedMonth);
             // 受託案件（2026-12-21）: 残業代・違約金（出）と納品の報酬（入）.
             state.management.contractWork.cashIn(closedMonth);
         // 賞与の査定（2026-12-21）: 決めた査定があればそれ、昔の一律の選択は

@@ -109,6 +109,21 @@ extension _SSalesTab on _S {
                   ),
                 ],
               ),
+              // 自社開発（Owner決定 2026-12-21）: 待機の人を開発に回す入口.
+              if (PublicDemoInHouseCard.visible(_game))
+                _salesSection(
+                  key: 'public-demo-sales-in-house-section',
+                  title: '自社開発',
+                  icon: Icons.rocket_launch_outlined,
+                  cards: [
+                    PublicDemoSalesCard(
+                      child: PublicDemoInHouseCard(
+                        aggregate: _game,
+                        onOpen: _openInHouse,
+                      ),
+                    ),
+                  ],
+                ),
               // 受託案件（Owner決定 2026-12-21）: オファー・進捗・遅れの判断の入口.
               if (PublicDemoContractWorkCard.visible(_game))
                 _salesSection(

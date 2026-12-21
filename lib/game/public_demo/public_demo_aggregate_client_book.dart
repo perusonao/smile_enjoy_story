@@ -57,6 +57,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   bool canProposeEngineer(String engineerId) {
     // 営業へ配置転換した社員は案件に出さない.
     if (state.management.isTransferredToSales(engineerId)) return false;
+    if (isInHouseDeveloper(engineerId)) return false;
     if (engineerId == PublicDemoClientBook.firstEngineerId) return true;
     final firstPresent = workflow.engineers.any(
       (e) => e.id == PublicDemoClientBook.firstEngineerId,
@@ -291,6 +292,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (state.management.isTransferredToSales(engineerId)) {
       return '営業として働いている';
     }
+    if (isInHouseDeveloper(engineerId)) return '自社開発に取り組んでいる';
     if (!canProposeEngineer(engineerId)) {
       return '佐藤健が参画すると提案できる';
     }
@@ -1175,7 +1177,9 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       if (assignedInClosedMonth.contains(engineer.id) ||
           engineer.stage == PublicDemoSalesStage.ordered ||
           // 営業へ配置転換した社員は待機に数えない.
-          state.management.isTransferredToSales(engineer.id)) {
+          state.management.isTransferredToSales(engineer.id) ||
+          // 自社開発に回っている社員も、待機に数えない（2026-12-21）.
+          isInHouseDeveloper(engineer.id)) {
         busy.add(engineer.id);
       } else {
         idle.add(engineer.id);

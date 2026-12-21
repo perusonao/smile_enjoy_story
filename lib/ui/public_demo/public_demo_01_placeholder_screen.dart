@@ -67,6 +67,9 @@ import 'frame/public_demo_milestone_dialog.dart';
 import 'frame/public_demo_privacy_decisions.dart';
 import 'frame/public_demo_contract_work_decisions.dart';
 import 'frame/public_demo_rescue.dart';
+import '../../game/public_demo/public_demo_in_house.dart';
+import 'public_demo_in_house_card.dart';
+import 'public_demo_in_house_sheet.dart';
 import 'public_demo_privacy_card.dart';
 import 'public_demo_contract_work_card.dart';
 import '../../game/public_demo/public_demo_welfare.dart';
@@ -646,6 +649,8 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       },
     );
     await showPublicDemoMonthlyReportSheet(context, data);
+    // 自社開発（Owner決定 2026-12-21）: リリースの月は、結果を知らせる.
+    if (mounted) await _showInHouseRelease(closedMonth);
     // 月末の資金ショート（Owner決定 2026-12-20）: 月次レポートを閉じたら、
     // 融資かゲームオーバーかの判断（強制）を出す. レポートが開いている間は
     // 開けないので、ここで引き継ぐ.

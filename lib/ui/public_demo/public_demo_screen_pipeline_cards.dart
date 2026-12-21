@@ -328,6 +328,12 @@ extension _SPipelineCards on _S {
                 ),
               ),
             if (e.stage == PublicDemoSalesStage.waiting &&
+                _game.isInHouseDeveloper(e.id))
+              const Text(
+                '自社開発中（終わるまで参画に出せません）',
+                style: TextStyle(fontSize: 12),
+              )
+            else if (e.stage == PublicDemoSalesStage.waiting &&
                 readyForFieldSales(e.id)) ...[
               const Text('営業準備完了', style: TextStyle(fontSize: 12)),
               FilledButton(

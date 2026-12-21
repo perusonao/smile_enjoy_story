@@ -76,6 +76,12 @@ class PublicDemoTeamProject {
     if (engineer == null) return false;
     // 営業へ配置転換した社員は案件に出ない.
     if (state.management.isTransferredToSales(engineerId)) return false;
+    // 自社開発に回っている社員は案件に出ない（2026-12-21）.
+    if (state.management.inHouse
+        .developerIdsIn(state.month)
+        .contains(engineerId)) {
+      return false;
+    }
     final runtime = state.runtimeForOrNull(engineerId);
     if (runtime == null ||
         runtime.actualCapability <

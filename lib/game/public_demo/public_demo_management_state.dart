@@ -12,6 +12,7 @@ import 'public_demo_partner_staff.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_play_mode.dart';
 import 'public_demo_industry_news.dart';
+import 'public_demo_in_house.dart';
 import 'public_demo_contract_work.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_random_event.dart';
@@ -123,6 +124,9 @@ enum PublicDemoManagementEventKind {
 
   /// 業界ニュース（2026-12-20）: 悪いニュースへの対応の記録.
   industryNews,
+
+  /// 自社開発（2026-12-21）: 開始・毎月の手応え・リリース・撤退の記録.
+  inHouse,
 
   /// 受託案件（2026-12-21）: 受注・遅れの判断・納品・失敗の記録.
   contractWork;
@@ -407,6 +411,7 @@ class PublicDemoManagementState {
     this.bonusValue,
     this.privacyValue,
     this.industryNewsValue,
+    this.inHouseValue,
     this.contractWorkValue,
   });
 
@@ -558,6 +563,11 @@ class PublicDemoManagementState {
 
   /// 業界ニュース（2026-12-20）: 対応した月の記録。空なら null（セーブに書かない）.
   final PublicDemoNewsLog? industryNewsValue;
+
+  /// 自社開発（2026-12-21）: 開発の記録。空なら null（セーブに書かない）.
+  final PublicDemoInHouseLog? inHouseValue;
+
+  PublicDemoInHouseLog get inHouse => inHouseValue ?? PublicDemoInHouseLog.empty;
 
   PublicDemoNewsLog get industryNews =>
       industryNewsValue ?? PublicDemoNewsLog.empty;
@@ -895,6 +905,7 @@ class PublicDemoManagementState {
     PublicDemoBonusState? bonus,
     PublicDemoPrivacyCert? privacy,
     PublicDemoNewsLog? industryNews,
+    PublicDemoInHouseLog? inHouse,
     PublicDemoContractWork? contractWork,
   }) => PublicDemoManagementState(
     satisfactionDeltas: Map.unmodifiable(
@@ -988,6 +999,9 @@ class PublicDemoManagementState {
     industryNewsValue: industryNews == null
         ? industryNewsValue
         : (industryNews.isEmpty ? null : industryNews),
+    inHouseValue: inHouse == null
+        ? inHouseValue
+        : (inHouse.isEmpty ? null : inHouse),
     contractWorkValue: contractWork == null
         ? contractWorkValue
         : (contractWork.isEmpty ? null : contractWork),
@@ -1057,6 +1071,7 @@ class PublicDemoManagementState {
       firstAsks.isEmpty &&
       privacyValue == null &&
       industryNewsValue == null &&
+      inHouseValue == null &&
       contractWorkValue == null;
 
   Map<String, dynamic> toJson() => {
@@ -1155,6 +1170,8 @@ class PublicDemoManagementState {
     if (privacyValue != null) 'privacy': privacyValue!.toJson(),
     // 業界ニュース（2026-12-20）: same rule — only when present.
     if (industryNewsValue != null) 'industryNews': industryNewsValue!.toJson(),
+    // 自社開発（2026-12-21）: same rule — only when present.
+    if (inHouseValue != null) 'inHouse': inHouseValue!.toJson(),
     if (contractWorkValue != null) 'contractWork': contractWorkValue!.toJson(),
   };
 
@@ -1555,6 +1572,14 @@ class PublicDemoManagementState {
           return log.isEmpty ? null : log;
         }(),
         _ => throw const FormatException('Invalid industry news'),
+      },
+      inHouseValue: switch (json['inHouse']) {
+        null => null,
+        final Map raw => () {
+          final log = PublicDemoInHouseLog.fromJson(raw);
+          return log.isEmpty ? null : log;
+        }(),
+        _ => throw const FormatException('Invalid in-house log'),
       },
       contractWorkValue: switch (json['contractWork']) {
         null => null,

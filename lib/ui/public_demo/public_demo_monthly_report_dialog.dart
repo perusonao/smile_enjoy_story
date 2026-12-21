@@ -71,6 +71,7 @@ const _namedKinds = [
   PublicDemoMoneyItemKind.office,
   PublicDemoMoneyItemKind.welfare,
   PublicDemoMoneyItemKind.partner,
+  PublicDemoMoneyItemKind.inHouse,
   PublicDemoMoneyItemKind.returnDay,
   PublicDemoMoneyItemKind.event,
 ];

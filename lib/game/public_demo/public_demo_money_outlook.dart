@@ -53,6 +53,8 @@ enum PublicDemoMoneyItemKind {
   /// Pマーク／ISMS（2026-12-20）: 申請費用と維持費（締めで払う）.
   certification('認証'),
 
+  /// 自社開発（2026-12-21）: 開発費（締めで払う）.
+  inHouse('自社開発'),
   /// 受託案件（2026-12-21）: 残業代・違約金・納品の報酬（締めで動く）.
   contractWork('受託'),
 
@@ -82,6 +84,7 @@ enum PublicDemoMoneyItemKind {
     partner ||
     welfare ||
     certification ||
+    inHouse ||
     contractWork ||
     interest ||
     loanRepaid => false,
@@ -129,6 +132,7 @@ class PublicDemoMoneyMonth {
     int partnerPaid = 0,
     int welfareCost = 0,
     int certificationCost = 0,
+    int inHouseCost = 0,
     int contractCash = 0,
     int salesRepLabor = 0,
     int departureLabor = 0,
@@ -143,6 +147,7 @@ class PublicDemoMoneyMonth {
         partnerPaid -
         welfareCost -
         certificationCost -
+        inHouseCost;
         contractCash;
     final items = <PublicDemoMoneyItem>[
       if (flow.bonusPaid != 0)
@@ -172,6 +177,8 @@ class PublicDemoMoneyMonth {
           PublicDemoMoneyItemKind.certification,
           certificationCost,
         ),
+      if (inHouseCost != 0)
+        PublicDemoMoneyItem(PublicDemoMoneyItemKind.inHouse, inHouseCost),
       if (contractCash != 0)
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.contractWork, contractCash),
       if (flow.loanRepaid != 0)

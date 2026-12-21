@@ -387,6 +387,49 @@ extension _SFrame on _S {
   Future<void> _openPrivacyCert() =>
       _openDecision(PublicDemoPrivacyDecisions.decisionFor(_game));
 
+  /// 自社開発のリリースの結果（リリースの締めを済ませた直後に1回だけ出す）.
+  Future<void> _showInHouseRelease(int closedMonth) async {
+    final released = _game.inHouseLog.projects
+        .where((p) => !p.isWithdrawn && p.lastDevMonth == closedMonth)
+        .firstOrNull;
+    if (released == null) return;
+    final outcome = released.outcome!;
+    final body = switch (outcome) {
+      PublicDemoInHouseOutcome.hit =>
+        '毎月${publicDemoManYen(released.monthlyRevenue)}の収益が入ります。企業価値にも乗ります。',
+      PublicDemoInHouseOutcome.modest =>
+        '毎月${publicDemoManYen(released.monthlyRevenue)}の収益が入ります。当たりとは言えませんが、開発費は取り返せる見込みです。',
+      PublicDemoInHouseOutcome.flop =>
+        '収益は入りません。開発費${publicDemoManYen(released.totalFee)}と、担当が参画に出ていれば稼げた分が消えました。',
+    };
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('public-demo-in-house-release-dialog'),
+        title: Text('『${released.theme.label}』をリリース：${outcome.label}！'),
+        content: Text(body),
+        actions: [
+          FilledButton(
+            key: const Key('public-demo-in-house-release-ok'),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('閉じる'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 自社開発の画面（営業タブ・メニューの入口から）.
+  Future<void> _openInHouse() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (context) =>
+            PublicDemoInHouseSheet(game: _game, onCommit: _commitAggregate),
+      ),
+    );
+  }
+
   /// 受託案件のオファー・遅れの判断シート（営業タブのカードから）.
   Future<void> _openContractWork() async {
     final decision = PublicDemoContractWorkDecisions.decisionFor(_game);

@@ -129,6 +129,8 @@ class PublicDemoEmployeeCardData {
                     )
                   : face?.state == PublicDemoFaceState.pending
                   ? '参画決定・来月から稼働'
+                  : aggregate.isInHouseDeveloper(engineer.id)
+                  ? '自社開発中（参画に出せない）'
                   : '待機中',
             );
           }(),

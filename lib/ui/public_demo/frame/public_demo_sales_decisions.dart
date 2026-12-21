@@ -92,6 +92,7 @@ class PublicDemoSalesDecisions {
       for (final engineer in aggregate.workflow.engineers)
         if (!PublicDemoFrameDisplay.isWorking(aggregate, engineer.id) &&
             !PublicDemoFrameDisplay.isPending(aggregate, engineer.id) &&
+            !aggregate.isInHouseDeveloper(engineer.id) &&
             (state.runtimeForOrNull(engineer.id)?.isReadyForFieldSales ??
                 false) &&
             (PublicDemoFrameDisplay.isReleased(aggregate, engineer.id) ||
@@ -117,6 +118,7 @@ class PublicDemoSalesDecisions {
       for (final engineer in aggregate.workflow.engineers)
         if (!PublicDemoFrameDisplay.isWorking(aggregate, engineer.id) &&
             !PublicDemoFrameDisplay.isPending(aggregate, engineer.id) &&
+            !aggregate.isInHouseDeveloper(engineer.id) &&
             state.runtimeForOrNull(engineer.id) != null &&
             !state.runtimeForOrNull(engineer.id)!.isReadyForFieldSales &&
             (PublicDemoFrameDisplay.isReleased(aggregate, engineer.id) ||

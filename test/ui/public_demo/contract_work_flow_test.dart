@@ -112,6 +112,8 @@ void main() {
     await tester.pumpAndSettle();
     final open = find.byKey(const Key('public-demo-menu-contract-work-card-open'));
     await tester.scrollUntilVisible(open, 200);
+    await tester.ensureVisible(open);
+    await tester.pumpAndSettle();
     await tester.tap(open);
     await tester.pumpAndSettle();
     expect(
@@ -135,6 +137,8 @@ void main() {
     await tester.pumpAndSettle();
     final open = find.byKey(const Key('public-demo-menu-contract-work-card-open'));
     await tester.scrollUntilVisible(open, 200);
+    await tester.ensureVisible(open);
+    await tester.pumpAndSettle();
     await tester.tap(open);
     await tester.pumpAndSettle();
     await tester.tap(_option('skip'));
@@ -176,6 +180,8 @@ void main() {
     await tester.pumpAndSettle();
     final open = find.byKey(const Key('public-demo-menu-contract-work-card-open'));
     await tester.scrollUntilVisible(open, 200);
+    await tester.ensureVisible(open);
+    await tester.pumpAndSettle();
     expect(
       find.byKey(const Key('public-demo-menu-contract-work-card-progress')),
       findsOneWidget,

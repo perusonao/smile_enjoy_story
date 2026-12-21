@@ -179,6 +179,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       welfareCost: welfareCost,
       // Pマーク／ISMS（2026-12-20）: 申請費用と維持費（月と申請の記録だけで決まる）.
       certificationCost: PublicDemoPrivacy.costIn(before, month),
+      inHouseCost: before.inHouse.costIn(month),
       // 受託案件（2026-12-21）: 残業代・違約金（正）と納品の報酬（負）.
       contractCash: before.contractWork.cashIn(month),
       // 配置転換した社員の給与はもとのまま（ここに足さない）.

@@ -108,6 +108,13 @@ class PublicDemoEnterpriseValue {
     for (final id in rosterIds) {
       // 営業へ配置転換した社員は、雇った営業担当と同じく待機に数えない.
       if (state.management.isTransferredToSales(id)) continue;
+      // 自社開発に回っている社員も、待機に数えない（稼ぎは開発費として
+      // 払った分と、リリース後の収益で見る）.
+      if (state.management.inHouse
+          .developerIdsIn(state.month)
+          .contains(id)) {
+        continue;
+      }
       if (!billing.contains(id)) waitingMonthlyCost += laborCostOf(id);
     }
 
@@ -146,6 +153,11 @@ class PublicDemoEnterpriseValue {
       monthClosed: state.fiscalYearCompleted,
       horizon: earningPowerMonths,
     );
+    // 自社開発（2026-12-21）: リリース済みの収益の見込み（大ヒットは長く数える）.
+    final inHouseValue = state.management.inHouse.valueIn(
+      state.month,
+      monthClosed: state.fiscalYearCompleted,
+    );
     return PublicDemoEnterpriseValueBreakdown(
       cash: state.cash,
       pendingRevenue: state.pendingRevenue,
@@ -158,6 +170,7 @@ class PublicDemoEnterpriseValue {
       retentionCoefficient: coefficient,
       departureCount: departureCount,
       partnerEarningPower: partnerEarningPower,
+      inHouseEarningPower: inHouseValue,
       monthlyPartnerGross: PublicDemoPartnerStaff.grossIn(
         state.management,
         state.month,
@@ -165,7 +178,8 @@ class PublicDemoEnterpriseValue {
       value:
           netCash +
           earningPower +
-          partnerEarningPower -
+          partnerEarningPower +
+          inHouseValue -
           waitingCost -
           departureLoss -
           creditPenalty,
@@ -188,6 +202,7 @@ class PublicDemoEnterpriseValueBreakdown {
     required this.retentionCoefficient,
     this.departureCount = 0,
     this.partnerEarningPower = 0,
+    this.inHouseEarningPower = 0,
     this.monthlyPartnerGross = 0,
     required this.value,
     this.year = 1,
@@ -220,6 +235,9 @@ class PublicDemoEnterpriseValueBreakdown {
   /// BP人材（2026-12-18）: BPの稼ぐ力（契約の残り月、最大6か月 × 粗利）.
   final int partnerEarningPower;
 
+  /// 自社開発（2026-12-21）: リリースした自社プロダクトの収益の見込み.
+  final int inHouseEarningPower;
+
   /// BP人材: 今月働いているBPの粗利（月額）.
   final int monthlyPartnerGross;
 
@@ -236,7 +254,8 @@ class PublicDemoEnterpriseValueBreakdown {
           .round();
 
   /// 稼ぐ力: 自社社員の分 ＋ BPの分（BP人材 2026-12-18）.
-  int get earningPower => ownEarningPower + partnerEarningPower;
+  int get earningPower =>
+      ownEarningPower + partnerEarningPower + inHouseEarningPower;
 
   /// 待機コスト（6か月分）.
   int get waitingCost =>

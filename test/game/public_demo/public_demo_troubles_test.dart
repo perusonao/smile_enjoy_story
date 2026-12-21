@@ -494,7 +494,10 @@ void main() {
         ),
         (s) => s['cash'] = 100000,
       );
-      expect(broke.troubleBlockReason(id, 'compensate'), startsWith('現金が足りません'));
+      expect(
+        broke.troubleBlockReason(id, 'compensate'),
+        startsWith('現金が足りません'),
+      );
       expect(broke.troubleBlockReason(id, 'apologize'), startsWith('現金が足りません'));
       expect(broke.troubleBlockReason(id, 'leave'), isNull);
     });

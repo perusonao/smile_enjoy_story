@@ -98,19 +98,22 @@ void main() {
       expect(event.trustDelta, result.trustDelta);
     });
 
-    test('relationship event reason describes requested and higher salaries', () {
-      final requested = PublicDemoSalaryOfferEvaluator.evaluate(
-        applicant: applicant,
-        offeredMonthlySalary: 320000,
-      );
-      final above = PublicDemoSalaryOfferEvaluator.evaluate(
-        applicant: applicant,
-        offeredMonthlySalary: 360000,
-      );
+    test(
+      'relationship event reason describes requested and higher salaries',
+      () {
+        final requested = PublicDemoSalaryOfferEvaluator.evaluate(
+          applicant: applicant,
+          offeredMonthlySalary: 320000,
+        );
+        final above = PublicDemoSalaryOfferEvaluator.evaluate(
+          applicant: applicant,
+          offeredMonthlySalary: 360000,
+        );
 
-      expect(requested.relationshipEvent(week: 6).reason, '希望給与どおりの条件で入社');
-      expect(above.relationshipEvent(week: 6).reason, '希望給与を上回る条件で入社');
-    });
+        expect(requested.relationshipEvent(week: 6).reason, '希望給与どおりの条件で入社');
+        expect(above.relationshipEvent(week: 6).reason, '希望給与を上回る条件で入社');
+      },
+    );
 
     test('relationship application clamps morale and company trust at 0', () {
       final result = PublicDemoSalaryOfferEvaluator.evaluate(
@@ -128,7 +131,10 @@ void main() {
 
       expect(updated.morale, 0);
       expect(updated.companyTrust, 0);
-      expect(updated.relationshipHistory.single, isA<EmployeeRelationshipEvent>());
+      expect(
+        updated.relationshipHistory.single,
+        isA<EmployeeRelationshipEvent>(),
+      );
     });
 
     test('relationship application clamps morale and company trust at 100', () {

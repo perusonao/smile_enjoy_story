@@ -72,6 +72,7 @@ enum PublicDemoRngNamespace {
 
   /// 外国籍の仕組み（2026-12-20）: 在留期間・帰国の予兆.
   foreign,
+
   /// 業界ニュース（2026-12-20）: 月の始まりに出るニュースの並び（良い・悪い・種類）.
   industryNews,
 }

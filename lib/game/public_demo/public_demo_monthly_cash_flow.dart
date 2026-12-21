@@ -138,27 +138,24 @@ class PublicDemoMonthlyCashFlow {
     if (interestPaid != 0) 'interestPaid': interestPaid,
   };
 
-  factory PublicDemoMonthlyCashFlow.fromJson(Map<String, dynamic> json) =>
-      PublicDemoMonthlyCashFlow(
-        month: json['month'] as int,
-        openingCash: json['openingCash'] as int,
-        cashReceived: json['cashReceived'] as int,
-        salaryPaid: json['salaryPaid'] as int,
-        fixedCostsPaid: json['fixedCostsPaid'] is int
-            ? json['fixedCostsPaid'] as int
-            : 0,
-        bonusPaid: json['bonusPaid'] as int,
-        trainingCost: json['trainingCost'] as int,
-        recruitmentCost: json['recruitmentCost'] as int,
-        closingCash: json['closingCash'] as int,
-        revenue: json['revenue'] as int,
-        receivables: json['receivables'] as int,
-        loanReceived: json['loanReceived'] is int
-            ? json['loanReceived'] as int
-            : 0,
-        loanRepaid: json['loanRepaid'] is int ? json['loanRepaid'] as int : 0,
-        interestPaid: json['interestPaid'] is int
-            ? json['interestPaid'] as int
-            : 0,
-      );
+  factory PublicDemoMonthlyCashFlow.fromJson(
+    Map<String, dynamic> json,
+  ) => PublicDemoMonthlyCashFlow(
+    month: json['month'] as int,
+    openingCash: json['openingCash'] as int,
+    cashReceived: json['cashReceived'] as int,
+    salaryPaid: json['salaryPaid'] as int,
+    fixedCostsPaid: json['fixedCostsPaid'] is int
+        ? json['fixedCostsPaid'] as int
+        : 0,
+    bonusPaid: json['bonusPaid'] as int,
+    trainingCost: json['trainingCost'] as int,
+    recruitmentCost: json['recruitmentCost'] as int,
+    closingCash: json['closingCash'] as int,
+    revenue: json['revenue'] as int,
+    receivables: json['receivables'] as int,
+    loanReceived: json['loanReceived'] is int ? json['loanReceived'] as int : 0,
+    loanRepaid: json['loanRepaid'] is int ? json['loanRepaid'] as int : 0,
+    interestPaid: json['interestPaid'] is int ? json['interestPaid'] as int : 0,
+  );
 }

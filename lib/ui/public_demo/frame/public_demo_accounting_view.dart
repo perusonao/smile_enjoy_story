@@ -437,7 +437,9 @@ class PublicDemoAccountingSummary extends StatelessWidget {
           ),
         ],
       );
-      return term == null ? row : PublicDemoTerm(term: term, showIcon: false, child: row);
+      return term == null
+          ? row
+          : PublicDemoTerm(term: term, showIcon: false, child: row);
     }
 
     final positives = [

@@ -25,7 +25,10 @@ Future<InterviewDecision?> showInterviewResultDialog(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(applicant.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(
+              applicant.name,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
             const SizedBox(height: 10),
             _StarRow('コミュ力', pt.communication),
             _StarRow('清潔感', pt.cleanliness),
@@ -33,7 +36,10 @@ Future<InterviewDecision?> showInterviewResultDialog(
             _StarRow('嘘つき度', pt.dishonesty),
             _StarRow('アルコール耐性', pt.alcoholTolerance),
             const SizedBox(height: 10),
-            const Text('経歴書評価', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+            const Text(
+              '経歴書評価',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+            ),
             const SizedBox(height: 2),
             Text(
               RecruitmentEngine.trustAssessment(applicant),
@@ -69,9 +75,18 @@ class _StarRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
-          SizedBox(width: 96, child: Text(label, style: const TextStyle(fontSize: 12.5))),
-          Text('★' * level, style: const TextStyle(color: Colors.amber, fontSize: 13)),
-          Text('☆' * (5 - level), style: const TextStyle(color: Colors.black26, fontSize: 13)),
+          SizedBox(
+            width: 96,
+            child: Text(label, style: const TextStyle(fontSize: 12.5)),
+          ),
+          Text(
+            '★' * level,
+            style: const TextStyle(color: Colors.amber, fontSize: 13),
+          ),
+          Text(
+            '☆' * (5 - level),
+            style: const TextStyle(color: Colors.black26, fontSize: 13),
+          ),
         ],
       ),
     );

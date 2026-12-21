@@ -293,7 +293,6 @@ class PublicDemoHiyoriRules {
     ),
   ];
 
-
   /// [month] に営業として動いているなら、その能力（動いていなければ null）.
   static PublicDemoSalesProfile? salesProfileIn(PublicDemoHiyori h, int month) {
     if (h.path != PublicDemoHiyoriPath.sales) return null;

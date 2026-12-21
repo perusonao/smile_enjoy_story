@@ -347,7 +347,10 @@ class PublicDemoLanguageProfile {
       nationality: nationality,
       japaneseLevel: level(json['japaneseLevel'], 'japaneseLevel'),
       englishLevel: level(json['englishLevel'], 'englishLevel'),
-      visaExpiryMonth: optionalMonth(json['visaExpiryMonth'], 'visaExpiryMonth'),
+      visaExpiryMonth: optionalMonth(
+        json['visaExpiryMonth'],
+        'visaExpiryMonth',
+      ),
       visaLapsed: visaLapsed == true,
       studyTargetLevel: targetRaw == null
           ? null

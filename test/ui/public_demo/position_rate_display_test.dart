@@ -128,11 +128,12 @@ void main() {
     expect(sheet, findsOneWidget);
     expect(tester.takeException(), isNull);
     expect(find.textContaining('格'), findsWidgets);
-    for (final element in find
-        .descendant(of: sheet, matching: find.byType(Scrollable))
-        .evaluate()) {
-      final position = ((element as StatefulElement).state as ScrollableState)
-          .position;
+    for (final element
+        in find
+            .descendant(of: sheet, matching: find.byType(Scrollable))
+            .evaluate()) {
+      final position =
+          ((element as StatefulElement).state as ScrollableState).position;
       if (position.axis != Axis.vertical) continue;
       expect(position.maxScrollExtent, 0, reason: '契約更新のシートがスクロールする');
     }

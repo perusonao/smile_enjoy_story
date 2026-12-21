@@ -737,8 +737,10 @@ class PublicDemoClientBook {
     final level = trust[clientId];
     if (level == null) return 'まだ取引がない';
     return switch (level) {
-      PublicDemoClientTrust.firstDeal => '信頼度40で「顔なじみ」: 案件が1件増える（あと${40 - points}点）',
-      PublicDemoClientTrust.familiar => '信頼度70で「信頼」: 高単価の案件が開く（あと${70 - points}点）',
+      PublicDemoClientTrust.firstDeal =>
+        '信頼度40で「顔なじみ」: 案件が1件増える（あと${40 - points}点）',
+      PublicDemoClientTrust.familiar =>
+        '信頼度70で「信頼」: 高単価の案件が開く（あと${70 - points}点）',
       PublicDemoClientTrust.trusted =>
         points >= leadPoints
             ? 'リードを任される案件も出る'

@@ -12,12 +12,12 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart'
 /// scenario through the same [PublicDemoAggregate.fromJson] path a real save
 /// load uses, splicing the legacy fixtures into the JSON envelope rather
 /// than fabricating a production API to inject them directly.
-PublicDemoAggregate withLegacyFoundingApplicants(PublicDemoAggregate aggregate) {
+PublicDemoAggregate withLegacyFoundingApplicants(
+  PublicDemoAggregate aggregate,
+) {
   final json = aggregate.toJson();
   final workflow = Map<String, dynamic>.from(json['workflow'] as Map);
-  final existingApplicants = List<dynamic>.from(
-    workflow['applicants'] as List,
-  );
+  final existingApplicants = List<dynamic>.from(workflow['applicants'] as List);
   workflow['applicants'] = [
     for (final applicant in publicDemoMayApplicants) applicant.toJson(),
     ...existingApplicants,

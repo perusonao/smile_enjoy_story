@@ -651,9 +651,9 @@ extension _SFrame on _S {
     final next = _game.respondToNews(startMonth);
     if (identical(next, _game)) return;
     _commitAggregate(next);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')));
   }
 
   Future<void> _openReturnDay() async {
@@ -1048,7 +1048,9 @@ extension _SFrame on _S {
               if (move != null) unawaited(_openDecision(move));
             },
       onOpenReturnDay: terminal ? null : () => unawaited(_openReturnDay()),
-      onOpenBoard: terminal ? null : () => unawaited(_openDispatchBoard(pending)),
+      onOpenBoard: terminal
+          ? null
+          : () => unawaited(_openDispatchBoard(pending)),
       onOpenCert: terminal ? null : () => unawaited(_openPrivacyCert()),
       newsStrip: !terminal && PublicDemoNewsStrip.visible(_game)
           ? PublicDemoNewsStrip(
@@ -1056,9 +1058,7 @@ extension _SFrame on _S {
               onOpen: () => unawaited(_openIndustryNews()),
             )
           : null,
-      onOpenPeople: terminal
-          ? null
-          : () => _switchTab(_S._employeesTabIndex),
+      onOpenPeople: terminal ? null : () => _switchTab(_S._employeesTabIndex),
       onOpenPerson: terminal
           ? null
           : (id) {
@@ -1326,7 +1326,8 @@ extension _SFrameTabs on _S {
           ? PublicDemoOfficeDecisions.fullWarning(_game)
           : null,
       canMoveOffice: canMoveOffice,
-      disabledReason: officeWarning ??
+      disabledReason:
+          officeWarning ??
           (decision != null
               ? null
               : _game.state.salesRemaining <= 0
@@ -1999,8 +2000,9 @@ extension _SFrameTabs on _S {
   static const int _maxProjectCards = 3;
 
   /// 開拓中は進捗バーの1行が増えるので、案件カードを1枚減らす.
-  int get _projectCardLimit =>
-      _game.clientBook.prospect == null ? _maxProjectCards : _maxProjectCards - 1;
+  int get _projectCardLimit => _game.clientBook.prospect == null
+      ? _maxProjectCards
+      : _maxProjectCards - 1;
 
   /// 会計タブ: 現金推移・収支・企業価値の内訳（グラフと大きな数字）.
   Widget _accountingTopSection() => Column(

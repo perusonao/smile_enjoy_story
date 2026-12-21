@@ -9,10 +9,13 @@ import 'package:smile_enjoy_story/game/persistence/public_demo_opening_marker.da
 /// [PublicDemoSaveService].
 void main() {
   group('PublicDemoOpeningMarker (inert default)', () {
-    test('hasSeenOpening always resolves true, with no storage access', () async {
-      const marker = PublicDemoOpeningMarker();
-      expect(await marker.hasSeenOpening(), isTrue);
-    });
+    test(
+      'hasSeenOpening always resolves true, with no storage access',
+      () async {
+        const marker = PublicDemoOpeningMarker();
+        expect(await marker.hasSeenOpening(), isTrue);
+      },
+    );
 
     test('markSeen and clear are genuine no-ops', () async {
       const marker = PublicDemoOpeningMarker();
@@ -62,12 +65,15 @@ void main() {
       expect(await marker.hasSeenOpening(), isFalse);
     });
 
-    test('uses an isolated storage key from every other persisted save', () async {
-      const marker = PublicDemoOpeningMarker.persistent();
-      await marker.markSeen();
-      final preferences = await SharedPreferences.getInstance();
-      expect(preferences.getBool(PublicDemoOpeningMarker.key), isTrue);
-      expect(preferences.getKeys(), {PublicDemoOpeningMarker.key});
-    });
+    test(
+      'uses an isolated storage key from every other persisted save',
+      () async {
+        const marker = PublicDemoOpeningMarker.persistent();
+        await marker.markSeen();
+        final preferences = await SharedPreferences.getInstance();
+        expect(preferences.getBool(PublicDemoOpeningMarker.key), isTrue);
+        expect(preferences.getKeys(), {PublicDemoOpeningMarker.key});
+      },
+    );
   });
 }

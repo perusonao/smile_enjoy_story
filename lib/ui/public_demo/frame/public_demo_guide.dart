@@ -55,7 +55,8 @@ class PublicDemoGuide {
     PublicDemoDecisionKind.raise: '昇給の相談です。答えを選ぶなら、$pressThis',
     PublicDemoDecisionKind.summerBonus: '賞与の査定をするなら、$pressThis',
     PublicDemoDecisionKind.officeMove: 'オフィスが満員です。移転先を選ぶなら、$pressThis',
-    PublicDemoDecisionKind.partnerStaff: '協力会社から人材の紹介です。案件に提案するか選ぶなら、$pressThis',
+    PublicDemoDecisionKind.partnerStaff:
+        '協力会社から人材の紹介です。案件に提案するか選ぶなら、$pressThis',
     PublicDemoDecisionKind.returnDay: '今月の帰社日を決めるなら、$pressThis（前回と同じは1タップ）',
     PublicDemoDecisionKind.salesReview: '営業の評価と給与を決めるなら、$pressThis',
     PublicDemoDecisionKind.welfare: '福利厚生を見直せる月です。段階を選ぶなら、$pressThis',
@@ -192,7 +193,11 @@ class PublicDemoGuide {
       } else if (satoAttend != null) {
         add(2, satoAttend, attendTextFor(satoName));
       } else if (satoStart != null) {
-        add(3, satoStart, '$satoNameさんの参画を決めるなら、$pressThis（売上になるのは参画した月から、入金は翌月です）');
+        add(
+          3,
+          satoStart,
+          '$satoNameさんの参画を決めるなら、$pressThis（売上になるのは参画した月から、入金は翌月です）',
+        );
       }
     }
 
@@ -270,7 +275,8 @@ class PublicDemoGuide {
     if (!progress.isDone(8) &&
         state.month == PublicDemoStoryEventKind.yearEnd.month) {
       final missionActionable =
-          mission.decision != null && isActionable(aggregate, mission.decision!);
+          mission.decision != null &&
+          isActionable(aggregate, mission.decision!);
       final ready = mission.buttonReady || !missionActionable;
       return PublicDemoGuideHint(
         step: 8,

@@ -67,6 +67,43 @@ void main() {
     return null;
   }
 
+  /// 佐藤も鈴木も、今月の全案件で見送られた状態（乱数が合う種を探す）.
+  PublicDemoAggregate? findBothStuck() {
+    for (var seed = 1; seed <= 400; seed++) {
+      final start = _satoFailsEverything(seed);
+      if (start == null || !start.satoExhaustedThisMonth) continue;
+      var g = start.startSkillSheetReview('eng-02');
+      g = g.beginSelling('eng-02');
+      var allFailed = true;
+      for (final project in g.projectCandidatesForMonth(g.state.month)) {
+        if (g.proposalBlockReason('eng-02', project.id) != null) continue;
+        var next = g
+            .proposeMatch(engineerId: 'eng-02', projectId: project.id)
+            .introduceProject('eng-02');
+        next = next.recordEngineerInterviewResult(
+          engineerId: 'eng-02',
+          type: PublicDemoInterviewType.partner,
+          attended: false,
+          moves: const [
+            PublicDemoInterviewMove.leave,
+            PublicDemoInterviewMove.leave,
+            PublicDemoInterviewMove.leave,
+          ],
+        );
+        final stage = next.workflow.engineers
+            .firstWhere((e) => e.id == 'eng-02')
+            .stage;
+        if (stage == PublicDemoSalesStage.partnerInterviewPassed) {
+          allFailed = false;
+          break;
+        }
+        g = next.beginSelling('eng-02');
+      }
+      if (allFailed) return g;
+    }
+    return null;
+  }
+
   test('佐藤が全案件で見送られたら、鈴木の提案と新規開拓が開く', () {
     final game = findStuck();
     expect(game, isNotNull, reason: '佐藤が全部落ちる乱数が見つかる');
@@ -101,35 +138,9 @@ void main() {
   });
 
   test('鈴木まで全部落ちたら、提案できる案件なしの案内になり、再営業は出ない', () {
-    var g = findStuck()!;
-    // 鈴木も全案件で見送られた状態にする.
-    g = g.startSkillSheetReview('eng-02');
-    g = g.beginSelling('eng-02');
-    for (final project in g.projectCandidatesForMonth(g.state.month)) {
-      if (g.proposalBlockReason('eng-02', project.id) != null) continue;
-      var next = g
-          .proposeMatch(engineerId: 'eng-02', projectId: project.id)
-          .introduceProject('eng-02');
-      next = next.recordEngineerInterviewResult(
-        engineerId: 'eng-02',
-        type: PublicDemoInterviewType.partner,
-        attended: false,
-        moves: const [
-          PublicDemoInterviewMove.leave,
-          PublicDemoInterviewMove.leave,
-          PublicDemoInterviewMove.leave,
-        ],
-      );
-      final stage = next.workflow.engineers
-          .firstWhere((e) => e.id == 'eng-02')
-          .stage;
-      if (stage == PublicDemoSalesStage.partnerInterviewPassed) {
-        // 通ったなら、この乱数はここまで（詰みではない）.
-        return;
-      }
-      g = next.beginSelling('eng-02');
-    }
-    final listed = PublicDemoDecisions.of(g);
+    final g = findBothStuck();
+    expect(g, isNotNull, reason: '佐藤も鈴木も全部落ちる乱数が見つかる');
+    final listed = PublicDemoDecisions.of(g!);
     expect(
       listed.any((d) => d.kind == PublicDemoDecisionKind.placeIdle),
       isFalse,
@@ -137,7 +148,13 @@ void main() {
     final mission = PublicDemoMonthMission.of(g, listed);
     final hint = PublicDemoGuide.hintFor(g, listed: listed, mission: mission);
     expect(hint, isNotNull);
-    expect(hint!.text, contains('提案できる案件がありません'));
+    // 新規開拓ができるときは、そちらの案内が先に出る（再営業は出ない）.
+    expect(
+      hint!.text,
+      g.prospectBlockReason() == null
+          ? contains('開拓')
+          : contains('提案できる案件がありません'),
+    );
     expect(hint.text, isNot(contains('再営業')));
   });
 }

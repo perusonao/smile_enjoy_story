@@ -12,20 +12,17 @@ void main() {
       final internal = PublicDemoState.aprilStart().selectInternalTraining(
         'eng-01',
       );
-      expect(
-        internal.trainingSelections,
-        {'eng-01': PublicDemoGrowthSource.internalTraining},
-      );
+      expect(internal.trainingSelections, {
+        'eng-01': PublicDemoGrowthSource.internalTraining,
+      });
 
       final external = internal.selectExternalTraining('eng-01');
-      expect(
-        external.trainingSelections,
-        {'eng-01': PublicDemoGrowthSource.externalTraining},
-      );
-      expect(
-        external.selectInternalTraining('eng-01').trainingSelections,
-        {'eng-01': PublicDemoGrowthSource.internalTraining},
-      );
+      expect(external.trainingSelections, {
+        'eng-01': PublicDemoGrowthSource.externalTraining,
+      });
+      expect(external.selectInternalTraining('eng-01').trainingSelections, {
+        'eng-01': PublicDemoGrowthSource.internalTraining,
+      });
     });
 
     test('cancel removes only its target', () {
@@ -33,10 +30,9 @@ void main() {
           .selectInternalTraining('eng-01')
           .selectExternalTraining('eng-02')
           .cancelTraining('eng-01');
-      expect(
-        state.trainingSelections,
-        {'eng-02': PublicDemoGrowthSource.externalTraining},
-      );
+      expect(state.trainingSelections, {
+        'eng-02': PublicDemoGrowthSource.externalTraining,
+      });
     });
 
     test('selection does not change financial, runtime, or growth state', () {
@@ -49,25 +45,28 @@ void main() {
       expect(after.growthAppliedMonths, before.growthAppliedMonths);
     });
 
-    test('JSON round trips multiple selections and defensively copies maps', () {
-      final source = {
-        'eng-01': PublicDemoGrowthSource.internalTraining,
-        'eng-02': PublicDemoGrowthSource.externalTraining,
-      };
-      final state = PublicDemoState.aprilStart().copyWith(
-        trainingSelections: source,
-      );
-      source['eng-01'] = PublicDemoGrowthSource.assignment;
+    test(
+      'JSON round trips multiple selections and defensively copies maps',
+      () {
+        final source = {
+          'eng-01': PublicDemoGrowthSource.internalTraining,
+          'eng-02': PublicDemoGrowthSource.externalTraining,
+        };
+        final state = PublicDemoState.aprilStart().copyWith(
+          trainingSelections: source,
+        );
+        source['eng-01'] = PublicDemoGrowthSource.assignment;
 
-      expect(
-        state.trainingSelections['eng-01'],
-        PublicDemoGrowthSource.internalTraining,
-      );
-      expect(
-        PublicDemoState.fromJson(state.toJson()).trainingSelections,
-        state.trainingSelections,
-      );
-    });
+        expect(
+          state.trainingSelections['eng-01'],
+          PublicDemoGrowthSource.internalTraining,
+        );
+        expect(
+          PublicDemoState.fromJson(state.toJson()).trainingSelections,
+          state.trainingSelections,
+        );
+      },
+    );
 
     test('old and malformed JSON safely use only valid training sources', () {
       final oldJson = PublicDemoState.aprilStart().toJson()

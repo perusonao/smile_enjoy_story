@@ -65,59 +65,93 @@ Future<void> _pumpTrigger(
   );
   final app = MaterialApp(home: button);
 
-  await tester.pumpWidget(controller == null ? app : GameScope(controller: controller, child: app));
+  await tester.pumpWidget(
+    controller == null ? app : GameScope(controller: controller, child: app),
+  );
   await tester.pumpAndSettle();
 }
 
 void main() {
   group('image-backed event dialog (Phase 1 shared presentation)', () {
-    testWidgets('A. an image-backed event dialog renders as a real dialog with its image', (tester) async {
-      await _pumpTrigger(tester, _imageDialog);
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'A. an image-backed event dialog renders as a real dialog with its image',
+      (tester) async {
+        await _pumpTrigger(tester, _imageDialog);
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.byType(Image), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(Image), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('B. the image is the exact AssetPaths constant the event maps to', (tester) async {
-      await _pumpTrigger(tester, _imageDialog);
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'B. the image is the exact AssetPaths constant the event maps to',
+      (tester) async {
+        await _pumpTrigger(tester, _imageDialog);
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
 
-      final image = tester.widget<Image>(find.byType(Image));
-      final assetImage = image.image;
-      expect(assetImage, isA<AssetImage>());
-      expect((assetImage as AssetImage).assetName, AssetPaths.eventRecruitmentApplication);
-    });
+        final image = tester.widget<Image>(find.byType(Image));
+        final assetImage = image.image;
+        expect(assetImage, isA<AssetImage>());
+        expect(
+          (assetImage as AssetImage).assetName,
+          AssetPaths.eventRecruitmentApplication,
+        );
+      },
+    );
 
-    testWidgets('C. category, title, body, and the primary CTA are all shown as text', (tester) async {
-      await _pumpTrigger(tester, _imageDialog);
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'C. category, title, body, and the primary CTA are all shown as text',
+      (tester) async {
+        await _pumpTrigger(tester, _imageDialog);
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
 
-      expect(find.text(_imageDialog.category!), findsOneWidget);
-      expect(find.text(_imageDialog.title), findsOneWidget);
-      expect(find.text(_imageDialog.body), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, _imageDialog.primaryLabel), findsOneWidget);
-    });
+        expect(find.text(_imageDialog.category!), findsOneWidget);
+        expect(find.text(_imageDialog.title), findsOneWidget);
+        expect(find.text(_imageDialog.body), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, _imageDialog.primaryLabel),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('D. tapping the CTA resolves the caller\'s existing callback exactly once', (tester) async {
-      var resolvedCount = 0;
-      await _pumpTrigger(tester, _imageDialog, onResult: (tapped) { if (tapped) resolvedCount++; });
+    testWidgets(
+      'D. tapping the CTA resolves the caller\'s existing callback exactly once',
+      (tester) async {
+        var resolvedCount = 0;
+        await _pumpTrigger(
+          tester,
+          _imageDialog,
+          onResult: (tapped) {
+            if (tapped) resolvedCount++;
+          },
+        );
 
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      expect(resolvedCount, 0); // still open — the callback only fires once the dialog resolves.
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        expect(
+          resolvedCount,
+          0,
+        ); // still open — the callback only fires once the dialog resolves.
 
-      await tester.tap(find.widgetWithText(FilledButton, _imageDialog.primaryLabel));
-      await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(FilledButton, _imageDialog.primaryLabel),
+        );
+        await tester.pumpAndSettle();
 
-      expect(resolvedCount, 1);
-      expect(find.byType(AlertDialog), findsNothing); // dialog actually closed, not just re-tapped
-      expect(tester.takeException(), isNull);
-    });
+        expect(resolvedCount, 1);
+        expect(
+          find.byType(AlertDialog),
+          findsNothing,
+        ); // dialog actually closed, not just re-tapped
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     for (final width in _widths) {
       testWidgets('E/F. no overflow at ${width}px', (tester) async {
@@ -130,68 +164,81 @@ void main() {
       });
     }
 
-    testWidgets('G. a long body still leaves the CTA reachable on a short 360px viewport', (tester) async {
-      final longDialog = FoundingEventDialog(
-        title: _imageDialog.title,
-        body: List.generate(40, (i) => '重要情報の説明行 ${i + 1}').join('\n'),
-        primaryLabel: _imageDialog.primaryLabel,
-        celebration: true,
-        imageAssetPath: _imageDialog.imageAssetPath,
-        category: _imageDialog.category,
-      );
-      // A deliberately short viewport (700px tall, not this project's usual
-      // 844px) so the image + 40 lines of body genuinely can't all fit
-      // without content scrolling — proving the CTA (outside the scroll
-      // area, per showFoundingEventDialog's own contract) survives that.
-      await _pumpTrigger(tester, longDialog, width: 360, height: 700);
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-
-      final cta = find.widgetWithText(FilledButton, longDialog.primaryLabel);
-      expect(cta, findsOneWidget);
-      await tester.ensureVisible(cta);
-      await tester.pumpAndSettle();
-      await tester.tap(cta);
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('H. the shared widget still renders a plain (image-less) dialog exactly as before', (tester) async {
-      const plainDialog = FoundingEventDialog(
-        title: 'プレーンテキストの確認',
-        body: '画像なしの通常イベントでも問題なく表示できます。',
-        primaryLabel: 'OK',
-      );
-      await _pumpTrigger(tester, plainDialog);
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('プレーンテキストの確認'), findsOneWidget);
-      expect(find.text('画像なしの通常イベントでも問題なく表示できます。'), findsOneWidget);
-      expect(find.byType(Image), findsNothing);
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    for (final mode in [GameMode.beginner, GameMode.free]) {
-      testWidgets('I. opening and closing the image dialog never mutates $mode GameState', (tester) async {
-        final baseState = GameEngine.newGame().copyWith(gameMode: mode);
-        SharedPreferences.setMockInitialValues({'ses_playable_save_v1': jsonEncode(baseState.toJson())});
-        final controller = GameController();
-
-        await _pumpTrigger(tester, _imageDialog, controller: controller);
-        // GameController's bootstrap load is async — only safe to read
-        // controller.state as "the loaded save" after this settle.
-        final before = jsonEncode(controller.state.toJson());
-
+    testWidgets(
+      'G. a long body still leaves the CTA reachable on a short 360px viewport',
+      (tester) async {
+        final longDialog = FoundingEventDialog(
+          title: _imageDialog.title,
+          body: List.generate(40, (i) => '重要情報の説明行 ${i + 1}').join('\n'),
+          primaryLabel: _imageDialog.primaryLabel,
+          celebration: true,
+          imageAssetPath: _imageDialog.imageAssetPath,
+          category: _imageDialog.category,
+        );
+        // A deliberately short viewport (700px tall, not this project's usual
+        // 844px) so the image + 40 lines of body genuinely can't all fit
+        // without content scrolling — proving the CTA (outside the scroll
+        // area, per showFoundingEventDialog's own contract) survives that.
+        await _pumpTrigger(tester, longDialog, width: 360, height: 700);
         await tester.tap(find.text('open'));
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(FilledButton, _imageDialog.primaryLabel));
+
+        final cta = find.widgetWithText(FilledButton, longDialog.primaryLabel);
+        expect(cta, findsOneWidget);
+        await tester.ensureVisible(cta);
+        await tester.pumpAndSettle();
+        await tester.tap(cta);
         await tester.pumpAndSettle();
 
-        expect(jsonEncode(controller.state.toJson()), before);
-      });
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'H. the shared widget still renders a plain (image-less) dialog exactly as before',
+      (tester) async {
+        const plainDialog = FoundingEventDialog(
+          title: 'プレーンテキストの確認',
+          body: '画像なしの通常イベントでも問題なく表示できます。',
+          primaryLabel: 'OK',
+        );
+        await _pumpTrigger(tester, plainDialog);
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('プレーンテキストの確認'), findsOneWidget);
+        expect(find.text('画像なしの通常イベントでも問題なく表示できます。'), findsOneWidget);
+        expect(find.byType(Image), findsNothing);
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    for (final mode in [GameMode.beginner, GameMode.free]) {
+      testWidgets(
+        'I. opening and closing the image dialog never mutates $mode GameState',
+        (tester) async {
+          final baseState = GameEngine.newGame().copyWith(gameMode: mode);
+          SharedPreferences.setMockInitialValues({
+            'ses_playable_save_v1': jsonEncode(baseState.toJson()),
+          });
+          final controller = GameController();
+
+          await _pumpTrigger(tester, _imageDialog, controller: controller);
+          // GameController's bootstrap load is async — only safe to read
+          // controller.state as "the loaded save" after this settle.
+          final before = jsonEncode(controller.state.toJson());
+
+          await tester.tap(find.text('open'));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.widgetWithText(FilledButton, _imageDialog.primaryLabel),
+          );
+          await tester.pumpAndSettle();
+
+          expect(jsonEncode(controller.state.toJson()), before);
+        },
+      );
     }
   });
 }

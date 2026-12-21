@@ -2,7 +2,7 @@
 enum TaskPriority {
   critical, // 赤
   warning, // 黄
-  info; // 青/緑
+  info, // 青/緑
 }
 
 /// Where tapping a [HomeTask] should take the player (§5).

@@ -5,6 +5,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_return_day_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_return_day_view.dart';
 
 import 'test_support/public_demo_recovery_test_helpers.dart';
@@ -135,6 +136,41 @@ void main() {
         final closed = a.closeOrdinaryMonth(monthlyExpenses: 10000);
         expect(closed.state.month, 9, reason: activity.name);
       }
+    });
+
+    test('前回のやることは自動で続き、判断は出ない（変えたい時だけ選ぶ）', () {
+      var a = chosen(
+        PublicDemoReturnDayPolicy.voluntary,
+      ).chooseReturnDayActivity(PublicDemoReturnDayActivity.party);
+      final next = a.closeOrdinaryMonth(monthlyExpenses: 10000);
+      if (next.state.month != 9) return;
+      expect(next.management.returnDayActivityChosenIn(9), isFalse);
+      expect(next.returnDayActivity, PublicDemoReturnDayActivity.party);
+      expect(next.returnDayActivityContinues, isTrue);
+      final pending = PublicDemoDecisions.of(
+        next,
+      ).where((x) => x.id == 'return-day-activity-monthly');
+      if (next.returnDayNewcomers.isEmpty && next.returnDayLeavers.isEmpty) {
+        expect(pending, isEmpty, reason: '新人・退職者がいなければ聞かない');
+      }
+      // 変えたい時は、帰社日シートから選び直せる.
+      expect(
+        PublicDemoReturnDayDecisions.activityChangeDecision(next),
+        isNotNull,
+      );
+      a = next.chooseReturnDayActivity(PublicDemoReturnDayActivity.meeting);
+      expect(a.returnDayActivity, PublicDemoReturnDayActivity.meeting);
+    });
+
+    test('効果差を緩める: やることの満足度は +1〜+3 の幅に収まる', () {
+      const deltas = [
+        PublicDemoReturnDayActivity.introductionDelta,
+        PublicDemoReturnDayActivity.meetingDelta,
+        PublicDemoReturnDayActivity.partyDelta,
+        PublicDemoReturnDayActivity.farewellDelta,
+      ];
+      expect(deltas.reduce((a, b) => a > b ? a : b), lessThanOrEqualTo(2));
+      expect(deltas.reduce((a, b) => a < b ? a : b), greaterThanOrEqualTo(1));
     });
   });
 }

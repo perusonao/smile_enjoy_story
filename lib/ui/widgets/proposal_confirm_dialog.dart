@@ -25,7 +25,10 @@ Future<bool> showProposalConfirmDialog(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(engineer.profile.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Text(
+            engineer.profile.name,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
           const SizedBox(height: 2),
           Row(
             children: [
@@ -47,15 +50,25 @@ Future<bool> showProposalConfirmDialog(
               const Text('月間想定粗利: ', style: TextStyle(fontSize: 13)),
               Text(
                 '${profit >= 0 ? '+' : ''}${formatYen(profit)}',
-                style: TextStyle(fontWeight: FontWeight.bold, color: profitColor),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: profitColor,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           const Text('選考', style: TextStyle(fontWeight: FontWeight.bold)),
-          Text(project.selectionFlow.steps.map((step) => selectionStepLabels[step]!).join('\n↓\n')),
+          Text(
+            project.selectionFlow.steps
+                .map((step) => selectionStepLabels[step]!)
+                .join('\n↓\n'),
+          ),
           const SizedBox(height: 6),
-          const Text('選考は週ごとに進行します。', style: TextStyle(fontSize: 12, color: Colors.black54)),
+          const Text(
+            '選考は週ごとに進行します。',
+            style: TextStyle(fontSize: 12, color: Colors.black54),
+          ),
         ],
       ),
       actions: [

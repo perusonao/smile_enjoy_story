@@ -33,8 +33,12 @@ Future<void> showProjectComparisonScreen(
 }) async {
   final controller = context.game;
   if (BeginnerModeEngine.isBeginnerJourney(controller.state) &&
-      !controller.state.beginnerModeState.has(BeginnerMilestone.projectComparisonUsed)) {
-    controller.markBeginnerMilestoneShown(BeginnerMilestone.projectComparisonUsed);
+      !controller.state.beginnerModeState.has(
+        BeginnerMilestone.projectComparisonUsed,
+      )) {
+    controller.markBeginnerMilestoneShown(
+      BeginnerMilestone.projectComparisonUsed,
+    );
   }
   await Navigator.of(context).push(
     MaterialPageRoute(
@@ -83,8 +87,13 @@ class ProjectComparisonScreen extends StatelessWidget {
     // monthlyProfit ProjectComparisonEngine already re-exposes from
     // MatchingEngine, never a second UI-side calculation (Phase 3B-1
     // implementation principle #1/#2).
-    final rows = ProjectComparisonEngine.compare(engineer: engineer, projects: projects);
-    final columnLabels = [for (var i = 0; i < rows.length; i++) String.fromCharCode(0x41 + i)];
+    final rows = ProjectComparisonEngine.compare(
+      engineer: engineer,
+      projects: projects,
+    );
+    final columnLabels = [
+      for (var i = 0; i < rows.length; i++) String.fromCharCode(0x41 + i),
+    ];
 
     String fitCell(int score, int max) {
       final rating = PlayerVisibleFit.fromRaw(score, max);
@@ -96,7 +105,10 @@ class ProjectComparisonScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
         children: [
-          const Text('対象社員', style: TextStyle(fontSize: 12, color: Colors.black54)),
+          const Text(
+            '対象社員',
+            style: TextStyle(fontSize: 12, color: Colors.black54),
+          ),
           const SizedBox(height: 2),
           Text(
             engineer.profile.name,
@@ -109,7 +121,8 @@ class ProjectComparisonScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _ColumnsRow([
-            for (var i = 0; i < rows.length; i++) _OverviewCard(label: columnLabels[i], project: rows[i].project),
+            for (var i = 0; i < rows.length; i++)
+              _OverviewCard(label: columnLabels[i], project: rows[i].project),
           ]),
           const SizedBox(height: 18),
           _SpecRow(
@@ -120,11 +133,15 @@ class ProjectComparisonScreen extends StatelessWidget {
             label: '粗利',
             helper: '会社に残る利益',
             values: [
-              for (final row in rows) '${row.monthlyProfit >= 0 ? '+' : ''}${formatYen(row.monthlyProfit)}',
+              for (final row in rows)
+                '${row.monthlyProfit >= 0 ? '+' : ''}${formatYen(row.monthlyProfit)}',
             ],
           ),
           const SizedBox(height: 6),
-          const Text('Fit内訳', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+          const Text(
+            'Fit内訳',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+          ),
           const SizedBox(height: 2),
           _SpecRow(
             label: '総合Fit',
@@ -139,14 +156,30 @@ class ProjectComparisonScreen extends StatelessWidget {
           // (fit_reason_sheet.dart's own doc comment / PR #18 review fix) —
           // every row stays qualitative for the same reason, not just that
           // one.
-          _SpecRow(label: '技術', values: [for (final row in rows) fitCell(row.techFit, 55)]),
-          _SpecRow(label: '経験', values: [for (final row in rows) fitCell(row.experienceFit, 15)]),
-          _SpecRow(label: '人物・相性', values: [for (final row in rows) fitCell(row.personalityFit, 20)]),
-          _SpecRow(label: '条件', values: [for (final row in rows) fitCell(row.conditionFit, 10)]),
+          _SpecRow(
+            label: '技術',
+            values: [for (final row in rows) fitCell(row.techFit, 55)],
+          ),
+          _SpecRow(
+            label: '経験',
+            values: [for (final row in rows) fitCell(row.experienceFit, 15)],
+          ),
+          _SpecRow(
+            label: '人物・相性',
+            values: [for (final row in rows) fitCell(row.personalityFit, 20)],
+          ),
+          _SpecRow(
+            label: '条件',
+            values: [for (final row in rows) fitCell(row.conditionFit, 10)],
+          ),
           _SpecRow(
             label: '商流',
             helper: '浅いほど条件が良い傾向',
-            values: [for (final row in rows) commercialFlowLabels[row.commercialFlow] ?? row.commercialFlow.name],
+            values: [
+              for (final row in rows)
+                commercialFlowLabels[row.commercialFlow] ??
+                    row.commercialFlow.name,
+            ],
           ),
           _SpecRow(
             label: '面談回数',
@@ -161,7 +194,10 @@ class ProjectComparisonScreen extends StatelessWidget {
             // every other screen that shows 支払サイト already reads the
             // client's real term this same way (project_detail_screen.dart,
             // project_list_screen.dart, engineer_detail_screen.dart).
-            values: [for (final row in rows) '${paymentTermDaysById(row.project.clientId)}日'],
+            values: [
+              for (final row in rows)
+                '${paymentTermDaysById(row.project.clientId)}日',
+            ],
           ),
           _SpecRow(
             label: '契約期間',
@@ -218,7 +254,11 @@ class _OverviewCard extends StatelessWidget {
             ),
             child: Text(
               '案件$label',
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: SesTheme.primaryBlue),
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: SesTheme.primaryBlue,
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -260,10 +300,20 @@ class _SpecRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: SesTheme.primaryBlue)),
+          Text(
+            label,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 13.5,
+              color: SesTheme.primaryBlue,
+            ),
+          ),
           if (helper != null) ...[
             const SizedBox(height: 1),
-            Text(helper!, style: const TextStyle(fontSize: 11, color: Colors.black45)),
+            Text(
+              helper!,
+              style: const TextStyle(fontSize: 11, color: Colors.black45),
+            ),
           ],
           const SizedBox(height: 5),
           _ColumnsRow([

@@ -216,11 +216,11 @@ class PublicDemoTeamProject {
               PublicDemoInterviewFactors.teamProposalBonus([
                 for (final id in memberIds)
                   PublicDemoEmployeeTraits.of(
-                    runSeed: state.runSeed,
-                    engineerId: id,
-                  ).grown(state.management.nurture.growth[id]).bandOf(
-                    PublicDemoTrait.proposal,
-                  ),
+                        runSeed: state.runSeed,
+                        engineerId: id,
+                      )
+                      .grown(state.management.nurture.growth[id])
+                      .bandOf(PublicDemoTrait.proposal),
               ]))
           .clamp(0, 95);
 

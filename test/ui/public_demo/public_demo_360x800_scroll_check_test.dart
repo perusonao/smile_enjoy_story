@@ -94,14 +94,16 @@ void main() {
   });
 
   testWidgets('帰社日の強制イベント（「前回と同じ」つき）が収まる', (tester) async {
-    var a = publicDemoAggregateAtMonth(
-      8,
-      runSeed: 1,
-    ).chooseReturnDay(PublicDemoReturnDayPolicy.forced, markChosen: true);
+    final first = publicDemoAggregateAtMonth(8, runSeed: 1);
+    final decision = _pending(first, 'return-day-monthly');
+    var a = first.chooseReturnDay(
+      PublicDemoReturnDayPolicy.forced,
+      markChosen: true,
+    );
     a = a.closeOrdinaryMonth(monthlyExpenses: 10000);
     await _expectSheetFits(
       tester,
-      PublicDemoDecisions.specFor(a, _pending(a, 'return-day-monthly')),
+      PublicDemoDecisions.specFor(a, decision),
       '帰社日 前回あり',
     );
   });

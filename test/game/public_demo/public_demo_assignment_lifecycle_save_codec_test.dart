@@ -62,10 +62,15 @@ void main() {
   ({PublicDemoAggregate aggregate, String projectId})?
   findGenuinelyAssignedPass({int maxSeed = 40}) {
     for (var seed = 0; seed < maxSeed; seed++) {
-      var aggregate = withRealProposal(PublicDemoAggregate.initial(runSeed: seed));
-      final projectId = aggregate.workflow.matchingProposalFor('eng-01')!.projectId;
+      var aggregate = withRealProposal(
+        PublicDemoAggregate.initial(runSeed: seed),
+      );
+      final projectId = aggregate.workflow
+          .matchingProposalFor('eng-01')!
+          .projectId;
       aggregate = runInterviewToConclusion(aggregate);
-      if (engineerZero(aggregate).stage != PublicDemoSalesStage.clientInterviewPassed) {
+      if (engineerZero(aggregate).stage !=
+          PublicDemoSalesStage.clientInterviewPassed) {
         continue;
       }
       aggregate = aggregate
@@ -82,148 +87,130 @@ void main() {
   }
 
   group('genuine real-project-identity round trip', () {
+    test('a genuine end-to-end Phase 6 pass carried into a real May assignment '
+        'round-trips its projectId exactly', () {
+      final found = findGenuinelyAssignedPass();
+      expect(
+        found,
+        isNotNull,
+        reason: 'expected at least one genuine pass across 40 seeds',
+      );
+      final aggregate = found!.aggregate;
+
+      final restored = codec.decode(codec.encode(aggregate));
+
+      expect(restored, isNotNull);
+      expect(codec.toJson(restored!), codec.toJson(aggregate));
+      final assignment = restored.workflow.assignments.firstWhere(
+        (a) => a.engineerId == 'eng-01',
+      );
+      expect(assignment.projectId, found.projectId);
+    });
+
+    test('legacy migration: a save missing the projectId key on its '
+        'assignment entries (written before Phase 7A) still decodes, with '
+        'projectId defaulting to null', () {
+      final found = findGenuinelyAssignedPass();
+      expect(found, isNotNull);
+      final encoded = codec.toJson(found!.aggregate);
+      final legacy = _withoutAssignmentProjectId(encoded);
+
+      final restored = codec.fromJson(legacy);
+
+      expect(restored, isNotNull);
+      final assignment = restored!.workflow.assignments.firstWhere(
+        (a) => a.engineerId == 'eng-01',
+      );
+      expect(assignment.projectId, isNull);
+    });
+
+    test('a legacy save that already carries a real projectId round-trips it '
+        'exactly — the migration only ever fires for an ABSENT key', () {
+      final found = findGenuinelyAssignedPass();
+      expect(found, isNotNull);
+      final encoded = codec.toJson(found!.aggregate);
+
+      final restored = codec.fromJson(encoded);
+
+      expect(restored, isNotNull);
+      expect(codec.toJson(restored!), encoded);
+    });
+  });
+
+  group('"projectId / engineerId / assignment identity" cross-check '
+      '(CORE-GAMEPLAY Phase 7A)', () {
+    test('an assignment projectId that disagrees with its own engineer\'s '
+        'genuine interviewRecordProjectId is rejected', () {
+      final found = findGenuinelyAssignedPass();
+      expect(found, isNotNull);
+      final encoded = codec.toJson(found!.aggregate);
+      final tampered = _withAssignmentProjectId(
+        encoded,
+        engineerId: 'eng-01',
+        projectId: 'project-99-9',
+      );
+
+      expect(codec.fromJson(tampered), isNull);
+    });
+
+    test('an assignment projectId present for an engineer with NO genuine '
+        'project-bound interview record at all is rejected', () {
+      // eng-01 assigned through the plain, generic (project-agnostic)
+      // interview path — interviewRecordProjectId is null.
+      var aggregate = PublicDemoAggregate.initial()
+          .startSkillSheetReview('eng-01')
+          .beginSelling('eng-01')
+          .introduceProject('eng-01')
+          .recordEngineerInterviewResult(
+            engineerId: 'eng-01',
+            type: PublicDemoInterviewType.partner,
+          )
+          .recordEngineerInterviewResult(
+            engineerId: 'eng-01',
+            type: PublicDemoInterviewType.client,
+          )
+          .recordOrder('eng-01')
+          .closeApril(monthlyExpenses: 0);
+      aggregate = aggregate.closeMay(week: 9, monthlyExpenses: 0);
+      expect(engineerZero(aggregate).genuineInterviewProjectId, isNull);
+
+      final encoded = codec.toJson(aggregate);
+      final tampered = _withAssignmentProjectId(
+        encoded,
+        engineerId: 'eng-01',
+        projectId: 'project-4-1',
+      );
+
+      expect(codec.fromJson(tampered), isNull);
+    });
+
     test(
-      'a genuine end-to-end Phase 6 pass carried into a real May assignment '
-      'round-trips its projectId exactly',
-      () {
-        final found = findGenuinelyAssignedPass();
-        expect(
-          found,
-          isNotNull,
-          reason: 'expected at least one genuine pass across 40 seeds',
-        );
-        final aggregate = found!.aggregate;
-
-        final restored = codec.decode(codec.encode(aggregate));
-
-        expect(restored, isNotNull);
-        expect(codec.toJson(restored!), codec.toJson(aggregate));
-        final assignment = restored.workflow.assignments.firstWhere(
-          (a) => a.engineerId == 'eng-01',
-        );
-        expect(assignment.projectId, found.projectId);
-      },
-    );
-
-    test(
-      'legacy migration: a save missing the projectId key on its '
-      'assignment entries (written before Phase 7A) still decodes, with '
-      'projectId defaulting to null',
+      'a duplicate assignment entry for the same engineerId is rejected',
       () {
         final found = findGenuinelyAssignedPass();
         expect(found, isNotNull);
         final encoded = codec.toJson(found!.aggregate);
-        final legacy = _withoutAssignmentProjectId(encoded);
-
-        final restored = codec.fromJson(legacy);
-
-        expect(restored, isNotNull);
-        final assignment = restored!.workflow.assignments.firstWhere(
-          (a) => a.engineerId == 'eng-01',
+        final duplicated = _withDuplicatedAssignment(
+          encoded,
+          engineerId: 'eng-01',
         );
-        expect(assignment.projectId, isNull);
-      },
-    );
 
-    test(
-      'a legacy save that already carries a real projectId round-trips it '
-      'exactly — the migration only ever fires for an ABSENT key',
-      () {
-        final found = findGenuinelyAssignedPass();
-        expect(found, isNotNull);
-        final encoded = codec.toJson(found!.aggregate);
-
-        final restored = codec.fromJson(encoded);
-
-        expect(restored, isNotNull);
-        expect(codec.toJson(restored!), encoded);
+        expect(codec.fromJson(duplicated), isNull);
       },
     );
   });
-
-  group(
-    '"projectId / engineerId / assignment identity" cross-check '
-    '(CORE-GAMEPLAY Phase 7A)',
-    () {
-      test(
-        'an assignment projectId that disagrees with its own engineer\'s '
-        'genuine interviewRecordProjectId is rejected',
-        () {
-          final found = findGenuinelyAssignedPass();
-          expect(found, isNotNull);
-          final encoded = codec.toJson(found!.aggregate);
-          final tampered = _withAssignmentProjectId(
-            encoded,
-            engineerId: 'eng-01',
-            projectId: 'project-99-9',
-          );
-
-          expect(codec.fromJson(tampered), isNull);
-        },
-      );
-
-      test(
-        'an assignment projectId present for an engineer with NO genuine '
-        'project-bound interview record at all is rejected',
-        () {
-          // eng-01 assigned through the plain, generic (project-agnostic)
-          // interview path — interviewRecordProjectId is null.
-          var aggregate = PublicDemoAggregate.initial()
-              .startSkillSheetReview('eng-01')
-              .beginSelling('eng-01')
-              .introduceProject('eng-01')
-              .recordEngineerInterviewResult(
-                engineerId: 'eng-01',
-                type: PublicDemoInterviewType.partner,
-              )
-              .recordEngineerInterviewResult(
-                engineerId: 'eng-01',
-                type: PublicDemoInterviewType.client,
-              )
-              .recordOrder('eng-01')
-              .closeApril(monthlyExpenses: 0);
-          aggregate = aggregate.closeMay(week: 9, monthlyExpenses: 0);
-          expect(engineerZero(aggregate).genuineInterviewProjectId, isNull);
-
-          final encoded = codec.toJson(aggregate);
-          final tampered = _withAssignmentProjectId(
-            encoded,
-            engineerId: 'eng-01',
-            projectId: 'project-4-1',
-          );
-
-          expect(codec.fromJson(tampered), isNull);
-        },
-      );
-
-      test(
-        'a duplicate assignment entry for the same engineerId is rejected',
-        () {
-          final found = findGenuinelyAssignedPass();
-          expect(found, isNotNull);
-          final encoded = codec.toJson(found!.aggregate);
-          final duplicated = _withDuplicatedAssignment(
-            encoded,
-            engineerId: 'eng-01',
-          );
-
-          expect(codec.fromJson(duplicated), isNull);
-        },
-      );
-    },
-  );
 }
 
 /// Removes the `projectId` key entirely from every
 /// `workflow.assignments[*]` entry in an already-encoded envelope —
 /// simulating a save written before CORE-GAMEPLAY Phase 7A added it.
-Map<String, dynamic> _withoutAssignmentProjectId(
-  Map<String, dynamic> source,
-) {
+Map<String, dynamic> _withoutAssignmentProjectId(Map<String, dynamic> source) {
   final aggregate = source['aggregate'] as Map<String, dynamic>;
   final workflow = aggregate['workflow'] as Map<String, dynamic>;
   final assignments = (workflow['assignments'] as List)
-      .map((entry) => Map<String, dynamic>.from(entry as Map)..remove('projectId'))
+      .map(
+        (entry) => Map<String, dynamic>.from(entry as Map)..remove('projectId'),
+      )
       .toList();
   return {
     ...source,

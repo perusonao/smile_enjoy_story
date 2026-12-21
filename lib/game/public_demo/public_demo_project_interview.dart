@@ -207,7 +207,8 @@ class PublicDemoProjectInterview {
       ),
       deepDiveOccurred: session.deepDiveOccurred || outcome.deepDive,
       mismatchFailure:
-          session.mismatchFailure || (outcome.deepDive && question.mismatch >= 2),
+          session.mismatchFailure ||
+          (outcome.deepDive && question.mismatch >= 2),
     );
     if (session.currentQuestionIndex < session.questions.length - 1) {
       final nextIndex = session.currentQuestionIndex + 1;
@@ -253,8 +254,10 @@ class PublicDemoProjectInterview {
     // 差で決まる合格率に、面談での受け答えの評価（±15）を足す.
     final rate = baseRate == null
         ? ClientInterviewEngine.finalRate(engineer, project, session)
-        : (baseRate + session.accumulatedEvaluation.total.clamp(-15, 15))
-              .clamp(5, 95);
+        : (baseRate + session.accumulatedEvaluation.total.clamp(-15, 15)).clamp(
+            5,
+            95,
+          );
     final seed = _seed(
       runSeed: runSeed,
       month: session.startedWeek,

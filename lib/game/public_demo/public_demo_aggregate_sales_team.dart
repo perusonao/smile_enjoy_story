@@ -38,7 +38,8 @@ extension PublicDemoSalesTeamCommands on PublicDemoAggregate {
     if (salesTeam.recruitedMonths.contains(state.month)) {
       return '今月はもう営業の求人を出した';
     }
-    if (!publicDemoCanAfford(state.cash, _salesPosting(paid).cost)) return publicDemoShortCashReason(_salesPosting(paid).cost);
+    if (!publicDemoCanAfford(state.cash, _salesPosting(paid).cost))
+      return publicDemoShortCashReason(_salesPosting(paid).cost);
     return null;
   }
 

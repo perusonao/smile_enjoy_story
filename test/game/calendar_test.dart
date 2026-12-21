@@ -25,13 +25,16 @@ void main() {
       expect(GameCalendar.isMonthEnd(48), isTrue);
     });
 
-    test('absoluteMonth counts 1-based months since game start, uncapped by year', () {
-      expect(GameCalendar.absoluteMonth(1), 1);
-      expect(GameCalendar.absoluteMonth(4), 1);
-      expect(GameCalendar.absoluteMonth(5), 2);
-      expect(GameCalendar.absoluteMonth(48), 12);
-      expect(GameCalendar.absoluteMonth(49), 13); // into year 2
-    });
+    test(
+      'absoluteMonth counts 1-based months since game start, uncapped by year',
+      () {
+        expect(GameCalendar.absoluteMonth(1), 1);
+        expect(GameCalendar.absoluteMonth(4), 1);
+        expect(GameCalendar.absoluteMonth(5), 2);
+        expect(GameCalendar.absoluteMonth(48), 12);
+        expect(GameCalendar.absoluteMonth(49), 13); // into year 2
+      },
+    );
 
     test('fiscalYear rolls over exactly at week 49', () {
       expect(GameCalendar.fiscalYear(1), 1);
@@ -48,9 +51,12 @@ void main() {
       expect(GameCalendar.monthName(48), '3月');
     });
 
-    test('displayLabel matches the spec\'s own example: week 7 → "2026年 5月 第3週" (§4)', () {
-      expect(GameCalendar.displayLabel(7), '2026年 5月 第3週');
-    });
+    test(
+      'displayLabel matches the spec\'s own example: week 7 → "2026年 5月 第3週" (§4)',
+      () {
+        expect(GameCalendar.displayLabel(7), '2026年 5月 第3週');
+      },
+    );
 
     test('calendarYear advances past December', () {
       expect(GameCalendar.calendarYear(1), 2026); // April 2026
@@ -58,9 +64,12 @@ void main() {
       expect(GameCalendar.calendarYear(40), 2027); // January 2027
     });
 
-    test('monthEndLabel names the month an accounts-receivable record is due (§16)', () {
-      // Month 2 → weeks 5-8 → May.
-      expect(GameCalendar.monthEndLabel(2), '5月末');
-    });
+    test(
+      'monthEndLabel names the month an accounts-receivable record is due (§16)',
+      () {
+        // Month 2 → weeks 5-8 → May.
+        expect(GameCalendar.monthEndLabel(2), '5月末');
+      },
+    );
   });
 }

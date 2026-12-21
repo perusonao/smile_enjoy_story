@@ -89,7 +89,8 @@ _juneWithOneJoinedAndAssignedEngineer() {
   expect(
     ordered.stage.name,
     'juneOrdered',
-    reason: 'fixture sanity: runSeed 2 must genuinely pass both real '
+    reason:
+        'fixture sanity: runSeed 2 must genuinely pass both real '
         'pre-entry interviews, not be asserted to',
   );
 
@@ -108,7 +109,8 @@ _juneWithOneJoinedAndAssignedEngineer() {
   expect(
     engineer.stage,
     PublicDemoSalesStage.waiting,
-    reason: 'fixture sanity: the exact "joined at waiting despite a real '
+    reason:
+        'fixture sanity: the exact "joined at waiting despite a real '
         'order" case this fix is about',
   );
   expect(
@@ -137,7 +139,10 @@ Future<void> _pumpScreen(
 /// 表す（旧 Office Stage の「参画中」表記の後継）。稼働なら「参画中」を返す。
 String? _homeOfficeStageStatusFor(WidgetTester tester, String engineerId) {
   for (final state in const ['working', 'waiting', 'danger']) {
-    if (find.byKey(Key('public-demo-face-$engineerId-$state')).evaluate().isNotEmpty) {
+    if (find
+        .byKey(Key('public-demo-face-$engineerId-$state'))
+        .evaluate()
+        .isNotEmpty) {
       return switch (state) {
         'working' => '参画中',
         'waiting' => '待機',
@@ -164,7 +169,8 @@ void main() {
       expect(
         homeStatus,
         '参画中',
-        reason: 'HOME must read the same assignment-membership fact 社員 '
+        reason:
+            'HOME must read the same assignment-membership fact 社員 '
             'already does, not the stale stage==ordered-only check',
       );
 
@@ -211,85 +217,87 @@ void main() {
     },
   );
 
-  testWidgets(
-    'assignment終了/待機復帰 regression guard: an `ordered` engineer whose '
-    'assignment is ended mid-month while this month\'s revenue still counts '
-    'them reads 待機 (not a stale 参画中) on BOTH HOME and 社員 -- the fix '
-    'must not resurrect the case its own resolver doc already protects '
-    'against',
-    (tester) async {
-      // 佐藤健 (runSeed 1's first founding engineer) deterministically clears
-      // both real interviews and wins an order.
-      var aggregate = PublicDemoAggregate.initial(
-        runSeed: 1,
-      ).closeApril(monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses);
-      final engineerId = aggregate.workflow.engineers.first.id;
-      aggregate = aggregate.startSkillSheetReview(engineerId);
-      aggregate = aggregate.beginSelling(engineerId);
-      aggregate = aggregate.introduceProject(engineerId);
-      aggregate = aggregate.recordEngineerInterviewResult(
-        engineerId: engineerId,
-        type: PublicDemoInterviewType.partner,
-      );
-      aggregate = aggregate.recordEngineerInterviewResult(
-        engineerId: engineerId,
-        type: PublicDemoInterviewType.client,
-      );
-      aggregate = aggregate.recordOrder(engineerId);
-      final ordered = aggregate.workflow.engineers.firstWhere(
-        (e) => e.id == engineerId,
-      );
-      expect(ordered.stage, PublicDemoSalesStage.ordered, reason: 'fixture sanity');
+  testWidgets('assignment終了/待機復帰 regression guard: an `ordered` engineer whose '
+      'assignment is ended mid-month while this month\'s revenue still counts '
+      'them reads 待機 (not a stale 参画中) on BOTH HOME and 社員 -- the fix '
+      'must not resurrect the case its own resolver doc already protects '
+      'against', (tester) async {
+    // 佐藤健 (runSeed 1's first founding engineer) deterministically clears
+    // both real interviews and wins an order.
+    var aggregate = PublicDemoAggregate.initial(
+      runSeed: 1,
+    ).closeApril(monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses);
+    final engineerId = aggregate.workflow.engineers.first.id;
+    aggregate = aggregate.startSkillSheetReview(engineerId);
+    aggregate = aggregate.beginSelling(engineerId);
+    aggregate = aggregate.introduceProject(engineerId);
+    aggregate = aggregate.recordEngineerInterviewResult(
+      engineerId: engineerId,
+      type: PublicDemoInterviewType.partner,
+    );
+    aggregate = aggregate.recordEngineerInterviewResult(
+      engineerId: engineerId,
+      type: PublicDemoInterviewType.client,
+    );
+    aggregate = aggregate.recordOrder(engineerId);
+    final ordered = aggregate.workflow.engineers.firstWhere(
+      (e) => e.id == engineerId,
+    );
+    expect(
+      ordered.stage,
+      PublicDemoSalesStage.ordered,
+      reason: 'fixture sanity',
+    );
 
-      // `assignOrderedForMay` (and therefore the real `PublicDemoAssignment`
-      // row `withAssignmentUpdate`/`endAssignment` both need) only
-      // materializes at month-end close -- closes May so June (still < 7,
-      // the exact pre-July "row kept" window this case is about) has a real
-      // assignment row to act on.
-      aggregate = aggregate.closeMay(
-        week: 9,
-        monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-      );
-      expect(aggregate.state.month, 6, reason: 'fixture sanity');
+    // `assignOrderedForMay` (and therefore the real `PublicDemoAssignment`
+    // row `withAssignmentUpdate`/`endAssignment` both need) only
+    // materializes at month-end close -- closes May so June (still < 7,
+    // the exact pre-July "row kept" window this case is about) has a real
+    // assignment row to act on.
+    aggregate = aggregate.closeMay(
+      week: 9,
+      monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+    );
+    expect(aggregate.state.month, 6, reason: 'fixture sanity');
 
-      // Ends the assignment before month 7 -- endAssignment's own
-      // precondition ("nextOrderStatus == notOffered") is required first.
-      aggregate = aggregate.withAssignmentUpdate(
-        engineerId,
-        nextOrderStatus: PublicDemoNextOrderStatus.notOffered,
-      );
-      aggregate = aggregate.endAssignment(engineerId);
-      final released = aggregate.workflow.engineers.firstWhere(
-        (e) => e.id == engineerId,
-      );
-      expect(
-        released.stage,
-        PublicDemoSalesStage.waiting,
-        reason: 'fixture sanity: released back to waiting',
-      );
-      expect(
-        aggregate.workflow.assignedEngineerIds(month: aggregate.state.month),
-        contains(engineerId),
-        reason: 'fixture sanity: still counted this month per '
-            'endAssignment\'s own documented pre-July behavior',
-      );
+    // Ends the assignment before month 7 -- endAssignment's own
+    // precondition ("nextOrderStatus == notOffered") is required first.
+    aggregate = aggregate.withAssignmentUpdate(
+      engineerId,
+      nextOrderStatus: PublicDemoNextOrderStatus.notOffered,
+    );
+    aggregate = aggregate.endAssignment(engineerId);
+    final released = aggregate.workflow.engineers.firstWhere(
+      (e) => e.id == engineerId,
+    );
+    expect(
+      released.stage,
+      PublicDemoSalesStage.waiting,
+      reason: 'fixture sanity: released back to waiting',
+    );
+    expect(
+      aggregate.workflow.assignedEngineerIds(month: aggregate.state.month),
+      contains(engineerId),
+      reason:
+          'fixture sanity: still counted this month per '
+          'endAssignment\'s own documented pre-July behavior',
+    );
 
-      await _pumpScreen(tester, aggregate);
-      await switchPublicDemoTab(tester, PublicDemoTab.home);
-      expect(
-        _homeOfficeStageStatusFor(tester, engineerId),
-        isNot('参画中'),
-        reason: 'a released engineer must never show a stale 参画中 on HOME',
-      );
+    await _pumpScreen(tester, aggregate);
+    await switchPublicDemoTab(tester, PublicDemoTab.home);
+    expect(
+      _homeOfficeStageStatusFor(tester, engineerId),
+      isNot('参画中'),
+      reason: 'a released engineer must never show a stale 参画中 on HOME',
+    );
 
-      await switchPublicDemoTab(tester, PublicDemoTab.employees);
-      expect(
-        find.descendant(
-          of: find.byKey(Key('public-demo-employee-roster-row-$engineerId')),
-          matching: find.text('参画中'),
-        ),
-        findsNothing,
-      );
-    },
-  );
+    await switchPublicDemoTab(tester, PublicDemoTab.employees);
+    expect(
+      find.descendant(
+        of: find.byKey(Key('public-demo-employee-roster-row-$engineerId')),
+        matching: find.text('参画中'),
+      ),
+      findsNothing,
+    );
+  });
 }

@@ -134,10 +134,7 @@ void main() {
       expect(withPrev.previousAnnual, 3900000);
       final json = withPrev.toJson();
       expect(json['previousAnnualIncome'], 3900000);
-      expect(
-        PublicDemoApplicant.fromJson(json).previousAnnual,
-        3900000,
-      );
+      expect(PublicDemoApplicant.fromJson(json).previousAnnual, 3900000);
       final legacy = _applicant();
       expect(legacy.toJson().containsKey('previousAnnualIncome'), isFalse);
       final loaded = PublicDemoApplicant.fromJson(legacy.toJson());
@@ -149,16 +146,15 @@ void main() {
     });
 
     test('固定の応募者・営業の応募者にも前職年収がある', () {
-      for (final a in [...publicDemoMayApplicants, ...publicDemoFreeApplicants]) {
+      for (final a in [
+        ...publicDemoMayApplicants,
+        ...publicDemoFreeApplicants,
+      ]) {
         expect(a.previousAnnualIncome, isNotNull, reason: a.name);
         final ratio = a.requestedAnnual / a.previousAnnual;
         expect(ratio, inInclusiveRange(1.0, 1.25), reason: a.name);
       }
-      final sales = PublicDemoSalesApplicant.nth(
-        runSeed: 7,
-        met: 0,
-        month: 6,
-      );
+      final sales = PublicDemoSalesApplicant.nth(runSeed: 7, met: 0, month: 6);
       expect(sales.previousAnnualIncome, isNotNull);
       final back = PublicDemoSalesApplicant.fromJson(sales.toJson());
       expect(back.previousAnnual, sales.previousAnnual);

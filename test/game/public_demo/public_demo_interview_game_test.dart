@@ -204,17 +204,17 @@ void main() {
         );
         int rateOf(PublicDemoAggregate a) =>
             PublicDemoSalesDecisions.decideRateOffer(
-              a,
-              'eng-01',
-              negotiate: false,
-            ).aggregate
-            .closeApril(
-              monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-            )
-            .workflow
-            .assignments
-            .firstWhere((r) => r.engineerId == 'eng-01')
-            .monthlyRate!;
+                  a,
+                  'eng-01',
+                  negotiate: false,
+                ).aggregate
+                .closeApril(
+                  monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+                )
+                .workflow
+                .assignments
+                .firstWhere((r) => r.engineerId == 'eng-01')
+                .monthlyRate!;
         expect(
           rateOf(normal.aggregate) - rateOf(lowered.aggregate),
           PublicDemoSkillSheetPadding.rateBump,

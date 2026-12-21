@@ -543,7 +543,8 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     if (identical(next, _game)) return;
     // 月末の資金ショート: 今回の変更でゲームオーバーになったら、ゲームオーバー
     // 画面を出す印を立てる（読み込んだ終了済みのセーブでは立たない）.
-    if (!_game.state.isFinanciallyTerminal && next.state.isFinanciallyTerminal) {
+    if (!_game.state.isFinanciallyTerminal &&
+        next.state.isFinanciallyTerminal) {
       _gameOverPending = true;
     }
     setState(() => _game = next);
@@ -660,7 +661,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     );
     final option = choice == null
         ? null
-        : PublicDemoStoryEvent.optionFor(PublicDemoStoryEventKind.yearEnd, choice);
+        : PublicDemoStoryEvent.optionFor(
+            PublicDemoStoryEventKind.yearEnd,
+            choice,
+          );
     return showPublicDemoYearEndSheet(
       context,
       data: PublicDemoYearEndDisplayData.fromPublicDemoState(s),
@@ -670,9 +674,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         departureCount: _game.management.departuresInYearOf(_game.state.month),
       ),
       // 来期の方針は1年目の3月にだけ選ぶ（2年目以降の結果には出さない）.
-      policyLine: option == null || s.year > 1
-          ? null
-          : '来期の方針：${option.label}',
+      policyLine: option == null || s.year > 1 ? null : '来期の方針：${option.label}',
       isReplaying: _isRestarting,
       onReplay: _confirmRestartFromApril,
       onContinue: _game.canContinueToNextYear ? _continueToNextYear : null,

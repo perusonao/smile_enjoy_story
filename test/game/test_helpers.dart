@@ -101,7 +101,9 @@ Project buildProject({
   int monthlyRate = 600000,
   int durationWeeks = 12,
   int applicationDeadlineWeek = 10,
-  List<ProgrammingLanguage> requiredLanguages = const [ProgrammingLanguage.java],
+  List<ProgrammingLanguage> requiredLanguages = const [
+    ProgrammingLanguage.java,
+  ],
   int requiredDatabase = 0,
   int requiredNetwork = 0,
   int requiredInfrastructure = 0,

@@ -21,56 +21,50 @@ const _explanation =
 
 void main() {
   for (final size in [const Size(360, 800), const Size(390, 844)]) {
-    testWidgets(
-      'internal training card explains who/cost-timing/effect-timing/'
-      're-selection at ${size.width.toInt()}x${size.height.toInt()}, no '
-      'overflow',
-      (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
+    testWidgets('internal training card explains who/cost-timing/effect-timing/'
+        're-selection at ${size.width.toInt()}x${size.height.toInt()}, no '
+        'overflow', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
 
-        await tester.pumpWidget(
-          const MaterialApp(home: PublicDemo01PlaceholderScreen()),
-        );
-        await tester.pumpAndSettle();
-        // Fresh April: eng-01 (Sato)'s own training card is reachable on 社員
-        // (PUBLIC-DEMO-HOME-UI-3B moved employee detail off HOME).
-        await switchPublicDemoTab(tester, PublicDemoTab.employees);
+      await tester.pumpWidget(
+        const MaterialApp(home: PublicDemo01PlaceholderScreen()),
+      );
+      await tester.pumpAndSettle();
+      // Fresh April: eng-01 (Sato)'s own training card is reachable on 社員
+      // (PUBLIC-DEMO-HOME-UI-3B moved employee detail off HOME).
+      await switchPublicDemoTab(tester, PublicDemoTab.employees);
 
-        final card = find.byKey(
-          const Key('public-demo-internal-training-eng-01'),
-        );
-        await tester.ensureVisible(card);
-        await tester.pumpAndSettle();
+      final card = find.byKey(
+        const Key('public-demo-internal-training-eng-01'),
+      );
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
 
-        expect(card, findsOneWidget);
-        expect(
-          find.descendant(of: card, matching: find.text(_explanation)),
-          findsOneWidget,
-        );
-        // Deliberately makes no claim about a specific capability gain,
-        // success rate, or guaranteed sales-eligibility outcome — none of
-        // those are safe to state as a fixed number (see Finding B's own
-        // lock-banner copy, which already establishes training is never
-        // guaranteed to arrive in time for a given engineer's sales window).
-        expect(
-          find.descendant(of: card, matching: find.textContaining('%')),
-          findsNothing,
-        );
-        expect(
-          find.descendant(
-            of: card,
-            matching: find.textContaining('必ず営業可能'),
-          ),
-          findsNothing,
-        );
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.text(_explanation)),
+        findsOneWidget,
+      );
+      // Deliberately makes no claim about a specific capability gain,
+      // success rate, or guaranteed sales-eligibility outcome — none of
+      // those are safe to state as a fixed number (see Finding B's own
+      // lock-banner copy, which already establishes training is never
+      // guaranteed to arrive in time for a given engineer's sales window).
+      expect(
+        find.descendant(of: card, matching: find.textContaining('%')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: card, matching: find.textContaining('必ず営業可能')),
+        findsNothing,
+      );
 
-        final rect = tester.getRect(card);
-        expect(rect.left, greaterThanOrEqualTo(0));
-        expect(rect.right, lessThanOrEqualTo(size.width));
-        expect(tester.takeException(), isNull);
-      },
-    );
+      final rect = tester.getRect(card);
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(size.width));
+      expect(tester.takeException(), isNull);
+    });
   }
 }

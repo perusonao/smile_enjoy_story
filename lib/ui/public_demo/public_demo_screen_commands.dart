@@ -654,9 +654,9 @@ extension _SCommands on _S {
   void _continueToNextYear() {
     if (_isRestoring || _isRestarting || !_game.canContinueToNextYear) return;
     _commitAggregate(_game.continueToNextYear());
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${_game.state.year}年目の4月が始まりました')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('${_game.state.year}年目の4月が始まりました')));
   }
 
   /// 年度結果の「新しい会社を最初から始める」: 今の遊び方のまま、引き継ぎなしで

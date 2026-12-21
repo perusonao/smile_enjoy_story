@@ -48,8 +48,8 @@ Future<void> _show(WidgetTester tester, Widget child) async {
 void _expectFits(WidgetTester tester, String reason) {
   expect(tester.takeException(), isNull, reason: reason);
   for (final element in find.byType(Scrollable).evaluate()) {
-    final position = ((element as StatefulElement).state as ScrollableState)
-        .position;
+    final position =
+        ((element as StatefulElement).state as ScrollableState).position;
     if (position.axis != Axis.vertical) continue;
     expect(position.maxScrollExtent, 0, reason: reason);
   }
@@ -70,9 +70,9 @@ PublicDemoAggregate _holding() {
   // eng-01 が客先面談まで合格している盤面（オファー保持中）.
   for (var seed = 0; seed < 400; seed++) {
     final game = PublicDemoAggregate.initial(runSeed: seed);
-    final project = game.projectCandidatesForMonth(4).firstWhere(
-      (p) => game.proposalBlockReason('eng-01', p.id) == null,
-    );
+    final project = game
+        .projectCandidatesForMonth(4)
+        .firstWhere((p) => game.proposalBlockReason('eng-01', p.id) == null);
     final proposed = PublicDemoSalesDecisions.propose(
       game,
       engineerId: 'eng-01',
@@ -176,8 +176,7 @@ void main() {
 
   group('参画先の比較・断りの連絡（360×800）', () {
     for (final count in [1, 2, 3, 4, 5]) {
-      testWidgets('合格オファー$count件: 単価・勤務形態・期間・客先が一目で、スクロールなし',
-          (tester) async {
+      testWidgets('合格オファー$count件: 単価・勤務形態・期間・客先が一目で、スクロールなし', (tester) async {
         String? picked;
         await _show(
           tester,
@@ -200,14 +199,14 @@ void main() {
             Key('public-demo-join-offer-card-${o.projectId}'),
           );
           expect(
-            find.descendant(of: card, matching: find.text("${o.rate ~/ 10000}")),
+            find.descendant(
+              of: card,
+              matching: find.text("${o.rate ~/ 10000}"),
+            ),
             findsOneWidget,
           );
           expect(
-            find.descendant(
-              of: card,
-              matching: find.text('${o.termMonths}か月'),
-            ),
+            find.descendant(of: card, matching: find.text('${o.termMonths}か月')),
             findsOneWidget,
           );
           expect(
@@ -269,7 +268,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('public-demo-monthly-primary-cta')));
+      await tester.tap(
+        find.byKey(const Key('public-demo-monthly-primary-cta')),
+      );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('public-demo-join-offer')), findsOneWidget);
       expect(

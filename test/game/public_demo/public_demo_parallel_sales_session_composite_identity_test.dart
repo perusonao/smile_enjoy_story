@@ -705,7 +705,8 @@ void main() {
       sessions[0] = {
         ...sessions[0],
         'employeeId': forgedEngineerId,
-        'id': 'public-demo-project-interview:$forgedEngineerId:'
+        'id':
+            'public-demo-project-interview:$forgedEngineerId:'
             '${sessions[0]['projectId']}',
       };
       final forged = {
@@ -872,7 +873,8 @@ void main() {
         isNotNull,
       );
       expect(
-        aggregate.workflow.projectInterviewSessionFor('eng-01', project.id)!
+        aggregate.workflow
+            .projectInterviewSessionFor('eng-01', project.id)!
             .completed,
         isTrue,
       );

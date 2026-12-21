@@ -26,32 +26,35 @@ void main() {
       expect(a, b);
     });
 
-    test('a different runSeed changes the derived stream deterministically', () {
-      final fromSeed1 = PublicDemoRng.derivedSeed(
-        runSeed: 1,
-        month: 5,
-        namespace: PublicDemoRngNamespace.recruitmentCandidate,
-        identifier: 'app-01',
-      );
-      final fromSeed2 = PublicDemoRng.derivedSeed(
-        runSeed: 2,
-        month: 5,
-        namespace: PublicDemoRngNamespace.recruitmentCandidate,
-        identifier: 'app-01',
-      );
-
-      expect(fromSeed1, isNot(fromSeed2));
-      // Still deterministic for its own runSeed — not merely "different".
-      expect(
-        PublicDemoRng.derivedSeed(
+    test(
+      'a different runSeed changes the derived stream deterministically',
+      () {
+        final fromSeed1 = PublicDemoRng.derivedSeed(
           runSeed: 1,
           month: 5,
           namespace: PublicDemoRngNamespace.recruitmentCandidate,
           identifier: 'app-01',
-        ),
-        fromSeed1,
-      );
-    });
+        );
+        final fromSeed2 = PublicDemoRng.derivedSeed(
+          runSeed: 2,
+          month: 5,
+          namespace: PublicDemoRngNamespace.recruitmentCandidate,
+          identifier: 'app-01',
+        );
+
+        expect(fromSeed1, isNot(fromSeed2));
+        // Still deterministic for its own runSeed — not merely "different".
+        expect(
+          PublicDemoRng.derivedSeed(
+            runSeed: 1,
+            month: 5,
+            namespace: PublicDemoRngNamespace.recruitmentCandidate,
+            identifier: 'app-01',
+          ),
+          fromSeed1,
+        );
+      },
+    );
 
     test('a different month changes the derived stream', () {
       final month5 = PublicDemoRng.derivedSeed(
@@ -87,80 +90,80 @@ void main() {
       expect(app01, isNot(app02));
     });
 
-    test(
-      'namespace independence: every namespace draws its own stream for the '
-      'exact same month/identifier, so one future generator can never '
-      'perturb another',
-      () {
-        final seeds = {
-          for (final namespace in PublicDemoRngNamespace.values)
-            namespace: PublicDemoRng.derivedSeed(
-              runSeed: 42,
-              month: 7,
-              namespace: namespace,
-              identifier: 'eng-01',
-            ),
-        };
+    test('namespace independence: every namespace draws its own stream for the '
+        'exact same month/identifier, so one future generator can never '
+        'perturb another', () {
+      final seeds = {
+        for (final namespace in PublicDemoRngNamespace.values)
+          namespace: PublicDemoRng.derivedSeed(
+            runSeed: 42,
+            month: 7,
+            namespace: namespace,
+            identifier: 'eng-01',
+          ),
+      };
 
-        expect(seeds.values.toSet(), hasLength(PublicDemoRngNamespace.values.length));
-      },
-    );
+      expect(
+        seeds.values.toSet(),
+        hasLength(PublicDemoRngNamespace.values.length),
+      );
+    });
 
-    test(
-      'order independence: interleaving draws from two namespaces never '
-      'changes either one\'s own result — no shared mutable state',
-      () {
-        final candidateFirst = PublicDemoRng.derivedSeed(
-          runSeed: 7,
-          month: 4,
-          namespace: PublicDemoRngNamespace.recruitmentCandidate,
-          identifier: 'x',
-        );
-        final interviewFirst = PublicDemoRng.derivedSeed(
-          runSeed: 7,
-          month: 4,
-          namespace: PublicDemoRngNamespace.recruitmentInterview,
-          identifier: 'x',
-        );
-        // Re-derive in the opposite order — pure functions must agree.
-        final interviewAgain = PublicDemoRng.derivedSeed(
-          runSeed: 7,
-          month: 4,
-          namespace: PublicDemoRngNamespace.recruitmentInterview,
-          identifier: 'x',
-        );
-        final candidateAgain = PublicDemoRng.derivedSeed(
-          runSeed: 7,
-          month: 4,
-          namespace: PublicDemoRngNamespace.recruitmentCandidate,
-          identifier: 'x',
-        );
+    test('order independence: interleaving draws from two namespaces never '
+        'changes either one\'s own result — no shared mutable state', () {
+      final candidateFirst = PublicDemoRng.derivedSeed(
+        runSeed: 7,
+        month: 4,
+        namespace: PublicDemoRngNamespace.recruitmentCandidate,
+        identifier: 'x',
+      );
+      final interviewFirst = PublicDemoRng.derivedSeed(
+        runSeed: 7,
+        month: 4,
+        namespace: PublicDemoRngNamespace.recruitmentInterview,
+        identifier: 'x',
+      );
+      // Re-derive in the opposite order — pure functions must agree.
+      final interviewAgain = PublicDemoRng.derivedSeed(
+        runSeed: 7,
+        month: 4,
+        namespace: PublicDemoRngNamespace.recruitmentInterview,
+        identifier: 'x',
+      );
+      final candidateAgain = PublicDemoRng.derivedSeed(
+        runSeed: 7,
+        month: 4,
+        namespace: PublicDemoRngNamespace.recruitmentCandidate,
+        identifier: 'x',
+      );
 
-        expect(candidateAgain, candidateFirst);
-        expect(interviewAgain, interviewFirst);
-      },
-    );
+      expect(candidateAgain, candidateFirst);
+      expect(interviewAgain, interviewFirst);
+    });
   });
 
   group('PublicDemoRng.random', () {
-    test('two Random instances from identical inputs draw identical values', () {
-      final r1 = PublicDemoRng.random(
-        runSeed: 555,
-        month: 9,
-        namespace: PublicDemoRngNamespace.projectGeneration,
-        identifier: 'proj-01',
-      );
-      final r2 = PublicDemoRng.random(
-        runSeed: 555,
-        month: 9,
-        namespace: PublicDemoRngNamespace.projectGeneration,
-        identifier: 'proj-01',
-      );
+    test(
+      'two Random instances from identical inputs draw identical values',
+      () {
+        final r1 = PublicDemoRng.random(
+          runSeed: 555,
+          month: 9,
+          namespace: PublicDemoRngNamespace.projectGeneration,
+          identifier: 'proj-01',
+        );
+        final r2 = PublicDemoRng.random(
+          runSeed: 555,
+          month: 9,
+          namespace: PublicDemoRngNamespace.projectGeneration,
+          identifier: 'proj-01',
+        );
 
-      final drawn1 = List.generate(10, (_) => r1.nextInt(1000));
-      final drawn2 = List.generate(10, (_) => r2.nextInt(1000));
-      expect(drawn1, drawn2);
-    });
+        final drawn1 = List.generate(10, (_) => r1.nextInt(1000));
+        final drawn2 = List.generate(10, (_) => r2.nextInt(1000));
+        expect(drawn1, drawn2);
+      },
+    );
 
     test('a different namespace draws a different sequence from the same '
         'runSeed/month/identifier', () {

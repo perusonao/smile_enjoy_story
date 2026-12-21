@@ -69,10 +69,15 @@ PublicDemoAggregate _runPartnerInterviewToConclusion(
   int maxSeed = 40,
 }) {
   for (var seed = 0; seed < maxSeed; seed++) {
-    var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: seed));
-    final projectId = aggregate.workflow.matchingProposalFor('eng-01')!.projectId;
+    var aggregate = _withRealProposal(
+      PublicDemoAggregate.initial(runSeed: seed),
+    );
+    final projectId = aggregate.workflow
+        .matchingProposalFor('eng-01')!
+        .projectId;
     aggregate = _runPartnerInterviewToConclusion(aggregate);
-    if (_engineer(aggregate).stage == PublicDemoSalesStage.partnerInterviewPassed) {
+    if (_engineer(aggregate).stage ==
+        PublicDemoSalesStage.partnerInterviewPassed) {
       return (aggregate: aggregate, projectId: projectId);
     }
   }
@@ -85,7 +90,10 @@ void main() {
       final aggregate = PublicDemoAggregate.initial(runSeed: 1);
       final withProposal = () {
         final project = aggregate.projectCandidatesForMonth(4).first;
-        return aggregate.proposeMatch(engineerId: 'eng-01', projectId: project.id);
+        return aggregate.proposeMatch(
+          engineerId: 'eng-01',
+          projectId: project.id,
+        );
       }();
       final started = withProposal.startPartnerInterview('eng-01');
       expect(started.projectInterviewSessionFor('eng-01'), isNull);
@@ -94,14 +102,18 @@ void main() {
     test('is a no-op without a real Phase 5 matching proposal, even at '
         'introduced — the engineer stays on the existing generic '
         'partner-interview path', () {
-      final aggregate = _advanceToIntroduced(PublicDemoAggregate.initial(runSeed: 2));
+      final aggregate = _advanceToIntroduced(
+        PublicDemoAggregate.initial(runSeed: 2),
+      );
       expect(aggregate.projectInterviewCandidateFor('eng-01'), isNull);
       final started = aggregate.startPartnerInterview('eng-01');
       expect(started.projectInterviewSessionFor('eng-01'), isNull);
     });
 
     test('starts a real, multi-question session for a genuine proposal', () {
-      final aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 3));
+      final aggregate = _withRealProposal(
+        PublicDemoAggregate.initial(runSeed: 3),
+      );
       final started = aggregate.startPartnerInterview('eng-01');
       final session = started.projectInterviewSessionFor('eng-01');
       expect(session, isNotNull);
@@ -111,7 +123,9 @@ void main() {
     });
 
     test('resuming does not restart an in-progress session', () {
-      final aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 4));
+      final aggregate = _withRealProposal(
+        PublicDemoAggregate.initial(runSeed: 4),
+      );
       final started = aggregate.startPartnerInterview('eng-01');
       final resumed = started.startPartnerInterview('eng-01');
       expect(
@@ -123,7 +137,9 @@ void main() {
     test('consumes exactly one real sales slot on a genuinely new attempt, '
         'and never again on resume — the same budget the pre-B2 generic '
         'partner-interview path always spent, never a second/new one', () {
-      final aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 10));
+      final aggregate = _withRealProposal(
+        PublicDemoAggregate.initial(runSeed: 10),
+      );
       final before = aggregate.state.salesRemaining;
       final started = aggregate.startPartnerInterview('eng-01');
       expect(started.state.salesRemaining, before - 1);
@@ -136,7 +152,9 @@ void main() {
 
     test('never starts (and never spends a slot) once salesRemaining is '
         'exhausted — mirrors the 上位会社面談 button\'s own enablement gate', () {
-      final aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 11));
+      final aggregate = _withRealProposal(
+        PublicDemoAggregate.initial(runSeed: 11),
+      );
       // A round-trip through the same public toJson/fromJson persistence
       // boundary every save/reload test in this suite already uses — here
       // to directly construct an exhausted-budget state rather than
@@ -158,7 +176,11 @@ void main() {
         'genuine CLIENT pass may (see hasGenuineInterviewRecord\'s own '
         'doc)', () {
       final found = _findGenuinePartnerPass();
-      expect(found, isNotNull, reason: 'no genuine partner pass found in 40 seeds');
+      expect(
+        found,
+        isNotNull,
+        reason: 'no genuine partner pass found in 40 seeds',
+      );
       final engineer = _engineer(found!.aggregate);
       expect(engineer.stage, PublicDemoSalesStage.partnerInterviewPassed);
       expect(engineer.hasGenuineInterviewRecord, isFalse);
@@ -167,17 +189,24 @@ void main() {
 
     test('a fully-answered session with no genuine proposal never concludes '
         '(defense in depth)', () {
-      final aggregate = _advanceToIntroduced(PublicDemoAggregate.initial(runSeed: 5));
+      final aggregate = _advanceToIntroduced(
+        PublicDemoAggregate.initial(runSeed: 5),
+      );
       final concluded = aggregate.concludePartnerInterview('eng-01');
       expect(_engineer(concluded).stage, PublicDemoSalesStage.introduced);
     });
 
     test('is a no-op unless every question has a player-chosen follow-up', () {
-      final aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 6));
+      final aggregate = _withRealProposal(
+        PublicDemoAggregate.initial(runSeed: 6),
+      );
       final started = aggregate.startPartnerInterview('eng-01');
       final concluded = started.concludePartnerInterview('eng-01');
       expect(_engineer(concluded).stage, PublicDemoSalesStage.introduced);
-      expect(concluded.projectInterviewSessionFor('eng-01')!.completed, isFalse);
+      expect(
+        concluded.projectInterviewSessionFor('eng-01')!.completed,
+        isFalse,
+      );
     });
   });
 
@@ -189,11 +218,10 @@ void main() {
       final found = _findGenuinePartnerPass();
       expect(found, isNotNull);
       var aggregate = found!.aggregate;
-      final partnerSessionId = aggregate.projectInterviewSessionFor('eng-01')!.id;
-      expect(
-        aggregate.projectInterviewSessionFor('eng-01')!.completed,
-        isTrue,
-      );
+      final partnerSessionId = aggregate
+          .projectInterviewSessionFor('eng-01')!
+          .id;
+      expect(aggregate.projectInterviewSessionFor('eng-01')!.completed, isTrue);
 
       aggregate = aggregate.startProjectInterview('eng-01');
       final clientSession = aggregate.projectInterviewSessionFor('eng-01')!;
@@ -223,7 +251,8 @@ void main() {
           session = aggregate.projectInterviewSessionFor('eng-01')!;
         }
         aggregate = aggregate.concludeProjectInterview('eng-01');
-        if (_engineer(aggregate).stage != PublicDemoSalesStage.clientInterviewPassed) {
+        if (_engineer(aggregate).stage !=
+            PublicDemoSalesStage.clientInterviewPassed) {
           return null;
         }
         return (aggregate: aggregate, projectId: found.projectId);
@@ -256,7 +285,9 @@ void main() {
     test('a partner session started in one month is discarded (never '
         'concluded against stale month/capability) once the month has '
         'advanced without concluding it', () {
-      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 7));
+      var aggregate = _withRealProposal(
+        PublicDemoAggregate.initial(runSeed: 7),
+      );
       aggregate = aggregate.startPartnerInterview('eng-01');
       final sessionBefore = aggregate.projectInterviewSessionFor('eng-01')!;
       expect(sessionBefore.startedWeek, aggregate.state.month);
@@ -270,7 +301,10 @@ void main() {
       expect(laterMonthAggregate.state.month, isNot(sessionBefore.startedWeek));
       final concluded = laterMonthAggregate.concludePartnerInterview('eng-01');
       // 2026-12-17: 面談しなかった提案は月末に取り下げる（来月へ持ち越さない）.
-      expect(_engineer(laterMonthAggregate).stage, PublicDemoSalesStage.selling);
+      expect(
+        _engineer(laterMonthAggregate).stage,
+        PublicDemoSalesStage.selling,
+      );
       expect(_engineer(concluded).stage, PublicDemoSalesStage.selling);
       expect(
         concluded.projectInterviewSessionFor('eng-01')?.completed ?? false,
@@ -284,7 +318,9 @@ void main() {
 
     test('an in-progress partner session survives a toJson/fromJson '
         'round-trip', () {
-      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 8));
+      var aggregate = _withRealProposal(
+        PublicDemoAggregate.initial(runSeed: 8),
+      );
       aggregate = aggregate.startPartnerInterview('eng-01');
       final choice = PublicDemoProjectInterview.choicesFor(
         aggregate.projectInterviewSessionFor('eng-01')!,
@@ -311,12 +347,12 @@ void main() {
       final encoded = codec.encode(aggregate);
       final decoded = codec.decode(encoded);
       expect(decoded, isNotNull);
-      expect(_engineer(decoded!).stage, PublicDemoSalesStage.partnerInterviewPassed);
-      expect(_engineer(decoded).interviewRecord, isNull);
       expect(
-        decoded.projectInterviewSessionFor('eng-01')!.completed,
-        isTrue,
+        _engineer(decoded!).stage,
+        PublicDemoSalesStage.partnerInterviewPassed,
       );
+      expect(_engineer(decoded).interviewRecord, isNull);
+      expect(decoded.projectInterviewSessionFor('eng-01')!.completed, isTrue);
     });
 
     test('a genuine partner FAIL also round-trips cleanly and the engineer '
@@ -324,18 +360,28 @@ void main() {
       // Scan for a genuine fail instead of a pass.
       PublicDemoAggregate? failed;
       for (var seed = 0; seed < 40; seed++) {
-        var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: seed));
+        var aggregate = _withRealProposal(
+          PublicDemoAggregate.initial(runSeed: seed),
+        );
         aggregate = _runPartnerInterviewToConclusion(aggregate);
-        if (_engineer(aggregate).stage == PublicDemoSalesStage.partnerInterviewFailed) {
+        if (_engineer(aggregate).stage ==
+            PublicDemoSalesStage.partnerInterviewFailed) {
           failed = aggregate;
           break;
         }
       }
-      expect(failed, isNotNull, reason: 'no genuine partner fail found in 40 seeds');
+      expect(
+        failed,
+        isNotNull,
+        reason: 'no genuine partner fail found in 40 seeds',
+      );
       final encoded = codec.encode(failed!);
       final decoded = codec.decode(encoded);
       expect(decoded, isNotNull);
-      expect(_engineer(decoded!).stage, PublicDemoSalesStage.partnerInterviewFailed);
+      expect(
+        _engineer(decoded!).stage,
+        PublicDemoSalesStage.partnerInterviewFailed,
+      );
 
       // beginSelling's existing recovery path already covers
       // partnerInterviewFailed — never a dead end.
@@ -348,7 +394,9 @@ void main() {
     test('choosing the same follow-up twice for an already-answered '
         'question is rejected (Codex P2-2-style guard, reused verbatim from '
         'Phase 6)', () {
-      var aggregate = _withRealProposal(PublicDemoAggregate.initial(runSeed: 9));
+      var aggregate = _withRealProposal(
+        PublicDemoAggregate.initial(runSeed: 9),
+      );
       aggregate = aggregate.startPartnerInterview('eng-01');
       final session = aggregate.projectInterviewSessionFor('eng-01')!;
       final choice = PublicDemoProjectInterview.choicesFor(session).first;
@@ -369,8 +417,14 @@ void main() {
         onceAnswered.projectInterviewSessionFor('eng-01')!.playerFollowUps,
       );
       expect(
-        duplicate.projectInterviewSessionFor('eng-01')!.accumulatedEvaluation.total,
-        onceAnswered.projectInterviewSessionFor('eng-01')!.accumulatedEvaluation.total,
+        duplicate
+            .projectInterviewSessionFor('eng-01')!
+            .accumulatedEvaluation
+            .total,
+        onceAnswered
+            .projectInterviewSessionFor('eng-01')!
+            .accumulatedEvaluation
+            .total,
       );
     });
 

@@ -144,7 +144,10 @@ void main() {
     final g = game.organization.groups.first;
     await tester.tap(find.byKey(Key('org-group-${g.id}')));
     await tester.pumpAndSettle();
-    expect(find.byKey(Key('public-demo-org-group-sheet-${g.id}')), findsOneWidget);
+    expect(
+      find.byKey(Key('public-demo-org-group-sheet-${g.id}')),
+      findsOneWidget,
+    );
     // 手当を5万円にすると、人件費の増加が書かれる.
     await tester.tap(find.byKey(const Key('org-allowance-50000')));
     await tester.pumpAndSettle();

@@ -311,81 +311,87 @@ void main() {
     );
   });
 
-  group('recruitment media once a hire can no longer join (P1-2, 再設計 第2段階)', () {
-    // 12MONTH-3-FIX1 P1-2 reverted a 4-15 window to 4-8 because no UI past
-    // month 5 could process a generated applicant (a paid dead end). The
-    // Sales tab has since rendered the applicant funnel in every month, and
-    // 再設計 第2段階 opens the job boards all year (April-February, see
-    // [PublicDemoRecruitmentSeason]). Only March stays closed: a March hire
-    // would join after the year ends, so that purchase would still be a
-    // paid dead end. These tests pin that at the pure calculation layer.
-    PublicDemoRecruitmentCalculationResult runFrom(
-      PublicDemoState state,
-      PublicDemoRecruitmentMedium medium,
-    ) => const PublicDemoRecruitmentCalculation().execute(
-      state: state,
-      medium: medium,
-    );
-
-    test('A: paid recruitment is rejected in March (month 15)', () {
-      final before = PublicDemoState.aprilStart().copyWith(month: 15);
-      final result = runFrom(before, PublicDemoRecruitmentMedium.engineer);
-      expect(result.isSuccess, isFalse);
-    });
-
-    test('B: cash never decreases for a rejected March attempt', () {
-      final before = PublicDemoState.aprilStart().copyWith(
-        month: 15,
-        cash: 5000000,
+  group(
+    'recruitment media once a hire can no longer join (P1-2, 再設計 第2段階)',
+    () {
+      // 12MONTH-3-FIX1 P1-2 reverted a 4-15 window to 4-8 because no UI past
+      // month 5 could process a generated applicant (a paid dead end). The
+      // Sales tab has since rendered the applicant funnel in every month, and
+      // 再設計 第2段階 opens the job boards all year (April-February, see
+      // [PublicDemoRecruitmentSeason]). Only March stays closed: a March hire
+      // would join after the year ends, so that purchase would still be a
+      // paid dead end. These tests pin that at the pure calculation layer.
+      PublicDemoRecruitmentCalculationResult runFrom(
+        PublicDemoState state,
+        PublicDemoRecruitmentMedium medium,
+      ) => const PublicDemoRecruitmentCalculation().execute(
+        state: state,
+        medium: medium,
       );
-      final result = runFrom(before, PublicDemoRecruitmentMedium.engineer);
-      expect(result.state.cash, before.cash);
-      expect(result.chargedAmount, 0);
-    });
 
-    test('C: no applicant is generated for a rejected March attempt', () {
-      for (final medium in [
-        PublicDemoRecruitmentMedium.engineer,
-        PublicDemoRecruitmentMedium.free,
-      ]) {
+      test('A: paid recruitment is rejected in March (month 15)', () {
         final before = PublicDemoState.aprilStart().copyWith(month: 15);
-        final result = runFrom(before, medium);
-        expect(result.isSuccess, isFalse, reason: medium.name);
-        expect(result.generatedApplicants, isEmpty, reason: medium.name);
-      }
-    });
+        final result = runFrom(before, PublicDemoRecruitmentMedium.engineer);
+        expect(result.isSuccess, isFalse);
+      });
 
-    test('D: months 4 through 14 allow recruitment media all year', () {
-      for (var month = 4; month <= 14; month++) {
-        final before = PublicDemoState.aprilStart().copyWith(month: month);
-        final result = runFrom(before, PublicDemoRecruitmentMedium.free);
-        expect(
-          result.isSuccess,
-          isTrue,
-          reason: 'month $month must allow recruitment media',
+      test('B: cash never decreases for a rejected March attempt', () {
+        final before = PublicDemoState.aprilStart().copyWith(
+          month: 15,
+          cash: 5000000,
         );
-        expect(
-          result.generatedApplicants,
-          hasLength(1),
-          reason: 'month $month',
-        );
-      }
-    });
+        final result = runFrom(before, PublicDemoRecruitmentMedium.engineer);
+        expect(result.state.cash, before.cash);
+        expect(result.chargedAmount, 0);
+      });
 
-    test('E: the engineer board brings fewer applicants in the quiet season', () {
-      final busy = runFrom(
-        PublicDemoState.aprilStart().copyWith(month: 6),
-        PublicDemoRecruitmentMedium.engineer,
+      test('C: no applicant is generated for a rejected March attempt', () {
+        for (final medium in [
+          PublicDemoRecruitmentMedium.engineer,
+          PublicDemoRecruitmentMedium.free,
+        ]) {
+          final before = PublicDemoState.aprilStart().copyWith(month: 15);
+          final result = runFrom(before, medium);
+          expect(result.isSuccess, isFalse, reason: medium.name);
+          expect(result.generatedApplicants, isEmpty, reason: medium.name);
+        }
+      });
+
+      test('D: months 4 through 14 allow recruitment media all year', () {
+        for (var month = 4; month <= 14; month++) {
+          final before = PublicDemoState.aprilStart().copyWith(month: month);
+          final result = runFrom(before, PublicDemoRecruitmentMedium.free);
+          expect(
+            result.isSuccess,
+            isTrue,
+            reason: 'month $month must allow recruitment media',
+          );
+          expect(
+            result.generatedApplicants,
+            hasLength(1),
+            reason: 'month $month',
+          );
+        }
+      });
+
+      test(
+        'E: the engineer board brings fewer applicants in the quiet season',
+        () {
+          final busy = runFrom(
+            PublicDemoState.aprilStart().copyWith(month: 6),
+            PublicDemoRecruitmentMedium.engineer,
+          );
+          final quiet = runFrom(
+            PublicDemoState.aprilStart().copyWith(month: 11),
+            PublicDemoRecruitmentMedium.engineer,
+          );
+          expect(
+            busy.generatedApplicants,
+            hasLength(PublicDemoRecruitmentMedium.engineer.applicantCount),
+          );
+          expect(quiet.generatedApplicants, hasLength(1));
+        },
       );
-      final quiet = runFrom(
-        PublicDemoState.aprilStart().copyWith(month: 11),
-        PublicDemoRecruitmentMedium.engineer,
-      );
-      expect(
-        busy.generatedApplicants,
-        hasLength(PublicDemoRecruitmentMedium.engineer.applicantCount),
-      );
-      expect(quiet.generatedApplicants, hasLength(1));
-    });
-  });
+    },
+  );
 }

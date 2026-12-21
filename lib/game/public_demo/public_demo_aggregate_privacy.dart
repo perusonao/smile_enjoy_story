@@ -33,8 +33,7 @@ extension PublicDemoPrivacyCommands on PublicDemoAggregate {
     if (certEffectiveMonthIfAppliedNow(kind) > state.runEndMonth)
       '審査が終わる前に年度が終わります',
     if (state.isFinanciallyRestricted) '資金不足のあいだは申請できません',
-    if (!_canSpend(kind.applyCost))
-      publicDemoShortCashReason(kind.applyCost),
+    if (!_canSpend(kind.applyCost)) publicDemoShortCashReason(kind.applyCost),
   ];
 
   /// 判断イベント「Pマークを取りますか」を出す時期か（エンジニア3名以上、

@@ -169,12 +169,14 @@ class _PublicDemoInterviewGameViewState
           PublicDemoInterviewGauge(value: turn?.gaugeAfter ?? run.gauge),
           const SizedBox(height: 4),
           // 合格ラインの開示（2026-12-21）: 線の意味と、相手・案件の傾向.
-          Text(
-            '合格ライン${PublicDemoInterviewPlan.passLine}：手応えがこの線以上で合格\n'
-            '${plan.advice.contextLine}',
-            key: const Key('public-demo-interview-pass-line-note'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '合格ライン${PublicDemoInterviewPlan.passLine}｜${plan.advice.contextLine}',
+              key: const Key('public-demo-interview-pass-line-note'),
+              maxLines: 1,
+              style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+            ),
           ),
           const Spacer(),
           _Speaker(
@@ -301,7 +303,7 @@ class _PublicDemoInterviewGameViewState
           Center(
             child: PublicDemoFace(
               personId: widget.engineerId,
-              size: 120,
+              size: 100,
               mouth: success ? PublicDemoMouth.smile : PublicDemoMouth.frown,
               showMoodBand: true,
             ),
@@ -352,7 +354,7 @@ class _PublicDemoInterviewGameViewState
             ),
           ],
           // 合否の理由（2026-12-21）: 合格ラインと、効いたこと.
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           _NoteLine(
             key: const Key('public-demo-interview-reason'),
             icon: Icons.fact_check,
@@ -362,7 +364,7 @@ class _PublicDemoInterviewGameViewState
                 '（${partnerRun.gauge >= PublicDemoInterviewPlan.passLine ? '届いた' : '届かず'}）。'
                 '${partnerRun.plan.advice.contextLine}',
           ),
-          for (final f in partnerRun.plan.reasonFactors.take(2)) ...[
+          for (final f in partnerRun.plan.reasonFactors.take(1)) ...[
             const SizedBox(height: 6),
             _NoteLine(
               icon: f.good ? Icons.thumb_up : Icons.thumb_down,

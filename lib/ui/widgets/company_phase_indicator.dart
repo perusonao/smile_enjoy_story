@@ -13,29 +13,52 @@ import '../../game/game.dart';
 enum CompanyPhase { preparing, firstAssignment, running }
 
 class CompanyPhaseInfo {
-  const CompanyPhaseInfo({required this.phase, required this.label, required this.icon});
+  const CompanyPhaseInfo({
+    required this.phase,
+    required this.label,
+    required this.icon,
+  });
   final CompanyPhase phase;
   final String label;
   final IconData icon;
 }
 
 CompanyPhaseInfo companyPhaseFor(GameState state) {
-  final hasFirstAssignment = state.foundingProgress.has(FoundingMilestone.firstAssignment);
-  final freeManagement = ProgressionEngine.currentStage(state) == FoundingStage.freeManagement;
+  final hasFirstAssignment = state.foundingProgress.has(
+    FoundingMilestone.firstAssignment,
+  );
+  final freeManagement =
+      ProgressionEngine.currentStage(state) == FoundingStage.freeManagement;
   if (!hasFirstAssignment) {
-    return const CompanyPhaseInfo(phase: CompanyPhase.preparing, label: '創業準備中', icon: Icons.home_work_outlined);
+    return const CompanyPhaseInfo(
+      phase: CompanyPhase.preparing,
+      label: '創業準備中',
+      icon: Icons.home_work_outlined,
+    );
   }
   if (!freeManagement) {
-    return const CompanyPhaseInfo(phase: CompanyPhase.firstAssignment, label: '初案件参画', icon: Icons.rocket_launch_outlined);
+    return const CompanyPhaseInfo(
+      phase: CompanyPhase.firstAssignment,
+      label: '初案件参画',
+      icon: Icons.rocket_launch_outlined,
+    );
   }
-  return const CompanyPhaseInfo(phase: CompanyPhase.running, label: '会社経営スタート', icon: Icons.business_outlined);
+  return const CompanyPhaseInfo(
+    phase: CompanyPhase.running,
+    label: '会社経営スタート',
+    icon: Icons.business_outlined,
+  );
 }
 
 class CompanyPhaseBanner extends StatelessWidget {
   const CompanyPhaseBanner({super.key, required this.state});
   final GameState state;
 
-  static const _phases = [CompanyPhase.preparing, CompanyPhase.firstAssignment, CompanyPhase.running];
+  static const _phases = [
+    CompanyPhase.preparing,
+    CompanyPhase.firstAssignment,
+    CompanyPhase.running,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +74,10 @@ class CompanyPhaseBanner extends StatelessWidget {
         children: [
           Icon(current.icon, size: 16, color: const Color(0xFF1565C0)),
           const SizedBox(width: 6),
-          Text(current.label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+          Text(
+            current.label,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+          ),
           const Spacer(),
           for (final p in _phases) ...[
             _Dot(filled: p.index <= current.phase.index),

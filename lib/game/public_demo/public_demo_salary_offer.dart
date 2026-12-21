@@ -47,10 +47,10 @@ class PublicDemoSalaryOffer {
   }
 
   String get relationshipReason => switch (level) {
-        PublicDemoSalaryOfferLevel.belowRequest => '希望給与を下回る条件で入社',
-        PublicDemoSalaryOfferLevel.requested => '希望給与どおりの条件で入社',
-        PublicDemoSalaryOfferLevel.aboveRequest => '希望給与を上回る条件で入社',
-      };
+    PublicDemoSalaryOfferLevel.belowRequest => '希望給与を下回る条件で入社',
+    PublicDemoSalaryOfferLevel.requested => '希望給与どおりの条件で入社',
+    PublicDemoSalaryOfferLevel.aboveRequest => '希望給与を上回る条件で入社',
+  };
 
   /// The relationship-history entry to apply through [MoraleEngine.applyDelta]
   /// when this accepted applicant is converted into an Engineer.
@@ -65,7 +65,8 @@ class PublicDemoSalaryOffer {
   /// Records this salary decision on the applicant while retaining their
   /// recruitment progression. A declined offer is recorded too; callers
   /// decide whether that applicant has actually become a hire.
-  PublicDemoApplicant applyTo(PublicDemoApplicant applicant) => applicant.copyWith(
+  PublicDemoApplicant applyTo(PublicDemoApplicant applicant) =>
+      applicant.copyWith(
         acceptedMonthlySalary: offeredMonthlySalary,
         salaryMotivationDelta: motivationDelta,
         salaryTrustDelta: trustDelta,
@@ -105,8 +106,8 @@ class PublicDemoSalaryOfferEvaluator {
   /// 入社時の満足度（士気）の増減: 希望どおりが基準。安いほど低めから始まり
   /// （希望の7割で-17ほど）、高いほど少し高めから始まる（13割で+8ほど）.
   static int moraleDeltaOf(int annual, int requestedAnnual) {
-    final percent = PublicDemoAnnualIncome.percentOf(annual, requestedAnnual) -
-        100;
+    final percent =
+        PublicDemoAnnualIncome.percentOf(annual, requestedAnnual) - 100;
     if (annual < requestedAnnual) return -(2 + (-percent * 0.5).round());
     if (annual > requestedAnnual) return 1 + (percent * 0.2).round();
     return 0;
@@ -114,8 +115,8 @@ class PublicDemoSalaryOfferEvaluator {
 
   /// 入社時の会社への信頼の増減（希望の7割で-20ほど、13割で+4ほど）.
   static int trustDeltaOf(int annual, int requestedAnnual) {
-    final percent = PublicDemoAnnualIncome.percentOf(annual, requestedAnnual) -
-        100;
+    final percent =
+        PublicDemoAnnualIncome.percentOf(annual, requestedAnnual) - 100;
     if (annual < requestedAnnual) return -(2 + (-percent * 0.6).round());
     if (annual > requestedAnnual) return 1 + (percent * 0.1).round();
     return 0;

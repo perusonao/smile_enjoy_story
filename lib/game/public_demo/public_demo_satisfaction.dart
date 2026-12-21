@@ -319,7 +319,9 @@ class PublicDemoSatisfaction {
           } else if (!status.leaderless) {
             delta += status.leaderDelta;
             reasons.add(
-              status.leaderDelta >= 0 ? reasonOrgLeaderGood : reasonOrgLeaderHeavy,
+              status.leaderDelta >= 0
+                  ? reasonOrgLeaderGood
+                  : reasonOrgLeaderHeavy,
             );
           }
         } else if (status.group.memberIds.contains(engineerId) &&

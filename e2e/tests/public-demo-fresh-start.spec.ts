@@ -85,7 +85,7 @@ test.describe('Public Demo fresh start', () => {
         .or(receiveResult)
         .or(page.getByRole('button', { name: /^参画先を決める/ }))
         .or(page.getByRole('button', { name: /参画\s*する/ }))
-        .or(page.getByRole('button', { name: /^提示単価のまま受ける/ }))
+        .or(page.getByRole('button', { name: /提示単価のまま受ける/ }))
         .or(page.getByRole('button', { name: 'OK', exact: true }))
         .or(advance)
         .or(closeInterview);

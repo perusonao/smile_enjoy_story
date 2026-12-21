@@ -209,26 +209,15 @@ void main() {
           );
           final shortage = find.byKey(const Key('public-demo-bankruptcy-card'));
           expect(shortage, findsOneWidget);
-          // HOME-RUNTIME-2A inverted this ordering deliberately: the
-          // shortage warning is hoisted to the very top of the screen,
-          // above the HOME summary. PUBLIC-DEMO-HOME-UI-3B moved the
-          // post-close cash-flow detail to its own 会計 tab entirely, which
-          // makes this an even stronger form of the same "shortage takes
-          // visual priority" invariant — the two can no longer even render
-          // together for a pairwise position comparison — so this checks
-          // shortage-above-HOME-summary here, and the cash-flow card's own
-          // presence on 会計 separately below.
-          // 月末の資金ショートの強制イベント（2026-12-20）以降、倒産の画面では
-          // HOMEのオフィスの絵は出ない。出ている場合だけ、倒産の札が上にあることを見る.
-          final officePicture = find.byKey(
-            const Key('public-demo-office-picture'),
+          // PR #333（倒産後の導線整理）: 倒産・終了状態のホームは倒産カード
+          // だけを見せ、オフィスの絵・判断・ニュースなど他の導線は一切出さない.
+          // 以前はオフィス絵との上下関係（倒産カードが上）を見ていたが、絵自体が
+          // 出なくなったため「倒産カードが単独で出る」ことを確かめる.
+          expect(
+            find.byKey(const Key('public-demo-office-picture')),
+            findsNothing,
+            reason: 'bankrupt Home shows only the bankruptcy card (PR #333)',
           );
-          if (officePicture.evaluate().isNotEmpty) {
-            expect(
-              tester.getTopLeft(shortage).dy,
-              lessThan(tester.getTopLeft(officePicture).dy),
-            );
-          }
           await switchPublicDemoTab(tester, PublicDemoTab.accounting);
           expect(
             find.byKey(const Key('public-demo-monthly-cash-flow-card')),

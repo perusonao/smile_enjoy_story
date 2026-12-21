@@ -35,6 +35,15 @@ class _PublicDemoBonusAssessmentSheetState
     PublicDemoSummerBonusPlan.none: Color(0xFFC62828),
   };
 
+  @override
+  void initState() {
+    super.initState();
+    // 直前の操作のスナックバーが決定ボタンに重ならないようにする.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScaffoldMessenger.of(context).clearSnackBars();
+    });
+  }
+
   PublicDemoSummerBonusSettlementPreview get _preview =>
       widget.game.previewBonus(_plans);
 
@@ -152,7 +161,8 @@ class _PublicDemoBonusAssessmentSheetState
                       TextButton(
                         key: const Key('public-demo-bonus-all-none'),
                         style: _smallButton,
-                        onPressed: () => _setAll(PublicDemoSummerBonusPlan.none),
+                        onPressed: () =>
+                            _setAll(PublicDemoSummerBonusPlan.none),
                         child: const Text('全員 出さない'),
                       ),
                     ],

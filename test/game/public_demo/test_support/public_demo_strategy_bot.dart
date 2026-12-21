@@ -1,5 +1,7 @@
 import 'package:smile_enjoy_story/domain/domain.dart' show Industry;
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_bonus.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_summer_bonus_plan.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_life_events.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
@@ -236,6 +238,7 @@ class PublicDemoStrategyBot {
             assignedIds7,
             aggregate.workflow.engineers.map((e) => e.id),
           );
+          aggregate = _applyBonus(aggregate, policy);
           aggregate = aggregate.closeJuly(
             monthlyExpenses: _monthlyExpensesFor(aggregate),
           );
@@ -261,6 +264,7 @@ class PublicDemoStrategyBot {
             assignedIdsN,
             aggregate.workflow.engineers.map((e) => e.id),
           );
+          aggregate = _applyBonus(aggregate, policy);
           aggregate = aggregate.closeOrdinaryMonth(
             monthlyExpenses: _monthlyExpensesFor(aggregate),
           );
@@ -397,6 +401,51 @@ class PublicDemoStrategyBot {
       );
     }
     return current;
+  }
+
+  /// 賞与の査定（2026-12-21）: 7月と12月の賞与を、方針に合わせて決める。
+  /// 払えない査定は、標準→減額→なしの順に下げて決める（なしは常に決められる）.
+  static PublicDemoAggregate _applyBonus(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    if (policy.bonusStyle == PublicDemoBonusStyle.skip ||
+        !aggregate.bonusDecisionPending) {
+      return aggregate;
+    }
+    final members = aggregate.bonusMembers;
+    Map<String, PublicDemoSummerBonusPlan> uniform(
+      PublicDemoSummerBonusPlan plan,
+    ) => {for (final m in members) m.id: plan};
+    final wanted = switch (policy.bonusStyle) {
+      PublicDemoBonusStyle.skip => uniform(PublicDemoSummerBonusPlan.one),
+      PublicDemoBonusStyle.allRaise => uniform(
+        PublicDemoSummerBonusPlan.oneAndHalf,
+      ),
+      PublicDemoBonusStyle.allStandard => uniform(
+        PublicDemoSummerBonusPlan.one,
+      ),
+      PublicDemoBonusStyle.allNone => uniform(PublicDemoSummerBonusPlan.none),
+      PublicDemoBonusStyle.merit => {
+        for (final m in members)
+          m.id: m.standing == PublicDemoBonusStanding.standout
+              ? PublicDemoSummerBonusPlan.oneAndHalf
+              : PublicDemoSummerBonusPlan.one,
+      },
+    };
+    for (final plans in [
+      wanted,
+      uniform(PublicDemoSummerBonusPlan.one),
+      uniform(PublicDemoSummerBonusPlan.half),
+      uniform(PublicDemoSummerBonusPlan.none),
+    ]) {
+      final next = aggregate.confirmBonusAssessment(plans);
+      if (!identical(next, aggregate)) {
+        _onStep?.call(next);
+        return next;
+      }
+    }
+    return aggregate;
   }
 
   /// 組織編成（2026-12-20）: 開いていれば、職種ごとにグループを作り、リーダーと
@@ -1757,6 +1806,27 @@ enum PublicDemoPaddingStyle {
 }
 
 /// 組織編成（2026-12-20）の検証用の方針.
+/// 賞与の査定（2026-12-21）: 7月と12月の賞与の付け方（検証用）.
+enum PublicDemoBonusStyle {
+  /// 賞与の判断をしない（これまでと同じ. 経済検証の既定）.
+  skip('賞与の判断なし'),
+
+  /// 常に全員を増額（1.5か月分）.
+  allRaise('常に増額'),
+
+  /// 常に全員を標準（1か月分）.
+  allStandard('常に標準'),
+
+  /// 常に全員なし（不支給）.
+  allNone('常に不支給'),
+
+  /// 活躍した人だけ増額し、ほかは標準（査定）.
+  merit('活躍した人だけ増額');
+
+  const PublicDemoBonusStyle(this.label);
+  final String label;
+}
+
 enum PublicDemoOrgStyle {
   /// 組織を作らない（これまでと同じ）.
   none('組織なし'),
@@ -1807,7 +1877,17 @@ class PublicDemoStrategyPolicy {
     this.hiyoriPath,
     this.tripStyle = PublicDemoTripStyle.situational,
     this.orgStyle = PublicDemoOrgStyle.none,
+    this.bonusStyle = PublicDemoBonusStyle.skip,
   });
+
+  /// 賞与の査定の付け方（初期値は判断なし＝これまでと同じ）.
+  final PublicDemoBonusStyle bonusStyle;
+
+  /// This policy with a different 賞与の付け方 (検証用).
+  PublicDemoStrategyPolicy withBonus(PublicDemoBonusStyle style) => _copy(
+    bonusStyle: style,
+    label: style == PublicDemoBonusStyle.skip ? name : '$name(${style.label})',
+  );
 
   /// 社員旅行（2026-12-20）: 毎年11月の判断（初期値は状況を見て）.
   final PublicDemoTripStyle tripStyle;
@@ -1828,6 +1908,7 @@ class PublicDemoStrategyPolicy {
   PublicDemoStrategyPolicy _copy({
     PublicDemoTripStyle? tripStyle,
     PublicDemoOrgStyle? orgStyle,
+    PublicDemoBonusStyle? bonusStyle,
     required String label,
   }) => PublicDemoStrategyPolicy(
     kind: kind,
@@ -1860,6 +1941,7 @@ class PublicDemoStrategyPolicy {
     hiyoriPath: hiyoriPath,
     tripStyle: tripStyle ?? this.tripStyle,
     orgStyle: orgStyle ?? this.orgStyle,
+    bonusStyle: bonusStyle ?? this.bonusStyle,
     label: label,
   );
 

@@ -4,6 +4,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 
 import 'public_demo_tab_test_helpers.dart';
 import 'public_demo_forced_decision_test_helpers.dart';
+import 'public_demo_bonus_test_helpers.dart';
 
 Future<void> tapAndSettle(WidgetTester tester, String text) async {
   final finder = find.text(text);
@@ -151,17 +152,14 @@ void main() {
     expect(find.text('7月開始結果'), findsOneWidget);
     // 夏季賞与 is finance detail — moved to 会計.
     await switchPublicDemoTab(tester, PublicDemoTab.accounting);
-    expect(find.text('夏季賞与'), findsOneWidget);
+    expect(find.text('賞与の査定'), findsOneWidget);
 
     // The default domain plan is none, but July still explicitly asks the
     // player to confirm that decision before it can be settled. The
     // month-close CTA is HOME's own monthly primary action.
     await switchPublicDemoTab(tester, PublicDemoTab.home);
     await tapAndSettle(tester, '7月を終了して8月へ');
-    expect(
-      find.byKey(const Key('public-demo-summer-bonus-none')),
-      findsOneWidget,
-    );
+    expect(bonusSheetFinder, findsOneWidget);
   });
 
   testWidgets('recruitment media adds applicants through the existing flow', (

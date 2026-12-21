@@ -7,9 +7,9 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_summer_bonus_plan
 
 /// 賞与の査定（Owner決定 2026-12-21）.
 PublicDemoAggregate _toJuly() {
-  var a = PublicDemoAggregate.initial(runSeed: 11)
-      .closeApril(monthlyExpenses: 0)
-      .closeMay(week: 9, monthlyExpenses: 0);
+  var a = PublicDemoAggregate.initial(
+    runSeed: 11,
+  ).closeApril(monthlyExpenses: 0).closeMay(week: 9, monthlyExpenses: 0);
   a = a.closeJune(assignedInJuly: 0, monthlyExpenses: a.monthEndExpenses);
   return a;
 }
@@ -53,26 +53,29 @@ void main() {
     });
 
     test('4択は増額1.5・標準1・減額0.5・なし0か月分', () {
-      expect(
-        PublicDemoBonus.choices.map((p) => p.months),
-        [1.5, 1.0, 0.5, 0.0],
-      );
+      expect(PublicDemoBonus.choices.map((p) => p.months), [
+        1.5,
+        1.0,
+        0.5,
+        0.0,
+      ]);
     });
 
     test('活躍した人の増額は大きく上がり、活躍したのに減額・なしは大きく下がる', () {
-      int d(
-        PublicDemoSummerBonusPlan plan,
-        PublicDemoBonusStanding standing,
-      ) => PublicDemoBonus.satisfactionDeltaFor(
-        plan: plan,
-        standing: standing,
-        fortune: PublicDemoBonusFortune.thin,
-      );
+      int d(PublicDemoSummerBonusPlan plan, PublicDemoBonusStanding standing) =>
+          PublicDemoBonus.satisfactionDeltaFor(
+            plan: plan,
+            standing: standing,
+            fortune: PublicDemoBonusFortune.thin,
+          );
       const raise = PublicDemoSummerBonusPlan.oneAndHalf;
       const std = PublicDemoSummerBonusPlan.one;
       const cut = PublicDemoSummerBonusPlan.half;
       const none = PublicDemoSummerBonusPlan.none;
-      expect(d(raise, PublicDemoBonusStanding.standout), greaterThanOrEqualTo(10));
+      expect(
+        d(raise, PublicDemoBonusStanding.standout),
+        greaterThanOrEqualTo(10),
+      );
       expect(
         d(raise, PublicDemoBonusStanding.standout),
         greaterThan(d(raise, PublicDemoBonusStanding.weak)),
@@ -96,10 +99,14 @@ void main() {
             standing: PublicDemoBonusStanding.steady,
             fortune: fortune,
           );
-      expect(d(PublicDemoBonusFortune.loss).abs(),
-          lessThan(d(PublicDemoBonusFortune.thin).abs()));
-      expect(d(PublicDemoBonusFortune.strong).abs(),
-          greaterThan(d(PublicDemoBonusFortune.thin).abs()));
+      expect(
+        d(PublicDemoBonusFortune.loss).abs(),
+        lessThan(d(PublicDemoBonusFortune.thin).abs()),
+      );
+      expect(
+        d(PublicDemoBonusFortune.strong).abs(),
+        greaterThan(d(PublicDemoBonusFortune.thin).abs()),
+      );
       // 増額・標準は業績で変わらない.
       for (final plan in [
         PublicDemoSummerBonusPlan.oneAndHalf,
@@ -138,10 +145,7 @@ void main() {
         rateSum: 6 * 900000,
         renewals: 1,
       );
-      expect(
-        PublicDemoBonus.lineFor(worked),
-        '単価90万円の案件に6か月参画し契約更新を勝ち取った',
-      );
+      expect(PublicDemoBonus.lineFor(worked), '単価90万円の案件に6か月参画し契約更新を勝ち取った');
       expect(
         PublicDemoBonus.lineFor(const PublicDemoBonusRecord(waits: 3)),
         '待機が3か月続いた',
@@ -155,7 +159,10 @@ void main() {
         PublicDemoBonus.lineFor(const PublicDemoBonusRecord()),
         'この期の目立った動きはなかった',
       );
-      expect(PublicDemoBonus.standingOf(worked), PublicDemoBonusStanding.standout);
+      expect(
+        PublicDemoBonus.standingOf(worked),
+        PublicDemoBonusStanding.standout,
+      );
       expect(
         PublicDemoBonus.standingOf(const PublicDemoBonusRecord(waits: 3)),
         PublicDemoBonusStanding.weak,
@@ -234,18 +241,30 @@ void main() {
   group('PublicDemoBonusState の保存', () {
     test('空ならセーブに書かず、書いたものは同じに読み戻せる', () {
       expect(PublicDemoBonusState.empty.toJson(), isEmpty);
-      final state = const PublicDemoBonusState(
-        periodProfit: -1200000,
-        lastLevels: {'eng-01': 'half'},
-      ).withRecord(
-        'eng-01',
-        const PublicDemoBonusRecord(worked: 2, rateSum: 1600000, waits: 1),
-      ).withDecision(7, const {'eng-01': PublicDemoSummerBonusPlan.oneAndHalf});
+      final state =
+          const PublicDemoBonusState(
+                periodProfit: -1200000,
+                lastLevels: {'eng-01': 'half'},
+              )
+              .withRecord(
+                'eng-01',
+                const PublicDemoBonusRecord(
+                  worked: 2,
+                  rateSum: 1600000,
+                  waits: 1,
+                ),
+              )
+              .withDecision(7, const {
+                'eng-01': PublicDemoSummerBonusPlan.oneAndHalf,
+              });
       final back = PublicDemoBonusState.fromJson(state.toJson());
       expect(back.toJson(), state.toJson());
       expect(back.periodProfit, -1200000);
       expect(back.recordOf('eng-01').worked, 2);
-      expect(back.decisionIn(7)!['eng-01'], PublicDemoSummerBonusPlan.oneAndHalf);
+      expect(
+        back.decisionIn(7)!['eng-01'],
+        PublicDemoSummerBonusPlan.oneAndHalf,
+      );
       expect(back.decisionIn(12), isNull);
     });
   });
@@ -300,7 +319,10 @@ void main() {
         july.previewBonus(standard).projectedCash + salaries,
       );
       // 1人だけ増額すると、その人の差額だけ増える.
-      final one = {...standard, members.first.id: PublicDemoSummerBonusPlan.oneAndHalf};
+      final one = {
+        ...standard,
+        members.first.id: PublicDemoSummerBonusPlan.oneAndHalf,
+      };
       expect(
         july.bonusTotalOf(one) - july.bonusTotalOf(standard),
         (members.first.monthlySalary * 0.5).round(),
@@ -309,9 +331,9 @@ void main() {
 
     test('現金が足りない査定は決められないが、なしは現金マイナスでも決められる', () {
       final july = _toJuly();
-      final poor = PublicDemoAggregate.initial(runSeed: 11)
-          .closeApril(monthlyExpenses: 0)
-          .closeMay(week: 9, monthlyExpenses: 0);
+      final poor = PublicDemoAggregate.initial(
+        runSeed: 11,
+      ).closeApril(monthlyExpenses: 0).closeMay(week: 9, monthlyExpenses: 0);
       var a = poor.closeJune(
         assignedInJuly: 0,
         monthlyExpenses: poor.monthEndExpenses,
@@ -321,16 +343,20 @@ void main() {
         ...json,
         'state': {...(json['state'] as Map<String, dynamic>), 'cash': 100000},
       });
-      expect(a.previewBonus(_all(a, PublicDemoSummerBonusPlan.one)).isEligible,
-          isFalse);
+      expect(
+        a.previewBonus(_all(a, PublicDemoSummerBonusPlan.one)).isEligible,
+        isFalse,
+      );
       expect(
         a
             .confirmBonusAssessment(_all(a, PublicDemoSummerBonusPlan.one))
             .bonusDecisionPending,
         isTrue,
       );
-      expect(a.previewBonus(_all(a, PublicDemoSummerBonusPlan.none)).isEligible,
-          isTrue);
+      expect(
+        a.previewBonus(_all(a, PublicDemoSummerBonusPlan.none)).isEligible,
+        isTrue,
+      );
       final none = a.confirmBonusAssessment(
         _all(a, PublicDemoSummerBonusPlan.none),
       );
@@ -344,14 +370,19 @@ void main() {
       final total = july.bonusTotalOf(plans);
       final decided = july.confirmBonusAssessment(plans);
       expect(decided.assessedBonusAmount, total);
-      final closed = decided.closeJuly(monthlyExpenses: decided.monthEndExpenses);
+      final closed = decided.closeJuly(
+        monthlyExpenses: decided.monthEndExpenses,
+      );
       expect(closed.state.month, 8);
       expect(closed.state.summerBonusPaidAmount, total);
       expect(closed.state.latestMonthlyCashFlow!.bonusPaid, total);
-      expect(closed.management.bonus.records.values.every((r) => r.worked == 0),
-          isTrue);
-      expect(closed.management.bonus.lastLevels.values.toSet(),
-          {PublicDemoSummerBonusPlan.oneAndHalf.name});
+      expect(
+        closed.management.bonus.records.values.every((r) => r.worked == 0),
+        isTrue,
+      );
+      expect(closed.management.bonus.lastLevels.values.toSet(), {
+        PublicDemoSummerBonusPlan.oneAndHalf.name,
+      });
     });
 
     test('12月に決めた査定の総額が12月の締めで払われる', () {
@@ -365,7 +396,9 @@ void main() {
       expect(closed.state.month, 13);
       expect(closed.state.latestMonthlyCashFlow!.bonusPaid, total);
       final none = december
-          .confirmBonusAssessment(_all(december, PublicDemoSummerBonusPlan.none))
+          .confirmBonusAssessment(
+            _all(december, PublicDemoSummerBonusPlan.none),
+          )
           .closeOrdinaryMonth(monthlyExpenses: december.monthEndExpenses);
       expect(none.state.latestMonthlyCashFlow!.bonusPaid, 0);
       expect(none.state.cash - closed.state.cash, total);

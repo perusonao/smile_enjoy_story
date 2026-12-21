@@ -38,6 +38,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_home_dashboard_sect
 
 import 'public_demo_project_interview_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
+import 'public_demo_bonus_test_helpers.dart';
 
 PublicDemoState currentState(WidgetTester tester) =>
     (tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic).s
@@ -255,7 +256,7 @@ Future<void> playIntoCashShortage(WidgetTester tester) async {
   await tapAndSettle(tester, '6月を終了して7月へ');
   await settle(tester);
   await tapAndSettle(tester, '7月を終了して8月へ');
-  await tester.tap(find.byKey(const Key('public-demo-summer-bonus-none')));
+  await tapBonusNone(tester);
   await tester.pumpAndSettle();
   await tapAndSettle(tester, '7月を終了して8月へ');
   await settle(tester);

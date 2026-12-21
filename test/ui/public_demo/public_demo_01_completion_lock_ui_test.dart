@@ -7,6 +7,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 
 import 'public_demo_tab_test_helpers.dart';
 import 'public_demo_forced_decision_test_helpers.dart';
+import 'public_demo_bonus_test_helpers.dart';
 
 // POST-12MONTH-1 / FINANCE-FAILURE-1A+1B: once a terminal state is reached
 // (fiscal year completed, or — B'.1 — BANKRUPTCY/marchCashShortageFailure),
@@ -167,7 +168,7 @@ void main() {
       // March. The month-close CTA is HOME's own monthly primary action.
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await tapAndSettle(tester, '7月を終了して8月へ');
-      await tester.tap(find.byKey(const Key('public-demo-summer-bonus-none')));
+      await tapBonusNone(tester);
       await tester.pumpAndSettle();
       await tapAndSettle(tester, '7月を終了して8月へ');
       await dismissMonthGuardIfPresent(tester);

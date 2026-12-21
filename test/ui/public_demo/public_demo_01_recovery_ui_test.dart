@@ -40,6 +40,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 import 'public_demo_interview_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
 import 'public_demo_forced_decision_test_helpers.dart';
+import 'public_demo_bonus_test_helpers.dart';
 
 const _appId = 'recruitment-5-engineer-1';
 
@@ -326,10 +327,7 @@ void main() {
       // HOME's own monthly primary action.
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await _tapAndSettle(tester, '7月を終了して8月へ');
-      await _tapKeyAndSettle(
-        tester,
-        const Key('public-demo-summer-bonus-none'),
-      );
+      await tapBonusNone(tester);
       await _tapAndSettle(tester, '7月を終了して8月へ');
       await switchPublicDemoTab(tester, PublicDemoTab.employees);
       expect(find.byKey(recoveryButtonKey), findsNothing);
@@ -398,10 +396,7 @@ void main() {
       // monthly primary action.
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await _tapAndSettle(tester, '7月を終了して8月へ');
-      await _tapKeyAndSettle(
-        tester,
-        const Key('public-demo-summer-bonus-none'),
-      );
+      await tapBonusNone(tester);
       await _tapAndSettle(tester, '7月を終了して8月へ');
       expect(_currentState(tester).month, 8);
       expect(

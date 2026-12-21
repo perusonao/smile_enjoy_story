@@ -125,24 +125,24 @@ abstract final class PublicDemoBonus {
   }) {
     final base = switch (plan) {
       PublicDemoSummerBonusPlan.oneAndHalf => switch (standing) {
-        PublicDemoBonusStanding.standout => 10,
-        PublicDemoBonusStanding.steady => 6,
+        PublicDemoBonusStanding.standout => 14,
+        PublicDemoBonusStanding.steady => 7,
         PublicDemoBonusStanding.weak => 4,
       },
       PublicDemoSummerBonusPlan.one => switch (standing) {
-        PublicDemoBonusStanding.standout => 4,
+        PublicDemoBonusStanding.standout => 5,
         PublicDemoBonusStanding.steady => 3,
         PublicDemoBonusStanding.weak => 2,
       },
       PublicDemoSummerBonusPlan.half => switch (standing) {
-        PublicDemoBonusStanding.standout => -10,
-        PublicDemoBonusStanding.steady => -5,
+        PublicDemoBonusStanding.standout => -12,
+        PublicDemoBonusStanding.steady => -6,
         PublicDemoBonusStanding.weak => -2,
       },
       PublicDemoSummerBonusPlan.none => switch (standing) {
-        PublicDemoBonusStanding.standout => -16,
-        PublicDemoBonusStanding.steady => -9,
-        PublicDemoBonusStanding.weak => -4,
+        PublicDemoBonusStanding.standout => -22,
+        PublicDemoBonusStanding.steady => -12,
+        PublicDemoBonusStanding.weak => -5,
       },
     };
     if (base >= 0) return base;
@@ -206,9 +206,10 @@ abstract final class PublicDemoBonus {
         : -(longWaitRaised * spilloverPenalty).clamp(0, maxSpilloverPenalty);
     var reputation = 0;
     if (consecutive > 0) {
-      reputation = -(consecutiveCutReputation +
-              (consecutive - 1) * consecutiveCutReputationExtra)
-          .clamp(0, maxConsecutiveReputationPenalty);
+      reputation =
+          -(consecutiveCutReputation +
+                  (consecutive - 1) * consecutiveCutReputationExtra)
+              .clamp(0, maxConsecutiveReputationPenalty);
     }
     return PublicDemoBonusOutcome(
       deltas: deltas,
@@ -508,8 +509,7 @@ class PublicDemoBonusState {
   PublicDemoBonusState get afterPayment => PublicDemoBonusState(
     records: {
       for (final entry in records.entries)
-        if (!entry.value.nextPeriod.isEmpty)
-          entry.key: entry.value.nextPeriod,
+        if (!entry.value.nextPeriod.isEmpty) entry.key: entry.value.nextPeriod,
     },
     periodProfit: 0,
     lastLevels: decision.isEmpty ? lastLevels : Map.unmodifiable(decision),
@@ -517,8 +517,7 @@ class PublicDemoBonusState {
     decision: const {},
   );
 
-  PublicDemoBonusFortune fortuneFor(int monthlyExpenses) =>
-      periodProfit < 0
+  PublicDemoBonusFortune fortuneFor(int monthlyExpenses) => periodProfit < 0
       ? PublicDemoBonusFortune.loss
       : periodProfit >= monthlyExpenses
       ? PublicDemoBonusFortune.strong

@@ -24,7 +24,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_summer_bonus_plan.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
-import 'package:smile_enjoy_story/ui/public_demo/public_demo_summer_bonus_dialog.dart';
+import 'public_demo_bonus_test_helpers.dart';
 
 class _FixedSaveService extends PublicDemoSaveService {
   _FixedSaveService(this._aggregate);
@@ -137,7 +137,7 @@ void main() {
           .closeMay(week: 9, monthlyExpenses: expense)
           .closeJune(assignedInJuly: 0, monthlyExpenses: expense);
       expect(aggregate.state.month, 7);
-      expect(aggregate.state.summerBonusDecisionConfirmed, isFalse);
+      expect(aggregate.state.bonusDecisionConfirmed, isFalse);
       await _pump(tester, aggregate);
 
       await tester.ensureVisible(find.byKey(_canonicalCtaKey));
@@ -146,13 +146,19 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byType(PublicDemoSummerBonusDialog),
+        bonusSheetFinder,
         findsOneWidget,
         reason: 'the outstanding required decision must open, not be bypassed',
       );
 
       final screenStateBeforeChoice =
-          (tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic)
+          (tester.state(
+                        find.byType(
+                          PublicDemo01PlaceholderScreen,
+                          skipOffstage: false,
+                        ),
+                      )
+                      as dynamic)
                   .s
               as PublicDemoState;
       expect(
@@ -161,11 +167,17 @@ void main() {
         reason: 'the required decision being open must not itself close July',
       );
 
-      await tester.tap(find.byKey(const Key('public-demo-summer-bonus-none')));
+      await tapBonusNone(tester);
       await tester.pumpAndSettle();
 
       final screenStateAfterChoice =
-          (tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic)
+          (tester.state(
+                        find.byType(
+                          PublicDemo01PlaceholderScreen,
+                          skipOffstage: false,
+                        ),
+                      )
+                      as dynamic)
                   .s
               as PublicDemoState;
       expect(
@@ -175,7 +187,7 @@ void main() {
             'choosing a plan only confirms the decision; closing July still '
             'requires a second, explicit CTA tap',
       );
-      expect(screenStateAfterChoice.summerBonusDecisionConfirmed, isTrue);
+      expect(screenStateAfterChoice.bonusDecisionConfirmed, isTrue);
 
       _expectSingleOrNoMonthAdvanceCta(tester, blocked: false);
       await tester.ensureVisible(find.byKey(_canonicalCtaKey));
@@ -184,7 +196,13 @@ void main() {
       await tester.pumpAndSettle();
 
       final screenStateAfterClose =
-          (tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic)
+          (tester.state(
+                        find.byType(
+                          PublicDemo01PlaceholderScreen,
+                          skipOffstage: false,
+                        ),
+                      )
+                      as dynamic)
                   .s
               as PublicDemoState;
       expect(
@@ -217,7 +235,14 @@ void main() {
     await tester.pumpAndSettle();
 
     final screenState =
-        (tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic).s
+        (tester.state(
+                      find.byType(
+                        PublicDemo01PlaceholderScreen,
+                        skipOffstage: false,
+                      ),
+                    )
+                    as dynamic)
+                .s
             as PublicDemoState;
     expect(
       screenState.month,

@@ -842,6 +842,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         language: runtime.primaryLanguage,
         languageMonths: skill?.displayedExperienceMonths ?? 0,
         requestedMonthlySalary: applicant.requestedMonthlySalary,
+        previousAnnualIncome: applicant.previousAnnual,
         selfPr: slash < 0 ? summary : summary.substring(slash + 3),
         interviewed: interviewed,
         impression: switch (character) {
@@ -902,6 +903,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       language: runtime.primaryLanguage,
       languageMonths: skill?.displayedExperienceMonths ?? 0,
       requestedMonthlySalary: applicant.requestedMonthlySalary,
+      previousAnnualIncome: applicant.previousAnnual,
       selfPr: slash < 0 ? summary : summary.substring(slash + 3),
       interviewed: interviewed,
       impression: !interviewed

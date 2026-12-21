@@ -490,7 +490,7 @@ class PublicDemoResumeData {
               : PublicDemoClientBook.yearsLabel(skillMonths),
         ),
       ],
-      salary: '月${resume.requestedMonthlySalary ~/ 10000}万円',
+      salary: resume.salaryLine,
       personality: resume.impression ?? '自己PR「${resume.selfPr}」',
       interviewed: resume.interviewed,
     );

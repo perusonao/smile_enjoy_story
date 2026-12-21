@@ -1,3 +1,4 @@
+import 'public_demo_annual_income.dart';
 import '../../domain/domain.dart';
 import 'public_demo_recruitment.dart';
 import 'public_demo_recruitment_medium.dart';
@@ -300,6 +301,10 @@ class PublicDemoSeededRecruitmentGenerator {
       salesSkillFit: skill.actualSkill,
       experienceMonths: a.totalItExperienceMonths,
       requestedMonthlySalary: _mapSalary(a, medium),
+      previousAnnualIncome: PublicDemoAnnualIncome.previousFor(
+        requestedMonthlySalary: _mapSalary(a, medium),
+        key: id,
+      ),
     );
   }
 
@@ -337,6 +342,10 @@ class PublicDemoSeededRecruitmentGenerator {
               .clamp(0, 100),
       experienceMonths: 0,
       requestedMonthlySalary: 220000,
+      previousAnnualIncome: PublicDemoAnnualIncome.previousFor(
+        requestedMonthlySalary: 220000,
+        key: id,
+      ),
     );
   }
 

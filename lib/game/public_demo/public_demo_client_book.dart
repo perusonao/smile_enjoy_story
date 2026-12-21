@@ -1,3 +1,4 @@
+import 'public_demo_annual_income.dart';
 import 'dart:math';
 
 import '../../domain/domain.dart';
@@ -1441,6 +1442,7 @@ class PublicDemoApplicantResume {
     required this.language,
     required this.languageMonths,
     required this.requestedMonthlySalary,
+    required this.previousAnnualIncome,
     required this.selfPr,
     required this.interviewed,
     this.impression,
@@ -1459,6 +1461,9 @@ class PublicDemoApplicantResume {
   /// [language] の経験（月）.
   final int languageMonths;
   final int requestedMonthlySalary;
+
+  /// 前職の年収（円・賞与込み）.
+  final int previousAnnualIncome;
 
   /// 人柄（履歴書の自己PRの1行）.
   final String selfPr;
@@ -1482,7 +1487,13 @@ class PublicDemoApplicantResume {
       '${PublicDemoClientBook.languageLabel(language)} '
       '${PublicDemoClientBook.yearsLabel(languageMonths)}';
 
-  String get salaryLine => '希望 月${requestedMonthlySalary ~/ 10000}万円';
+  /// 希望年収（円・賞与込み）.
+  int get requestedAnnualIncome =>
+      PublicDemoAnnualIncome.requestedAnnualOf(requestedMonthlySalary);
+
+  String get salaryLine =>
+      '前職年収${PublicDemoAnnualIncome.man(previousAnnualIncome)}'
+      '・希望年収${PublicDemoAnnualIncome.man(requestedAnnualIncome)}';
 
   /// 採用面談ミニゲーム: 給与の本音がうっすらしか分からなかったときの一言.
   final String? salaryHint;

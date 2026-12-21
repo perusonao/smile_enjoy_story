@@ -60,12 +60,38 @@ void main() {
     }
   });
 
-  test('3年目まで続けられ、そのあとは進めない', () {
-    final done = finished(3, continueYears: 3);
-    if (done.state.fiscalYearCompleted) {
-      expect(done.state.year, 3);
-      expect(done.canContinueToNextYear, isFalse);
+  test('テスト版では3年上限を超えて5年・10年まで続けられる（セーブ互換あり）', () {
+    final done3 = finished(3, continueYears: 3);
+    if (done3.state.fiscalYearCompleted) {
+      expect(done3.state.year, 3);
+      expect(done3.canContinueToNextYear, isTrue);
+      final year4 = done3.continueToNextYear();
+      expect(year4.state.year, 4);
+      expect(year4.state.month, 40);
+      expect(year4.state.playMode.years, 4);
     }
+    // 5年・10年の fixedYears もクランプされず保存・復元できる.
+    final five = PublicDemoPlayMode.fixedYears(5);
+    final ten = PublicDemoPlayMode.fixedYears(10);
+    expect(five.years, 5);
+    expect(five.runEndMonth, PublicDemoCalendar.lastMonthOfYear(5));
+    expect(ten.years, 10);
+    expect(ten.runEndMonth, PublicDemoCalendar.lastMonthOfYear(10));
+    expect(PublicDemoPlayMode.fromJson(five.toJson()), five);
+    expect(PublicDemoPlayMode.fromJson(ten.toJson()), ten);
+  });
+
+  test('リリース切り替えフラグ（trialUnlimitedYearsForTesting=false）で体験版は1年終了になる', () {
+    addTearDown(() => PublicDemoPlayMode.trialUnlimitedYearsForTesting = null);
+    PublicDemoPlayMode.trialUnlimitedYearsForTesting = false;
+    final done = finished(3);
+    expect(done.state.playMode.isTrial, isTrue);
+    expect(done.state.fiscalYearCompleted, isTrue);
+    expect(done.canContinueToNextYear, isFalse);
+    expect(identical(done.continueToNextYear(), done), isTrue);
+    // 製品版の fixedYears(1) は引き続き次期へ進める.
+    expect(PublicDemoPlayMode.fixedYears(1).canContinueAfterYearEnd, isTrue);
+    expect(PublicDemoPlayMode.fixedYears(3).canContinueAfterYearEnd, isFalse);
   });
 
   test('続きのセーブも読める（古いセーブは年ごとの記録なしで読める）', () {

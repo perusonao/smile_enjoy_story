@@ -8,15 +8,20 @@ import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_office.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decision_queue.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_guide.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_office_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_opening_context_screen.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_year_end_display_data.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_year_end_result_card.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
@@ -500,6 +505,84 @@ void main() {
       expect(find.textContaining('第4期'), findsNothing);
       expect(find.textContaining('引き継ぎなし'), findsOneWidget);
       _expectNoVerticalScroll(tester, '年度結果ページ送り');
+    });
+  });
+
+  group('項目6: 開始画面の明示とテスト版の年数上限解除（5年・10年まで継続可）', () {
+    testWidgets('開始画面で「テスト版のため年数制限なし」と終了条件が明示され360×800にスクロールなしで収まる', (
+      tester,
+    ) async {
+      tester.view.physicalSize = _size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SesTheme.build(),
+          home: PublicDemoOpeningContextScreen(
+            startingCash: PublicDemoState.aprilStart().cash,
+            monthlyFixedCost: PublicDemoSalary.baselineMonthlyExpenses,
+            founders: [
+              for (final e in publicDemoInitialEngineers)
+                PublicDemoOpeningFounder(
+                  id: e.id,
+                  name: e.name,
+                  summary: e.summary,
+                ),
+            ],
+            onStart: () {},
+            guideEnabled: true,
+            onGuideChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('public-demo-opening-play-rules')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('テスト版のため年数制限なし'), findsOneWidget);
+      expect(find.textContaining('倒産'), findsOneWidget);
+      expect(find.byType(Scrollable), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('リリース切り替えフラグが false のとき開始画面も「体験版は1年経営」に切り替わる', (
+      tester,
+    ) async {
+      addTearDown(() => PublicDemoPlayMode.trialUnlimitedYearsForTesting = null);
+      PublicDemoPlayMode.trialUnlimitedYearsForTesting = false;
+      tester.view.physicalSize = _size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SesTheme.build(),
+          home: PublicDemoOpeningContextScreen(
+            startingCash: PublicDemoState.aprilStart().cash,
+            monthlyFixedCost: PublicDemoSalary.baselineMonthlyExpenses,
+            founders: [
+              for (final e in publicDemoInitialEngineers)
+                PublicDemoOpeningFounder(
+                  id: e.id,
+                  name: e.name,
+                  summary: e.summary,
+                ),
+            ],
+            onStart: () {},
+            guideEnabled: true,
+            onGuideChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('体験版は1年経営'), findsOneWidget);
+      expect(find.textContaining('倒産'), findsOneWidget);
+      expect(find.byType(Scrollable), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   });
 }

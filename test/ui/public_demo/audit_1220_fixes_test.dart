@@ -98,7 +98,9 @@ void main() {
     expect(s.playMode.kind, PublicDemoPlayModeKind.fixedYears);
   });
 
-  testWidgets('年度結果: これ以上続けられない遊び方では「第N+1期を始める」が出る', (tester) async {
+  testWidgets('年度結果: これ以上続けられない遊び方では「新しい会社を最初から始める」が出る', (tester) async {
+    addTearDown(() => PublicDemoPlayMode.trialUnlimitedYearsForTesting = null);
+    PublicDemoPlayMode.trialUnlimitedYearsForTesting = false;
     final done = PublicDemoStrategyBot.run(
       3,
       PublicDemoStrategyPolicy.standard,
@@ -112,7 +114,7 @@ void main() {
     final next = find.byKey(const Key('public-demo-year-end-next-term-button'));
     await tester.ensureVisible(next);
     await tester.pumpAndSettle();
-    expect(find.textContaining('第4期を始める'), findsOneWidget);
+    expect(find.textContaining('新しい会社を最初から始める'), findsOneWidget);
     await tester.tap(next);
     await tester.pumpAndSettle();
     expect(

@@ -331,7 +331,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                 traitsOf(id).bandOf(PublicDemoTrait.sociability),
           ))
             event.kind == PublicDemoRandomEventKind.companyTrip &&
-                    option.cost > _spendableCash
+                    !_canSpend(option.cost)
                 ? PublicDemoRandomEventOption(
                     id: option.id,
                     label: option.label,

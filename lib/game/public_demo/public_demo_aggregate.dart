@@ -161,6 +161,11 @@ part 'public_demo_aggregate_one_on_one.dart';
 /// does not expose.
 /// お金が足りないときの「選べない理由」. 不足の言い方は「現金が足りません」に
 /// 揃え、いくら要るのかを必ず添える（[costYen] は円）.
+/// 費用 [costYen] を [cash] で払えるか. 費用0円以下は現金がマイナスでも
+/// 常に払える（0円の選択肢や「何もしない」で詰まないため）.
+bool publicDemoCanAfford(int cash, int costYen) =>
+    costYen <= 0 || cash >= costYen;
+
 String publicDemoShortCashReason(int costYen) =>
     '現金が足りません（必要${(costYen / 10000).ceil()}万円）';
 
@@ -2823,7 +2828,7 @@ class PublicDemoRecruitmentCalculation {
         status: PublicDemoRecruitmentTransactionStatus.alreadyUsedThisMonth,
       );
     }
-    if (state.cash < medium.cost) {
+    if (!publicDemoCanAfford(state.cash, medium.cost)) {
       return PublicDemoRecruitmentCalculationResult._(
         state: state,
         medium: medium,

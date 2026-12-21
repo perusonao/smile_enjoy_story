@@ -39,7 +39,7 @@ extension PublicDemoIndustryNewsCommands on PublicDemoAggregate {
     if (!item.kind.canRespond) return '対応が要らないニュース';
     if (!item.activeIn(state.month)) return 'もう終わったニュース';
     if (newsResponded(item)) return '対応済み';
-    if (newsResponseCost > _spendableCash) return 'お金が足りない';
+    if (!_canSpend(newsResponseCost)) return 'お金が足りない';
     return null;
   }
 

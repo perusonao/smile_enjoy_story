@@ -219,6 +219,25 @@ Future<void> main(List<String> args) async {
     }
     return;
   }
+  // 賞与の査定（2026-12-21）: `bonus` で、主な4方針を賞与の付け方ごとに回す.
+  if (args.length > 2 && args[2] == 'bonus') {
+    final modes = args.length > 3
+        ? [PublicDemoPlayMode.fixedYears(int.parse(args[3]))]
+        : [PublicDemoPlayMode.trial, PublicDemoPlayMode.fixedYears(2)];
+    final shares = await Future.wait([
+      for (final playMode in modes)
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _bonusBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== 賞与の査定: シードごとに一番よかった付け方（最後の企業価値、破産・未完走=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
   // ひよりの成長（2026-12-20）: `hiyori` で、主な4方針を進路ごとに回す.
   if (args.length > 2 && args[2] == 'hiyori') {
     final shares = await Future.wait([
@@ -841,6 +860,88 @@ String _offerBestShare(
       '  平均企業価値: ${row((p) => '${((sums[p] ?? 0) / count / 10000).round()}万')}\n'
       '  完走: ${row((p) => pct(done[p] ?? 0))} ／ 破産: ${row((p) => pct(bankrupt[p] ?? 0))}\n'
       '  入社人数/回: ${row((p) => avg(hires[p] ?? 0))} ／ 退職予兆/回: ${row((p) => avg(warnings[p] ?? 0))} ／ 退職/回: ${row((p) => avg(departures[p] ?? 0))} ／ 平均満足度: ${row((p) => ((avgSat[p] ?? 0) / count).toStringAsFixed(1))}';
+}
+
+/// 賞与の査定（2026-12-21）: [base] を賞与の付け方それぞれ（常に増額・常に
+/// 標準・常に不支給・活躍した人だけ増額）で回し、シードごとに最後の企業価値
+/// （破産・未完走=0）が一番高かった付け方を数える（同じ値は「同点」）.
+String _bonusBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  final styles = [
+    for (final style in PublicDemoBonusStyle.values)
+      if (style != PublicDemoBonusStyle.skip) style,
+  ];
+  final wins = <String, int>{};
+  final sums = <PublicDemoBonusStyle, int>{};
+  final bankrupt = <PublicDemoBonusStyle, int>{};
+  final done = <PublicDemoBonusStyle, int>{};
+  final departures = <PublicDemoBonusStyle, int>{};
+  final warnings = <PublicDemoBonusStyle, int>{};
+  final reputation = <PublicDemoBonusStyle, int>{};
+  final avgSat = <PublicDemoBonusStyle, double>{};
+  var meritBeatsStandard = 0;
+  var meritBeatsRaise = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoBonusStyle, int>{};
+    for (final style in styles) {
+      final r = PublicDemoStrategyBot.run(
+        offset + i,
+        base.withBonus(style),
+        playMode: playMode,
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      final completed = aggregate.state.fiscalYearCompleted;
+      values[style] = terminal || !completed
+          ? 0
+          : aggregate.enterpriseValue.value;
+      sums[style] = (sums[style] ?? 0) + values[style]!;
+      if (terminal) bankrupt[style] = (bankrupt[style] ?? 0) + 1;
+      if (completed && !terminal) done[style] = (done[style] ?? 0) + 1;
+      final m = aggregate.state.management;
+      departures[style] = (departures[style] ?? 0) + m.departures.length;
+      warnings[style] =
+          (warnings[style] ?? 0) +
+          m.events
+              .where(
+                (e) => e.kind == PublicDemoManagementEventKind.departureWarning,
+              )
+              .length;
+      reputation[style] = (reputation[style] ?? 0) + m.reputation;
+      avgSat[style] =
+          (avgSat[style] ?? 0) +
+          PublicDemoSatisfaction.averageOf(aggregate.satisfactionByEngineerId);
+    }
+    if (values[PublicDemoBonusStyle.merit]! >
+        values[PublicDemoBonusStyle.allStandard]!) {
+      meritBeatsStandard++;
+    }
+    if (values[PublicDemoBonusStyle.merit]! >
+        values[PublicDemoBonusStyle.allRaise]!) {
+      meritBeatsRaise++;
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  String avg(num a) => (a / count).toStringAsFixed(2);
+  String row(String Function(PublicDemoBonusStyle) f) =>
+      [for (final p in styles) '${p.label} ${f(p)}'].join(' / ');
+  return '${base.name}［${playMode.label}］: '
+      '${row((p) => pct(wins[p.label] ?? 0))} / 同点 ${pct(wins['同点'] ?? 0)}'
+      '（査定＞全員標準 ${pct(meritBeatsStandard)}・査定＞全員増額 ${pct(meritBeatsRaise)}）\n'
+      '  平均企業価値: ${row((p) => '${((sums[p] ?? 0) / count / 10000).round()}万')}\n'
+      '  完走: ${row((p) => pct(done[p] ?? 0))} ／ 破産: ${row((p) => pct(bankrupt[p] ?? 0))}\n'
+      '  退職予兆/回: ${row((p) => avg(warnings[p] ?? 0))} ／ 退職/回: ${row((p) => avg(departures[p] ?? 0))} ／ 平均満足度: ${row((p) => ((avgSat[p] ?? 0) / count).toStringAsFixed(1))} ／ 評判: ${row((p) => ((reputation[p] ?? 0) / count).toStringAsFixed(1))}';
 }
 
 /// ひよりの成長（2026-12-20）: [base] を進路それぞれ（選ばない・総務・営業・

@@ -51,7 +51,14 @@ const _dismissKey = Key('public-demo-monthly-report-dismiss');
 const _ctaKey = Key('public-demo-monthly-primary-cta');
 
 PublicDemoState _currentState(WidgetTester tester) =>
-    (tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic).s
+    (tester.state(
+                  find.byType(
+                    PublicDemo01PlaceholderScreen,
+                    skipOffstage: false,
+                  ),
+                )
+                as dynamic)
+            .s
         as PublicDemoState;
 
 Future<_FixedSaveService> _pump(

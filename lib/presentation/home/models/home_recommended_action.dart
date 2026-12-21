@@ -128,11 +128,12 @@ enum HomeRecommendedActionKind {
   ),
 
   // ---- P1: a deadline or an answer somebody is waiting for -------------
-  /// Design row P1. July's bonus must be decided before July can close.
+  /// Design row P1. The 7月/12月 bonus assessment (Owner決定 2026-12-21)
+  /// must be decided before that month can close.
   summerBonusDecision(
     presentationPriority: 10,
-    ctaLabel: '夏季賞与を決定',
-    headline: '夏季賞与の支給内容を決める',
+    ctaLabel: '賞与を査定する',
+    headline: '賞与をメンバーごとに査定する',
   ),
 
   /// Design row P1. An employee is waiting on a raise answer.

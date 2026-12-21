@@ -18,6 +18,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_workflow_state.da
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
 import 'public_demo_tab_test_helpers.dart';
+import 'public_demo_bonus_test_helpers.dart';
 
 class _RecordingSaveService extends PublicDemoSaveService {
   _RecordingSaveService({this.restored, this.clearResult = true});
@@ -176,25 +177,21 @@ Future<void> _confirmAndReloadWithoutBonusDialog(
   // The summer bonus decision card is finance detail — on 会計 now
   // (PUBLIC-DEMO-HOME-UI-3B).
   await switchPublicDemoTab(tester, PublicDemoTab.accounting);
-  await _tapAction(tester, '夏季賞与を決める');
-  await tester.tap(find.byKey(Key('public-demo-summer-bonus-${plan.name}')));
-  await tester.pump();
+  await _tapAction(tester, '夏の賞与を査定する');
+  await tester.pumpAndSettle();
+  await decideBonusForAll(tester, plan);
 
-  expect(_screenState(tester).summerBonusDecisionConfirmed, isTrue);
-  expect(_screenState(tester).summerBonusSelection, plan);
-  expect(service.saved.single.state.summerBonusDecisionConfirmed, isTrue);
+  expect(_screenState(tester).bonusDecisionConfirmed, isTrue);
+  expect(service.saved.last.state.bonusDecisionConfirmed, isTrue);
 
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump();
   await _mount(tester, service);
 
-  expect(_screenState(tester).summerBonusDecisionConfirmed, isTrue);
+  expect(_screenState(tester).bonusDecisionConfirmed, isTrue);
   await _tapAction(tester, '7月を終了して8月へ');
 
-  expect(
-    find.byKey(Key('public-demo-summer-bonus-${plan.name}')),
-    findsNothing,
-  );
+  expect(bonusSheetFinder, findsNothing);
   expect(_screenState(tester).month, 8);
 }
 
@@ -261,11 +258,9 @@ void main() {
     );
 
     await _tapAction(tester, '7月を終了して8月へ');
+    await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const Key('public-demo-summer-bonus-none')),
-      findsOneWidget,
-    );
+    expect(bonusSheetFinder, findsOneWidget);
   });
 
   testWidgets('corrupt and incompatible payloads both fall back safely', (

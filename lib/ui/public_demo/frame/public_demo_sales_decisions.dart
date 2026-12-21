@@ -1,3 +1,4 @@
+import '../../../game/public_demo/public_demo_bonus.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_foreign.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
@@ -17,7 +18,6 @@ import '../../../game/public_demo/public_demo_hiring_interview.dart';
 import '../../../game/public_demo/public_demo_interview.dart';
 import '../../../game/public_demo/public_demo_interview_game.dart';
 import '../../../game/public_demo/public_demo_internal_training_transaction.dart';
-import '../../../game/public_demo/public_demo_monthly_close.dart';
 import '../../../game/public_demo/public_demo_project_generator.dart';
 import '../../../game/public_demo/public_demo_raise.dart';
 import '../../../game/public_demo/public_demo_rate_negotiation.dart';
@@ -28,17 +28,13 @@ import '../../../game/public_demo/public_demo_recruitment_season.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_salary.dart';
 import '../../../game/public_demo/public_demo_sales_applicant.dart';
-import '../../../game/public_demo/public_demo_sales_review.dart';
 import '../../../game/public_demo/public_demo_sales_team.dart';
-import 'public_demo_sales_review_decisions.dart';
-import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_salary_finance.dart';
 import '../../../game/public_demo/public_demo_salary_offer.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
 import '../../../game/public_demo/public_demo_sales_rep.dart';
 import '../../../game/public_demo/public_demo_skill_sheet_padding.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
-import '../../../game/public_demo/public_demo_summer_bonus_plan.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_frame_display.dart';
@@ -362,17 +358,18 @@ class PublicDemoSalesDecisions {
     final items = <PublicDemoPendingDecision>[];
     final hasTurn = _hasTurn(aggregate);
 
-    // 7月: 夏の賞与（決めないと月を締められない）.
-    if (month == 7 && !state.summerBonusDecisionConfirmed) {
+    // 7月・12月: 賞与の査定（決めないと月を締められない）.
+    if (state.bonusDecisionPending) {
+      final season = PublicDemoBonus.seasonLabel(month);
       items.add(
-        const PublicDemoPendingDecision(
+        PublicDemoPendingDecision(
           id: 'summer-bonus',
           kind: PublicDemoDecisionKind.summerBonus,
-          title: '夏の賞与を決める',
-          detail: '決めないと7月を締められない',
+          title: '$seasonの賞与を査定する',
+          detail: '決めないと${publicDemoMonthLabel(month)}を締められない',
           costLabel: '賞与',
           importance: 5,
-          buttonLabel: '賞与を決める',
+          buttonLabel: '賞与を査定する',
         ),
       );
     }
@@ -884,7 +881,6 @@ class PublicDemoSalesDecisions {
       decision.forced
           ? _prospectFirstSpec(aggregate, decision)
           : _prospectSpec(aggregate, decision),
-    PublicDemoDecisionKind.summerBonus => _bonusSpec(aggregate, decision),
     PublicDemoDecisionKind.salesRep =>
       decision.id == secondStaffDecisionId
           ? _secondStaffSpec(aggregate, decision)
@@ -1763,65 +1759,6 @@ class PublicDemoSalesDecisions {
         month: 7,
       );
 
-  static PublicDemoDecisionSpec _bonusSpec(
-    PublicDemoAggregate aggregate,
-    PublicDemoPendingDecision decision,
-  ) {
-    PublicDemoDecisionOption option(
-      PublicDemoSummerBonusPlan plan,
-      String label,
-    ) {
-      final preview = PublicDemoMonthlyClose.previewJuly(
-        state: aggregate.state,
-        monthlyExpenses: julyMonthlyExpenses(aggregate),
-        applicants: aggregate.workflow.joinedApplicants,
-        plan: plan,
-        assignedRates: aggregate.billingRates,
-      );
-      return PublicDemoDecisionOption(
-        id: 'bonus:${plan.name}',
-        label: label,
-        cost: plan == PublicDemoSummerBonusPlan.none
-            ? 'なし'
-            : publicDemoManYen(preview.bonusAmount),
-        outcome: plan == PublicDemoSummerBonusPlan.none
-            ? '月末の現金 ${publicDemoManYen(preview.projectedCash)}。満足度は変わらない'
-            : '月末の現金 ${publicDemoManYen(preview.projectedCash)}。全員の満足度+${PublicDemoSatisfaction.summerBonusDelta}',
-        ifDeclined: '',
-      );
-    }
-
-    return PublicDemoDecisionSpec(
-      id: decision.id,
-      title: '夏の賞与',
-      situation:
-          '7月末に支払う。0.5か月分でも1か月分でも、満足度の上がりは同じ（払う額だけ変わる）'
-          '${_salesBonusNote(aggregate)}',
-      hiyoriOpinion: '払えば満足度が上がります。',
-      salesOpinion: '現金は営業と採用に回したいです。',
-      salesVoiceName: _voice(aggregate),
-      options: [
-        option(PublicDemoSummerBonusPlan.none, 'なし'),
-        option(PublicDemoSummerBonusPlan.half, '0.5か月分'),
-        option(PublicDemoSummerBonusPlan.one, '1か月分'),
-      ],
-    );
-  }
-
-  /// 賞与の判断材料（Owner決定 2026-12-20）: 営業の成績（3つの軸）の途中経過.
-  static String _salesBonusNote(PublicDemoAggregate aggregate) {
-    final people = PublicDemoSalesReview.peopleIn(
-      aggregate.management,
-      aggregate.state.month,
-    );
-    if (people.isEmpty) return '';
-    return [
-      for (final p in people)
-        '\n営業の成績 ${p.name}：${aggregate.salesGradeOf(p.id).label}'
-            '（${aggregate.salesRecordLineOf(p.id, PublicDemoSalesReviewDecisions.recordLine)}）',
-    ].join();
-  }
-
   /// 製品版3モード 調整4: 2人目（営業2人目／マネージャー）の判断の id.
   static const String secondStaffDecisionId = 'second-staff';
 
@@ -2434,14 +2371,6 @@ class PublicDemoSalesDecisions {
             line:
                 '$startedNameを開拓中。進みが${PublicDemoClientBook.prospectGoal}たまると取引開始',
           ),
-        );
-      case PublicDemoDecisionKind.summerBonus:
-        final plan = PublicDemoSummerBonusPlan.values
-            .where((p) => 'bonus:${p.name}' == optionId)
-            .firstOrNull;
-        if (plan == null) return PublicDemoDecisionResult(aggregate);
-        return PublicDemoDecisionResult(
-          aggregate.confirmSummerBonusDecision(plan),
         );
       case PublicDemoDecisionKind.salesRep
           when decision.id == secondStaffDecisionId:

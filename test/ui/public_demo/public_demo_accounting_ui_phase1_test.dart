@@ -183,9 +183,22 @@ void main() {
     );
   });
 
+  // 12月は冬の賞与の査定（Owner決定 2026-12-21）が必須なので、決める前は
+  // 「今月の判断」カードが出る. 普通の会計の月には含めない.
+  testWidgets('month 12: the winter bonus assessment card is the active decision', (
+    tester,
+  ) async {
+    final game = publicDemoAggregateAtMonth(12);
+    await pumpAccountingTab(tester, game);
+    expect(currentState(tester).month, 12);
+    expect(find.byKey(_fundStatusKey), findsOneWidget);
+    expect(find.byKey(_decisionKey), findsOneWidget);
+    expect(find.text('賞与の査定'), findsOneWidget);
+  });
+
   group('Sep-Feb: normal accounting (no active decision, no monthly-result '
       'narrative)', () {
-    for (final month in [9, 10, 11, 12, 13, 14]) {
+    for (final month in [9, 10, 11, 13, 14]) {
       testWidgets(
         'month $month: fund status + monthly balance + forecast render; '
         'decision and monthly-result sections are absent',
@@ -213,7 +226,7 @@ void main() {
         expect(currentState(tester).month, 7);
 
         expect(find.byKey(_decisionKey), findsOneWidget);
-        expect(find.text('夏季賞与'), findsOneWidget);
+        expect(find.text('賞与の査定'), findsOneWidget);
         expect(
           find.byKey(const Key('public-demo-summer-bonus-decision')),
           findsOneWidget,

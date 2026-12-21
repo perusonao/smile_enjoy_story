@@ -47,6 +47,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 
 import 'public_demo_tab_test_helpers.dart';
 import 'public_demo_forced_decision_test_helpers.dart';
+import 'public_demo_bonus_test_helpers.dart';
 
 // ---------------------------------------------------------------------------
 // Test helpers (same shape as public_demo_01_completion_lock_ui_test.dart)
@@ -157,7 +158,7 @@ Future<void> _driveToRescueSheet(WidgetTester tester) async {
 
   // July: choose no bonus.
   await _tapAndSettle(tester, '7月を終了して8月へ');
-  await tester.tap(find.byKey(const Key('public-demo-summer-bonus-none')));
+  await tapBonusNone(tester);
   await tester.pumpAndSettle();
   await _tapAndSettle(tester, '7月を終了して8月へ');
   await _dismissAnyMonthCloseDialogs(tester);

@@ -53,7 +53,7 @@ class PublicDemoGuide {
     PublicDemoDecisionKind.departureWarning:
         '満足度が下がっています。1on1で話を聞くなら、$pressThis',
     PublicDemoDecisionKind.raise: '昇給の相談です。答えを選ぶなら、$pressThis',
-    PublicDemoDecisionKind.summerBonus: '夏の賞与の額を決めるなら、$pressThis',
+    PublicDemoDecisionKind.summerBonus: '賞与の査定をするなら、$pressThis',
     PublicDemoDecisionKind.officeMove: 'オフィスが満員です。移転先を選ぶなら、$pressThis',
     PublicDemoDecisionKind.partnerStaff: '協力会社から人材の紹介です。案件に提案するか選ぶなら、$pressThis',
     PublicDemoDecisionKind.returnDay: '今月の帰社日を決めるなら、$pressThis（前回と同じは1タップ）',

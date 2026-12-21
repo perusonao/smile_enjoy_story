@@ -34,6 +34,8 @@ import 'public_demo_sales.dart';
 import 'public_demo_sales_review.dart';
 import 'public_demo_salary_offer.dart';
 import 'public_demo_state.dart';
+import 'public_demo_bonus.dart';
+import 'public_demo_summer_bonus_payment.dart';
 import 'public_demo_annual_income.dart';
 import 'public_demo_summer_bonus_plan.dart';
 import 'public_demo_workflow_state.dart';
@@ -106,6 +108,7 @@ part 'public_demo_aggregate_editor.dart';
 part 'public_demo_aggregate_nurture.dart';
 part 'public_demo_aggregate_hiring.dart';
 part 'public_demo_aggregate_one_on_one.dart';
+part 'public_demo_aggregate_bonus.dart';
 part 'public_demo_aggregate_foreign.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
@@ -1494,6 +1497,41 @@ class PublicDemoAggregate {
     bool attended = true,
     List<PublicDemoInterviewMove>? moves,
   }) {
+    final before = workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull
+        ?.stage;
+    final after = _recordEngineerInterviewResultCore(
+      engineerId: engineerId,
+      type: type,
+      attended: attended,
+      moves: moves,
+    );
+    if (identical(after, this) || before == null) return after;
+    final stage = after.workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull
+        ?.stage;
+    if (stage == null || stage == before) return after;
+    // 賞与の査定（2026-12-21）: 面談の合否は、期内の活躍に数える.
+    final passed = switch (stage) {
+      PublicDemoSalesStage.partnerInterviewPassed ||
+      PublicDemoSalesStage.clientInterviewPassed ||
+      PublicDemoSalesStage.ordered => true,
+      PublicDemoSalesStage.partnerInterviewFailed ||
+      PublicDemoSalesStage.clientInterviewFailed => false,
+      _ => null,
+    };
+    if (passed == null) return after;
+    return after._withBonusInterview(engineerId, passed: passed);
+  }
+
+  PublicDemoAggregate _recordEngineerInterviewResultCore({
+    required String engineerId,
+    required PublicDemoInterviewType type,
+    bool attended = true,
+    List<PublicDemoInterviewMove>? moves,
+  }) {
     final engineer = workflow.engineers
         .where((candidate) => candidate.id == engineerId)
         .firstOrNull;
@@ -2420,6 +2458,7 @@ class PublicDemoAggregate {
       assignedRates: billingRates,
       applicants: workflow.joinedApplicants,
       plan: state.summerBonusSelection,
+      assessedBonus: assessedBonusAmount,
     );
     if (!preview.isEligible) return this;
     final joined = _joinAcceptedApplicants();
@@ -2450,6 +2489,7 @@ class PublicDemoAggregate {
         monthlyExpenses: expenses,
         assignedRates: billed.rates,
         applicants: workflow.joinedApplicants,
+        assessedBonus: assessedBonusAmount,
       ).state,
       billedState: billed.state,
       billedWorkflow: billed.workflow,
@@ -2546,6 +2586,7 @@ class PublicDemoAggregate {
         state: billed.state,
         monthlyExpenses: expenses,
         assignedRates: billed.rates,
+        bonusAmount: assessedBonusAmount ?? 0,
       ).state,
       billedState: billed.state,
       billedWorkflow: billed.workflow,

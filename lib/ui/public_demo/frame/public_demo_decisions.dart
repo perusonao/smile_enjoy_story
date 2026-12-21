@@ -152,7 +152,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.hireDecision => '採用の決定',
     PublicDemoDecisionKind.recruit => '求人',
     PublicDemoDecisionKind.prospect => '新規開拓',
-    PublicDemoDecisionKind.summerBonus => '夏の賞与',
+    PublicDemoDecisionKind.summerBonus => '賞与の査定',
     PublicDemoDecisionKind.salesRep => '営業担当の採用',
     PublicDemoDecisionKind.officeMove => 'オフィスの移転',
     PublicDemoDecisionKind.partnerStaff => '協力会社（BP）の紹介',
@@ -643,6 +643,8 @@ class PublicDemoDecisions {
         PublicDemoDecisionKind.placeIdle ||
         PublicDemoDecisionKind.raise ||
         PublicDemoDecisionKind.founderFollowUp ||
+        // 賞与の査定（2026-12-21）は、判断シートではなく査定画面で決める.
+        PublicDemoDecisionKind.summerBonus ||
         PublicDemoDecisionKind.monthTask => false,
         _ => true,
       };

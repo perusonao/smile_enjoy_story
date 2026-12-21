@@ -651,9 +651,13 @@ class PublicDemoReputationBadgeData {
   const PublicDemoReputationBadgeData({
     required this.value,
     required this.label,
+    this.recentLines = const [],
   });
 
   final int value;
+
+  /// 直近の月末に評判が動いた理由（新しい順。「9月 会社の評判 38→30（退職1人 −10）」）.
+  final List<String> recentLines;
 
   /// 目標の評判（「良い」の下限）.
   static const int goal = 65;

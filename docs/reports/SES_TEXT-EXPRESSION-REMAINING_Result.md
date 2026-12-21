@@ -41,7 +41,7 @@
 
 ## 検証
 - `flutter analyze`：No issues found
-- `flutter test` 全件（3分割で実行）：A 2,500件／B1 398件／B2 711件、計3,609件すべて合格（新規 `test/ui/public_demo/text_expression_remaining_test.dart` を含む）。文言依存の既存テスト7件（`menu_player_test`・`public_demo_employee_ui_phase1_test`・`public_demo_employee_roster_phase_b1_test`・`hiring_interview_flow_test`・`small_fixes_flow_test`・`public_demo_annual_income_test`）を追従
+- `flutter test` 全件（3分割で実行）：A 2,500件／B1 398件／B2 711件、計3,609件すべて合格（新規 `test/ui/public_demo/text_expression_remaining_test.dart` を含む）。文言依存の既存テスト6ファイル（`menu_player_test`・`public_demo_employee_ui_phase1_test`・`public_demo_employee_roster_phase_b1_test`・`hiring_interview_flow_test`・`small_fixes_flow_test`・`public_demo_annual_income_test`）を追従
 - 1000シード（`dart run tool/simulate_public_demo_economy_redesign.dart 1000`）：main（`1030105`）で取った出力と**バイト単位で完全一致**（`diff` 差分なし）。出力に「合格4件」という明示行はなく、基準出力との完全一致をもって合格数の維持とする
 - セーブ互換：保存データ・JSONキーは変更なし（`public_demo_save_round_trip_playthrough_test`・`public_demo_text_unification_save_compat_test` 合格）
 - 360×800のレイアウト：判断シートの「途中終了OK」を同じ長さ以下の「途中終了可」にしたのは、1文字増えるだけで折り返すため（`contract_talks_flow_test`・`nurture_flow_test`・`staff_sheet_resume_test`で検知）。費用チップの文字を変えない理由も同じ

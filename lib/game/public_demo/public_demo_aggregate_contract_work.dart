@@ -454,7 +454,7 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
       );
       text =
           '「${next.title}」を納品した（$name・${_manYen(next.fee)}は'
-          '${publicDemoMonthLabel(next.payoutMonth)}に入金・信頼度＋'
+          '${publicDemoMonthLabel(next.payoutMonth)}に入金・信頼度+'
           '${PublicDemoContractRules.deliveredTrust}）';
     } else {
       work = work.withCash(next.payoutMonth, next.penalty);

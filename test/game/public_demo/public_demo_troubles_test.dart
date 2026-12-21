@@ -161,8 +161,8 @@ void main() {
           greaterThanOrEqualTo(bp(PublicDemoTraitBand.high)),
           reason: kind.name,
         );
-        // 1種類あたり、最も起きやすい人でも月2％未満.
-        expect(bp(PublicDemoTraitBand.low), lessThan(200), reason: kind.name);
+        // 1種類あたり、最も起きやすい人でも月3％未満（2026-12-21 少し多めに）.
+        expect(bp(PublicDemoTraitBand.low), lessThan(300), reason: kind.name);
       }
       // 素行の低い人が1か月に何か起こす確率は1割未満.
       final sum = PublicDemoTroubleKind.values
@@ -494,7 +494,10 @@ void main() {
         ),
         (s) => s['cash'] = 100000,
       );
-      expect(broke.troubleBlockReason(id, 'compensate'), startsWith('現金が足りません'));
+      expect(
+        broke.troubleBlockReason(id, 'compensate'),
+        startsWith('現金が足りません'),
+      );
       expect(broke.troubleBlockReason(id, 'apologize'), startsWith('現金が足りません'));
       expect(broke.troubleBlockReason(id, 'leave'), isNull);
     });
@@ -795,7 +798,13 @@ void main() {
           PublicDemoStrategyPolicy.growthWithLoan,
           onMonthStart: (a) {
             final now = a.troubles.items.where((t) => t.month == a.state.month);
-            expect(now.length, lessThanOrEqualTo(1), reason: 'seed $seed');
+            expect(
+              now.length,
+              lessThanOrEqualTo(
+                PublicDemoTroubles.monthlyCap(a.workflow.engineers.length),
+              ),
+              reason: 'seed $seed',
+            );
             for (final t in now) {
               total++;
               expect(a.state.month, lessThan(a.state.runEndMonth));

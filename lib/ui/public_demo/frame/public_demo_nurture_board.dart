@@ -442,7 +442,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
           ),
           child: Text(
             '今月の給与構造：社員の負担 ${publicDemoManYen(salaryTotal)}'
-            '（給与＋社会保険など15%）／参画中の売上 ${publicDemoManYen(revenueTotal)}',
+            '（給与+社会保険など15%）／参画中の売上 ${publicDemoManYen(revenueTotal)}',
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
           ),
         ),

@@ -595,7 +595,7 @@ class PublicDemoDecisions {
     return switch (kind) {
       PublicDemoStoryEventKind.foundingLoan => '公庫が300万円を利息なしで貸してくれる。借りるのは今月だけ',
       PublicDemoStoryEventKind.firstHire => '応募者と面接して「この人に賭ける」か決める',
-      PublicDemoStoryEventKind.teamProject => '1人85万円/月以上・3名＋Lv4のリーダーが条件',
+      PublicDemoStoryEventKind.teamProject => '1人85万円/月以上・3名+Lv4のリーダーが条件',
       PublicDemoStoryEventKind.poaching =>
         '${target == null ? '' : _nameOf(aggregate, target)}に他社から声がかかった',
       PublicDemoStoryEventKind.founderBranch => '佐藤 健が「独立したい」と打ち明けた',
@@ -706,7 +706,7 @@ class PublicDemoDecisions {
           label: pending ? '1on1の続き' : '1on1で話す',
           cost: pending ? '行動は使用済み' : '行動1',
           outcome:
-              '顔と様子を見て聞き方を選ぶ（途中終了OK）。うまく聞けると月末に満足度が最大+$gain（満足度$after/100・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
+              '顔と様子を見て聞き方を選ぶ（途中終了可）。うまく聞けると月末に満足度が最大+$gain（満足度$after/100・退職ラインは$line）。外すと上がらず、聞きすぎると少し下がる',
           ifDeclined: '満足度は下がり続け、予兆から2か月で退職することがある',
           disabledReason: canTalk
               ? null
@@ -850,7 +850,7 @@ class PublicDemoDecisions {
           outcome: '受注すれば来月から6か月の契約',
           chance: PublicDemoChance.ofPercent(chance),
           chanceNote: '$chance%',
-          chanceReason: '${kind.label}の基本の見込み${repActive ? '＋営業担当' : ''}',
+          chanceReason: '${kind.label}の基本の見込み${repActive ? '+営業担当' : ''}',
           ifDeclined: '今の案件のまま。来月また提案できる（1月まで）',
           disabledReason: disabled,
         ),

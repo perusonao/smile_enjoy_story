@@ -413,7 +413,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
         _goalRow(
           key: const Key('public-demo-opening-goal-year'),
           label: '1年の目標',
-          text: '企業価値（現金＋稼ぐ力）を上げる',
+          text: '企業価値（現金+稼ぐ力）を上げる',
           trailing: const Icon(Icons.trending_up, color: cashBlue, size: 30),
         ),
         const Divider(height: 1),

@@ -287,7 +287,7 @@ extension _SAccountingTab on _S {
                 PublicDemoGlossaryText(
                   '純資金 ${formatYen(value.netCash)}'
                   '${value.officeDeposit > 0 ? '（うち敷金 ${formatYen(value.officeDeposit)}）' : ''}'
-                  ' ＋ 稼ぐ力（6か月）${formatYen(value.earningPower)}'
+                  ' + 稼ぐ力（6か月）${formatYen(value.earningPower)}'
                   ' − 待機（6か月）${formatYen(value.waitingCost)}'
                   '${value.departureCount > 0 ? ' − 退職 ${formatYen(value.departureLoss)}' : ''}'
                   '（定着係数 ${value.retentionCoefficient}）',

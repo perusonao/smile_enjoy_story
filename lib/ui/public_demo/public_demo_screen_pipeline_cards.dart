@@ -329,7 +329,7 @@ extension _SPipelineCards on _S {
               ),
             if (e.stage == PublicDemoSalesStage.waiting &&
                 readyForFieldSales(e.id)) ...[
-              const Text('営業準備OK', style: TextStyle(fontSize: 12)),
+              const Text('営業準備完了', style: TextStyle(fontSize: 12)),
               FilledButton(
                 onPressed: () => unawaited(_openSkillSheetReview(e)),
                 // Deliberately not "スキルシートを確認" (HOME's own

@@ -35,11 +35,13 @@ extension PublicDemoIndustryNewsCommands on PublicDemoAggregate {
 
   /// このニュースに対応できない理由（対応できるなら null）.
   String? newsResponseBlockReason(PublicDemoNewsItem item) {
-    if (state.isCloseBlocked) return '今は対応できない';
+    if (state.isCloseBlocked) return '年度が終わっているため、もう対応できません';
     if (!item.kind.canRespond) return '対応が要らないニュース';
     if (!item.activeIn(state.month)) return 'もう終わったニュース';
     if (newsResponded(item)) return '対応済み';
-    if (!_canSpend(newsResponseCost)) return 'お金が足りない';
+    if (!_canSpend(newsResponseCost)) {
+      return publicDemoShortCashReason(newsResponseCost);
+    }
     return null;
   }
 

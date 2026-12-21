@@ -1143,6 +1143,11 @@ class PublicDemoWorkflowState {
         if (applicant.hasJoined &&
             applicant.stage == PublicDemoApplicantStage.juneOrdered &&
             !existingIds.contains(applicant.id))
+          // 入社前受注は入社月に稼働へ直結させる（Owner決定 2026-12-21）:
+          // 7月からの稼働は「契約が続く（accepted）か、次の案件が決まった
+          // （ordered）行」だけが数えられる。入社前に受注した契約は、入社した
+          // その月から稼働中なので、この2つを最初から立てておく（立てないと
+          // 契約の行はあっても待機のまま、入社月の売上と成長が付かない）.
           PublicDemoAssignment(
             engineerId: applicant.id,
             engineerName: applicant.name,
@@ -1150,6 +1155,8 @@ class PublicDemoWorkflowState {
             deliveryPressure: 50,
             budgetHealth: 70,
             humanity: 70,
+            nextOrderStatus: PublicDemoNextOrderStatus.accepted,
+            replacementStage: PublicDemoReplacementStage.ordered,
           ),
     ];
     return additions.isEmpty

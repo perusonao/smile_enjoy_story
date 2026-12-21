@@ -340,7 +340,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                     merit: option.merit,
                     demerit: option.demerit,
                     resultDetail: option.resultDetail,
-                    disabledReason: 'お金が足りない',
+                    disabledReason: publicDemoShortCashReason(option.cost),
                   )
                 : option.id == 'borrow' && state.isFinanciallyRestricted
                 ? PublicDemoRandomEventOption(
@@ -497,12 +497,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   int salesOfferChanceAt(int annual) {
     final applicant = management.salesApplicant;
     if (applicant == null) return salesOfferChance;
-    final shift = (PublicDemoAnnualIncome.percentOf(
-              annual,
-              applicant.requestedAnnual,
-            ) -
-            100)
-        .round();
+    final shift =
+        (PublicDemoAnnualIncome.percentOf(annual, applicant.requestedAnnual) -
+                100)
+            .round();
     return (salesOfferChance + shift).clamp(5, 95).toInt();
   }
 
@@ -899,6 +897,22 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     var m = nextState.management;
     final events = <PublicDemoManagementEvent>[];
     var rosterChanged = false;
+
+    // 退職の記録（2026-12-21）: この締めで名簿に加わった人は翌月から働く.
+    // 働き始めた月を残し、退職の記録の在籍期間に使う（創業メンバーは
+    // 4月から数えるので残さない）.
+    final rosterBefore = {for (final e in workflow.engineers) e.id};
+    final joinMonths = {...m.joinMonths};
+    for (final e in nextWorkflow.engineers) {
+      if (rosterBefore.contains(e.id) ||
+          PublicDemoSatisfaction.isFounder(e.id)) {
+        continue;
+      }
+      joinMonths.putIfAbsent(e.id, () => month + 1);
+    }
+    if (joinMonths.length != m.joinMonths.length) {
+      m = m.copyWith(joinMonths: joinMonths);
+    }
 
     // 1. Satisfaction: what each engineer did this month.
     // 賞与の査定（2026-12-21）: 査定で決めた賞与は個人ごとに効く（下の
@@ -1733,6 +1747,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     void depart(
       PublicDemoEngineerSales engineer,
       String text, {
+      required PublicDemoDepartureReason reason,
       PublicDemoManagementEventKind kind =
           PublicDemoManagementEventKind.departure,
     }) {
@@ -1750,6 +1765,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               ) ??
               0,
           wasFounder: PublicDemoSatisfaction.isFounder(id),
+          reason: reason,
+          joinedMonth: m.joinMonths[id],
         ),
       );
       warnings.remove(id);
@@ -1769,7 +1786,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       // かかわらず、本人の希望どおり辞める）.
       for (final engineer in [...nextWorkflow.engineers]) {
         if (!acceptedResignations.contains(engineer.id)) continue;
-        depart(engineer, '${engineer.name}の退職を受け入れた');
+        depart(
+          engineer,
+          '${engineer.name}の退職を受け入れた',
+          reason: PublicDemoDepartureReason.consultation,
+        );
       }
       for (final engineer in [...nextWorkflow.engineers]) {
         final id = engineer.id;
@@ -1819,6 +1840,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             agency
                 ? '退職代行から連絡：${engineer.name}は今日で退職（満足度$sat/100）'
                 : '${engineer.name}が今日で辞めると言って出社しなくなった（満足度$sat/100）',
+            reason: agency
+                ? PublicDemoDepartureReason.agency
+                : PublicDemoDepartureReason.suddenQuit,
             kind: PublicDemoManagementEventKind.suddenQuit,
           );
           if (site != null) {
@@ -1922,7 +1946,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             )) {
               continue;
             }
-            depart(engineer, '${engineer.name}が母国へ帰国した（満足度$sat）');
+            depart(
+              engineer,
+              '${engineer.name}が母国へ帰国した（満足度$sat）',
+              reason: PublicDemoDepartureReason.returnHome,
+            );
             continue;
           }
           if (warnedAt == null && signal != null) {
@@ -2030,7 +2058,19 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         )) {
           continue;
         }
-        depart(engineer, '${engineer.name}が退職した（満足度$sat/100）');
+        depart(
+          engineer,
+          '${engineer.name}が退職した（満足度$sat/100）',
+          reason: PublicDemoSatisfaction.departureReasonFrom(
+            PublicDemoSatisfaction.monthlyDeltaFor(
+              state: state,
+              workflow: workflow,
+              engineerId: id,
+              month: month,
+              summerBonusPaidThisMonth: bonusPaid,
+            ).reasons,
+          ),
+        );
       }
     }
     for (final id in departedIds) {

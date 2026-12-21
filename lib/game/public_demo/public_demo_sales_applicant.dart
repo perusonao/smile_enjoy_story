@@ -1,3 +1,4 @@
+import 'public_demo_annual_income.dart';
 import 'public_demo_recruitment_medium.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_sales_team.dart';
@@ -17,6 +18,7 @@ class PublicDemoSalesApplicant {
     this.interviewed = false,
     this.salary,
     this.profile,
+    this.previousAnnualIncome,
   });
 
   final String id;
@@ -36,10 +38,26 @@ class PublicDemoSalesApplicant {
   /// 画面には面接が済むまで出さない.
   final PublicDemoSalesProfile? profile;
 
+  /// 前職の年収（円・賞与込み）. null は以前のセーブの応募者＝希望月給から
+  /// 自然な値を決める（[previousAnnual]）. 保存は値があるときだけ.
+  final int? previousAnnualIncome;
+
   /// 以前のセーブの営業担当の月給（22万円）.
   static const int legacySalary = 220000;
 
   int get requestedSalary => salary ?? legacySalary;
+
+  /// 前職年収（円）.
+  int get previousAnnual =>
+      previousAnnualIncome ??
+      PublicDemoAnnualIncome.previousFor(
+        requestedMonthlySalary: requestedSalary,
+        key: id,
+      );
+
+  /// 希望年収（円・賞与込み）.
+  int get requestedAnnual =>
+      PublicDemoAnnualIncome.requestedAnnualOf(requestedSalary);
   PublicDemoSalesProfile get abilities =>
       profile ?? PublicDemoSalesProfile.standard;
 
@@ -123,17 +141,22 @@ class PublicDemoSalesApplicant {
     );
     final career = careers[random.nextInt(careers.length)];
     final years = 1 + profile.score + random.nextInt(3);
+    final salary = PublicDemoSalesProfile.requestedSalaryFor(
+      runSeed: runSeed,
+      applicantId: id,
+      profile: profile,
+    );
     return PublicDemoSalesApplicant(
       id: id,
       name: name,
       background: '$career$years年',
       appliedMonth: month,
-      salary: PublicDemoSalesProfile.requestedSalaryFor(
-        runSeed: runSeed,
-        applicantId: id,
-        profile: profile,
-      ),
+      salary: salary,
       profile: profile,
+      previousAnnualIncome: PublicDemoAnnualIncome.previousFor(
+        requestedMonthlySalary: salary,
+        key: id,
+      ),
     );
   }
 
@@ -169,6 +192,7 @@ class PublicDemoSalesApplicant {
     interviewed: true,
     salary: salary,
     profile: profile,
+    previousAnnualIncome: previousAnnualIncome,
   );
 
   Map<String, dynamic> toJson() => {
@@ -179,6 +203,8 @@ class PublicDemoSalesApplicant {
     if (interviewed) 'interviewed': true,
     if (salary != null) 'salary': salary,
     if (profile != null) 'profile': profile!.toJson(),
+    if (previousAnnualIncome != null)
+      'previousAnnualIncome': previousAnnualIncome,
   };
 
   factory PublicDemoSalesApplicant.fromJson(Object? raw) {
@@ -190,6 +216,10 @@ class PublicDemoSalesApplicant {
     final interviewed = raw['interviewed'] ?? false;
     final salary = raw['salary'];
     final profile = raw['profile'];
+    final previous = raw['previousAnnualIncome'];
+    if (previous != null && (previous is! int || previous < 0)) {
+      throw const FormatException('Invalid sales applicant');
+    }
     if (salary != null && (salary is! int || salary < 0)) {
       throw const FormatException('Invalid sales applicant');
     }
@@ -208,6 +238,7 @@ class PublicDemoSalesApplicant {
       interviewed: interviewed,
       salary: salary as int?,
       profile: profile == null ? null : PublicDemoSalesProfile.fromJson(profile),
+      previousAnnualIncome: previous as int?,
     );
   }
 }

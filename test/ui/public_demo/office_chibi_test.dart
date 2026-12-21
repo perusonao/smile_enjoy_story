@@ -314,9 +314,10 @@ void main() {
 
     testWidgets('10人（駅前オフィス・営業担当あり）', (tester) async {
       // 2026-12-17: 営業担当は応募者から採るため、営業のいる10人の月は
-      // seed 49 の2月（内部11月）. ランダムイベント残り8件の追加で
-      // 抽選が変わり、seed 2 から seed 49 に移した.
-      final game = _botMonth(49, _hireEveryMonth, 11);
+      // seed 7 の2月（内部11月）. ランダムイベント残り8件の追加で
+      // 抽選が変わり、seed 2 から seed 49 に移した。外国籍の仕組み（2026-12-20）で
+      // 給与が変わり、seed 7 に移した.
+      final game = _botMonth(7, _hireEveryMonth, 11);
       expect(game.officeHeadcount, 10);
       expect(game.officeStage, PublicDemoOfficeStage.stationOffice);
       expect(game.management.salesRepHiredMonth, isNotNull);

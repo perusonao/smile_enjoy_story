@@ -537,7 +537,7 @@ class PublicDemoResumeSheet extends StatelessWidget {
                 ),
                 _InfoRow(
                   rowKey: const Key('public-demo-resume-salary'),
-                  label: '希望給与',
+                  label: '年収（賞与込み）',
                   value: data.salary,
                 ),
                 _InfoRow(

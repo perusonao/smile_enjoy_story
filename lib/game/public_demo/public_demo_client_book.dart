@@ -1,9 +1,11 @@
+import 'public_demo_annual_income.dart';
 import 'dart:math';
 
 import '../../domain/domain.dart';
 import 'public_demo_client_catalog.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_engineer_runtime.dart';
+import 'public_demo_foreign.dart';
 import 'public_demo_industry_news.dart';
 import 'public_demo_position.dart';
 import 'public_demo_rng.dart';
@@ -249,6 +251,11 @@ class PublicDemoOfferFit {
     this.fieldLabel = '',
     this.projectPosition,
     this.engineerPosition,
+    this.japaneseLevel,
+    this.requiredJapaneseLevel,
+    this.japaneseShort = 0,
+    this.globalProject = false,
+    this.englishNote = '',
   }) : partnerChance = partnerChance ?? chance,
        clientChance = clientChance ?? chance;
 
@@ -261,6 +268,27 @@ class PublicDemoOfferFit {
   /// 募集ポジションと、技術者の格（2026-12-20）.
   final PublicDemoPosition? projectPosition;
   final PublicDemoPosition? engineerPosition;
+
+  /// 外国籍の仕組み（2026-12-20）: 本人の日本語レベル（日本語が母語でない人
+  /// だけ。日本人は null）と、案件が求める水準・足りない段階の数。
+  /// グローバル案件か（英語が効く）と、そのときの英語の一言.
+  final int? japaneseLevel;
+  final int? requiredJapaneseLevel;
+  final int japaneseShort;
+  final bool globalProject;
+  final String englishNote;
+
+  /// 「日本語N3（求めるN2）」（日本語が母語でない人だけ）.
+  String? get japaneseConditionLine {
+    final have = japaneseLevel;
+    final need = requiredJapaneseLevel;
+    if (have == null || need == null) return null;
+    return '日本語${PublicDemoForeign.label(have)}'
+        '（求める${PublicDemoForeign.label(need)}）';
+  }
+
+  /// 日本語が足りないときの、面談の見込みの減点（%）.
+  int get japanesePenalty => PublicDemoForeign.penaltyForShort(japaneseShort);
 
   /// 社員パラメータ（2026-12-16）: 上位会社面談（社長が同席する）と客先面談
   /// （同席できない）の見込み（%）。社交性が低い人は、同席で一部補える.
@@ -316,15 +344,28 @@ class PublicDemoOfferFit {
       repName: repName,
       fieldLabel: fieldLabel,
       positionLabel: projectPosition?.short ?? '',
+      japaneseNote: _japaneseNoteFor(factor),
     );
   }
+
+  String _japaneseNoteFor(PublicDemoInterviewKeyFactor factor) =>
+      switch (factor) {
+        PublicDemoInterviewKeyFactor.japaneseShort =>
+          '日本語${PublicDemoForeign.label(japaneseLevel ?? 5)}では、'
+              '案件が求める${PublicDemoForeign.label(requiredJapaneseLevel ?? 5)}に'
+              '届かなかった',
+        PublicDemoInterviewKeyFactor.englishGlobal => englishNote,
+        _ => '',
+      };
 
   /// 「Java 3年（求める経験4年）」. 盛っていれば盛った後の年数.
   String get conditionLine {
     final have = holdsLanguage
         ? '${PublicDemoClientBook.languageLabel(language)} ${PublicDemoClientBook.yearsLabel(relevantMonths)}'
         : '${PublicDemoClientBook.languageLabel(language)}は未経験';
-    return '$have（求める経験$requiredYears年）';
+    final japanese = japaneseConditionLine;
+    return '$have（求める経験$requiredYears年）'
+        '${japanese == null ? '' : '・$japanese'}';
   }
 
   /// 落ちたときの理由（1行）。何が一番響いたかを言う（経験の差が主因）.
@@ -344,6 +385,10 @@ class PublicDemoOfferFit {
         return '格が募集の${projectPosition?.short ?? 'ポジション'}に届かず、見送られた';
       case PublicDemoInterviewKeyFactor.fieldStrict:
         return '$fieldLabelの経験がなく、見られ方が厳しかった';
+      case PublicDemoInterviewKeyFactor.japaneseShort:
+        return '日本語${PublicDemoForeign.label(japaneseLevel ?? 5)}では、'
+            '先方が求める${PublicDemoForeign.label(requiredJapaneseLevel ?? 5)}に'
+            '届かず、見送られた';
       default:
         break;
     }
@@ -1073,6 +1118,8 @@ class PublicDemoClientBook {
     PublicDemoPosition? engineerPosition,
     Industry? industry,
     int industryMonths = 0,
+    int? requiredJapaneseLevel,
+    bool globalProject = false,
   }) {
     final language = languageFor(clientId, kind);
     final skill = runtime.languageSkills[language];
@@ -1180,6 +1227,37 @@ class PublicDemoClientBook {
         ));
       }
     }
+    // 外国籍の仕組み（2026-12-20）: 日本語が案件の求める水準に届かないと面談で
+    // 不利（日本語が母語の人は届くので関係ない）。英語が使える人は、外資系・
+    // グローバル案件で有利（国籍は関係ない）。英語で話せる人は、グローバル
+    // 案件の日本語の水準が1段階下がる.
+    final english = runtime.language?.englishLevel;
+    var englishNote = '';
+    if (globalProject) {
+      final bonus = PublicDemoForeign.englishBonus(english);
+      if (bonus > 0) {
+        chance += bonus;
+        englishNote = '英語Lv.$englishで話せて、外資・グローバル案件で評価された';
+        helped.add((PublicDemoInterviewKeyFactor.englishGlobal, bonus + 0.0));
+      }
+    }
+    final ownJapanese = runtime.language?.japaneseLevel;
+    var japaneseShort = 0;
+    if (ownJapanese != null &&
+        requiredJapaneseLevel != null &&
+        ownJapanese < 5) {
+      final need =
+          requiredJapaneseLevel -
+          (globalProject && PublicDemoForeign.englishCoversJapanese(english)
+              ? 1
+              : 0);
+      japaneseShort = (need - ownJapanese).clamp(0, 4);
+      if (japaneseShort > 0) {
+        final penalty = PublicDemoForeign.penaltyForShort(japaneseShort);
+        chance -= penalty;
+        hurt.add((PublicDemoInterviewKeyFactor.japaneseShort, penalty + 0.0));
+      }
+    }
     var partner = chance;
     var client = chance;
     if (traits == null) {
@@ -1253,6 +1331,15 @@ class PublicDemoClientBook {
       fieldLabel: industry == null ? '' : PublicDemoField.label(industry),
       projectPosition: projectPosition,
       engineerPosition: engineerPosition,
+      japaneseLevel: ownJapanese != null && ownJapanese < 5
+          ? ownJapanese
+          : null,
+      requiredJapaneseLevel: ownJapanese != null && ownJapanese < 5
+          ? requiredJapaneseLevel
+          : null,
+      japaneseShort: japaneseShort,
+      globalProject: globalProject,
+      englishNote: englishNote,
     );
   }
 
@@ -1441,6 +1528,7 @@ class PublicDemoApplicantResume {
     required this.language,
     required this.languageMonths,
     required this.requestedMonthlySalary,
+    required this.previousAnnualIncome,
     required this.selfPr,
     required this.interviewed,
     this.impression,
@@ -1459,6 +1547,9 @@ class PublicDemoApplicantResume {
   /// [language] の経験（月）.
   final int languageMonths;
   final int requestedMonthlySalary;
+
+  /// 前職の年収（円・賞与込み）.
+  final int previousAnnualIncome;
 
   /// 人柄（履歴書の自己PRの1行）.
   final String selfPr;
@@ -1482,7 +1573,13 @@ class PublicDemoApplicantResume {
       '${PublicDemoClientBook.languageLabel(language)} '
       '${PublicDemoClientBook.yearsLabel(languageMonths)}';
 
-  String get salaryLine => '希望 月${requestedMonthlySalary ~/ 10000}万円';
+  /// 希望年収（円・賞与込み）.
+  int get requestedAnnualIncome =>
+      PublicDemoAnnualIncome.requestedAnnualOf(requestedMonthlySalary);
+
+  String get salaryLine =>
+      '前職年収${PublicDemoAnnualIncome.man(previousAnnualIncome)}'
+      '・希望年収${PublicDemoAnnualIncome.man(requestedAnnualIncome)}';
 
   /// 採用面談ミニゲーム: 給与の本音がうっすらしか分からなかったときの一言.
   final String? salaryHint;
@@ -1492,6 +1589,8 @@ class PublicDemoApplicantResume {
     if (room == null) return salaryHint;
     if (!acceptsRequested) return '希望どおりの給与でも来てくれなさそう';
     if (room <= 0) return '給与は希望どおりでないと難しそう';
-    return '月${room ~/ 10000}万円までなら下げても来てくれそう';
+    final lowestAnnual =
+        requestedAnnualIncome - room * PublicDemoAnnualIncome.totalMonths;
+    return '年収${PublicDemoAnnualIncome.man(lowestAnnual)}までなら下げても来てくれそう';
   }
 }

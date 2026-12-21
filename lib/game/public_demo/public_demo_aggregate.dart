@@ -18,6 +18,7 @@ import 'public_demo_matching_proposal.dart';
 import 'public_demo_monthly_close.dart';
 import 'public_demo_office.dart';
 import 'public_demo_partner_staff.dart';
+import 'public_demo_foreign.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_offer_candidate.dart';
 import 'public_demo_position.dart';
@@ -35,6 +36,7 @@ import 'public_demo_salary_offer.dart';
 import 'public_demo_state.dart';
 import 'public_demo_bonus.dart';
 import 'public_demo_summer_bonus_payment.dart';
+import 'public_demo_annual_income.dart';
 import 'public_demo_summer_bonus_plan.dart';
 import 'public_demo_workflow_state.dart';
 import 'public_demo_candidate_archetype.dart';
@@ -107,6 +109,7 @@ part 'public_demo_aggregate_nurture.dart';
 part 'public_demo_aggregate_hiring.dart';
 part 'public_demo_aggregate_one_on_one.dart';
 part 'public_demo_aggregate_bonus.dart';
+part 'public_demo_aggregate_foreign.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
 /// FIX3/FIX4): atomically owns both finance/monthly-close facts ([state])
@@ -164,6 +167,11 @@ part 'public_demo_aggregate_bonus.dart';
 /// does not expose.
 /// お金が足りないときの「選べない理由」. 不足の言い方は「現金が足りません」に
 /// 揃え、いくら要るのかを必ず添える（[costYen] は円）.
+/// 費用 [costYen] を [cash] で払えるか. 費用0円以下は現金がマイナスでも
+/// 常に払える（0円の選択肢や「何もしない」で詰まないため）.
+bool publicDemoCanAfford(int cash, int costYen) =>
+    costYen <= 0 || cash >= costYen;
+
 String publicDemoShortCashReason(int costYen) =>
     '現金が足りません（必要${(costYen / 10000).ceil()}万円）';
 
@@ -2360,7 +2368,11 @@ class PublicDemoAggregate {
       engineerRuntimes: [
         ...countedState.engineerRuntimes,
         for (final applicant in joinedNow)
-          _runtimeForJoined(applicant, state.runSeed),
+          _runtimeForJoined(
+            applicant,
+            state.runSeed,
+            joinMonth: state.month + 1,
+          ),
       ],
     );
     return _afterClose(_copyWith(state: finalState, workflow: grown.workflow));
@@ -2666,7 +2678,11 @@ class PublicDemoAggregate {
           engineerRuntimes: [
             ...state.engineerRuntimes,
             for (final applicant in newlyJoined)
-              _runtimeForJoined(applicant, state.runSeed),
+              _runtimeForJoined(
+                applicant,
+                state.runSeed,
+                joinMonth: state.month + 1,
+              ),
           ],
         );
 
@@ -2864,7 +2880,7 @@ class PublicDemoRecruitmentCalculation {
         status: PublicDemoRecruitmentTransactionStatus.alreadyUsedThisMonth,
       );
     }
-    if (state.cash < medium.cost) {
+    if (!publicDemoCanAfford(state.cash, medium.cost)) {
       return PublicDemoRecruitmentCalculationResult._(
         state: state,
         medium: medium,

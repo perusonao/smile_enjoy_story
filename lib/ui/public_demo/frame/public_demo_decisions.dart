@@ -15,6 +15,7 @@ import 'public_demo_decision_sheet.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_office_decisions.dart';
 import 'public_demo_hiyori_decisions.dart';
+import 'public_demo_foreign_decisions.dart';
 import 'public_demo_privacy_decisions.dart';
 import 'public_demo_partner_decisions.dart';
 import 'public_demo_return_day_decisions.dart';
@@ -89,6 +90,9 @@ enum PublicDemoDecisionKind {
   /// Pマーク／ISMSの取得（2026-12-20）: 取るかどうかの判断（急がない）.
   privacyCert,
 
+  /// 外国籍エンジニアの在留資格の更新（2026-12-20）: 期限の月は強制.
+  visaRenewal,
+
   /// ひよりの進路（Owner決定 2026-12-20）: 1年目の途中に出る強制イベント.
   hiyoriPath,
 
@@ -156,6 +160,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.returnDay => '帰社日',
     PublicDemoDecisionKind.salesReview => '営業の評価',
     PublicDemoDecisionKind.privacyCert => 'セキュリティ認証（Pマーク・ISMS）',
+    PublicDemoDecisionKind.visaRenewal => '在留資格',
     PublicDemoDecisionKind.hiyoriPath => 'ひよりの進路',
     PublicDemoDecisionKind.consultation => '社員の相談',
     PublicDemoDecisionKind.vacancy => '代わりの人',
@@ -483,6 +488,9 @@ class PublicDemoDecisions {
       items.add(privacy);
     }
 
+    // 外国籍エンジニアの在留資格の更新（2026-12-20）.
+    items.addAll(PublicDemoForeignDecisions.pending(aggregate));
+
     final departedIds = {
       for (final d in management.departures) d.engineerId,
     };
@@ -609,6 +617,8 @@ class PublicDemoDecisions {
       ? PublicDemoSalesReviewDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.privacyCert
       ? PublicDemoPrivacyDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.visaRenewal
+      ? PublicDemoForeignDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.hiyoriPath
       ? PublicDemoHiyoriDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.consultation ||
@@ -1061,6 +1071,9 @@ class PublicDemoDecisions {
     }
     if (decision.kind == PublicDemoDecisionKind.privacyCert) {
       return PublicDemoPrivacyDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.visaRenewal) {
+      return PublicDemoForeignDecisions.apply(aggregate, decision, optionId);
     }
     if (decision.kind == PublicDemoDecisionKind.hiyoriPath) {
       return PublicDemoHiyoriDecisions.apply(aggregate, optionId);

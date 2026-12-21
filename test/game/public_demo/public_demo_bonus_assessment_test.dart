@@ -226,7 +226,7 @@ void main() {
       expect(outcome.deltas['b'], lessThan(0));
     });
 
-    test('1回目の減額だけでは評判は下がらない', () {
+    test('1回目の減額・なしは口コミで少しだけ評判が下がる（連続の大きな低下はない）', () {
       final outcome = PublicDemoBonus.resolve(
         decision: const {'b': PublicDemoSummerBonusPlan.none},
         records: const {},
@@ -234,7 +234,37 @@ void main() {
         fortune: PublicDemoBonusFortune.thin,
         cheapPercents: const {},
       );
-      expect(outcome.reputation, 0);
+      expect(outcome.consecutiveCuts, 0);
+      expect(outcome.reputation, -PublicDemoBonus.noneWordOfMouth);
+    });
+
+    test('活躍した人への増額は評判が少し上がり、赤字の期の口コミは小さい', () {
+      const heavy = PublicDemoBonusRecord(
+        worked: 6,
+        rateSum: 5400000,
+        renewals: 2,
+        passes: 3,
+      );
+      final raised = PublicDemoBonus.resolve(
+        decision: const {'a': PublicDemoSummerBonusPlan.oneAndHalf},
+        records: const {'a': heavy},
+        lastLevels: const {},
+        fortune: PublicDemoBonusFortune.thin,
+        cheapPercents: const {},
+      );
+      expect(raised.reputation, PublicDemoBonus.raiseWordOfMouth);
+      PublicDemoBonusOutcome cut(PublicDemoBonusFortune f) =>
+          PublicDemoBonus.resolve(
+            decision: const {'b': PublicDemoSummerBonusPlan.none},
+            records: const {},
+            lastLevels: const {},
+            fortune: f,
+            cheapPercents: const {},
+          );
+      expect(
+        cut(PublicDemoBonusFortune.loss).reputation.abs(),
+        lessThan(cut(PublicDemoBonusFortune.strong).reputation.abs()),
+      );
     });
   });
 

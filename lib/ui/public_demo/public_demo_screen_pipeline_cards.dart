@@ -479,6 +479,16 @@ extension _SPipelineCards on _S {
           ),
           const SizedBox(height: 4),
           Text(a.resumeSummary),
+          // 外国籍の仕組み（2026-12-20）: 履歴書の国籍と日本語・英語.
+          if (a.languageLine != null)
+            Text(
+              a.languageLine!,
+              key: ValueKey('applicant-language-${a.id}'),
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           const SizedBox(height: 4),
           // Issue #248 FIRST-FUN-YEAR: experience and salary are both
           // résumé-level, non-hidden facts (see

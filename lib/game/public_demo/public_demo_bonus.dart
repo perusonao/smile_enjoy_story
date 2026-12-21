@@ -48,6 +48,16 @@ abstract final class PublicDemoBonus {
   static const int consecutiveCutReputationExtra = 4;
   static const int maxConsecutiveReputationPenalty = 20;
 
+  /// 口コミ（その場の痛み）: 減額・なしにした期は、その場で評判が下がる.
+  /// 1人あたり 減額-2／なし-4（業績の倍率は満足度と同じ: 赤字×0.5・黒字厚×1.5）.
+  /// 評判が下がると応募が減り、次の採用者の希望給与が上がる（既存の仕組み）。
+  /// 活躍した人に増額すると、少し評判が上がる（+1・最大+3）.
+  static const int halfWordOfMouth = 2;
+  static const int noneWordOfMouth = 4;
+  static const int maxWordOfMouthPenalty = 16;
+  static const int raiseWordOfMouth = 1;
+  static const int maxRaiseWordOfMouth = 3;
+
   /// 賞与額の合計: 各人の月給 × 段階の月数.
   static int amountFor({
     required Map<String, PublicDemoSummerBonusPlan> decision,
@@ -115,8 +125,8 @@ abstract final class PublicDemoBonus {
   // 効き方
   // -------------------------------------------------------------------------
 
-  /// 満足度の増減（基準）. 減額・なしは [fortune] と [cheapPercent]（月給が
-  /// 相場の何%か）で下がり幅が変わる.
+  /// 満足度の増減（基準）. 減額・なしは [fortune] と [cheapPercent]（約束した年収が
+  /// 希望年収の何%か）で下がり幅が変わる.
   static int satisfactionDeltaFor({
     required PublicDemoSummerBonusPlan plan,
     required PublicDemoBonusStanding standing,
@@ -135,24 +145,27 @@ abstract final class PublicDemoBonus {
         PublicDemoBonusStanding.weak => 2,
       },
       PublicDemoSummerBonusPlan.half => switch (standing) {
-        PublicDemoBonusStanding.standout => -12,
-        PublicDemoBonusStanding.steady => -6,
-        PublicDemoBonusStanding.weak => -2,
+        PublicDemoBonusStanding.standout => -18,
+        PublicDemoBonusStanding.steady => -10,
+        PublicDemoBonusStanding.weak => -3,
       },
       PublicDemoSummerBonusPlan.none => switch (standing) {
-        PublicDemoBonusStanding.standout => -22,
-        PublicDemoBonusStanding.steady => -12,
-        PublicDemoBonusStanding.weak => -5,
+        PublicDemoBonusStanding.standout => -38,
+        PublicDemoBonusStanding.steady => -28,
+        PublicDemoBonusStanding.weak => -12,
       },
     };
     if (base >= 0) return base;
-    final fortuneScale = switch (fortune) {
-      PublicDemoBonusFortune.loss => 0.5,
-      PublicDemoBonusFortune.thin => 1.0,
-      PublicDemoBonusFortune.strong => 1.5,
-    };
-    return (base * fortuneScale * cheapScaleFor(cheapPercent)).round();
+    return (base * _fortuneScale(fortune) * cheapScaleFor(cheapPercent))
+        .round();
   }
+
+  static double _fortuneScale(PublicDemoBonusFortune fortune) =>
+      switch (fortune) {
+        PublicDemoBonusFortune.loss => 0.5,
+        PublicDemoBonusFortune.thin => 1.0,
+        PublicDemoBonusFortune.strong => 1.5,
+      };
 
   /// 年収を安く約束した人ほど、減額・なしで下がりやすい.
   static double cheapScaleFor(int cheapPercent) {
@@ -161,7 +174,7 @@ abstract final class PublicDemoBonus {
     return 1.0;
   }
 
-  /// 年収を安く約束した人（相場の9割未満）か.
+  /// 年収を安く約束した人（希望年収の9割未満）か.
   static bool isCheapPromise(int cheapPercent) => cheapPercent < 90;
 
   /// 決めた査定の結果（満足度・退職予兆・評判）.
@@ -205,9 +218,26 @@ abstract final class PublicDemoBonus {
         ? 0
         : -(longWaitRaised * spilloverPenalty).clamp(0, maxSpilloverPenalty);
     var reputation = 0;
+    var wordOfMouth = 0.0;
+    var praised = 0;
+    decision.forEach((id, plan) {
+      final standing = standingOf(records[id] ?? const PublicDemoBonusRecord());
+      if (plan == PublicDemoSummerBonusPlan.oneAndHalf &&
+          standing == PublicDemoBonusStanding.standout) {
+        praised++;
+      }
+      final per = switch (plan) {
+        PublicDemoSummerBonusPlan.half => halfWordOfMouth,
+        PublicDemoSummerBonusPlan.none => noneWordOfMouth,
+        _ => 0,
+      };
+      wordOfMouth += per * _fortuneScale(fortune);
+    });
+    reputation -= wordOfMouth.round().clamp(0, maxWordOfMouthPenalty);
+    reputation += (praised * raiseWordOfMouth).clamp(0, maxRaiseWordOfMouth);
     if (consecutive > 0) {
-      reputation =
-          -(consecutiveCutReputation +
+      reputation -=
+          (consecutiveCutReputation +
                   (consecutive - 1) * consecutiveCutReputationExtra)
               .clamp(0, maxConsecutiveReputationPenalty);
     }

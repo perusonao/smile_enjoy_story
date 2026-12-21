@@ -9,6 +9,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 
 import 'public_demo_tab_test_helpers.dart';
 import 'public_demo_forced_decision_test_helpers.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_summer_bonus_plan.dart';
 import 'public_demo_bonus_test_helpers.dart';
 
 // 12MONTH-3-FIX1 P1-1: Public Demo 0.1's formally-adopted design decision is
@@ -149,7 +150,7 @@ void main() {
 
       // Close July (confirm the default "no bonus" decision first).
       await tapAndSettle(tester, '7月を終了して8月へ');
-      await tapBonusNone(tester);
+      await decideBonusForAll(tester, PublicDemoSummerBonusPlan.one);
       await tester.pumpAndSettle();
       await tapAndSettle(tester, '7月を終了して8月へ');
 

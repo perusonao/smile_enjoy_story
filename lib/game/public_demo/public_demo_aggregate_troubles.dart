@@ -54,6 +54,9 @@ extension PublicDemoTroubleCommands on PublicDemoAggregate {
   /// 今月に使えるお金（その月の締めで精算するものを引いたあと）.
   int get _spendableCash => state.cash - management.eventCashFor(state.month);
 
+  /// 費用 [cost] を今月使えるお金で払えるか. 0円以下は現金がマイナスでも払える.
+  bool _canSpend(int cost) => cost <= 0 || cost <= _spendableCash;
+
   /// 本人が今月、参画している現場（なければ null）.
   PublicDemoAssignment? troubleSiteOf(String engineerId) {
     if (!workflow
@@ -87,7 +90,7 @@ extension PublicDemoTroubleCommands on PublicDemoAggregate {
     if (response.usesAction && state.salesRemaining <= 0) {
       return '今月の行動は使い切り（来月回復）';
     }
-    if (troubleCostOf(trouble, response) > _spendableCash) {
+    if (!_canSpend(troubleCostOf(trouble, response))) {
       return publicDemoShortCashReason(troubleCostOf(trouble, response));
     }
     return null;
@@ -151,7 +154,7 @@ extension PublicDemoTroubleCommands on PublicDemoAggregate {
 
   String? get securityTrainingBlockReason {
     if (!canOfferSecurityTraining) return '今は受けられない';
-    if (securityTrainingCost > _spendableCash) {
+    if (!_canSpend(securityTrainingCost)) {
       return publicDemoShortCashReason(securityTrainingCost);
     }
     return null;

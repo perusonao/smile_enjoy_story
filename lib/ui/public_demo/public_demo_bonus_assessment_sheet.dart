@@ -143,8 +143,8 @@ class _PublicDemoBonusAssessmentSheetState
                   ),
                   Text(
                     fortune.isProfit
-                        ? '業績が良いのに減らすと、満足度が大きく下がります。'
-                        : '業績が悪い期は、減額の満足度の下がりが小さめです。',
+                        ? '業績が良いのに減らすと満足度が大きく下がり、評判（応募）にも響きます。'
+                        : '業績が悪い期は減額の下がりが小さめ。評判（応募）には響きます。',
                     style: TextStyle(fontSize: 11, color: scheme.outline),
                     maxLines: 2,
                   ),

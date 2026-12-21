@@ -2,6 +2,7 @@ import 'package:smile_enjoy_story/domain/domain.dart' show Industry;
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_bonus.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_summer_bonus_plan.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_annual_income.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales_rep.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_life_events.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_assignment.dart';
@@ -448,6 +449,30 @@ class PublicDemoStrategyBot {
     return aggregate;
   }
 
+  static PublicDemoAggregate _applyForeign(
+    PublicDemoAggregate aggregate,
+    PublicDemoStrategyPolicy policy,
+  ) {
+    var current = aggregate;
+    for (final engineer in current.workflow.engineers.toList()) {
+      if (!current.isForeignEngineer(engineer.id)) continue;
+      // 期限が近い・切れた人は更新する（お金と行動が足りなければ見送る）.
+      if (current.visaRenewalDue(engineer.id) &&
+          current.visaRenewalBlockReason(engineer.id) == null) {
+        current = current.renewVisa(engineer.id);
+        _onStep?.call(current);
+      }
+      if (policy.foreign == PublicDemoForeignStyle.study &&
+          current.state.cash >= current.japaneseStudyCostOf(5) * 8 &&
+          current.japaneseStudyBlockReason(engineer.id) == null &&
+          current.japaneseLevelOf(engineer.id) <= 3) {
+        current = current.startJapaneseStudy(engineer.id);
+        _onStep?.call(current);
+      }
+    }
+    return current;
+  }
+
   /// 組織編成（2026-12-20）: 開いていれば、職種ごとにグループを作り、リーダーと
   /// 手当を決める。慎重・手厚い編成は、人数が目安を超えたら昇進か分割で受け皿を
   /// 広げ、適性が低いと分かったリーダーは理由を伝えて外す。雑な編成は何も直さない.
@@ -666,6 +691,8 @@ class PublicDemoStrategyBot {
     current = _applyNews(current, policy);
     // ひよりの成長（2026-12-20）: 進路イベントで選び、評価ではよい成績なら上げる.
     current = _applyHiyori(current, policy);
+    // 外国籍エンジニア（2026-12-20）: 在留資格の更新と日本語研修.
+    current = _applyForeign(current, policy);
     // 組織編成（2026-12-20）: 方針に合わせてグループ・リーダー・手当を決める.
     current = _applyOrganization(current, policy);
     // BP人材（2026-12-18）: いつもBP優先なら、自社の営業より先に出す.
@@ -838,8 +865,15 @@ class PublicDemoStrategyBot {
                     _committedHires(current) < policy.maxTotalHires! * _year) &&
                 (policy.maxIdleForOffer == null ||
                     _idleHeadcount(current) < policy.maxIdleForOffer!);
+            final foreignOk = switch (policy.foreign) {
+              PublicDemoForeignStyle.neutral ||
+              PublicDemoForeignStyle.study => true,
+              PublicDemoForeignStyle.avoid => !applicant.isForeign,
+              PublicDemoForeignStyle.only => applicant.isForeign,
+            };
             final passesSelection =
                 underHireCap &&
+                foreignOk &&
                 (!policy.selectiveHiring ||
                     (applicant.interviewScore >= policy.minQualityForHire &&
                         applicant.acceptanceScore >= policy.minQualityForHire &&
@@ -848,11 +882,16 @@ class PublicDemoStrategyBot {
                         applicant.experienceMonths >=
                             policy.minExperienceMonthsForHire));
             if (passesSelection) {
-              final offer = PublicDemoSalaryOfferEvaluator.evaluate(
+              final offer = PublicDemoSalaryOfferEvaluator.evaluateAnnual(
                 applicant: applicant,
-                offeredMonthlySalary: applicant.requestedMonthlySalary,
+                annualIncome: policy.offerStyle.annualFor(
+                  applicant.requestedAnnual,
+                ),
               );
-              if (offer.accepted) {
+              // 希望どおりは、受けてくれるときだけ提示する（これまでと同じ）.
+              // 最安・高めは、受けてくれるか分からなくても提示する.
+              if (offer.accepted ||
+                  policy.offerStyle != PublicDemoOfferStyle.requested) {
                 // オフィス4段階: いっぱいなら、移転できるときだけ移転して採る.
                 current = _makeRoom(current, policy);
                 current = current.acceptOffer(
@@ -1118,7 +1157,7 @@ class PublicDemoStrategyBot {
     // 応募が来ていれば、面接（行動1）して採用を提示する.
     final repFrom = policy.salesRepHireMonth;
     if (repFrom != null && month >= repFrom) {
-      current = _recruitAndHireSales(current);
+      current = _recruitAndHireSales(current, policy);
     }
 
     // 再設計 第4段階: this month's random event.
@@ -1229,7 +1268,10 @@ class PublicDemoStrategyBot {
 
   /// 営業の複数採用（2026-12-20）: [PublicDemoSalesStyle] の方針で、営業の求人を
   /// 出し、面接して、採用するかを決める.
-  static PublicDemoAggregate _recruitAndHireSales(PublicDemoAggregate input) {
+  static PublicDemoAggregate _recruitAndHireSales(
+    PublicDemoAggregate input,
+    PublicDemoStrategyPolicy policy,
+  ) {
     var current = input;
     final style = PublicDemoSalesStyle.current;
     final applicant = current.management.salesApplicant;
@@ -1252,10 +1294,10 @@ class PublicDemoStrategyBot {
     );
     if (current.management.salesStaffCount < style.target &&
         style.accepts(gain: gain, salary: met.requestedSalary)) {
-      return _makeRoom(
-        current,
-        PublicDemoStrategyPolicy.standard,
-      ).offerSalesApplicant();
+      return _makeRoom(current, PublicDemoStrategyPolicy.standard)
+          .offerSalesApplicant(
+            annualIncome: policy.offerStyle.annualFor(met.requestedAnnual),
+          );
     }
     return current.declineSalesApplicant();
   }
@@ -1722,6 +1764,26 @@ enum PublicDemoPrivacyStyle {
   final String label;
 }
 
+/// 外国籍エンジニア（2026-12-20）: 戦略ボットの採用・育成方針.
+///
+/// どの方針でも在留資格は期限までに更新する（切れると参画が止まるため）.
+enum PublicDemoForeignStyle {
+  /// 国籍を見ない（これまでどおり。更新だけする）.
+  neutral('国籍を見ない'),
+
+  /// 外国籍は採らない.
+  avoid('外国籍は採らない'),
+
+  /// 外国籍の応募者だけ採る（日本人は採らない）.
+  only('外国籍だけ採る'),
+
+  /// 国籍を見ずに採り、外国籍には日本語研修を受けさせる.
+  study('国籍を見ない＋日本語研修');
+
+  const PublicDemoForeignStyle(this.label);
+  final String label;
+}
+
 /// 社員旅行（2026-12-20）: 戦略ボットが社員旅行をどうするか.
 enum PublicDemoTripStyle {
   /// いつもやらない.
@@ -1844,6 +1906,30 @@ enum PublicDemoOrgStyle {
   final String label;
 }
 
+/// 入社時の提示年収の方針（Owner決定 2026-12-21・検証用）.
+enum PublicDemoOfferStyle {
+  /// 希望年収どおり（これまでと同じ）。受けてくれるときだけ提示する.
+  requested('希望どおり', 100),
+
+  /// いつも最安（希望の7割）. 受けてくれなくても提示する.
+  lowest('常に最安', 70),
+
+  /// いつも高め（希望の12割）. 受けてくれなくても提示する.
+  high('常に高め', 120);
+
+  const PublicDemoOfferStyle(this.label, this.percent);
+  final String label;
+
+  /// 希望年収に対する提示年収の割合（%）.
+  final int percent;
+
+  /// 希望年収 [requested]（円）に対する提示年収（10万円刻みに丸める）.
+  int annualFor(int requested) => percent == 100
+      ? requested
+      : (requested * percent / 100 / PublicDemoAnnualIncome.stepYen).round() *
+            PublicDemoAnnualIncome.stepYen;
+}
+
 class PublicDemoStrategyPolicy {
   const PublicDemoStrategyPolicy({
     required this.kind,
@@ -1875,9 +1961,11 @@ class PublicDemoStrategyPolicy {
     this.rateStyle = PublicDemoRateStyle.accept,
     this.privacy = PublicDemoPrivacyStyle.none,
     this.hiyoriPath,
+    this.foreign = PublicDemoForeignStyle.neutral,
     this.tripStyle = PublicDemoTripStyle.situational,
     this.orgStyle = PublicDemoOrgStyle.none,
     this.bonusStyle = PublicDemoBonusStyle.skip,
+    this.offerStyle = PublicDemoOfferStyle.requested,
   });
 
   /// 賞与の査定の付け方（初期値は判断なし＝これまでと同じ）.
@@ -1889,11 +1977,27 @@ class PublicDemoStrategyPolicy {
     label: style == PublicDemoBonusStyle.skip ? name : '$name(${style.label})',
   );
 
+  /// 外国籍エンジニア（2026-12-20）: 採用・育成の方針.
+  final PublicDemoForeignStyle foreign;
+
   /// 社員旅行（2026-12-20）: 毎年11月の判断（初期値は状況を見て）.
   final PublicDemoTripStyle tripStyle;
 
   /// 組織編成の方針.
   final PublicDemoOrgStyle orgStyle;
+
+  /// 入社時の提示年収の方針.
+  final PublicDemoOfferStyle offerStyle;
+
+  /// This policy with a different [foreign] style (検証用).
+  PublicDemoStrategyPolicy withForeign(PublicDemoForeignStyle style) =>
+      _copy(foreign: style, label: '$name(${style.label})');
+
+  /// This policy with a different [offerStyle] (検証用).
+  PublicDemoStrategyPolicy withOffer(PublicDemoOfferStyle style) => _copy(
+    offerStyle: style,
+    label: style == PublicDemoOfferStyle.requested ? name : '$name(${style.label})',
+  );
 
   /// This policy with a different [tripStyle] (検証用).
   PublicDemoStrategyPolicy withTrip(PublicDemoTripStyle style) =>
@@ -1906,9 +2010,11 @@ class PublicDemoStrategyPolicy {
   );
 
   PublicDemoStrategyPolicy _copy({
+    PublicDemoForeignStyle? foreign,
     PublicDemoTripStyle? tripStyle,
     PublicDemoOrgStyle? orgStyle,
     PublicDemoBonusStyle? bonusStyle,
+    PublicDemoOfferStyle? offerStyle,
     required String label,
   }) => PublicDemoStrategyPolicy(
     kind: kind,
@@ -1939,9 +2045,11 @@ class PublicDemoStrategyPolicy {
     rateStyle: rateStyle,
     privacy: privacy,
     hiyoriPath: hiyoriPath,
+    foreign: foreign ?? this.foreign,
     tripStyle: tripStyle ?? this.tripStyle,
     orgStyle: orgStyle ?? this.orgStyle,
     bonusStyle: bonusStyle ?? this.bonusStyle,
+    offerStyle: offerStyle ?? this.offerStyle,
     label: label,
   );
 

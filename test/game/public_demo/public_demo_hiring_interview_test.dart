@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_annual_income.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_employee_traits.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_fiscal_close_id.dart';
@@ -39,7 +40,6 @@ PublicDemoHiringSubject _subject({
   requestedMonthlySalary: 320000,
   baseAcceptanceScore: baseScore,
   expectation: expectation,
-  fixedMonthlySalary: 220000,
   baseOfferPercent: 70,
 );
 
@@ -257,7 +257,7 @@ void main() {
         negotiation: PublicDemoTraitBand.high,
         skillTrait: PublicDemoTrait.negotiation,
         skillBand: PublicDemoTraitBand.high,
-        fixedMonthlySalary: 220000,
+        requestedMonthlySalary: 220000,
         baseOfferPercent: 70,
       );
       final questions = PublicDemoHiringInterview.questions(subject.kind);
@@ -296,12 +296,17 @@ void main() {
           PublicDemoHiringClarity.clear,
         );
         final views = PublicDemoHiringInterview.engineerOffers(run);
-        expect(views.length, 3);
+        // 希望年収の7割〜13割・10万円刻み（希望年収ちょうども含む）.
+        final requested = PublicDemoAnnualIncome.requestedAnnualOf(320000);
+        expect(views.length, greaterThan(10));
+        expect(views.first.annualIncome, greaterThanOrEqualTo(requested * 70 ~/ 100));
+        expect(views.last.annualIncome, lessThanOrEqualTo(requested * 130 ~/ 100));
+        expect(views.map((v) => v.annualIncome), contains(requested));
         for (final view in views) {
           expect(view.estimated, isFalse);
-          final score = PublicDemoHiringInterview.scoreAt(
+          final score = PublicDemoHiringInterview.scoreAtAnnual(
             subject,
-            view.amountDelta,
+            view.annualIncome,
             run.rapportStep,
           );
           expect(view.accepts, score >= 60);
@@ -341,7 +346,7 @@ void main() {
     });
 
     test('聞き出せなかった人は、本当は下げても受ける人でも「見立て」が外れうる', () {
-      // 承諾の点数が高い人（希望から2万下げても受ける）でも、本音を聞けて
+      // 承諾の点数が高い人（希望の9割でも受ける）でも、本音を聞けて
       // いなければ、下げた提示は「低」の見立てになる＝情報が少ないまま損をする.
       final subject = _subject(
         sociability: PublicDemoTraitBand.low,
@@ -355,16 +360,22 @@ void main() {
         subject,
         _picks(subject, best: true),
       );
-      final blindLow = PublicDemoHiringInterview.engineerOffers(blind).first;
-      final informedLow = PublicDemoHiringInterview.engineerOffers(
+      final nineTenths =
+          PublicDemoAnnualIncome.requestedAnnualOf(320000) * 9 ~/ 10;
+      final blindLow = PublicDemoHiringInterview.engineerOfferAt(
+        blind,
+        nineTenths,
+      );
+      final informedLow = PublicDemoHiringInterview.engineerOfferAt(
         informed,
-      ).first;
+        nineTenths,
+      );
       expect(blindLow.accepts, isTrue, reason: '本当は受けてくれる');
       expect(blindLow.band, PublicDemoHiringBand.low, reason: '見立ては外れる');
       expect(informedLow.band, isNot(PublicDemoHiringBand.low));
     });
 
-    test('営業の応募者は月給固定の1択で、本音を聞けると確率に本人の期待が入る', () {
+    test('営業の応募者も年収スライダーで、本音を聞けると確率に本人の期待が入る', () {
       PublicDemoHiringRun runOf(
         PublicDemoHiringSalaryExpectation e, {
         required bool best,
@@ -380,17 +391,20 @@ void main() {
         );
       }
 
-      final below = PublicDemoHiringInterview.salesOffer(
+      final below = PublicDemoHiringInterview.salesOfferAt(
         runOf(PublicDemoHiringSalaryExpectation.below, best: true),
+        PublicDemoAnnualIncome.requestedAnnualOf(320000),
       );
-      final above = PublicDemoHiringInterview.salesOffer(
+      final above = PublicDemoHiringInterview.salesOfferAt(
         runOf(PublicDemoHiringSalaryExpectation.above, best: true),
+        PublicDemoAnnualIncome.requestedAnnualOf(320000),
       );
       expect(below.percent, greaterThan(above.percent!));
       expect(below.estimated, isFalse);
-      expect(below.monthlySalary, 220000);
-      final blind = PublicDemoHiringInterview.salesOffer(
+      expect(below.monthlySalary, 320000);
+      final blind = PublicDemoHiringInterview.salesOfferAt(
         runOf(PublicDemoHiringSalaryExpectation.above, best: false),
+        PublicDemoAnnualIncome.requestedAnnualOf(320000),
       );
       expect(blind.estimated, isTrue);
       expect(blind.percent, isNull);
@@ -485,7 +499,7 @@ void main() {
       final subject = board.hiringSubjectFor(applicant.id)!;
       final picks = _picks(subject, best: true);
       final partial = board.answerHiringQuestion(applicant.id, picks[0]);
-      final offer = partial.hiringOfferFor(applicant.id, 0)!;
+      final offer = partial.hiringOfferFor(applicant.id, applicant.requestedAnnual)!;
       final blocked = partial.acceptOffer(
         applicantId: applicant.id,
         offer: offer,
@@ -494,7 +508,7 @@ void main() {
       expect(identical(blocked, partial), isTrue);
 
       final done = _answerAll(partial, applicant.id, picks.sublist(1));
-      expect(done.hiringOfferViews(applicant.id), hasLength(3));
+      expect(done.hiringOfferViews(applicant.id), isNotEmpty);
     });
 
     test('提示額の成功率と、実際の承諾が一致する（本音を聞けたとき）', () {
@@ -503,7 +517,7 @@ void main() {
       final subject = board.hiringSubjectFor(applicant.id)!;
       final done = _answerAll(board, applicant.id, _picks(subject, best: true));
       for (final view in done.hiringOfferViews(applicant.id)) {
-        final offer = done.hiringOfferFor(applicant.id, view.amountDelta)!;
+        final offer = done.hiringOfferFor(applicant.id, view.annualIncome)!;
         expect(offer.accepted, view.accepts);
       }
     });
@@ -518,13 +532,13 @@ void main() {
       );
       // 記録なし（面談前）は従来の評価そのもの.
       expect(
-        board.hiringOfferFor(applicant.id, 0)!.acceptanceScore,
+        board.hiringOfferFor(applicant.id, applicant.requestedAnnual)!.acceptanceScore,
         plain.acceptanceScore,
       );
       final good = _answerAll(board, applicant.id, _picks(subject, best: true));
       final bad = _answerAll(board, applicant.id, _picks(subject, best: false));
-      final goodScore = good.hiringOfferFor(applicant.id, 0)!.acceptanceScore;
-      final badScore = bad.hiringOfferFor(applicant.id, 0)!.acceptanceScore;
+      final goodScore = good.hiringOfferFor(applicant.id, applicant.requestedAnnual)!.acceptanceScore;
+      final badScore = bad.hiringOfferFor(applicant.id, applicant.requestedAnnual)!.acceptanceScore;
       expect(goodScore, greaterThanOrEqualTo(plain.acceptanceScore));
       expect(badScore, lessThanOrEqualTo(plain.acceptanceScore));
       expect(goodScore, greaterThan(badScore));
@@ -640,9 +654,12 @@ void main() {
       final done = _answerAll(first, id, picks.sublist(1));
       expect(done.state.salesRemaining, before - 1);
       expect(done.canOfferSalesApplicant, isTrue);
-      final view = done.salesHiringOfferView()!;
-      expect(view.monthlySalary, PublicDemoSalesRep.monthlySalary);
+      final views = done.salesHiringOfferViews();
+      final view = views.firstWhere((v) => v.annualIncome == v.requestedAnnual);
+      expect(view.monthlySalary, done.management.salesApplicant!.requestedSalary);
       expect(view.percent, done.salesOfferChance);
+      // 年収を上げる（下げる）ほど入社確率が上がる（下がる）.
+      expect(views.last.percent ?? 0, greaterThanOrEqualTo(views.first.percent ?? 0));
     });
 
     test('聞き方がよいと入社確率が上がり、悪いと下がる', () {
@@ -654,6 +671,47 @@ void main() {
       expect(good.salesOfferChance, greaterThan(bad.salesOfferChance));
       expect(good.salesOfferChance, inInclusiveRange(5, 95));
       expect(bad.salesOfferChance, inInclusiveRange(5, 95));
+    });
+
+    test('営業も年収スライダー: 安いほど入社確率が下がり、入社すれば月給は年収から逆算される', () {
+      final board = salesBoard();
+      final id = board.management.salesApplicant!.id;
+      final subject = board.hiringSubjectFor(id)!;
+      final done = _answerAll(board, id, _picks(subject, best: true));
+      final applicant = done.management.salesApplicant!;
+      final requested = applicant.requestedAnnual;
+      final choices = PublicDemoAnnualIncome.choices(requested);
+      var last = -1;
+      for (final annual in choices) {
+        final chance = done.salesOfferChanceAt(annual);
+        expect(chance, greaterThanOrEqualTo(last));
+        expect(chance, inInclusiveRange(5, 95));
+        last = chance;
+      }
+      expect(
+        done.salesOfferChanceAt(choices.last),
+        greaterThan(done.salesOfferChanceAt(choices.first)),
+      );
+      expect(done.salesOfferChanceAt(requested), done.salesOfferChance);
+      // 入社が決まる年収を探して、月給が年収÷14を千円に丸めた額になる.
+      for (final annual in choices.reversed) {
+        final hired = done.offerSalesApplicant(annualIncome: annual);
+        if (hired.management.salesApplicant != null) continue;
+        final team = hired.management.journey.salesTeam;
+        final salary = team.members.isNotEmpty
+            ? team.members.last.salary
+            : team.legacySalary;
+        if (salary == null) continue;
+        expect(
+          salary,
+          PublicDemoAnnualIncome.monthlyFor(
+            annual: annual,
+            requestedAnnual: requested,
+            requestedMonthlySalary: applicant.requestedSalary,
+          ),
+        );
+        return;
+      }
     });
 
     test('営業の応募者の聞き方もセーブから戻る', () {
@@ -706,7 +764,7 @@ void main() {
       if (view.band == PublicDemoHiringBand.low || done.officeIsFull) continue;
       final hired = done.acceptOffer(
         applicantId: applicant.id,
-        offer: done.hiringOfferFor(applicant.id, view.amountDelta)!,
+        offer: done.hiringOfferFor(applicant.id, view.annualIncome)!,
         fiscalCloseId: PublicDemoFiscalCloseId.forMonth(done.state.month),
       );
       expect(

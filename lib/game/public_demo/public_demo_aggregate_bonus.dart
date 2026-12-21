@@ -66,26 +66,20 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
   PublicDemoBonusFortune get bonusFortune =>
       management.bonus.fortuneFor(bonusMonthlyExpenses);
 
-  /// 月給が相場の何%か. 創業メンバーは約束した人ではないので100.
+  /// 入社時に約束した年収が、希望年収の何%か（PR #334 の年収スライダー）.
+  /// 100が希望どおり。約束がない人（創業メンバーなど）は100.
   int _bonusCheapPercent(String engineerId) {
-    if (PublicDemoSatisfaction.isFounder(engineerId)) return 100;
-    final runtime = state.runtimeForOrNull(engineerId);
-    if (runtime == null) return 100;
-    final salary = PublicDemoSatisfaction.salaryWithRaiseOf(
-      state: state,
-      workflow: workflow,
-      engineerId: engineerId,
-      month: state.month,
-    );
-    if (salary == null) return 100;
-    final level = PublicDemoEngineerLevel.fromCapability(
-      runtime.actualCapability,
-    );
-    final market = PublicDemoSatisfaction.marketSalaryFor(
-      level,
-      raisePercent: PublicDemoSatisfaction.expectationRaisePercentFor(state),
-    );
-    return market == 0 ? 100 : salary * 100 ~/ market;
+    for (final applicant in workflow.joinedApplicants) {
+      if (applicant.id != engineerId) continue;
+      final promised = applicant.acceptedMonthlySalary;
+      if (promised == null) return 100;
+      final annual = promised * PublicDemoAnnualIncome.totalMonths;
+      return PublicDemoAnnualIncome.percentOf(
+        annual,
+        applicant.requestedAnnual,
+      ).round();
+    }
+    return 100;
   }
 
   /// 査定の対象と、メンバーごとの活躍（在籍順）.

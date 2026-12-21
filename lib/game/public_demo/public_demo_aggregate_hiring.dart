@@ -64,7 +64,7 @@ extension PublicDemoHiringInterviewCommands on PublicDemoAggregate {
             : roll < 75
             ? PublicDemoHiringSalaryExpectation.fair
             : PublicDemoHiringSalaryExpectation.above,
-        fixedMonthlySalary: PublicDemoSalesRep.monthlySalary,
+        requestedMonthlySalary: sales.requestedSalary,
         baseOfferPercent: _salesBaseOfferChance,
         reputationNote: _salesLowReputation ? '評判が低く、入社を決めてくれる確率が下がっている' : null,
       );
@@ -174,22 +174,23 @@ extension PublicDemoHiringInterviewCommands on PublicDemoAggregate {
   // 採用の提示
   // ---------------------------------------------------------------------
 
-  /// 手応えの補正を含む、技術者の応募者への提示（希望給与との差 [delta] 円）.
-  /// 面談の記録がない人（前のセーブ）は従来の評価のまま.
-  PublicDemoSalaryOffer? hiringOfferFor(String applicantId, int delta) {
+  /// 手応えの補正を含む、技術者の応募者への提示（提示年収 [annualIncome]、
+  /// 円・賞与込み）. 面談の記録がない人（前のセーブ）は従来の評価のまま.
+  PublicDemoSalaryOffer? hiringOfferFor(String applicantId, int annualIncome) {
     final applicant = workflow.applicants
         .where((a) => a.id == applicantId)
         .firstOrNull;
     if (applicant == null) return null;
-    final base = PublicDemoSalaryOfferEvaluator.evaluate(
+    final base = PublicDemoSalaryOfferEvaluator.evaluateAnnual(
       applicant: applicant,
-      offeredMonthlySalary: applicant.requestedMonthlySalary + delta,
+      annualIncome: annualIncome,
     );
     final run = hiringRunFor(applicantId);
     if (run == null || !run.complete || run.rapportStep == 0) return base;
     return PublicDemoSalaryOffer(
       requestedMonthlySalary: base.requestedMonthlySalary,
       offeredMonthlySalary: base.offeredMonthlySalary,
+      offeredAnnualIncome: base.offeredAnnualIncome,
       acceptanceScore:
           (base.acceptanceScore +
                   run.rapportStep * PublicDemoHiringInterview.scorePerStep)
@@ -199,20 +200,20 @@ extension PublicDemoHiringInterviewCommands on PublicDemoAggregate {
     );
   }
 
-  /// 提示額ごとの成功率と理由（技術者）。面談が終わっていなければ空.
+  /// 提示年収ごとの成功率と理由（技術者）。面談が終わっていなければ空.
   List<PublicDemoHiringOfferView> hiringOfferViews(String applicantId) {
     final run = hiringRunFor(applicantId);
     if (run == null || !run.complete) return const [];
     return PublicDemoHiringInterview.engineerOffers(run);
   }
 
-  /// 営業の応募者への提示（月給は固定の1択）。面談が終わっていなければ null.
-  PublicDemoHiringOfferView? salesHiringOfferView() {
+  /// 営業の応募者への提示年収ごとの成功率と理由。面談が終わっていなければ空.
+  List<PublicDemoHiringOfferView> salesHiringOfferViews() {
     final applicant = management.salesApplicant;
-    if (applicant == null) return null;
+    if (applicant == null) return const [];
     final run = hiringRunFor(applicant.id);
-    if (run == null || !run.complete) return null;
-    return PublicDemoHiringInterview.salesOffer(run);
+    if (run == null || !run.complete) return const [];
+    return PublicDemoHiringInterview.salesOffers(run);
   }
 
   /// 営業の応募者の入社確率の補正（面談の記録があるときだけ）.

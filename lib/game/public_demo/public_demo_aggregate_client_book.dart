@@ -174,6 +174,9 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (!canProposeEngineer(engineerId)) {
       return '佐藤健が参画すると提案できる';
     }
+    if (visaBlocksProposal(engineerId)) {
+      return '在留資格が切れている（更新すると提案できる）';
+    }
     // 佐藤が全案件で見送られた月は、鈴木は同じ案件に出し直せる（見送りは
     // 本人のもの）. 鈴木自身が今月落ちたあとは、通常どおり出せない.
     final satoOpensForOthers =
@@ -280,6 +283,24 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       industryMonths: industry == null
           ? 0
           : (runtime.industryExperience[industry] ?? 0),
+      // 外国籍の仕組み（2026-12-20）: 案件の日本語の要否と、グローバル案件.
+      requiredJapaneseLevel: candidate == null
+          ? null
+          : PublicDemoForeign.requiredJapaneseLevel(
+              industry: candidate.project.industry,
+              remotePolicy: candidate.project.remotePolicy,
+              workCategory: candidate.project.workCategory,
+              position: PublicDemoClientBook.positionFor(
+                candidate.id,
+                candidate.monthlyRate,
+              ),
+            ),
+      globalProject:
+          candidate != null &&
+          PublicDemoForeign.isGlobalProject(
+            projectId: candidate.id,
+            industry: candidate.project.industry,
+          ),
     );
   }
 
@@ -842,6 +863,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         language: runtime.primaryLanguage,
         languageMonths: skill?.displayedExperienceMonths ?? 0,
         requestedMonthlySalary: applicant.requestedMonthlySalary,
+        previousAnnualIncome: applicant.previousAnnual,
         selfPr: slash < 0 ? summary : summary.substring(slash + 3),
         interviewed: interviewed,
         impression: switch (character) {
@@ -860,16 +882,19 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
                 : '口数が少なく、客先の面談は練習が要りそう',
         },
         salaryRoom: clear
-            ? PublicDemoHiringInterview.salaryRoomOf(
-                run.subject,
-                run.rapportStep,
+            ? _roomOf(
+                applicant,
+                PublicDemoHiringInterview.lowestAcceptingAnnual(
+                  run.subject,
+                  run.rapportStep,
+                ),
               )
             : null,
         acceptsRequested:
             !clear ||
-            PublicDemoHiringInterview.scoreAt(
+            PublicDemoHiringInterview.scoreAtAnnual(
                   run.subject,
-                  0,
+                  applicant.requestedAnnual,
                   run.rapportStep,
                 ) >=
                 PublicDemoHiringInterview.acceptScore,
@@ -902,6 +927,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       language: runtime.primaryLanguage,
       languageMonths: skill?.displayedExperienceMonths ?? 0,
       requestedMonthlySalary: applicant.requestedMonthlySalary,
+      previousAnnualIncome: applicant.previousAnnual,
       selfPr: slash < 0 ? summary : summary.substring(slash + 3),
       interviewed: interviewed,
       impression: !interviewed
@@ -1000,5 +1026,14 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       );
     }
     return next;
+  }
+
+  /// 受けてくれる一番低い年収 [lowest] を、希望月給からいくら下げられるか
+  /// （円・1万円単位の月給換算。0 なら下げられない）に直す.
+  static int _roomOf(PublicDemoApplicant applicant, int? lowest) {
+    if (lowest == null) return 0;
+    final drop = applicant.requestedAnnual - lowest;
+    if (drop <= 0) return 0;
+    return drop ~/ PublicDemoAnnualIncome.totalMonths ~/ 10000 * 10000;
   }
 }

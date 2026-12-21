@@ -28,6 +28,7 @@ class PublicDemoCandidateSkillSheetDisplayData {
     required this.summaryText,
     required this.experienceLabel,
     required this.requestedMonthlySalaryLabel,
+    this.languageLabel,
   });
 
   final String applicantId;
@@ -44,6 +45,10 @@ class PublicDemoCandidateSkillSheetDisplayData {
   /// [PublicDemoApplicant.requestedMonthlySalary], formatted the same way
   /// the applicant card's own existing "希望給与" line already renders it.
   final String requestedMonthlySalaryLabel;
+
+  /// 外国籍の仕組み（2026-12-20）: 国籍・日本語・英語の一行（履歴書にある
+  /// 事実。無い候補者は null）.
+  final String? languageLabel;
 }
 
 class PublicDemoCandidateSkillSheetDisplayFactory {
@@ -58,5 +63,6 @@ class PublicDemoCandidateSkillSheetDisplayFactory {
     experienceLabel: formatExperience(applicant.experienceMonths),
     requestedMonthlySalaryLabel:
         '${applicant.requestedMonthlySalary ~/ 10000}万円',
+    languageLabel: applicant.languageLine,
   );
 }

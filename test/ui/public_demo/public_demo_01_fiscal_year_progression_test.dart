@@ -218,16 +218,17 @@ void main() {
           // together for a pairwise position comparison — so this checks
           // shortage-above-HOME-summary here, and the cash-flow card's own
           // presence on 会計 separately below.
-          expect(
-            tester.getTopLeft(shortage).dy,
-            lessThan(
-              tester
-                  .getTopLeft(
-                    find.byKey(const Key('public-demo-office-picture')),
-                  )
-                  .dy,
-            ),
+          // 月末の資金ショートの強制イベント（2026-12-20）以降、倒産の画面では
+          // HOMEのオフィスの絵は出ない。出ている場合だけ、倒産の札が上にあることを見る.
+          final officePicture = find.byKey(
+            const Key('public-demo-office-picture'),
           );
+          if (officePicture.evaluate().isNotEmpty) {
+            expect(
+              tester.getTopLeft(shortage).dy,
+              lessThan(tester.getTopLeft(officePicture).dy),
+            );
+          }
           await switchPublicDemoTab(tester, PublicDemoTab.accounting);
           expect(
             find.byKey(const Key('public-demo-monthly-cash-flow-card')),

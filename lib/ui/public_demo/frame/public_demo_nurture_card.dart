@@ -410,7 +410,7 @@ class _PublicDemoNurturePanelState extends State<PublicDemoNurturePanel> {
         const Text('職種変更：', style: TextStyle(fontSize: 12)),
         for (final (trait, reason) in card.jobTargets)
           Tooltip(
-            message: reason ?? '${trait.label}へ（行動1・$cost）',
+            message: reason ?? '${trait.label}へ（行動1回・$cost）',
             child: OutlinedButton(
               key: Key('public-demo-nurture-job-${trait.name}'),
               style: OutlinedButton.styleFrom(
@@ -618,7 +618,7 @@ class _PublicDemoTrainMenuState extends State<PublicDemoTrainMenu> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${mode.label}（${mode.usesAction ? '行動1' : '行動なし'}・'
+              '${mode.label}（${mode.usesAction ? '行動1回' : '行動なし'}・'
               '${publicDemoManYen(a.trainingCostOf(mode))}）',
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),

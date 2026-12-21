@@ -340,7 +340,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                     merit: option.merit,
                     demerit: option.demerit,
                     resultDetail: option.resultDetail,
-                    disabledReason: 'お金が足りない',
+                    disabledReason: publicDemoShortCashReason(option.cost),
                   )
                 : option.id == 'borrow' && state.isFinanciallyRestricted
                 ? PublicDemoRandomEventOption(

@@ -112,6 +112,14 @@ class PublicDemoYearEndDisplayData {
   /// roster's own order.
   final List<PublicDemoFounderGrowthDisplay> founderGrowth;
 
+  /// この一年に入社した人数（年初までの累計との差. 負にはしない）.
+  static int _annualHiresOf(PublicDemoState state) {
+    final hires =
+        state.joinedApplicantIds.length -
+        (state.playMode.startHiresOf(state.year) ?? 0);
+    return hires < 0 ? 0 : hires;
+  }
+
   static int? _previousYearValueOf(PublicDemoState state) {
     final index = state.year - 2;
     final values = state.playMode.yearValues;
@@ -136,9 +144,7 @@ class PublicDemoYearEndDisplayData {
       finalCash: state.cash,
       finalEmployeeCount: state.engineerCount,
       finalAdminCount: state.adminCount,
-      annualHireCount:
-          state.joinedApplicantIds.length -
-          (state.playMode.startHiresOf(state.year) ?? 0),
+      annualHireCount: _annualHiresOf(state),
       finalParticipatingCount: state.engineersAssigned,
       finalWaitingCount: state.engineersWaiting,
       previousYearValue: _previousYearValueOf(state),

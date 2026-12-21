@@ -453,7 +453,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         month: state.month,
         kind: PublicDemoManagementEventKind.randomEvent,
         engineerId: event.targetId ?? event.clientEngineerId,
-        text: '${event.kind.title}：${effect.text}',
+        text: '${randomEventHeading(event)}：${effect.text}',
       ),
     );
     return _copyWith(state: next.withManagement(m), workflow: nextWorkflow);
@@ -497,12 +497,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   int salesOfferChanceAt(int annual) {
     final applicant = management.salesApplicant;
     if (applicant == null) return salesOfferChance;
-    final shift = (PublicDemoAnnualIncome.percentOf(
-              annual,
-              applicant.requestedAnnual,
-            ) -
-            100)
-        .round();
+    final shift =
+        (PublicDemoAnnualIncome.percentOf(annual, applicant.requestedAnnual) -
+                100)
+            .round();
     return (salesOfferChance + shift).clamp(5, 95).toInt();
   }
 
@@ -1039,7 +1037,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             kind: PublicDemoManagementEventKind.randomEvent,
             engineerId: randomEvent.clientEngineerId,
             text:
-                '${randomEvent.kind.title}：${PublicDemoRandomEvent.bankruptcyCloseText(optionId: optionId, success: success, misfortune: misfortune)}',
+                '${randomEventHeading(randomEvent)}：${PublicDemoRandomEvent.bankruptcyCloseText(optionId: optionId, success: success, misfortune: misfortune)}',
           ),
         );
       }
@@ -1056,7 +1054,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             month: month,
             kind: PublicDemoManagementEventKind.randomEvent,
             engineerId: randomEvent.targetId ?? randomEvent.clientEngineerId,
-            text: '${randomEvent.kind.title}：${eventEffect.text}',
+            text: '${randomEventHeading(randomEvent)}：${eventEffect.text}',
           ),
         );
       }

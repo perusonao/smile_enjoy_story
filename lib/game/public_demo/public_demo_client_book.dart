@@ -1376,12 +1376,13 @@ class PublicDemoClientBook {
         ProgrammingLanguage.typescript => 'TypeScript',
       };
 
-  /// 経験の月数を「3年」「1年半」「半年」で言う.
+  /// 経験の月数を「3年」「1年6か月」「7か月」で言う（画面ごとに言い方が
+  /// 変わらないよう、半年刻みに丸めず月まで正確に出す）.
   static String yearsLabel(int months) {
     final years = months ~/ 12;
     final rest = months % 12;
-    if (years == 0) return rest >= 6 ? '半年' : '$restか月';
-    return rest >= 6 ? '$years年半' : '$years年';
+    if (years == 0) return '$restか月';
+    return rest == 0 ? '$years年' : '$years年$restか月';
   }
 
   // -------------------------------------------------------------------------

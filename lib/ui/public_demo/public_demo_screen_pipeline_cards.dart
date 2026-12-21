@@ -501,7 +501,7 @@ extension _SPipelineCards on _S {
           Text(
             '経験 ${formatExperience(a.experienceMonths)} ｜ '
             '${a.acceptedMonthlySalary != null ? '確定給与' : '希望給与'} '
-            '${(a.acceptedMonthlySalary ?? a.requestedMonthlySalary) ~/ 10000}万円',
+            '${publicDemoExactManYen(a.acceptedMonthlySalary ?? a.requestedMonthlySalary)}',
             key: Key('public-demo-applicant-card-compensation-${a.id}'),
             style: TextStyle(
               fontSize: 11,

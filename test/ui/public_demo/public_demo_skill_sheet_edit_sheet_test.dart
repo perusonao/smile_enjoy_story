@@ -57,7 +57,7 @@ void main() {
       find.byKey(const Key('public-demo-skill-sheet-edit-actual-eng-01')),
       findsOneWidget,
     );
-    expect(find.text('実務経験：2 年 6 ヶ月'), findsOneWidget);
+    expect(find.text('実務経験：2年6か月'), findsOneWidget);
     expect(
       find.byKey(const Key('public-demo-skill-sheet-edit-value-eng-01')),
       findsOneWidget,

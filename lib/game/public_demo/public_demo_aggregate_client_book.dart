@@ -14,6 +14,45 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     state: state.withManagement(state.management.copyWith(clientBook: book)),
   );
 
+  /// [engineerId] が今入っている案件の（客先名, 案件名）. 入っていなければ
+  /// null. 出来事の文に実際の案件名を入れるために使う（Owner決定 2026-12-21:
+  /// 「客先が…」と案件名が混ざらず、どの案件の話か分かるように）.
+  ({String client, String title})? assignmentPlaceOf(String? engineerId) {
+    if (engineerId == null) return null;
+    final assignment = workflow.assignments
+        .where((a) => a.engineerId == engineerId)
+        .firstOrNull;
+    if (assignment == null) return null;
+    final projectId = assignment.projectId;
+    if (projectId != null) {
+      for (var month = state.month; month >= 1; month--) {
+        final hit = projectCandidatesForMonth(
+          month,
+        ).where((c) => c.id == projectId).firstOrNull;
+        if (hit != null) return (client: hit.clientName, title: hit.title);
+      }
+    }
+    return (client: '客先', title: assignment.projectName);
+  }
+
+  /// 出来事の題（案件の話なら「題（客先「案件名」）」）.
+  String randomEventHeading(PublicDemoRandomEventInstance event) {
+    final place = switch (event.kind) {
+      PublicDemoRandomEventKind.budgetCut ||
+      PublicDemoRandomEventKind.staffRequest ||
+      PublicDemoRandomEventKind.fireSupport ||
+      PublicDemoRandomEventKind.earlyEnd ||
+      PublicDemoRandomEventKind.clientReorg ||
+      PublicDemoRandomEventKind.clientBankruptcy => assignmentPlaceOf(
+        event.clientEngineerId,
+      ),
+      _ => null,
+    };
+    return place == null
+        ? event.kind.title
+        : '${event.kind.title}（${place.client}「${place.title}」）';
+  }
+
   /// 佐藤が一度参画するまでは、佐藤以外は案件に出せない.
   bool canProposeEngineer(String engineerId) {
     // 営業へ配置転換した社員は案件に出さない.

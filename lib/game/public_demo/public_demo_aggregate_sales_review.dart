@@ -117,7 +117,7 @@ extension PublicDemoSalesReviewCommands on PublicDemoAggregate {
           kind: PublicDemoManagementEventKind.journey,
           text:
               '${person.name}（評価${grade.label}）の月給を'
-              '${amount ~/ 10000}万円上げた',
+              '${publicDemoExactManYen(amount)}上げた',
         ),
       );
       if (grade.isPoor) {

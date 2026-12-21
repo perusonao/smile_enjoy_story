@@ -43,7 +43,7 @@
 
 ## 検証
 - `flutter analyze`: 指摘なし
-- `flutter test`: 全件合格（結果は下の最終行）
+- `flutter test`: 全件合格（3608件）。ガイド文の変更後に関連テストも再実行して合格
 - 1000シード経済検証（`dart run tool/simulate_public_demo_economy_redesign.dart 1000`）:
   main と出力が完全に一致（ドメイン・ボットは変更なし）
 - 360×800: 4・5・6・7月のホームでスクロールなし（`test/ui/public_demo/cash_road_flow_test.dart`）

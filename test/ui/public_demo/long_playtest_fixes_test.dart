@@ -12,6 +12,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_mediu
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_office_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
@@ -203,6 +204,54 @@ void main() {
         isNotNull,
       );
       expect(spec.options.any((o) => o.id == 'move-office'), isTrue);
+    });
+  });
+
+  group('項目2: 倒産後の画面は倒産カードのみ残し他導線を消す', () {
+    testWidgets('提案中の社員がいても倒産後はミッション・判断・月進め・オフィスを出さない（360×800）', (
+      tester,
+    ) async {
+      // 提案中（上位会社面談待ち）の社員が残った状態で倒産したセーブを作る.
+      final initial = PublicDemoAggregate.initial(runSeed: 9);
+      final proposed = PublicDemoSalesDecisions.propose(
+        initial,
+        engineerId: 'eng-01',
+        projectId: initial.projectCandidatesForMonth(4).first.id,
+      ).aggregate;
+      final json = (jsonDecode(jsonEncode(proposed.toJson())) as Map)
+          .cast<String, dynamic>();
+      final state = (json['state'] as Map).cast<String, dynamic>();
+      state['month'] = 10;
+      state['cash'] = -700000;
+      state['financialStatus'] = 'bankruptcy';
+      json['state'] = state;
+      final bankrupt = PublicDemoAggregate.fromJson(json);
+      expect(bankrupt.state.isFinanciallyTerminal, isTrue);
+
+      await _pump(tester, bankrupt);
+      expect(
+        find.byKey(const Key('public-demo-bankruptcy-card')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('public-demo-restart-button')),
+        findsOneWidget,
+      );
+      // 案件ミッション・判断・オフィス・ニュース・月進め・ひより行がすべて消えている.
+      expect(find.byKey(const Key('public-demo-next-action')), findsNothing);
+      expect(
+        find.byKey(const Key('public-demo-next-action-none')),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('public-demo-more-decisions')), findsNothing);
+      expect(find.byKey(const Key('public-demo-office-stage')), findsNothing);
+      expect(
+        find.byKey(const Key('public-demo-monthly-primary-cta')),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('public-demo-hiyori-line')), findsNothing);
+      expect(find.textContaining('上位会社面談'), findsNothing);
+      _expectNoVerticalScroll(tester, '倒産後のホーム画面');
     });
   });
 }

@@ -13,6 +13,7 @@ extension _SFrame on _S {
   };
 
   List<PublicDemoPendingDecision> get _pendingDecisions {
+    if (s.isCloseBlocked) return const [];
     final base = PublicDemoDecisions.of(_game, dismissed: _dismissedThisMonth);
     return [...base, ..._monthTaskDecisions(base)];
   }
@@ -975,52 +976,72 @@ extension _SFrame on _S {
     // 序盤の選択肢を絞る（2026-12-16）: 山場のカードは出さないので、
     // 山場の判断も「ほかの判断」に入れる.
     final monthly = _monthlyPrimaryAction;
+    final terminal = s.isFinanciallyTerminal;
     return PublicDemoHomeView(
-      next: next == null ? null : PublicDemoNextActionData.of(_game, next),
-      mission: mission,
+      terminal: terminal,
+      next: terminal || next == null
+          ? null
+          : PublicDemoNextActionData.of(_game, next),
+      mission: terminal ? null : mission,
       monthReady: mission.buttonReady,
-      glowNext: _guideFocus(hint)?.spot == _GuideSpot.homeNext,
-      glowMonth: _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
-      otherCount: listed.length,
+      glowNext: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeNext,
+      glowMonth: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
+      otherCount: terminal ? 0 : listed.length,
       onNext: () => unawaited(_openDecision(next!)),
       onOpenOthers: () => unawaited(_runDecisionQueue()),
-      roster: PublicDemoHomeRoster.of(_game, pending: pending),
-      onOpenOffice: () {
-        final move = PublicDemoOfficeDecisions.decisionFor(_game);
-        if (move != null) unawaited(_openDecision(move));
-      },
-      onOpenReturnDay: () => unawaited(_openReturnDay()),
-      onOpenBoard: () => unawaited(_openDispatchBoard(pending)),
-      onOpenCert: () => unawaited(_openPrivacyCert()),
-      newsStrip: PublicDemoNewsStrip.visible(_game)
+      roster: terminal
+          ? null
+          : PublicDemoHomeRoster.of(_game, pending: pending),
+      onOpenOffice: terminal
+          ? null
+          : () {
+              final move = PublicDemoOfficeDecisions.decisionFor(_game);
+              if (move != null) unawaited(_openDecision(move));
+            },
+      onOpenReturnDay: terminal ? null : () => unawaited(_openReturnDay()),
+      onOpenBoard: terminal ? null : () => unawaited(_openDispatchBoard(pending)),
+      onOpenCert: terminal ? null : () => unawaited(_openPrivacyCert()),
+      newsStrip: !terminal && PublicDemoNewsStrip.visible(_game)
           ? PublicDemoNewsStrip(
               aggregate: _game,
               onOpen: () => unawaited(_openIndustryNews()),
             )
           : null,
-      onOpenPeople: () => _switchTab(_S._employeesTabIndex),
-      onOpenPerson: (id) {
-        final decision = pending
-            .where((d) => d.engineerId == id || d.personId == id)
-            .firstOrNull;
-        if (decision != null) {
-          unawaited(_openDecision(decision));
-        } else {
-          _switchTab(_S._employeesTabIndex);
-        }
-      },
-      pendingLabels: {for (final d in listed) d.kind.shortLabel}.toList(),
-      forcedLabels: [
-        for (final d in listed)
-          if (d.mustDecide) d.title,
-      ],
+      onOpenPeople: terminal
+          ? null
+          : () => _switchTab(_S._employeesTabIndex),
+      onOpenPerson: terminal
+          ? null
+          : (id) {
+              final decision = pending
+                  .where((d) => d.engineerId == id || d.personId == id)
+                  .firstOrNull;
+              if (decision != null) {
+                unawaited(_openDecision(decision));
+              } else {
+                _switchTab(_S._employeesTabIndex);
+              }
+            },
+      pendingLabels: terminal
+          ? const []
+          : {for (final d in listed) d.kind.shortLabel}.toList(),
+      forcedLabels: terminal
+          ? const []
+          : [
+              for (final d in listed)
+                if (d.mustDecide) d.title,
+            ],
       // 年度が終わったあとは、月を進める代わりに「年度結果を見る」を固定表示
       // する（再読み込みしても同じ。行き止まりにしない）.
-      monthLabel: s.fiscalYearCompleted && !s.isFinanciallyTerminal
+      monthLabel: terminal
+          ? null
+          : s.fiscalYearCompleted
           ? '年度結果を見る'
           : monthly?.label,
       scrollController: _scrollController,
-      onAdvanceMonth: s.fiscalYearCompleted && !s.isFinanciallyTerminal
+      onAdvanceMonth: terminal
+          ? null
+          : s.fiscalYearCompleted
           ? () => unawaited(_showYearEndResult())
           : monthly == null || !monthly.enabled
           ? null
@@ -1072,6 +1093,7 @@ extension _SFrame on _S {
     final lines = _hiyoriLines;
     final guideHint = _guideHint;
     final focus = _guideFocus(guideHint);
+    final terminal = s.isFinanciallyTerminal;
     final caution =
         (display.monthEndCash ?? display.cash) < 0 ||
         display.faces.any((f) => f.state == PublicDemoFaceState.danger);
@@ -1086,17 +1108,19 @@ extension _SFrame on _S {
             display: display,
             onSettings: _openSettings,
             settingsOpen: _selectedTabIndex == _S._menuTabIndex,
-            onMoney: switch (display.outlook) {
-              final outlook? => () => unawaited(
-                showPublicDemoMoneySheet(c, outlook),
-              ),
-              null => null,
-            },
+            onMoney: terminal
+                ? null
+                : switch (display.outlook) {
+                    final outlook? => () => unawaited(
+                      showPublicDemoMoneySheet(c, outlook),
+                    ),
+                    null => null,
+                  },
           ),
         ),
         PublicDemoEarningBand(
           display: display,
-          onTap: () => _switchTab(_S._employeesTabIndex),
+          onTap: terminal ? null : () => _switchTab(_S._employeesTabIndex),
           reputation: PublicDemoReputation.enabled
               ? PublicDemoReputationBadgeData(
                   value: _game.management.reputation,
@@ -1105,8 +1129,9 @@ extension _SFrame on _S {
                   ),
                 )
               : null,
-          onReputationTap: PublicDemoReputation.enabled
-              ? () => unawaited(
+          onReputationTap: terminal || !PublicDemoReputation.enabled
+              ? null
+              : () => unawaited(
                   showPublicDemoReputationSheet(
                     c,
                     PublicDemoReputationBadgeData(
@@ -1116,8 +1141,7 @@ extension _SFrame on _S {
                       ),
                     ),
                   ),
-                )
-              : null,
+                ),
         ),
         Expanded(
           child: Stack(
@@ -1131,7 +1155,7 @@ extension _SFrame on _S {
               ),
               // 1年目のガイド（2026-12-18 作り直し）: 押すボタンのそばに
               // ひよりの大きな吹き出しと矢印.
-              if (guideHint != null && focus != null)
+              if (!terminal && guideHint != null && focus != null)
                 Positioned.fill(
                   child: PublicDemoGuideModalGate(
                     child: PublicDemoGuideCallout(
@@ -1143,7 +1167,7 @@ extension _SFrame on _S {
                     ),
                   ),
                 ),
-              if (_hiyoriExpanded)
+              if (!terminal && _hiyoriExpanded)
                 Positioned(
                   left: 0,
                   right: 0,
@@ -1160,18 +1184,19 @@ extension _SFrame on _S {
             ],
           ),
         ),
-        PublicDemoHiyoriLine(
-          message: lines.first,
-          expanded: _hiyoriExpanded,
-          onToggle: _toggleHiyori,
-          caution: caution,
-          // ART-25: 今月やることが済んだら喜び（困り顔の条件が優先）.
-          mood: caution
-              ? null
-              : _pendingDecisions.any((d) => d.listed)
-              ? null
-              : PublicDemoHiyoriMood.joy,
-        ),
+        if (!terminal)
+          PublicDemoHiyoriLine(
+            message: lines.first,
+            expanded: _hiyoriExpanded,
+            onToggle: _toggleHiyori,
+            caution: caution,
+            // ART-25: 今月やることが済んだら喜び（困り顔の条件が優先）.
+            mood: caution
+                ? null
+                : _pendingDecisions.any((d) => d.listed)
+                ? null
+                : PublicDemoHiyoriMood.joy,
+          ),
       ],
     );
   }

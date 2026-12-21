@@ -1008,9 +1008,14 @@ class PublicDemoHomeView extends StatelessWidget {
     this.monthReady = true,
     this.glowNext = false,
     this.glowMonth = false,
+    this.terminal = false,
   });
 
   final PublicDemoNextActionData? next;
+
+  /// 倒産・3月資金不足など終了状態か. true のあいだは倒産カードだけを見せ、
+  /// 案件ミッション・判断・ニュース・オフィスなどの他導線を一切出さない.
+  final bool terminal;
 
   /// 1年目のガイド: 今月のミッション（題と進み具合）.
   final PublicDemoMonthMission? mission;
@@ -1086,12 +1091,21 @@ class PublicDemoHomeView extends StatelessWidget {
           ),
         ),
       ),
-      _monthArea(context),
+      if (!terminal) _monthArea(context),
     ],
   );
 
   Widget _content(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (terminal) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [...alerts],
+        ),
+      );
+    }
     // 序盤の選択肢を絞る（Owner決定 2026-12-16）: ホームはオフィスの絵が主役。
     // 今月のミッション1件と「ほかの判断」の入口だけを出し、説明カード（山場・
     // 見込み・みんなの様子）は出さない。360×800 でスクロールしない.

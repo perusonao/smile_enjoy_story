@@ -492,6 +492,20 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   int get salesOfferChance =>
       (_salesBaseOfferChance + _salesHiringPercentDelta).clamp(5, 95);
 
+  /// 提示年収 [annual]（円）での入社確率（%）. 希望年収より1%低い（高い）と
+  /// 1ポイント下がる（上がる）.
+  int salesOfferChanceAt(int annual) {
+    final applicant = management.salesApplicant;
+    if (applicant == null) return salesOfferChance;
+    final shift = (PublicDemoAnnualIncome.percentOf(
+              annual,
+              applicant.requestedAnnual,
+            ) -
+            100)
+        .round();
+    return (salesOfferChance + shift).clamp(5, 95).toInt();
+  }
+
   bool get _salesLowReputation =>
       PublicDemoReputation.enabled &&
       management.reputation < PublicDemoReputation.fewerApplicantsBelow;
@@ -504,14 +518,24 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
 
   /// 営業担当の応募者に採用を提示する（成功率 [salesOfferChance]）.
   /// 受ければ翌月入社（行動+2、人件費はその月から）. 断られれば応募者はいなくなる.
-  PublicDemoAggregate offerSalesApplicant() {
+  ///
+  /// 提示年収 [annualIncome]（円・賞与込み。null は希望年収）で入社確率が変わり、
+  /// 入社すれば月給は年収から逆算した額になる（Owner決定 2026-12-21）.
+  PublicDemoAggregate offerSalesApplicant({int? annualIncome}) {
     final applicant = management.salesApplicant;
     if (applicant == null || !canOfferSalesApplicant) return this;
+    final requestedAnnual = applicant.requestedAnnual;
+    final annual = annualIncome ?? requestedAnnual;
+    final monthly = PublicDemoAnnualIncome.monthlyFor(
+      annual: annual,
+      requestedAnnual: requestedAnnual,
+      requestedMonthlySalary: applicant.requestedSalary,
+    );
     final accepted = PublicDemoSalesApplicant.accepts(
       runSeed: state.runSeed,
       month: state.month,
       applicantId: applicant.id,
-      chance: salesOfferChance,
+      chance: salesOfferChanceAt(annual),
     );
     final cleared = management.copyWith(clearSalesApplicant: true);
     if (!accepted) {
@@ -533,7 +557,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             salesRepName: applicant.name,
             journey: cleared.journey.copyWith(
               salesTeam: cleared.journey.salesTeam.copyWith(
-                legacySalary: applicant.requestedSalary,
+                legacySalary: monthly,
                 legacyProfile: applicant.abilities,
               ),
             ),
@@ -547,7 +571,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                     id: applicant.id,
                     name: applicant.name,
                     hiredMonth: state.month,
-                    salary: applicant.requestedSalary,
+                    salary: monthly,
                     profile: applicant.abilities,
                   ),
                 ],

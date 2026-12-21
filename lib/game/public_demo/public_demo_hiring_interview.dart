@@ -1,3 +1,4 @@
+import 'public_demo_annual_income.dart';
 import 'public_demo_employee_traits.dart';
 
 /// 採用面談ミニゲーム（Owner決定 2026-12-18）.
@@ -97,7 +98,6 @@ class PublicDemoHiringSubject {
     this.requestedMonthlySalary = 0,
     this.baseAcceptanceScore = 0,
     this.expectation = PublicDemoHiringSalaryExpectation.fair,
-    this.fixedMonthlySalary = 0,
     this.baseOfferPercent = 0,
     this.reputationNote,
   });
@@ -120,9 +120,8 @@ class PublicDemoHiringSubject {
   /// 希望給与を提示したときの承諾の点数（手応えの補正前）.
   final int baseAcceptanceScore;
 
-  // --- 営業の応募者（月給は固定） ---
+  // --- 営業の応募者（希望月給は [requestedMonthlySalary]） ---
   final PublicDemoHiringSalaryExpectation expectation;
-  final int fixedMonthlySalary;
 
   /// 手応えの補正前の「入社を決めてくれる確率（%）」.
   final int baseOfferPercent;
@@ -174,7 +173,8 @@ class PublicDemoHiringTurn {
 /// 採用の提示の1択（提示額と成功率）.
 class PublicDemoHiringOfferView {
   const PublicDemoHiringOfferView({
-    required this.amountDelta,
+    required this.annualIncome,
+    required this.requestedAnnual,
     required this.monthlySalary,
     required this.band,
     required this.percent,
@@ -183,9 +183,27 @@ class PublicDemoHiringOfferView {
     required this.accepts,
   });
 
-  /// 希望給与との差（円）. 営業の応募者は 0.
-  final int amountDelta;
+  /// 提示する年収（円・賞与込み）.
+  final int annualIncome;
+
+  /// 希望年収（円・賞与込み）.
+  final int requestedAnnual;
+
+  /// 年収から逆算した月給（円）.
   final int monthlySalary;
+
+  /// 希望年収に対する提示年収の割合（%）.
+  double get percentOfRequest =>
+      PublicDemoAnnualIncome.percentOf(annualIncome, requestedAnnual);
+
+  /// 賞与の1回分（円）.
+  int get bonusEach => PublicDemoAnnualIncome.bonusEachFor(
+    annual: annualIncome,
+    monthly: monthlySalary,
+  );
+
+  /// 希望年収との差（円）.
+  int get amountDelta => annualIncome - requestedAnnual;
   final PublicDemoHiringBand band;
 
   /// 本当の確率（営業の応募者）. 技術者の承諾は決まった判定なので null.
@@ -301,6 +319,9 @@ class PublicDemoHiringInterview {
 
   /// 手応え1段あたりの補正: 技術者の承諾の点数（約1万円ぶん）.
   static const int scorePerStep = 4;
+
+  /// 提示年収が希望年収より1%高い（低い）ときの、承諾の点数の補正.
+  static const double scorePerPercent = 0.8;
 
   /// 手応え1段あたりの補正: 営業の応募者の入社確率（%）.
   static const int percentPerStep = 10;
@@ -492,30 +513,66 @@ class PublicDemoHiringInterview {
       ? '${trait.label} ${band.label}そう'
       : '${trait.label} ${band.label}・${PublicDemoTraitWords.phrase(trait, band)}';
 
-  /// 技術者の応募者: 承諾の点数（提示額 [delta] 円差、手応えの補正つき）.
-  static int scoreAt(PublicDemoHiringSubject subject, int delta, int step) =>
-      ((subject.baseAcceptanceScore + delta ~/ 10000 * scorePerStep).clamp(
-                0,
-                100,
-              ) +
+  /// 提示年収 [annual] への承諾の点数への補正（希望年収を100%として、
+  /// 1%あたり0.8点。年収の差が大きいほど動く）.
+  static int scoreShiftOf(int annual, int requestedAnnual) =>
+      ((PublicDemoAnnualIncome.percentOf(annual, requestedAnnual) - 100) *
+              scorePerPercent)
+          .round();
+
+  /// 技術者の応募者: 提示年収 [annual]（円）での承諾の点数（手応えの補正つき）.
+  static int scoreAtAnnual(
+    PublicDemoHiringSubject subject,
+    int annual,
+    int step,
+  ) =>
+      ((subject.baseAcceptanceScore +
+                      scoreShiftOf(
+                        annual,
+                        PublicDemoAnnualIncome.requestedAnnualOf(
+                          subject.requestedMonthlySalary,
+                        ),
+                      ))
+                  .clamp(0, 100) +
               step * scorePerStep)
           .clamp(0, 100);
 
-  /// 技術者の応募者: 希望給与からいくら下げても受けてくれるか（円）. 手応えの補正つき.
-  static int salaryRoomOf(PublicDemoHiringSubject subject, int step) {
-    for (final lower in const [30000, 20000, 10000]) {
-      if (subject.requestedMonthlySalary - lower <= 0) continue;
-      if (scoreAt(subject, -lower, step) >= acceptScore) return lower;
+  /// 技術者の応募者: 受けてくれる一番低い提示年収（円）. 手応えの補正つき.
+  /// 希望年収の7割でも受けてくれるなら、その額. どの額でも受けなければ null.
+  static int? lowestAcceptingAnnual(
+    PublicDemoHiringSubject subject,
+    int step,
+  ) {
+    final requested = PublicDemoAnnualIncome.requestedAnnualOf(
+      subject.requestedMonthlySalary,
+    );
+    for (final annual in PublicDemoAnnualIncome.choices(requested)) {
+      if (scoreAtAnnual(subject, annual, step) >= acceptScore) return annual;
     }
-    return 0;
+    return null;
   }
 
   /// 営業の応募者: 入社を決めてくれる確率（%）. 本音と手応えの補正つき.
-  static int salesPercentOf(PublicDemoHiringSubject subject, int step) =>
+  static int salesPercentOf(
+    PublicDemoHiringSubject subject,
+    int step, {
+    int? annual,
+  }) =>
       (subject.baseOfferPercent +
               expectationPercent(subject.expectation) +
-              step * percentPerStep)
+              step * percentPerStep +
+              salesShiftOf(subject, annual))
           .clamp(5, 95);
+
+  /// 営業の応募者: 提示年収 [annual] による入社確率（%）の補正（1%あたり1）.
+  /// 希望どおり（または null）は 0.
+  static int salesShiftOf(PublicDemoHiringSubject subject, int? annual) {
+    if (annual == null) return 0;
+    final requested = PublicDemoAnnualIncome.requestedAnnualOf(
+      subject.requestedMonthlySalary,
+    );
+    return (PublicDemoAnnualIncome.percentOf(annual, requested) - 100).round();
+  }
 
   static int expectationPercent(PublicDemoHiringSalaryExpectation e) =>
       switch (e) {
@@ -535,124 +592,135 @@ class PublicDemoHiringInterview {
     if (subject.kind == PublicDemoHiringKind.sales) {
       return switch (subject.expectation) {
         PublicDemoHiringSalaryExpectation.below =>
-          clear ? '給与 固定の月給で問題なく来てくれそう' : '給与 前向きそう',
+          clear ? '給与 希望より少し低くても来てくれそう' : '給与 前向きそう',
         PublicDemoHiringSalaryExpectation.fair =>
-          clear ? '給与 固定の月給でも話は進められそう' : '給与 前向きそう',
+          clear ? '給与 希望どおりなら話は進められそう' : '給与 前向きそう',
         PublicDemoHiringSalaryExpectation.above =>
-          clear ? '給与 固定の月給だと少し物足りなさそう' : '給与 少し不満がありそう',
+          clear ? '給与 希望どおりでは少し物足りなさそう' : '給与 少し不満がありそう',
       };
     }
     final step = run.rapportStep;
-    final accepts = scoreAt(subject, 0, step) >= acceptScore;
-    final room = salaryRoomOf(subject, step);
-    if (!accepts) {
+    final requested = PublicDemoAnnualIncome.requestedAnnualOf(
+      subject.requestedMonthlySalary,
+    );
+    final accepts = scoreAtAnnual(subject, requested, step) >= acceptScore;
+    final lowest = lowestAcceptingAnnual(subject, step);
+    if (!accepts || lowest == null) {
       return clear ? '給与 希望どおりでも来てくれなさそう' : '給与 希望額でも迷っていそう';
     }
-    if (room <= 0) {
+    if (lowest >= requested) {
       return clear ? '給与 希望どおりでないと難しそう' : '給与 あまり下げられなさそう';
     }
-    return clear ? '給与 月${room ~/ 10000}万円までなら下げても来てくれそう' : '給与 少しなら下げられそう';
+    return clear
+        ? '給与 年収${PublicDemoAnnualIncome.man(lowest)}までなら下げても来てくれそう'
+        : '給与 少しなら下げられそう';
   }
 
   // ---------------------------------------------------------------------
   // 採用の提示（提示額ごとの成功率と理由）
   // ---------------------------------------------------------------------
 
-  /// 技術者の提示額の候補（希望給与からの差、円）. 下げる・希望どおり・上乗せ.
-  static const List<int> engineerOfferDeltas = [-20000, 0, 20000];
-
+  /// 技術者の提示の全候補（希望年収の7割〜13割・10万円刻み）ごとの成功率と理由.
   static List<PublicDemoHiringOfferView> engineerOffers(
     PublicDemoHiringRun run,
+  ) {
+    final requested = PublicDemoAnnualIncome.requestedAnnualOf(
+      run.subject.requestedMonthlySalary,
+    );
+    return [
+      for (final annual in PublicDemoAnnualIncome.choices(requested))
+        engineerOfferAt(run, annual),
+    ];
+  }
+
+  static PublicDemoHiringSubject _withBaseScore(
+    PublicDemoHiringSubject subject,
+    int base,
+  ) => PublicDemoHiringSubject(
+    kind: subject.kind,
+    personId: subject.personId,
+    name: subject.name,
+    sociability: subject.sociability,
+    patience: subject.patience,
+    ambition: subject.ambition,
+    negotiation: subject.negotiation,
+    skillTrait: subject.skillTrait,
+    skillBand: subject.skillBand,
+    requestedMonthlySalary: subject.requestedMonthlySalary,
+    baseAcceptanceScore: base,
+  );
+
+  /// 技術者への提示年収 [annual]（円・賞与込み）の成功率と理由.
+  static PublicDemoHiringOfferView engineerOfferAt(
+    PublicDemoHiringRun run,
+    int annual,
   ) {
     final subject = run.subject;
     final clarity = run.clarityOf(PublicDemoHiringTopic.salary);
     final step = run.rapportStep;
-    final views = <PublicDemoHiringOfferView>[];
-    for (final delta in engineerOfferDeltas) {
-      final salary = subject.requestedMonthlySalary + delta;
-      if (salary <= 0) continue;
-      final truth = scoreAt(subject, delta, step);
-      final accepts = truth >= acceptScore;
-      // 見立て: 本音が聞けていなければ「ぎりぎり（64点）」と仮定し、うっすら
-      // なら本当の点を十の位に丸めた値で見る.
-      final int shown = switch (clarity) {
-        PublicDemoHiringClarity.clear => truth,
-        PublicDemoHiringClarity.faint => scoreAt(
-          PublicDemoHiringSubject(
-            kind: subject.kind,
-            personId: subject.personId,
-            name: subject.name,
-            sociability: subject.sociability,
-            patience: subject.patience,
-            ambition: subject.ambition,
-            negotiation: subject.negotiation,
-            skillTrait: subject.skillTrait,
-            skillBand: subject.skillBand,
-            requestedMonthlySalary: subject.requestedMonthlySalary,
-            baseAcceptanceScore:
-                (subject.baseAcceptanceScore / 10).round() * 10,
-          ),
-          delta,
-          step,
-        ),
-        PublicDemoHiringClarity.none => scoreAt(
-          PublicDemoHiringSubject(
-            kind: subject.kind,
-            personId: subject.personId,
-            name: subject.name,
-            sociability: subject.sociability,
-            patience: subject.patience,
-            ambition: subject.ambition,
-            negotiation: subject.negotiation,
-            skillTrait: subject.skillTrait,
-            skillBand: subject.skillBand,
-            requestedMonthlySalary: subject.requestedMonthlySalary,
-            baseAcceptanceScore: 64,
-          ),
-          delta,
-          step,
-        ),
-      };
-      final band = shown >= 70
-          ? PublicDemoHiringBand.high
-          : shown >= acceptScore
-          ? PublicDemoHiringBand.medium
-          : PublicDemoHiringBand.low;
-      final estimated = clarity != PublicDemoHiringClarity.clear;
-      views.add(
-        PublicDemoHiringOfferView(
-          amountDelta: delta,
-          monthlySalary: salary,
-          band: band,
-          percent: null,
-          estimated: estimated,
-          reasons: _engineerReasons(
-            run: run,
-            delta: delta,
-            band: band,
-            clarity: clarity,
-            truth: truth,
-          ),
-          accepts: accepts,
-        ),
-      );
-    }
-    return views;
+    final requested = PublicDemoAnnualIncome.requestedAnnualOf(
+      subject.requestedMonthlySalary,
+    );
+    final monthly = PublicDemoAnnualIncome.monthlyFor(
+      annual: annual,
+      requestedAnnual: requested,
+      requestedMonthlySalary: subject.requestedMonthlySalary,
+    );
+    final truth = scoreAtAnnual(subject, annual, step);
+    final accepts = truth >= acceptScore;
+    // 見立て: 本音が聞けていなければ「ぎりぎり（64点）」と仮定し、うっすら
+    // なら本当の点を十の位に丸めた値で見る.
+    final int shown = switch (clarity) {
+      PublicDemoHiringClarity.clear => truth,
+      PublicDemoHiringClarity.faint => scoreAtAnnual(
+        _withBaseScore(subject, (subject.baseAcceptanceScore / 10).round() * 10),
+        annual,
+        step,
+      ),
+      PublicDemoHiringClarity.none => scoreAtAnnual(
+        _withBaseScore(subject, 64),
+        annual,
+        step,
+      ),
+    };
+    final band = shown >= 70
+        ? PublicDemoHiringBand.high
+        : shown >= acceptScore
+        ? PublicDemoHiringBand.medium
+        : PublicDemoHiringBand.low;
+    return PublicDemoHiringOfferView(
+      annualIncome: annual,
+      requestedAnnual: requested,
+      monthlySalary: monthly,
+      band: band,
+      percent: null,
+      estimated: clarity != PublicDemoHiringClarity.clear,
+      reasons: _engineerReasons(
+        run: run,
+        annual: annual,
+        requested: requested,
+        band: band,
+        clarity: clarity,
+      ),
+      accepts: accepts,
+    );
   }
 
   static List<String> _engineerReasons({
     required PublicDemoHiringRun run,
-    required int delta,
+    required int annual,
+    required int requested,
     required PublicDemoHiringBand band,
     required PublicDemoHiringClarity clarity,
-    required int truth,
   }) {
     final reasons = <String>[];
-    final man = delta.abs() ~/ 10000;
+    final delta = annual - requested;
+    final man = PublicDemoAnnualIncome.man(delta.abs());
+    final percent = PublicDemoAnnualIncome.percentOf(annual, requested).round();
     final deltaLine = delta < 0
-        ? '希望より月$man万円低い提示'
+        ? '希望より年収$man低い提示（希望の$percent%）'
         : delta > 0
-        ? '希望より月$man万円高い提示'
+        ? '希望より年収$man高い提示（希望の$percent%）'
         : '希望どおりの提示';
     if (clarity == PublicDemoHiringClarity.clear) {
       final subject = run.subject;
@@ -687,49 +755,86 @@ class PublicDemoHiringInterview {
     return reasons;
   }
 
-  /// 営業の応募者の提示（月給は固定なので1択）.
-  static PublicDemoHiringOfferView salesOffer(PublicDemoHiringRun run) {
+  /// 営業の応募者への提示の全候補（希望年収の7割〜13割・10万円刻み）.
+  static List<PublicDemoHiringOfferView> salesOffers(PublicDemoHiringRun run) {
+    final requested = PublicDemoAnnualIncome.requestedAnnualOf(
+      run.subject.requestedMonthlySalary,
+    );
+    return [
+      for (final annual in PublicDemoAnnualIncome.choices(requested))
+        salesOfferAt(run, annual),
+    ];
+  }
+
+  /// 営業の応募者への提示年収 [annual]（円・賞与込み）の成功率と理由.
+  static PublicDemoHiringOfferView salesOfferAt(
+    PublicDemoHiringRun run,
+    int annual,
+  ) {
     final subject = run.subject;
     final clarity = run.clarityOf(PublicDemoHiringTopic.salary);
     final step = run.rapportStep;
-    final truth = salesPercentOf(subject, step);
+    final requested = PublicDemoAnnualIncome.requestedAnnualOf(
+      subject.requestedMonthlySalary,
+    );
+    final monthly = PublicDemoAnnualIncome.monthlyFor(
+      annual: annual,
+      requestedAnnual: requested,
+      requestedMonthlySalary: subject.requestedMonthlySalary,
+    );
+    final shift = salesShiftOf(subject, annual);
+    final truth = salesPercentOf(subject, step, annual: annual);
     // 見立て: 本音が聞けていなければ期待は普通と見て、手応えだけを足す.
     final shown = switch (clarity) {
       PublicDemoHiringClarity.clear => truth,
       PublicDemoHiringClarity.faint =>
-        ((subject.baseOfferPercent +
-                        expectationPercent(subject.expectation) ~/ 2 +
-                        step * percentPerStep) /
-                    10)
-                .round()
-                .clamp(1, 9) *
+        (((subject.baseOfferPercent +
+                                expectationPercent(subject.expectation) ~/ 2 +
+                                step * percentPerStep +
+                                shift)
+                            .clamp(5, 95) /
+                        10)
+                    .round()
+                    .clamp(1, 9)) *
             10,
       PublicDemoHiringClarity.none =>
-        (subject.baseOfferPercent + step * percentPerStep).clamp(5, 95),
+        (subject.baseOfferPercent + step * percentPerStep + shift).clamp(
+          5,
+          95,
+        ),
     };
     final band = PublicDemoHiringBand.ofPercent(shown);
+    final delta = annual - requested;
+    final percent = PublicDemoAnnualIncome.percentOf(annual, requested).round();
     final reasons = <String>[
+      delta < 0
+          ? '希望より年収${PublicDemoAnnualIncome.man(-delta)}低い提示（希望の$percent%）'
+          : delta > 0
+          ? '希望より年収${PublicDemoAnnualIncome.man(delta)}高い提示（希望の$percent%）'
+          : '希望どおりの提示',
       clarity == PublicDemoHiringClarity.clear
           ? '本人の本音も踏まえた確率'
           : clarity == PublicDemoHiringClarity.faint
           ? '給与の本音がうっすらしか分からない見立て（外れることがある）'
           : '給与の本音を聞けていない見立て（外れることがある）',
-      '月給は${subject.fixedMonthlySalary ~/ 10000}万円で固定（歩合なし）',
     ];
     if (clarity == PublicDemoHiringClarity.clear) {
       reasons.add(switch (subject.expectation) {
-        PublicDemoHiringSalaryExpectation.below => '固定の月給でも不満はない',
-        PublicDemoHiringSalaryExpectation.fair => '固定の月給で話は進められる',
-        PublicDemoHiringSalaryExpectation.above => '固定の月給だと物足りなく感じている',
+        PublicDemoHiringSalaryExpectation.below => '希望より少し低くても不満はない',
+        PublicDemoHiringSalaryExpectation.fair => '希望どおりなら話は進められる',
+        PublicDemoHiringSalaryExpectation.above => '希望どおりだと物足りなく感じている',
       });
     }
     if (step > 0) reasons.add('面接の手応えがよく、入社への気持ちが上がっている');
     if (step < 0) reasons.add('面接の手応えが悪く、入社への気持ちが下がっている');
+    if (delta < 0) reasons.add('受けても、入社後の満足度は低めから始まる');
+    if (delta > 0) reasons.add('受けると、入社後の満足度は少し高めから始まる');
     if (subject.reputationNote != null) reasons.add(subject.reputationNote!);
     reasons.add('断られると、この人は来ない');
     return PublicDemoHiringOfferView(
-      amountDelta: 0,
-      monthlySalary: subject.fixedMonthlySalary,
+      annualIncome: annual,
+      requestedAnnual: requested,
+      monthlySalary: monthly,
       band: band,
       percent: clarity == PublicDemoHiringClarity.clear ? truth : null,
       estimated: clarity != PublicDemoHiringClarity.clear,
@@ -783,17 +888,23 @@ class PublicDemoHiringInterview {
           if (sales) {
             return switch (subject.expectation) {
               PublicDemoHiringSalaryExpectation.below =>
-                '「固定の月給で十分です。安定して働けるほうがありがたいです」',
+                '「希望より少し低くても大丈夫です。安定して働けるほうがありがたいです」',
               PublicDemoHiringSalaryExpectation.fair => '「その条件で、前向きに考えています」',
               PublicDemoHiringSalaryExpectation.above =>
-                '「正直に言うと、もう少し欲しいです。歩合がないのが気になります」',
+                '「正直に言うと、もう少し欲しいです。希望より上だと嬉しいです」',
             };
           }
           final step = rapportStepOf(gaugeAfter);
-          final accepts = scoreAt(subject, 0, step) >= acceptScore;
-          final room = salaryRoomOf(subject, step);
-          if (!accepts) return '「正直、その条件だと難しいです。ほかにも話があって…」';
-          if (room <= 0) return '「この金額が最低ラインです。下がると厳しいです」';
+          final requested = PublicDemoAnnualIncome.requestedAnnualOf(
+            subject.requestedMonthlySalary,
+          );
+          final accepts =
+              scoreAtAnnual(subject, requested, step) >= acceptScore;
+          final lowest = lowestAcceptingAnnual(subject, step);
+          if (!accepts || lowest == null) {
+            return '「正直、その条件だと難しいです。ほかにも話があって…」';
+          }
+          if (lowest >= requested) return '「この金額が最低ラインです。下がると厳しいです」';
           return '「希望はこの額ですが、条件次第で少し相談に乗れます」';
         }
         return switch (fit) {

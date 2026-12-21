@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_fiscal_close_id.dart';
+import '../../../game/public_demo/public_demo_annual_income.dart';
 import '../../../game/public_demo/public_demo_hiring_interview.dart';
+import '../../../game/public_demo/public_demo_hiring_offer_outlook.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_sales_rep.dart';
 import 'public_demo_face.dart';
@@ -71,7 +73,8 @@ class _PublicDemoHiringInterviewViewState
     extends State<PublicDemoHiringInterviewView> {
   late PublicDemoAggregate _game;
   late _Stage _stage;
-  int _selectedOffer = 1;
+  /// スライダーの位置（提示年収の候補の何番目か）. null は希望年収.
+  int? _selectedOffer;
   bool? _resultGood;
   String _resultTitle = '';
   String _resultLine = '';
@@ -102,9 +105,6 @@ class _PublicDemoHiringInterviewViewState
     _stage = _game.hiringInterviewComplete(_id)
         ? _Stage.summary
         : _Stage.question;
-    if (_stage == _Stage.summary && _game.hiringOfferViews(_id).isNotEmpty) {
-      _selectedOffer = 1.clamp(0, _game.hiringOfferViews(_id).length - 1);
-    }
   }
 
   void _apply(PublicDemoAggregate next) {
@@ -126,6 +126,14 @@ class _PublicDemoHiringInterviewViewState
 
   void _afterReaction() {
     setState(() => _stage = _run.complete ? _Stage.summary : _Stage.question);
+  }
+
+  /// スライダーの位置（候補の番号）。選んでいなければ希望年収の位置.
+  int _offerIndexOf(List<PublicDemoHiringOfferView> views) {
+    final chosen = _selectedOffer;
+    if (chosen != null) return chosen.clamp(0, views.length - 1);
+    final at = views.indexWhere((v) => v.annualIncome == v.requestedAnnual);
+    return at < 0 ? 0 : at;
   }
 
   String? get _offerBlocker {
@@ -150,7 +158,11 @@ class _PublicDemoHiringInterviewViewState
     if (_offerBlocker != null) return;
     if (_sales) {
       final applicant = _game.management.salesApplicant!;
-      final next = _game.offerSalesApplicant();
+      final views = _game.salesHiringOfferViews();
+      final salesView = views.isEmpty ? null : views[_offerIndexOf(views)];
+      final next = _game.offerSalesApplicant(
+        annualIncome: salesView?.annualIncome,
+      );
       if (identical(next, _game)) return;
       final hired =
           next.management.salesStaffCount > _game.management.salesStaffCount;
@@ -164,15 +176,16 @@ class _PublicDemoHiringInterviewViewState
         _resultGood = hired;
         _resultTitle = hired ? '採用決定' : '入社を断られた';
         _resultLine = hired
-            ? '${applicant.name}が来月入社します（毎月の行動回数+$gain）'
+            ? '${applicant.name}が来月入社します（毎月の行動回数+$gain・'
+                  '年収${PublicDemoAnnualIncome.man(salesView?.annualIncome ?? applicant.requestedAnnual)}）'
             : '${applicant.name}は他の会社に決めた';
       });
       return;
     }
     final views = _game.hiringOfferViews(_id);
-    if (_selectedOffer >= views.length) return;
-    final view = views[_selectedOffer];
-    final offer = _game.hiringOfferFor(_id, view.amountDelta);
+    if (views.isEmpty) return;
+    final view = views[_offerIndexOf(views)];
+    final offer = _game.hiringOfferFor(_id, view.annualIncome);
     if (offer == null) return;
     final next = _game.acceptOffer(
       applicantId: _id,
@@ -188,7 +201,7 @@ class _PublicDemoHiringInterviewViewState
       _resultGood = hired;
       _resultTitle = hired ? '採用決定' : '入社を断られた';
       _resultLine = hired
-          ? '来月入社します（月給${view.monthlySalary ~/ 10000}万円）'
+          ? '来月入社します（${PublicDemoAnnualIncome.breakdownLine(annual: view.annualIncome, monthly: view.monthlySalary)}）'
           : '${applicant.name}さんは、この条件では入社しなかった';
     });
   }
@@ -249,7 +262,8 @@ class _PublicDemoHiringInterviewViewState
     if (_sales) {
       line =
           '履歴書：${_game.management.salesApplicant?.background ?? ''}'
-          '（月給${subject.fixedMonthlySalary ~/ 10000}万円・固定）';
+          '・前職年収${PublicDemoAnnualIncome.man(_game.management.salesApplicant?.previousAnnual ?? 0)}'
+          '・希望年収${PublicDemoAnnualIncome.man(PublicDemoAnnualIncome.requestedAnnualOf(subject.requestedMonthlySalary))}';
     } else {
       final resume = _game.resumeFor(_id);
       line = resume == null
@@ -515,12 +529,23 @@ class _PublicDemoHiringInterviewViewState
     final run = _run;
     final blocker = _offerBlocker;
     final List<PublicDemoHiringOfferView> views = _sales
-        ? [?_game.salesHiringOfferView()]
+        ? _game.salesHiringOfferViews()
         : _game.hiringOfferViews(_id);
-    final selected = _selectedOffer.clamp(
-      0,
-      views.isEmpty ? 0 : views.length - 1,
-    );
+    final selected = views.isEmpty ? 0 : _offerIndexOf(views);
+    final view = views.isEmpty ? null : views[selected];
+    final applicant = _sales
+        ? null
+        : _game.workflow.applicants.where((a) => a.id == _id).firstOrNull;
+    final sales = _sales ? _game.management.salesApplicant : null;
+    final previous = applicant?.previousAnnual ?? sales?.previousAnnual ?? 0;
+    final outlook = view == null
+        ? null
+        : PublicDemoHiringOfferOutlook.of(
+            annual: view.annualIncome,
+            requestedAnnual: view.requestedAnnual,
+            requestedMonthlySalary: _subject.requestedMonthlySalary,
+            experienceMonths: applicant?.experienceMonths,
+          );
     return Column(
       key: const Key('public-demo-hiring-offer'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -529,36 +554,41 @@ class _PublicDemoHiringInterviewViewState
           children: [
             PublicDemoFace(
               personId: _subject.personId,
-              size: 48,
+              size: 44,
               mouth: _mouthOf(run.mood),
             ),
             const SizedBox(width: 8),
             const Expanded(
               child: Text(
-                '採用の提示',
+                '採用の提示（年収）',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        Text(
-          _sales
-              ? '月給は固定。提示すると、入社するか決まります'
-              : '提示する月給を選んでください。受けても、低い条件だと満足度は低めから始まります',
-          style: const TextStyle(fontSize: 12.5, color: Colors.black54),
-        ),
-        const SizedBox(height: 6),
-        for (var i = 0; i < views.length; i++) ...[
-          _OfferCard(
-            key: Key('public-demo-hiring-offer-$i'),
-            view: views[i],
-            sales: _sales,
-            selected: i == selected,
-            onTap: () => setState(() => _selectedOffer = i),
+        if (view != null && outlook != null) ...[
+          Text(
+            '前職の年収 ${PublicDemoAnnualIncome.man(previous)}'
+            '　希望年収 ${PublicDemoAnnualIncome.man(view.requestedAnnual)}',
+            key: const Key('public-demo-hiring-offer-previous'),
+            style: const TextStyle(fontSize: 12.5, color: Colors.black54),
           ),
           const SizedBox(height: 6),
-        ],
+          _OfferPanel(
+            view: view,
+            outlook: outlook,
+            sales: _sales,
+            index: selected,
+            count: views.length,
+            onChanged: (i) => setState(() => _selectedOffer = i),
+          ),
+          if (outlook.rude) ...[
+            const SizedBox(height: 6),
+            _HiyoriStop(key: const Key('public-demo-hiring-hiyori-stop')),
+          ],
+        ] else
+          const Text('提示できません'),
         const Spacer(),
         if (blocker != null)
           Padding(
@@ -595,13 +625,13 @@ class _PublicDemoHiringInterviewViewState
           ),
         _BigButton(
           key: const Key('public-demo-hiring-offer-submit'),
-          label: views.isEmpty
+          label: view == null
               ? '提示できません'
-              : '月給${views[selected].monthlySalary ~/ 10000}万円で提示する',
+              : '年収${PublicDemoAnnualIncome.man(view.annualIncome)}で提示する',
           color: blocker == null
               ? PublicDemoHiringInterviewView.goodColor
               : Colors.grey,
-          onTap: blocker == null && views.isNotEmpty ? _submitOffer : null,
+          onTap: blocker == null && view != null ? _submitOffer : null,
         ),
         const SizedBox(height: 6),
         Row(
@@ -952,107 +982,170 @@ class _FactChip extends StatelessWidget {
   );
 }
 
-class _OfferCard extends StatelessWidget {
-  const _OfferCard({
-    super.key,
+/// スライダーと、動かすたびに変わる見込み（年収の内訳・成功率・粗利目安・
+/// 入社時の満足度）.
+class _OfferPanel extends StatelessWidget {
+  const _OfferPanel({
     required this.view,
+    required this.outlook,
     required this.sales,
-    required this.selected,
-    required this.onTap,
+    required this.index,
+    required this.count,
+    required this.onChanged,
   });
 
   final PublicDemoHiringOfferView view;
+  final PublicDemoHiringOfferOutlook outlook;
   final bool sales;
-  final bool selected;
-  final VoidCallback onTap;
+  final int index;
+  final int count;
+  final ValueChanged<int> onChanged;
+
+  static String _signedMan(int yen) {
+    final man = (yen / 10000).round();
+    return man >= 0 ? '+$man' : '−${-man}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final color = PublicDemoHiringInterviewView.bandColor(view.band);
-    final man = view.amountDelta.abs() ~/ 10000;
-    final diff = sales
-        ? '固定'
-        : view.amountDelta < 0
-        ? '希望より$man万円低い'
-        : view.amountDelta > 0
-        ? '希望より$man万円高い'
-        : '希望どおり';
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
+    final percent = outlook.percent;
+    final diff = percent == 100 ? '希望どおり' : '希望の$percent%';
+    final gross = outlook.grossLow == null
+        ? '人件費の目安 月${PublicDemoAnnualIncome.monthlyMan(outlook.monthlyLaborCost)}'
+              '（年収÷12×1.15）'
+        : '粗利の目安 月${_signedMan(outlook.grossLow!)}〜${_signedMan(outlook.grossHigh!)}万円'
+              '（単価${outlook.rateLow! ~/ 10000}〜${outlook.rateHigh! ~/ 10000}万円'
+              '−人件費${PublicDemoAnnualIncome.monthlyMan(outlook.monthlyLaborCost)}）';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? const Color(0xFFFF8F00) : Colors.black12,
-              width: selected ? 2.5 : 1,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        border: Border.all(color: Colors.black12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(
-                    selected
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off,
-                    size: 20,
-                    color: const Color(0xFFFF8F00),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      '月給${view.monthlySalary ~/ 10000}万円（$diff）',
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    key: Key('public-demo-hiring-chance-${view.band.name}'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '成功率 ${view.band.label}${view.estimated ? '(見立て)' : ''}',
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 3),
-              for (final reason in view.reasons.take(selected ? 5 : 2))
-                Text(
-                  '・$reason',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+              Expanded(
+                child: Text(
+                  '年収${PublicDemoAnnualIncome.man(view.annualIncome)}（$diff）',
+                  key: const Key('public-demo-hiring-offer-annual'),
                   style: const TextStyle(
-                    fontSize: 11.5,
-                    color: Colors.black87,
-                    height: 1.25,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
+              ),
+              Container(
+                key: Key('public-demo-hiring-chance-${view.band.name}'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '成功率 ${view.band.label}${view.estimated ? '(見立て)' : ''}',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
             ],
           ),
-        ),
+          Text(
+            '＝月給${PublicDemoAnnualIncome.monthlyMan(outlook.monthly)}'
+            '＋賞与年${PublicDemoAnnualIncome.bonusPayments}回'
+            '・各${PublicDemoAnnualIncome.monthlyMan(outlook.bonusEach)}',
+            key: const Key('public-demo-hiring-offer-breakdown'),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+          ),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 5,
+              activeTrackColor: const Color(0xFFFF8F00),
+              thumbColor: const Color(0xFFFF8F00),
+            ),
+            child: Slider(
+              key: const Key('public-demo-hiring-offer-slider'),
+              value: index.toDouble(),
+              min: 0,
+              max: (count - 1).clamp(1, 1000).toDouble(),
+              divisions: (count - 1).clamp(1, 1000),
+              label: PublicDemoAnnualIncome.man(view.annualIncome),
+              onChanged: (v) => onChanged(v.round()),
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '希望の${PublicDemoAnnualIncome.minPercent}%',
+                style: const TextStyle(fontSize: 11, color: Colors.black54),
+              ),
+              Text(
+                '希望の${PublicDemoAnnualIncome.maxPercent}%',
+                style: const TextStyle(fontSize: 11, color: Colors.black54),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '・${view.reasons.first}',
+            key: const Key('public-demo-hiring-offer-reason'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, height: 1.25),
+          ),
+          Text(
+            '・$gross',
+            key: const Key('public-demo-hiring-offer-gross'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, height: 1.25),
+          ),
+          Text(
+            '・入社時の満足度の見込み ${outlook.joiningSatisfaction}'
+            '（${outlook.satisfactionLabel}）。${outlook.retentionLine}',
+            key: const Key('public-demo-hiring-offer-satisfaction'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, height: 1.25),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// 希望の8割未満のときの、ひよりの止める一言（止めはしない）.
+class _HiyoriStop extends StatelessWidget {
+  const _HiyoriStop({super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      const PublicDemoHiyoriFace(mood: PublicDemoHiyoriMood.trouble, size: 36),
+      const SizedBox(width: 8),
+      Expanded(
+        child: _Bubble(
+          color: const Color(0xFFFFEBEE),
+          child: const Text(
+            PublicDemoHiringOfferOutlook.hiyoriLine,
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _BigButton extends StatelessWidget {

@@ -1,3 +1,4 @@
+import 'public_demo_annual_income.dart';
 import '../../domain/domain.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_play_mode.dart';
@@ -643,6 +644,10 @@ class PublicDemoCandidateArchetype {
     salesSkillFit: actualCapability,
     experienceMonths: experienceMonths,
     requestedMonthlySalary: requestedMonthlySalary,
+    previousAnnualIncome: PublicDemoAnnualIncome.previousFor(
+      requestedMonthlySalary: requestedMonthlySalary,
+      key: applicantId,
+    ),
   );
 
   /// The joined engineer's runtime: real capability in their main

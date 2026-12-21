@@ -490,11 +490,11 @@ class PublicDemoContractRules {
   static const int offerChancePercent = 50;
 
   /// 納品の信頼度の上がり・失敗の下がり.
-  static const int deliveredTrust = 8;
+  static const int deliveredTrust = 4;
   static const int failedTrust = -10;
 
   /// 評判の上がり・下がり.
-  static const int deliveredReputation = 4;
+  static const int deliveredReputation = 2;
   static const int failedReputation = -8;
 
   /// 担当の満足度の上がり・下がり.
@@ -639,9 +639,9 @@ class PublicDemoContractRules {
     final duration = durations[rng.nextInt(durations.length)];
     // 隠れた難度（％）. 信頼が高い取引先ほど、無理の少ない依頼になる.
     final difficulty = switch (tier) {
-      2 => 88 + rng.nextInt(31),
-      1 => 92 + rng.nextInt(34),
-      _ => 95 + rng.nextInt(36),
+      2 => 96 + rng.nextInt(31),
+      1 => 100 + rng.nextInt(34),
+      _ => 104 + rng.nextInt(36),
     };
     // 人月単価: 難度が高いほど高い（察せる手がかり）。信頼が高い取引先は
     // 少し上乗せ。SESの単価と同じくらい（50万円台後半〜80万円台前半）.

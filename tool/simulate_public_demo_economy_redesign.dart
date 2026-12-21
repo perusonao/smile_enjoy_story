@@ -13,7 +13,7 @@
 // `rep` runs the 営業あり variants.
 //
 // Run with:
-//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|privacy|modes|rate|hiyori|foreign|news]
+//   dart run tool/simulate_public_demo_economy_redesign.dart [seedCount] [seedOffset] [rep|no1on1|stage4|pad|attend|return|bp|welfare|privacy|modes|rate|hiyori|foreign|org|news]
 //
 // 帰社日（2026-12-17）: `return` runs the four main strategies with each
 // 帰社日 policy fixed for the year and with the situational choice, and
@@ -61,6 +61,12 @@
 // 3-year modes, and prints which 進路 gave the highest final enterprise value
 // seed by seed (どの進路も常に最適にならないかを見る).
 //
+// 組織編成（2026-12-20）: `org` runs the four main strategies with each
+// 組織の作り方（組織なし・慎重編成・雑な編成・手厚い編成）in the 1-year trial and
+// the 2-year / 3-year modes, and prints which style gave the highest final
+// enterprise value seed by seed (組織を作る／作らないのどちらかが常に最適に
+// ならないかを見る).
+//
 // 業界ニュース（2026-12-20）: `news` runs the four main strategies (1-year trial and
 // the 2-year mode) with each way of answering the bad news (状況を見て・いつも・
 // しない) and with each 分野の狙い (市況を見る・金融・製造・物流・通信・EC・医療),
@@ -87,10 +93,13 @@ import 'package:smile_enjoy_story/domain/domain.dart' show Industry;
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_catalog.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_industry_news.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_emergency_loan.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_hiyori.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_office.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_organization.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_satisfaction.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode_result.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
@@ -162,6 +171,29 @@ Future<void> main(List<String> args) async {
     ]);
     print('');
     print('=== 営業の複数採用: シードごとに一番よかった採り方（企業価値、破産=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
+  // 組織編成（2026-12-20）: `org` で、主な4方針を組織の作り方ごとに回す.
+  if (args.length > 2 && args[2] == 'org') {
+    final modes = args.length > 3
+        ? [PublicDemoPlayMode.fixedYears(int.parse(args[3]))]
+        : [
+            PublicDemoPlayMode.trial,
+            PublicDemoPlayMode.fixedYears(2),
+            PublicDemoPlayMode.fixedYears(3),
+          ];
+    final shares = await Future.wait([
+      for (final playMode in modes)
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _orgBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== 組織編成: シードごとに一番よかった作り方（最後の企業価値、破産・未完走=0） ===');
     for (final line in shares) {
       print(line);
     }
@@ -293,6 +325,21 @@ Future<void> main(List<String> args) async {
   }
   // 再設計 第2段階: with `rep` as the third argument, also run every
   // strategy with the sales rep hired (営業あり) in each candidate month.
+  // 月末の資金ショート（2026-12-20）: `rescue` で、主な4方針を「緊急融資を
+  // 受ける」「断ってゲームオーバー」の2通りで回し、融資が常にお得にならない
+  // かを見る.
+  if (args.length > 2 && args[2] == 'rescue') {
+    final lines = await Future.wait([
+      for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+        Isolate.run(() => _rescueCompare(base, seedCount, seedOffset)),
+    ]);
+    print('');
+    print('=== 月末の資金ショート: 緊急融資を受ける／断る（企業価値、未完走=0） ===');
+    for (final line in lines) {
+      print(line);
+    }
+    return;
+  }
   final withRep = args.length > 2 && args[2] == 'rep';
   // 再設計 第3段階: with `no1on1`, also run every strategy without 1on1s
   // (退職の損失計上で「1on1をしない方が得」が消えたかを見る).
@@ -614,6 +661,97 @@ String _welfareBestShare(
       ' ／ 退職予兆/回: ${[for (final p in all) '${p.label} ${avg(warnings[p] ?? 0)}'].join(' / ')}'
       ' ／ 退職/回: ${[for (final p in all) '${p.label} ${avg(departures[p] ?? 0)}'].join(' / ')}'
       ' ／ 入社/回: ${[for (final p in all) '${p.label} ${avg(hires[p] ?? 0)}'].join(' / ')}';
+}
+
+/// 組織編成（2026-12-20）: [base] を組織の作り方それぞれ（組織なし・慎重・
+/// 雑・手厚い）で回し、シードごとに最後の企業価値（破産・未完走=0）が
+/// 一番高かった作り方を数える（同じ値は「同点」）.
+String _orgBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  const styles = PublicDemoOrgStyle.values;
+  final wins = <String, int>{};
+  final sums = <PublicDemoOrgStyle, int>{};
+  final bankrupt = <PublicDemoOrgStyle, int>{};
+  final done = <PublicDemoOrgStyle, int>{};
+  final departures = <PublicDemoOrgStyle, int>{};
+  final warnings = <PublicDemoOrgStyle, int>{};
+  final leaves = <PublicDemoOrgStyle, int>{};
+  final opened = <PublicDemoOrgStyle, int>{};
+  final good = <PublicDemoOrgStyle, int>{};
+  final bad = <PublicDemoOrgStyle, int>{};
+  final avgSat = <PublicDemoOrgStyle, double>{};
+  for (var i = 0; i < count; i++) {
+    final values = <PublicDemoOrgStyle, int>{};
+    for (final style in styles) {
+      final r = PublicDemoStrategyBot.run(
+        offset + i,
+        base.withOrg(style),
+        playMode: playMode,
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      final completed = aggregate.state.fiscalYearCompleted;
+      values[style] = terminal || !completed
+          ? 0
+          : aggregate.enterpriseValue.value;
+      sums[style] = (sums[style] ?? 0) + values[style]!;
+      if (terminal) bankrupt[style] = (bankrupt[style] ?? 0) + 1;
+      if (completed && !terminal) done[style] = (done[style] ?? 0) + 1;
+      final m = aggregate.state.management;
+      departures[style] = (departures[style] ?? 0) + m.departures.length;
+      warnings[style] =
+          (warnings[style] ?? 0) +
+          m.events
+              .where(
+                (e) => e.kind == PublicDemoManagementEventKind.departureWarning,
+              )
+              .length;
+      leaves[style] =
+          (leaves[style] ?? 0) +
+          m.events
+              .where(
+                (e) =>
+                    e.kind == PublicDemoManagementEventKind.organization &&
+                    e.text.contains('休職した'),
+              )
+              .length;
+      if (m.journey.organization.groups.isNotEmpty) {
+        opened[style] = (opened[style] ?? 0) + 1;
+      }
+      for (final s in aggregate.orgStatuses) {
+        if (s.state == PublicDemoOrgState.good) {
+          good[style] = (good[style] ?? 0) + 1;
+        }
+        if (s.state == PublicDemoOrgState.bad) {
+          bad[style] = (bad[style] ?? 0) + 1;
+        }
+      }
+      avgSat[style] =
+          (avgSat[style] ?? 0) +
+          PublicDemoSatisfaction.averageOf(aggregate.satisfactionByEngineerId);
+    }
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single.label : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  String avg(num a) => (a / count).toStringAsFixed(2);
+  String row(String Function(PublicDemoOrgStyle) f) =>
+      [for (final p in styles) '${p.label} ${f(p)}'].join(' / ');
+  return '${base.name}［${playMode.label}］: '
+      '${row((p) => pct(wins[p.label] ?? 0))} / 同点 ${pct(wins['同点'] ?? 0)}\n'
+      '  平均企業価値: ${row((p) => '${((sums[p] ?? 0) / count / 10000).round()}万')}\n'
+      '  完走: ${row((p) => pct(done[p] ?? 0))} ／ 破産: ${row((p) => pct(bankrupt[p] ?? 0))}\n'
+      '  組織を作った: ${row((p) => pct(opened[p] ?? 0))} ／ 終了時 好調/回: ${row((p) => avg(good[p] ?? 0))} 不調/回: ${row((p) => avg(bad[p] ?? 0))}\n'
+      '  退職予兆/回: ${row((p) => avg(warnings[p] ?? 0))} ／ 退職/回: ${row((p) => avg(departures[p] ?? 0))} ／ 休職/回: ${row((p) => avg(leaves[p] ?? 0))} ／ 平均満足度: ${row((p) => ((avgSat[p] ?? 0) / count).toStringAsFixed(1))}';
 }
 
 /// ひよりの成長（2026-12-20）: [base] を進路それぞれ（選ばない・総務・営業・
@@ -1171,8 +1309,28 @@ String _summarize(
   var officeMoves = 0;
   final finalStages = <PublicDemoOfficeStage, int>{};
   final titles = {for (final t in sThresholds) t: <String, int>{}};
+  // 月末の資金ショート（2026-12-20）: 緊急融資を受けた回の数・その後の結果.
+  var rescued = 0, rescuedCompleted = 0, rescuedValueSum = 0;
+  var plainCompleted = 0, plainValueSum = 0;
+  var rescuePrincipalSum = 0, rescueInterestSum = 0;
+  final rescueMonths = <int, int>{};
   for (var i = 0; i < count; i++) {
     final r = PublicDemoStrategyBot.run(offset + i, policy);
+    if (r.tookEmergencyLoan) {
+      rescued++;
+      rescueMonths[r.rescueMonth!] = (rescueMonths[r.rescueMonth!] ?? 0) + 1;
+      final principal = r.finalAggregate.state.emergencyLoanPrincipal;
+      rescuePrincipalSum += principal;
+      rescueInterestSum += PublicDemoEmergencyLoan.totalInterestFor(principal);
+      final done = r.yearEndValue;
+      if (done != null) {
+        rescuedCompleted++;
+        rescuedValueSum += done.value;
+      }
+    } else if (r.yearEndValue != null) {
+      plainCompleted++;
+      plainValueSum += r.yearEndValue!.value;
+    }
     partnerAttempts += r.interviewTally.partnerAttempts;
     partnerPasses += r.interviewTally.partnerPasses;
     clientAttempts += r.interviewTally.clientAttempts;
@@ -1326,10 +1484,51 @@ String _summarize(
   b.writeln(
     '未完走の終了月: ${months.isEmpty ? "なし" : months.map((m) => "${m > 12 ? m - 12 : m}月 ${terminalMonths[m]}").join(" / ")}',
   );
+  if (rescued > 0) {
+    final rescueMonthKeys = rescueMonths.keys.toList()..sort();
+    b.writeln(
+      '緊急融資: 受けた ${pct(rescued, count)} ($rescued/$count)'
+      '（月: ${rescueMonthKeys.map((m) => "${m > 12 ? m - 12 : m}月 ${rescueMonths[m]}").join(" / ")}）'
+      ' | 受けた会社の完走 ${pct(rescuedCompleted, rescued)}'
+      ' | 平均借入 ${man(rescuePrincipalSum / rescued)}'
+      '（利息 ${man(rescueInterestSum / rescued)} + 信用減点 ${man(PublicDemoEmergencyLoan.creditPenalty)}）'
+      ' | 完走時の企業価値 受けた ${rescuedCompleted == 0 ? "n/a" : man(rescuedValueSum / rescuedCompleted)}'
+      ' / 受けなかった ${plainCompleted == 0 ? "n/a" : man(plainValueSum / plainCompleted)}',
+    );
+  } else {
+    b.writeln('緊急融資: 受けた 0.0% (0/$count)');
+  }
   for (final t in sThresholds) {
     b.writeln('称号（S≥${man(t)}）: ${dist(titles[t]!)}');
   }
   return b.toString();
+}
+
+/// 月末の資金ショート: [policy] を、緊急融資を受ける／断る の2通りで回す.
+String _rescueCompare(PublicDemoStrategyPolicy policy, int count, int offset) {
+  ({int done, int valueSum, int rescued}) run(bool decline) {
+    PublicDemoStrategyBot.declineEmergencyLoan = decline;
+    var done = 0, valueSum = 0, rescued = 0;
+    for (var i = 0; i < count; i++) {
+      final r = PublicDemoStrategyBot.run(offset + i, policy);
+      if (r.tookEmergencyLoan) rescued++;
+      final v = r.yearEndValue;
+      if (v != null) {
+        done++;
+        valueSum += v.value;
+      }
+    }
+    return (done: done, valueSum: valueSum, rescued: rescued);
+  }
+
+  final borrow = run(false);
+  final decline = run(true);
+  PublicDemoStrategyBot.declineEmergencyLoan = false;
+  String man(num yen) => '${(yen / 10000).round()}万';
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  return '${policy.name}: 受ける 完走 ${pct(borrow.done)} 平均 ${man(borrow.valueSum / count)}'
+      '（融資を受けた回 ${pct(borrow.rescued)}）'
+      ' | 断る 完走 ${pct(decline.done)} 平均 ${man(decline.valueSum / count)}';
 }
 
 /// 製品版3モード: 遊び方ごとの結果（`modes`）.

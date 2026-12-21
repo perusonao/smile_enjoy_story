@@ -357,6 +357,22 @@ class PublicDemoSaveCodec {
         (!loanTaken || loanBalance is! int || loanBalance < 0)) {
       return false;
     }
+    // 月末の資金ショート（2026-12-20）: 緊急融資の事実は、書かれていれば
+    // 一貫していること（受けた印・元本・残高. 残高は元本を超えない）.
+    if (state.containsKey('emergencyLoanTaken') ||
+        state.containsKey('emergencyLoanPrincipal') ||
+        state.containsKey('emergencyLoanBalance')) {
+      final principal = state['emergencyLoanPrincipal'];
+      final balance = state['emergencyLoanBalance'];
+      if (state['emergencyLoanTaken'] != true ||
+          principal is! int ||
+          balance is! int ||
+          principal <= 0 ||
+          balance < 0 ||
+          balance > principal) {
+        return false;
+      }
+    }
     var inMonthLoan = loanTaken && month == PublicDemoFoundingLoan.offerMonth
         ? PublicDemoFoundingLoan.principal
         : 0;
@@ -384,6 +400,9 @@ class PublicDemoSaveCodec {
       final bonusPaid = flow['bonusPaid'];
       final trainingCost = flow['trainingCost'];
       final recruitmentCost = flow['recruitmentCost'];
+      final interestPaid = flow['interestPaid'] is int
+          ? flow['interestPaid'] as int
+          : 0;
       final closingCash = flow['closingCash'];
       final revenue = flow['revenue'];
       final receivables = flow['receivables'];
@@ -405,7 +424,8 @@ class PublicDemoSaveCodec {
                   fixedCostsPaid -
                   bonusPaid -
                   trainingCost -
-                  recruitmentCost +
+                  recruitmentCost -
+                  interestPaid +
                   (flow['loanReceived'] is int
                       ? flow['loanReceived'] as int
                       : 0) -

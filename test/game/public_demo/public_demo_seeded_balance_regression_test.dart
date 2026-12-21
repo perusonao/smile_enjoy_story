@@ -64,8 +64,8 @@ void main() {
     // loan (May, 3,000,000) is the new lever that extends it.
     test('a company with nobody ever assigned (zero revenue every month) '
         'survives on baseline cash through July (4 closes) before '
-        'entering cashShortage at the August close and bankruptcy at the '
-        'September close', () {
+        'entering cashShortage at the August close and, declining the '
+        'emergency loan, bankruptcy', () {
       var aggregate = PublicDemoAggregate.initial();
       final expenses = PublicDemoSalary.baselineMonthlyExpenses;
 
@@ -89,9 +89,9 @@ void main() {
         PublicDemoFinancialStatus.cashShortage,
       );
 
-      aggregate = aggregate.closeOrdinaryMonth(
-        monthlyExpenses: expenses,
-      ); // September
+      // 月末の資金ショート（Owner決定 2026-12-20）: 受けずに終えると倒産.
+      // （受けた場合は融資後の次のマイナスで倒産になる）
+      aggregate = aggregate.declineEmergencyLoan();
       expect(
         aggregate.state.financialStatus,
         PublicDemoFinancialStatus.bankruptcy,
@@ -497,43 +497,43 @@ void main() {
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 1,
-        finalCash: -982500,
+        finalCash: -164500,
       ),
       1: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -1789000,
+        finalCash: -833500,
       ),
       42: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -536500,
+        finalCash: -498500,
       ),
       13: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -301000,
+        finalCash: -12000,
       ),
       666: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 1,
-        finalCash: -1317500,
+        finalCash: -403000,
       ),
       315: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -485000,
+        finalCash: -667500,
       ),
       2147483000: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -1897000,
+        finalCash: -922000,
       ),
     };
 
@@ -583,23 +583,24 @@ void main() {
     // （public_demo_client_book_test.dart で確かめる）.
     test('Suzuki (eng-02) no-order streak per required seed under this '
         'legacy-path bot (recorded, see the comment above)', () {
+      // 月末の資金ショート（Owner決定 2026-12-20）: ボットは融資を受けて
+      // 続けるため、倒産で打ち切られていた分だけ記録が延びた.
       const expectedStreak = {
-        0: 7,
-        1: 6,
-        42: 5,
-        13: 6,
-        666: 7,
-        315: 5,
-        2147483000: 6,
+        0: 8,
+        1: 7,
+        42: 7,
+        13: 8,
+        666: 8,
+        315: 7,
+        2147483000: 7,
       };
-      for (final seed in requiredSeeds) {
-        final result = PublicDemoSeededPlaythroughBot.run(seed);
-        expect(
-          result.longestNoOrderStreak('eng-02'),
-          expectedStreak[seed],
-          reason: 'seed $seed',
-        );
-      }
+      final actual = {
+        for (final seed in requiredSeeds)
+          seed: PublicDemoSeededPlaythroughBot.run(
+            seed,
+          ).longestNoOrderStreak('eng-02'),
+      };
+      expect(actual, expectedStreak);
     });
   });
 }

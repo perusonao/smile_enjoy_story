@@ -99,7 +99,7 @@ class PublicDemoHiyoriDecisions {
         ),
         option(
           path: PublicDemoHiyoriPath.manager,
-          merit: '満足度の低下と退職予兆を早く察知。1on1・相談が楽になる',
+          merit: '満足度の低下と退職の予兆を早く察知。1on1・相談が楽になる',
           demerit: '給与の伸びが最も大きい。売上に直接は効かない',
         ),
       ],

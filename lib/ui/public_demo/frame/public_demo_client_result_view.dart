@@ -185,7 +185,7 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
                 Icon(Icons.verified, size: 44, color: Colors.white),
                 SizedBox(height: 2),
                 Text(
-                  '上位面談に合格',
+                  '上位会社面談に合格',
                   key: Key('public-demo-partner-passed-title'),
                   style: TextStyle(
                     fontSize: 30,

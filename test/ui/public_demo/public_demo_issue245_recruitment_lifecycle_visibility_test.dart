@@ -642,7 +642,7 @@ void main() {
           expect(find.textContaining(_closedHeader), findsNothing);
           expect(find.textContaining(_activeHeader), findsNothing);
           expect(
-            find.text('上位面談不合格'),
+            find.text('上位会社面談不合格'),
             findsOneWidget,
             reason: 'the sales-failure status itself must stay exactly as '
                 'it was -- only the group header changes',

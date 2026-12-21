@@ -56,6 +56,11 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
         engineerId,
         state.month,
       ),
+      orgBonus: PublicDemoOrgEffects.interviewBonusFor(
+        state,
+        workflow,
+        engineerId,
+      ),
     );
   }
 
@@ -337,7 +342,7 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
           _ => false,
         } ||
         management.pendingTeamContract?.memberIds.contains(engineerId) == true;
-    if (busy) return '案件に出ている間は配置転換できない';
+    if (busy) return '案件に参画中は配置転換できない';
     if (state.trainingSelections.containsKey(engineerId)) {
       return '研修中は配置転換できない';
     }

@@ -469,96 +469,6 @@ extension _SCommands on _S {
     );
   }
 
-  /// PLAYTEST-BLOCKER-1A: shows a compact dialog that always produces
-  /// perceptible feedback regardless of scroll position. The player sees
-  /// the current cash, the shortage amount, the pending AR, the next
-  /// close's forecasted cash, and a plain explanation of what the next
-  /// monthly close decides and what to review.
-  ///
-  /// This replaces the former inert scroll-to-zero behaviour that appeared
-  /// completely inert when the player was already at the top of the screen.
-  /// No finance authority moves into this path — it reads [s] read-only and
-  /// shows the same values already on the shortage card.
-  ///
-  /// FIRST-FUN-YEAR P0 (cash-shortage truth): the recovery/continues-in-
-  /// shortage wording is now [PublicDemoCashShortageOutlook
-  /// .fromForecastEntry] applied to the exact same [_nextCloseForecastEntry]
-  /// the shortage card reads — never a separate "0円以上になれば回復します"
-  /// claim computed from [s.pendingRevenue] alone. The card and this dialog
-  /// therefore always state the identical number and conclusion.
-  Future<void> _showCashShortageExplanation() async {
-    if (!mounted) return;
-    final deficit = s.cash < 0 ? -s.cash : 0;
-    final outlook = PublicDemoCashShortageOutlook.fromForecastEntry(
-      _nextCloseForecastEntry,
-    );
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        key: const Key('public-demo-cash-shortage-dialog'),
-        title: Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.red.shade700),
-            const SizedBox(width: 8),
-            const Flexible(child: Text('資金不足')),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _dialogRow('現在の現預金', formatYen(s.cash)),
-              _dialogRow('不足額', formatYen(deficit)),
-              _dialogRow('次回入金予定（売掛金）', formatYen(s.pendingRevenue)),
-              _dialogRow(
-                '次回決算後見込み',
-                outlook.projectedClosingCash == null
-                    ? '算出不可'
-                    : formatYen(outlook.projectedClosingCash!),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                outlook.headline,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: outlook.willRecover ? null : Colors.red.shade700,
-                ),
-              ),
-              if (outlook.expectedLine != null) ...[
-                const SizedBox(height: 4),
-                Text(outlook.expectedLine!),
-              ],
-              const SizedBox(height: 8),
-              Text(
-                '営業・案件参画を強化して翌月の収益を増やしましょう。',
-                style: Theme.of(ctx).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          FilledButton(
-            key: const Key('public-demo-cash-shortage-dialog-dismiss'),
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('確認'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Shared label/value row used inside [_showCashShortageExplanation].
-  Widget _dialogRow(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Row(
-      children: [
-        Expanded(child: Text(label)),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
-      ],
-    ),
-  );
-
   /// PLAYTEST-BLOCKER-1A: a prominent card that communicates the terminal
   /// financial state (bankruptcy or March cash-shortage failure) and
   /// provides the only safe exit — restarting the playthrough.
@@ -570,9 +480,7 @@ extension _SCommands on _S {
     final isBankruptcy =
         s.financialStatus == PublicDemoFinancialStatus.bankruptcy;
     final title = isBankruptcy ? '倒産' : '3月資金不足';
-    final reason = isBankruptcy
-        ? '資金不足の状態で月次決算を迎え、再度赤字となったため倒産が確定しました。'
-        : '3月の月次決算が赤字となり、今期は終了しました。';
+    final reason = PublicDemoGameOverScreen.causeOf(s);
 
     return Card(
       key: const Key('public-demo-bankruptcy-card'),
@@ -605,14 +513,23 @@ extension _SCommands on _S {
             Text(reason),
             const SizedBox(height: 10),
             Text(
-              '最終現預金: ${formatYen(s.cash)}',
+              '最終現金：${formatYen(s.cash)}',
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             if (s.latestMonthlyCashFlow != null)
               Text(
-                '最終決算月: ${publicDemoMonthLabel(s.latestMonthlyCashFlow!.month)}',
+                '最終決算月：${publicDemoMonthLabel(s.latestMonthlyCashFlow!.month)}',
               ),
             const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                key: const Key('public-demo-game-over-open'),
+                onPressed: _openGameOverFromCard,
+                child: const Text('ゲームオーバー画面を見る'),
+              ),
+            ),
+            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
@@ -742,8 +659,9 @@ extension _SCommands on _S {
     );
   }
 
-  /// 年度結果の「次の期を始める」: 今の遊び方のまま、新しい会社を4月から始める
-  /// （遊び方の選び直しは出さない）. 今のプレイの保存は消えるので確認する.
+  /// 年度結果の「新しい会社を最初から始める」: 今の遊び方のまま、引き継ぎなしで
+  /// 新しい会社を1年目4月から始める（遊び方の選び直しは出さない）.
+  /// 今のプレイの保存は消えるので確認する.
   Future<void> _confirmStartNextTerm() async {
     if (_isRestoring || _isRestarting) return;
     final mode = s.playMode.freshRun;
@@ -751,10 +669,10 @@ extension _SCommands on _S {
       context: context,
       builder: (dialogContext) => AlertDialog(
         key: const Key('public-demo-next-term-dialog'),
-        title: Text('第${s.year + 1}期を始めますか？'),
+        title: const Text('新しい会社を最初から始めますか？'),
         content: Text(
-          '今の結果を閉じて、「${mode.label}」のまま新しい会社を'
-          '1年目4月から始めます。今のプレイの保存データは消えます。',
+          '今の結果を閉じて、引き継ぎなしで「${mode.label}」を'
+          '1年目4月から新規開始します。今のプレイの保存データは消えます。',
         ),
         actions: [
           TextButton(
@@ -832,6 +750,7 @@ extension _SCommands on _S {
       _hiyoriExpanded = false;
       _tabDetails = false;
       _dismissedDecisionKeys.clear();
+      _gameOverPending = false;
     });
     _resetMonthScroll();
   }

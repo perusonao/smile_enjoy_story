@@ -832,7 +832,7 @@ Future<void> showPublicDemoOutcomeSheet(
                 minimumSize: const Size.fromHeight(48),
               ),
               onPressed: () => Navigator.of(sheetContext).pop(),
-              child: const Text('OK', style: TextStyle(fontSize: 16)),
+              child: const Text('閉じる', style: TextStyle(fontSize: 16)),
             ),
           ),
         ],

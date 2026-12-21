@@ -61,10 +61,12 @@ import 'frame/public_demo_forced_sales.dart';
 import 'frame/public_demo_office_decisions.dart';
 import 'frame/public_demo_milestone_dialog.dart';
 import 'frame/public_demo_privacy_decisions.dart';
+import 'frame/public_demo_rescue.dart';
 import 'public_demo_privacy_card.dart';
 import '../../game/public_demo/public_demo_welfare.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_editor_sheet.dart';
+import 'frame/public_demo_org_chart.dart';
 import 'frame/public_demo_nurture_board.dart';
 import 'frame/public_demo_watch_view.dart';
 import 'frame/public_demo_frame_widgets.dart';
@@ -129,6 +131,7 @@ import 'public_demo_year_end_result_card.dart';
 part 'public_demo_screen_frame.dart';
 part 'public_demo_screen_commands.dart';
 part 'public_demo_screen_month_flow.dart';
+part 'public_demo_screen_rescue.dart';
 part 'public_demo_screen_status_cards.dart';
 part 'public_demo_screen_recommended_actions.dart';
 part 'public_demo_screen_pipeline_cards.dart';
@@ -189,7 +192,7 @@ enum _ApplicantLifecycleBucket { active, awaitingJoin, closed }
 /// This function's own `>= 60` line is unchanged; only what callers feed it
 /// changed.
 String publicDemoApplicantEvaluationLabel(int evaluationScore) =>
-    evaluationScore >= 60 ? '評価: 採用基準を満たしています' : '評価: 採用基準を下回っています';
+    evaluationScore >= 60 ? '評価：採用基準を満たしています' : '評価：採用基準を下回っています';
 
 // ---------------------------------------------------------------------------
 // PUBLIC-DEMO-HOME-UI-3A P2 fix (PR #150 review): "今月の重要タスク"'s 営業/採用
@@ -254,6 +257,12 @@ class PublicDemo01PlaceholderScreen extends StatefulWidget {
   /// 任意の提案・面談の流れを確かめる既存テストだけが false にする.
   @visibleForTesting
   static bool forcedSalesEventsForTesting = true;
+
+  /// 月末の資金ショート（Owner決定 2026-12-20）の判断シート・ゲームオーバー画面を
+  /// 自動で開くか. テストが「判断待ちの盤面」そのものを画面で確かめたいときだけ
+  /// false にする（製品では常に true）.
+  @visibleForTesting
+  static bool rescueEventForTesting = true;
 
   /// 開発・テストメニュー（4月からやり直す等）を出すか。公開版（release ビルド）
   /// では隠し、デバッグ実行か `--dart-define=SES_DEV_MENU=true` のときだけ出す
@@ -385,6 +394,15 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
 
   /// 序盤の強制イベントの確認を、次のフレームの後に予約済みか.
   bool _forcedSalesScheduled = false;
+
+  /// 月末の資金ショートの判断（緊急融資かゲームオーバーか）を出している間 true
+  /// （二重に開かない）.
+  bool _rescueBusy = false;
+
+  /// 締めの直後にゲームオーバーになったばかりで、ゲームオーバー画面をまだ
+  /// 出していない. 読み込んだ終了済みのセーブでは立てない（ホームの終了
+  /// カードだけを出す）.
+  bool _gameOverPending = false;
 
   bool get _modeSelectEnabled =>
       widget.modeSelect ?? PublicDemoGuideStore.productBuild;
@@ -522,6 +540,11 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   /// command replaces the complete aggregate, then queues that exact result.
   void _commitAggregate(PublicDemoAggregate next) {
     if (identical(next, _game)) return;
+    // 月末の資金ショート: 今回の変更でゲームオーバーになったら、ゲームオーバー
+    // 画面を出す印を立てる（読み込んだ終了済みのセーブでは立たない）.
+    if (!_game.state.isFinanciallyTerminal && next.state.isFinanciallyTerminal) {
+      _gameOverPending = true;
+    }
     setState(() => _game = next);
     // 1年目のガイド: 1年をやり終えたら、次の周回はガイドをオフで始める.
     if (next.state.fiscalYearCompleted) {
@@ -615,6 +638,12 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       },
     );
     await showPublicDemoMonthlyReportSheet(context, data);
+    // 月末の資金ショート（Owner決定 2026-12-20）: 月次レポートを閉じたら、
+    // 融資かゲームオーバーかの判断（強制）を出す. レポートが開いている間は
+    // 開けないので、ここで引き継ぐ.
+    if (mounted && (_game.isRescuePending || _gameOverPending)) {
+      await _runRescueEvent();
+    }
     // 2026-12-20 テストプレイ: 3月の経営結果を閉じたら、年度結果を出す
     // （以前はホームへ戻るだけで、結果も月を進めるボタンもなく行き止まりだった）.
     if (mounted && s.fiscalYearCompleted && !s.isFinanciallyTerminal) {
@@ -859,7 +888,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     if (!result.isSuccess) {
       final message = switch (result.status) {
         PublicDemoRecruitmentTransactionStatus.insufficientCash =>
-          '現預金が不足しているため利用できません。',
+          '現金が不足しているため利用できません。',
         PublicDemoRecruitmentTransactionStatus.alreadyUsedThisMonth =>
           '今月はすでに求人媒体を利用しています。',
         PublicDemoRecruitmentTransactionStatus.generationFailed =>
@@ -1056,7 +1085,7 @@ class _RecruitmentMediaCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text('現預金 ${formatYen(state.cash)}'),
+          Text('現金 ${formatYen(state.cash)}'),
           const SizedBox(height: 8),
           FilledButton.tonal(
             key: const Key('public-demo-open-recruitment-media'),
@@ -1090,7 +1119,7 @@ class _RecruitmentMediaSheet extends StatelessWidget {
           children: [
             Text('求人媒体を選ぶ', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text('現在の現預金 ${formatYen(state.cash)}'),
+            Text('現在の現金 ${formatYen(state.cash)}'),
             const SizedBox(height: 12),
             for (final medium in PublicDemoRecruitmentMedium.values)
               _RecruitmentMediumOption(state: state, medium: medium),
@@ -1116,7 +1145,7 @@ class _RecruitmentMediumOption extends StatelessWidget {
     final description = medium == PublicDemoRecruitmentMedium.free
         ? '費用をかけずに募集'
         : '費用をかけて候補を増やす';
-    final unavailable = !affordable ? '現預金が不足しています。' : null;
+    final unavailable = !affordable ? '現金が不足しています。' : null;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -1125,12 +1154,12 @@ class _RecruitmentMediumOption extends StatelessWidget {
           children: [
             Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(
-              '費用: ${formatYen(medium.cost)} / 応募: '
+              '費用：${formatYen(medium.cost)} / 応募：'
               '${PublicDemoRecruitmentSeason.applicantCountFor(medium, state.month)}名',
             ),
             Text(description),
             if (medium.cost > 0)
-              Text('利用後の現預金: ${formatYen(state.cash - medium.cost)}'),
+              Text('利用後の現金：${formatYen(state.cash - medium.cost)}'),
             if (unavailable != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),

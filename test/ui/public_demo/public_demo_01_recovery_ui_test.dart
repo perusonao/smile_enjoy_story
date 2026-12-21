@@ -197,9 +197,9 @@ Future<void> _hireAppOneWithoutPreEntrySales(WidgetTester tester) async {
   // it would reveal the pass/fail read before the interactive interview
   // (and its real effect on the outcome) has even happened. It only
   // appears once the interview is actually decided below.
-  expect(find.textContaining('評価:'), findsNothing);
+  expect(find.textContaining('評価：'), findsNothing);
   await driveRecruitmentInterviewToHireDecision(tester);
-  expect(find.text('評価: 採用基準を満たしています'), findsOneWidget);
+  expect(find.text('評価：採用基準を満たしています'), findsOneWidget);
   await _tapAndSettle(tester, '合格・給与提示');
   await tester.tap(find.byKey(const Key('public-demo-salary-offer-370000')));
   await tester.pumpAndSettle();
@@ -232,6 +232,8 @@ Future<void> _runAppOneSalesPipelineToOrdered(WidgetTester tester) async {
 }
 
 void main() {
+  // 月末の資金ショート: この通しはゲームオーバーまたは3月まで進む（受けない側）.
+  rescueAnswer = RescueAnswer.gameOver;
   testWidgets(
     'a Recovery-eligible waiting engineer shows the sales-pipeline UI in '
     'July, 案件へ復帰 appears only once ordered, and tapping it converts '

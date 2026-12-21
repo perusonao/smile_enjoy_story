@@ -159,7 +159,7 @@ class _PublicDemoInterviewGameViewState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Header(
-            title: '上位面談',
+            title: '上位会社面談',
             withPresident: plan.attended,
             format: plan.format,
             index: _index,

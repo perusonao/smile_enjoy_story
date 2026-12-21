@@ -296,7 +296,7 @@ enum PublicDemoConsultationKind {
 enum PublicDemoRetentionRemedy {
   reassign('現場を変える'),
   training('研修を受けさせる'),
-  raise('給料を上げる');
+  raise('月給を上げる');
 
   const PublicDemoRetentionRemedy(this.label);
 
@@ -310,10 +310,10 @@ enum PublicDemoRetentionRemedy {
 enum PublicDemoConsultationReason {
   underused('力を持て余している', PublicDemoRetentionRemedy.reassign),
   padded('盛った経歴で無理をしている', PublicDemoRetentionRemedy.reassign),
-  underpaid('単価のわりに給料が安いと感じている', PublicDemoRetentionRemedy.raise),
+  underpaid('単価のわりに月給が安いと感じている', PublicDemoRetentionRemedy.raise),
   skillGap('現場の仕事についていけない', PublicDemoRetentionRemedy.training),
   burnout('今の現場がつらい', PublicDemoRetentionRemedy.reassign),
-  lowPay('給料が相場より低い', PublicDemoRetentionRemedy.raise),
+  lowPay('月給が相場より低い', PublicDemoRetentionRemedy.raise),
   longWait('待機が続いて先が見えない', PublicDemoRetentionRemedy.training),
   growth('この会社で成長できるか不安', PublicDemoRetentionRemedy.training);
 

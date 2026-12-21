@@ -44,6 +44,7 @@ import 'public_demo_decisions.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_nurture_card.dart';
 import 'public_demo_nurture_decisions.dart';
+import 'public_demo_office_decisions.dart';
 import 'public_demo_person_profile.dart';
 
 /// 第3.5段階（モックv2の遷移）: 営業・採用・6月継続・夏の賞与・営業担当の判断。
@@ -244,6 +245,23 @@ class PublicDemoSalesDecisions {
     );
   }
 
+  /// [engineerId] を [projectId] に無理なく提案できるか（参画上限で満員の取引先・
+  /// 枠満員・見送り済み等のブロック理由がなく、かつ帳簿の案件なら成功率が「低」でない）.
+  static bool isProjectRecommendedFor(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+    String projectId,
+  ) {
+    if (aggregate.proposalBlockReason(engineerId, projectId) != null) {
+      return false;
+    }
+    final fit = aggregate.offerFitFor(engineerId, projectId);
+    if (fit != null && fit.outlook == PublicDemoOfferOutlook.low) {
+      return false;
+    }
+    return true;
+  }
+
   /// [engineerId] に一番合う今月の案件（相性順）.
   static PublicDemoProjectCandidate? bestProjectFor(
     PublicDemoAggregate aggregate,
@@ -258,6 +276,30 @@ class PublicDemoSalesDecisions {
         aggregate.state.month,
       ))
         if (aggregate.proposalBlockReason(engineerId, candidate.id) == null)
+          candidate,
+    ];
+    if (candidates.isEmpty) return null;
+    int value(PublicDemoProjectCandidate candidate) =>
+        (aggregate.offerFitFor(engineerId, candidate.id)?.chance ?? 50) *
+        candidate.monthlyRate;
+    final ranked = [...candidates]
+      ..sort((a, b) => value(b).compareTo(value(a)));
+    return ranked.first;
+  }
+
+  /// ガイド・推奨提案用: 参画上限満員の取引先や成功率の低い（△）案件を除いて
+  /// [engineerId] に提案できる一番よい今月の案件.
+  static PublicDemoProjectCandidate? recommendedProjectFor(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+  ) {
+    final runtime = aggregate.state.runtimeForOrNull(engineerId);
+    if (runtime == null) return null;
+    final candidates = [
+      for (final candidate in aggregate.projectCandidatesForMonth(
+        aggregate.state.month,
+      ))
+        if (isProjectRecommendedFor(aggregate, engineerId, candidate.id))
           candidate,
     ];
     if (candidates.isEmpty) return null;
@@ -438,9 +480,11 @@ class PublicDemoSalesDecisions {
     }
 
     // 待機中 → 案件に入れる（営業タブの該当案件へ）.
+    // 参画上限で満員の取引先や成功率の低い（△）案件だけのときは推奨しない
+    // （営業タブから手動で挑むこと自体は可能）.
     if (hasTurn) {
       for (final engineer in idleEngineers(aggregate)) {
-        final project = bestProjectFor(aggregate, engineer.id);
+        final project = recommendedProjectFor(aggregate, engineer.id);
         if (project == null) continue;
         final cost = PublicDemoFrameDisplay.laborCostOf(aggregate, engineer.id);
         items.add(
@@ -1065,7 +1109,7 @@ class PublicDemoSalesDecisions {
           id: 'withdraw',
           label: '提案を取り下げる',
           cost: 'なし',
-          outcome: 'この案件には出さない。今月ほかの案件に出し直せる',
+          outcome: 'この案件には提案しない。今月ほかの案件に提案し直せる',
           ifDeclined: '面談に進む',
           pass: true,
         ),
@@ -1351,6 +1395,23 @@ class PublicDemoSalesDecisions {
     return '今月のうちに会わないと他社に決まる';
   }
 
+  static PublicDemoDecisionOption? _moveOfficeOption(
+    PublicDemoAggregate aggregate,
+  ) {
+    if (!aggregate.officeIsFull) return null;
+    final next = aggregate.officeStage.next;
+    if (next == null) return null;
+    return PublicDemoDecisionOption(
+      id: 'move-office',
+      label: '移転先を選ぶ',
+      cost:
+          '行動1・${publicDemoManYen(aggregate.officeMoveCostTo(next))}',
+      outcome:
+          '${next.label}なら最大${next.capacity}人（家賃 月${publicDemoManYen(next.monthlyRent)}）',
+      ifDeclined: '今のオフィスのまま',
+    );
+  }
+
   static PublicDemoDecisionSpec _candidateSpec(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
@@ -1363,11 +1424,20 @@ class PublicDemoSalesDecisions {
     final pending = aggregate.hiringInterviewPending(
       decision.applicantId ?? '',
     );
+    final officeWarning = aggregate.officeIsFull && !pending
+        ? PublicDemoOfficeDecisions.fullWarning(aggregate)
+        : null;
+    final moveOption = pending ? null : _moveOfficeOption(aggregate);
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: pending ? '$nameとの面接の続き' : '$nameと面接するか',
-      situation: resume == null ? '' : resumeLines(resume),
-      hiyoriOpinion: '会ってみると、人柄と給与の相談の余地が分かります。',
+      situation: [
+        if (officeWarning != null) '⚠ $officeWarning',
+        if (resume != null) resumeLines(resume),
+      ].join('\n'),
+      hiyoriOpinion: officeWarning != null
+          ? 'このまま採用しても席が足りません。先にオフィスを移転しましょう。'
+          : '会ってみると、人柄と給与の相談の余地が分かります。',
       salesOpinion: '早く採れば早く稼げます。',
       salesVoiceName: _voice(aggregate),
       options: [
@@ -1379,8 +1449,11 @@ class PublicDemoSalesDecisions {
           ifDeclined: pending
               ? '採否は決められない'
               : waitLine(aggregate, decision.applicantId ?? ''),
-          disabledReason: pending ? null : _noTurn(aggregate),
+          disabledReason: pending
+              ? null
+              : (officeWarning ?? _noTurn(aggregate)),
         ),
+        if (moveOption != null) moveOption,
         const PublicDemoDecisionOption(
           id: 'decline',
           label: 'この人は見送る',
@@ -1445,19 +1518,23 @@ class PublicDemoSalesDecisions {
     final lowered = salary - room;
     // オフィス4段階: 人数が最大を超える採用はできない.
     final full = aggregate.officeIsFull
-        ? 'オフィスがいっぱい（${aggregate.officeHeadcount}/${aggregate.officeStage.capacity}人）。先に移転が必要'
+        ? PublicDemoOfficeDecisions.fullWarning(aggregate)
         : null;
+    final moveOption = _moveOfficeOption(aggregate);
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${applicant?.name ?? ''}を採用するか',
       // 序盤の選択肢を絞る（2026-12-16）: 面談で分かった人柄と給与交渉の余地.
       situation: [
+        if (full != null) '⚠ $full',
         if (resume?.impression != null) '人柄：${resume!.impression}',
         if (resume?.negotiationLine != null) resume!.negotiationLine!,
         laborCostLine(salary),
         ?_rateReferenceLine(aggregate),
       ].join('\n'),
-      hiyoriOpinion: '待機が増えるなら、急がなくて大丈夫です。',
+      hiyoriOpinion: full != null
+          ? '先にオフィスを移転してから採用しましょう。'
+          : '待機が増えるなら、急がなくて大丈夫です。',
       salesOpinion: '人がいないと上の案件は取れません。',
       salesVoiceName: _voice(aggregate),
       options: [
@@ -1477,7 +1554,9 @@ class PublicDemoSalesDecisions {
                   ? null
                   : 'この条件では入社しない'),
         ),
-        if (room > 0)
+        if (moveOption != null)
+          moveOption
+        else if (room > 0)
           PublicDemoDecisionOption(
             id: 'hire-low',
             label: '月給${publicDemoManYen(lowered)}で相談して採用',
@@ -1614,7 +1693,7 @@ class PublicDemoSalesDecisions {
         outcome: company.traitLine,
         merit: company.referral,
         demerit: partner
-            ? '今の信頼度$points → 開拓で+${PublicDemoClientBook.partnerProspectGain}'
+            ? '今の信頼度$points/100 → 開拓で+${PublicDemoClientBook.partnerProspectGain}'
             : '信頼度は20前後から始まる。上げるには受注と更新',
         ifDeclined: '取引先は今のまま',
         disabledReason: block,
@@ -1752,20 +1831,24 @@ class PublicDemoSalesDecisions {
   ) {
     const added = PublicDemoSecondStaff.addedSalesCapacity;
     final full = aggregate.officeIsFull
-        ? 'オフィスがいっぱい（${aggregate.officeHeadcount}/${aggregate.officeStage.capacity}人）。先に移転が必要'
+        ? PublicDemoOfficeDecisions.fullWarning(aggregate)
         : null;
     final blocker = PublicDemoSecondStaff.blockerFor(aggregate.state) ?? full;
+    final moveOption = _moveOfficeOption(aggregate);
     String labor(PublicDemoSecondStaffKind kind) =>
         publicDemoManYen(PublicDemoSecondStaff.monthlyLaborCostFor(kind));
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '営業2人目かマネージャーを雇うか',
       situation: [
+        if (full != null) '⚠ $full',
         'どちらか1名だけ。案件には出ない',
         '営業2人目：毎月の行動回数+$added',
         'マネージャー：毎月の行動回数+$added、全員の満足度が毎月+${PublicDemoSecondStaff.managerSatisfactionDelta}',
       ].join('\n'),
-      hiyoriOpinion: 'マネージャーは高いけれど、人が辞めにくくなります。',
+      hiyoriOpinion: full != null
+          ? '先にオフィスを移転してから雇いましょう。'
+          : 'マネージャーは高いけれど、人が辞めにくくなります。',
       salesOpinion: '行動が増えれば、大きい案件も回せます。',
       salesVoiceName: _voice(aggregate),
       options: [
@@ -1780,6 +1863,7 @@ class PublicDemoSalesDecisions {
             ifDeclined: '行動は今のまま',
             disabledReason: blocker,
           ),
+        if (moveOption != null) moveOption,
       ],
     );
   }
@@ -1801,7 +1885,13 @@ class PublicDemoSalesDecisions {
             aggregate.state,
             applicant.abilities,
           );
+    final pending = aggregate.hiringInterviewPending(applicant?.id ?? '');
+    final full = aggregate.officeIsFull
+        ? PublicDemoOfficeDecisions.fullWarning(aggregate)
+        : null;
+    final moveOption = _moveOfficeOption(aggregate);
     final situation = [
+      if (full != null && !pending) '⚠ $full',
       '履歴書：${applicant?.background ?? ''}・希望月給$salary',
       if (applicant != null && applicant.interviewed)
         '面接でわかった能力：${applicant.abilities.summary}'
@@ -1809,35 +1899,27 @@ class PublicDemoSalesDecisions {
         '能力（交渉力・社交性・提案力）は面接でわかる',
       '案件には出ず、営業だけを担当する（${PublicDemoSalesTeam.maxStaff}名まで。2人目以降は効きが小さくなる）',
     ].join('\n');
-    if (applicant == null ||
-        !applicant.interviewed ||
-        aggregate.hiringInterviewPending(applicant.id)) {
+    if (applicant == null || !applicant.interviewed || pending) {
       return PublicDemoDecisionSpec(
         id: decision.id,
-        title: aggregate.hiringInterviewPending(applicant?.id ?? '')
-            ? '営業の$nameとの面接の続き'
-            : '営業の$nameと面接するか',
+        title: pending ? '営業の$nameとの面接の続き' : '営業の$nameと面接するか',
         situation: situation,
-        hiyoriOpinion: '会ってみると、来てくれそうかが分かります。',
+        hiyoriOpinion: full != null && !pending
+            ? 'このまま採用しても席が足りません。先にオフィスを移転しましょう。'
+            : '会ってみると、来てくれそうかが分かります。',
         salesOpinion: '行動が増えれば待機を減らせます。',
         salesVoiceName: _voice(aggregate),
         options: [
           PublicDemoDecisionOption(
             id: 'interview',
-            label: aggregate.hiringInterviewPending(applicant?.id ?? '')
-                ? '面接を続ける'
-                : '面接する',
+            label: pending ? '面接を続ける' : '面接する',
             personId: applicant?.personId,
-            cost: aggregate.hiringInterviewPending(applicant?.id ?? '')
-                ? '行動は使用済み'
-                : '行動1',
+            cost: pending ? '行動は使用済み' : '行動1',
             outcome: '聞き方しだいで本音が分かり、そのうえで採用を提示する',
             ifDeclined: 'この人は応募者のまま待つ',
-            disabledReason:
-                aggregate.hiringInterviewPending(applicant?.id ?? '')
-                ? null
-                : _noTurn(aggregate),
+            disabledReason: pending ? null : (full ?? _noTurn(aggregate)),
           ),
+          if (!pending && moveOption != null) moveOption,
           PublicDemoDecisionOption(
             id: 'decline',
             label: 'この人は見送る',
@@ -1855,9 +1937,10 @@ class PublicDemoSalesDecisions {
       situation: situation,
       // Owner実プレイ指摘: 月給は固定（歩合なし）。社会保険込みの人件費と
       // 同じ数字だけを使い、「固定費」とは呼ばない.
-      hiyoriOpinion:
-          '月給$salary固定（歩合なし）。社会保険込みで人件費は月$labor増えます。'
-          '${added <= 0 ? '今の営業の人数だと、この人を足しても行動は増えません。' : ''}',
+      hiyoriOpinion: full != null
+          ? '先にオフィスを移転してから採用を提示しましょう。'
+          : '月給$salary固定（歩合なし）。社会保険込みで人件費は月$labor増えます。'
+                '${added <= 0 ? '今の営業の人数だと、この人を足しても行動は増えません。' : ''}',
       salesOpinion: '行動が増えれば待機を減らせます。',
       salesVoiceName: _voice(aggregate),
       options: [
@@ -1872,10 +1955,9 @@ class PublicDemoSalesDecisions {
           chanceReason: '断られると、この人は来ない',
           ifDeclined: '行動は月$base回のまま',
           // オフィス4段階: 営業担当も人数に数える.
-          disabledReason: aggregate.officeIsFull
-              ? 'オフィスがいっぱい（${aggregate.officeHeadcount}/${aggregate.officeStage.capacity}人）。先に移転が必要'
-              : null,
+          disabledReason: full,
         ),
+        if (moveOption != null) moveOption,
         PublicDemoDecisionOption(
           id: 'decline',
           label: 'この人の採用は見送る',
@@ -2624,7 +2706,7 @@ class PublicDemoSalesDecisions {
         PublicDemoDecisionFollowUp.none,
         PublicDemoDecisionOutcome(
           success: false,
-          title: probed ? '盛った経歴を突っ込まれた' : '上位面談で見送り',
+          title: probed ? '盛った経歴を突っ込まれた' : '上位会社面談で見送り',
           line: failureLine(
             current,
             engineerId,
@@ -2640,7 +2722,7 @@ class PublicDemoSalesDecisions {
       PublicDemoDecisionFollowUp.none,
       PublicDemoDecisionOutcome(
         success: true,
-        title: '上位面談に合格',
+        title: '上位会社面談に合格',
         line: '客先面談の結果は、上位会社の担当から連絡が来ます',
         personId: engineerId,
       ),

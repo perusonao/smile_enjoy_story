@@ -430,7 +430,11 @@ class PublicDemoInterviewTraitInput {
     required this.sociability,
     this.lowSatisfaction = false,
     this.attendanceIssue = false,
+    this.orgBonus = 0,
   });
+
+  /// 組織編成（リーダーのいるグループの状態）が案件面談に足す点.
+  final int orgBonus;
 
   /// 案件の種類の技術力.
   final PublicDemoTraitBand tech;
@@ -488,17 +492,17 @@ enum PublicDemoInterviewKeyFactor {
         noLanguage => 'マイナスだった点：$languageLabelの経験がなかった',
         techCovered => 'プラスだった点：経験年数以上の腕で、経験の不足を埋めた',
         techShort => 'マイナスだった点：経験年数ほど腕が伸びておらず、条件に届かなかった',
-        passedDespiteGap => 'プラスだった点：経験は足りなかったが、先方の評価が上回った',
+        passedDespiteGap => 'プラスだった点：経験は足りなかったが、客先の評価が上回った',
         otherCandidate => 'マイナスだった点：経験は届いていたが、他社の候補者に決まった',
         sociabilityGood => 'プラスだった点：人当たりのよさで印象がよかった',
         sociabilityCovered => 'プラスだった点：人当たりのよさで経験の不足を一部埋めた',
         sociabilityHurt => 'マイナスだった点：受け答えが硬く、印象が伸びなかった',
         attendanceCovered => 'プラスだった点：社長の同席で受け答えの硬さを補えた',
         lowSatisfaction => 'マイナスだった点：本人の気持ちが沈んでいて覇気がなかった',
-        attendanceIssue => 'マイナスだった点：最近の遅刻・欠勤が先方に伝わっていた',
-        salesRepNegotiation => 'プラスだった点：$repNameの交渉で先方が前向きになった',
-        declinedBefore => 'マイナスだった点：前にオファーを断った件で、先方の心証が悪かった',
-        certification => 'プラスだった点：Pマーク・ISMSの取得で、先方の信頼が厚かった',
+        attendanceIssue => 'マイナスだった点：最近の遅刻・欠勤が客先に伝わっていた',
+        salesRepNegotiation => 'プラスだった点：$repNameの交渉で客先が前向きになった',
+        declinedBefore => 'マイナスだった点：前にオファーを断った件で、客先の心証が悪かった',
+        certification => 'プラスだった点：Pマーク・ISMSの取得で、客先の信頼が厚かった',
         fieldExperience => 'プラスだった点：$fieldLabelの経験が効いた',
         fieldStrict => 'マイナスだった点：$fieldLabelは経験がないと見られ方が厳しい',
         positionShort => 'マイナスだった点：格が募集の$positionLabelに届いていなかった',

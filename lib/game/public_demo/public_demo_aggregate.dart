@@ -76,8 +76,11 @@ import 'public_demo_sales_applicant.dart';
 import 'public_demo_sales_team.dart';
 import 'public_demo_skill_sheet_padding.dart';
 import 'public_demo_welfare.dart';
+import 'public_demo_organization.dart';
+import 'public_demo_organization_effects.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 
+part 'public_demo_aggregate_organization.dart';
 part 'public_demo_aggregate_management.dart';
 part 'public_demo_aggregate_news.dart';
 part 'public_demo_aggregate_client_book.dart';
@@ -871,6 +874,34 @@ class PublicDemoAggregate {
   PublicDemoAggregate takeFoundingLoan() {
     if (!state.canTakeFoundingLoan) return this;
     return _copyWith(state: state.takeFoundingLoan());
+  }
+
+  // ---------------------------------------------------------------------
+  // 月末の資金ショート（Owner決定 2026-12-20）: 緊急融資 or ゲームオーバー
+  // ---------------------------------------------------------------------
+
+  /// 月末の締めで現金がマイナスになり、緊急融資を受けるか／受けずに
+  /// ゲームオーバーにするかの判断を待っているか（強制イベント）.
+  bool get isRescuePending => state.isRescuePending;
+
+  /// 判断待ちの月が、すでに締めた月（年の変わり目の3月を含む）.
+  int get _rescueClosedMonth =>
+      state.latestMonthlyCashFlow?.month ?? state.month - 1;
+
+  /// 緊急融資を受ける（[PublicDemoEmergencyLoan]）. 判断待ちでなければ
+  /// （または1回使い済みなら）何もしない. 受けたあと、新しい月の月次計画と
+  /// （年の変わり目なら）その年の企業価値を、融資後の現金で作り直す.
+  PublicDemoAggregate takeEmergencyLoan() {
+    if (!state.canTakeEmergencyLoan) return this;
+    final closedMonth = _rescueClosedMonth;
+    final taken = _copyWith(state: state.takeEmergencyLoan());
+    return taken._withYearValueRecorded(closedMonth)._withMonthPlan();
+  }
+
+  /// 緊急融資を受けず、ゲームオーバーにする. 判断待ちのときだけ.
+  PublicDemoAggregate declineEmergencyLoan() {
+    if (!state.isRescuePending || state.isCloseBlocked) return this;
+    return _copyWith(state: state.declineEmergencyLoan());
   }
 
   // ---------------------------------------------------------------------
@@ -2173,7 +2204,7 @@ class PublicDemoAggregate {
   /// payroll. [assignOrderedForMay]'s own doc covers why a later call in
   /// [closeMay] no longer discards this one's work.
   PublicDemoAggregate closeApril({required int monthlyExpenses}) {
-    if (state.month != 4 || state.isCloseBlocked) return this;
+    if (state.month != 4 || state.isMonthCloseBlocked) return this;
     final priced = _priced();
     if (!identical(priced, this)) {
       return priced.closeApril(monthlyExpenses: monthlyExpenses);
@@ -2214,7 +2245,7 @@ class PublicDemoAggregate {
     required int week,
     required int monthlyExpenses,
   }) {
-    if (state.month != 5 || state.isCloseBlocked) return this;
+    if (state.month != 5 || state.isMonthCloseBlocked) return this;
     final priced = _priced();
     if (!identical(priced, this)) {
       return priced.closeMay(week: week, monthlyExpenses: monthlyExpenses);
@@ -2310,7 +2341,7 @@ class PublicDemoAggregate {
     required int assignedInJuly,
     required int monthlyExpenses,
   }) {
-    if (state.month != 6 || state.isCloseBlocked) return this;
+    if (state.month != 6 || state.isMonthCloseBlocked) return this;
     final priced = _priced();
     if (!identical(priced, this)) {
       return priced.closeJune(
@@ -2371,7 +2402,7 @@ class PublicDemoAggregate {
   /// expense — or this month's join — is applied: see
   /// [PublicDemoMonthlyClose.closeJuly].
   PublicDemoAggregate closeJuly({required int monthlyExpenses}) {
-    if (state.month != 7 || state.isCloseBlocked) return this;
+    if (state.month != 7 || state.isMonthCloseBlocked) return this;
     final priced = _priced();
     if (!identical(priced, this)) {
       return priced.closeJuly(monthlyExpenses: monthlyExpenses);
@@ -2435,7 +2466,7 @@ class PublicDemoAggregate {
   PublicDemoAggregate closeOrdinaryMonth({required int monthlyExpenses}) {
     if (state.month < 8 ||
         state.month > state.runEndMonth ||
-        state.isCloseBlocked) {
+        state.isMonthCloseBlocked) {
       return this;
     }
     final closedMonth = state.month;
@@ -2449,6 +2480,7 @@ class PublicDemoAggregate {
         state: state.withPlayMode(state.playMode.endingAt(closedMonth)),
       )._closeOrdinaryMonthOnce(monthlyExpenses: monthlyExpenses);
       if (!ending.state.financialStatus.isTerminal &&
+          !ending.state.isRescuePending &&
           ending.enterpriseValue.value >= goal.targetValue) {
         return ending._withYearValueRecorded(closedMonth);
       }
@@ -2471,7 +2503,8 @@ class PublicDemoAggregate {
   PublicDemoAggregate _withYearValueRecorded(int closedMonth) {
     if (!state.playMode.isProduct ||
         !PublicDemoCalendar.isFiscalYearEnd(closedMonth) ||
-        state.financialStatus.isTerminal) {
+        state.financialStatus.isTerminal ||
+        state.isRescuePending) {
       return this;
     }
     final year = PublicDemoCalendar.yearOf(closedMonth);

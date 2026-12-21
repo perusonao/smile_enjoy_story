@@ -5,8 +5,11 @@ import '../../game/public_demo/public_demo_financial_status.dart';
 import '../../game/public_demo/public_demo_state.dart';
 import '../theme.dart';
 
-/// Player-facing FINANCE-FAILURE-1C explanation for the one-close grace
-/// period. Financial health is read only from [PublicDemoState.financialStatus];
+/// 月末の資金ショート（2026-12-20）: 緊急融資かゲームオーバーかの判断待ちを
+/// 知らせるカード（判断シートを閉じていても、選ぶまでホームに残る）.
+///
+/// Player-facing FINANCE-FAILURE-1C explanation for the former one-close
+/// grace period. Financial health is read only from [PublicDemoState.financialStatus];
 /// this widget never infers authority from the sign of cash.
 ///
 /// HOME-COMPACT-1B.4 FIX1: this card used to spend ~245pt at 360x800 —
@@ -73,7 +76,7 @@ class PublicDemoCashShortageCard extends StatelessWidget {
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(
-                    '資金不足：次回決算が期限です',
+                    '資金ショート：融資かゲームオーバーを選ぶ',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       color: Colors.red.shade700,
@@ -93,7 +96,7 @@ class PublicDemoCashShortageCard extends StatelessWidget {
                       minimumSize: const Size(0, 32),
                     ),
                     child: const Text(
-                      '資金不足を確認',
+                      '融資を選ぶ',
                       style: TextStyle(fontSize: 12),
                     ),
                   ),
@@ -103,7 +106,7 @@ class PublicDemoCashShortageCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: _Tile('現在の現預金', formatYen(state.cash))),
+                Expanded(child: _Tile('現在の現金', formatYen(state.cash))),
                 const SizedBox(width: 6),
                 Expanded(child: _Tile('不足額', formatYen(deficit))),
                 const SizedBox(width: 6),
@@ -137,18 +140,17 @@ class PublicDemoCashShortageCard extends StatelessWidget {
                 ),
                 children: [
                   TextSpan(
-                    text: outlook.headline,
+                    text: state.canTakeEmergencyLoan
+                        ? '月末の現金がマイナスです。緊急融資${formatYen(state.emergencyLoanOffer)}を受けるか、'
+                              '受けずにゲームオーバーにするかを選ぶまで、月は進みません。'
+                        : '月末の現金がマイナスです。緊急融資はもう使えません。',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: outlook.willRecover ? null : Colors.red.shade700,
+                      color: Colors.red.shade700,
                     ),
                   ),
-                  if (outlook.expectedLine != null)
-                    TextSpan(text: outlook.expectedLine),
                   const TextSpan(
-                    text:
-                        '営業・案件参画・既存社員の活動は継続できます。'
-                        '新規採用、給与債務を伴う内定、社内研修、有償賞与などの追加支出は制限されます。',
+                    text: '選ぶまで、新規採用・研修・有償賞与などの追加支出は制限されます。',
                   ),
                 ],
               ),
@@ -163,9 +165,8 @@ class PublicDemoCashShortageCard extends StatelessWidget {
 /// Shared, forecast-based outlook text for the resolved next monthly
 /// close, built once from [PublicDemoCashForecast.forecast]'s own first
 /// projected month and consumed identically by both
-/// [PublicDemoCashShortageCard] and the HOME "資金不足を確認" dialog
-/// (`PublicDemo01PlaceholderScreen._showCashShortageExplanation`) — so the
-/// two surfaces can never disagree about whether the next close recovers.
+/// [PublicDemoCashShortageCard] and any other surface that states the next
+/// close's projection — so two surfaces can never disagree about it.
 ///
 /// This never recomputes a forecast or a shortage/safety threshold of its
 /// own: [willRecover] is read directly off
@@ -201,7 +202,7 @@ class PublicDemoCashShortageOutlook {
         projectedClosingCash: nextClose.closingCash,
         willRecover: true,
         headline:
-            '次回の月次決算で現預金が${formatYen(nextClose.closingCash)}となり、'
+            '次回の月次決算で現金が${formatYen(nextClose.closingCash)}となり、'
             '資金不足から回復する見込みです。',
       );
     }

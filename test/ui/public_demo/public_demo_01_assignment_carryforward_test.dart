@@ -95,6 +95,8 @@ bool grewByAssignment(PublicDemoState state, String engineerId) => state
     .any((result) => result.source == PublicDemoGrowthSource.assignment);
 
 void main() {
+  // 月末の資金ショートの判断: この通しは終わり方（ゲームオーバー）を調べる.
+  rescueAnswer = RescueAnswer.gameOver;
   testWidgets(
     'a July-accepted assignment carries forward with Revenue and Growth '
     'agreeing on the same assigned headcount every ordinary month '

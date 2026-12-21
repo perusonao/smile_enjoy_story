@@ -74,7 +74,7 @@ class PublicDemoTraitEffect {
           PublicDemoTrait.techOps,
       PublicDemoTraitBand.high,
     ) =>
-      '案件面談で経験を厚く見られる',
+      '客先面談で経験を厚く見られる',
     (
       PublicDemoTrait.techDev ||
           PublicDemoTrait.techInfra ||
@@ -88,8 +88,8 @@ class PublicDemoTraitEffect {
           PublicDemoTrait.techOps,
       PublicDemoTraitBand.low,
     ) =>
-      '案件面談で経験が薄く見られる',
-    (PublicDemoTrait.sociability, PublicDemoTraitBand.high) => '案件面談の印象がいい',
+      '客先面談で経験が薄く見られる',
+    (PublicDemoTrait.sociability, PublicDemoTraitBand.high) => '客先面談の印象がいい',
     (PublicDemoTrait.sociability, PublicDemoTraitBand.medium) => '面談はふつうの印象',
     (PublicDemoTrait.sociability, PublicDemoTraitBand.low) => '面談で硬くなる',
     (PublicDemoTrait.proposal, PublicDemoTraitBand.high) => 'チーム案件に強い',
@@ -118,34 +118,34 @@ class PublicDemoTraitEffect {
   ) {
     final tone = PublicDemoEffectTone.ofBand(band);
     final text = switch ((trait, band)) {
-      // 案件面談で見られる経験が ±3か月（[PublicDemoInterviewFactors.techShiftMonths]）.
+      // 客先面談で見られる経験が ±3か月（[PublicDemoInterviewFactors.techShiftMonths]）.
       (
         PublicDemoTrait.techDev ||
             PublicDemoTrait.techInfra ||
             PublicDemoTrait.techOps,
         PublicDemoTraitBand.high,
       ) =>
-        'その分野の案件面談で、経験が3か月長く見てもらえる',
+        'その分野の客先面談で、経験が3か月長く見てもらえる',
       (
         PublicDemoTrait.techDev ||
             PublicDemoTrait.techInfra ||
             PublicDemoTrait.techOps,
         PublicDemoTraitBand.medium,
       ) =>
-        '案件面談では、経験年数どおりに見られる',
+        '客先面談では、経験年数どおりに見られる',
       (
         PublicDemoTrait.techDev ||
             PublicDemoTrait.techInfra ||
             PublicDemoTrait.techOps,
         PublicDemoTraitBand.low,
       ) =>
-        'その分野の案件面談で、経験が3か月短く見られる',
+        'その分野の客先面談で、経験が3か月短く見られる',
       (PublicDemoTrait.sociability, PublicDemoTraitBand.high) =>
-        '案件面談の印象がよく、経験の不足を一部埋める',
+        '客先面談の印象がよく、経験の不足を一部埋める',
       (PublicDemoTrait.sociability, PublicDemoTraitBand.medium) =>
-        '案件面談では、ふつうの印象',
+        '客先面談では、ふつうの印象',
       (PublicDemoTrait.sociability, PublicDemoTraitBand.low) =>
-        '案件面談で硬くなる（社長の同席で補える）',
+        '客先面談で硬くなる（社長の同席で補える）',
       (PublicDemoTrait.proposal, PublicDemoTraitBand.high) =>
         'リード・チーム案件の受注見込みが上がる',
       (PublicDemoTrait.proposal, PublicDemoTraitBand.medium) =>
@@ -153,7 +153,7 @@ class PublicDemoTraitEffect {
       (PublicDemoTrait.proposal, PublicDemoTraitBand.low) =>
         'リード・チーム案件の受注見込みが下がる',
       (PublicDemoTrait.negotiation, PublicDemoTraitBand.high) =>
-        '営業に回すと、案件面談と単価交渉が通りやすい',
+        '営業に回すと、客先面談と単価交渉が通りやすい',
       (PublicDemoTrait.negotiation, PublicDemoTraitBand.medium) =>
         '営業に回すと、ふつうの効き',
       (PublicDemoTrait.negotiation, PublicDemoTraitBand.low) =>
@@ -169,7 +169,7 @@ class PublicDemoTraitEffect {
       (PublicDemoTrait.attendance, PublicDemoTraitBand.medium) =>
         'たまに遅刻・欠勤が起きる',
       (PublicDemoTrait.attendance, PublicDemoTraitBand.low) =>
-        '遅刻・欠勤が起きやすく、案件面談にも響く',
+        '遅刻・欠勤が起きやすく、客先面談にも響く',
       (PublicDemoTrait.conduct, PublicDemoTraitBand.high) => '素行のトラブルは起きにくい',
       (PublicDemoTrait.conduct, PublicDemoTraitBand.medium) => '素行の心配は小さい',
       (PublicDemoTrait.conduct, PublicDemoTraitBand.low) => 'トラブルの火種になりやすい',

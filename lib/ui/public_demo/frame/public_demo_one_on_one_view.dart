@@ -174,7 +174,7 @@ class _PublicDemoOneOnOneViewState extends State<PublicDemoOneOnOneView> {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            '${_subject.situation.label}・満足度${_subject.satisfaction}',
+            '${_subject.situation.label}・満足度${_subject.satisfaction}/100',
             style: const TextStyle(fontSize: 12.5),
           ),
         ),

@@ -242,7 +242,7 @@ void main() {
       final failure = PublicDemoMonthlyClose.closeOrdinaryMonth(
         state: march(cash: 500000),
         monthlyExpenses: 800000,
-      ).state;
+      ).state.declineEmergencyLoan(); // 融資を受けない（2026-12-20）
       expect(
         failure.financialStatus,
         PublicDemoFinancialStatus.marchCashShortageFailure,

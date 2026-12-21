@@ -202,7 +202,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _note(
-          '面接の前に、行動1と${publicDemoManYen(a.scoutCostYen)}'
+          '面接の前に、行動1回と${publicDemoManYen(a.scoutCostYen)}'
           'で人を見に行く。得意な技術・向上心・素行がうっすら分かり、素質が見える。',
         ),
         if (applicants.isEmpty) _note('いまスカウトできる応募者はいない。'),
@@ -293,8 +293,8 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _note(
-          '協力会社（BP）の人を案件に出してみた結果。気に入った会社は「また頼む」にすると、'
-          '次からその会社の人の面談の見込みが+${PublicDemoBpTrial.favoriteBonus}％。',
+          '協力会社（BP）の人を案件に提案してみた結果。気に入った会社は「また頼む」にすると、'
+          '次からその会社の人の面談の見込みが+${PublicDemoBpTrial.favoriteBonus}%。',
         ),
         if (trials.isEmpty) _note('まだ試したBPはいない（BPの人を案件に提案すると、ここに出る）。'),
         for (final t in trials)
@@ -395,7 +395,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
                   style: const TextStyle(fontSize: 11),
                 ),
                 Text(
-                  '契約延長：${PublicDemoExtensionTiming.label(quality.monthsLeft ?? 99)}',
+                  '契約更新：${PublicDemoExtensionTiming.label(quality.monthsLeft ?? 99)}',
                   key: Key('public-demo-extension-${e.id}'),
                   style: TextStyle(
                     fontSize: 11,

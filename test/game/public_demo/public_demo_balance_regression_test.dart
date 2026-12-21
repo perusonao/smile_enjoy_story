@@ -175,10 +175,19 @@ void main() {
         'March': -45000,
       });
       expect(aggregate.state.cash, -45000);
+      // 月末の資金ショート（Owner決定 2026-12-20）: 3月末のマイナスも、まず
+      // 緊急融資かゲームオーバーかの判断を待つ. 受けなければ3月の資金不足.
       expect(
         aggregate.state.financialStatus,
+        PublicDemoFinancialStatus.cashShortage,
+      );
+      expect(aggregate.state.isRescuePending, isTrue);
+      expect(aggregate.state.fiscalYearCompleted, isFalse);
+      expect(
+        aggregate.declineEmergencyLoan().state.financialStatus,
         PublicDemoFinancialStatus.marchCashShortageFailure,
       );
+      expect(aggregate.takeEmergencyLoan().state.fiscalYearCompleted, isTrue);
     });
   });
 }

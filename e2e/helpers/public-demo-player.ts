@@ -812,7 +812,7 @@ export async function isCashShortage(page: Page): Promise<boolean> {
   await switchToTab(page, 'ホーム');
   await scrollToTop(page);
   const snap = await snapshot(page);
-  return snap.includes('資金不足：次回決算が期限です');
+  return snap.includes('資金ショート：融資かゲームオーバーを選ぶ');
 }
 
 /** Reads the finance-summary card's `現金残高` (current cash) line verbatim,

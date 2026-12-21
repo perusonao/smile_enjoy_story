@@ -1,14 +1,15 @@
 // PLAYTEST-BLOCKER-1A regression coverage:
 //
-// A. August's close may successfully transition into September cash
-//    shortage; September's close then commits bankruptcy (再設計 第1段階:
-//    labor at salary×1.15 brings this one month earlier than the former
-//    September/October timeline).
-// B. After bankruptcy:
+// A. August's close lands in a negative cash. 月末の資金ショート（Owner決定
+//    2026-12-20）: 月を進める前に「緊急融資を受ける／受けずにゲームオーバー」を
+//    必ず選ぶ強制イベントのシートが開く（閉じて先送りできない）.
+// B. After game over (declined, or a second negative after the loan):
+//    - the game-over screen shows the cause, restart / review actions
 //    - terminal state is visibly communicated (bankruptcy card)
 //    - unusable month-close CTA is absent
 //    - restart action exists
-// C. Cash-shortage Recommended Action produces visible feedback (dialog).
+// C. Taking the loan plays the loan scene (cash counts up from negative to
+//    positive) and the game continues; the loan is once-only.
 // D. Restart returns Public Demo to its defined initial state.
 //
 // The domain-level terminal guard (monthly-close is a no-op after
@@ -52,7 +53,14 @@ import 'public_demo_forced_decision_test_helpers.dart';
 // ---------------------------------------------------------------------------
 
 PublicDemoState _currentState(WidgetTester tester) =>
-    (tester.state(find.byType(PublicDemo01PlaceholderScreen)) as dynamic).s
+    (tester.state(
+                  find.byType(
+                    PublicDemo01PlaceholderScreen,
+                    skipOffstage: false,
+                  ),
+                )
+                as dynamic)
+            .s
         as PublicDemoState;
 
 Finder _actionButton(String text) => find.ancestor(
@@ -119,9 +127,7 @@ Future<void> _dismissAnyMonthCloseDialogs(WidgetTester tester) async {
     // SES ISSUE-232 Phase B: the Monthly Management Report is the last
     // dialog in the chain (shown only once `_commitAggregate` has already
     // run) — dismiss it exactly like the two dialogs above.
-    final report = find.byKey(
-      const Key('public-demo-monthly-report-dialog'),
-    );
+    final report = find.byKey(const Key('public-demo-monthly-report-dialog'));
     if (report.evaluate().isNotEmpty) {
       await dismissMonthlyReportIfPresent(tester);
       continue;
@@ -139,18 +145,12 @@ Future<void> _scrollToTop(WidgetTester tester) async {
 }
 
 /// Drives a genuine, unmodified zero-revenue playthrough (nobody is ever
-/// hired or assigned) from April through the close that commits bankruptcy
-/// — see this file's own class doc for the exact trajectory and why this
-/// replaced the pre-Issue-#223 "single continuous Sato assignment" fixture.
+/// hired or assigned) from April through the August close, which lands in a
+/// negative cash — see this file's own class doc for the exact trajectory.
 ///
-/// Returns after September's close has committed and the tester is settled on
-/// the post-bankruptcy screen.
-Future<void> _driveToBankruptcy(WidgetTester tester) async {
-  for (final label in [
-    '4月を終了して5月へ',
-    '5月を終了して6月へ',
-    '6月を終了して7月へ',
-  ]) {
+/// Returns with the forced rescue sheet (緊急融資かゲームオーバーか) open.
+Future<void> _driveToRescueSheet(WidgetTester tester) async {
+  for (final label in ['4月を終了して5月へ', '5月を終了して6月へ', '6月を終了して7月へ']) {
     await _tapAndSettle(tester, label);
     await _dismissAnyMonthCloseDialogs(tester);
   }
@@ -162,15 +162,24 @@ Future<void> _driveToBankruptcy(WidgetTester tester) async {
   await _tapAndSettle(tester, '7月を終了して8月へ');
   await _dismissAnyMonthCloseDialogs(tester);
 
-  // August (cashShortage), September (bankruptcy).
-  for (final label in [
-    '8月を終了して9月へ',
-    '9月を終了して10月へ',
-  ]) {
-    await _tapAndSettle(tester, label);
-    await _dismissAnyMonthCloseDialogs(tester);
-  }
-  // After '9月を終了して10月へ': state.month == 10, financialStatus == bankruptcy.
+  // August: the close commits a negative cash and the forced decision opens.
+  await _tapAndSettle(tester, '8月を終了して9月へ');
+  await _dismissAnyMonthCloseDialogs(tester);
+  await _settle(tester);
+}
+
+final _rescueSheet = find.byKey(
+  const Key('public-demo-decision-sheet-rescue-9'),
+);
+
+/// Drives to the rescue sheet and declines the loan: game over. Leaves the
+/// game-over screen open.
+Future<void> _driveToGameOver(WidgetTester tester) async {
+  await _driveToRescueSheet(tester);
+  await tester.tap(
+    find.byKey(const Key('public-demo-decision-option-gameover')),
+  );
+  await _settle(tester);
 }
 
 // ---------------------------------------------------------------------------
@@ -178,65 +187,82 @@ Future<void> _driveToBankruptcy(WidgetTester tester) async {
 // ---------------------------------------------------------------------------
 
 void main() {
+  // 月末の資金ショートの判断: この通しは終わり方（ゲームオーバー）を調べる.
+  rescueAnswer = RescueAnswer.leaveOpen;
   group('PLAYTEST-BLOCKER-1A', () {
-    testWidgets('A. August close (→September) transitions into '
-        'cashShortage; the September close commits bankruptcy', (tester) async {
+    testWidgets('A. August close (→September) with negative cash opens the '
+        'forced rescue sheet; the month cannot advance until it is answered; '
+        'declining is game over', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(home: PublicDemo01PlaceholderScreen(debugSeed: 9)),
       );
+      await _driveToRescueSheet(tester);
 
-      for (final label in [
-        '4月を終了して5月へ',
-        '5月を終了して6月へ',
-        '6月を終了して7月へ',
-      ]) {
-        await _tapAndSettle(tester, label);
-        await _dismissAnyMonthCloseDialogs(tester);
-      }
-      await _tapAndSettle(tester, '7月を終了して8月へ');
-      await tester.tap(find.byKey(const Key('public-demo-summer-bonus-none')));
-      await tester.pumpAndSettle();
-      await _tapAndSettle(tester, '7月を終了して8月へ');
-      await _dismissAnyMonthCloseDialogs(tester);
-
-      // August close → September: cashShortage.
-      await _tapAndSettle(tester, '8月を終了して9月へ');
-      await _dismissAnyMonthCloseDialogs(tester);
+      expect(_rescueSheet, findsOneWidget);
       var state = _currentState(tester);
       expect(state.month, 9);
       expect(
         state.financialStatus,
         PublicDemoFinancialStatus.cashShortage,
-        reason:
-            'August close with deficit produces cashShortage entering September',
+        reason: 'the negative close waits for the decision',
       );
+      expect(state.isRescuePending, isTrue);
       expect(state.isCloseBlocked, isFalse);
       expect(state.cash, isNegative);
-
-      // September close: bankruptcy.
-      await _tapAndSettle(tester, '9月を終了して10月へ');
-      await _dismissAnyMonthCloseDialogs(tester);
-      state = _currentState(tester);
-      expect(state.month, 10);
       expect(
-        state.financialStatus,
-        PublicDemoFinancialStatus.bankruptcy,
-        reason:
-            'September close while in cashShortage with negative result → bankruptcy',
+        find.byKey(const Key('public-demo-decision-option-borrow')),
+        findsOneWidget,
       );
+
+      // Forced: the system back gesture / barrier cannot dismiss it.
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      expect(_rescueSheet, findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const Key('public-demo-decision-option-gameover')),
+      );
+      await _settle(tester);
+      state = _currentState(tester);
+      expect(state.financialStatus, PublicDemoFinancialStatus.bankruptcy);
       expect(state.isCloseBlocked, isTrue);
       expect(state.isFinanciallyTerminal, isTrue);
+      expect(
+        find.byKey(const Key('public-demo-game-over-screen')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('B. After bankruptcy: terminal state communicated, '
-        'no-op close button absent, restart action exists', (tester) async {
+    testWidgets('B. After game over: the game-over screen explains the cause, '
+        'then the home shows the terminal card, no-op close button absent, '
+        'restart action exists', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(home: PublicDemo01PlaceholderScreen(debugSeed: 9)),
       );
-      await _driveToBankruptcy(tester);
+      await _driveToGameOver(tester);
 
       final state = _currentState(tester);
       expect(state.financialStatus, PublicDemoFinancialStatus.bankruptcy);
+      expect(
+        find.byKey(const Key('public-demo-game-over-title')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('public-demo-game-over-cause')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('public-demo-game-over-restart')),
+        findsOneWidget,
+      );
+
+      // 会社の様子を見る: back to the home.
+      await tester.tap(find.byKey(const Key('public-demo-game-over-review')));
+      await _settle(tester);
+      expect(
+        find.byKey(const Key('public-demo-game-over-screen')),
+        findsNothing,
+      );
 
       // Scroll back to top so the bankruptcy card is visible.
       await _scrollToTop(tester);
@@ -266,102 +292,92 @@ void main() {
       );
     });
 
-    testWidgets('C. Cash-shortage Recommended Action shows a dialog with '
-        'cash, shortage amount, pending AR and explanatory text', (
+    testWidgets('C. Taking the emergency loan plays the loan scene, the cash '
+        'comes back positive and the game continues (once only)', (
       tester,
     ) async {
       await tester.pumpWidget(
         const MaterialApp(home: PublicDemo01PlaceholderScreen(debugSeed: 9)),
       );
+      await _driveToRescueSheet(tester);
+      final before = _currentState(tester);
+      expect(before.isRescuePending, isTrue);
 
-      for (final label in [
-        '4月を終了して5月へ',
-        '5月を終了して6月へ',
-        '6月を終了して7月へ',
-      ]) {
-        await _tapAndSettle(tester, label);
-        await _dismissAnyMonthCloseDialogs(tester);
-      }
-      await _tapAndSettle(tester, '7月を終了して8月へ');
-      await tester.tap(find.byKey(const Key('public-demo-summer-bonus-none')));
-      await tester.pumpAndSettle();
-      await _tapAndSettle(tester, '7月を終了して8月へ');
-      await _dismissAnyMonthCloseDialogs(tester);
-      await _tapAndSettle(tester, '8月を終了して9月へ');
-      await _dismissAnyMonthCloseDialogs(tester);
-
-      final state = _currentState(tester);
-      expect(state.financialStatus, PublicDemoFinancialStatus.cashShortage);
-
-      // Scroll back to top so the HOME Recommended Action is visible.
-      await _scrollToTop(tester);
-
-      // The Recommended Action CTA for cashShortage should be visible.
-      // Its label comes from HomeRecommendedActionKind.cashShortageResponse.
-      // Look for the '資金不足を確認' label (the action button text).
-      final cashShortageCtaFinder = find.text('資金不足を確認');
-      expect(
-        cashShortageCtaFinder,
-        findsOneWidget,
-        reason: 'cash shortage recommended action must be visible',
-      );
-
-      // C: tap the Recommended Action — it must open a dialog with
-      // perceptible feedback (not just a potentially-inert scroll).
-      // ensureVisible first: the button may sit below the 600px test
-      // viewport even after _scrollToTop, so the tap must land inside
-      // the visible area for the callback to fire.
-      await tester.ensureVisible(cashShortageCtaFinder);
-      await tester.pumpAndSettle();
-      await tester.tap(cashShortageCtaFinder);
-      await tester.pumpAndSettle();
-
-      // Dialog is open.
-      final dialogFinder = find.byKey(
-        const Key('public-demo-cash-shortage-dialog'),
-      );
-      expect(
-        dialogFinder,
-        findsOneWidget,
-        reason: 'cash shortage dialog must appear on tap',
-      );
-
-      // Dialog contains key information — scoped to the dialog so that
-      // labels shared with the background PublicDemoCashShortageCard
-      // (which remains in the widget tree while the dialog is open) do
-      // not produce false "too many" failures.
-      expect(
-        find.descendant(of: dialogFinder, matching: find.text('現在の現預金')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: dialogFinder, matching: find.text('不足額')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: dialogFinder, matching: find.text('次回入金予定（売掛金）')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: dialogFinder, matching: find.textContaining('倒産')),
-        findsWidgets,
-      );
-
-      // Dismiss the dialog.
       await tester.tap(
-        find.byKey(const Key('public-demo-cash-shortage-dialog-dismiss')),
+        find.byKey(const Key('public-demo-decision-option-borrow')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        find.byKey(const Key('public-demo-rescue-effect')),
+        findsOneWidget,
+        reason: 'the loan scene is shown',
       );
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const Key('public-demo-cash-shortage-dialog')),
-        findsNothing,
-        reason: 'dialog must close on dismiss',
+        find.byKey(const Key('public-demo-rescue-effect-terms')),
+        findsOneWidget,
       );
+      expect(
+        find.byKey(const Key('public-demo-rescue-effect-warning')),
+        findsOneWidget,
+        reason: 'tells the player the next negative is the end',
+      );
+      await tester.tap(
+        find.byKey(const Key('public-demo-rescue-effect-close')),
+      );
+      await _settle(tester);
 
-      // Finance state is unchanged after viewing the dialog.
-      final stateAfter = _currentState(tester);
-      expect(stateAfter.cash, state.cash);
-      expect(stateAfter.financialStatus, state.financialStatus);
+      final after = _currentState(tester);
+      expect(after.emergencyLoanTaken, isTrue);
+      expect(after.financialStatus, PublicDemoFinancialStatus.normal);
+      expect(after.cash, greaterThanOrEqualTo(0));
+      expect(after.cash, before.cash + after.emergencyLoanPrincipal);
+      expect(after.isCloseBlocked, isFalse);
+      expect(after.isRescuePending, isFalse);
+      expect(
+        find.byKey(const Key('public-demo-bankruptcy-card')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('C2. After the loan, the next negative close is game over '
+        'with no second offer', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: PublicDemo01PlaceholderScreen(debugSeed: 9)),
+      );
+      await _driveToRescueSheet(tester);
+      expect(
+        await resolveRescueIfOpen(tester, answer: RescueAnswer.borrow),
+        isTrue,
+      );
+      await _settle(tester);
+
+      // Keep closing months with nobody earning until the cash runs out
+      // again: that is game over straight away (no second sheet).
+      for (var month = 9; month < 15; month++) {
+        if (_currentState(tester).isCloseBlocked) break;
+        await _tapAndSettle(tester, '$month月を終了して${month + 1}月へ');
+        await _dismissAnyMonthCloseDialogs(tester);
+        // A second rescue sheet must never open.
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w.key is ValueKey<String> &&
+                (w.key! as ValueKey<String>).value.startsWith(
+                  'public-demo-decision-sheet-rescue-',
+                ),
+          ),
+          findsNothing,
+        );
+      }
+      final state = _currentState(tester);
+      expect(state.financialStatus, PublicDemoFinancialStatus.bankruptcy);
+      expect(state.isFinanciallyTerminal, isTrue);
+      expect(
+        find.byKey(const Key('public-demo-game-over-screen')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('D. Restart returns Public Demo to its defined initial state', (
@@ -374,7 +390,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(home: PublicDemo01PlaceholderScreen(debugSeed: 9)),
       );
-      await _driveToBankruptcy(tester);
+      await _driveToGameOver(tester);
 
       final bankruptState = _currentState(tester);
       expect(
@@ -382,12 +398,9 @@ void main() {
         PublicDemoFinancialStatus.bankruptcy,
       );
 
-      // Tap restart.
-      await _scrollToTop(tester);
-      final restartButton = find.byKey(const Key('public-demo-restart-button'));
-      expect(restartButton, findsOneWidget);
-      await tester.tap(restartButton);
-      await tester.pumpAndSettle();
+      // Tap restart on the game-over screen.
+      await tester.tap(find.byKey(const Key('public-demo-game-over-restart')));
+      await _settle(tester);
 
       // D1: state matches PublicDemoAggregate.initial().state exactly.
       final restoredState = _currentState(tester);
@@ -410,6 +423,7 @@ void main() {
       expect(restoredState.isCloseBlocked, isFalse);
       expect(restoredState.isFinanciallyTerminal, isFalse);
       expect(restoredState.fiscalYearCompleted, isFalse);
+      expect(restoredState.emergencyLoanTaken, isFalse);
 
       // D2: bankruptcy card is gone; month-close button is back.
       expect(

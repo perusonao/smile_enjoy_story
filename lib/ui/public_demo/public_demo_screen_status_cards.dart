@@ -146,8 +146,8 @@ extension _SStatusCards on _S {
     PublicDemoApplicantStage.preEntrySkillSheet => '入社前営業準備',
     PublicDemoApplicantStage.preEntrySelling => '入社前営業中',
     PublicDemoApplicantStage.preEntryIntroduced => '案件紹介済',
-    PublicDemoApplicantStage.preEntryPartnerPassed => '上位面談通過',
-    PublicDemoApplicantStage.preEntryPartnerFailed => '上位面談不合格',
+    PublicDemoApplicantStage.preEntryPartnerPassed => '上位会社面談通過',
+    PublicDemoApplicantStage.preEntryPartnerFailed => '上位会社面談不合格',
     PublicDemoApplicantStage.preEntryClientPassed => '客先面談通過',
     PublicDemoApplicantStage.preEntryClientFailed => '客先面談不合格',
     PublicDemoApplicantStage.juneOrdered => '入社・参画予定',
@@ -366,7 +366,7 @@ extension _SStatusCards on _S {
             ),
             const SizedBox(height: 6),
             const Text(
-              '社員コンディション',
+              '社員の満足度',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
@@ -655,7 +655,7 @@ extension _SStatusCards on _S {
                   // only the ¥-preview line that restated cash a fourth
                   // time on this screen is gone.
                   if (showAction && !affordable)
-                    const Text('現預金が不足しています。', style: TextStyle(fontSize: 11)),
+                    const Text('現金が不足しています。', style: TextStyle(fontSize: 11)),
                   // SES First Fun Quarter P1-3: states why the button is
                   // hidden (not just that it is) and when it comes back —
                   // the same cash-shortage grace period every other
@@ -673,7 +673,7 @@ extension _SStatusCards on _S {
                   if (!selected && financiallyRestricted && !s.isCloseBlocked)
                     const Text(
                       '資金繰りが悪化しているため、今月は社内研修を利用できません。'
-                      '現預金が回復すると再び利用できます。',
+                      '現金が回復すると再び利用できます。',
                       style: TextStyle(fontSize: 11),
                     ),
                 ],

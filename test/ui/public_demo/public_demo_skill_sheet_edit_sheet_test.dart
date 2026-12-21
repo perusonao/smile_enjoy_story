@@ -62,7 +62,7 @@ void main() {
       find.byKey(const Key('public-demo-skill-sheet-edit-value-eng-01')),
       findsOneWidget,
     );
-    expect(find.text('2 年 0 ヶ月'), findsOneWidget);
+    expect(find.text('2 年 0 か月'), findsOneWidget);
   });
 
   testWidgets(
@@ -98,13 +98,13 @@ void main() {
 
       // Already at the floor (0) — decrement must be disabled, never negative.
       expect(tester.widget<IconButton>(find.byKey(decrementKey)).onPressed, isNull);
-      expect(find.text('0 年 0 ヶ月'), findsOneWidget);
+      expect(find.text('0 年 0 か月'), findsOneWidget);
 
       for (var i = 0; i < 2; i++) {
         await tester.tap(find.byKey(incrementKey));
         await tester.pump();
       }
-      expect(find.text('2 年 0 ヶ月'), findsOneWidget);
+      expect(find.text('2 年 0 か月'), findsOneWidget);
 
       // maxDisplayedMonths: 24 → max 2 years — already at the ceiling.
       expect(tester.widget<IconButton>(find.byKey(incrementKey)).onPressed, isNull);

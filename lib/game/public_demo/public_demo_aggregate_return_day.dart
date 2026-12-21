@@ -314,7 +314,9 @@ extension PublicDemoReturnDayCommands on PublicDemoAggregate {
       if (!stillHere(person.engineerId)) continue;
       // ひよりの成長（総務のまま）: 帰社日に来た人の満足度が上がりやすい.
       final hiyoriBonus = person.attends
-          ? PublicDemoHiyoriRules.returnDayBonusIn(hiyori, month)
+          ? PublicDemoHiyoriRules.returnDayBonusIn(hiyori, month) +
+                // 組織編成: 総務部のリーダーが帰社日を支える.
+                PublicDemoOrgEffects.adminReturnDayBonus(state, month)
           : 0;
       final gain = person.satisfactionDelta + hiyoriBonus;
       if (gain != 0) {
@@ -470,7 +472,7 @@ extension PublicDemoReturnDayCommands on PublicDemoAggregate {
               text:
                   '${_engineerName(id)}を送り出した。退職の理由：'
                   '${waiting ? '待機が続き、居場所がなかった' : '現場と処遇への不満がたまっていた'}'
-                  '（満足度${sat[id] ?? 50}）',
+                  '（満足度${sat[id] ?? 50}/100）',
             ),
           );
         }

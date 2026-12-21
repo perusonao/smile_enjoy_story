@@ -4,6 +4,9 @@ part of 'public_demo_01_placeholder_screen.dart';
 /// 元は [_S] のメソッドで、同じライブラリの拡張に移しただけです。
 extension _SMonthFlow on _S {
   void _resetMonthScroll() {
+    // 前の月までの見送り履歴は自動で掃除する.
+    final prefix = '${s.month}:';
+    _dismissedDecisionKeys.removeWhere((k) => !k.startsWith(prefix));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) _scrollController.jumpTo(0);
     });
@@ -516,7 +519,7 @@ extension _SMonthFlow on _S {
           imageAsset: joinImage,
           imageKey: const Key('public-demo-first-assignment-image'),
           message: '${first.first.name}さんが入社し、案件への参画を開始しました。',
-          nextAction: '参画中メンバーの翌月発注を確認しましょう。',
+          nextAction: '参画中の社員の翌月発注を確認しましょう。',
         ),
       );
       if (!mounted) return;
@@ -818,6 +821,12 @@ extension _SMonthFlow on _S {
   /// 選ばずにシートを閉じても月は進まない。選んだあと、もう一度「月を進める」
   /// を押す。判断待ちに残して見送れるのは、後回し自体が選択になるものだけ.
   Future<bool> _stoppedByForcedDecision() async {
+    // 月末の資金ショート（2026-12-20）: 現金がマイナスで締めた直後は、緊急融資か
+    // ゲームオーバーかを選ぶまで、どの月も進めない.
+    if (_game.isRescuePending) {
+      await _runRescueEvent();
+      return true;
+    }
     final forced = PublicDemoDecisions.forcedOf(
       _game,
       dismissed: _dismissedThisMonth,

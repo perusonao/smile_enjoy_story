@@ -147,19 +147,41 @@ class PublicDemoOffice {
   static int headcount({
     required PublicDemoWorkflowState workflow,
     required PublicDemoManagementState management,
+  }) => breakdown(workflow: workflow, management: management).total;
+
+  /// オフィスにいる人数の内訳（HOME・社員タブ・採用画面で共通の数え方）.
+  static PublicDemoOfficeHeadcountBreakdown breakdown({
+    required PublicDemoWorkflowState workflow,
+    required PublicDemoManagementState management,
   }) {
-    final ids = <String>{for (final engineer in workflow.engineers) engineer.id};
-    for (final applicant in workflow.applicants) {
-      if (applicant.hasJoined || isCommitted(applicant)) ids.add(applicant.id);
-    }
-    for (final departure in management.departures) {
-      ids.remove(departure.engineerId);
-    }
-    return ids.length +
-        generalAffairsHeadcount +
+    final departed = {
+      for (final departure in management.departures) departure.engineerId,
+    };
+    final engineerIds = <String>{
+      for (final engineer in workflow.engineers)
+        if (!departed.contains(engineer.id)) engineer.id,
+      for (final applicant in workflow.applicants)
+        if (applicant.hasJoined && !departed.contains(applicant.id))
+          applicant.id,
+    };
+    final joiningIds = <String>{
+      for (final applicant in workflow.applicants)
+        if (!applicant.hasJoined &&
+            isCommitted(applicant) &&
+            !departed.contains(applicant.id) &&
+            !engineerIds.contains(applicant.id))
+          applicant.id,
+    };
+    final salesStaff =
         (management.salesRepHiredMonth != null ? 1 : 0) +
         management.journey.salesTeam.members.length +
         (management.secondStaffHiredMonth != null ? 1 : 0);
+    return PublicDemoOfficeHeadcountBreakdown(
+      engineers: engineerIds.length,
+      joining: joiningIds.length,
+      generalAffairs: generalAffairsHeadcount,
+      salesStaff: salesStaff,
+    );
   }
 
   /// 内定を承諾し、入社を待っている（または入社前の営業中の）応募者.
@@ -174,4 +196,36 @@ class PublicDemoOffice {
     PublicDemoApplicantStage.preEntryClientFailed,
     PublicDemoApplicantStage.juneOrdered,
   }.contains(applicant.stage);
+}
+
+/// オフィス人数の内訳（HOME・社員タブ・採用画面で同じ数え方を共有する）.
+class PublicDemoOfficeHeadcountBreakdown {
+  const PublicDemoOfficeHeadcountBreakdown({
+    required this.engineers,
+    required this.joining,
+    required this.generalAffairs,
+    required this.salesStaff,
+  });
+
+  /// 在籍エンジニア（退職除く）.
+  final int engineers;
+
+  /// 内定承諾済み・入社予定のエンジニア（まだ入社していない人）.
+  final int joining;
+
+  /// 総務（ひより）.
+  final int generalAffairs;
+
+  /// 営業担当・マネージャー.
+  final int salesStaff;
+
+  int get total => engineers + joining + generalAffairs + salesStaff;
+
+  /// 「社員2・ひより1・入社予定1・営業1」のような短い内訳表記.
+  String get summary => [
+    '社員$engineers',
+    if (generalAffairs > 0) 'ひより$generalAffairs',
+    if (joining > 0) '入社予定$joining',
+    if (salesStaff > 0) '営業$salesStaff',
+  ].join('・');
 }

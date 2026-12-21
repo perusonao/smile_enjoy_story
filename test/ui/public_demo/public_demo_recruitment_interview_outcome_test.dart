@@ -182,7 +182,7 @@ void main() {
         InterviewQuestionCategory.career,
         InterviewQuestionCategory.reasonForChange,
       ]);
-      expect(find.text('評価: 採用基準を満たしています'), findsOneWidget);
+      expect(find.text('評価：採用基準を満たしています'), findsOneWidget);
       final passButton = tester.widget<FilledButton>(
         find.widgetWithText(FilledButton, '合格・給与提示'),
       );
@@ -205,7 +205,7 @@ void main() {
         InterviewQuestionCategory.teamwork,
         InterviewQuestionCategory.workStyle,
       ]);
-      expect(find.text('評価: 採用基準を下回っています'), findsOneWidget);
+      expect(find.text('評価：採用基準を下回っています'), findsOneWidget);
       final failButton = tester.widget<FilledButton>(
         find.widgetWithText(FilledButton, '合格・給与提示'),
       );

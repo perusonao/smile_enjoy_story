@@ -664,7 +664,7 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
           kind: PublicDemoManagementEventKind.nurture,
           text: on
               ? 'BP試用：$companyNameを「また頼みたい会社」にした'
-                    '（その会社の人は面談の見込み+${PublicDemoBpTrial.favoriteBonus}％）'
+                    '（その会社の人は面談の見込み+${PublicDemoBpTrial.favoriteBonus}%）'
               : 'BP試用：$companyNameの記録を外した',
         ),
       ),

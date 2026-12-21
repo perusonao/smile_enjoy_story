@@ -447,7 +447,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
             ),
             title: p.companyName,
             sub:
-                '信頼度 ${p.points}・${p.positions}・${p.rateBand}・参画${p.current.length}人',
+                '信頼度 ${p.points}/100・${p.positions}・${p.rateBand}・参画${p.current.length}人',
             onTap: () => setState(() => _partner = p),
           ),
         _more(partners.length - _maxRows),

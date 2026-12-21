@@ -58,6 +58,7 @@ class PublicDemoYearEndDisplayData {
     required this.finalParticipatingCount,
     required this.finalWaitingCount,
     required this.founderGrowth,
+    this.finalAdminCount = 1,
   });
 
   /// Cash at company founding — [PublicDemoState.aprilStart]'s own `cash`,
@@ -76,12 +77,12 @@ class PublicDemoYearEndDisplayData {
   /// finance authority.
   int get cashDelta => finalCash - startingCash;
 
-  /// The company's total headcount at fiscal-year end —
-  /// [PublicDemoState.engineerCount] **plus** [PublicDemoState.adminCount],
-  /// the same "社員" (whole-company, not engineer-only) composition
-  /// [HomeDashboardDisplayData.totalEmployeeCount] already uses (Issue
-  /// #122's own distinction between 社員/total and 技術者/engineer-only).
+  /// 年度末の社員（技術者）数 — 社員タブの「社員 N名」および
+  /// 参画＋待機の合計と一致させる（[PublicDemoState.engineerCount]）.
   final int finalEmployeeCount;
+
+  /// 総務（ひより等）の人数（[PublicDemoState.adminCount]）.
+  final int finalAdminCount;
 
   /// Applicants hired at any point during the fiscal year —
   /// [PublicDemoState.joinedApplicantIds]'s length. That field is itself a
@@ -120,7 +121,8 @@ class PublicDemoYearEndDisplayData {
           state.playMode.startCashOf(state.year) ??
           PublicDemoState.aprilStart().cash,
       finalCash: state.cash,
-      finalEmployeeCount: state.engineerCount + state.adminCount,
+      finalEmployeeCount: state.engineerCount,
+      finalAdminCount: state.adminCount,
       annualHireCount:
           state.joinedApplicantIds.length -
           (state.playMode.startHiresOf(state.year) ?? 0),

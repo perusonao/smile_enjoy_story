@@ -2,6 +2,7 @@ import 'public_demo_assignment.dart';
 import 'public_demo_hiyori.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_office.dart';
+import 'public_demo_organization_effects.dart';
 import 'public_demo_position.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_salary.dart';
@@ -78,6 +79,11 @@ class PublicDemoSatisfaction {
   static const String reasonUnderused = '力を持て余している';
   static const String reasonWaiting = '待機が続いている';
   static const String reasonBelowMarket = '給与が相場より低い';
+  static const String reasonOrgGoodLeader = '頼れるリーダーのもとで働いている';
+  static const String reasonOrgBadLeader = 'リーダーが合わず落ち着かない';
+  static const String reasonOrgLeaderGood = 'リーダーとして認められている';
+  static const String reasonOrgLeaderHeavy = 'リーダーの負担が重い';
+  static const String reasonOrgLeave = '休職して休んでいる';
 
   static const int oneOnOneDelta = 12;
   static const int repeatedOneOnOneDelta = 8;
@@ -150,13 +156,19 @@ class PublicDemoSatisfaction {
           ).level,
         );
     final dip = PublicDemoWelfare.cutDipIn(state.management, state.month);
+    final orgFloors = state.management.journey.organization.isEmpty
+        ? const <String, int>{}
+        : {
+            for (final id in base.keys)
+              id: PublicDemoOrgEffects.floorBonusFor(state, workflow, id),
+          };
     return {
       for (final entry in base.entries)
         entry.key:
             (entry.value +
                     state.management.satisfactionDeltaFor(entry.key) -
                     dip)
-                .clamp(floor, 100),
+                .clamp(floor + (orgFloors[entry.key] ?? 0), 100),
     };
   }
 
@@ -291,6 +303,34 @@ class PublicDemoSatisfaction {
     if (hiyoriMonthly > 0) {
       delta += hiyoriMonthly;
       reasons.add('ひよりが面倒を見ている');
+    }
+    // 組織編成（2026-12-20）: リーダーとグループの状態.
+    if (!management.journey.organization.isEmpty) {
+      final org = PublicDemoOrgEffects.statusesIn(
+        state,
+        month,
+        workflow: workflow,
+      );
+      for (final status in org) {
+        if (status.group.leaderId == engineerId && status.group.hasLeader) {
+          if (status.onLeave) {
+            delta += 3;
+            reasons.add(reasonOrgLeave);
+          } else if (!status.leaderless) {
+            delta += status.leaderDelta;
+            reasons.add(
+              status.leaderDelta >= 0 ? reasonOrgLeaderGood : reasonOrgLeaderHeavy,
+            );
+          }
+        } else if (status.group.memberIds.contains(engineerId) &&
+            !status.leaderless &&
+            status.memberDelta != 0) {
+          delta += status.memberDelta;
+          reasons.add(
+            status.memberDelta > 0 ? reasonOrgGoodLeader : reasonOrgBadLeader,
+          );
+        }
+      }
     }
     return (delta: delta, reasons: reasons);
   }

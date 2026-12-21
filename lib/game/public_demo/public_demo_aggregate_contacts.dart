@@ -95,7 +95,7 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
               kind: PublicDemoManagementEventKind.journey,
               text:
                   '${contactNameOf(clientId)}さんを接待した（${_manYen(cost)}）。'
-                  '関係 ${before.label}${after == before ? '' : '→${after.label}'}',
+                  '担当者との関係 ${before.label}${after == before ? '' : '→${after.label}'}',
             ),
           ),
     );
@@ -160,7 +160,7 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
               kind: PublicDemoManagementEventKind.journey,
               text:
                   '帰社日に${book.nameOf(id, runSeed: runSeed)}さんへ報告した。'
-                  '関係 ${before.label}→${after.label}',
+                  '担当者との関係 ${before.label}→${after.label}',
             ),
           );
         }

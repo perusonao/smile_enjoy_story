@@ -7,6 +7,7 @@ import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_sales_rep.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_office_decisions.dart';
 
 /// 採用面談ミニゲームの画面（Owner決定 2026-12-18）.
 ///
@@ -22,6 +23,7 @@ Future<void> showPublicDemoHiringInterview(
   required String applicantId,
   required PublicDemoAggregate Function() currentGame,
   required void Function(PublicDemoAggregate) commit,
+  Future<PublicDemoAggregate?> Function(BuildContext)? onMoveOffice,
 }) => showGeneralDialog<void>(
   context: context,
   barrierDismissible: false,
@@ -30,6 +32,7 @@ Future<void> showPublicDemoHiringInterview(
     applicantId: applicantId,
     game: currentGame(),
     commit: commit,
+    onMoveOffice: onMoveOffice,
   ),
 );
 
@@ -39,11 +42,13 @@ class PublicDemoHiringInterviewView extends StatefulWidget {
     required this.applicantId,
     required this.game,
     required this.commit,
+    this.onMoveOffice,
   });
 
   final String applicantId;
   final PublicDemoAggregate game;
   final void Function(PublicDemoAggregate) commit;
+  final Future<PublicDemoAggregate?> Function(BuildContext)? onMoveOffice;
 
   static const Color goodColor = Color(0xFF2E7D32);
   static const Color midColor = Color(0xFFF9A825);
@@ -128,9 +133,17 @@ class _PublicDemoHiringInterviewViewState
       return '現金が足りないため、いまは採用の提示ができません';
     }
     if (_game.officeIsFull) {
-      return 'オフィスがいっぱい（${_game.officeHeadcount}/${_game.officeStage.capacity}人）。先に移転が必要';
+      return PublicDemoOfficeDecisions.fullWarning(_game);
     }
     return null;
+  }
+
+  Future<void> _moveOffice() async {
+    final move = widget.onMoveOffice;
+    if (move == null) return;
+    final next = await move(context);
+    if (!mounted || next == null || identical(next, _game)) return;
+    _apply(next);
   }
 
   void _submitOffer() {
@@ -550,13 +563,34 @@ class _PublicDemoHiringInterviewViewState
         if (blocker != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: Text(
-              blocker,
-              key: const Key('public-demo-hiring-blocker'),
-              style: const TextStyle(
-                fontSize: 12.5,
-                color: PublicDemoHiringInterviewView.badColor,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  blocker,
+                  key: const Key('public-demo-hiring-blocker'),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: PublicDemoHiringInterviewView.badColor,
+                  ),
+                ),
+                if (_game.officeIsFull &&
+                    _game.officeStage.next != null &&
+                    widget.onMoveOffice != null) ...[
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    height: 40,
+                    child: FilledButton.tonal(
+                      key: const Key('public-demo-hiring-move-office'),
+                      onPressed: _moveOffice,
+                      child: const Text(
+                        '移転先を選ぶ',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         _BigButton(

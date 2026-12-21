@@ -52,7 +52,7 @@ void main() {
     (tester) async {
       await pumpSalesTabAt(tester, PublicDemoAggregate.initial());
 
-      expect(find.text('案件マッチング'), findsOneWidget);
+      expect(find.text('案件への提案'), findsOneWidget);
       await tester.tap(find.byKey(const Key('public-demo-open-project-matching')));
       await tester.pumpAndSettle();
 

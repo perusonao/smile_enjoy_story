@@ -152,6 +152,9 @@ PublicDemoAggregate _bankruptAggregate({int? runSeed}) {
   for (var i = 0; i < 3; i++) {
     aggregate = aggregate.closeOrdinaryMonth(monthlyExpenses: 800000);
   }
+  // 月末の資金ショート（Owner決定 2026-12-20）: 最初のマイナスの締めで止まり、
+  // 融資を受けない選択でゲームオーバー（倒産）になる.
+  aggregate = aggregate.declineEmergencyLoan();
   assert(
     aggregate.state.financialStatus == PublicDemoFinancialStatus.bankruptcy,
   );

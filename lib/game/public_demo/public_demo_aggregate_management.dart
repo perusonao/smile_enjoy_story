@@ -124,7 +124,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     if (tier != null &&
         rate != null &&
         !PublicDemoRateNegotiation.hasRoom(rate: rate, tier: tier)) {
-      return '単価が上限（${PublicDemoRateNegotiation.ceilingFor(tier) ~/ 10000}万円）';
+      return '単価が上限（${PublicDemoRateNegotiation.ceilingFor(tier) ~/ 10000}万円/月）';
     }
     return null;
   }
@@ -699,6 +699,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     );
     // 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
     adjustment += welfareCostFor(month);
+    // 組織編成（2026-12-20）: リーダー手当（人件費に入る）.
+    adjustment += PublicDemoOrgEffects.allowanceCostIn(state, month);
     // Pマーク／ISMS（2026-12-20）: 申請費用・維持費（締めで払う）.
     adjustment += PublicDemoPrivacy.costIn(management, month);
     // 帰社日（2026-12-17）: 来た人の交通費・会場費.
@@ -853,7 +855,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   PublicDemoAggregate _afterClose(PublicDemoAggregate closed) =>
       _afterBookClose(
         closed,
-        _afterCloseManagement(_withWelfareCost(_withReturnDayCost(closed))),
+        _withOrgPrune(
+          _afterCloseManagement(_withWelfareCost(_withReturnDayCost(closed))),
+        ),
       );
 
   PublicDemoAggregate _afterCloseManagement(PublicDemoAggregate closed) {
@@ -916,8 +920,23 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       events,
       stillHere: (id) => nextWorkflow.engineers.any((e) => e.id == id),
     );
+    // 組織編成（2026-12-20）: リーダーの気分・負荷・休職・適性の判明.
+    final orgClose = _applyOrganizationClose(
+      m,
+      deltas,
+      events,
+      stillHere: (id) =>
+          nextWorkflow.engineers.any((e) => e.id == id) ||
+          !workflow.engineers.any((e) => e.id == id),
+    );
+    m = orgClose.m;
     // 帰社日のやること（2026-12-20）: 現場情報の共有・社内発表で分野の経験がつく.
-    final experienceGains = returnDayExperienceGains();
+    final experienceGains = <String, Map<Industry, int>>{
+      ...returnDayExperienceGains(),
+    };
+    orgClose.gains.forEach((id, gain) {
+      experienceGains[id] = {...?experienceGains[id], ...gain};
+    });
     if (experienceGains.isNotEmpty) {
       nextState = nextState.copyWith(
         engineerRuntimes: [
@@ -1018,7 +1037,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
 
     // 撤退・契約終了・相談（2026-12-18）: 今月の相談の答えが出る.
     var talks = m.contractTalks;
-    final forcedWarnings = <String>{};
+    final forcedWarnings = <String>{...orgClose.warnings};
     final acceptedResignations = <String>{};
     final pullOuts = <String>{...talks.withdrawals};
     final reassigned = <String>{};
@@ -1757,8 +1776,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           depart(
             engineer,
             agency
-                ? '退職代行から連絡：${engineer.name}は今日で退職（満足度$sat）'
-                : '${engineer.name}が今日で辞めると言って出社しなくなった（満足度$sat）',
+                ? '退職代行から連絡：${engineer.name}は今日で退職（満足度$sat/100）'
+                : '${engineer.name}が今日で辞めると言って出社しなくなった（満足度$sat/100）',
             kind: PublicDemoManagementEventKind.suddenQuit,
           );
           if (site != null) {
@@ -1958,7 +1977,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               month: month,
               kind: PublicDemoManagementEventKind.warningCleared,
               engineerId: id,
-              text: '${engineer.name}は持ち直した（満足度$sat）',
+              text: '${engineer.name}は持ち直した（満足度$sat/100）',
             ),
           );
           continue;
@@ -1970,7 +1989,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         )) {
           continue;
         }
-        depart(engineer, '${engineer.name}が退職した（満足度$sat）');
+        depart(engineer, '${engineer.name}が退職した（満足度$sat/100）');
       }
     }
     for (final id in departedIds) {

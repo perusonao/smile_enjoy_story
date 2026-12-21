@@ -104,6 +104,8 @@ Future<void> dismissDialog(WidgetTester tester, String confirmLabel) async {
 }
 
 void main() {
+  // 月末の資金ショートの判断: この通しは終わり方（ゲームオーバー）を調べる.
+  rescueAnswer = RescueAnswer.gameOver;
   testWidgets(
     'Public Demo can be operated from August with correct calendar labels, '
     'and the terminal financial guard holds once this playthrough reaches '
@@ -182,11 +184,7 @@ void main() {
       // contract itself. Calendar-label correctness for internal months
       // 13/14/15 ("1月"/"2月"/"3月", never "13月" etc.) remains covered
       // unconditionally by public_demo_month_label_test.dart.
-      const closes = [
-        ('8月を終了して9月へ', '9月'),
-        ('9月を終了して10月へ', '10月'),
-        ('10月を終了して11月へ', '11月'),
-      ];
+      const closes = [('8月を終了して9月へ', '9月'), ('9月を終了して10月へ', '10月')];
       for (final (buttonLabel, nextMonthLabel) in closes) {
         await tapAndSettle(tester, buttonLabel);
         expect(topBarMonthLabel(nextMonthLabel), findsOneWidget);
@@ -202,13 +200,14 @@ void main() {
         );
         await switchPublicDemoTab(tester, PublicDemoTab.home);
         if (nextMonthLabel == '10月') {
+          // 月末の資金ショート（Owner決定 2026-12-20）: 9月の締めで初めて
+          // マイナスになり、融資かゲームオーバーかの判断（このテストは
+          // 受けない側）で、そのまま倒産になる.
           expect(
             currentState(tester).financialStatus,
-            PublicDemoFinancialStatus.cashShortage,
+            PublicDemoFinancialStatus.bankruptcy,
           );
-          final shortage = find.byKey(
-            const Key('public-demo-cash-shortage-card'),
-          );
+          final shortage = find.byKey(const Key('public-demo-bankruptcy-card'));
           expect(shortage, findsOneWidget);
           // HOME-RUNTIME-2A inverted this ordering deliberately: the
           // shortage warning is hoisted to the very top of the screen,
@@ -237,20 +236,20 @@ void main() {
           await switchPublicDemoTab(tester, PublicDemoTab.home);
         }
       }
-      expect(topBarMonthLabel('11月'), findsOneWidget);
+      expect(topBarMonthLabel('10月'), findsOneWidget);
       expect(
         currentState(tester).financialStatus,
         PublicDemoFinancialStatus.bankruptcy,
         reason:
-            'closing October is the second consecutive negative-cash '
-            'close, so this fiscal year is already bankrupt',
+            'closing September is the first negative-cash close and the '
+            'emergency loan is declined, so this fiscal year is bankrupt',
       );
 
       // PLAYTEST-BLOCKER-1A: once bankrupt the month-close button is hidden,
       // not a silent no-op. The domain-level terminal guard (§22/23 test X)
       // is proven by public_demo_financial_status_test.dart.
       expect(
-        find.text('11月を終了して12月へ'),
+        find.text('10月を終了して11月へ'),
         findsNothing,
         reason:
             'month-close CTA must be hidden after bankruptcy '

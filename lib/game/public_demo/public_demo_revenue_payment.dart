@@ -43,7 +43,9 @@ class PublicDemoRevenuePayment {
           rates: assignedRates,
         ) +
         // BP人材（2026-12-18）: 働いているBPの単価も、その月に請求する.
-        PublicDemoPartnerStaff.billingIn(state.management, state.month);
+        PublicDemoPartnerStaff.billingIn(state.management, state.month) +
+        // 自社開発（2026-12-21）: リリースした自社プロダクトの収益.
+        state.management.inHouse.billingIn(state.month);
     return PublicDemoRevenuePaymentResult._(
       state: state.copyWith(
         cash: state.cash + revenueReceived,

@@ -79,6 +79,7 @@ import 'public_demo_sales_applicant.dart';
 import 'public_demo_sales_team.dart';
 import 'public_demo_skill_sheet_padding.dart';
 import 'public_demo_welfare.dart';
+import 'public_demo_in_house.dart';
 import 'public_demo_organization.dart';
 import 'public_demo_organization_effects.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
@@ -97,6 +98,7 @@ part 'public_demo_aggregate_continue.dart';
 part 'public_demo_aggregate_partner.dart';
 part 'public_demo_aggregate_welfare.dart';
 part 'public_demo_aggregate_privacy.dart';
+part 'public_demo_aggregate_in_house.dart';
 part 'public_demo_aggregate_contract_talks.dart';
 part 'public_demo_aggregate_troubles.dart';
 part 'public_demo_aggregate_life.dart';
@@ -489,6 +491,8 @@ class PublicDemoAggregate {
   /// （[canProposeAdditionalOfferCandidate] の説明と同じ理由）.
   bool hasSecuredPlacement(String engineerId) {
     if (state.management.isTransferredToSales(engineerId)) return true;
+    // 自社開発に回っている社員は、営業の対象ではない（2026-12-21）.
+    if (isInHouseDeveloper(engineerId)) return true;
     final engineer = workflow.engineers
         .where((candidate) => candidate.id == engineerId)
         .firstOrNull;
@@ -1391,7 +1395,10 @@ class PublicDemoAggregate {
   // ---------------------------------------------------------------------
 
   PublicDemoAggregate startSkillSheetReview(String engineerId) =>
-      _copyWith(workflow: workflow.startSkillSheetReview(engineerId));
+      // 自社開発に回っている社員は、営業を始められない（2026-12-21）.
+      isInHouseDeveloper(engineerId)
+      ? this
+      : _copyWith(workflow: workflow.startSkillSheetReview(engineerId));
 
   /// SES First Fun Quarter Mission Phase 3 (SkillSheet Editing): the sole
   /// production entry point for adjusting [engineerId]'s SkillSheet-facing

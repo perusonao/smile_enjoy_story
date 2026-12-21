@@ -1503,6 +1503,8 @@ class PublicDemoApplicantResume {
     if (room == null) return salaryHint;
     if (!acceptsRequested) return '希望どおりの給与でも来てくれなさそう';
     if (room <= 0) return '給与は希望どおりでないと難しそう';
-    return '月${room ~/ 10000}万円までなら下げても来てくれそう';
+    final lowestAnnual =
+        requestedAnnualIncome - room * PublicDemoAnnualIncome.totalMonths;
+    return '年収${PublicDemoAnnualIncome.man(lowestAnnual)}までなら下げても来てくれそう';
   }
 }

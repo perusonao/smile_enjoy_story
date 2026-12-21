@@ -861,16 +861,19 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
                 : '口数が少なく、客先の面談は練習が要りそう',
         },
         salaryRoom: clear
-            ? PublicDemoHiringInterview.salaryRoomOf(
-                run.subject,
-                run.rapportStep,
+            ? _roomOf(
+                applicant,
+                PublicDemoHiringInterview.lowestAcceptingAnnual(
+                  run.subject,
+                  run.rapportStep,
+                ),
               )
             : null,
         acceptsRequested:
             !clear ||
-            PublicDemoHiringInterview.scoreAt(
+            PublicDemoHiringInterview.scoreAtAnnual(
                   run.subject,
-                  0,
+                  applicant.requestedAnnual,
                   run.rapportStep,
                 ) >=
                 PublicDemoHiringInterview.acceptScore,
@@ -1002,5 +1005,14 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       );
     }
     return next;
+  }
+
+  /// 受けてくれる一番低い年収 [lowest] を、希望月給からいくら下げられるか
+  /// （円・1万円単位の月給換算。0 なら下げられない）に直す.
+  static int _roomOf(PublicDemoApplicant applicant, int? lowest) {
+    if (lowest == null) return 0;
+    final drop = applicant.requestedAnnual - lowest;
+    if (drop <= 0) return 0;
+    return drop ~/ PublicDemoAnnualIncome.totalMonths ~/ 10000 * 10000;
   }
 }

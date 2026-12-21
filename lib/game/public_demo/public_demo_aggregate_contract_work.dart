@@ -65,6 +65,25 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
     return list;
   }
 
+  /// 待機が長い順（同じなら力の高い順）に並べた、担当にできる社員.
+  /// 待機が長い人は、SESの案件がなかなか決まらない人（受託で働けば、
+  /// 待機のままにしておくよりよい）.
+  List<PublicDemoEngineerSales> get contractEligibleByIdleness {
+    final list = [...contractEligibleEngineers];
+    int idle(String id) => clientBook.idleMonths[id] ?? 0;
+    list.sort((a, b) {
+      final byIdle = idle(b.id) - idle(a.id);
+      if (byIdle != 0) return byIdle;
+      final byCap = _contractCapabilityOf(b.id) - _contractCapabilityOf(a.id);
+      return byCap != 0 ? byCap : a.id.compareTo(b.id);
+    });
+    return list;
+  }
+
+  /// 待機した月数（続けて）.
+  int contractIdleMonthsOf(String engineerId) =>
+      clientBook.idleMonths[engineerId] ?? 0;
+
   int _contractCapabilityOf(String engineerId) =>
       state.runtimeForOrNull(engineerId)?.actualCapability ?? 0;
 
@@ -141,7 +160,11 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
         _contractCapabilityOf(id),
       );
     }
-    return sum * 97 ~/ 100;
+    return sum *
+        97 ~/
+        100 *
+        PublicDemoContractRules.teamEfficiencyPercent(project.memberIds.length) ~/
+        100;
   }
 
   /// このまま進んだときの仕上がりの見込み（％。100未満なら間に合わない）.
@@ -378,7 +401,11 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
       projectId: project.id,
       month: closedMonth,
     );
-    output = output * noise ~/ 100;
+    output = output *
+        noise ~/
+        100 *
+        PublicDemoContractRules.teamEfficiencyPercent(project.memberIds.length) ~/
+        100;
     if (project.isOvertimeIn(closedMonth)) {
       output = output * PublicDemoContractRules.overtimeOutputPercent ~/ 100;
     }

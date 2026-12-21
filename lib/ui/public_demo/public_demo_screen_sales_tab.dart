@@ -109,6 +109,21 @@ extension _SSalesTab on _S {
                   ),
                 ],
               ),
+              // 受託案件（Owner決定 2026-12-21）: オファー・進捗・遅れの判断の入口.
+              if (PublicDemoContractWorkCard.visible(_game))
+                _salesSection(
+                  key: 'public-demo-sales-contract-work-section',
+                  title: '受託案件',
+                  icon: Icons.assignment_turned_in_outlined,
+                  cards: [
+                    PublicDemoSalesCard(
+                      child: PublicDemoContractWorkCard(
+                        aggregate: _game,
+                        onOpen: _openContractWork,
+                      ),
+                    ),
+                  ],
+                ),
               // Pマーク／ISMSの取得（Owner決定 2026-12-20）: いつでも申請できる入口.
               if (PublicDemoPrivacyCard.visible(_game))
                 _salesSection(

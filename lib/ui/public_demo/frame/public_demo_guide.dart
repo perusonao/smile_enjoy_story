@@ -558,6 +558,8 @@ class PublicDemoMonthMission {
     PublicDemoDecisionKind.partnerStaff,
     PublicDemoDecisionKind.welfare,
     PublicDemoDecisionKind.privacyCert,
+    PublicDemoDecisionKind.contractOffer,
+    PublicDemoDecisionKind.contractDelay,
     PublicDemoDecisionKind.securityTraining,
     PublicDemoDecisionKind.contact,
     PublicDemoDecisionKind.trainIdle,

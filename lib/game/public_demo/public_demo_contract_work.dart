@@ -487,7 +487,7 @@ class PublicDemoContractRules {
   static const int firstOfferMonth = 6;
 
   /// 解放されていれば、月ごとにオファーが届く確率（％）.
-  static const int offerChancePercent = 40;
+  static const int offerChancePercent = 50;
 
   /// 納品の信頼度の上がり・失敗の下がり.
   static const int deliveredTrust = 8;
@@ -502,12 +502,12 @@ class PublicDemoContractRules {
   static const int failedSatisfaction = -5;
 
   /// 残業: 今月の進みの倍率（％）と、残業代（月給の割合 ％）.
-  static const int overtimeOutputPercent = 135;
-  static const int overtimePayPercent = 25;
+  static const int overtimeOutputPercent = 125;
+  static const int overtimePayPercent = 40;
 
   /// 残業の疲れ: 1か月目は-4、続けるほど重い（-10まで）.
   static int overtimeSatisfactionDelta(int streakBefore) =>
-      -(4 + 3 * streakBefore).clamp(4, 10);
+      -(6 + 4 * streakBefore).clamp(6, 14);
 
   /// 増員した最初の月の進み（％）.
   static const int newMemberRampPercent = 50;
@@ -549,7 +549,17 @@ class PublicDemoContractRules {
 
   /// 社員の進む力（％。標準＝100）. 力が高いほど速い.
   static int productivityPercent(int capability) =>
-      (75 + capability * 55 ~/ 100).clamp(60, 130);
+      (85 + capability * 50 ~/ 100).clamp(65, 125);
+
+  /// チームの人数による効率（％）. 人が増えるほど連携に手間がかかる
+  /// （1人増えるごとに-4、-12まで）.
+  static int teamEfficiencyPercent(int members) =>
+      100 - ((members - 1) * 4).clamp(0, 12);
+
+  /// 単価（人月）から見た、要求の重さの目安（％）. 単価が高い案件ほど
+  /// 要求が重い傾向がある（画面には出さない。プレイヤーは単価から察する）.
+  static int difficultyHintFromRate(int ratePerPersonMonth, int tier) =>
+      90 + (ratePerPersonMonth - 475000 - tier * 20000) ~/ 2000;
 
   /// 月ごとのぶれ（％。仕様変更・手戻り・順調など。82〜112）.
   static int noisePercent({
@@ -563,7 +573,7 @@ class PublicDemoContractRules {
       namespace: PublicDemoRngNamespace.contractWork,
       identifier: '$projectId:noise',
     );
-    return 82 + rng.nextInt(31);
+    return 80 + rng.nextInt(31);
   }
 
   /// 納期交渉が通るか.
@@ -627,15 +637,21 @@ class PublicDemoContractRules {
     };
     final durations = [for (var d = 2; d <= 4; d++) if (d <= maxDuration) d];
     final duration = durations[rng.nextInt(durations.length)];
-    // 人月単価: 80〜95万円（信頼が高い取引先ほど上乗せ）.
-    final rate = 800000 + rng.nextInt(16) * 10000 + tier * 30000;
-    final fee = (headcount * duration * rate + 50000) ~/ 100000 * 100000;
-    final penalty = (fee * 25 ~/ 100 + 50000) ~/ 100000 * 100000;
+    // 隠れた難度（％）. 信頼が高い取引先ほど、無理の少ない依頼になる.
     final difficulty = switch (tier) {
-      2 => 85 + rng.nextInt(31),
-      1 => 90 + rng.nextInt(36),
-      _ => 95 + rng.nextInt(41),
+      2 => 88 + rng.nextInt(31),
+      1 => 92 + rng.nextInt(34),
+      _ => 95 + rng.nextInt(36),
     };
+    // 人月単価: 難度が高いほど高い（察せる手がかり）。信頼が高い取引先は
+    // 少し上乗せ。SESの単価と同じくらい（50万円台後半〜80万円台前半）.
+    final rate =
+        450000 +
+        tier * 20000 +
+        (difficulty - 90) * 2000 +
+        rng.nextInt(6) * 10000;
+    final fee = (headcount * duration * rate + 50000) ~/ 100000 * 100000;
+    final penalty = (fee * 40 ~/ 100 + 50000) ~/ 100000 * 100000;
     return PublicDemoContractOffer(
       id: 'cw-$month',
       clientId: clientId,

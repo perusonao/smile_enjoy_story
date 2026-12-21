@@ -17,6 +17,7 @@ import 'public_demo_office_decisions.dart';
 import 'public_demo_hiyori_decisions.dart';
 import 'public_demo_foreign_decisions.dart';
 import 'public_demo_privacy_decisions.dart';
+import 'public_demo_contract_work_decisions.dart';
 import 'public_demo_partner_decisions.dart';
 import 'public_demo_return_day_decisions.dart';
 import 'public_demo_sales_review_decisions.dart';
@@ -90,6 +91,12 @@ enum PublicDemoDecisionKind {
   /// Pマーク／ISMSの取得（2026-12-20）: 取るかどうかの判断（急がない）.
   privacyCert,
 
+  /// 受託案件（Owner決定 2026-12-21）: 取引先からのオファー（その月かぎり）.
+  contractOffer,
+
+  /// 受託案件: 進捗が遅れたときの判断（残業・増員・納期交渉）.
+  contractDelay,
+
   /// 外国籍エンジニアの在留資格の更新（2026-12-20）: 期限の月は強制.
   visaRenewal,
 
@@ -160,6 +167,8 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.returnDay => '帰社日',
     PublicDemoDecisionKind.salesReview => '営業の評価',
     PublicDemoDecisionKind.privacyCert => 'セキュリティ認証（Pマーク・ISMS）',
+    PublicDemoDecisionKind.contractOffer => '受託の依頼',
+    PublicDemoDecisionKind.contractDelay => '受託の遅れ',
     PublicDemoDecisionKind.visaRenewal => '在留資格',
     PublicDemoDecisionKind.hiyoriPath => 'ひよりの進路',
     PublicDemoDecisionKind.consultation => '社員の相談',
@@ -488,6 +497,9 @@ class PublicDemoDecisions {
       items.add(privacy);
     }
 
+    // 受託案件（Owner決定 2026-12-21）: オファーと、遅れの判断.
+    items.addAll(PublicDemoContractWorkDecisions.pending(aggregate));
+
     // 外国籍エンジニアの在留資格の更新（2026-12-20）.
     items.addAll(PublicDemoForeignDecisions.pending(aggregate));
 
@@ -617,6 +629,9 @@ class PublicDemoDecisions {
       ? PublicDemoSalesReviewDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.privacyCert
       ? PublicDemoPrivacyDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.contractOffer ||
+            decision.kind == PublicDemoDecisionKind.contractDelay
+      ? PublicDemoContractWorkDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.visaRenewal
       ? PublicDemoForeignDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.hiyoriPath
@@ -1071,6 +1086,14 @@ class PublicDemoDecisions {
     }
     if (decision.kind == PublicDemoDecisionKind.privacyCert) {
       return PublicDemoPrivacyDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.contractOffer ||
+        decision.kind == PublicDemoDecisionKind.contractDelay) {
+      return PublicDemoContractWorkDecisions.apply(
+        aggregate,
+        decision,
+        optionId,
+      );
     }
     if (decision.kind == PublicDemoDecisionKind.visaRenewal) {
       return PublicDemoForeignDecisions.apply(aggregate, decision, optionId);

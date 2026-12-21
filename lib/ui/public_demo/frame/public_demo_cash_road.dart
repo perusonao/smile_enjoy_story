@@ -331,7 +331,7 @@ class PublicDemoCashRoad extends StatelessWidget {
         : (cash / maxCash).clamp(0.0, 1.0);
     final cashText = switch (station.amount) {
       final amount? when amount > 0 =>
-        '入金＋${(amount / 10000).round()}万 → ${publicDemoManYen(cash)}',
+        '入金+${(amount / 10000).round()}万 → ${publicDemoManYen(cash)}',
       0 => '入金なし → ${publicDemoManYen(cash)}',
       _ => '月末 ${publicDemoManYen(cash)}',
     };

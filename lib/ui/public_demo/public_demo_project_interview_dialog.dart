@@ -589,7 +589,7 @@ class _ResultPhase extends StatelessWidget {
                   ),
                 ] else ...[
                   const Text(
-                    '今回の主な理由:',
+                    '今回の主な理由：',
                     style: TextStyle(fontSize: 12.5, color: Colors.black54),
                   ),
                   const SizedBox(height: 4),

@@ -63,7 +63,7 @@ class PublicDemoPrivacyCard extends StatelessWidget {
               const SizedBox(width: 6),
               const Expanded(
                 child: Text(
-                  'Pマーク・ISMS',
+                  'セキュリティ認証（Pマーク・ISMS）',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
                 ),
               ),

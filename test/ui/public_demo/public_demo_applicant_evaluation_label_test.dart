@@ -25,19 +25,19 @@ void main() {
     test('exactly mirrors the existing >= 60 offer-button gate', () {
       expect(
         publicDemoApplicantEvaluationLabel(60),
-        '評価: 採用基準を満たしています',
+        '評価：採用基準を満たしています',
       );
       expect(
         publicDemoApplicantEvaluationLabel(100),
-        '評価: 採用基準を満たしています',
+        '評価：採用基準を満たしています',
       );
       expect(
         publicDemoApplicantEvaluationLabel(59),
-        '評価: 採用基準を下回っています',
+        '評価：採用基準を下回っています',
       );
       expect(
         publicDemoApplicantEvaluationLabel(0),
-        '評価: 採用基準を下回っています',
+        '評価：採用基準を下回っています',
       );
     });
   });

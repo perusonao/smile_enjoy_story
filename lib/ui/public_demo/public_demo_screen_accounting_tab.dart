@@ -139,7 +139,7 @@ extension _SAccountingTab on _S {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 PublicDemoAccountingCashHero(
-                  label: '現在の現預金',
+                  label: '現在の現金',
                   cashText: formatYen(s.cash),
                   deltaText: deltaText,
                   deltaPositive: deltaPositive,
@@ -390,7 +390,7 @@ extension _SAccountingTab on _S {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${publicDemoMonthLabel(month.month)}末 現預金見込み '
+                          '${publicDemoMonthLabel(month.month)}末 現金見込み '
                           '${formatYen(month.closingCash)}',
                           style: TextStyle(
                             fontSize: 12,
@@ -514,7 +514,7 @@ extension _SAccountingTab on _S {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('月次結果 / Year-End', icon: Icons.flag_outlined),
+          _sectionHeader('月次結果 / 年度末', icon: Icons.flag_outlined),
           if (hasAugustResult)
             PublicDemoAccountingCard(
               child: Column(

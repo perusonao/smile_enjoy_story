@@ -226,7 +226,7 @@ void main() {
       'remedy:training',
       'remedy:raise',
     ]);
-    expect(find.text('給料を上げる（おすすめ）'), findsOneWidget);
+    expect(find.text('月給を上げる（おすすめ）'), findsOneWidget);
   });
 
   testWidgets('空いた現場: 社員・BP・当てないの3択が 360×800 に収まる', (tester) async {

@@ -169,8 +169,8 @@ class _ProjectCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 requiredSkills.isEmpty
-                    ? '必須スキル: 指定なし'
-                    : '必須スキル: $requiredSkills',
+                    ? '必須スキル：指定なし'
+                    : '必須スキル：$requiredSkills',
                 style: const TextStyle(fontSize: 12.5, color: Colors.black54),
               ),
             ],
@@ -474,7 +474,7 @@ class _ReasonLine extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Text(
-        '・${fitDetailLabel(item)}: ${item.rating.symbol} ${item.rating.label}',
+        '・${fitDetailLabel(item)}：${item.rating.symbol} ${item.rating.label}',
         style: const TextStyle(fontSize: 12.5, height: 1.4),
       ),
     );

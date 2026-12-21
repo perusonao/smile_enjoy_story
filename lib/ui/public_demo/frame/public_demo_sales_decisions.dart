@@ -1064,7 +1064,7 @@ class PublicDemoSalesDecisions {
           id: 'withdraw',
           label: '提案を取り下げる',
           cost: 'なし',
-          outcome: 'この案件には出さない。今月ほかの案件に出し直せる',
+          outcome: 'この案件には提案しない。今月ほかの案件に提案し直せる',
           ifDeclined: '面談に進む',
           pass: true,
         ),
@@ -1613,7 +1613,7 @@ class PublicDemoSalesDecisions {
         outcome: company.traitLine,
         merit: company.referral,
         demerit: partner
-            ? '今の信頼度$points → 開拓で+${PublicDemoClientBook.partnerProspectGain}'
+            ? '今の信頼度$points/100 → 開拓で+${PublicDemoClientBook.partnerProspectGain}'
             : '信頼度は20前後から始まる。上げるには受注と更新',
         ifDeclined: '取引先は今のまま',
         disabledReason: block,
@@ -2581,7 +2581,7 @@ class PublicDemoSalesDecisions {
         PublicDemoDecisionFollowUp.none,
         PublicDemoDecisionOutcome(
           success: false,
-          title: probed ? '盛った経歴を突っ込まれた' : '上位面談で見送り',
+          title: probed ? '盛った経歴を突っ込まれた' : '上位会社面談で見送り',
           line: failureLine(
             current,
             engineerId,
@@ -2597,7 +2597,7 @@ class PublicDemoSalesDecisions {
       PublicDemoDecisionFollowUp.none,
       PublicDemoDecisionOutcome(
         success: true,
-        title: '上位面談に合格',
+        title: '上位会社面談に合格',
         line: '客先面談の結果は、上位会社の担当から連絡が来ます',
         personId: engineerId,
       ),

@@ -190,8 +190,8 @@ class PublicDemoTroubleDecisions {
     final after = PublicDemoTroubles.trainedChancePercent;
     final chanceLine = security.isEmpty
         ? null
-        : '起きる確率（1人・1か月）：素行の低い人 ${percent(lowBp)}％ → ${percent(lowBp * after ~/ 100)}％、'
-              'ふつうの人 ${percent(midBp)}％ → ${percent(midBp * after ~/ 100)}％';
+        : '起きる確率（1人・1か月）：素行の低い人 ${percent(lowBp)}% → ${percent(lowBp * after ~/ 100)}%、'
+              'ふつうの人 ${percent(midBp)}% → ${percent(midBp * after ~/ 100)}%';
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: 'セキュリティ研修を受けさせるか',
@@ -210,7 +210,7 @@ class PublicDemoTroubleDecisions {
           label: '研修を受けさせる',
           cost: _man(cost),
           outcome:
-              '情報漏洩・端末紛失が起きる確率が${PublicDemoTroubles.trainedChancePercent}％に。'
+              '情報漏洩・端末紛失が起きる確率が${PublicDemoTroubles.trainedChancePercent}%に。'
               '起きても、取引先の信頼の下がりが1段小さく、費用と評判の下がりは半分',
           ifDeclined: '',
           disabledReason: aggregate.securityTrainingBlockReason,

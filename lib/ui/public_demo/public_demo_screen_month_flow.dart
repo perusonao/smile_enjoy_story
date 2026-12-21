@@ -516,7 +516,7 @@ extension _SMonthFlow on _S {
           imageAsset: joinImage,
           imageKey: const Key('public-demo-first-assignment-image'),
           message: '${first.first.name}さんが入社し、案件への参画を開始しました。',
-          nextAction: '参画中メンバーの翌月発注を確認しましょう。',
+          nextAction: '参画中の社員の翌月発注を確認しましょう。',
         ),
       );
       if (!mounted) return;

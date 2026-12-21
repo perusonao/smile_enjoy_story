@@ -214,7 +214,7 @@ Future<void> _playInterview(
   if (passed.evaluate().isNotEmpty) {
     // 上位面談に合格（Owner決定 2026-12-19）: 合格の演出 →「客先面談の結果を
     // 受ける」を押すまで進まない → 上位会社の担当からの連絡.
-    expect(find.text('上位面談に合格'), findsOneWidget);
+    expect(find.text('上位会社面談に合格'), findsOneWidget);
     await _shot(tester, '${shotPrefix}d_partner_passed');
     await tester.tap(
       find.byKey(const Key('public-demo-receive-client-result')),
@@ -417,7 +417,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('public-demo-interview-game')), findsOneWidget);
-    expect(_text(tester, 'public-demo-interview-title'), '上位面談');
+    expect(_text(tester, 'public-demo-interview-title'), '上位会社面談');
     // 同席していないので、振る舞いのボタンは出ない（自動で進む）.
     expect(
       find.byKey(const Key('public-demo-interview-move-support')),

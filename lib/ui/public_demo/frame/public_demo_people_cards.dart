@@ -1040,7 +1040,7 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '今月の人件費（月）',
+                    '今月の人件費',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,

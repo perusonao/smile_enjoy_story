@@ -687,7 +687,7 @@ class PublicDemoRandomEvent {
             usesTurn: true,
             chancePercent: sat >= 40 ? 85 : 65,
             chanceReason:
-                '満足度$sat${sat >= 40 ? '。まだ話を聞いてくれる' : '。気持ちがかなり離れている'}',
+                '満足度$sat/100${sat >= 40 ? '。まだ話を聞いてくれる' : '。気持ちがかなり離れている'}',
             outcome: '残ってくれる（満足度+10）',
             failOutcome: '迷ったまま（満足度+4）',
             merit: '残ってくれる（満足度+10）',
@@ -750,7 +750,7 @@ class PublicDemoRandomEvent {
             cost: 80000,
             chancePercent: 60,
             chanceReason: '試験の合格率はおよそ6割',
-            outcome: working ? '合格して単価+2万円・評判+3' : '合格して満足度+6・評判+3',
+            outcome: working ? '合格して単価+2万円/月・評判+3' : '合格して満足度+6・評判+3',
             failOutcome: '不合格（満足度+3）',
             merit: '合格すれば評判+3（働いていれば単価+2万円/月、待機中なら満足度+6）',
             demerit: '8万円かかる。不合格（4割）なら満足度+3どまり',
@@ -1041,11 +1041,11 @@ class PublicDemoRandomEvent {
             usesTurn: true,
             chancePercent: relation >= 60 ? 80 : 55,
             chanceReason: relationReason,
-            outcome: '来月から単価+2万円',
+            outcome: '来月から単価+2万円/月',
             failOutcome: '今回は見送り（損はない）',
             merit: '月の売上が2万円増え、契約が続くあいだずっと効く',
             demerit: '行動1回使う。だめでも損はない',
-            resultDetail: '資格が評価され、来月から単価が2万円上がる',
+            resultDetail: '資格が評価され、来月から単価が2万円/月上がる',
             failDetail: '「次の更新で考えます」と言われた',
             disabledReason: event.clientEngineerId == null
                 ? '続く案件に入っていない'
@@ -1056,7 +1056,7 @@ class PublicDemoRandomEvent {
             label: '合格祝いを出す',
             cost: certBonus,
             outcome: '満足度+5・評判+2',
-            merit: '本人のやる気が上がり、会社の評判も上がる',
+            merit: '本人の満足度が上がり、会社の評判も上がる',
             demerit: '3万円かかる',
             resultDetail: '合格祝いを渡した。次の資格にも挑戦したいそうだ',
           ),
@@ -1291,7 +1291,7 @@ class PublicDemoRandomEvent {
           reputation: success ? 3 : 0,
           cashAtClose: 80000,
           text: success
-              ? (targetWorking ? '資格に合格し、単価が2万円上がる' : '資格に合格した')
+              ? (targetWorking ? '資格に合格し、単価が2万円/月上がる' : '資格に合格した')
               : '資格試験は不合格だった',
         );
       case (PublicDemoRandomEventKind.certification, 'study'):
@@ -1304,13 +1304,13 @@ class PublicDemoRandomEvent {
         return PublicDemoRandomEventEffect(
           relation: {c!: success ? 2 : -2},
           rate: success ? const {} : {c: -30000},
-          text: success ? '交渉して単価を据え置けた' : '交渉は不調で単価が3万円下がる',
+          text: success ? '交渉して単価を据え置けた' : '交渉は不調で単価が3万円/月下がる',
         );
       case (PublicDemoRandomEventKind.budgetCut, 'meetHalfway'):
         return PublicDemoRandomEventEffect(
           relation: {c!: 3},
           rate: {c: -10000},
-          text: '単価を1万円だけ下げた',
+          text: '単価を1万円/月だけ下げた',
         );
       case (PublicDemoRandomEventKind.staffRequest, 'send'):
         return PublicDemoRandomEventEffect(
@@ -1348,7 +1348,7 @@ class PublicDemoRandomEvent {
         return PublicDemoRandomEventEffect(
           relation: {c!: 3},
           extendContract: {c: -20000},
-          text: '単価を2万円下げて更新してもらった',
+          text: '単価を2万円/月下げて更新してもらった',
         );
       case (PublicDemoRandomEventKind.taxAdvice, 'advisor'):
         return PublicDemoRandomEventEffect(
@@ -1426,7 +1426,7 @@ class PublicDemoRandomEvent {
       case (PublicDemoRandomEventKind.certPassed, 'raise'):
         return PublicDemoRandomEventEffect(
           rate: success && c != null ? {c: certRaise} : const {},
-          text: success ? '合格を伝え、単価が2万円上がる' : '単価交渉は次の更新に持ち越し',
+          text: success ? '合格を伝え、単価が2万円/月上がる' : '単価交渉は次の更新に持ち越し',
         );
       case (PublicDemoRandomEventKind.certPassed, 'bonus'):
         return PublicDemoRandomEventEffect(

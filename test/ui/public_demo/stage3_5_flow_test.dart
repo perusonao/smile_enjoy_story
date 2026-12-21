@@ -380,7 +380,7 @@ void main() {
     // Owner決定 2026-12-19: 上位面談に合格 → 合格の演出 →「客先面談の結果を
     // 受ける」を押すと、上位会社の担当からの連絡で客先の結果が分かる.
     expect(passed, findsOneWidget);
-    expect(find.text('上位面談に合格'), findsOneWidget);
+    expect(find.text('上位会社面談に合格'), findsOneWidget);
     await _shot(tester, '07a_partner_passed');
     await tester.tap(
       find.byKey(const Key('public-demo-receive-client-result')),

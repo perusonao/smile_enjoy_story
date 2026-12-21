@@ -91,7 +91,7 @@ void main() {
     expect(find.text('支給総額 ¥275,000'), findsOneWidget);
     expect(find.text('支給総額 ¥550,000'), findsOneWidget);
     // 3,000,000 - 942,500 (labor cost x 1.15 + office rent 80,000) - 550,000.
-    expect(find.text('支給後の予想現預金 ¥1,507,500'), findsOneWidget);
+    expect(find.text('支給後の予想現金 ¥1,507,500'), findsOneWidget);
   });
 
   testWidgets('disables unaffordable plans with a concise reason', (
@@ -111,7 +111,7 @@ void main() {
       ),
     );
 
-    expect(find.text('現預金不足のため選択できません'), findsNWidgets(2));
+    expect(find.text('現金不足のため選択できません'), findsNWidgets(2));
     expect(
       tester
           .widget<FilledButton>(
@@ -154,8 +154,8 @@ void main() {
           ),
         );
 
-        expect(find.text('現預金不足のため選択できません'), findsNothing);
-        expect(find.text('支給後の予想現預金 ¥150,000'), findsOneWidget);
+        expect(find.text('現金不足のため選択できません'), findsNothing);
+        expect(find.text('支給後の予想現金 ¥150,000'), findsOneWidget);
         expect(
           tester
               .widget<FilledButton>(
@@ -211,7 +211,7 @@ void main() {
     await tester.tap(find.text('賞与を決める'));
     await tester.pumpAndSettle();
 
-    expect(find.text('支給後の予想現預金 -¥210,000'), findsOneWidget);
+    expect(find.text('支給後の予想現金 -¥210,000'), findsOneWidget);
     expect(
       tester
           .widget<FilledButton>(

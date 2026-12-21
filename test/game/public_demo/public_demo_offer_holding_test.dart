@@ -81,7 +81,7 @@ void main() {
         );
         final step = _partnerStep(game, 'eng-01', project.id);
         if (step.outcome?.success != true) continue;
-        expect(step.outcome!.title, '上位面談に合格');
+        expect(step.outcome!.title, '上位会社面談に合格');
         expect(
           _stage(step.aggregate, 'eng-01'),
           PublicDemoSalesStage.partnerInterviewPassed,

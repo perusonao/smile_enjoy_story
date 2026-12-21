@@ -102,7 +102,7 @@ void main() {
       ),
     );
 
-    expect(find.text('現在の現預金'), findsOneWidget);
+    expect(find.text('現在の現金'), findsOneWidget);
     expect(find.text('-¥400,000'), findsOneWidget);
     expect(find.text('不足額'), findsOneWidget);
     expect(find.text('¥400,000'), findsOneWidget);

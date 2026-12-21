@@ -13,8 +13,8 @@ class PublicDemoSalesProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labels = preEntry
-        ? const ['準備', '営業', '紹介', '上位面談', '客先面談', '受注']
-        : const ['スキルシート', '営業', '紹介', '上位面談', '客先面談', '受注'];
+        ? const ['準備', '営業', '紹介', '上位会社面談', '客先面談', '受注']
+        : const ['スキルシート', '営業', '紹介', '上位会社面談', '客先面談', '受注'];
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(top: 10, bottom: 6),

@@ -94,7 +94,7 @@ void main() {
       expect(state.latestMonthlyCashFlow, isNull, reason: 'fixture sanity');
 
       expect(find.byType(PublicDemoAccountingCashHero), findsOneWidget);
-      expect(find.textContaining('現在の現預金'), findsOneWidget);
+      expect(find.textContaining('現在の現金'), findsOneWidget);
       expect(find.text(formatYen(state.cash)), findsOneWidget);
       expect(
         find.byWidgetPredicate(

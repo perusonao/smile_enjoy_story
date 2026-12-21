@@ -513,12 +513,12 @@ extension _SCommands on _S {
             Text(reason),
             const SizedBox(height: 10),
             Text(
-              '最終現預金: ${formatYen(s.cash)}',
+              '最終現金：${formatYen(s.cash)}',
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             if (s.latestMonthlyCashFlow != null)
               Text(
-                '最終決算月: ${publicDemoMonthLabel(s.latestMonthlyCashFlow!.month)}',
+                '最終決算月：${publicDemoMonthLabel(s.latestMonthlyCashFlow!.month)}',
               ),
             const SizedBox(height: 16),
             SizedBox(

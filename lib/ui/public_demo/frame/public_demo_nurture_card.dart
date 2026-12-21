@@ -174,11 +174,11 @@ class PublicDemoNurtureCard {
     );
     final salaryLines = <String>[
       if (salary != null) ...[
-        '給与（固定）：${publicDemoManYen(salary)}／月',
-        '会社の負担：${publicDemoManYen((salary * 1.15).round())}／月（社会保険など＋15%）',
+        '給与（固定）：${publicDemoManYen(salary)}/月',
+        '会社の負担：${publicDemoManYen((salary * 1.15).round())}/月（社会保険など+15%）',
         if (quality != null)
-          '売上：${publicDemoManYen(quality.rate)}／月'
-              '（粗利 ${publicDemoManYen(quality.rate - (salary * 1.15).round())}／月）'
+          '売上：${publicDemoManYen(quality.rate)}/月'
+              '（粗利 ${publicDemoManYen(quality.rate - (salary * 1.15).round())}/月）'
         else
           '売上：なし（待機中）',
       ] else
@@ -190,7 +190,7 @@ class PublicDemoNurtureCard {
         '専門適性：${quality.category.trait.label}'
             '${PublicDemoContractGrade.fitMark(quality.fit)}',
         if (quality.monthsLeft != null)
-          '契約延長：${PublicDemoExtensionTiming.label(quality.monthsLeft!)}',
+          '契約更新：${PublicDemoExtensionTiming.label(quality.monthsLeft!)}',
       ] else
         '参画中ではないので、契約の質はない',
     ];
@@ -323,7 +323,7 @@ class _PublicDemoNurturePanelState extends State<PublicDemoNurturePanel> {
   ];
 
   List<Widget> _profileFace(BuildContext context) => [
-    _section('隠れステータス'),
+    _section('隠れた特徴'),
     for (final (label, phrase) in card.hidden)
       _line(
         '$label：${phrase ?? '？？？（育てる・出来事で分かってくる）'}',
@@ -428,7 +428,7 @@ class _PublicDemoNurturePanelState extends State<PublicDemoNurturePanel> {
             ),
           ),
         const Text(
-          '（行動1・10万円、半年に1回、参画中は不可）',
+          '（行動1回・10万円、半年に1回、参画中は不可）',
           style: TextStyle(fontSize: 10, color: Colors.black45),
         ),
       ],

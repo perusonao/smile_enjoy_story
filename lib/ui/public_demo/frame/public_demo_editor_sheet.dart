@@ -402,7 +402,7 @@ class _PublicDemoEditorSheetState extends State<PublicDemoEditorSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '8つの能力に${PublicDemoEditorBudget.total}点を配る（各0〜2点: 低・中・高）。'
+          '8つの能力に${PublicDemoEditorBudget.total}点を配る（各0〜2点：低・中・高）。'
           '決めたら変えられない。',
           style: const TextStyle(fontSize: 11, color: Colors.black54),
         ),

@@ -293,8 +293,8 @@ enum HomeRecommendedActionKind {
   ),
   applicantReviewResume(
     presentationPriority: 49,
-    ctaLabel: '経歴書を確認',
-    headline: '{name}の経歴書を確認',
+    ctaLabel: '履歴書を確認',
+    headline: '{name}の履歴書を確認',
   ),
 
   // ---- P3: supporting work, when no pipeline needs advancing -----------

@@ -38,7 +38,7 @@ enum PublicDemoOneOnOneSituation {
 enum PublicDemoOneOnOneComplaint {
   none('特にない', '特に不満はなさそう'),
   waiting('待機が続いている', '待機が続いていることが気になっている'),
-  underpaidRate('単価に不満', '単価のわりに給料が安いと感じている'),
+  underpaidRate('単価に不満', '単価のわりに月給が安いと感じている'),
   underused('力を持て余している', '今の現場では力を持て余している'),
   lowSalary('給与が相場より低い', '給与が相場より低いと感じている'),
   clientRelation('客先との関係', '客先との関係がぎくしゃくしている');

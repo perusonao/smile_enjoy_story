@@ -493,7 +493,10 @@ class PublicDemoSalesDecisions {
                 ? '待機中は給与だけ出ていく（月−${publicDemoManYen(cost)}）'
                 : '待機中は売上がない',
             costLabel: '面談で行動1',
-            importance: 15,
+            // 判断の先頭に固定（Owner決定 2026-12-21）: 待機中の人を案件に
+            // 提案するのが、毎月いちばん先にやること（初回だけ強制の問い
+            // 〔重要度4・5〕のほかは、どの判断よりも前）.
+            importance: placeIdleImportance,
             engineerId: engineer.id,
             personId: engineer.id,
             projectId: project.id,
@@ -785,6 +788,9 @@ class PublicDemoSalesDecisions {
     }
     return items;
   }
+
+  /// 「待機中の人を案件に提案する」判断の重要度（小さいほど先頭）.
+  static const int placeIdleImportance = 6;
 
   /// 営業職の求人の判断の id.
   static const String salesRecruitDecisionId = 'recruit-sales';

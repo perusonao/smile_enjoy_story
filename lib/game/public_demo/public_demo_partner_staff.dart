@@ -68,7 +68,7 @@ class PublicDemoPartnerStaff {
     if (year >= unlockYear || engineerCount >= unlockEngineerCount) {
       return null;
     }
-    return '2年目から、またはエンジニア$unlockEngineerCount名以上で使える';
+    return '2年目から、または社員$unlockEngineerCount名以上で使える';
   }
 
   /// [month] に紹介される候補。技術は今月出ている案件の技術から選ぶ

@@ -537,7 +537,7 @@ class PublicDemoContractRules {
     required int engineerCount,
     required PublicDemoClientBook book,
   }) => engineerCount >= unlockEngineerCount
-      ? 'エンジニアが$unlockEngineerCount名以上'
+      ? '社員が$unlockEngineerCount名以上'
       : '信頼の取引先がある';
 
   /// オファーを出す取引先（信頼度40以上。なければ取引のある会社）.

@@ -133,7 +133,7 @@ void main() {
           matching: find.byType(Text),
         ),
       );
-      expect(yoy.data, contains('▲ +300万円（+10%）'));
+      expect(yoy.data, contains('前年比 +300万円（+10%）'));
       for (final label in ['C', 'B', 'A', 'S']) {
         expect(
           find.byKey(Key('public-demo-year-end-line-$label')),

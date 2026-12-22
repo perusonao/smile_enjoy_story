@@ -486,7 +486,7 @@ class PublicDemoInHouse {
     if (year >= unlockYear || engineerCount >= unlockEngineerCount) {
       return null;
     }
-    return '2年目から、またはエンジニア$unlockEngineerCount名以上で使える';
+    return '2年目から、または社員$unlockEngineerCount名以上で使える';
   }
 
   /// 人数ぶんの収益の倍率（人数が増えるほど、1人あたりは小さくなる）.

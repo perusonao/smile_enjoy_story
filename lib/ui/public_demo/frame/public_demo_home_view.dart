@@ -29,6 +29,7 @@ import 'public_demo_guide_widgets.dart';
 import 'public_demo_office_chibi.dart';
 import 'public_demo_portraits.dart';
 import 'public_demo_return_day_view.dart';
+import '../../../game/public_demo/public_demo_numbers.dart';
 
 /// ホーム＝オフィスの絵＋今月のミッション1件＋ほかの判断の入口＋
 /// 月を進めるボタン（序盤の選択肢を絞る、Owner決定 2026-12-16）.
@@ -1019,8 +1020,13 @@ class PublicDemoHomeView extends StatelessWidget {
     this.glowNext = false,
     this.glowMonth = false,
     this.terminal = false,
-    this.urgentCount = 0,
+    this.decisionCounts,
+    this.business = const [],
   });
+
+  /// 事業の入口（受託案件・自社開発。2026-12-22 指摘5）: 条件に届く前から
+  /// ホームに出し、開く条件と今の到達度を見せる.
+  final List<PublicDemoBusinessEntry> business;
 
   final PublicDemoNextActionData? next;
 
@@ -1028,8 +1034,10 @@ class PublicDemoHomeView extends StatelessWidget {
   /// 案件ミッション・判断・ニュース・オフィスなどの他導線を一切出さない.
   final bool terminal;
 
-  /// 必須・今月末期限の判断の件数（件数表示の内訳に使う）.
-  final int urgentCount;
+  /// 判断の件数（[PublicDemoDecisionCounts]。束ねる前の判断1つずつの数）.
+  final PublicDemoDecisionCounts? decisionCounts;
+
+  int get urgentCount => decisionCounts?.urgent ?? 0;
 
   /// 1年目のガイド: 今月のミッション（題と進み具合）.
   final PublicDemoMonthMission? mission;
@@ -1156,7 +1164,10 @@ class PublicDemoHomeView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          if (cashRoad case final road?) ...[road, const SizedBox(height: 6)],
+          if (business.isNotEmpty) ...[
+            PublicDemoBusinessRow(entries: business),
+            const SizedBox(height: 4),
+          ],
           if (next case final next?)
             PublicDemoNextActionCard(
               data: next,
@@ -1201,6 +1212,12 @@ class PublicDemoHomeView extends StatelessWidget {
                 ],
               ),
             ),
+          // 現金の見込みのカードも、吹き出しが覆ってはいけない場所（2026-12-22）.
+          // ミッションのカードの下に置き、吹き出しが上から指しても覆わない.
+          if (cashRoad case final road?) ...[
+            const SizedBox(height: 6),
+            PublicDemoGuideKeepClear(child: road),
+          ],
           if (otherCount > 1) ...[
             const SizedBox(height: 6),
             ConstrainedBox(
@@ -1240,7 +1257,7 @@ class PublicDemoHomeView extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            '$otherCount',
+                            '${decisionCounts?.total ?? otherCount}',
                             key: const Key('public-demo-decisions-count'),
                             style: const TextStyle(
                               color: Colors.white,
@@ -1252,9 +1269,10 @@ class PublicDemoHomeView extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            urgentCount > 0
-                                ? '判断$otherCount件（必須・期限$urgentCount件）・進める'
-                                : '任意の判断$otherCount件（見送り可）・見る',
+                            decisionCounts == null
+                                ? '判断$otherCount件・見る'
+                                : '${decisionCounts!.homeLabel}'
+                                      '${urgentCount > 0 ? '・進める' : '・見る'}',
                             key: const Key('public-demo-decisions-label'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1314,7 +1332,7 @@ class PublicDemoHomeView extends StatelessWidget {
                 ),
               ),
             ),
-          PublicDemoGuideGlow(
+          PublicDemoGuideKeepClear(child: PublicDemoGuideGlow(
             active: glowMonth,
             radius: 28,
             child: SizedBox(
@@ -1353,7 +1371,7 @@ class PublicDemoHomeView extends StatelessWidget {
                 ),
               ),
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -2087,6 +2105,131 @@ class PublicDemoOfficePicture extends StatelessWidget {
           color: PublicDemoNextActionCard.orange,
         ),
       ),
+    );
+  }
+}
+
+
+/// ホームの「事業」の入口1つ（受託案件／自社開発）.
+class PublicDemoBusinessEntry {
+  const PublicDemoBusinessEntry({
+    required this.id,
+    required this.icon,
+    required this.title,
+    required this.status,
+    required this.locked,
+    required this.onTap,
+    this.glow = false,
+    this.attention = false,
+  });
+
+  /// キー用の名前（'contract-work' / 'in-house'）.
+  final String id;
+  final IconData icon;
+  final String title;
+
+  /// 1行の状態（鍵なら開く条件と今の到達度）.
+  final String status;
+  final bool locked;
+
+  /// ガイドが指している.
+  final bool glow;
+
+  /// 依頼が届いている・遅れが出ているなど、押すと決めることがある.
+  final bool attention;
+  final VoidCallback onTap;
+}
+
+/// 受託案件・自社開発の専用入口（ホームに常に出す2つの札）.
+class PublicDemoBusinessRow extends StatelessWidget {
+  const PublicDemoBusinessRow({super.key, required this.entries});
+
+  final List<PublicDemoBusinessEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      key: const Key('public-demo-business-row'),
+      children: [
+        for (var i = 0; i < entries.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: PublicDemoGuideGlow(
+              active: entries[i].glow,
+              radius: 10,
+              child: Material(
+                color: scheme.surface,
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  key: Key('public-demo-business-${entries[i].id}'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: entries[i].onTap,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: entries[i].attention
+                            ? PublicDemoFacePalette.danger
+                            : scheme.outlineVariant,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          entries[i].locked
+                              ? Icons.lock_outline
+                              : entries[i].icon,
+                          size: 18,
+                          color: entries[i].locked
+                              ? Colors.black45
+                              : scheme.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                entries[i].title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  height: 1.15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                entries[i].status,
+                                key: Key(
+                                  'public-demo-business-${entries[i].id}-status',
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  height: 1.15,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

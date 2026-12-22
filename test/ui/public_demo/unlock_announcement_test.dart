@@ -1,5 +1,5 @@
 // 受託案件・自社開発の解放の告知（2026-12-22 Duet再テストプレイ指摘3）:
-// 解放されたら、ひよりの吹き出しで知らせ、ホームでは入口のある⚙（設定）を
+// 解放されたら、ひよりの吹き出しで知らせ、ホームでは「事業」の札を
 // 光らせ、設定タブでは入口のカードを矢印で指す. 入口を開いたら出し終える.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -151,21 +151,22 @@ void main() {
     expect(_hint(game, const {})?.target, isNot(PublicDemoGuideTarget.entry));
   });
 
-  testWidgets('ホームは⚙を光らせて告知、設定タブは入口のカードを矢印で指し、開くと出し終える（360×800）', (
+  testWidgets('ホームは事業の札を光らせて告知、設定タブは入口のカードを矢印で指し、開くと出し終える（360×800）', (
     tester,
   ) async {
     final game = _contractScene();
     final store = PublicDemoGuideStore(enabledByDefault: true);
     await _pump(tester, game, store: store);
-    // ホーム: ひよりの吹き出しで告知し、⚙が光る.
+    // ホーム: ひよりの吹き出しで告知し、事業の札が光る.
     expect(_bubbleText(tester), contains('受託案件が解放されました'));
     expect(
       find.descendant(
-        of: find.byKey(const Key('public-demo-top-bar')),
+        of: find.byKey(const Key('public-demo-business-row')),
         matching: find.byKey(const Key('public-demo-guide-glow')),
       ),
       findsOneWidget,
     );
+    expect(_bubbleText(tester), contains('ホームの「受託案件」の札'));
     expect(tester.takeException(), isNull);
     // 設定タブ: 入口のカードを矢印で指す.
     await tester.tap(find.byKey(const Key('public-demo-settings')));
@@ -211,6 +212,39 @@ void main() {
     }
   });
 
+  testWidgets('解放前から、ホームに受託案件・自社開発の札と条件・到達度が見える（360×800）', (
+    tester,
+  ) async {
+    final game = PublicDemoAggregate.initial(runSeed: 3);
+    await _pump(tester, game, store: PublicDemoGuideStore(enabledByDefault: false));
+    expect(find.byKey(const Key('public-demo-business-contract-work')), findsOneWidget);
+    expect(find.byKey(const Key('public-demo-business-in-house')), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const Key('public-demo-business-contract-work-status')),
+          )
+          .data,
+      contains('5名で解放'),
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const Key('public-demo-business-in-house-status')),
+          )
+          .data,
+      contains('2年目'),
+    );
+    // 鍵の札を押すと、条件の説明が開く.
+    await tester.tap(find.byKey(const Key('public-demo-business-in-house')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('public-demo-home-in-house-card')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   // ガイド設定とは独立（2026-12-22 確認テストプレイ）: 「案内を閉じる」で
   // ガイドをオフにしても、解放の月の告知は出る.
   testWidgets('ガイドがオフでも、解放の告知は出る。案内の番号は出さず、閉じるとその告知だけが消える（360×800）', (
@@ -223,7 +257,7 @@ void main() {
     expect(find.byKey(const Key('public-demo-guide-progress')), findsNothing);
     expect(
       find.descendant(
-        of: find.byKey(const Key('public-demo-top-bar')),
+        of: find.byKey(const Key('public-demo-business-row')),
         matching: find.byKey(const Key('public-demo-guide-glow')),
       ),
       findsOneWidget,

@@ -531,8 +531,12 @@ extension _SMonthFlow on _S {
     // this widget to supply; both are derived entirely from the
     // aggregate's own authoritative facts.
     final closedMonth = s.month;
+    // 6月の採用ミッションのために、応募者カードを必ず置く（指摘1）. 経済の
+    // 計算（月末の締め・ボット）には入らず、実際の画面の月送りだけで置く.
     _commitAggregate(
-      _game.closeMay(week: 9, monthlyExpenses: _game.monthEndExpenses),
+      _game
+          .closeMay(week: 9, monthlyExpenses: _game.monthEndExpenses)
+          .withFirstHireApplicant(),
     );
     await _maybeShowMonthlyReport(closedMonth);
     _resetMonthScroll();
@@ -789,7 +793,7 @@ extension _SMonthFlow on _S {
     _commitAggregate(next);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      publicDemoSnackBar(
         content: Text(
           total == 0
               ? '$seasonの賞与は出さないことに決めました。'

@@ -10,6 +10,43 @@ part of 'public_demo_aggregate.dart';
 ///   (応募者の人柄, 聞き方) から毎回同じ結果として決める。
 /// - 記録のない面談済みの人（前のセーブ）は、従来どおり面談で全部分かった扱い.
 extension PublicDemoHiringInterviewCommands on PublicDemoAggregate {
+  /// 6月の「はじめての採用面接」が出る時点で、社員タブに応募者のカードを
+  /// 必ず1人置く（2026-12-22 テストプレイ指摘）. 5月までに応募者が来ていない
+  /// （求人を出していない・0人の月だった）と、ミッションだけが出てカードが
+  /// ない状態になっていた。すでに面接した人・見られる応募者がいれば何もしない。
+  /// 費用はかからず、求人の媒体も使わない（応募者は同じシードから決まる）.
+  PublicDemoAggregate withFirstHireApplicant() {
+    final kind = PublicDemoStoryEventKind.firstHire;
+    if (state.month != kind.month ||
+        management.storyChoices.containsKey(kind.key)) {
+      return this;
+    }
+    final hasCard = workflow.applicants.any(
+      (a) =>
+          a.stage == PublicDemoApplicantStage.applied ||
+          a.stage == PublicDemoApplicantStage.resumeReviewed ||
+          a.stage.index >= PublicDemoApplicantStage.interviewed.index,
+    );
+    if (hasCard) return this;
+    final applicant = PublicDemoSeededRecruitmentGenerator.generateSlot(
+      runSeed: state.runSeed,
+      month: state.month,
+      medium: PublicDemoRecruitmentMedium.free,
+      slot: PublicDemoSeededRecruitmentGenerator.introducedSlot,
+    );
+    final book = management.clientBook;
+    return _copyWith(
+      state: state.withManagement(
+        management.copyWith(
+          clientBook: book.copyWith(
+            appliedMonths: {...book.appliedMonths, applicant.id: state.month},
+          ),
+        ),
+      ),
+      workflow: workflow.withGeneratedApplicants([applicant]),
+    );
+  }
+
   /// 営業の応募者 id か.
   bool isSalesApplicantId(String id) => management.salesApplicant?.id == id;
 

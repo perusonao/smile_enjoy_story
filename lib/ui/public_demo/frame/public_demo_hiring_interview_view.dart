@@ -10,6 +10,7 @@ import '../../../game/public_demo/public_demo_sales_rep.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_office_decisions.dart';
+import 'public_demo_toast.dart';
 
 /// 採用面談ミニゲームの画面（Owner決定 2026-12-18）.
 ///
@@ -118,7 +119,7 @@ class _PublicDemoHiringInterviewViewState
     if (identical(next, _game)) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('いまは面接できません（行動が足りません）')));
+      ).showSnackBar(publicDemoSnackBar(content: Text('いまは面接できません（行動が足りません）')));
       return;
     }
     _apply(next);
@@ -363,7 +364,9 @@ class _PublicDemoHiringInterviewViewState
         _applicantPanel(
           mood: run.mood,
           reply: last?.reply,
-          hint: index == 0 ? '「よろしくお願いします」' : null,
+          hint: index == 0
+              ? '「よろしくお願いします」\n（第一印象：${_subject.firstImpression}）'
+              : null,
         ),
         const Spacer(),
         Text(
@@ -979,6 +982,18 @@ class _ApproachButton extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 color: Colors.black54,
+                height: 1.25,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '性格のヒント：${approach.hint}',
+              key: const Key('public-demo-hiring-approach-hint'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: Color(0xFF8D5A00),
                 height: 1.25,
               ),
             ),

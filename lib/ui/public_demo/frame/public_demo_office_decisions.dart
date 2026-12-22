@@ -99,9 +99,13 @@ class PublicDemoOfficeDecisions {
             id: 'move:${stage.level}',
             label: '${stage.label}に移る（最大${stage.capacity}人）',
             cost: '行動1・移転費用${_man(aggregate.officeMoveCostTo(stage))}',
-            outcome:
-                '家賃 月${_man(current.monthlyRent)}→${_man(stage.monthlyRent)}。'
-                'うち敷金${_man(stage.deposit)}は資産に数える',
+            outcome: () {
+              final pay = PublicDemoOffice.moveMonthPayment(current, stage);
+              return '家賃 月${_man(current.monthlyRent)}→${_man(stage.monthlyRent)}'
+                  '。今月末は${_man(pay.total)}'
+                  '（家賃${_man(pay.rent)}+移転${_man(pay.move)}）。'
+                  '敷金${_man(stage.deposit)}は資産に数える';
+            }(),
             ifDeclined: '',
             disabledReason: aggregate.officeMoveBlockers(stage).firstOrNull,
           ),

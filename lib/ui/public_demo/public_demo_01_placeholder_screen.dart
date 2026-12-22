@@ -91,6 +91,7 @@ import 'frame/public_demo_hiring_interview_view.dart';
 import 'frame/public_demo_one_on_one_view.dart';
 import 'frame/public_demo_dispatch_board.dart';
 import 'frame/public_demo_home_view.dart';
+import '../../game/public_demo/public_demo_contract_work.dart';
 import 'frame/public_demo_cash_road.dart';
 import 'frame/public_demo_money_sheet.dart';
 import 'frame/public_demo_sales_decisions.dart';
@@ -137,6 +138,8 @@ import 'public_demo_salary_offer_dialog.dart';
 import 'public_demo_bonus_assessment_sheet.dart';
 import 'public_demo_year_end_display_data.dart';
 import 'public_demo_year_end_result_card.dart';
+import '../../game/public_demo/public_demo_numbers.dart';
+import 'frame/public_demo_toast.dart';
 
 part 'public_demo_screen_frame.dart';
 part 'public_demo_screen_commands.dart';
@@ -934,12 +937,12 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       };
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ).showSnackBar(publicDemoSnackBar(content: Text(message)));
       return;
     }
     _commitAggregate(result.aggregate!);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      publicDemoSnackBar(
         content: Text('応募者${result.generatedApplicants.length}名を追加しました。'),
       ),
     );
@@ -995,17 +998,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         filledButtonTheme: FilledButtonThemeData(
           style: _publicDemoFilledButtonStyle(c),
         ),
-        // 2026-12-20: トーストは画面の上（会社名・現金の帯の下）に出す。
-        // 下に出すと、ひよりの顔と月末ボタンに重なって押せなくなる.
-        snackBarTheme: SnackBarThemeData(
-          behavior: SnackBarBehavior.floating,
-          insetPadding: EdgeInsets.fromLTRB(
-            12,
-            0,
-            12,
-            (MediaQuery.sizeOf(c).height - 150).clamp(0, 2000).toDouble(),
-          ),
-        ),
+        // 2026-12-22: トーストは下のナビのすぐ上＝ひよりの一言の帯だけに出す
+        // （上に出すと現金の帯や最初のカードに、下に伸びるとカードや月末
+        // ボタンに重なった）。高さは帯に収める（[PublicDemoToast]）.
+        snackBarTheme: PublicDemoToast.theme,
       ),
       child: Scaffold(
         // 再設計 第3段階: AppBar（メニュー・ミッション・お知らせ）は廃止。

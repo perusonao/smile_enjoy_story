@@ -5,6 +5,7 @@ import '../../../game/public_demo/public_demo_satisfaction.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_frame_display.dart';
+import '../../../game/public_demo/public_demo_numbers.dart';
 
 /// 撤退・契約終了・相談イベント（Owner決定 2026-12-18）: 社員からの相談と、
 /// 即日退職で空いた現場の判断待ち＋判断シート.
@@ -226,7 +227,7 @@ class PublicDemoTalkDecisions {
           cost: '行動1',
           outcome: partner == null
               ? '協力会社（BP）の人を案件に提案する'
-              : '来月から。粗利${publicDemoManYen(vacancy.rate - PublicDemoPartnerStaff.paymentFor(vacancy.rate, partner.sharePercent))}。信頼は1段下がる',
+              : '来月から。粗利${publicDemoManYen(PublicDemoNumbers.grossYen(vacancy.rate, PublicDemoPartnerStaff.paymentFor(vacancy.rate, partner.sharePercent)))}。信頼は1段下がる',
           ifDeclined: '',
           disabledReason:
               block ??

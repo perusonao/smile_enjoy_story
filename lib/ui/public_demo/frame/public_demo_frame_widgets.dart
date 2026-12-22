@@ -6,6 +6,7 @@ import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_guide_widgets.dart' show PublicDemoGuideGlow;
 import 'public_demo_images.dart';
+import '../../../game/public_demo/public_demo_numbers.dart';
 
 /// 再設計 第3段階「見た目と物語」: the resident frame (360×800 基準).
 ///
@@ -180,8 +181,7 @@ class PublicDemoTopBar extends StatelessWidget {
                                 ? '月末の見込みなし'
                                 : '${display.monthEndLabel} '
                                       '${publicDemoManYen(display.monthEndCash!)}'
-                                      '（${delta >= 0 ? '▲' : '▼'}'
-                                      '${publicDemoManYen(delta.abs())}）',
+                                      '（${PublicDemoNumbers.deltaLabel(delta)}）',
                             key: const Key('public-demo-top-bar-forecast'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

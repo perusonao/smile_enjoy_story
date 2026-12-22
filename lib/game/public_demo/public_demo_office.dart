@@ -126,6 +126,18 @@ class PublicDemoOffice {
         stageBefore(management, month).deposit;
   }
 
+  /// 移転した月の見込み（2026-12-22 指摘3）: 家賃は移転した月の締めから新しい
+  /// 額になる（[rentFor]）ので、その月の締めで払うのは「新しい家賃＋移転する
+  /// お金」. 判断シート・会計の行・お金の見込みが同じ数字になるよう、ここで
+  /// 1つに決める.
+  static ({int rent, int move, int total}) moveMonthPayment(
+    PublicDemoOfficeStage from,
+    PublicDemoOfficeStage to,
+  ) {
+    final move = netMoveCost(from, to);
+    return (rent: to.monthlyRent, move: move, total: to.monthlyRent + move);
+  }
+
   /// 移転するときに払うお金（[to] の移転費用−今の敷金）.
   static int netMoveCost(
     PublicDemoOfficeStage from,

@@ -4,6 +4,7 @@ import '../../../game/public_demo/public_demo_story_event.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_frame_display.dart';
+import '../../../game/public_demo/public_demo_numbers.dart';
 
 /// BP人材（Owner決定 2026-12-18）: 協力会社から紹介された人材を、自社の
 /// 取引先の案件へ提案するか（判断待ち＋判断シート）.
@@ -48,7 +49,7 @@ class PublicDemoPartnerDecisions {
       title: '協力会社からBPの紹介（${available.length}人）',
       detail:
           '${best.candidate.name}（${best.candidate.experienceLabel}）なら'
-          '粗利${_man(best.gross)}/月。採用せずに人を増やせる',
+          '粗利${_man(PublicDemoNumbers.grossYen(best.rate, best.payment))}/月。採用せずに人を増やせる',
       costLabel: '行動1',
       importance: importance,
       projectId: best.projectId,
@@ -85,7 +86,7 @@ class PublicDemoPartnerDecisions {
                 '${plan.candidate.experienceLabel}）を提案',
             cost: '行動1',
             outcome:
-                '${_withoutLanguage(plan.projectName)}。粗利${_man(plan.gross)}/月'
+                '${_withoutLanguage(plan.projectName)}。粗利${_man(PublicDemoNumbers.grossYen(plan.rate, plan.payment))}/月'
                 '（単価${_man(plan.rate)}−支払い${_man(plan.payment)}）',
             chance: PublicDemoChance.ofPercent(plan.chance),
             chanceReason: '求める経験${plan.requiredYears}年。同席できず社員より通りにくい',

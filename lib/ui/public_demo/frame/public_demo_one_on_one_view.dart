@@ -4,6 +4,7 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_one_on_one_game.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_toast.dart';
 
 /// 1on1ミニゲームの画面（Owner決定 2026-12-19）.
 ///
@@ -76,7 +77,7 @@ class _PublicDemoOneOnOneViewState extends State<PublicDemoOneOnOneView> {
     if (identical(next, _game)) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('いまは1on1できません（行動が足りません）')));
+      ).showSnackBar(publicDemoSnackBar(content: Text('いまは1on1できません（行動が足りません）')));
       return;
     }
     setState(() {

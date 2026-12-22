@@ -59,10 +59,10 @@ void main() {
   const codec = PublicDemoSaveCodec();
 
   group('解放', () {
-    test('2年目から、またはエンジニア5名以上', () {
+    test('2年目から、または社員5名以上', () {
       expect(
         PublicDemoPartnerStaff.unlockReason(year: 1, engineerCount: 4),
-        '2年目から、またはエンジニア5名以上で使える',
+        '2年目から、または社員5名以上で使える',
       );
       expect(
         PublicDemoPartnerStaff.unlockReason(year: 2, engineerCount: 2),

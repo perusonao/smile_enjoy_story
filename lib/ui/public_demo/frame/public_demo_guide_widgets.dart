@@ -236,10 +236,14 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
   /// 避ける（吹き出しはカードの外に出す）.
   Rect? _clear;
 
+  /// 指す場所を含む「覆ってはいけない場所」（ミッションのカードなど）.
+  Rect? _holder;
+
   void _measure() {
     if (!mounted) return;
     Rect? rect;
     Rect? clear;
+    Rect? holder;
     final self = context.findRenderObject();
     final target = widget.pointing ? widget.anchors.target : null;
     if (self is RenderBox && self.hasSize) {
@@ -253,12 +257,14 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
         final r = (box.localToGlobal(Offset.zero) - origin) & box.size;
         if (!(Offset.zero & self.size).overlaps(r)) continue;
         clear = clear == null ? r : clear.expandToInclude(r);
+        if (rect != null && r.contains(rect.center)) holder = r;
       }
     }
-    if (rect != _target || clear != _clear) {
+    if (rect != _target || clear != _clear || holder != _holder) {
       setState(() {
         _target = rect;
         _clear = clear;
+        _holder = holder;
       });
     }
   }
@@ -280,8 +286,23 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
           standalone: widget.standalone,
         );
         if (target == null) {
+          // 指す場所がないときは画面の下に出すが、覆ってはいけない場所
+          // （ミッション・現金の見込みのカード）にかかるなら、その上に出す
+          // （2026-12-22 テストプレイ指摘4）. 上にも収まらなければ下.
+          final clear = _clear;
+          const need = PublicDemoGuideCallout.bubbleHeight + 4;
+          var bottom = m;
+          if (clear != null &&
+              clear.top < area.height - m &&
+              clear.top >= need &&
+              area.height - m - PublicDemoGuideCallout.bubbleHeight <
+                  clear.bottom) {
+            bottom = area.height - clear.top + 4;
+          }
           return Stack(
-            children: [Positioned(left: m, right: m, bottom: m, child: bubble)],
+            children: [
+              Positioned(left: m, right: m, bottom: bottom, child: bubble),
+            ],
           );
         }
         // 吹き出しは「指す場所」と「覆ってはいけない場所（ミッション）」の
@@ -301,11 +322,15 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
         // （光っているので分かる）.
         // （指す場所がミッションのカードの中なら、カードを指す）.
         final inClear = clear != null && clear.contains(target.center);
+        // 矢印が指す場所（ミッションのカードの中なら、カード）に接しないとき
+        // （間に現金の見込みなど覆えないカードがあるとき）も、矢印は出さない.
+        final pointed = _holder ?? target;
         final far =
-            !inClear &&
-            (above
-                ? target.top - block.top > 60
-                : block.bottom - target.bottom > 60);
+            (!inClear &&
+                (above
+                    ? target.top - block.top > 60
+                    : block.bottom - target.bottom > 60)) ||
+            (edge - (above ? pointed.top : pointed.bottom)).abs() > 6;
         final arrowLeft = (target.center.dx - arrowW / 2).clamp(
           m + 12,
           area.width - m - 12 - arrowW,

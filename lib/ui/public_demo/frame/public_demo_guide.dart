@@ -140,8 +140,9 @@ class PublicDemoGuide {
   static const String inHouseUnlockKey = 'unlock-in-house';
 
   /// 解放の告知（2026-12-22 再テストプレイ指摘3）: 受託案件・自社開発が使える
-  /// ようになったことを、ひよりの吹き出しで知らせる。入口のカードは設定タブに
-  /// あるので、ホームでは⚙を光らせ、設定タブでは入口のカードを矢印で指す。
+  /// ようになったことを、ひよりの吹き出しで知らせる。入口はホームの「事業」の
+  /// 札（営業タブ・設定タブにも同じカードがある）。ホームでは札を光らせ、
+  /// 設定タブでは入口のカードを矢印で指す。
   /// 入口のカードを開くと出し終える（[seenTips] に鍵が入る）。受託は1件でも
   /// 受けたあと、自社開発は一度でも始めたあとは出さない.
   static PublicDemoGuideHint? unlockHintFor(
@@ -162,13 +163,13 @@ class PublicDemoGuide {
         !seenTips.contains(contractUnlockKey)) {
       return hint(
         contractUnlockKey,
-        '受託案件が解放されました。入口は右上の⚙（設定）にあります。$pressThis',
+        '受託案件が解放されました。入口はホームの「受託案件」の札です。$pressThis',
       );
     }
     if (aggregate.inHouseUnlocked &&
         aggregate.inHouseLog.projects.isEmpty &&
         !seenTips.contains(inHouseUnlockKey)) {
-      return hint(inHouseUnlockKey, '自社開発が解放されました。入口は右上の⚙（設定）にあります。$pressThis');
+      return hint(inHouseUnlockKey, '自社開発が解放されました。入口はホームの「自社開発」の札です。$pressThis');
     }
     return null;
   }

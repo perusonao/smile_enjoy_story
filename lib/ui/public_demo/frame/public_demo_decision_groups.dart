@@ -1,5 +1,6 @@
 import 'public_demo_decision_queue.dart';
 import 'public_demo_decisions.dart';
+import '../../../game/public_demo/public_demo_numbers.dart';
 
 /// 判断キューの圧縮（5年・10年テストプレイ 2026-12-21 改善案2）.
 ///
@@ -203,4 +204,26 @@ List<PublicDemoDecisionGroup> publicDemoDecisionGroups(
         members: byKey[key]!,
       ),
   ];
+}
+
+/// 判断の件数の定義（[PublicDemoDecisionCounts]）: 「件」は束ねる前の判断
+/// 1つずつの数. ホームの「判断N件」と、束の題名の「（N件）」が同じ数え方に
+/// なる. 必須・期限は、期限つき契約更新の束か必須・期限の区分の判断.
+PublicDemoDecisionCounts publicDemoDecisionCountsOf(
+  List<PublicDemoDecisionGroup> groups,
+) {
+  var total = 0, urgent = 0, optional = 0;
+  for (final g in groups) {
+    total += g.count;
+    if (g.isRenewalBundle || publicDemoIsUrgentDecision(g.focus)) {
+      urgent += g.count;
+    } else if (g.tier == PublicDemoDecisionTier.optional) {
+      optional += g.count;
+    }
+  }
+  return PublicDemoDecisionCounts(
+    total: total,
+    urgent: urgent,
+    optional: optional,
+  );
 }

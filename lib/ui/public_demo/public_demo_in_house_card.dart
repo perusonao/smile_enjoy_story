@@ -32,7 +32,7 @@ class PublicDemoInHouseCard extends StatelessWidget {
     if (lock != null) {
       // 開く前から条件と今の到達度を見せる（2026-12-22）.
       status =
-          '$lock（今${aggregate.state.year}年目・${aggregate.state.engineerCount}名）';
+          '$lock（今${aggregate.state.year}年目・社員${aggregate.employeeCount}名）';
     } else if (current != null) {
       final done = aggregate.state.month - current.startMonth;
       final feels = current

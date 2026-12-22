@@ -512,9 +512,7 @@ class PublicDemoDecisions {
     // 外国籍エンジニアの在留資格の更新（2026-12-20）.
     items.addAll(PublicDemoForeignDecisions.pending(aggregate));
 
-    final departedIds = {
-      for (final d in management.departures) d.engineerId,
-    };
+    final departedIds = {for (final d in management.departures) d.engineerId};
     final activeEngineerIds = {
       for (final e in aggregate.workflow.engineers)
         if (!departedIds.contains(e.id)) e.id,

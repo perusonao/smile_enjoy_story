@@ -21,7 +21,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: MediaQuery(
-          data: MediaQueryData(size: size, textScaler: TextScaler.linear(textScale)),
+          data: MediaQueryData(
+            size: size,
+            textScaler: TextScaler.linear(textScale),
+          ),
           child: Builder(
             builder: (context) => ElevatedButton(
               onPressed: () async {
@@ -46,7 +49,9 @@ void main() {
     return result;
   }
 
-  testWidgets('shows actual experience and the initial displayed value', (tester) async {
+  testWidgets('shows actual experience and the initial displayed value', (
+    tester,
+  ) async {
     await openSheet(tester, actualMonths: 30, initialDisplayedMonths: 30);
 
     expect(
@@ -97,7 +102,10 @@ void main() {
       const valueKey = Key('public-demo-skill-sheet-edit-value-eng-01');
 
       // Already at the floor (0) — decrement must be disabled, never negative.
-      expect(tester.widget<IconButton>(find.byKey(decrementKey)).onPressed, isNull);
+      expect(
+        tester.widget<IconButton>(find.byKey(decrementKey)).onPressed,
+        isNull,
+      );
       expect(find.text('0 年 0 か月'), findsOneWidget);
 
       for (var i = 0; i < 2; i++) {
@@ -107,16 +115,23 @@ void main() {
       expect(find.text('2 年 0 か月'), findsOneWidget);
 
       // maxDisplayedMonths: 24 → max 2 years — already at the ceiling.
-      expect(tester.widget<IconButton>(find.byKey(incrementKey)).onPressed, isNull);
+      expect(
+        tester.widget<IconButton>(find.byKey(incrementKey)).onPressed,
+        isNull,
+      );
 
-      await tester.tap(find.byKey(const Key('public-demo-skill-sheet-edit-save-eng-01')));
+      await tester.tap(
+        find.byKey(const Key('public-demo-skill-sheet-edit-save-eng-01')),
+      );
       await tester.pumpAndSettle();
       expect(result, 24);
       expect(find.byKey(valueKey), findsNothing);
     },
   );
 
-  testWidgets('cancel resolves to null and never touches the draft', (tester) async {
+  testWidgets('cancel resolves to null and never touches the draft', (
+    tester,
+  ) async {
     final result = await () async {
       int? value;
       await tester.pumpWidget(

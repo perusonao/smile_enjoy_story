@@ -30,10 +30,7 @@ class PublicDemoContractWorkDecisions {
       PublicDemoCompanyCatalog.nameOf(clientId);
 
   static String _nameOf(PublicDemoAggregate aggregate, String id) =>
-      aggregate.workflow.engineers
-          .where((e) => e.id == id)
-          .firstOrNull
-          ?.name ??
+      aggregate.workflow.engineers.where((e) => e.id == id).firstOrNull?.name ??
       id;
 
   /// 判断待ちに並べるもの（オファー・遅れの判断）.
@@ -68,8 +65,9 @@ class PublicDemoContractWorkDecisions {
   ];
 
   /// 営業タブのカードから開く（今ある判断を返す）.
-  static PublicDemoPendingDecision? decisionFor(PublicDemoAggregate aggregate) =>
-      pending(aggregate).firstOrNull;
+  static PublicDemoPendingDecision? decisionFor(
+    PublicDemoAggregate aggregate,
+  ) => pending(aggregate).firstOrNull;
 
   static PublicDemoDecisionSpec specFor(
     PublicDemoAggregate aggregate,
@@ -123,7 +121,8 @@ class PublicDemoContractWorkDecisions {
     final blockers = aggregate.contractAcceptBlockers(offer, strong);
     final deadline = publicDemoMonthLabel(offer.deadlineMonth);
     final payout = publicDemoMonthLabel(offer.payoutMonth);
-    final sameTeam = _teamLine(aggregate, strong) == _teamLine(aggregate, sparing);
+    final sameTeam =
+        _teamLine(aggregate, strong) == _teamLine(aggregate, sparing);
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '受託案件を受けるか',
@@ -222,8 +221,7 @@ class PublicDemoContractWorkDecisions {
           'このままだと納期${publicDemoMonthLabel(project.deadlineMonth)}に'
           '約$projected％しか仕上がらない見込み。間に合わなければ違約金'
           '${_man(project.penalty)}',
-      hiyoriOpinion:
-          '残業は担当の満足度を下げます。続けるほど重くなり、退職にもつながります。',
+      hiyoriOpinion: '残業は担当の満足度を下げます。続けるほど重くなり、退職にもつながります。',
       salesOpinion: '納期を守れば報酬${_man(project.fee)}。立て直す手はまだあります。',
       salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(aggregate),
       ifNothing: 'このまま進める（間に合わなければ違約金）',
@@ -232,7 +230,8 @@ class PublicDemoContractWorkDecisions {
           id: 'delay:overtime',
           label: '残業で巻き返す',
           cost: _man(pay),
-          outcome: '今月の進みが${PublicDemoContractRules.overtimeOutputPercent - 100}％増える',
+          outcome:
+              '今月の進みが${PublicDemoContractRules.overtimeOutputPercent - 100}％増える',
           merit: '今月の進みが増える',
           demerit: '担当の満足度$tired・残業代${_man(pay)}',
           ifDeclined: '',
@@ -315,7 +314,8 @@ class PublicDemoContractWorkDecisions {
         line:
             '「${offer.title}」を${_teamLine(aggregate, team)}で進める。'
             '納期は${publicDemoMonthLabel(offer.deadlineMonth)}',
-        detail: '納品で${_man(offer.fee)}（${publicDemoMonthLabel(offer.payoutMonth)}入金）',
+        detail:
+            '納品で${_man(offer.fee)}（${publicDemoMonthLabel(offer.payoutMonth)}入金）',
       ),
     );
   }
@@ -340,16 +340,15 @@ class PublicDemoContractWorkDecisions {
         '残業で巻き返す（残業代${_man(aggregate.contractOvertimePay(project))}）',
       PublicDemoContractDelayAction.addMember => '増員した（今月は慣れるまで進みが半分）',
       PublicDemoContractDelayAction.negotiate =>
-        (after?.extended ?? false)
-            ? '納期交渉が通り、納期が1か月のびた'
-            : '納期交渉は断られた',
+        (after?.extended ?? false) ? '納期交渉が通り、納期が1か月のびた' : '納期交渉は断られた',
       PublicDemoContractDelayAction.hold => 'このまま進める',
     };
     return PublicDemoDecisionResult(
       next,
       PublicDemoDecisionFollowUp.none,
       PublicDemoDecisionOutcome(
-        success: action != PublicDemoContractDelayAction.negotiate ||
+        success:
+            action != PublicDemoContractDelayAction.negotiate ||
             (after?.extended ?? false),
         title: '受託の遅れに対応した',
         line: line,

@@ -110,9 +110,7 @@ class PublicDemoEnterpriseValue {
       if (state.management.isTransferredToSales(id)) continue;
       // 自社開発に回っている社員も、待機に数えない（稼ぎは開発費として
       // 払った分と、リリース後の収益で見る）.
-      if (state.management.inHouse
-          .developerIdsIn(state.month)
-          .contains(id)) {
+      if (state.management.inHouse.developerIdsIn(state.month).contains(id)) {
         continue;
       }
       if (!billing.contains(id)) waitingMonthlyCost += laborCostOf(id);

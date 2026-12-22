@@ -217,7 +217,9 @@ class PublicDemoEngineerSales {
 
     final id = required<String>('id');
     final stageName = required<String>('stage');
-    final stage = PublicDemoSalesStage.values.where((value) => value.name == stageName).firstOrNull;
+    final stage = PublicDemoSalesStage.values
+        .where((value) => value.name == stageName)
+        .firstOrNull;
     final profileRaw = required<Map>('interviewProfile');
     final profile = profileRaw.cast<String, dynamic>();
     final recordId = json['interviewRecordEngineerId'];
@@ -226,16 +228,19 @@ class PublicDemoEngineerSales {
     // semantics every such record already had (see
     // [PublicDemoEngineerInterviewRecord.projectId]'s own doc).
     final recordProjectId = json['interviewRecordProjectId'];
-    if (stage == null || (recordId != null && recordId is! String) ||
+    if (stage == null ||
+        (recordId != null && recordId is! String) ||
         (recordId != null && recordId != id) ||
         (recordProjectId != null && recordProjectId is! String)) {
       throw const FormatException('Invalid engineer persistence data');
     }
     int profileValue(String key) {
       final value = profile[key];
-      if (value is! int) throw FormatException('Invalid interview profile $key');
+      if (value is! int)
+        throw FormatException('Invalid interview profile $key');
       return value;
     }
+
     return PublicDemoEngineerSales(
       id: id,
       name: required<String>('name'),

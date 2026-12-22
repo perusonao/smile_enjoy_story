@@ -430,7 +430,10 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     expect(find.text('質問 1/3'), findsOneWidget);
     expect(find.byKey(const Key('public-demo-interview-next')), findsOneWidget);
-    expect(find.byKey(const Key('public-demo-interview-reaction')), findsNothing);
+    expect(
+      find.byKey(const Key('public-demo-interview-reaction')),
+      findsNothing,
+    );
     await _playInterview(tester, shotPrefix: '07f', auto: true);
   });
 

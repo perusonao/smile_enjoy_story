@@ -119,44 +119,36 @@ void main() {
       },
     );
 
-    test(
-      'two different legacy payloads migrate to two different runSeeds',
-      () {
-        final baseline = codec.toJson(PublicDemoAggregate.initial());
-        final legacyA = _removeRunSeed(baseline);
-        final legacyB = _removeRunSeed(
-          _withCash(baseline, cash: 1234567),
-        );
+    test('two different legacy payloads migrate to two different runSeeds', () {
+      final baseline = codec.toJson(PublicDemoAggregate.initial());
+      final legacyA = _removeRunSeed(baseline);
+      final legacyB = _removeRunSeed(_withCash(baseline, cash: 1234567));
 
-        final restoredA = codec.fromJson(legacyA);
-        final restoredB = codec.fromJson(legacyB);
+      final restoredA = codec.fromJson(legacyA);
+      final restoredB = codec.fromJson(legacyB);
 
-        expect(restoredA, isNotNull);
-        expect(restoredB, isNotNull);
-        expect(restoredA!.state.runSeed, isNot(restoredB!.state.runSeed));
-      },
-    );
+      expect(restoredA, isNotNull);
+      expect(restoredB, isNotNull);
+      expect(restoredA!.state.runSeed, isNot(restoredB!.state.runSeed));
+    });
 
-    test(
-      'every other field of a legacy save is preserved exactly, unchanged '
-      'by migration',
-      () {
-        final aggregate = PublicDemoAggregate.initial()
-            .startSkillSheetReview('eng-01')
-            .closeApril(monthlyExpenses: 0);
-        final legacy = _removeRunSeed(codec.toJson(aggregate));
+    test('every other field of a legacy save is preserved exactly, unchanged '
+        'by migration', () {
+      final aggregate = PublicDemoAggregate.initial()
+          .startSkillSheetReview('eng-01')
+          .closeApril(monthlyExpenses: 0);
+      final legacy = _removeRunSeed(codec.toJson(aggregate));
 
-        final restored = codec.fromJson(legacy);
+      final restored = codec.fromJson(legacy);
 
-        expect(restored, isNotNull);
-        expect(restored!.state.month, aggregate.state.month);
-        expect(restored.state.cash, aggregate.state.cash);
-        expect(
-          restored.workflow.engineers.first.stage,
-          aggregate.workflow.engineers.first.stage,
-        );
-      },
-    );
+      expect(restored, isNotNull);
+      expect(restored!.state.month, aggregate.state.month);
+      expect(restored.state.cash, aggregate.state.cash);
+      expect(
+        restored.workflow.engineers.first.stage,
+        aggregate.workflow.engineers.first.stage,
+      );
+    });
 
     test('a save that already has a genuine runSeed is unaffected', () {
       final aggregate = PublicDemoAggregate.initial(runSeed: 555);
@@ -166,26 +158,26 @@ void main() {
       expect(restored!.state.runSeed, 555);
     });
 
-    test('a save with a corrupted (non-int) runSeed is migrated, not rejected', () {
-      final envelope = codec.toJson(PublicDemoAggregate.initial());
-      final corrupted = _withRunSeed(envelope, 'not-an-int');
-
-      final restored = codec.fromJson(corrupted);
-
-      expect(restored, isNotNull);
-      expect(restored!.state.runSeed, isNonNegative);
-    });
-
     test(
-      'every OTHER kind of missing/normalized field is still rejected as a '
-      'whole save, exactly as before this field existed',
+      'a save with a corrupted (non-int) runSeed is migrated, not rejected',
       () {
         final envelope = codec.toJson(PublicDemoAggregate.initial());
-        final normalized = _withPendingRevenue(envelope, -1);
+        final corrupted = _withRunSeed(envelope, 'not-an-int');
 
-        expect(codec.fromJson(normalized), isNull);
+        final restored = codec.fromJson(corrupted);
+
+        expect(restored, isNotNull);
+        expect(restored!.state.runSeed, isNonNegative);
       },
     );
+
+    test('every OTHER kind of missing/normalized field is still rejected as a '
+        'whole save, exactly as before this field existed', () {
+      final envelope = codec.toJson(PublicDemoAggregate.initial());
+      final normalized = _withPendingRevenue(envelope, -1);
+
+      expect(codec.fromJson(normalized), isNull);
+    });
   });
 }
 
@@ -196,20 +188,23 @@ Map<String, dynamic> _removeRunSeed(Map<String, dynamic> envelope) {
   final state = Map<String, dynamic>.from(
     aggregate['state'] as Map<String, dynamic>,
   )..remove('runSeed');
-  return {...envelope, 'aggregate': {...aggregate, 'state': state}};
+  return {
+    ...envelope,
+    'aggregate': {...aggregate, 'state': state},
+  };
 }
 
-Map<String, dynamic> _withRunSeed(
-  Map<String, dynamic> envelope,
-  Object value,
-) {
+Map<String, dynamic> _withRunSeed(Map<String, dynamic> envelope, Object value) {
   final aggregate = Map<String, dynamic>.from(
     envelope['aggregate'] as Map<String, dynamic>,
   );
   final state = Map<String, dynamic>.from(
     aggregate['state'] as Map<String, dynamic>,
   )..['runSeed'] = value;
-  return {...envelope, 'aggregate': {...aggregate, 'state': state}};
+  return {
+    ...envelope,
+    'aggregate': {...aggregate, 'state': state},
+  };
 }
 
 Map<String, dynamic> _withCash(
@@ -219,11 +214,14 @@ Map<String, dynamic> _withCash(
   final aggregate = Map<String, dynamic>.from(
     envelope['aggregate'] as Map<String, dynamic>,
   );
-  final state = Map<String, dynamic>.from(
-    aggregate['state'] as Map<String, dynamic>,
-  )..['cash'] = cash
-  ..['monthOpeningCash'] = cash;
-  return {...envelope, 'aggregate': {...aggregate, 'state': state}};
+  final state =
+      Map<String, dynamic>.from(aggregate['state'] as Map<String, dynamic>)
+        ..['cash'] = cash
+        ..['monthOpeningCash'] = cash;
+  return {
+    ...envelope,
+    'aggregate': {...aggregate, 'state': state},
+  };
 }
 
 Map<String, dynamic> _withPendingRevenue(
@@ -236,5 +234,8 @@ Map<String, dynamic> _withPendingRevenue(
   final state = Map<String, dynamic>.from(
     aggregate['state'] as Map<String, dynamic>,
   )..['pendingRevenue'] = value;
-  return {...envelope, 'aggregate': {...aggregate, 'state': state}};
+  return {
+    ...envelope,
+    'aggregate': {...aggregate, 'state': state},
+  };
 }

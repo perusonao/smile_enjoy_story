@@ -102,7 +102,10 @@ PublicDemoAggregate fourEmployeesAtMonth6() {
   var aggregate = PublicDemoAggregate.initial();
   aggregate = aggregate.closeApril(monthlyExpenses: 800000);
   final recruited = aggregate.recruit(PublicDemoRecruitmentMedium.engineer);
-  assert(recruited.isSuccess, 'fixture sanity: April cash affords engineer medium');
+  assert(
+    recruited.isSuccess,
+    'fixture sanity: April cash affords engineer medium',
+  );
   aggregate = recruited.aggregate!;
   final poolIds = recruited.generatedApplicants.map((a) => a.id).toList();
   for (final id in poolIds) {
@@ -200,7 +203,8 @@ void main() {
     testWidgets(
       'August: default is 全員 (both rows visible); tapping 参画中 hides the '
       'waiting engineer\'s row, tapping 待機中 hides the assigned one\'s, '
-      'and Section 2/3/4 content is unaffected by the filter', (tester) async {
+      'and Section 2/3/4 content is unaffected by the filter',
+      (tester) async {
         final aggregate = oneAssignedOneWaitingAtMonth(8);
         await pumpDemoWith(tester, aggregate);
 
@@ -213,9 +217,7 @@ void main() {
         );
 
         await tester.tap(
-          find.byKey(
-            const Key('public-demo-employee-status-filter-assigned'),
-          ),
+          find.byKey(const Key('public-demo-employee-status-filter-assigned')),
         );
         await tester.pumpAndSettle();
         expect(find.byKey(rosterRowKey('eng-01')), findsOneWidget);
@@ -251,9 +253,7 @@ void main() {
 
         expect(find.text('技術者：待機 1・参画中 1・合計 2'), findsOneWidget);
         await tester.tap(
-          find.byKey(
-            const Key('public-demo-employee-status-filter-assigned'),
-          ),
+          find.byKey(const Key('public-demo-employee-status-filter-assigned')),
         );
         await tester.pumpAndSettle();
         expect(find.text('技術者：待機 1・参画中 1・合計 2'), findsOneWidget);
@@ -289,7 +289,8 @@ void main() {
   group('Section 3 (参画中案件) restyled metric bars', () {
     testWidgets(
       'August: the APV card shows the exact authoritative deliveryPressure '
-      'and budgetHealth numbers from PublicDemoAssignment', (tester) async {
+      'and budgetHealth numbers from PublicDemoAssignment',
+      (tester) async {
         final aggregate = oneAssignedOneWaitingAtMonth(8);
         final assignment = aggregate.workflow.assignments.firstWhere(
           (a) => a.engineerId == 'eng-01',
@@ -328,7 +329,8 @@ void main() {
   group('HOME Freeze regression', () {
     testWidgets(
       'none of the new visual widgets (avatar/badge/skill bar/filter) leak '
-      'into HOME', (tester) async {
+      'into HOME',
+      (tester) async {
         final aggregate = oneAssignedOneWaitingAtMonth(8);
         await pumpDemoWith(tester, aggregate);
         expect(find.byType(PublicDemoEmployeeAvatar), findsWidgets);
@@ -345,123 +347,116 @@ void main() {
     );
   });
 
-  group(
-    'SES HUMAN-REPLAY PRE-FIX P1: post-hire multi-employee state (4 '
-    'employees) — the compressed Section 2 cards still render every '
-    'employee, with no overflow',
-    () {
-      testWidgets(
-        'month 6, 4 genuinely joined/founding employees: Section 1 lists '
-        'all 4 roster rows, Section 2 renders a card per employee with no '
-        'duplicate-name overflow, and no exception is thrown',
-        (tester) async {
-          final aggregate = fourEmployeesAtMonth6();
+  group('SES HUMAN-REPLAY PRE-FIX P1: post-hire multi-employee state (4 '
+      'employees) — the compressed Section 2 cards still render every '
+      'employee, with no overflow', () {
+    testWidgets(
+      'month 6, 4 genuinely joined/founding employees: Section 1 lists '
+      'all 4 roster rows, Section 2 renders a card per employee with no '
+      'duplicate-name overflow, and no exception is thrown',
+      (tester) async {
+        final aggregate = fourEmployeesAtMonth6();
+        expect(
+          aggregate.workflow.engineers.length,
+          4,
+          reason: 'fixture sanity: 2 founding + 2 genuinely joined',
+        );
+        await pumpDemoWith(tester, aggregate);
+
+        expect(tester.takeException(), isNull);
+        for (final e in aggregate.workflow.engineers) {
           expect(
-            aggregate.workflow.engineers.length,
-            4,
-            reason: 'fixture sanity: 2 founding + 2 genuinely joined',
+            find.byKey(rosterRowKey(e.id)),
+            findsOneWidget,
+            reason: '${e.id} (${e.name}) must appear in Section 1',
           );
-          await pumpDemoWith(tester, aggregate);
+        }
+        expect(find.text('今やるべき社員の行動'), findsOneWidget);
+      },
+    );
+
+    for (final size in const [Size(360, 800), Size(390, 844)]) {
+      for (final textScale in [1.0, 1.3, 2.0]) {
+        testWidgets('${size.width.toInt()}x${size.height.toInt()} / textScale '
+            '$textScale: no horizontal overflow with 4 employees', (
+          tester,
+        ) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+
+          final aggregate = fourEmployeesAtMonth6();
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: SesTheme.build(),
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: size,
+                  textScaler: TextScaler.linear(textScale),
+                ),
+                child: PublicDemo01PlaceholderScreen(
+                  saveService: _FixedSaveService(aggregate),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await switchPublicDemoTab(tester, PublicDemoTab.employees);
 
           expect(tester.takeException(), isNull);
           for (final e in aggregate.workflow.engineers) {
-            expect(
-              find.byKey(rosterRowKey(e.id)),
-              findsOneWidget,
-              reason: '${e.id} (${e.name}) must appear in Section 1',
-            );
+            final rowRect = tester.getRect(find.byKey(rosterRowKey(e.id)));
+            expect(rowRect.left, greaterThanOrEqualTo(0.0));
+            expect(rowRect.right, lessThanOrEqualTo(size.width));
           }
-          expect(find.text('今やるべき社員の行動'), findsOneWidget);
-        },
-      );
-
-      for (final size in const [Size(360, 800), Size(390, 844)]) {
-        for (final textScale in [1.0, 1.3, 2.0]) {
-          testWidgets(
-            '${size.width.toInt()}x${size.height.toInt()} / textScale '
-            '$textScale: no horizontal overflow with 4 employees',
-            (tester) async {
-              tester.view.physicalSize = size;
-              tester.view.devicePixelRatio = 1.0;
-              addTearDown(tester.view.reset);
-
-              final aggregate = fourEmployeesAtMonth6();
-              await tester.pumpWidget(
-                MaterialApp(
-                  theme: SesTheme.build(),
-                  home: MediaQuery(
-                    data: MediaQueryData(
-                      size: size,
-                      textScaler: TextScaler.linear(textScale),
-                    ),
-                    child: PublicDemo01PlaceholderScreen(
-                      saveService: _FixedSaveService(aggregate),
-                    ),
-                  ),
-                ),
-              );
-              await tester.pumpAndSettle();
-              await switchPublicDemoTab(tester, PublicDemoTab.employees);
-
-              expect(tester.takeException(), isNull);
-              for (final e in aggregate.workflow.engineers) {
-                final rowRect = tester.getRect(find.byKey(rosterRowKey(e.id)));
-                expect(rowRect.left, greaterThanOrEqualTo(0.0));
-                expect(rowRect.right, lessThanOrEqualTo(size.width));
-              }
-            },
-          );
-        }
+        });
       }
-    },
-  );
+    }
+  });
 
   group('360x800 / 390x844, TextScaler 1.0/1.3/2.0: filter chips stay '
       'within screen bounds', () {
     for (final size in const [Size(360, 800), Size(390, 844)]) {
       for (final textScale in [1.0, 1.3, 2.0]) {
-        testWidgets(
-          '${size.width.toInt()}x${size.height.toInt()} / textScale '
-          '$textScale: no overflow, filter chip row and roster cards stay '
-          'within the screen width',
-          (tester) async {
-            tester.view.physicalSize = size;
-            tester.view.devicePixelRatio = 1.0;
-            addTearDown(tester.view.reset);
+        testWidgets('${size.width.toInt()}x${size.height.toInt()} / textScale '
+            '$textScale: no overflow, filter chip row and roster cards stay '
+            'within the screen width', (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
 
-            final aggregate = oneAssignedOneWaitingAtMonth(8);
-            await tester.pumpWidget(
-              MaterialApp(
-                theme: SesTheme.build(),
-                home: MediaQuery(
-                  data: MediaQueryData(
-                    size: size,
-                    textScaler: TextScaler.linear(textScale),
-                  ),
-                  child: PublicDemo01PlaceholderScreen(
-                    saveService: _FixedSaveService(aggregate),
-                  ),
+          final aggregate = oneAssignedOneWaitingAtMonth(8);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: SesTheme.build(),
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: size,
+                  textScaler: TextScaler.linear(textScale),
+                ),
+                child: PublicDemo01PlaceholderScreen(
+                  saveService: _FixedSaveService(aggregate),
                 ),
               ),
-            );
-            await tester.pumpAndSettle();
-            await switchPublicDemoTab(tester, PublicDemoTab.employees);
+            ),
+          );
+          await tester.pumpAndSettle();
+          await switchPublicDemoTab(tester, PublicDemoTab.employees);
 
-            expect(tester.takeException(), isNull);
+          expect(tester.takeException(), isNull);
 
-            final filterRect = tester.getRect(
-              find.byKey(const Key('public-demo-employee-status-filter')),
-            );
-            expect(filterRect.left, greaterThanOrEqualTo(0.0));
-            expect(filterRect.right, lessThanOrEqualTo(size.width));
+          final filterRect = tester.getRect(
+            find.byKey(const Key('public-demo-employee-status-filter')),
+          );
+          expect(filterRect.left, greaterThanOrEqualTo(0.0));
+          expect(filterRect.right, lessThanOrEqualTo(size.width));
 
-            for (final id in ['eng-01', 'eng-02']) {
-              final rowRect = tester.getRect(find.byKey(rosterRowKey(id)));
-              expect(rowRect.left, greaterThanOrEqualTo(0.0));
-              expect(rowRect.right, lessThanOrEqualTo(size.width));
-            }
-          },
-        );
+          for (final id in ['eng-01', 'eng-02']) {
+            final rowRect = tester.getRect(find.byKey(rosterRowKey(id)));
+            expect(rowRect.left, greaterThanOrEqualTo(0.0));
+            expect(rowRect.right, lessThanOrEqualTo(size.width));
+          }
+        });
       }
     }
   });

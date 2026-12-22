@@ -18,7 +18,11 @@ class StartChoiceScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.business_center_outlined, size: 56, color: SesTheme.primaryBlue),
+              const Icon(
+                Icons.business_center_outlined,
+                size: 56,
+                color: SesTheme.primaryBlue,
+              ),
               const SizedBox(height: 16),
               Text(
                 'S.E.S.\nSmile. Enjoy. Story.',
@@ -28,7 +32,9 @@ class StartChoiceScreen extends StatelessWidget {
               const SizedBox(height: 32),
               FilledButton(
                 onPressed: () => context.game.chooseBeginnerStart(),
-                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
                 child: const Text('【初心者モード】おすすめ'),
               ),
               const SizedBox(height: 6),
@@ -40,7 +46,9 @@ class StartChoiceScreen extends StatelessWidget {
               const SizedBox(height: 24),
               OutlinedButton(
                 onPressed: () => context.game.chooseFreeStart(),
-                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
                 child: const Text('【自由モード】'),
               ),
               const SizedBox(height: 6),

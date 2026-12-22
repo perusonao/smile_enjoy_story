@@ -96,8 +96,8 @@ void main() {
   /// 持たず、配属数にだけ入っている.
   Map<String, dynamic> legacyPreEntryJson(PublicDemoAggregate aggregate) {
     final json = mutableJson(aggregate);
-    final rows = ((json['aggregate'] as Map)['workflow'] as Map)['assignments']
-        as List;
+    final rows =
+        ((json['aggregate'] as Map)['workflow'] as Map)['assignments'] as List;
     for (final raw in rows) {
       final row = (raw as Map).cast<String, dynamic>();
       final applicant = aggregate.workflow.applicants.where(

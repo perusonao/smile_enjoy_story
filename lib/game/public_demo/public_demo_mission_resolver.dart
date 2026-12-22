@@ -346,7 +346,8 @@ class PublicDemoMissionResolver {
     required Map<PublicDemoMissionId, bool> completedById,
     required Map<PublicDemoMissionId, String?> engineerIdById,
   }) {
-    var previousCompleted = true; // The chain's first step is always at least available.
+    var previousCompleted =
+        true; // The chain's first step is always at least available.
     final entries = <PublicDemoMissionStatusEntry>[];
     for (final id in chain) {
       final completed = completedById[id] ?? false;

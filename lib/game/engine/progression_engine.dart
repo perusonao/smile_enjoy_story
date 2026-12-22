@@ -63,23 +63,20 @@ class ProgressionEngine {
 
   /// The milestone that must complete for [stage] to advance to the next
   /// one. [FoundingStage.freeManagement] has none — it's the terminal stage.
-  static FoundingMilestone? _gatingMilestone(FoundingStage stage) =>
-      switch (stage) {
-        FoundingStage.employeeIntro => FoundingMilestone.inspectEmployee,
-        FoundingStage.skillSheet => FoundingMilestone.inspectSkillSheet,
-        FoundingStage.salesStart => FoundingMilestone.startSales,
-        FoundingStage.awaitingOffer =>
-          FoundingMilestone.receiveInterviewOffer,
-        FoundingStage.clientInterview =>
-          FoundingMilestone.completeClientInterview,
-        FoundingStage.awaitingAssignment =>
-          FoundingMilestone.firstAssignment,
-        FoundingStage.recruitment =>
-          FoundingMilestone.firstRecruitmentInterview,
-        FoundingStage.welfare => FoundingMilestone.welfareIntroSeen,
-        FoundingStage.tutorialComplete => FoundingMilestone.freeManagement,
-        FoundingStage.freeManagement => null,
-      };
+  static FoundingMilestone? _gatingMilestone(
+    FoundingStage stage,
+  ) => switch (stage) {
+    FoundingStage.employeeIntro => FoundingMilestone.inspectEmployee,
+    FoundingStage.skillSheet => FoundingMilestone.inspectSkillSheet,
+    FoundingStage.salesStart => FoundingMilestone.startSales,
+    FoundingStage.awaitingOffer => FoundingMilestone.receiveInterviewOffer,
+    FoundingStage.clientInterview => FoundingMilestone.completeClientInterview,
+    FoundingStage.awaitingAssignment => FoundingMilestone.firstAssignment,
+    FoundingStage.recruitment => FoundingMilestone.firstRecruitmentInterview,
+    FoundingStage.welfare => FoundingMilestone.welfareIntroSeen,
+    FoundingStage.tutorialComplete => FoundingMilestone.freeManagement,
+    FoundingStage.freeManagement => null,
+  };
 
   static FoundingStage currentStage(GameState state) {
     final progress = state.foundingProgress;
@@ -112,9 +109,8 @@ class ProgressionEngine {
 
   /// AR / 入金予定 / 稼働率 only make sense to show once there's an actual
   /// assignment generating them (§37).
-  static bool canUseAdvancedFinance(GameState state) => canUseRecruitment(
-    state,
-  );
+  static bool canUseAdvancedFinance(GameState state) =>
+      canUseRecruitment(state);
 
   static bool canUseFullDashboard(GameState state) =>
       currentStage(state) == FoundingStage.freeManagement;
@@ -190,7 +186,9 @@ class ProgressionEngine {
 
   static String? focusEmployeeId(GameState state) {
     if (state.engineers.isEmpty) return null;
-    final founders = state.engineers.where((e) => e.id.startsWith('engineer-founder-')).toList();
+    final founders = state.engineers
+        .where((e) => e.id.startsWith('engineer-founder-'))
+        .toList();
     final candidates = founders.isNotEmpty ? founders : state.engineers;
     int score(Engineer e) {
       final t = e.profile.techSkills;
@@ -204,10 +202,11 @@ class ProgressionEngine {
           (e.profile.totalItExperienceMonths ~/ 12);
     }
 
-    final sorted = [...candidates]..sort((a, b) {
-      final cmp = score(b).compareTo(score(a));
-      return cmp != 0 ? cmp : a.id.compareTo(b.id);
-    });
+    final sorted = [...candidates]
+      ..sort((a, b) {
+        final cmp = score(b).compareTo(score(a));
+        return cmp != 0 ? cmp : a.id.compareTo(b.id);
+      });
     return sorted.first.id;
   }
 
@@ -336,7 +335,8 @@ class ProgressionEngine {
               stepNumber: stepNumber,
               totalSteps: totalSteps,
               title: '参画オファーが届きました',
-              description: '${focus?.profile.name ?? '社員'}さんに参画オファーが届いています。受けるか判断してください。',
+              description:
+                  '${focus?.profile.name ?? '社員'}さんに参画オファーが届いています。受けるか判断してください。',
               ctaLabel: '参画オファーを確認',
               targetType: TaskTargetType.employeeDetail,
               targetId: focusId,
@@ -403,7 +403,8 @@ class ProgressionEngine {
               stepNumber: stepNumber,
               totalSteps: totalSteps,
               title: '参画オファーが届きました',
-              description: '${focus?.profile.name ?? '社員'}さんに参画オファーが届いています。受けるか判断してください。',
+              description:
+                  '${focus?.profile.name ?? '社員'}さんに参画オファーが届いています。受けるか判断してください。',
               ctaLabel: '参画オファーを確認',
               targetType: TaskTargetType.employeeDetail,
               targetId: focusId,
@@ -432,7 +433,8 @@ class ProgressionEngine {
               stepNumber: stepNumber,
               totalSteps: totalSteps,
               title: '客先面談があります',
-              description: '${focus?.profile.name ?? '社員'}さんの客先面談です。今週中にプレイするか、社員に任せてください。',
+              description:
+                  '${focus?.profile.name ?? '社員'}さんの客先面談です。今週中にプレイするか、社員に任せてください。',
               ctaLabel: '面談を確認',
               targetType: TaskTargetType.employeeDetail,
               targetId: focusId,
@@ -479,9 +481,13 @@ class ProgressionEngine {
             );
         }
       case FoundingStage.recruitment:
-        final activeListing = state.listings.any((l) => l.isActiveOn(state.week));
+        final activeListing = state.listings.any(
+          (l) => l.isActiveOn(state.week),
+        );
         final uninterviewed = state.applicants
-            .where((e) => !state.interviewedApplicantIds.contains(e.applicant.id))
+            .where(
+              (e) => !state.interviewedApplicantIds.contains(e.applicant.id),
+            )
             .toList();
         if (!activeListing && state.applicants.isEmpty) {
           return GuidedAction(
@@ -500,7 +506,8 @@ class ProgressionEngine {
             stepNumber: stepNumber,
             totalSteps: totalSteps,
             title: '応募者を確認しましょう',
-            description: '${uninterviewed.first.applicant.name}さんから応募がありました。採用面接に進めます。',
+            description:
+                '${uninterviewed.first.applicant.name}さんから応募がありました。採用面接に進めます。',
             ctaLabel: '応募者を確認',
             targetType: TaskTargetType.applicantDetail,
             targetId: uninterviewed.first.applicant.id,
@@ -560,8 +567,9 @@ class ProgressionEngine {
     OneTimeEvent.clientInterviewCelebration => state.foundingProgress.has(
       FoundingMilestone.completeClientInterview,
     ),
-    OneTimeEvent.recruitmentInterviewCelebration => state.foundingProgress
-        .has(FoundingMilestone.firstRecruitmentInterview),
+    OneTimeEvent.recruitmentInterviewCelebration => state.foundingProgress.has(
+      FoundingMilestone.firstRecruitmentInterview,
+    ),
     OneTimeEvent.welfareUnlockCelebration => canUseWelfare(state),
     OneTimeEvent.firstOfferTutorial => state.offers.isNotEmpty,
     OneTimeEvent.firstArTutorial => state.accountsReceivable.isNotEmpty,

@@ -19,7 +19,8 @@ void main() {
   });
 
   test('年をまたぐモードでも期首の現金・採用数を年ごとに残せる', () {
-    final mode = PublicDemoPlayMode.untilBankruptcy().withYearValue(1, 1000)
+    final mode = PublicDemoPlayMode.untilBankruptcy()
+        .withYearValue(1, 1000)
         .withYearStart(year: 2, cash: 3000000, hires: 2)
         .withYearStart(year: 2, cash: 3100000, hires: 2);
     expect(mode.startCashOf(2), 3100000);

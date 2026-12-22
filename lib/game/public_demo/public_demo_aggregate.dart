@@ -275,7 +275,10 @@ class PublicDemoAggregate {
             engineer.stage != PublicDemoSalesStage.clientInterviewPassed &&
             engineer.stage != PublicDemoSalesStage.ordered &&
             // 受託案件（2026-12-21）: 担当のあいだはSESの案件に出せない.
-            !state.management.contractWork.isStaffed(engineer.id, state.month) &&
+            !state.management.contractWork.isStaffed(
+              engineer.id,
+              state.month,
+            ) &&
             // 自社開発（2026-12-21）: 開発のあいだも参画に出せない.
             !isInHouseDeveloper(engineer.id))
           engineer,
@@ -2394,7 +2397,9 @@ class PublicDemoAggregate {
           ),
       ],
     );
-    return _afterClose(_copyWith(state: finalState, workflow: grown.workflow));
+    return _afterClose(
+      _copyWith(state: finalState, workflow: grown.workflow),
+    )._withFirstHireApplicant();
   }
 
   /// Closes June: also joins any applicant hired this month (Issue #221

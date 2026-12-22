@@ -93,8 +93,16 @@ void main() {
 
     test('同じ区分の継続の確認は1件に束ね、まとめて確かめられる（2026-12-22）', () {
       final groups = publicDemoDecisionGroups([
-        _d('continue-sato', PublicDemoDecisionKind.continuation, importance: 12),
-        _d('continue-suzuki', PublicDemoDecisionKind.continuation, importance: 12),
+        _d(
+          'continue-sato',
+          PublicDemoDecisionKind.continuation,
+          importance: 12,
+        ),
+        _d(
+          'continue-suzuki',
+          PublicDemoDecisionKind.continuation,
+          importance: 12,
+        ),
         _d('raise-a', PublicDemoDecisionKind.raise, importance: 55),
       ]);
       final kindGroup = groups.firstWhere((g) => g.isSameKindBundle);
@@ -257,7 +265,10 @@ void main() {
       await show(tester, single);
       expect(find.byKey(const Key('public-demo-queue-later')), findsOneWidget);
       expect(find.text('あとで'), findsOneWidget);
-      expect(find.byKey(const Key('public-demo-queue-batch-renew')), findsNothing);
+      expect(
+        find.byKey(const Key('public-demo-queue-batch-renew')),
+        findsNothing,
+      );
       expect(
         find.byKey(const Key('public-demo-queue-batch-dismiss')),
         findsNothing,
@@ -292,8 +303,8 @@ void main() {
             builder: (context) => Scaffold(
               body: TextButton(
                 key: const Key('open'),
-                onPressed: () async => answer =
-                    await showPublicDemoDecisionEventCard(
+                onPressed: () async =>
+                    answer = await showPublicDemoDecisionEventCard(
                       context,
                       group: renewal,
                       position: 1,
@@ -318,7 +329,9 @@ void main() {
       expect(find.byKey(const Key('public-demo-queue-decide')), findsOneWidget);
       await tester.tap(find.byKey(const Key('public-demo-queue-batch-renew')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('public-demo-queue-batch-renew-ok')));
+      await tester.tap(
+        find.byKey(const Key('public-demo-queue-batch-renew-ok')),
+      );
       await tester.pumpAndSettle();
       expect(answer, PublicDemoQueueAnswer.batchRenew);
     });

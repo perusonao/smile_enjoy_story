@@ -63,7 +63,9 @@ class SesTheme {
         indicatorColor: accentCyan.withValues(alpha: 0.25),
         elevation: 2,
       ),
-      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 }

@@ -168,8 +168,8 @@ class PublicDemoCashForecast {
             PublicDemoPrivacy.costIn(state.management, closedMonth) +
             // 自社開発（2026-12-21）: 開発費.
             state.management.inHouse.costIn(closedMonth);
-            // 受託案件（2026-12-21）: 残業代・違約金（出）と納品の報酬（入）.
-            state.management.contractWork.cashIn(closedMonth);
+        // 受託案件（2026-12-21）: 残業代・違約金（出）と納品の報酬（入）.
+        state.management.contractWork.cashIn(closedMonth);
         // 賞与の査定（2026-12-21）: 決めた査定があればそれ、昔の一律の選択は
         // 7月だけ. 決めていない賞与の月は、確定した情報ではないので見込まない.
         final decidedBonus = state.management.bonus.decisionIn(closedMonth);

@@ -491,7 +491,8 @@ class PublicDemoSeededPlaythroughBot {
         continue;
       }
       if (current.state.isFinanciallyRestricted) continue;
-      if (current.state.cash - 30000 < _minimumCashBufferForDiscretionarySpend) {
+      if (current.state.cash - 30000 <
+          _minimumCashBufferForDiscretionarySpend) {
         continue;
       }
       current = current.selectInternalTraining(engineer.id);

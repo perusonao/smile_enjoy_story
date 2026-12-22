@@ -147,7 +147,8 @@ class PublicDemoPriceTierRate {
       namespace: PublicDemoRngNamespace.contractPricing,
       identifier: '${tier.saveName}:$contractIdentity',
     );
-    return tier.minRate + random.nextInt(steps + 1) * PublicDemoPosition.rateStep;
+    return tier.minRate +
+        random.nextInt(steps + 1) * PublicDemoPosition.rateStep;
   }
 
   /// Band midpoint, rounded down to [PublicDemoPosition.rateStep].

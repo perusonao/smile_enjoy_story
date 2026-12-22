@@ -57,61 +57,105 @@ void main() {
       expect(formatYen(1000), '¥1,000');
     });
 
-    test('every character in a range of formatted amounts is either ASCII or the correct yen sign', () {
-      for (final amount in [0, 1, 999, 1000, 12345, -12345, 999999999, -999999999]) {
-        final text = formatYen(amount);
-        for (final unit in text.codeUnits) {
-          final isAscii = unit < 128;
-          final isYenSign = unit == yenSignCodePoint;
-          expect(
-            isAscii || isYenSign,
-            isTrue,
-            reason: 'formatYen($amount) = "$text" contains unexpected codepoint U+${unit.toRadixString(16).padLeft(4, '0')}',
-          );
+    test(
+      'every character in a range of formatted amounts is either ASCII or the correct yen sign',
+      () {
+        for (final amount in [
+          0,
+          1,
+          999,
+          1000,
+          12345,
+          -12345,
+          999999999,
+          -999999999,
+        ]) {
+          final text = formatYen(amount);
+          for (final unit in text.codeUnits) {
+            final isAscii = unit < 128;
+            final isYenSign = unit == yenSignCodePoint;
+            expect(
+              isAscii || isYenSign,
+              isTrue,
+              reason:
+                  'formatYen($amount) = "$text" contains unexpected codepoint U+${unit.toRadixString(16).padLeft(4, '0')}',
+            );
+          }
         }
-      }
-    });
+      },
+    );
   });
 
   group('formatCompactYen (P1-1 regression baseline)', () {
-    test('never uses a currency symbol at all (kanji-suffixed, already unaffected by the font bug)', () {
-      for (final amount in [0, 850000, 3500000, 12500000, 100000000, -3500000]) {
-        final text = formatCompactYen(amount);
-        for (final unit in text.codeUnits) {
-          expect(_looksLikeCurrencySymbol(unit), isFalse, reason: 'formatCompactYen($amount) = "$text" unexpectedly contains a currency symbol');
-        }
-      }
-    });
-  });
-
-  group('GameLogEntry messages never use a different currency codepoint than formatYen', () {
-    test('a representative playthrough\'s log text only ever uses U+00A5, never U+FFE5 or another lookalike', () {
-      var state = GameEngine.newGame(seed: 42);
-      // Exercise several of the log-message call sites that embed a raw
-      // "¥$amount" directly (not through formatYen) — March/April
-      // settlement, recruitment media, welfare spending, monthly closing —
-      // so this test would have caught the same class of bug even for
-      // strings that don't go through the shared formatter.
-      state = GameEngine.postRecruitmentMedia(state, RecruitmentMediaType.engineerCareer);
-      for (var i = 0; i < 8 && state.status == GameStatus.playing; i++) {
-        state = GameEngine.advanceWeek(state);
-      }
-      state = GameEngine.conductHealthCheck(state, HealthCheckTier.basic);
-      state = GameEngine.payBonus(state, BonusPlan.one);
-
-      final offenders = <String>[];
-      for (final entry in state.events) {
-        for (final unit in entry.message.codeUnits) {
-          if (_looksLikeCurrencySymbol(unit) && unit != yenSignCodePoint) {
-            offenders.add('${entry.message} (U+${unit.toRadixString(16).padLeft(4, '0')})');
+    test(
+      'never uses a currency symbol at all (kanji-suffixed, already unaffected by the font bug)',
+      () {
+        for (final amount in [
+          0,
+          850000,
+          3500000,
+          12500000,
+          100000000,
+          -3500000,
+        ]) {
+          final text = formatCompactYen(amount);
+          for (final unit in text.codeUnits) {
+            expect(
+              _looksLikeCurrencySymbol(unit),
+              isFalse,
+              reason:
+                  'formatCompactYen($amount) = "$text" unexpectedly contains a currency symbol',
+            );
           }
         }
-      }
-      expect(offenders, isEmpty, reason: 'log messages using a currency codepoint other than U+00A5: $offenders');
-
-      // Sanity: the playthrough actually produced at least one ¥-bearing
-      // message, so this test isn't vacuously passing on an empty log.
-      expect(state.events.any((e) => e.message.contains('¥')), isTrue);
-    });
+      },
+    );
   });
+
+  group(
+    'GameLogEntry messages never use a different currency codepoint than formatYen',
+    () {
+      test(
+        'a representative playthrough\'s log text only ever uses U+00A5, never U+FFE5 or another lookalike',
+        () {
+          var state = GameEngine.newGame(seed: 42);
+          // Exercise several of the log-message call sites that embed a raw
+          // "¥$amount" directly (not through formatYen) — March/April
+          // settlement, recruitment media, welfare spending, monthly closing —
+          // so this test would have caught the same class of bug even for
+          // strings that don't go through the shared formatter.
+          state = GameEngine.postRecruitmentMedia(
+            state,
+            RecruitmentMediaType.engineerCareer,
+          );
+          for (var i = 0; i < 8 && state.status == GameStatus.playing; i++) {
+            state = GameEngine.advanceWeek(state);
+          }
+          state = GameEngine.conductHealthCheck(state, HealthCheckTier.basic);
+          state = GameEngine.payBonus(state, BonusPlan.one);
+
+          final offenders = <String>[];
+          for (final entry in state.events) {
+            for (final unit in entry.message.codeUnits) {
+              if (_looksLikeCurrencySymbol(unit) && unit != yenSignCodePoint) {
+                offenders.add(
+                  '${entry.message} (U+${unit.toRadixString(16).padLeft(4, '0')})',
+                );
+              }
+            }
+          }
+          expect(
+            offenders,
+            isEmpty,
+            reason:
+                'log messages using a currency codepoint other than U+00A5: $offenders',
+          );
+
+          // Sanity: the playthrough actually produced at least one ¥-bearing
+          // message, so this test isn't vacuously passing on an empty log.
+          expect(state.events.any((e) => e.message.contains('¥')), isTrue);
+        },
+      );
+    },
+  );
 }

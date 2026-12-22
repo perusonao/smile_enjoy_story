@@ -201,6 +201,20 @@ extension _SFrame on _S {
             final id = decision.applicantId;
             if (id == null || !_shownCandidateIds().contains(id)) return null;
             return _GuideFocus(hint.text, _GuideSpot.candidate, id);
+          // 6月の「はじめての採用面接」（2026-12-22）: 判断シートの「応募者を
+          // 見る」で社員タブに来たら、面接できる応募者のカードを指す.
+          case PublicDemoDecisionKind.story
+              when decision.storyKind == PublicDemoStoryEventKind.firstHire:
+            final target = PublicDemoCandidateCardData.ofAll(_game)
+                .take(_candidateCardCount())
+                .where((c) => _candidateDecisionFor(c.applicantId) != null)
+                .firstOrNull;
+            if (target == null) return null;
+            return _GuideFocus(
+              '${nameOf(target.applicantId)}さんの面接に進むなら、ここを押してください',
+              _GuideSpot.candidate,
+              target.applicantId,
+            );
           case PublicDemoDecisionKind.trainIdle ||
               PublicDemoDecisionKind.departureWarning ||
               PublicDemoDecisionKind.consultation:
@@ -1863,6 +1877,33 @@ extension _SFrameTabs on _S {
     );
   }
 
+  /// 吹き出しが指すカードが画面の外にあるときは、見える所まで送り、
+  /// 送ったあとの位置で矢印を測り直す（解放の告知の入口のカードと同じ）.
+  Widget _guideScrollTo({
+    required bool active,
+    required String key,
+    required Widget child,
+  }) {
+    if (!active) {
+      if (_guideScrolledTo == key) _guideScrolledTo = null;
+      return child;
+    }
+    return Builder(
+      builder: (context) {
+        if (_guideScrolledTo != key) {
+          _guideScrolledTo = key;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              Scrollable.ensureVisible(context, alignment: 0.5);
+              _setState(() {});
+            }
+          });
+        }
+        return child;
+      },
+    );
+  }
+
   Widget _peopleTopSection() {
     final employees = PublicDemoEmployeeCardData.ofAll(_game);
     final candidates = PublicDemoCandidateCardData.ofAll(_game);
@@ -1958,15 +1999,21 @@ extension _SFrameTabs on _S {
                 : null,
           ),
           for (final data in shownCandidates) ...[
-            PublicDemoCandidateCard(
-              data: data,
-              onDecide: switch (_candidateDecisionFor(data.applicantId)) {
-                final decision? => () => unawaited(_openDecision(decision)),
-                null => null,
-              },
-              onOpen: () => unawaited(_openResume(data.applicantId)),
-              glow:
+            _guideScrollTo(
+              active:
                   focus?.glows(_GuideSpot.candidate, data.applicantId) ?? false,
+              key: 'candidate:${data.applicantId}',
+              child: PublicDemoCandidateCard(
+                data: data,
+                onDecide: switch (_candidateDecisionFor(data.applicantId)) {
+                  final decision? => () => unawaited(_openDecision(decision)),
+                  null => null,
+                },
+                onOpen: () => unawaited(_openResume(data.applicantId)),
+                glow:
+                    focus?.glows(_GuideSpot.candidate, data.applicantId) ??
+                    false,
+              ),
             ),
             const SizedBox(height: 6),
           ],

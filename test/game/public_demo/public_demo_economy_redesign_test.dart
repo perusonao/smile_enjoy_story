@@ -55,9 +55,16 @@ void main() {
 
     test('Lv comes from capability: <70 Lv1, 70s Lv2, 80s Lv3, 90+ Lv4', () {
       expect(
-        [52, 69, 70, 79, 80, 89, 90, 100].map(
-          PublicDemoEngineerLevel.fromCapability,
-        ),
+        [
+          52,
+          69,
+          70,
+          79,
+          80,
+          89,
+          90,
+          100,
+        ].map(PublicDemoEngineerLevel.fromCapability),
         [1, 1, 2, 2, 3, 3, 4, 4],
       );
     });
@@ -227,10 +234,9 @@ void main() {
   });
 
   group('創業融資', () {
-    PublicDemoAggregate toMay(int seed) =>
-        PublicDemoAggregate.initial(runSeed: seed).closeApril(
-          monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-        );
+    PublicDemoAggregate toMay(int seed) => PublicDemoAggregate.initial(
+      runSeed: seed,
+    ).closeApril(monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses);
 
     test('only in May, only once, +300万 and the same owed', () {
       final april = PublicDemoAggregate.initial(runSeed: 1);
@@ -244,8 +250,7 @@ void main() {
       expect(identical(taken.takeFoundingLoan(), taken), isTrue);
     });
 
-    test('repays 10万 at every close from November; 250万 left at year end',
-        () {
+    test('repays 10万 at every close from November; 250万 left at year end', () {
       var state = PublicDemoState(
         month: 10,
         cash: 5000000,
@@ -287,28 +292,30 @@ void main() {
       expect(json.containsKey('foundingLoanBalance'), isFalse);
     });
 
-    test('a pre-redesign save (assignments without price keys) still loads',
-        () {
-      const codec = PublicDemoSaveCodec();
-      final may = toMay(0);
-      final json = codec.toJson(may);
-      final workflow =
-          ((json['aggregate'] as Map)['workflow'] as Map).cast<String, dynamic>();
-      final legacyAssignments = [
-        for (final raw in workflow['assignments'] as List)
-          (Map<String, dynamic>.from(raw as Map)
-            ..remove('priceTier')
-            ..remove('monthlyRate')),
-      ];
-      final legacy = {
-        ...json,
-        'aggregate': {
-          ...(json['aggregate'] as Map).cast<String, dynamic>(),
-          'workflow': {...workflow, 'assignments': legacyAssignments},
-        },
-      };
-      expect(codec.fromJson(legacy), isNotNull);
-    });
+    test(
+      'a pre-redesign save (assignments without price keys) still loads',
+      () {
+        const codec = PublicDemoSaveCodec();
+        final may = toMay(0);
+        final json = codec.toJson(may);
+        final workflow = ((json['aggregate'] as Map)['workflow'] as Map)
+            .cast<String, dynamic>();
+        final legacyAssignments = [
+          for (final raw in workflow['assignments'] as List)
+            (Map<String, dynamic>.from(raw as Map)
+              ..remove('priceTier')
+              ..remove('monthlyRate')),
+        ];
+        final legacy = {
+          ...json,
+          'aggregate': {
+            ...(json['aggregate'] as Map).cast<String, dynamic>(),
+            'workflow': {...workflow, 'assignments': legacyAssignments},
+          },
+        };
+        expect(codec.fromJson(legacy), isNotNull);
+      },
+    );
   });
 
   group('企業価値と称号', () {
@@ -321,9 +328,14 @@ void main() {
 
     test('titles: S 1500万 / A 1200万 / B 900万 / C 600万 / D below', () {
       expect(
-        [15000000, 14999999, 12000000, 9000000, 6000000, 5999999].map(
-          (v) => PublicDemoCompanyTitle.forValue(v).label,
-        ),
+        [
+          15000000,
+          14999999,
+          12000000,
+          9000000,
+          6000000,
+          5999999,
+        ].map((v) => PublicDemoCompanyTitle.forValue(v).label),
         ['S', 'A', 'A', 'B', 'C', 'D'],
       );
       expect(
@@ -338,10 +350,7 @@ void main() {
         PublicDemoStrategyPolicy.conservative,
       );
       final ev = r.yearEndValue!;
-      expect(
-        ev.netCash,
-        ev.cash + ev.pendingRevenue - ev.loanBalance,
-      );
+      expect(ev.netCash, ev.cash + ev.pendingRevenue - ev.loanBalance);
       expect(
         ev.value,
         ev.netCash +

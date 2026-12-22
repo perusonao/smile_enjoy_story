@@ -87,7 +87,10 @@ PublicDemoInHouseProject _project({
 void main() {
   group('開く条件', () {
     test('2年目から、または1年目でもエンジニア8名以上で開く', () {
-      expect(PublicDemoInHouse.unlockReason(year: 1, engineerCount: 7), isNotNull);
+      expect(
+        PublicDemoInHouse.unlockReason(year: 1, engineerCount: 7),
+        isNotNull,
+      );
       expect(PublicDemoInHouse.unlockReason(year: 1, engineerCount: 8), isNull);
       expect(PublicDemoInHouse.unlockReason(year: 2, engineerCount: 2), isNull);
       expect(
@@ -150,14 +153,12 @@ void main() {
         PublicDemoInHouseTheme.businessTool,
         [dev],
       );
-      final app = PublicDemoInHouse.teamFit(
-        PublicDemoInHouseTheme.mobileApp,
-        [dev],
-      );
-      final ai = PublicDemoInHouse.teamFit(
-        PublicDemoInHouseTheme.aiService,
-        [dev],
-      );
+      final app = PublicDemoInHouse.teamFit(PublicDemoInHouseTheme.mobileApp, [
+        dev,
+      ]);
+      final ai = PublicDemoInHouse.teamFit(PublicDemoInHouseTheme.aiService, [
+        dev,
+      ]);
       expect(tool, greaterThan(app));
       expect(app, greaterThan(ai));
     });
@@ -207,11 +208,9 @@ void main() {
       );
       final shown = PublicDemoInHouse.chancesForFit(
         PublicDemoInHouseTheme.aiService,
-        PublicDemoInHouse.teamFit(
-          PublicDemoInHouseTheme.aiService,
-          [hidden],
-          knownOnly: true,
-        ),
+        PublicDemoInHouse.teamFit(PublicDemoInHouseTheme.aiService, [
+          hidden,
+        ], knownOnly: true),
       );
       expect(truth.hit, greaterThan(shown.hit));
     });
@@ -234,10 +233,9 @@ void main() {
     });
 
     test('人数が増えると少し上がる', () {
-      final one = PublicDemoInHouse.teamFit(
-        PublicDemoInHouseTheme.mobileApp,
-        [strong],
-      );
+      final one = PublicDemoInHouse.teamFit(PublicDemoInHouseTheme.mobileApp, [
+        strong,
+      ]);
       final three = PublicDemoInHouse.teamFit(
         PublicDemoInHouseTheme.mobileApp,
         [strong, strong, strong],
@@ -253,13 +251,19 @@ void main() {
       expect(p.firstRevenueMonth, 24);
       for (var m = 18; m <= 23; m++) {
         expect(p.developingIn(m), isTrue);
-        expect(p.feeIn(m), PublicDemoInHouseTheme.aiService.monthlyFeePerPerson);
+        expect(
+          p.feeIn(m),
+          PublicDemoInHouseTheme.aiService.monthlyFeePerPerson,
+        );
         expect(p.revenueIn(m), 0);
       }
       expect(p.developingIn(24), isFalse);
       expect(p.feeIn(24), 0);
       expect(p.revenueIn(24), greaterThan(0));
-      expect(p.totalFee, 6 * PublicDemoInHouseTheme.aiService.monthlyFeePerPerson);
+      expect(
+        p.totalFee,
+        6 * PublicDemoInHouseTheme.aiService.monthlyFeePerPerson,
+      );
     });
 
     test('結果は乱数で3段階に分かれ、収益は 大ヒット＞そこそこ＞不発(0)', () {
@@ -453,10 +457,7 @@ void main() {
     });
 
     test('セーブを読み戻しても、開発の記録は同じ', () {
-      final started = game.startInHouse(
-        PublicDemoInHouseTheme.mobileApp,
-        pick,
-      );
+      final started = game.startInHouse(PublicDemoInHouseTheme.mobileApp, pick);
       final back = _codec.decode(_codec.encode(started))!;
       expect(
         back.management.inHouse.toJson(),

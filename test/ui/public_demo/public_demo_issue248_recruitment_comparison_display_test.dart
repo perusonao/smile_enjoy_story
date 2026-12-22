@@ -70,47 +70,44 @@ void main() {
   group('Issue #248: recruitment applicant card comparison row', () {
     for (final size in const [Size(360, 800), Size(390, 844)]) {
       for (final textScale in [1.0, 1.3]) {
-        testWidgets(
-          '${size.width.toInt()}x${size.height.toInt()} / textScale '
-          '$textScale: experience/salary row is visible before any '
-          'interview action, with no overflow',
-          (tester) async {
-            final aggregate = PublicDemoAggregate.initial(runSeed: 1)
-                .recruit(PublicDemoRecruitmentMedium.engineer)
-                .aggregate!;
-            final applicant = aggregate.workflow.applicants.first;
+        testWidgets('${size.width.toInt()}x${size.height.toInt()} / textScale '
+            '$textScale: experience/salary row is visible before any '
+            'interview action, with no overflow', (tester) async {
+          final aggregate = PublicDemoAggregate.initial(
+            runSeed: 1,
+          ).recruit(PublicDemoRecruitmentMedium.engineer).aggregate!;
+          final applicant = aggregate.workflow.applicants.first;
 
-            await _pumpSalesTab(
-              tester,
-              aggregate,
-              size: size,
-              textScale: textScale,
-            );
-            expect(tester.takeException(), isNull);
+          await _pumpSalesTab(
+            tester,
+            aggregate,
+            size: size,
+            textScale: textScale,
+          );
+          expect(tester.takeException(), isNull);
 
-            final row = find.byKey(
-              Key('public-demo-applicant-card-compensation-${applicant.id}'),
-            );
-            await tester.ensureVisible(row);
-            await tester.pumpAndSettle();
-            expect(
-              row,
-              findsOneWidget,
-              reason:
-                  'requested salary is already visible, non-hidden résumé '
-                  'data at application time — it must not require spending '
-                  'an interview action first',
-            );
-            final rowText = tester.widget<Text>(row).data ?? '';
-            expect(rowText, contains('希望給与'));
-            expect(rowText, contains('経験'));
+          final row = find.byKey(
+            Key('public-demo-applicant-card-compensation-${applicant.id}'),
+          );
+          await tester.ensureVisible(row);
+          await tester.pumpAndSettle();
+          expect(
+            row,
+            findsOneWidget,
+            reason:
+                'requested salary is already visible, non-hidden résumé '
+                'data at application time — it must not require spending '
+                'an interview action first',
+          );
+          final rowText = tester.widget<Text>(row).data ?? '';
+          expect(rowText, contains('希望給与'));
+          expect(rowText, contains('経験'));
 
-            final rect = tester.getRect(row);
-            expect(rect.left, greaterThanOrEqualTo(0.0));
-            expect(rect.right, lessThanOrEqualTo(size.width));
-            expect(tester.takeException(), isNull);
-          },
-        );
+          final rect = tester.getRect(row);
+          expect(rect.left, greaterThanOrEqualTo(0.0));
+          expect(rect.right, lessThanOrEqualTo(size.width));
+          expect(tester.takeException(), isNull);
+        });
       }
     }
 
@@ -119,9 +116,9 @@ void main() {
       'to it exactly once, and the interview\'s own evaluation/offer flow '
       'is unaffected',
       (tester) async {
-        final aggregate = PublicDemoAggregate.initial(runSeed: 1)
-            .recruit(PublicDemoRecruitmentMedium.engineer)
-            .aggregate!;
+        final aggregate = PublicDemoAggregate.initial(
+          runSeed: 1,
+        ).recruit(PublicDemoRecruitmentMedium.engineer).aggregate!;
         final applicant = aggregate.workflow.applicants.first;
         final interviewed = aggregate.completeInterview(applicant.id).aggregate;
 
@@ -132,7 +129,8 @@ void main() {
           textScale: 1.0,
         );
 
-        final salaryText = '希望給与 ${applicant.requestedMonthlySalary ~/ 10000}万円';
+        final salaryText =
+            '希望給与 ${applicant.requestedMonthlySalary ~/ 10000}万円';
         expect(
           find.textContaining(salaryText),
           findsOneWidget,

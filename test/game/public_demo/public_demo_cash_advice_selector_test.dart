@@ -149,7 +149,6 @@ void main() {
           PublicDemoAdviceReason.waitingReadyForSkillSheet,
         );
       });
-
     },
   );
 

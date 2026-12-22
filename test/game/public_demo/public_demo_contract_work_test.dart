@@ -37,8 +37,7 @@ PublicDemoAggregate _scene(
 
 PublicDemoAggregate _withOffer() => _scene((a) {
   final offer = a.contractOffer;
-  return offer != null &&
-      a.contractEligibleEngineers.length >= offer.headcount;
+  return offer != null && a.contractEligibleEngineers.length >= offer.headcount;
 });
 
 PublicDemoAggregate _accepted() {
@@ -292,7 +291,10 @@ void main() {
         overtime.contractWork.cashIn(game.state.month),
         game.contractOvertimePay(project),
       );
-      expect(overtime.contractWork.active!.isOvertimeIn(game.state.month), isTrue);
+      expect(
+        overtime.contractWork.active!.isOvertimeIn(game.state.month),
+        isTrue,
+      );
       final id = project.memberIds.first;
       expect(
         overtime.management.satisfactionDeltas[id],

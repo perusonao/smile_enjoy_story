@@ -179,7 +179,8 @@ class PublicDemoContractWorkProject {
   bool get isResolved => outcome != null;
 
   /// 見積りの工数（人月）に標準の月の量（100）をかけたもの.
-  int get workloadPoints => headcount * (durationMonths - (extended ? 1 : 0)) * 100;
+  int get workloadPoints =>
+      headcount * (durationMonths - (extended ? 1 : 0)) * 100;
 
   /// 仕上げるのに必要な量（難度をかけた、本当の量）.
   int get requiredPoints => workloadPoints * difficultyPercent ~/ 100;
@@ -398,10 +399,12 @@ class PublicDemoContractWork {
       active?.startMonth == month ||
       history.any((p) => p.startMonth == month);
 
-  int get deliveredCount =>
-      history.where((p) => p.outcome == PublicDemoContractOutcome.delivered).length;
-  int get failedCount =>
-      history.where((p) => p.outcome == PublicDemoContractOutcome.failed).length;
+  int get deliveredCount => history
+      .where((p) => p.outcome == PublicDemoContractOutcome.delivered)
+      .length;
+  int get failedCount => history
+      .where((p) => p.outcome == PublicDemoContractOutcome.failed)
+      .length;
 
   /// これまでに受けた案件の数（進行中を含む）.
   int get acceptedCount => history.length + (active == null ? 0 : 1);
@@ -543,7 +546,10 @@ class PublicDemoContractRules {
   /// オファーを出す取引先（信頼度40以上。なければ取引のある会社）.
   static List<String> sourceClients(PublicDemoClientBook book) {
     final ids = book.trust.keys.toList()..sort();
-    final trusted = [for (final id in ids) if (book.pointsOf(id) >= 40) id];
+    final trusted = [
+      for (final id in ids)
+        if (book.pointsOf(id) >= 40) id,
+    ];
     return trusted.isNotEmpty ? trusted : ids;
   }
 
@@ -635,7 +641,10 @@ class PublicDemoContractRules {
       1 => 1 + rng.nextInt(3),
       _ => 1 + rng.nextInt(2),
     };
-    final durations = [for (var d = 2; d <= 4; d++) if (d <= maxDuration) d];
+    final durations = [
+      for (var d = 2; d <= 4; d++)
+        if (d <= maxDuration) d,
+    ];
     final duration = durations[rng.nextInt(durations.length)];
     // 隠れた難度（％）. 信頼が高い取引先ほど、無理の少ない依頼になる.
     final difficulty = switch (tier) {

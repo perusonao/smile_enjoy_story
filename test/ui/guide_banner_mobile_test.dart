@@ -14,17 +14,24 @@ import 'package:smile_enjoy_story/ui/engineers/engineer_detail_screen.dart';
 
 void main() {
   for (final width in [360.0, 390.0]) {
-    testWidgets('guide banner + SkillSheet dialog fit at ${width.toInt()}px', (tester) async {
+    testWidgets('guide banner + SkillSheet dialog fit at ${width.toInt()}px', (
+      tester,
+    ) async {
       tester.view.physicalSize = Size(width, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
 
       final state = GameEngine.newGame(seed: 6);
       final focusId = ProgressionEngine.focusEmployeeId(state)!;
-      SharedPreferences.setMockInitialValues({'ses_playable_save_v1': jsonEncode(state.toJson())});
+      SharedPreferences.setMockInitialValues({
+        'ses_playable_save_v1': jsonEncode(state.toJson()),
+      });
       final controller = GameController();
       await tester.pumpWidget(
-        GameScope(controller: controller, child: MaterialApp(home: EngineerDetailScreen(engineerId: focusId))),
+        GameScope(
+          controller: controller,
+          child: MaterialApp(home: EngineerDetailScreen(engineerId: focusId)),
+        ),
       );
       await tester.pumpAndSettle();
 

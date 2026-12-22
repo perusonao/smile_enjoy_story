@@ -274,7 +274,10 @@ class PublicDemoPositionRules {
       : 'もったいない（格が上）';
 
   /// 「格SE → PG：もったいない（格が上）」（交渉・更新の判断に添える一行）.
-  static String noteFor(PublicDemoPosition engineer, PublicDemoPosition project) =>
+  static String noteFor(
+    PublicDemoPosition engineer,
+    PublicDemoPosition project,
+  ) =>
       '格${engineer.short} → ${project.short}：${gapLabel(gap(engineer, project))}';
 
   /// 社員が相談に来る（「力を持て余している」）段数の下限.

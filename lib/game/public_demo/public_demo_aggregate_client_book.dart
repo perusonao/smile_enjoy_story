@@ -136,7 +136,8 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
             (c) =>
                 c.engineerId == e.id &&
                 c.projectId == projectId &&
-                c.stage == PublicDemoOfferCandidateStage.clientInterviewPassed &&
+                c.stage ==
+                    PublicDemoOfferCandidateStage.clientInterviewPassed &&
                 c.hasGenuineInterviewRecord &&
                 holdsOffers(c.engineerId),
           ))
@@ -242,7 +243,8 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (clientId == PublicDemoClientBook.directClientId) {
       return '$head。直契約先はLv4の人数（今$capacity人）までしか受け入れない';
     }
-    final level = clientBook.trustOf(clientId) ?? PublicDemoClientTrust.firstDeal;
+    final level =
+        clientBook.trustOf(clientId) ?? PublicDemoClientTrust.firstDeal;
     final nextAt = level.nextAt;
     final next = PublicDemoClientTrust.values
         .where((t) => t.minPoints == nextAt)
@@ -324,7 +326,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       final names = projectSeatNames(projectId);
       return 'この案件の枠は埋まった'
           '${parsedKind == null ? '' : '（募集${parsedKind.seats}人'
-                '${names.isEmpty ? '' : '：${names.join('・')}'}）'}';
+                    '${names.isEmpty ? '' : '：${names.join('・')}'}）'}';
     }
     final parsed = PublicDemoClientBook.parseId(projectId);
     if (parsed != null && current != projectId) {
@@ -842,14 +844,14 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
 
   /// 開拓の月末ごとの進み（営業担当がいると増える）.
   int get prospectPace =>
-      1 +
-      PublicDemoSalesRep.developmentBonusIn(state, month: state.month);
+      1 + PublicDemoSalesRep.developmentBonusIn(state, month: state.month);
 
   /// 開拓が開通するまでに、月末の締めをあと何回迎えるか. 開拓中でなければ、
   /// 今月始めた場合の回数（始めた月の月末から進む）.
   int get prospectClosesToOpen {
     final left =
-        PublicDemoClientBook.prospectGoal - (clientBook.prospect?.progress ?? 0);
+        PublicDemoClientBook.prospectGoal -
+        (clientBook.prospect?.progress ?? 0);
     return left <= 0 ? 0 : (left / prospectPace).ceil();
   }
 

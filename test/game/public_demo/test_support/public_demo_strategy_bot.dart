@@ -1507,10 +1507,12 @@ class PublicDemoStrategyBot {
     );
     if (current.management.salesStaffCount < style.target &&
         style.accepts(gain: gain, salary: met.requestedSalary)) {
-      return _makeRoom(current, PublicDemoStrategyPolicy.standard)
-          .offerSalesApplicant(
-            annualIncome: policy.offerStyle.annualFor(met.requestedAnnual),
-          );
+      return _makeRoom(
+        current,
+        PublicDemoStrategyPolicy.standard,
+      ).offerSalesApplicant(
+        annualIncome: policy.offerStyle.annualFor(met.requestedAnnual),
+      );
     }
     return current.declineSalesApplicant();
   }
@@ -2236,7 +2238,9 @@ class PublicDemoStrategyPolicy {
   /// This policy with a different 自社開発の方針 (検証用).
   PublicDemoStrategyPolicy withInHouse(PublicDemoInHouseStyle style) => _copy(
     inHouseStyle: style,
-    label: style == PublicDemoInHouseStyle.skip ? name : '$name(${style.label})',
+    label: style == PublicDemoInHouseStyle.skip
+        ? name
+        : '$name(${style.label})',
   );
 
   /// 賞与の査定の付け方（初期値は判断なし＝これまでと同じ）.
@@ -2267,7 +2271,9 @@ class PublicDemoStrategyPolicy {
   /// This policy with a different [offerStyle] (検証用).
   PublicDemoStrategyPolicy withOffer(PublicDemoOfferStyle style) => _copy(
     offerStyle: style,
-    label: style == PublicDemoOfferStyle.requested ? name : '$name(${style.label})',
+    label: style == PublicDemoOfferStyle.requested
+        ? name
+        : '$name(${style.label})',
   );
 
   /// This policy with a different [tripStyle] (検証用).

@@ -47,8 +47,7 @@ class PublicDemoHiringOfferOutlook {
   /// 希望の8割未満か（ひよりが止める一言を出す）.
   bool get rude => percent < PublicDemoAnnualIncome.rudeBelowPercent;
 
-  static const String hiyoriLine =
-      '「さすがに失礼です。希望の8割を切る額ですよ…」';
+  static const String hiyoriLine = '「さすがに失礼です。希望の8割を切る額ですよ…」';
 
   String get satisfactionLabel => joiningSatisfaction >= 70
       ? '高め'
@@ -77,8 +76,10 @@ class PublicDemoHiringOfferOutlook {
       requestedAnnual: requestedAnnual,
       requestedMonthlySalary: requestedMonthlySalary,
     );
-    final percent = PublicDemoAnnualIncome.percentOf(annual, requestedAnnual)
-        .round();
+    final percent = PublicDemoAnnualIncome.percentOf(
+      annual,
+      requestedAnnual,
+    ).round();
     final satisfaction =
         (defaultEmployeeMorale +
                 PublicDemoSalaryOfferEvaluator.moraleDeltaOf(

@@ -35,36 +35,65 @@ import 'public_demo_rng.dart';
 class PublicDemoSeededRecruitmentGenerator {
   const PublicDemoSeededRecruitmentGenerator._();
 
+  /// 6月の「はじめての採用面接」に必ず1人いる応募者の枠番号（0始まり）.
+  /// 通常の募集（0〜数人）の枠とぶつからない大きな番号にする。id から
+  /// 同じ人を作り直せる（[regenerateDomainApplicant]）.
+  static const int introducedSlot = 9;
+
+  /// 枠 [slot] の1人だけを作る（[generate] の同じ枠と同じ人になる）.
+  static PublicDemoApplicant generateSlot({
+    required int runSeed,
+    required int month,
+    required PublicDemoRecruitmentMedium medium,
+    required int slot,
+  }) =>
+      _generateAt(runSeed: runSeed, month: month, medium: medium, index: slot);
+
   static List<PublicDemoApplicant> generate({
     required int runSeed,
     required int month,
     required PublicDemoRecruitmentMedium medium,
     required int count,
   }) {
-    return List.generate(count, (index) {
-      final identifier = '${medium.name}:$index';
-      final id = 'recruitment-$month-${medium.name}-${index + 1}';
-      if (medium == PublicDemoRecruitmentMedium.free &&
-          _rollsInexperienced(
-            runSeed: runSeed,
-            month: month,
-            identifier: identifier,
-          )) {
-        return _inexperiencedCandidate(
-          runSeed: runSeed,
-          month: month,
-          identifier: identifier,
-          id: id,
-        );
-      }
-      final applicant = _pickApplicant(
+    return List.generate(
+      count,
+      (index) => _generateAt(
         runSeed: runSeed,
         month: month,
         medium: medium,
+        index: index,
+      ),
+    );
+  }
+
+  static PublicDemoApplicant _generateAt({
+    required int runSeed,
+    required int month,
+    required PublicDemoRecruitmentMedium medium,
+    required int index,
+  }) {
+    final identifier = '${medium.name}:$index';
+    final id = 'recruitment-$month-${medium.name}-${index + 1}';
+    if (medium == PublicDemoRecruitmentMedium.free &&
+        _rollsInexperienced(
+          runSeed: runSeed,
+          month: month,
+          identifier: identifier,
+        )) {
+      return _inexperiencedCandidate(
+        runSeed: runSeed,
+        month: month,
         identifier: identifier,
+        id: id,
       );
-      return _project(applicant, id: id, medium: medium);
-    });
+    }
+    final applicant = _pickApplicant(
+      runSeed: runSeed,
+      month: month,
+      medium: medium,
+      identifier: identifier,
+    );
+    return _project(applicant, id: id, medium: medium);
   }
 
   /// Recovers the exact full domain [Applicant] this candidate was

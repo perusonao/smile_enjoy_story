@@ -36,7 +36,9 @@ List<SkillSheet> _skillSheetsFor(List<Engineer> engineers, int week) => [
   for (final e in engineers)
     SkillSheet.fromActual(
       employeeId: e.id,
-      languageMonths: e.profile.languageSkills.map((k, v) => MapEntry(k, v.actualExperienceMonths)),
+      languageMonths: e.profile.languageSkills.map(
+        (k, v) => MapEntry(k, v.actualExperienceMonths),
+      ),
       skills: e.profile.techSkills,
       week: week,
     ),
@@ -74,11 +76,23 @@ GameState _threeEngineerState() {
   final engineers = [e1, e2, e3];
   return state.copyWith(
     engineers: engineers,
-    company: state.company.copyWith(engineerIds: engineers.map((e) => e.id).toList()),
+    company: state.company.copyWith(
+      engineerIds: engineers.map((e) => e.id).toList(),
+    ),
     skillSheets: _skillSheetsFor(engineers, state.week),
     activeAssignments: [
-      ActiveAssignment(engineerId: e1.id, project: projectA, remainingWeeks: 8, assignedWeek: 1),
-      ActiveAssignment(engineerId: e2.id, project: projectB, remainingWeeks: 5, assignedWeek: 1),
+      ActiveAssignment(
+        engineerId: e1.id,
+        project: projectA,
+        remainingWeeks: 8,
+        assignedWeek: 1,
+      ),
+      ActiveAssignment(
+        engineerId: e2.id,
+        project: projectB,
+        remainingWeeks: 5,
+        assignedWeek: 1,
+      ),
     ],
     waitingStreak: {e3.id: 2},
   );
@@ -96,10 +110,7 @@ GameState _longStringsState() {
   );
   final engineer = buildEngineer(
     id: 'e-long',
-    profile: buildApplicant(
-      id: 'a-long',
-      name: '田中山田佐藤鈴木高橋渡辺伊藤中村小林加藤',
-    ),
+    profile: buildApplicant(id: 'a-long', name: '田中山田佐藤鈴木高橋渡辺伊藤中村小林加藤'),
     status: EngineerStatus.assigned,
   );
   return state.copyWith(
@@ -107,7 +118,12 @@ GameState _longStringsState() {
     company: state.company.copyWith(engineerIds: [engineer.id]),
     skillSheets: _skillSheetsFor([engineer], state.week),
     activeAssignments: [
-      ActiveAssignment(engineerId: engineer.id, project: project, remainingWeeks: 3, assignedWeek: 1),
+      ActiveAssignment(
+        engineerId: engineer.id,
+        project: project,
+        remainingWeeks: 3,
+        assignedWeek: 1,
+      ),
     ],
   );
 }
@@ -138,23 +154,40 @@ GameState _legacyInFlightState() {
     status: EngineerStatus.interviewScheduled,
   );
   final engineers = [assigned, proposed, interviewScheduled];
-  final project = buildProject(id: 'proj-legacy', clientId: sampleClients[0].id, title: 'legacy案件');
+  final project = buildProject(
+    id: 'proj-legacy',
+    clientId: sampleClients[0].id,
+    title: 'legacy案件',
+  );
   return state.copyWith(
     engineers: engineers,
-    company: state.company.copyWith(engineerIds: engineers.map((e) => e.id).toList()),
+    company: state.company.copyWith(
+      engineerIds: engineers.map((e) => e.id).toList(),
+    ),
     skillSheets: _skillSheetsFor(engineers, state.week),
     activeAssignments: [
-      ActiveAssignment(engineerId: assigned.id, project: project, remainingWeeks: 4, assignedWeek: 1),
+      ActiveAssignment(
+        engineerId: assigned.id,
+        project: project,
+        remainingWeeks: 4,
+        assignedWeek: 1,
+      ),
     ],
   );
 }
 
-Future<GameController> _pumpList(WidgetTester tester, GameState state, {double width = 390}) async {
+Future<GameController> _pumpList(
+  WidgetTester tester,
+  GameState state, {
+  double width = 390,
+}) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  SharedPreferences.setMockInitialValues({'ses_playable_save_v1': jsonEncode(state.toJson())});
+  SharedPreferences.setMockInitialValues({
+    'ses_playable_save_v1': jsonEncode(state.toJson()),
+  });
   final controller = GameController();
   await tester.pumpWidget(
     GameScope(
@@ -168,7 +201,9 @@ Future<GameController> _pumpList(WidgetTester tester, GameState state, {double w
 
 void main() {
   group('A/D: roster renders with name/status/key info', () {
-    testWidgets('all three cards show name, status chip, and role/skill line', (tester) async {
+    testWidgets('all three cards show name, status chip, and role/skill line', (
+      tester,
+    ) async {
       await _pumpList(tester, _threeEngineerState());
 
       expect(find.text('鈴木 花子'), findsOneWidget);
@@ -207,45 +242,53 @@ void main() {
   });
 
   group('C: filtering switches which cards show', () {
-    testWidgets('tapping 参画中 hides the waiting engineer; tapping 待機中 hides the assigned ones', (tester) async {
-      await _pumpList(tester, _threeEngineerState());
+    testWidgets(
+      'tapping 参画中 hides the waiting engineer; tapping 待機中 hides the assigned ones',
+      (tester) async {
+        await _pumpList(tester, _threeEngineerState());
 
-      await tester.tap(find.text('参画中 2'));
-      await tester.pumpAndSettle();
-      expect(find.text('鈴木 花子'), findsOneWidget);
-      expect(find.text('田中 一郎'), findsOneWidget);
-      expect(find.text('山田 太郎'), findsNothing);
+        await tester.tap(find.text('参画中 2'));
+        await tester.pumpAndSettle();
+        expect(find.text('鈴木 花子'), findsOneWidget);
+        expect(find.text('田中 一郎'), findsOneWidget);
+        expect(find.text('山田 太郎'), findsNothing);
 
-      await tester.tap(find.text('待機中 1'));
-      await tester.pumpAndSettle();
-      expect(find.text('鈴木 花子'), findsNothing);
-      expect(find.text('田中 一郎'), findsNothing);
-      expect(find.text('山田 太郎'), findsOneWidget);
+        await tester.tap(find.text('待機中 1'));
+        await tester.pumpAndSettle();
+        expect(find.text('鈴木 花子'), findsNothing);
+        expect(find.text('田中 一郎'), findsNothing);
+        expect(find.text('山田 太郎'), findsOneWidget);
 
-      await tester.tap(find.text('すべて 3'));
-      await tester.pumpAndSettle();
-      expect(find.text('鈴木 花子'), findsOneWidget);
-      expect(find.text('田中 一郎'), findsOneWidget);
-      expect(find.text('山田 太郎'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        await tester.tap(find.text('すべて 3'));
+        await tester.pumpAndSettle();
+        expect(find.text('鈴木 花子'), findsOneWidget);
+        expect(find.text('田中 一郎'), findsOneWidget);
+        expect(find.text('山田 太郎'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('E: tapping a card opens EngineerDetailScreen', () {
-    testWidgets('tapping the waiting engineer card navigates to its detail screen', (tester) async {
-      await _pumpList(tester, _threeEngineerState());
+    testWidgets(
+      'tapping the waiting engineer card navigates to its detail screen',
+      (tester) async {
+        await _pumpList(tester, _threeEngineerState());
 
-      await tester.tap(find.text('山田 太郎'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('山田 太郎'));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(EngineerDetailScreen), findsOneWidget);
-      expect(find.widgetWithText(AppBar, '山田 太郎'), findsOneWidget);
-    });
+        expect(find.byType(EngineerDetailScreen), findsOneWidget);
+        expect(find.widgetWithText(AppBar, '山田 太郎'), findsOneWidget);
+      },
+    );
   });
 
   group('F/G: no overflow at 360px/390px', () {
     for (final width in _widths) {
-      testWidgets('three-engineer roster at ${width.toInt()}px', (tester) async {
+      testWidgets('three-engineer roster at ${width.toInt()}px', (
+        tester,
+      ) async {
         await _pumpList(tester, _threeEngineerState(), width: width);
         expect(tester.takeException(), isNull);
       });
@@ -262,7 +305,9 @@ void main() {
   });
 
   group('I: renders in Beginner Mode', () {
-    testWidgets('a Beginner Mode journey shows the roster with no exception', (tester) async {
+    testWidgets('a Beginner Mode journey shows the roster with no exception', (
+      tester,
+    ) async {
       final state = playThroughPrologue(11);
       expect(BeginnerModeEngine.isBeginnerJourney(state), isTrue);
       await _pumpList(tester, state);
@@ -272,8 +317,12 @@ void main() {
   });
 
   group('J: renders in Free Mode', () {
-    testWidgets('a free-management save shows the roster with no exception', (tester) async {
-      final state = GameEngine.skipFoundingTutorial(GameEngine.newGame(seed: 23));
+    testWidgets('a free-management save shows the roster with no exception', (
+      tester,
+    ) async {
+      final state = GameEngine.skipFoundingTutorial(
+        GameEngine.newGame(seed: 23),
+      );
       expect(BeginnerModeEngine.isBeginnerJourney(state), isFalse);
       await _pumpList(tester, state);
       expect(find.byType(EngineerListScreen), findsOneWidget);
@@ -282,25 +331,30 @@ void main() {
   });
 
   group('K: viewing/filtering never mutates GameState', () {
-    testWidgets('GameState is byte-identical (toJson) before and after filter taps', (tester) async {
-      final controller = await _pumpList(tester, _threeEngineerState());
-      // Baseline captured *after* boot, not before: [GameController]'s own
-      // load-time reconcile (BeginnerModeEngine/ProgressionEngine/
-      // PrologueEngine) is expected, ordinary boot behavior, unrelated to
-      // this screen — what this test guards is that simply looking at 社員
-      // and switching its filter causes no *further* change on top of that.
-      final baseline = jsonEncode(controller.state.toJson());
+    testWidgets(
+      'GameState is byte-identical (toJson) before and after filter taps',
+      (tester) async {
+        final controller = await _pumpList(tester, _threeEngineerState());
+        // Baseline captured *after* boot, not before: [GameController]'s own
+        // load-time reconcile (BeginnerModeEngine/ProgressionEngine/
+        // PrologueEngine) is expected, ordinary boot behavior, unrelated to
+        // this screen — what this test guards is that simply looking at 社員
+        // and switching its filter causes no *further* change on top of that.
+        final baseline = jsonEncode(controller.state.toJson());
 
-      for (final label in ['参画中 2', '待機中 1', 'すべて 3']) {
-        await tester.tap(find.text(label));
-        await tester.pumpAndSettle();
-        expect(jsonEncode(controller.state.toJson()), baseline);
-      }
-    });
+        for (final label in ['参画中 2', '待機中 1', 'すべて 3']) {
+          await tester.tap(find.text(label));
+          await tester.pumpAndSettle();
+          expect(jsonEncode(controller.state.toJson()), baseline);
+        }
+      },
+    );
   });
 
   group('L: utilization display matches GameState.utilizationPercent', () {
-    testWidgets('稼働率 shows the same value as state.utilizationPercent', (tester) async {
+    testWidgets('稼働率 shows the same value as state.utilizationPercent', (
+      tester,
+    ) async {
       final state = _threeEngineerState();
       // 2 assigned / 3 engineers = 67% (rounded), the same rounding
       // GameState.utilizationPercent itself uses — no UI-side re-derivation.
@@ -311,27 +365,30 @@ void main() {
   });
 
   group('M: legacy proposed/interviewScheduled engineers count as 待機中', () {
-    testWidgets('counts stay consistent and neither status disappears from both filters', (tester) async {
-      await _pumpList(tester, _legacyInFlightState());
+    testWidgets(
+      'counts stay consistent and neither status disappears from both filters',
+      (tester) async {
+        await _pumpList(tester, _legacyInFlightState());
 
-      // 1 assigned, 2 legacy in-flight (neither literally `waiting`) — the
-      // すべて/参画中/待機中 split must still add up to the full roster.
-      expect(find.text('すべて 3'), findsOneWidget);
-      expect(find.text('参画中 1'), findsOneWidget);
-      expect(find.text('待機中 2'), findsOneWidget);
+        // 1 assigned, 2 legacy in-flight (neither literally `waiting`) — the
+        // すべて/参画中/待機中 split must still add up to the full roster.
+        expect(find.text('すべて 3'), findsOneWidget);
+        expect(find.text('参画中 1'), findsOneWidget);
+        expect(find.text('待機中 2'), findsOneWidget);
 
-      await tester.tap(find.text('参画中 1'));
-      await tester.pumpAndSettle();
-      expect(find.text('佐藤 次郎'), findsOneWidget);
-      expect(find.text('高橋 三郎'), findsNothing);
-      expect(find.text('伊藤 四郎'), findsNothing);
+        await tester.tap(find.text('参画中 1'));
+        await tester.pumpAndSettle();
+        expect(find.text('佐藤 次郎'), findsOneWidget);
+        expect(find.text('高橋 三郎'), findsNothing);
+        expect(find.text('伊藤 四郎'), findsNothing);
 
-      await tester.tap(find.text('待機中 2'));
-      await tester.pumpAndSettle();
-      expect(find.text('佐藤 次郎'), findsNothing);
-      expect(find.text('高橋 三郎'), findsOneWidget);
-      expect(find.text('伊藤 四郎'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        await tester.tap(find.text('待機中 2'));
+        await tester.pumpAndSettle();
+        expect(find.text('佐藤 次郎'), findsNothing);
+        expect(find.text('高橋 三郎'), findsOneWidget);
+        expect(find.text('伊藤 四郎'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

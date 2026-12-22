@@ -65,7 +65,28 @@ enum PublicDemoHiringSalaryExpectation { below, fair, above }
 
 /// 選べる聞き方1つ.
 class PublicDemoHiringApproach {
-  const PublicDemoHiringApproach(this.tone, this.label, this.question);
+  const PublicDemoHiringApproach(
+    this.tone,
+    this.label,
+    this.question, [
+    this.topic,
+  ]);
+
+  /// どの問いの聞き方か（性格ヒントの出し分けに使う）.
+  final PublicDemoHiringTopic? topic;
+
+  /// 性格ヒント（2026-12-22 指摘6）: どんな人に合う聞き方か。応募者の
+  /// 第一印象（[PublicDemoHiringSubject.firstImpression]）と見比べて、初見でも
+  /// 推測できるようにする。当たりを教えるのではなく、向き不向きの傾向だけ.
+  String get hint => switch (tone) {
+    PublicDemoHiringTone.open => '話し好き・社交的な人が乗りやすい。人見知りは固まる',
+    PublicDemoHiringTone.specific => '人見知りでも答えやすい。誰にでも無難',
+    PublicDemoHiringTone.direct => switch (topic) {
+      PublicDemoHiringTopic.salary => '交渉に強い人には通じる。弱い人・せっかちな人は固まる',
+      PublicDemoHiringTopic.character => '向上心の高い人は燃える。人見知り・せっかちな人は苦手',
+      _ => '気が長く自信のある人向き。人見知り・せっかちな人は苦手',
+    },
+  };
 
   final PublicDemoHiringTone tone;
 
@@ -128,6 +149,13 @@ class PublicDemoHiringSubject {
 
   /// 評判が低いときの一言（理由に添える）. なければ null.
   final String? reputationNote;
+
+  /// 第一印象の一言（表情から社交性を推し量れるように。性格ヒントと見比べる）.
+  String get firstImpression => switch (sociability) {
+    PublicDemoTraitBand.high => 'にこやかで、話し好きそうだ',
+    PublicDemoTraitBand.medium => '落ち着いていて、受け答えは丁寧そうだ',
+    PublicDemoTraitBand.low => '緊張した様子で、人見知りかもしれない',
+  };
 
   /// 最初の表情（人見知りは戸惑い気味、社交的はにこやか）.
   PublicDemoHiringMood get firstMood => switch (sociability) {
@@ -348,16 +376,19 @@ class PublicDemoHiringInterview {
           PublicDemoHiringTone.open,
           '得意なことを自由に話してもらう',
           sales ? '「これまでの営業で、手応えがあった仕事を聞かせてください」' : '「得意な分野について、自由に話してください」',
+          PublicDemoHiringTopic.skill,
         ),
         PublicDemoHiringApproach(
           PublicDemoHiringTone.specific,
           '直近の仕事を具体的に聞く',
           sales ? '「直近の商談で、何を、どう進めましたか？」' : '「直近の現場で、何を担当し、どこまで任されましたか？」',
+          PublicDemoHiringTopic.skill,
         ),
         PublicDemoHiringApproach(
           PublicDemoHiringTone.direct,
           sales ? '数字の実績を単刀直入に聞く' : '知識を試す質問をする',
           sales ? '「去年の売上目標と、達成率を教えてください」' : '「この技術の落とし穴を3つ挙げてください」',
+          PublicDemoHiringTopic.skill,
         ),
       ]),
       PublicDemoHiringQuestion(PublicDemoHiringTopic.character, [
@@ -365,16 +396,19 @@ class PublicDemoHiringInterview {
           PublicDemoHiringTone.specific,
           'チームでの役割を具体的に聞く',
           '「前の職場で、チームの中ではどんな役割でしたか？」',
+          PublicDemoHiringTopic.character,
         ),
         PublicDemoHiringApproach(
           PublicDemoHiringTone.direct,
           'うまくいかなかった経験を聞く',
           '「仕事で一番つらかったことと、どう乗り越えたかを教えてください」',
+          PublicDemoHiringTopic.character,
         ),
         PublicDemoHiringApproach(
           PublicDemoHiringTone.open,
           '休日や趣味から切り出す',
           '「休みの日は、何をして過ごしていますか？」',
+          PublicDemoHiringTopic.character,
         ),
       ]),
       PublicDemoHiringQuestion(PublicDemoHiringTopic.salary, [
@@ -382,16 +416,19 @@ class PublicDemoHiringInterview {
           PublicDemoHiringTone.direct,
           sales ? '固定給でも来られるか単刀直入に聞く' : 'いくらなら来るか単刀直入に聞く',
           sales ? '「月給は固定ですが、その条件で来てもらえますか？」' : '「いくらなら、うちに来てもらえますか？」',
+          PublicDemoHiringTopic.salary,
         ),
         PublicDemoHiringApproach(
           PublicDemoHiringTone.open,
           '他社の選考状況をそれとなく聞く',
           '「ほかの会社も受けていますか？ 状況を教えてもらえますか」',
+          PublicDemoHiringTopic.salary,
         ),
         PublicDemoHiringApproach(
           PublicDemoHiringTone.specific,
           '希望額の理由を聞く',
           sales ? '「前職の給与と、今回の条件への考えを教えてください」' : '「この希望額は、どう考えて決めましたか？」',
+          PublicDemoHiringTopic.salary,
         ),
       ]),
     ];

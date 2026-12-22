@@ -192,6 +192,17 @@ void main() {
     // 履歴書が見え、顔と質問が出る. まだ行動は使っていない.
     expect(find.byKey(const Key('public-demo-hiring-resume')), findsOneWidget);
     expect(save.aggregate.state.salesRemaining, actionsBefore);
+    // 指摘6: 各聞き方に性格のヒントが付き、応募者の第一印象と見比べられる.
+    expect(
+      find.byKey(const Key('public-demo-hiring-approach-hint')),
+      findsNWidgets(3),
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('public-demo-hiring-reply')))
+          .data,
+      contains('第一印象：${subject.firstImpression}'),
+    );
 
     final gauges = <String>[];
     final replies = <String>[];

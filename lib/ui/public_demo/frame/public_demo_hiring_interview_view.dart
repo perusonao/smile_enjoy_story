@@ -364,7 +364,9 @@ class _PublicDemoHiringInterviewViewState
         _applicantPanel(
           mood: run.mood,
           reply: last?.reply,
-          hint: index == 0 ? '「よろしくお願いします」' : null,
+          hint: index == 0
+              ? '「よろしくお願いします」\n（第一印象：${_subject.firstImpression}）'
+              : null,
         ),
         const Spacer(),
         Text(
@@ -980,6 +982,18 @@ class _ApproachButton extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 color: Colors.black54,
+                height: 1.25,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '性格のヒント：${approach.hint}',
+              key: const Key('public-demo-hiring-approach-hint'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: Color(0xFF8D5A00),
                 height: 1.25,
               ),
             ),

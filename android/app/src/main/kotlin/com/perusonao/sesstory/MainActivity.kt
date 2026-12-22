@@ -1,4 +1,4 @@
-package com.smileenjoystory.smile_enjoy_story
+package com.perusonao.sesstory
 
 import io.flutter.embedding.android.FlutterActivity
 

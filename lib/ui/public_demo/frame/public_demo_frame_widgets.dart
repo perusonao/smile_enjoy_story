@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import '../../asset_paths.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
+import 'public_demo_guide_widgets.dart' show PublicDemoGuideGlow;
 import 'public_demo_images.dart';
 
 /// 再設計 第3段階「見た目と物語」: the resident frame (360×800 基準).
@@ -88,12 +89,16 @@ class PublicDemoTopBar extends StatelessWidget {
     required this.display,
     required this.onSettings,
     this.settingsOpen = false,
+    this.glowSettings = false,
     this.onMoney,
   });
 
   final PublicDemoFrameDisplay display;
   final VoidCallback onSettings;
   final bool settingsOpen;
+
+  /// ガイドが⚙（設定）を指している間は光らせる（機能の解放の告知）.
+  final bool glowSettings;
 
   /// 現金ピルを押したとき（内訳シートを開く）.
   final VoidCallback? onMoney;
@@ -210,13 +215,17 @@ class PublicDemoTopBar extends StatelessWidget {
                 ),
               ),
             ),
-            IconButton(
-              key: const Key('public-demo-settings'),
-              tooltip: settingsOpen ? '設定を閉じる' : '設定',
-              onPressed: onSettings,
-              icon: Icon(
-                settingsOpen ? Icons.close : Icons.settings_outlined,
-                color: Colors.white,
+            PublicDemoGuideGlow(
+              active: glowSettings,
+              radius: 24,
+              child: IconButton(
+                key: const Key('public-demo-settings'),
+                tooltip: settingsOpen ? '設定を閉じる' : '設定',
+                onPressed: onSettings,
+                icon: Icon(
+                  settingsOpen ? Icons.close : Icons.settings_outlined,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],

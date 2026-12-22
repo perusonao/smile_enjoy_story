@@ -444,6 +444,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   Set<String> _guideSeenTips = {};
   String? _guideFailureLine;
 
+  /// 解放の告知で、設定タブを入口のカードまで送り終えた鍵（1回だけ送る）.
+  String? _guideScrolledTo;
+
   @override
   void initState() {
     super.initState();

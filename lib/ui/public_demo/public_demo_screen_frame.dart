@@ -135,6 +135,9 @@ extension _SFrame on _S {
             return _GuideFocus(hint.text, _GuideSpot.homeMonth);
           case PublicDemoGuideTarget.none:
             return _GuideFocus(hint.text, _GuideSpot.none);
+          // 解放の告知: ホームでは入口のある⚙（設定）を光らせる.
+          case PublicDemoGuideTarget.entry:
+            return _GuideFocus(hint.text, _GuideSpot.settings);
           case PublicDemoGuideTarget.mission:
             final card = _homeCardDecision(
               _listedDecisions,
@@ -144,6 +147,13 @@ extension _SFrame on _S {
             if (decision == null || card?.id != decision.id) return null;
             return _GuideFocus(hint.text, _GuideSpot.homeNext);
         }
+      // 解放の告知: 設定タブでは入口のカードを矢印で指す.
+      case _S._menuTabIndex when hint.target == PublicDemoGuideTarget.entry:
+        return _GuideFocus(
+          PublicDemoGuide.unlockCardText(hint.tipKey),
+          _GuideSpot.menuEntry,
+          hint.tipKey,
+        );
       case _S._salesTabIndex:
         if (decision == null) return null;
         // 2026-12-17: 面談の同席などは営業タブの上の帯からも決められる.
@@ -421,6 +431,7 @@ extension _SFrame on _S {
 
   /// 自社開発の画面（営業タブ・メニューの入口から）.
   Future<void> _openInHouse() async {
+    _markGuideTipSeen(PublicDemoGuide.inHouseUnlockKey);
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         fullscreenDialog: true,
@@ -432,8 +443,16 @@ extension _SFrame on _S {
 
   /// 受託案件のオファー・遅れの判断シート（営業タブのカードから）.
   Future<void> _openContractWork() async {
+    _markGuideTipSeen(PublicDemoGuide.contractUnlockKey);
     final decision = PublicDemoContractWorkDecisions.decisionFor(_game);
     if (decision != null) await _openDecision(decision);
+  }
+
+  /// 案内の出し終わり（解放の告知は、入口のカードを開いたら出し終える）.
+  void _markGuideTipSeen(String tip) {
+    if (_guideSeenTips.contains(tip)) return;
+    _setState(() => _guideSeenTips = {..._guideSeenTips, tip});
+    unawaited(_guideStore.markTipSeen(tip));
   }
 
   Future<void> _openDecisionSheet(PublicDemoPendingDecision decision) async {
@@ -1299,6 +1318,7 @@ extension _SFrame on _S {
             display: display,
             onSettings: _openSettings,
             settingsOpen: _selectedTabIndex == _S._menuTabIndex,
+            glowSettings: !terminal && focus?.spot == _GuideSpot.settings,
             onMoney: terminal
                 ? null
                 : switch (display.outlook) {
@@ -2231,6 +2251,12 @@ enum _GuideSpot {
 
   /// 社員タブの社員の行（[_GuideFocus.id] は社員）.
   employee,
+
+  /// 上のバーの⚙（設定）. 機能の解放の告知で、入口のある設定タブへ促す.
+  settings,
+
+  /// 設定タブの入口のカード（[_GuideFocus.id] は告知の鍵）.
+  menuEntry,
 
   /// 指すボタンはない（画面の下に吹き出しだけ）.
   none,

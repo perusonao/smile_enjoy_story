@@ -91,6 +91,7 @@ import 'frame/public_demo_hiring_interview_view.dart';
 import 'frame/public_demo_one_on_one_view.dart';
 import 'frame/public_demo_dispatch_board.dart';
 import 'frame/public_demo_home_view.dart';
+import '../../game/public_demo/public_demo_contract_work.dart';
 import 'frame/public_demo_cash_road.dart';
 import 'frame/public_demo_money_sheet.dart';
 import 'frame/public_demo_sales_decisions.dart';

@@ -1021,7 +1021,12 @@ class PublicDemoHomeView extends StatelessWidget {
     this.glowMonth = false,
     this.terminal = false,
     this.decisionCounts,
+    this.business = const [],
   });
+
+  /// 事業の入口（受託案件・自社開発。2026-12-22 指摘5）: 条件に届く前から
+  /// ホームに出し、開く条件と今の到達度を見せる.
+  final List<PublicDemoBusinessEntry> business;
 
   final PublicDemoNextActionData? next;
 
@@ -1162,6 +1167,10 @@ class PublicDemoHomeView extends StatelessWidget {
           // 現金の見込みのカードも、吹き出しが覆ってはいけない場所（2026-12-22）.
           if (cashRoad case final road?) ...[
             PublicDemoGuideKeepClear(child: road),
+            const SizedBox(height: 6),
+          ],
+          if (business.isNotEmpty) ...[
+            PublicDemoBusinessRow(entries: business),
             const SizedBox(height: 6),
           ],
           if (next case final next?)
@@ -2095,6 +2104,129 @@ class PublicDemoOfficePicture extends StatelessWidget {
           color: PublicDemoNextActionCard.orange,
         ),
       ),
+    );
+  }
+}
+
+
+/// ホームの「事業」の入口1つ（受託案件／自社開発）.
+class PublicDemoBusinessEntry {
+  const PublicDemoBusinessEntry({
+    required this.id,
+    required this.icon,
+    required this.title,
+    required this.status,
+    required this.locked,
+    required this.onTap,
+    this.glow = false,
+    this.attention = false,
+  });
+
+  /// キー用の名前（'contract-work' / 'in-house'）.
+  final String id;
+  final IconData icon;
+  final String title;
+
+  /// 1行の状態（鍵なら開く条件と今の到達度）.
+  final String status;
+  final bool locked;
+
+  /// ガイドが指している.
+  final bool glow;
+
+  /// 依頼が届いている・遅れが出ているなど、押すと決めることがある.
+  final bool attention;
+  final VoidCallback onTap;
+}
+
+/// 受託案件・自社開発の専用入口（ホームに常に出す2つの札）.
+class PublicDemoBusinessRow extends StatelessWidget {
+  const PublicDemoBusinessRow({super.key, required this.entries});
+
+  final List<PublicDemoBusinessEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      key: const Key('public-demo-business-row'),
+      children: [
+        for (var i = 0; i < entries.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: PublicDemoGuideGlow(
+              active: entries[i].glow,
+              radius: 10,
+              child: Material(
+                color: scheme.surface,
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  key: Key('public-demo-business-${entries[i].id}'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: entries[i].onTap,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: entries[i].attention
+                            ? PublicDemoFacePalette.danger
+                            : scheme.outlineVariant,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          entries[i].locked
+                              ? Icons.lock_outline
+                              : entries[i].icon,
+                          size: 18,
+                          color: entries[i].locked
+                              ? Colors.black45
+                              : scheme.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                entries[i].title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                entries[i].status,
+                                key: Key(
+                                  'public-demo-business-${entries[i].id}-status',
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

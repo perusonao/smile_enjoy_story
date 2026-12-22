@@ -135,9 +135,9 @@ extension _SFrame on _S {
             return _GuideFocus(hint.text, _GuideSpot.homeMonth);
           case PublicDemoGuideTarget.none:
             return _GuideFocus(hint.text, _GuideSpot.none);
-          // 解放の告知: ホームでは入口のある⚙（設定）を光らせる.
+          // 解放の告知: ホームでは「事業」の入口の札を光らせる.
           case PublicDemoGuideTarget.entry:
-            return _GuideFocus(hint.text, _GuideSpot.settings);
+            return _GuideFocus(hint.text, _GuideSpot.businessEntry, hint.tipKey);
           case PublicDemoGuideTarget.mission:
             final card = _homeCardDecision(
               _listedDecisions,
@@ -441,6 +441,117 @@ extension _SFrame on _S {
         ],
       ),
     );
+  }
+
+  /// ホームの「事業」の入口（2026-12-22 指摘5）. 開いていない間も、条件と
+  /// 今の到達度を札に出す。鍵の札を押すと、条件の説明（営業タブと同じカード）.
+  List<PublicDemoBusinessEntry> _businessEntries(_GuideFocus? focus) {
+    final game = _game;
+    if (!game.contractWorkEntryVisible && !game.inHouseEntryVisible) {
+      return const [];
+    }
+    final work = game.contractWork;
+    final contractLocked = !game.contractWorkUnlocked && work.acceptedCount == 0;
+    final contractAttention =
+        game.contractOffer != null || game.contractDelayDue != null;
+    final contractStatus = contractLocked
+        ? '社員${PublicDemoContractRules.unlockEngineerCount}名以上で解放'
+              '（今${game.employeeCount}名）'
+        : work.active != null
+        ? '進行中'
+        : game.contractDelayDue != null
+        ? '遅れ・対応が必要'
+        : game.contractOffer != null
+        ? '依頼が届いています'
+        : '解放済み・依頼待ち';
+    final inHouseLock = game.inHouseLockReason;
+    final current = game.inHouseCurrent;
+    final inHouseStatus = inHouseLock != null
+        ? '2年目か社員${PublicDemoInHouse.unlockEngineerCount}名で解放'
+              '（今${game.state.year}年目・${game.employeeCount}名）'
+        : current != null
+        ? '開発中 ${game.state.month - current.startMonth}/'
+              '${PublicDemoInHouse.devMonths}か月'
+        : '解放済み・開発に回せます';
+    void openLocked(Widget card) {
+      unawaited(
+        showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (sheetContext) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: SingleChildScrollView(child: card),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return [
+      if (game.contractWorkEntryVisible)
+        PublicDemoBusinessEntry(
+          id: 'contract-work',
+          icon: Icons.assignment_turned_in_outlined,
+          title: '受託案件',
+          status: contractStatus,
+          locked: contractLocked,
+          attention: contractAttention,
+          glow: focus?.glows(
+                _GuideSpot.businessEntry,
+                PublicDemoGuide.contractUnlockKey,
+              ) ??
+              false,
+          onTap: () {
+            if (contractLocked) {
+              openLocked(
+                PublicDemoContractWorkCard(
+                  aggregate: game,
+                  onOpen: () {},
+                  cardKey: 'public-demo-home-contract-work-card',
+                ),
+              );
+            } else if (contractAttention) {
+              unawaited(_openContractWork());
+            } else {
+              _markGuideTipSeen(PublicDemoGuide.contractUnlockKey);
+              openLocked(
+                PublicDemoContractWorkCard(
+                  aggregate: game,
+                  onOpen: () {},
+                  cardKey: 'public-demo-home-contract-work-card',
+                ),
+              );
+            }
+          },
+        ),
+      if (game.inHouseEntryVisible)
+        PublicDemoBusinessEntry(
+          id: 'in-house',
+          icon: Icons.rocket_launch_outlined,
+          title: '自社開発',
+          status: inHouseStatus,
+          locked: inHouseLock != null,
+          glow: focus?.glows(
+                _GuideSpot.businessEntry,
+                PublicDemoGuide.inHouseUnlockKey,
+              ) ??
+              false,
+          onTap: () {
+            if (inHouseLock != null) {
+              openLocked(
+                PublicDemoInHouseCard(
+                  aggregate: game,
+                  onOpen: () {},
+                  cardKey: 'public-demo-home-in-house-card',
+                ),
+              );
+            } else {
+              unawaited(_openInHouse());
+            }
+          },
+        ),
+    ];
   }
 
   /// 自社開発の画面（営業タブ・メニューの入口から）.
@@ -1174,6 +1285,7 @@ extension _SFrame on _S {
     return PublicDemoHomeView(
       terminal: terminal,
       decisionCounts: terminal ? null : counts,
+      business: terminal ? const [] : _businessEntries(_guideFocus(hint)),
       next: terminal || next == null
           ? null
           : PublicDemoNextActionData.of(_game, next),
@@ -2298,8 +2410,11 @@ enum _GuideSpot {
   /// 社員タブの社員の行（[_GuideFocus.id] は社員）.
   employee,
 
-  /// 上のバーの⚙（設定）. 機能の解放の告知で、入口のある設定タブへ促す.
+  /// 上のバーの⚙（設定）.
   settings,
+
+  /// ホームの「事業」の入口の札（[_GuideFocus.id] は告知の鍵）.
+  businessEntry,
 
   /// 設定タブの入口のカード（[_GuideFocus.id] は告知の鍵）.
   menuEntry,

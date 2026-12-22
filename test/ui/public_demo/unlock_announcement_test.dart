@@ -114,6 +114,9 @@ String _bubbleText(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('public-demo-guide-text'))).data!;
 
 void main() {
+  setUp(() {
+    PublicDemo01PlaceholderScreen.standaloneUnlockNoticeForTesting = true;
+  });
   test('受託案件が解放されたら、告知の案内が出る。入口を開いたあとは出ない', () {
     final game = _contractScene();
     final hint = _hint(game, const {});

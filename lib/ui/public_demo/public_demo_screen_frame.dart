@@ -92,7 +92,10 @@ extension _SFrame on _S {
         failureLine: _guideFailureLine,
       );
     }
-    if (_game.state.isFinanciallyTerminal) return null;
+    if (_game.state.isFinanciallyTerminal ||
+        !PublicDemo01PlaceholderScreen.standaloneUnlockNoticeForTesting) {
+      return null;
+    }
     return PublicDemoGuide.unlockHintFor(
       _game,
       progress: PublicDemoGuideProgress.of(_game),

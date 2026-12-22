@@ -371,6 +371,7 @@ class _PublicDemoInterviewGameViewState
           for (final f in partnerRun.plan.reasonFactors.take(1)) ...[
             const SizedBox(height: 6),
             _NoteLine(
+              key: const Key('public-demo-interview-advice-reason'),
               icon: f.good ? Icons.thumb_up : Icons.thumb_down,
               color: f.good
                   ? PublicDemoInterviewGameView.passColor

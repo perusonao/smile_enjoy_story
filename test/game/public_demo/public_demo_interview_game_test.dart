@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/domain/models/programming_language.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_judgement.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
@@ -205,17 +206,17 @@ void main() {
         );
         int rateOf(PublicDemoAggregate a) =>
             PublicDemoSalesDecisions.decideRateOffer(
-              a,
-              'eng-01',
-              negotiate: false,
-            ).aggregate
-            .closeApril(
-              monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-            )
-            .workflow
-            .assignments
-            .firstWhere((r) => r.engineerId == 'eng-01')
-            .monthlyRate!;
+                  a,
+                  'eng-01',
+                  negotiate: false,
+                ).aggregate
+                .closeApril(
+                  monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+                )
+                .workflow
+                .assignments
+                .firstWhere((r) => r.engineerId == 'eng-01')
+                .monthlyRate!;
         expect(
           rateOf(normal.aggregate) - rateOf(lowered.aggregate),
           PublicDemoSkillSheetPadding.rateBump,
@@ -344,15 +345,127 @@ void main() {
         final firstWeak = alone.strong.indexOf(false);
         expect(
           run.missedSupport,
-          // 本人重視型の相手は補足を嫌がるので、同席を勧める場面は出さない.
+          // 本人重視型の相手は補足を嫌がり、本人だけを勧めた面談で「同席して
+          // いれば」とは言わない.
           firstWeak < 0 ||
-                  alone.interviewerType == PublicDemoInterviewerType.handsOn
+                  alone.interviewerType == PublicDemoInterviewerType.handsOn ||
+                  alone.advice.fit == PublicDemoAttendFit.alone
               ? isNull
               : same(alone.questions[firstWeak]),
         );
         final attended = game.interviewPlanFor('eng-01', partner: true)!;
         expect(attended.play(attended.bestMoves).missedSupport, isNull);
       }
+    });
+
+    test('面談の勧めは判定と同じ計算: 傾き＝同席の最善の合格率−本人だけの合格率、'
+        '勧めた理由1行と結果の理由1行が一致する（2026-12-22）', () {
+      const sociable = PublicDemoEmployeeTraits(
+        bands: {
+          PublicDemoTrait.sociability: PublicDemoTraitBand.high,
+          PublicDemoTrait.proposal: PublicDemoTraitBand.high,
+        },
+      );
+      const quiet = PublicDemoEmployeeTraits(
+        bands: {
+          PublicDemoTrait.sociability: PublicDemoTraitBand.low,
+          PublicDemoTrait.techDev: PublicDemoTraitBand.low,
+        },
+      );
+      final fits = <PublicDemoAttendFit>{};
+      final handsOnFits = <PublicDemoAttendFit>{};
+      var count = 0;
+      for (final clientId in PublicDemoClientBook.clientOrder) {
+        for (final kind in [
+          PublicDemoOfferKind.firstStrict,
+          PublicDemoOfferKind.firstEasy,
+          PublicDemoOfferKind.trustedPremium,
+        ]) {
+          for (final chance in [30, 55, 80, 100]) {
+            for (final traits in [
+              PublicDemoEmployeeTraits.sato,
+              sociable,
+              quiet,
+            ]) {
+              for (final format in PublicDemoInterviewFormat.values) {
+                for (var seed = 0; seed < 4; seed++) {
+                  final projectId = PublicDemoClientBook.idFor(
+                    4,
+                    clientId,
+                    kind,
+                  );
+                  PublicDemoInterviewPlan build(bool attended) =>
+                      PublicDemoInterviewPlan.build(
+                        runSeed: seed,
+                        month: 4,
+                        engineerId: 'eng-01',
+                        engineerName: '佐藤 健',
+                        projectId: projectId,
+                        fit: PublicDemoOfferFit(
+                          language: ProgrammingLanguage.java,
+                          relevantMonths: 36,
+                          holdsLanguage: true,
+                          requiredYears: 3,
+                          chance: chance,
+                        ),
+                        traits: traits,
+                        partner: true,
+                        attended: attended,
+                        probed: false,
+                        format: format,
+                      );
+                  final attended = build(true);
+                  final alone = build(false);
+                  final tilt =
+                      attended.play(attended.bestMoves).effectiveRate -
+                      alone.play(alone.autoMoves).effectiveRate;
+                  final reason = '$clientId $kind $chance $format seed $seed';
+                  final advice = attended.advice;
+                  // 同席でも本人だけでも、同じ勧め・同じ理由が出る.
+                  expect(advice.tilt, tilt, reason: reason);
+                  expect(alone.advice.tilt, tilt, reason: reason);
+                  expect(alone.advice.headline, advice.headline);
+                  // 勧めの向きは、実際の合格率の差と同じ向き.
+                  switch (advice.fit) {
+                    case PublicDemoAttendFit.attend:
+                      expect(tilt, greaterThanOrEqualTo(3), reason: reason);
+                    case PublicDemoAttendFit.alone:
+                      expect(tilt, lessThanOrEqualTo(-3), reason: reason);
+                    case PublicDemoAttendFit.either:
+                      expect(tilt.abs(), lessThan(3), reason: reason);
+                  }
+                  // 結果の理由1行は、勧めた理由1行（同席シートの見出し）と同じ.
+                  for (final plan in [attended, alone]) {
+                    expect(
+                      plan.reasonFactors.map((f) => f.text).toList(),
+                      [advice.headline],
+                      reason: reason,
+                    );
+                  }
+                  // 勧めた側のほうが、実際に合格率が高い（逆にならない）.
+                  if (advice.fit == PublicDemoAttendFit.alone) {
+                    expect(
+                      alone.play(alone.autoMoves).effectiveRate,
+                      greaterThan(
+                        attended.play(attended.bestMoves).effectiveRate,
+                      ),
+                      reason: reason,
+                    );
+                  }
+                  fits.add(advice.fit);
+                  if (advice.type == PublicDemoInterviewerType.handsOn) {
+                    handsOnFits.add(advice.fit);
+                  }
+                  count++;
+                }
+              }
+            }
+          }
+        }
+      }
+      expect(count, greaterThan(1000));
+      expect(fits, containsAll(PublicDemoAttendFit.values));
+      expect(handsOnFits, isNotEmpty);
     });
 
     test('同席は行動1、本人だけなら行動を使わない', () {

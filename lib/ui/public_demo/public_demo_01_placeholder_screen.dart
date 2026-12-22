@@ -444,6 +444,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   Set<String> _guideSeenTips = {};
   String? _guideFailureLine;
 
+  /// 解放の告知で、設定タブを入口のカードまで送り終えた鍵（1回だけ送る）.
+  String? _guideScrolledTo;
+
   @override
   void initState() {
     super.initState();
@@ -647,6 +650,12 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         for (final event in _game.management.eventsFor(closedMonth))
           if (event.kind == PublicDemoManagementEventKind.reputation)
             PublicDemoReputation.parseMove(event.text)?.oneLine ?? event.text,
+      ],
+      lostApplicantLines: [
+        for (final event in _game.management.eventsFor(closedMonth))
+          if (event.kind == PublicDemoManagementEventKind.story &&
+              PublicDemoClientBook.isLostToOtherLine(event.text))
+            event.text,
       ],
       money: switch (_game.latestMoneyResult) {
         final money? when money.actual.month == closedMonth => money,

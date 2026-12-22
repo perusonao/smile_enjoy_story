@@ -1236,7 +1236,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
             PublicDemoManagementEvent(
               month: closedMonth,
               kind: PublicDemoManagementEventKind.story,
-              text: '${applicant.name}さんは他社に決まった',
+              text: PublicDemoClientBook.lostToOtherLine(applicant.name),
             ),
           ),
         ),
@@ -1275,7 +1275,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       if (identical(rejected, next)) continue;
       next = rejected._withStoryEvent(
         closedMonth,
-        '${applicant.name}さんは返事を待ちきれず、他社に決まった',
+        PublicDemoClientBook.lostToOtherLine(applicant.name),
       );
     }
     final sales = next.management.salesApplicant;
@@ -1292,9 +1292,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
             )
             ._withStoryEvent(
               closedMonth,
-              sales.interviewed
-                  ? '営業の${sales.name}さんは返事を待ちきれず、他社に決まった'
-                  : '営業の${sales.name}さんは他社に決まった',
+              PublicDemoClientBook.lostToOtherLine(sales.name, sales: true),
             );
       }
     }

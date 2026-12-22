@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 
 import 'test_support/public_demo_sales_rep_test_helpers.dart';
@@ -49,10 +50,16 @@ void main() {
       stageOf(game, 'archetype-gen-17-certHunter-2154'),
       PublicDemoApplicantStage.rejected,
     );
-    expect(
-      game.management.events.where((e) => e.text.contains('返事を待ちきれず')),
-      isNotEmpty,
-    );
+    // 流れた月に「◯◯さんは他社に決まりました」の1行が出る（2026-12-22）.
+    final lost = game.management
+        .eventsFor(game.state.month - 1)
+        .where((e) => PublicDemoClientBook.isLostToOtherLine(e.text))
+        .toList();
+    expect(lost, isNotEmpty);
+    final name = game.workflow.applicants
+        .firstWhere((a) => a.id == 'archetype-gen-17-certHunter-2154')
+        .name;
+    expect(lost.map((e) => e.text), contains('$nameさんは他社に決まりました'));
   });
 
   test('保留の応募者は、採用の判断キューからも消える', () {

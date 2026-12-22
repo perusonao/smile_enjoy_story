@@ -32,6 +32,35 @@ extension _SMenuTab on _S {
   /// `docs/reports/SES_NON-HOME-UI_MENU_Visual-Complete_Result.md`.
   Widget _buildMenuTab(BuildContext c) {
     final buildInfo = widget.buildInfo ?? BuildInfo.fromEnvironment();
+    // 機能の解放の告知（2026-12-22）: 入口のカードを光らせ、吹き出しが指す.
+    final focus = _guideFocus(_guideHint);
+    // 入口のカードが画面の外にあるときは、見える所まで送る（矢印が指せる）.
+    if (focus?.spot != _GuideSpot.menuEntry) _guideScrolledTo = null;
+    Widget entry(String key, Widget card) {
+      final active = focus?.glows(_GuideSpot.menuEntry, key) ?? false;
+      return PublicDemoGuideGlow(
+        active: active,
+        radius: 12,
+        child: active
+            ? Builder(
+                builder: (context) {
+                  if (_guideScrolledTo != key) {
+                    _guideScrolledTo = key;
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (context.mounted) {
+                        Scrollable.ensureVisible(context, alignment: 0.5);
+                        // 送ったあとの位置で、吹き出しの矢印を測り直す.
+                        _setState(() {});
+                      }
+                    });
+                  }
+                  return card;
+                },
+              )
+            : card,
+      );
+    }
+
     return ListView(
       key: const PageStorageKey('public-demo-menu-tab'),
       // 項目は少ないので、画面の外の行も作っておく（下の開発メニューも探せる）.
@@ -66,12 +95,14 @@ extension _SMenuTab on _S {
         const SizedBox(height: 16),
         // 自社開発（Owner決定 2026-12-21）: 設定からも開ける.
         // 開く前の説明は営業タブだけに出す（設定の並びを長くしない）.
-        if (PublicDemoInHouseCard.visible(_game) &&
-            _game.inHouseUnlocked) ...[
-          PublicDemoInHouseCard(
-            aggregate: _game,
-            onOpen: _openInHouse,
-            cardKey: 'public-demo-menu-in-house-card',
+        if (PublicDemoInHouseCard.visible(_game) && _game.inHouseUnlocked) ...[
+          entry(
+            PublicDemoGuide.inHouseUnlockKey,
+            PublicDemoInHouseCard(
+              aggregate: _game,
+              onOpen: _openInHouse,
+              cardKey: 'public-demo-menu-in-house-card',
+            ),
           ),
           const SizedBox(height: 16),
         ],
@@ -86,10 +117,13 @@ extension _SMenuTab on _S {
         ],
         // 受託案件（Owner決定 2026-12-21）: オファー・進捗・遅れの判断の入口.
         if (_game.contractWorkMenuEntryVisible) ...[
-          PublicDemoContractWorkCard(
-            aggregate: _game,
-            onOpen: _openContractWork,
-            cardKey: 'public-demo-menu-contract-work-card',
+          entry(
+            PublicDemoGuide.contractUnlockKey,
+            PublicDemoContractWorkCard(
+              aggregate: _game,
+              onOpen: _openContractWork,
+              cardKey: 'public-demo-menu-contract-work-card',
+            ),
           ),
           const SizedBox(height: 16),
         ],

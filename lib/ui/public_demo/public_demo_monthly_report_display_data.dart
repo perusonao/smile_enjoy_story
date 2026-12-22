@@ -58,7 +58,12 @@ class PublicDemoMonthlyReportDisplayData {
     this.yearEndSummary,
     this.renewalLines = const [],
     this.reputationLines = const [],
+    this.lostApplicantLines = const [],
   });
+
+  /// 応募者が他社に決まった月の通知（2026-12-22 再テストプレイ）:
+  /// 「◯◯さんは他社に決まりました」を1人1行. 流れた人がいない月は空.
+  final List<String> lostApplicantLines;
 
   /// 評判が動いた月の内訳（2026-12-22）: 「評判 52→50：退職1人 −10／…」.
   /// 評判が動かなかった月は空.
@@ -196,6 +201,7 @@ class PublicDemoMonthlyReportDisplayData {
     String? yearEndSummary,
     List<String> renewalLines = const [],
     List<String> reputationLines = const [],
+    List<String> lostApplicantLines = const [],
   }) {
     final flow = snapshot.cashFlow!;
     final nameById = {
@@ -230,6 +236,7 @@ class PublicDemoMonthlyReportDisplayData {
       yearEndSummary: yearEndSummary,
       renewalLines: renewalLines,
       reputationLines: reputationLines,
+      lostApplicantLines: lostApplicantLines,
     );
   }
 }
@@ -336,6 +343,10 @@ String publicDemoMonthlyReportHiyoriLine(
 ) {
   if (data.isFinanciallyTerminal) return '今月の結果を振り返りましょう。';
   if (data.isFiscalYearCompleted) return '1年間の経営結果を確認しましょう。';
+  // 応募者が他社に決まった月は、求人の判断を促す（2026-12-22 再テストプレイ）.
+  if (data.lostApplicantLines.isNotEmpty) {
+    return '応募者が他社に決まりました。人手が要るなら、求人を出して補充するか決めましょう。';
+  }
   final waiting = data.waitingCount;
   // お金の見込み統一: 黒字／赤字 follows the cash ([operatingCashChange]).
   if (data.operatingCashChange < 0) {

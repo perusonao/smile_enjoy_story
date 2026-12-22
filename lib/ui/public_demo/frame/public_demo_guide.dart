@@ -133,6 +133,51 @@ class PublicDemoGuide {
     }
   }
 
+  /// 受託案件が解放された告知の鍵（2026-12-22 再テストプレイ）.
+  static const String contractUnlockKey = 'unlock-contract-work';
+
+  /// 自社開発が解放された告知の鍵.
+  static const String inHouseUnlockKey = 'unlock-in-house';
+
+  /// 解放の告知（2026-12-22 再テストプレイ指摘3）: 受託案件・自社開発が使える
+  /// ようになったことを、ひよりの吹き出しで知らせる。入口のカードは設定タブに
+  /// あるので、ホームでは⚙を光らせ、設定タブでは入口のカードを矢印で指す。
+  /// 入口のカードを開くと出し終える（[seenTips] に鍵が入る）。受託は1件でも
+  /// 受けたあと、自社開発は一度でも始めたあとは出さない.
+  static PublicDemoGuideHint? unlockHintFor(
+    PublicDemoAggregate aggregate, {
+    required PublicDemoGuideProgress progress,
+    required Set<String> seenTips,
+  }) {
+    if (aggregate.state.isCloseBlocked) return null;
+    PublicDemoGuideHint hint(String key, String text) => PublicDemoGuideHint(
+      step: 0,
+      doneCount: progress.doneCount,
+      text: text,
+      target: PublicDemoGuideTarget.entry,
+      tipKey: key,
+    );
+    if (aggregate.contractWorkUnlocked &&
+        aggregate.contractWork.acceptedCount == 0 &&
+        !seenTips.contains(contractUnlockKey)) {
+      return hint(
+        contractUnlockKey,
+        '受託案件が解放されました。入口は右上の⚙（設定）にあります。$pressThis',
+      );
+    }
+    if (aggregate.inHouseUnlocked &&
+        aggregate.inHouseLog.projects.isEmpty &&
+        !seenTips.contains(inHouseUnlockKey)) {
+      return hint(inHouseUnlockKey, '自社開発が解放されました。入口は右上の⚙（設定）にあります。$pressThis');
+    }
+    return null;
+  }
+
+  /// 設定タブで入口のカードを指すときの文.
+  static String unlockCardText(String? tipKey) => tipKey == inHouseUnlockKey
+      ? '自社開発が解放されました。待機の人を開発に回すなら、このカードを押してください'
+      : '受託案件が解放されました。オファーを見るなら、このカードを押してください';
+
   /// 今の案内（なければ null: ふだんのひより1行に戻る）.
   ///
   /// [listed] はホームに並ぶ判断、[mission] は今月のミッション、
@@ -256,6 +301,17 @@ class PublicDemoGuide {
         find((d) => d.kind == PublicDemoDecisionKind.recruit),
         '社員の募集を出すなら、$pressThis（来月に応募が届きます）',
       );
+    }
+
+    // 解放の告知: 序盤の営業の案内（1〜4）が残っていなければ、解放の入口を
+    // 知らせる（開拓・融資・採用の案内より先。解放の月に知らせるため）.
+    if (candidates.every((c) => c.step >= 5)) {
+      final unlock = unlockHintFor(
+        aggregate,
+        progress: progress,
+        seenTips: seenTips,
+      );
+      if (unlock != null) return unlock;
     }
 
     if (candidates.isNotEmpty) {
@@ -546,6 +602,9 @@ enum PublicDemoGuideTarget {
 
   /// 月を進めるボタン.
   month,
+
+  /// 解放された機能の入口（ホームでは設定の⚙、設定タブでは入口のカード）.
+  entry,
 
   /// 光らせるボタンはない（吹き出しだけ）.
   none,

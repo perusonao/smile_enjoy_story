@@ -395,29 +395,19 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
                 ),
               ),
             ],
+            // 評判が動いた月の内訳（2026-12-22）: 何が何点動いたかを1〜2行で.
+            // 月次レポートの高さを増やしすぎないよう、見出しも枠も付けない.
             if (data.reputationLines.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Container(
+              const SizedBox(height: 4),
+              Text(
+                data.reputationLines.join('\n'),
                 key: const Key('public-demo-monthly-report-reputation'),
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '評判の動き（内訳）',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    for (final line in data.reputationLines)
-                      Text(line, style: const TextStyle(fontSize: 12.5)),
-                  ],
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             ],

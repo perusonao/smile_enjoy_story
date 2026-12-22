@@ -85,7 +85,7 @@ extension _SMenuTab on _S {
           const SizedBox(height: 16),
         ],
         // 受託案件（Owner決定 2026-12-21）: オファー・進捗・遅れの判断の入口.
-        if (PublicDemoContractWorkCard.visible(_game)) ...[
+        if (_game.contractWorkMenuEntryVisible) ...[
           PublicDemoContractWorkCard(
             aggregate: _game,
             onOpen: _openContractWork,

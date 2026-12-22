@@ -15,6 +15,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decision_sheet.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_return_day_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
@@ -148,9 +149,11 @@ void main() {
       final p = plain;
       await _expectSheetFits(
         tester,
+        // 退職者・新入社員のいない月は判断に出ない（前回が自動で続く）ので、
+        // 帰社日の札から開くシート（2026-12-22）で確かめる.
         PublicDemoDecisions.specFor(
           p,
-          _pending(p, 'return-day-activity-monthly'),
+          PublicDemoReturnDayDecisions.activityChangeDecision(p)!,
         ),
         '帰社日のやること',
       );

@@ -31,6 +31,12 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
   /// 到達度を見せる（2026-12-22。自社開発の入口と同じ）.
   bool get contractWorkEntryVisible => !state.isCloseBlocked;
 
+  /// 設定（メニュー）の入口を出すか。開く前の説明は営業タブだけに出し、設定の
+  /// 並びは長くしない（解放済み、または進行中・実績がある）.
+  bool get contractWorkMenuEntryVisible =>
+      contractWorkEntryVisible &&
+      (contractWorkUnlocked || contractWork.acceptedCount > 0);
+
   /// 受託の担当にできる社員（待機していて、SESの提案・受注の途中でない人）.
   List<PublicDemoEngineerSales> get contractEligibleEngineers {
     final assigned = workflow.assignedEngineerIds(month: state.month);

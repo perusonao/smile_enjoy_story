@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_interview_game.dart';
+import '../../../game/public_demo/public_demo_interview_judgement.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import 'public_demo_client_result_view.dart';
 import 'public_demo_decisions.dart';
@@ -243,6 +244,9 @@ class _PublicDemoInterviewGameViewState
             text: turn?.answer,
             textKey: const Key('public-demo-interview-answer'),
             hint: turn == null && _interactive ? strong : null,
+            // 本人重視型の相手は補足を嫌がる。助言は相手のタイプと食い違わせない.
+            supportHint:
+                plan.interviewerType != PublicDemoInterviewerType.handsOn,
             rightSide: true,
           ),
           const Spacer(flex: 2),
@@ -588,8 +592,13 @@ class _Speaker extends StatefulWidget {
     this.reply,
     this.replyKey,
     this.hint,
+    this.supportHint = true,
     this.rightSide = false,
   });
+
+  /// 「詰まりそう」の説明に「同席すると補足できる」を添えるか（補足を嫌がる
+  /// 相手では添えない）.
+  final bool supportHint;
 
   final String personId;
   final String name;
@@ -694,7 +703,11 @@ class _SpeakerState extends State<_Speaker> {
           SizedBox(
             width: 104,
             child: Text(
-              hint ? '親指＝この質問は答えられそう' : '？＝この質問は詰まりそう（同席すると補足できる）',
+              hint
+                  ? '親指＝この質問は答えられそう'
+                  : widget.supportHint
+                  ? '？＝この質問は詰まりそう（同席すると補足できる）'
+                  : '？＝この質問は詰まりそう',
               key: const Key('public-demo-interview-hint-note'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 10.5, color: Colors.black54),

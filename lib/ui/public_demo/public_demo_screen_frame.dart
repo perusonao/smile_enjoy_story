@@ -719,9 +719,9 @@ extension _SFrame on _S {
     final next = _game.respondToNews(startMonth);
     if (identical(next, _game)) return;
     _commitAggregate(next);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')));
   }
 
   Future<void> _openReturnDay() async {
@@ -1052,7 +1052,9 @@ extension _SFrame on _S {
           for (final g in queue())
             for (final d in g.members) d.id,
         };
-        done += rest.where((g) => g.members.every((d) => !now.contains(d.id))).length;
+        done += rest
+            .where((g) => g.members.every((d) => !now.contains(d.id)))
+            .length;
       }
 
       if (answer == PublicDemoQueueAnswer.later) {
@@ -1063,7 +1065,7 @@ extension _SFrame on _S {
       if (answer == PublicDemoQueueAnswer.pickFromList) {
         final picked = await showPublicDemoPendingListSheet(context, [
           for (final g in rest) ...g.members,
-        ]);
+        ], groups: rest);
         if (!mounted || picked == null) break;
         await _openDecision(picked);
         if (!mounted) break;
@@ -1080,6 +1082,18 @@ extension _SFrame on _S {
             if (!d.mustDecide) _dismissedDecisionKeys.add('${s.month}:${d.id}');
           }
         });
+        advance();
+        continue;
+      }
+      if (answer == PublicDemoQueueAnswer.batchConfirm) {
+        // 同じ区分の継続の確認を、すべて客先に確かめる（1件ずつ「客先に確かめる」
+        // を選ぶのと同じ操作。行動もお金もかからない）.
+        for (final member in group.members) {
+          final result = PublicDemoDecisions.apply(_game, member, 'confirm');
+          if (!identical(result.aggregate, _game)) {
+            _commitAggregate(result.aggregate);
+          }
+        }
         advance();
         continue;
       }
@@ -1148,7 +1162,9 @@ extension _SFrame on _S {
               if (move != null) unawaited(_openDecision(move));
             },
       onOpenReturnDay: terminal ? null : () => unawaited(_openReturnDay()),
-      onOpenBoard: terminal ? null : () => unawaited(_openDispatchBoard(pending)),
+      onOpenBoard: terminal
+          ? null
+          : () => unawaited(_openDispatchBoard(pending)),
       onOpenCert: terminal ? null : () => unawaited(_openPrivacyCert()),
       cashRoad: terminal
           ? null
@@ -1165,9 +1181,7 @@ extension _SFrame on _S {
               onOpen: () => unawaited(_openIndustryNews()),
             )
           : null,
-      onOpenPeople: terminal
-          ? null
-          : () => _switchTab(_S._employeesTabIndex),
+      onOpenPeople: terminal ? null : () => _switchTab(_S._employeesTabIndex),
       onOpenPerson: terminal
           ? null
           : (id) {
@@ -1465,7 +1479,8 @@ extension _SFrameTabs on _S {
           ? PublicDemoOfficeDecisions.fullWarning(_game)
           : null,
       canMoveOffice: canMoveOffice,
-      disabledReason: officeWarning ??
+      disabledReason:
+          officeWarning ??
           (decision != null
               ? null
               : _game.state.salesRemaining <= 0
@@ -1812,23 +1827,19 @@ extension _SFrameTabs on _S {
         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
       ),
     );
-    // 退職の記録（2026-12-21）: 退職した人がいるときだけ、募集ボタンの横に
-    // 「退職 N名」を並べる（行を増やさない. 360×800でスクロールさせない）.
+    // 退職の記録（2026-12-21）: 募集ボタンの横に「退職した人 N名」を並べる
+    // （行を増やさない. 360×800でスクロールさせない）。退職者がいなくても
+    // 入口は常に出し、押すと空表示のシートが開く（2026-12-22）.
     final departed = _game.management.departures.length;
     return Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 4),
-      child: departed == 0
-          ? button
-          : Row(
-              children: [
-                Expanded(child: button),
-                const SizedBox(width: 8),
-                PublicDemoDepartedChip(
-                  count: departed,
-                  onOpen: _openDepartedSheet,
-                ),
-              ],
-            ),
+      child: Row(
+        children: [
+          Expanded(child: button),
+          const SizedBox(width: 8),
+          PublicDemoDepartedChip(count: departed, onOpen: _openDepartedSheet),
+        ],
+      ),
     );
   }
 
@@ -2153,8 +2164,9 @@ extension _SFrameTabs on _S {
   static const int _maxProjectCards = 3;
 
   /// 開拓中は進捗バーの1行が増えるので、案件カードを1枚減らす.
-  int get _projectCardLimit =>
-      _game.clientBook.prospect == null ? _maxProjectCards : _maxProjectCards - 1;
+  int get _projectCardLimit => _game.clientBook.prospect == null
+      ? _maxProjectCards
+      : _maxProjectCards - 1;
 
   /// 会計タブ: 現金推移・収支・企業価値の内訳（グラフと大きな数字）.
   Widget _accountingTopSection() => Column(

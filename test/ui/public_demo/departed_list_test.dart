@@ -248,10 +248,20 @@ void main() {
   });
 
   group('社員タブ', () {
-    testWidgets('退職した人がいないときは、入口を出さない', (tester) async {
+    testWidgets('退職した人がいなくても入口は常に出て、押すと空表示が開く（スクロールなし）', (tester) async {
       await _pump(tester, publicDemoAggregateAtMonth(8));
       await _tab(tester, PublicDemoTab.employees);
-      expect(find.byKey(const Key('public-demo-departed-entry')), findsNothing);
+      final entry = find.byKey(const Key('public-demo-departed-entry'));
+      expect(entry, findsOneWidget);
+      expect(find.textContaining('退職した人 0名'), findsOneWidget);
+      expect(_maxScroll(tester), 0);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('public-demo-departed-empty')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('まだ退職した人はいません'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

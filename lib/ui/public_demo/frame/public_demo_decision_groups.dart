@@ -14,12 +14,19 @@ import 'public_demo_decisions.dart';
 ///
 /// 束ねるもの:
 /// * 期限つき契約更新は、更新どうしを1件に束ねる（まとめて同条件で更新できる）.
-/// * 今月見送っても進められる任意の判断は、種類をまたいで1件に束ねる.
+/// * 一括処理できる区分（[publicDemoBatchConfirmKinds]。選ぶ余地がなく、行動も
+///   お金もかからない確認）が2件以上あれば、区分ごとに1件に束ねる（例: 佐藤・
+///   鈴木の「7月以降を確かめる」→「継続の確認（2件）」）。束から「まとめて
+///   確かめる」で一括処理できる.
+/// * 区分が1件だけの任意の判断は、種類をまたいで1件に束ねる.
 /// * 残りの重要判断（採用・昇給の相談・待機の人の提案・研修・出来事など）は
 ///   1件に束ねる.
 enum PublicDemoDecisionBundle {
   /// 今月末で期限の契約更新.
   renewal('契約更新'),
+
+  /// 同じ区分の判断が2件以上（区分ごとの束。題名は区分名）.
+  sameKind('同じ区分'),
 
   /// 重要だが、月を締められない・期限のない判断.
   important('ほかの判断'),
@@ -41,6 +48,11 @@ const Set<PublicDemoDecisionKind> publicDemoUngroupedKinds = {
   PublicDemoDecisionKind.rateOffer,
   PublicDemoDecisionKind.returnDay,
   PublicDemoDecisionKind.salesReview,
+};
+
+/// 同じ区分が2件以上あれば束ねて一括で処理できる区分（確かめるだけの確認）.
+const Set<PublicDemoDecisionKind> publicDemoBatchConfirmKinds = {
+  PublicDemoDecisionKind.continuation,
 };
 
 /// キューに1件として出る判断（1件だけの判断か、同じ区分の判断の束）.
@@ -78,18 +90,34 @@ class PublicDemoDecisionGroup {
   bool get isRenewalBundle =>
       !isSingle && bundle == PublicDemoDecisionBundle.renewal;
 
+  /// 同じ区分の束か（まとめて処理できる区分のときがある）.
+  bool get isSameKindBundle =>
+      !isSingle && bundle == PublicDemoDecisionBundle.sameKind;
+
+  /// 束の中身を、客先に確かめるだけの継続の確認をまとめて処理できるか
+  /// （選ぶ余地がなく、行動もお金もかからない判断だけ）.
+  bool get canConfirmAll =>
+      isSameKindBundle &&
+      !hasMust &&
+      publicDemoBatchConfirmKinds.contains(focus.kind);
+
   /// 必須の判断を含むか（必須は束ねないので、1件の必須の判断だけ）.
   bool get hasMust => members.any((d) => d.mustDecide);
 
   /// 束をまとめて今月見送れるか（必須・期限つき契約更新は見送れない）.
   bool get canDismissAll =>
-      !isSingle && !hasMust && bundle != PublicDemoDecisionBundle.renewal;
+      !isSingle &&
+      !hasMust &&
+      bundle != PublicDemoDecisionBundle.renewal &&
+      // 区分の束は、まとめて見送らず1件ずつ決める（継続の確認は一括で確かめる）.
+      !isSameKindBundle;
 
   /// カードの題名.
   String get title {
     if (isSingle) return focus.title;
     return switch (bundle) {
       PublicDemoDecisionBundle.renewal => '契約更新（$count件）',
+      PublicDemoDecisionBundle.sameKind => '${focus.kind.shortLabel}（$count件）',
       PublicDemoDecisionBundle.optional => '任意の判断（$count件・見送り可）',
       _ => 'ほかの判断（$count件）',
     };
@@ -99,6 +127,10 @@ class PublicDemoDecisionGroup {
   String get detail {
     if (isSingle) return focus.detail;
     if (isRenewalBundle) return '今月末で期限。まとめて同条件で更新するか、1件ずつ決める';
+    if (isSameKindBundle) {
+      final names = members.map((d) => d.title).join('・');
+      return canConfirmAll ? '$names。まとめて確かめるか、1件ずつ決める' : names;
+    }
     final counts = <String, int>{};
     for (final d in members) {
       counts.update(d.kind.shortLabel, (n) => n + 1, ifAbsent: () => 1);
@@ -127,6 +159,17 @@ List<PublicDemoDecisionGroup> publicDemoDecisionGroups(
     deferred: deferred,
     mustOnly: mustOnly,
   );
+  // 同じ区分の判断が2件以上ある区分（束ねないものは除く）.
+  final kindCount = <PublicDemoDecisionKind, int>{};
+  for (final d in ordered) {
+    if (publicDemoIsDeadlineDecision(d) ||
+        d.mustDecide ||
+        publicDemoUngroupedKinds.contains(d.kind) ||
+        !publicDemoBatchConfirmKinds.contains(d.kind)) {
+      continue;
+    }
+    kindCount.update(d.kind, (n) => n + 1, ifAbsent: () => 1);
+  }
   final order = <String>[];
   final byKey = <String, List<PublicDemoPendingDecision>>{};
   final bundleOfKey = <String, PublicDemoDecisionBundle>{};
@@ -136,12 +179,18 @@ List<PublicDemoDecisionGroup> publicDemoDecisionGroups(
       bundle = PublicDemoDecisionBundle.renewal;
     } else if (d.mustDecide || publicDemoUngroupedKinds.contains(d.kind)) {
       bundle = null;
+    } else if ((kindCount[d.kind] ?? 0) >= 2) {
+      bundle = PublicDemoDecisionBundle.sameKind;
     } else if (publicDemoDecisionTierOf(d) == PublicDemoDecisionTier.optional) {
       bundle = PublicDemoDecisionBundle.optional;
     } else {
       bundle = PublicDemoDecisionBundle.important;
     }
-    final key = bundle == null ? d.id : 'group:${bundle.name}';
+    final key = bundle == null
+        ? d.id
+        : bundle == PublicDemoDecisionBundle.sameKind
+        ? 'group:kind:${d.kind.name}'
+        : 'group:${bundle.name}';
     if (!byKey.containsKey(key)) order.add(key);
     byKey.putIfAbsent(key, () => []).add(d);
     if (bundle != null) bundleOfKey[key] = bundle;

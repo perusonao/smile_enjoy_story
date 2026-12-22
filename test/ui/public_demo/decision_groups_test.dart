@@ -91,6 +91,30 @@ void main() {
       expect(groups.first.id, important.id);
     });
 
+    test('同じ区分の継続の確認は1件に束ね、まとめて確かめられる（2026-12-22）', () {
+      final groups = publicDemoDecisionGroups([
+        _d('continue-sato', PublicDemoDecisionKind.continuation, importance: 12),
+        _d('continue-suzuki', PublicDemoDecisionKind.continuation, importance: 12),
+        _d('raise-a', PublicDemoDecisionKind.raise, importance: 55),
+      ]);
+      final kindGroup = groups.firstWhere((g) => g.isSameKindBundle);
+      expect(kindGroup.count, 2);
+      expect(kindGroup.title, '継続の確認（2件）');
+      expect(kindGroup.canConfirmAll, isTrue);
+      expect(kindGroup.canDismissAll, isFalse);
+      expect(kindGroup.buttonLabel, '1件ずつ決める');
+      // 束の外の判断は、そのまま1件.
+      expect(groups.length, 2);
+    });
+
+    test('継続の確認が1件だけなら束にしない', () {
+      final groups = publicDemoDecisionGroups([
+        _d('continue-sato', PublicDemoDecisionKind.continuation),
+        _d('privacy', PublicDemoDecisionKind.privacyCert),
+      ]);
+      expect(groups.every((g) => g.isSingle), isTrue);
+    });
+
     test('束の中身が1件なら、束にせずその判断のまま出る', () {
       final groups = publicDemoDecisionGroups([
         _d('raise-a', PublicDemoDecisionKind.raise),

@@ -384,11 +384,30 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
                   children: [
                     const Text(
                       '契約更新の結果',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     for (final line in data.renewalLines)
                       Text(line, style: const TextStyle(fontSize: 13)),
                   ],
+                ),
+              ),
+            ],
+            // 評判が動いた月の内訳（2026-12-22）: 何が何点動いたかを1〜2行で.
+            // 月次レポートの高さを増やしすぎないよう、見出しも枠も付けない.
+            if (data.reputationLines.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                data.reputationLines.join('\n'),
+                key: const Key('public-demo-monthly-report-reputation'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             ],

@@ -57,7 +57,12 @@ class PublicDemoMonthlyReportDisplayData {
     this.runEndMonth = 15,
     this.yearEndSummary,
     this.renewalLines = const [],
+    this.reputationLines = const [],
   });
+
+  /// 評判が動いた月の内訳（2026-12-22）: 「評判 52→50：退職1人 −10／…」.
+  /// 評判が動かなかった月は空.
+  final List<String> reputationLines;
 
   /// 2026-12-20: 今月が期限だった契約更新の成否（「木村 大輔（案件）: 同条件で
   /// 更新」）。期限の契約がなければ空.
@@ -190,6 +195,7 @@ class PublicDemoMonthlyReportDisplayData {
     int runEndMonth = 15,
     String? yearEndSummary,
     List<String> renewalLines = const [],
+    List<String> reputationLines = const [],
   }) {
     final flow = snapshot.cashFlow!;
     final nameById = {
@@ -223,6 +229,7 @@ class PublicDemoMonthlyReportDisplayData {
       runEndMonth: runEndMonth,
       yearEndSummary: yearEndSummary,
       renewalLines: renewalLines,
+      reputationLines: reputationLines,
     );
   }
 }

@@ -31,6 +31,9 @@ enum PublicDemoQueueAnswer {
 
   /// ③ 束の中身をまとめて今月見送る.
   batchDismiss,
+
+  /// ③ 同じ区分の継続の確認を、まとめて客先に確かめる.
+  batchConfirm,
 }
 
 /// 判断キューでの優先度区分（上が先に出る）.
@@ -62,6 +65,7 @@ PublicDemoDecisionTier publicDemoDecisionTierOf(PublicDemoPendingDecision d) {
   if (PublicDemoMonthMission.optionalKinds.contains(d.kind) ||
       d.kind == PublicDemoDecisionKind.episode ||
       d.kind == PublicDemoDecisionKind.life ||
+      d.kind == PublicDemoDecisionKind.returnDayActivity ||
       d.kind == PublicDemoDecisionKind.founderFollowUp) {
     return PublicDemoDecisionTier.optional;
   }
@@ -196,6 +200,17 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
         },
         child: Text(
           'まとめて同条件で更新（${group.count}件）',
+          style: const TextStyle(fontSize: 14),
+        ),
+      );
+    }
+    if (group.canConfirmAll) {
+      return OutlinedButton(
+        key: const Key('public-demo-queue-batch-confirm'),
+        onPressed: () =>
+            Navigator.of(context).pop(PublicDemoQueueAnswer.batchConfirm),
+        child: Text(
+          'まとめて確かめる（${group.count}件）',
           style: const TextStyle(fontSize: 14),
         ),
       );

@@ -46,8 +46,7 @@ class PublicDemoReputationExplanation {
   ];
 
   /// 退職・満足度の低さとのつながり（1行）.
-  static String chain() =>
-      '満足度が下がる→評判が下がる→応募が減り、希望月給が上がる。1on1や昇給で守れます。';
+  static String chain() => '満足度が下がる→評判が下がる→応募が減り、希望月給が上がる。1on1や昇給で守れます。';
 }
 
 Future<void> showPublicDemoReputationSheet(
@@ -96,7 +95,7 @@ Future<void> showPublicDemoReputationSheet(
             if (data.recentLines.isNotEmpty) ...[
               Container(
                 key: const Key('public-demo-reputation-sheet-recent'),
-                child: _section('最近の動き（理由つき）', data.recentLines.take(2).toList()),
+                child: _recentMoves(data.recentLines.take(2).toList()),
               ),
               const SizedBox(height: 8),
             ],
@@ -154,3 +153,51 @@ Widget _section(String title, List<String> lines) => Column(
       ),
   ],
 );
+
+/// 最近の動き（2026-12-22）: 直近の月は「何が何点動いたか」を1行ずつの内訳で、
+/// その前の月は1行で出す.
+Widget _recentMoves(List<String> lines) {
+  final first = lines.first;
+  final space = first.indexOf(' ');
+  final move = space < 0
+      ? null
+      : PublicDemoReputation.parseMove(first.substring(space + 1));
+  if (move == null) return _section('最近の動き（理由つき）', lines);
+  final month = first.substring(0, space);
+  final sign = move.delta == 0
+      ? '±0'
+      : PublicDemoReputation.signedText(move.delta);
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text(
+        '最近の動き（内訳）',
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Text(
+          '$month 評判 ${move.from}→${move.to}（$sign）',
+          key: const Key('public-demo-reputation-sheet-latest'),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+        ),
+      ),
+      for (final reason in move.reasons)
+        Padding(
+          padding: const EdgeInsets.only(left: 10, top: 1),
+          child: Text(
+            '・$reason',
+            style: const TextStyle(fontSize: 12, height: 1.3),
+          ),
+        ),
+      for (final line in lines.skip(1))
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(
+            line,
+            style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+          ),
+        ),
+    ],
+  );
+}

@@ -620,6 +620,7 @@ class PublicDemoMonthMission {
     PublicDemoDecisionKind.partnerStaff,
     PublicDemoDecisionKind.welfare,
     PublicDemoDecisionKind.privacyCert,
+    PublicDemoDecisionKind.returnDayActivity,
     PublicDemoDecisionKind.contractOffer,
     PublicDemoDecisionKind.contractDelay,
     PublicDemoDecisionKind.securityTraining,

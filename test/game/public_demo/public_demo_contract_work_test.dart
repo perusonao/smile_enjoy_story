@@ -365,4 +365,10 @@ void main() {
       expect(_codec.decode(jsonEncode(json)), isNull);
     });
   });
+
+  test('入口は解放の条件に届く前から出る（2026-12-22）', () {
+    final a = PublicDemoAggregate.initial();
+    expect(a.contractWorkUnlocked, isFalse);
+    expect(a.contractWorkEntryVisible, isTrue);
+  });
 }

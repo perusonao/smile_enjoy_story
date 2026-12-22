@@ -5,7 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_frame_widgets.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_reputation_sheet.dart';
 
-Future<void> _open(WidgetTester tester, PublicDemoReputationBadgeData data) async {
+Future<void> _open(
+  WidgetTester tester,
+  PublicDemoReputationBadgeData data,
+) async {
   tester.view.physicalSize = const Size(360, 800);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -40,10 +43,23 @@ void main() {
         ],
       ),
     );
-    expect(find.byKey(const Key('public-demo-reputation-sheet-recent')), findsOneWidget);
+    expect(
+      find.byKey(const Key('public-demo-reputation-sheet-recent')),
+      findsOneWidget,
+    );
     expect(find.textContaining('退職1人 −10'), findsWidgets);
+    // 直近の月は、何が何点動いたかを1行ずつ読める（2026-12-22）.
+    expect(
+      find.byKey(const Key('public-demo-reputation-sheet-latest')),
+      findsOneWidget,
+    );
+    expect(find.text('・満足度の低い社員3人 −6'), findsOneWidget);
+    expect(find.text('・契約更新 +1'), findsOneWidget);
     expect(find.textContaining('7月 会社の評判'), findsNothing);
-    expect(find.byKey(const Key('public-demo-reputation-sheet-recoveries')), findsOneWidget);
+    expect(
+      find.byKey(const Key('public-demo-reputation-sheet-recoveries')),
+      findsOneWidget,
+    );
     expect(find.textContaining('契約更新が通った月 +1'), findsOneWidget);
     expect(find.textContaining('Pマーク取得で +5'), findsOneWidget);
     expect(find.textContaining('評判が0でも有料求人の応募は1人は来ます'), findsOneWidget);
@@ -66,7 +82,13 @@ void main() {
       tester,
       const PublicDemoReputationBadgeData(value: 50, label: 'ふつう'),
     );
-    expect(find.byKey(const Key('public-demo-reputation-sheet-recent')), findsNothing);
-    expect(find.byKey(const Key('public-demo-reputation-sheet-recoveries')), findsOneWidget);
+    expect(
+      find.byKey(const Key('public-demo-reputation-sheet-recent')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const Key('public-demo-reputation-sheet-recoveries')),
+      findsOneWidget,
+    );
   });
 }

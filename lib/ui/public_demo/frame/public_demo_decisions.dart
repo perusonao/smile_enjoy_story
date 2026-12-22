@@ -85,6 +85,10 @@ enum PublicDemoDecisionKind {
   /// 帰社日の毎月の決め方（Owner決定 2026-12-20）: 強制イベント.
   returnDay,
 
+  /// 帰社日のやること（2026-12-22）: 前回のやることが自動で続く。新入社員・
+  /// 退職者のいる月だけ、変えたい時に選べる任意の判断（見送り可）.
+  returnDayActivity,
+
   /// 営業の評価と給与改定（Owner決定 2026-12-20）: 2月.
   salesReview,
 
@@ -165,6 +169,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.partnerStaff => '協力会社（BP）の紹介',
     PublicDemoDecisionKind.welfare => '福利厚生の見直し',
     PublicDemoDecisionKind.returnDay => '帰社日',
+    PublicDemoDecisionKind.returnDayActivity => '帰社日のやること',
     PublicDemoDecisionKind.salesReview => '営業の評価',
     PublicDemoDecisionKind.privacyCert => 'セキュリティ認証（Pマーク・ISMS）',
     PublicDemoDecisionKind.contractOffer => '受託の依頼',
@@ -202,7 +207,7 @@ class PublicDemoPendingDecision {
     this.personId,
     this.projectId,
     this.applicantId,
-    this.buttonLabel = '判断する',
+    this.buttonLabel = '決める',
     this.forced = false,
   });
 
@@ -627,7 +632,8 @@ class PublicDemoDecisions {
       ? PublicDemoPartnerDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.welfare
       ? PublicDemoWelfareDecisions.specFor(aggregate, decision)
-      : decision.kind == PublicDemoDecisionKind.returnDay
+      : decision.kind == PublicDemoDecisionKind.returnDay ||
+            decision.kind == PublicDemoDecisionKind.returnDayActivity
       ? PublicDemoReturnDayDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.salesReview
       ? PublicDemoSalesReviewDecisions.specFor(aggregate, decision)
@@ -1079,7 +1085,8 @@ class PublicDemoDecisions {
     if (decision.kind == PublicDemoDecisionKind.welfare) {
       return PublicDemoWelfareDecisions.apply(aggregate, optionId);
     }
-    if (decision.kind == PublicDemoDecisionKind.returnDay) {
+    if (decision.kind == PublicDemoDecisionKind.returnDay ||
+        decision.kind == PublicDemoDecisionKind.returnDayActivity) {
       return PublicDemoReturnDayDecisions.apply(aggregate, optionId);
     }
     if (decision.kind == PublicDemoDecisionKind.salesReview) {

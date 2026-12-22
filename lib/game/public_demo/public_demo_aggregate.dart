@@ -276,7 +276,10 @@ class PublicDemoAggregate {
             engineer.stage != PublicDemoSalesStage.clientInterviewPassed &&
             engineer.stage != PublicDemoSalesStage.ordered &&
             // 受託案件（2026-12-21）: 担当のあいだはSESの案件に出せない.
-            !state.management.contractWork.isStaffed(engineer.id, state.month) &&
+            !state.management.contractWork.isStaffed(
+              engineer.id,
+              state.month,
+            ) &&
             // 自社開発（2026-12-21）: 開発のあいだも参画に出せない.
             !isInHouseDeveloper(engineer.id))
           engineer,
@@ -2338,6 +2341,16 @@ class PublicDemoAggregate {
         .where(accepted)
         .map((applicant) => applicant.id)
         .toList();
+    final lostAtMayClose = [
+      for (final applicant in workflow.applicants)
+        if (!applicant.hasJoined &&
+            const {
+              PublicDemoApplicantStage.applied,
+              PublicDemoApplicantStage.resumeReviewed,
+              PublicDemoApplicantStage.interviewed,
+            }.contains(applicant.stage))
+          applicant,
+    ];
     var nextWorkflow = workflow.joinAndKeepOnly(
       applicantIds: joinIds,
       week: week,
@@ -2395,7 +2408,19 @@ class PublicDemoAggregate {
           ),
       ],
     );
-    return _afterClose(_copyWith(state: finalState, workflow: grown.workflow));
+    var closed = _afterClose(
+      _copyWith(state: finalState, workflow: grown.workflow),
+    );
+    // 5月の締めで名簿から外れる、返事を待っていた応募者（面接しなかった人・
+    // 面接して保留の人）も、他社に決まった通知を1人1行で出す（2026-12-22
+    // 確認テストプレイ: 5月に面接しなかった応募者が通知なしで消えた）.
+    for (final lost in lostAtMayClose) {
+      closed = closed._withStoryEvent(
+        state.month,
+        PublicDemoClientBook.lostToOtherLine(lost.name),
+      );
+    }
+    return closed;
   }
 
   /// Closes June: also joins any applicant hired this month (Issue #221

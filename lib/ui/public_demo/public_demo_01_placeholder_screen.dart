@@ -271,6 +271,13 @@ class PublicDemo01PlaceholderScreen extends StatefulWidget {
   @visibleForTesting
   static bool forcedSalesEventsForTesting = true;
 
+  /// ガイドがオフでも出す、受託案件・自社開発の解放の告知（2026-12-22。製品
+  /// では常に true）。ほかの機能を確かめる既存テストは、告知の吹き出しが
+  /// 下のボタンに重なるので false にする。告知そのものは
+  /// unlock_announcement_test.dart がオンにして確かめる.
+  @visibleForTesting
+  static bool standaloneUnlockNoticeForTesting = true;
+
   /// 月末の資金ショート（Owner決定 2026-12-20）の判断シート・ゲームオーバー画面を
   /// 自動で開くか. テストが「判断待ちの盤面」そのものを画面で確かめたいときだけ
   /// false にする（製品では常に true）.

@@ -12,5 +12,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // ひよりの進路（2026-12-20）も、月を進める既存テストでは出さない.
   // 流れそのものは hiyori_growth_flow_test.dart がオンにして確かめる.
   PublicDemoHiyoriDecisions.enabledForTesting = false;
+  // ガイドがオフでも出す解放の告知（2026-12-22）は、下のボタンに重なるので、
+  // ほかの機能を確かめる既存テストでは出さない. 告知の流れそのものは
+  // unlock_announcement_test.dart がオンにして確かめる.
+  PublicDemo01PlaceholderScreen.standaloneUnlockNoticeForTesting = false;
   await testMain();
 }

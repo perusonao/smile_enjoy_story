@@ -202,11 +202,16 @@ class PublicDemoGuideCallout extends StatefulWidget {
     required this.anchors,
     required this.pointing,
     required this.onClose,
+    this.standalone = false,
   });
 
   final PublicDemoGuideHint hint;
   final String text;
   final PublicDemoGuideAnchors anchors;
+
+  /// ガイドがオフのまま出す告知（解放の告知）か. 案内の番号は出さず、
+  /// 閉じるとその告知だけを閉じる（ガイドの設定は変えない）.
+  final bool standalone;
 
   /// 光っているボタンを矢印で指すか（false なら下に出すだけ）.
   final bool pointing;
@@ -278,6 +283,7 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
           hint: widget.hint,
           text: widget.text,
           onClose: widget.onClose,
+          standalone: widget.standalone,
         );
         if (target == null) {
           // 指す場所がないときは画面の下に出すが、覆ってはいけない場所
@@ -416,11 +422,13 @@ class _Bubble extends StatelessWidget {
     required this.hint,
     required this.text,
     required this.onClose,
+    this.standalone = false,
   });
 
   final PublicDemoGuideHint hint;
   final String text;
   final VoidCallback onClose;
+  final bool standalone;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -461,23 +469,24 @@ class _Bubble extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Container(
-                      key: const Key('public-demo-guide-progress'),
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      decoration: BoxDecoration(
-                        color: PublicDemoGuideCallout.accent,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        hint.progressLabel,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          height: 1.35,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                    if (!standalone)
+                      Container(
+                        key: const Key('public-demo-guide-progress'),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        decoration: BoxDecoration(
+                          color: PublicDemoGuideCallout.accent,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          hint.progressLabel,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            height: 1.35,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
-                    ),
                     const Spacer(),
                     TextButton.icon(
                       key: const Key('public-demo-guide-close'),
@@ -489,8 +498,8 @@ class _Bubble extends StatelessWidget {
                         foregroundColor: Colors.black54,
                       ),
                       icon: const Icon(Icons.close, size: 16),
-                      label: const Text(
-                        '案内を閉じる',
+                      label: Text(
+                        standalone ? '閉じる' : '案内を閉じる',
                         style: TextStyle(fontSize: 12),
                       ),
                     ),

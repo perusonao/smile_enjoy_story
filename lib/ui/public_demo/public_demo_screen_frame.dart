@@ -78,16 +78,40 @@ extension _SFrame on _S {
   PublicDemoMonthMission get _monthMission =>
       PublicDemoMonthMission.of(_game, _listedDecisions);
 
-  /// 1年目のガイドの今の案内（オフなら null）.
-  PublicDemoGuideHint? get _guideHint => !_guideEnabled || _showOpening
-      ? null
-      : PublicDemoGuide.hintFor(
-          _game,
-          listed: _listedDecisions,
-          mission: _monthMission,
-          seenTips: _guideSeenTips,
-          failureLine: _guideFailureLine,
-        );
+  /// 1年目のガイドの今の案内. ガイドがオフのときは、解放の告知（受託案件・
+  /// 自社開発）だけを出す（2026-12-22 確認テストプレイ: 告知はガイドの設定と
+  /// 独立。「案内を閉じる」でガイドを止めても、解放の月には知らせる）.
+  PublicDemoGuideHint? get _guideHint {
+    if (_showOpening) return null;
+    if (_guideEnabled) {
+      return PublicDemoGuide.hintFor(
+        _game,
+        listed: _listedDecisions,
+        mission: _monthMission,
+        seenTips: _guideSeenTips,
+        failureLine: _guideFailureLine,
+      );
+    }
+    if (_game.state.isFinanciallyTerminal ||
+        !PublicDemo01PlaceholderScreen.standaloneUnlockNoticeForTesting) {
+      return null;
+    }
+    return PublicDemoGuide.unlockHintFor(
+      _game,
+      progress: PublicDemoGuideProgress.of(_game),
+      seenTips: _guideSeenTips,
+    );
+  }
+
+  /// 吹き出しの「閉じる」: ガイドがオンなら案内ごと閉じ、オフで出ている
+  /// 解放の告知なら、その告知だけを閉じる.
+  void _closeGuideBubble(PublicDemoGuideHint hint) {
+    if (_guideEnabled) {
+      _setGuideEnabled(false);
+    } else if (hint.tipKey case final tip?) {
+      _markGuideTipSeen(tip);
+    }
+  }
 
   /// ガイドのオン/オフ（設定・開始画面・「案内を閉じる」が同じ設定を変える）.
   void _setGuideEnabled(bool enabled) {
@@ -1508,7 +1532,8 @@ extension _SFrame on _S {
                       text: focus.text,
                       anchors: _guideAnchors,
                       pointing: focus.spot != _GuideSpot.none,
-                      onClose: () => _setGuideEnabled(false),
+                      standalone: !_guideEnabled,
+                      onClose: () => _closeGuideBubble(guideHint),
                     ),
                   ),
                 ),

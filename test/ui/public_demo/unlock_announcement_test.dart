@@ -114,6 +114,9 @@ String _bubbleText(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('public-demo-guide-text'))).data!;
 
 void main() {
+  setUp(() {
+    PublicDemo01PlaceholderScreen.standaloneUnlockNoticeForTesting = true;
+  });
   test('受託案件が解放されたら、告知の案内が出る。入口を開いたあとは出ない', () {
     final game = _contractScene();
     final hint = _hint(game, const {});
@@ -240,5 +243,60 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  // ガイド設定とは独立（2026-12-22 確認テストプレイ）: 「案内を閉じる」で
+  // ガイドをオフにしても、解放の月の告知は出る.
+  testWidgets('ガイドがオフでも、解放の告知は出る。案内の番号は出さず、閉じるとその告知だけが消える（360×800）', (
+    tester,
+  ) async {
+    final game = _contractScene();
+    final store = PublicDemoGuideStore(enabledByDefault: false);
+    await _pump(tester, game, store: store);
+    expect(_bubbleText(tester), contains('受託案件が解放されました'));
+    expect(find.byKey(const Key('public-demo-guide-progress')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('public-demo-business-row')),
+        matching: find.byKey(const Key('public-demo-guide-glow')),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    // 設定タブでは入口のカードを指す.
+    await tester.tap(find.byKey(const Key('public-demo-settings')));
+    await tester.pumpAndSettle();
+    expect(_bubbleText(tester), contains('このカードを押してください'));
+    // 入口を開くと出し終え、ガイドはオフのまま.
+    await tester.tap(
+      find.byKey(const Key('public-demo-menu-contract-work-card-open')),
+    );
+    await tester.pumpAndSettle();
+    final saved = await store.load();
+    expect(saved.seenTips, {PublicDemoGuide.contractUnlockKey});
+    expect(saved.enabled, isFalse);
+  });
+
+  testWidgets('ガイドがオフのとき、告知の吹き出しを閉じると告知だけが消え、ガイドの設定は変わらない', (tester) async {
+    final game = _contractScene();
+    final store = PublicDemoGuideStore(enabledByDefault: false);
+    await _pump(tester, game, store: store);
+    expect(find.byKey(const Key('public-demo-guide-bubble')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('public-demo-guide-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('public-demo-guide-bubble')), findsNothing);
+    final saved = await store.load();
+    expect(saved.seenTips, {PublicDemoGuide.contractUnlockKey});
+    expect(saved.enabled, isFalse);
+  });
+
+  testWidgets('ガイドがオフなら、解放以外の案内（佐藤の提案など）は出さない', (tester) async {
+    final game = PublicDemoAggregate.initial(runSeed: 3);
+    await _pump(
+      tester,
+      game,
+      store: PublicDemoGuideStore(enabledByDefault: false),
+    );
+    expect(find.byKey(const Key('public-demo-guide-bubble')), findsNothing);
   });
 }

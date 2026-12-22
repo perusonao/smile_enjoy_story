@@ -1,0 +1,94 @@
+name: Android release AAB
+
+# 手動実行のみ。Google Play 内部テスト用の署名付きAABをビルドする。
+# アップロードキー(keystore)はここでは生成せず、GitHub Secrets から読む。
+# 必要な Secrets の作り方は Draft PR 本文（android-release 手順）を参照。
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "versionCode（Play内部テストは毎回増やす。空ならrun番号）"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-aab
+  cancel-in-progress: false
+
+jobs:
+  build-aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Check required secrets
+        run: |
+          missing=0
+          for v in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::GitHub Secret $v is not set"; missing=1; fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.9"
+          channel: stable
+
+      - run: flutter pub get
+
+      - name: flutter analyze
+        run: flutter analyze
+
+      - name: flutter test
+        run: flutter test
+
+      - name: Write upload keystore and key.properties
+        run: |
+          keystore="$RUNNER_TEMP/upload-keystore.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          {
+            echo "storeFile=$keystore"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+
+      - name: Build signed AAB
+        run: |
+          build_number="${{ github.event.inputs.build_number }}"
+          flutter build appbundle --release --build-number "${build_number:-${{ github.run_number }}}"
+
+      - name: Verify AAB is signed with the upload key (not debug)
+        run: |
+          aab=build/app/outputs/bundle/release/app-release.aab
+          test -f "$aab"
+          out=$(keytool -printcert -jarfile "$aab")
+          echo "$out" | grep -E 'Owner:|SHA256:'
+          if echo "$out" | grep -q 'Android Debug'; then
+            echo "::error::AAB is debug-signed"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sesstory-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload-keystore.jks" android/key.properties

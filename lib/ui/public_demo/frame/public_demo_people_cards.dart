@@ -19,6 +19,7 @@ import 'public_demo_home_view.dart' show PublicDemoClientColors;
 import 'public_demo_sales_decisions.dart' show PublicDemoSalesDecisions;
 import 'public_demo_portraits.dart';
 import 'public_demo_return_day_view.dart' show PublicDemoWorkStyleBadge;
+import '../../../game/public_demo/public_demo_numbers.dart';
 
 /// 第3.5段階（見た目はモックv3）: 社員カード・候補者カード・案件カード・
 /// 営業のパイプライン。顔と色が主役で、文字は1行まで。
@@ -72,7 +73,8 @@ class PublicDemoEmployeeCardData {
   final String place;
   final PublicDemoFaceRing ring;
 
-  int get grossProfit => (rate ?? 0) - laborCost;
+  /// 粗利（円）: 単価−人件費（[PublicDemoNumbers.grossYen] と同じ定義）.
+  int get grossProfit => PublicDemoNumbers.grossYen(rate ?? 0, laborCost);
 
   static List<PublicDemoEmployeeCardData> ofAll(PublicDemoAggregate aggregate) {
     final workflow = aggregate.workflow;
@@ -917,12 +919,12 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
         // 見出しと3つの数字（文字の大きさ設定に合わせて見積もる）.
         // 数字は1人ずつの表示（万円に四捨五入）の合計に揃える（2026-12-20:
         // 35＋29＝64なのに合計63と出ていた）.
-        int man(int yen) => (yen / 10000).round();
+        int man(int yen) => PublicDemoNumbers.man(yen);
         var laborMan = 0, waitingMan = 0, grossMan = 0;
         for (final e in employees) {
           laborMan += man(e.laborCost);
           if (e.working && e.rate != null) {
-            grossMan += man(e.rate!) - man(e.laborCost);
+            grossMan += PublicDemoNumbers.grossMan(e.rate!, e.laborCost);
           } else {
             waitingMan += man(e.laborCost);
           }

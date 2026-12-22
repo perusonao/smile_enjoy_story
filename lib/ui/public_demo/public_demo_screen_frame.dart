@@ -647,7 +647,7 @@ extension _SFrame on _S {
           choice != 'negotiate' &&
           decision.kind != PublicDemoDecisionKind.attendInterview) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${outcome.title}：${outcome.line}')),
+          publicDemoSnackBar(content: Text('${outcome.title}：${outcome.line}')),
         );
         return;
       }
@@ -670,7 +670,7 @@ extension _SFrame on _S {
     if (option != null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('「${option.label}」に決めました。')));
+      ).showSnackBar(publicDemoSnackBar(content: Text('「${option.label}」に決めました。')));
     }
   }
 
@@ -754,7 +754,7 @@ extension _SFrame on _S {
     _commitAggregate(next);
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')));
+    ).showSnackBar(publicDemoSnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')));
   }
 
   Future<void> _openReturnDay() async {
@@ -766,7 +766,7 @@ extension _SFrame on _S {
       _commitAggregate(next);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('帰社日を「${policy.label}」にしました。')));
+      ).showSnackBar(publicDemoSnackBar(content: Text('帰社日を「${policy.label}」にしました。')));
     }
     // 前回のやることは自動で続く。開いたときは、やることも変えられる.
     final activity = PublicDemoReturnDayDecisions.activityChangeDecision(_game);
@@ -1169,12 +1169,11 @@ extension _SFrame on _S {
     final terminal = s.isFinanciallyTerminal;
     // 判断キューの圧縮（2026-12-21）: 「判断N件」は、同じ区分を1件に束ねた数.
     final groups = _decisionGroups;
-    final urgentCount = groups
-        .where((g) => g.isRenewalBundle || publicDemoIsUrgentDecision(g.focus))
-        .length;
+    // 件数の定義は [PublicDemoDecisionCounts]（束ねる前の判断1つずつの数）.
+    final counts = publicDemoDecisionCountsOf(groups);
     return PublicDemoHomeView(
       terminal: terminal,
-      urgentCount: terminal ? 0 : urgentCount,
+      decisionCounts: terminal ? null : counts,
       next: terminal || next == null
           ? null
           : PublicDemoNextActionData.of(_game, next),
@@ -1573,7 +1572,7 @@ extension _SFrameTabs on _S {
               Text(
                 c.startMonth > s.month
                     ? '${publicDemoMonthLabel(c.startMonth)}から'
-                    : '粗利${c.gross ~/ 10000}万円/月・${publicDemoMonthLabel(c.endMonth)}まで',
+                    : '粗利${PublicDemoNumbers.grossMan(c.rate, c.payment)}万円/月・${publicDemoMonthLabel(c.endMonth)}まで',
                 style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
             ],
@@ -1940,7 +1939,7 @@ extension _SFrameTabs on _S {
         _stage3SectionTitle(
           '社員',
           trailing:
-              '${employees.length}名・${office.label} '
+              '社員${_game.employeeCount}名・${office.label} '
               '${_game.officeHeadcount}/${office.capacity}人',
           action: _nurtureAction(),
         ),

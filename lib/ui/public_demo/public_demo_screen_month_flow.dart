@@ -789,7 +789,7 @@ extension _SMonthFlow on _S {
     _commitAggregate(next);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      publicDemoSnackBar(
         content: Text(
           total == 0
               ? '$seasonの賞与は出さないことに決めました。'

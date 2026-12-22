@@ -85,6 +85,7 @@ import 'public_demo_in_house.dart';
 import 'public_demo_organization.dart';
 import 'public_demo_organization_effects.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
+import 'public_demo_numbers.dart';
 
 part 'public_demo_aggregate_organization.dart';
 part 'public_demo_aggregate_management.dart';

@@ -121,9 +121,8 @@ class _YearOverYear extends StatelessWidget {
         : Colors.black54;
     final percent = (d * 100 / p).round();
     final sign = d > 0 ? '+' : (d < 0 ? '−' : '±');
-    final arrow = d > 0 ? '▲' : (d < 0 ? '▼' : '→');
     return Text(
-      '前年比 $arrow $sign${publicDemoYearEndMan(d.abs())}'
+      '前年比 $sign${publicDemoYearEndMan(d.abs())}'
       '（$sign${percent.abs()}%）',
       textAlign: TextAlign.center,
       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color),
@@ -437,7 +436,7 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
             ),
             Text(
               '期首 ${publicDemoYearEndMan(d.startingCash)} → '
-              '${d.cashDelta == 0 ? '±0万円' : '${up ? '▲' : '▼'}${publicDemoYearEndMan(d.cashDelta.abs())}'}',
+              '${d.cashDelta == 0 ? '±0万円' : '${d.cashDelta > 0 ? '+' : '−'}${publicDemoYearEndMan(d.cashDelta.abs())}'}',
               key: const Key('public-demo-year-end-cash-delta'),
               style: TextStyle(
                 fontSize: 15,

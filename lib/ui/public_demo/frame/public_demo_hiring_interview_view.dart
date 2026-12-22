@@ -10,6 +10,7 @@ import '../../../game/public_demo/public_demo_sales_rep.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_office_decisions.dart';
+import 'public_demo_toast.dart';
 
 /// 採用面談ミニゲームの画面（Owner決定 2026-12-18）.
 ///
@@ -118,7 +119,7 @@ class _PublicDemoHiringInterviewViewState
     if (identical(next, _game)) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('いまは面接できません（行動が足りません）')));
+      ).showSnackBar(publicDemoSnackBar(content: Text('いまは面接できません（行動が足りません）')));
       return;
     }
     _apply(next);

@@ -274,8 +274,23 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
           onClose: widget.onClose,
         );
         if (target == null) {
+          // 指す場所がないときは画面の下に出すが、覆ってはいけない場所
+          // （ミッション・現金の見込みのカード）にかかるなら、その上に出す
+          // （2026-12-22 テストプレイ指摘4）. 上にも収まらなければ下.
+          final clear = _clear;
+          const need = PublicDemoGuideCallout.bubbleHeight + 4;
+          var bottom = m;
+          if (clear != null &&
+              clear.top < area.height - m &&
+              clear.top >= need &&
+              area.height - m - PublicDemoGuideCallout.bubbleHeight <
+                  clear.bottom) {
+            bottom = area.height - clear.top + 4;
+          }
           return Stack(
-            children: [Positioned(left: m, right: m, bottom: m, child: bubble)],
+            children: [
+              Positioned(left: m, right: m, bottom: bottom, child: bubble),
+            ],
           );
         }
         // 吹き出しは「指す場所」と「覆ってはいけない場所（ミッション）」の

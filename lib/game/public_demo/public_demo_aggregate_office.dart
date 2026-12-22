@@ -6,6 +6,12 @@ extension PublicDemoOfficeCommands on PublicDemoAggregate {
   PublicDemoOfficeStage get officeStage =>
       PublicDemoOffice.stageIn(management, state.month);
 
+  /// 社員（エンジニア）の人数: 社員タブの「社員N名」・解放条件の「社員N名
+  /// 以上」・年度結果の社員数がすべて同じ数（2026-12-22 人数の数え方の統一）.
+  /// オフィスの人数 [officeHeadcount] は、これに総務・営業担当・入社予定の
+  /// 人を足した数で、「社員」とは別の数え方（定員の判定に使う）.
+  int get employeeCount => state.engineerCount;
+
   /// オフィスにいる人数（社員・総務・営業担当。社長は数えない）.
   int get officeHeadcount => PublicDemoOffice.headcount(
     workflow: workflow,

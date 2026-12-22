@@ -253,7 +253,7 @@ extension _SCommands on _S {
       );
       if (projects.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('いま提案できる案件がありません。来月の案件を待ちましょう')),
+          publicDemoSnackBar(content: Text('いま提案できる案件がありません。来月の案件を待ちましょう')),
         );
         return;
       }
@@ -283,7 +283,7 @@ extension _SCommands on _S {
     if (candidate == null) return;
     final engineerName = _engineerName(engineerId);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      publicDemoSnackBar(
         key: const Key('public-demo-project-introduced-snackbar'),
         duration: const Duration(seconds: 4),
         content: Text(
@@ -655,7 +655,7 @@ extension _SCommands on _S {
     if (_isRestoring || _isRestarting || !_game.canContinueToNextYear) return;
     _commitAggregate(_game.continueToNextYear());
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${_game.state.year}年目の4月が始まりました')),
+      publicDemoSnackBar(content: Text('${_game.state.year}年目の4月が始まりました')),
     );
   }
 
@@ -708,7 +708,7 @@ extension _SCommands on _S {
     if (!cleared) {
       _setState(() => _isRestarting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('保存データを削除できませんでした。現在のプレイを続けます。')),
+        publicDemoSnackBar(content: Text('保存データを削除できませんでした。現在のプレイを続けます。')),
       );
       return;
     }

@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_money_outlook.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart' show publicDemoManYen;
+import '../../../game/public_demo/public_demo_numbers.dart';
 
 /// お金の見込み統一（2026-12-17）: the one breakdown of this month's money,
 /// drawn the same way in the 内訳シート (ホーム上部の現金を押す) and on the
@@ -141,7 +142,7 @@ class PublicDemoMoneyBreakdown extends StatelessWidget {
       ),
     );
     final changeText = Text(
-      '今より${change >= 0 ? '▲' : '▼'}${publicDemoManYen(change.abs())}',
+      '今より${PublicDemoNumbers.deltaLabel(change)}',
       key: const Key('public-demo-money-change'),
       maxLines: 1,
       style: TextStyle(

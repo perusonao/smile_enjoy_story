@@ -7,6 +7,7 @@ import 'frame/public_demo_face.dart';
 import 'frame/public_demo_frame_display.dart' show publicDemoManYen;
 import 'frame/public_demo_images.dart';
 import 'public_demo_monthly_report_display_data.dart';
+import '../../game/public_demo/public_demo_numbers.dart';
 
 /// Opens the month-end result as a bottom sheet (プレイ検証の指摘5: 判断シート
 /// と同じ見た目。金額は万円単位). The player must press the button to go on.
@@ -323,8 +324,7 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
                   publicDemoManYen(data.closingCash),
                   scheme.onSurface,
                   const Key('public-demo-monthly-report-cash'),
-                  sub:
-                      '${up ? '▲' : '▼'}${publicDemoManYen(data.cashDelta.abs())}',
+                  sub: PublicDemoNumbers.deltaLabel(data.cashDelta),
                   subColor: up
                       ? PublicDemoFacePalette.working
                       : PublicDemoFacePalette.danger,

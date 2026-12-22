@@ -2917,6 +2917,8 @@ class PublicDemoSalesDecisions {
     final fit = aggregate.proposedOfferFitFor(engineerId);
     // 客先判定の理由（2026-12-21）: 結果を受ける前の状態から求める.
     final basis = aggregate.clientJudgementLinesFor(engineerId);
+    // 見送りの一言（2026-12-22）: 結果を受ける前の合格率から求める.
+    final chanceReason = clientChanceReason(aggregate, engineerId);
     if (stageOf() == PublicDemoSalesStage.partnerInterviewPassed) {
       current = current.recordEngineerInterviewResult(
         engineerId: engineerId,
@@ -2931,7 +2933,7 @@ class PublicDemoSalesDecisions {
           PublicDemoDecisionOutcome(
             success: false,
             title: '客先面談で見送り',
-            line: failureLine(current, engineerId, fit),
+            line: failureLine(current, engineerId, fit, reason: chanceReason),
             personId: engineerId,
             basis: basis,
           ),
@@ -3126,6 +3128,26 @@ class PublicDemoSalesDecisions {
   }
 
   /// 落ちた理由（1行）と、同じ月にもう1件へ出し直せるか.
+  /// 客先面談で見送られたときの一言（2026-12-22 テストプレイ指摘: 上位面談の
+  /// 手応えが合格ラインを超えていても、理由なしで見送りになった）. 客先面談の
+  /// 合格率（上位面談の手応えを反映済み）を添え、高かったのに外れたときは
+  /// 運だと分かるようにする。帳簿の案件でなければ null（従来の文）.
+  static String? clientChanceReason(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+  ) {
+    final plan = aggregate.interviewPlanFor(
+      engineerId,
+      partner: false,
+      attended: false,
+    );
+    if (plan == null) return null;
+    final rate = plan.play(plan.bestMoves).effectiveRate;
+    return rate >= 50
+        ? '客先の合格率は$rate%。通る見込みの側だったが、今回は見送りの側に出た'
+        : '客先の合格率は$rate%と低く、見送られた';
+  }
+
   static String failureLine(
     PublicDemoAggregate after,
     String engineerId,

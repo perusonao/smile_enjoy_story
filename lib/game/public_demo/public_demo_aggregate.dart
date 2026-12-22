@@ -2394,7 +2394,9 @@ class PublicDemoAggregate {
           ),
       ],
     );
-    return _afterClose(_copyWith(state: finalState, workflow: grown.workflow));
+    return _afterClose(
+      _copyWith(state: finalState, workflow: grown.workflow),
+    )._withFirstHireApplicant();
   }
 
   /// Closes June: also joins any applicant hired this month (Issue #221

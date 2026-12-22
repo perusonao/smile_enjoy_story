@@ -65,6 +65,7 @@ PublicDemoDecisionTier publicDemoDecisionTierOf(PublicDemoPendingDecision d) {
   if (PublicDemoMonthMission.optionalKinds.contains(d.kind) ||
       d.kind == PublicDemoDecisionKind.episode ||
       d.kind == PublicDemoDecisionKind.life ||
+      d.kind == PublicDemoDecisionKind.returnDayActivity ||
       d.kind == PublicDemoDecisionKind.founderFollowUp) {
     return PublicDemoDecisionTier.optional;
   }

@@ -52,10 +52,7 @@ void main() {
   });
 
   test('並びは前回の選択に関わらず 強制・任意・オンライン併用・廃止 で固定（位置の意味が変わらない）', () {
-    for (final previous in [
-      null,
-      ...PublicDemoReturnDayPolicy.values,
-    ]) {
+    for (final previous in [null, ...PublicDemoReturnDayPolicy.values]) {
       var a = publicDemoAggregateAtMonth(8, runSeed: 1);
       if (previous != null) {
         a = a.chooseReturnDay(previous, markChosen: false);
@@ -72,8 +69,7 @@ void main() {
         ),
       );
       final labels = [
-        for (final o in spec.options)
-          o.label.replaceAll('（前回と同じ）', ''),
+        for (final o in spec.options) o.label.replaceAll('（前回と同じ）', ''),
       ];
       expect(labels, ['強制', '任意', 'オンライン併用', '廃止'], reason: '前回=$previous');
       // 廃止だけが赤い別ボタン（取り返しにくい）.
@@ -89,7 +85,9 @@ void main() {
       ];
       expect(
         marked,
-        previous == null ? isEmpty : [PublicDemoReturnDayPolicy.values.indexOf(previous)],
+        previous == null
+            ? isEmpty
+            : [PublicDemoReturnDayPolicy.values.indexOf(previous)],
       );
     }
   });
@@ -100,14 +98,26 @@ void main() {
       return a.chooseReturnDay(policy, markChosen: true);
     }
 
-    test('決め方を選ぶと、やることの判断が続く。廃止の月は選ばない', () {
+    test('決め方を選んだあと、やることは自動で続き、必須の判断は出ない。廃止の月は選べない', () {
       final voluntary = chosen(PublicDemoReturnDayPolicy.voluntary);
-      final d = PublicDemoDecisions.of(
+      final listed = PublicDemoDecisions.of(voluntary);
+      // やることの判断は、必須として並ばない（出るとしても任意・見送り可）.
+      for (final d in listed.where(
+        (x) => x.id == PublicDemoReturnDayDecisions.activityDecisionId,
+      )) {
+        expect(d.mustDecide, isFalse);
+        expect(d.kind, PublicDemoDecisionKind.returnDayActivity);
+      }
+      expect(
+        voluntary.returnDayActivityContinues ||
+            !voluntary.returnDayActivityNeedsReview,
+        isTrue,
+      );
+      // 変えたい時は、帰社日の札から選び直せる（7択）.
+      final change = PublicDemoReturnDayDecisions.activityChangeDecision(
         voluntary,
-      ).where((x) => x.id == 'return-day-activity-monthly').firstOrNull;
-      expect(d, isNotNull);
-      expect(d!.mustDecide, isTrue);
-      final spec = PublicDemoDecisions.specFor(voluntary, d);
+      )!;
+      final spec = PublicDemoDecisions.specFor(voluntary, change);
       expect(spec.options.length, 7);
       expect(spec.options.every((o) => (o.outcome ?? '').isNotEmpty), isTrue);
       final abolished = chosen(PublicDemoReturnDayPolicy.abolished);
@@ -123,6 +133,20 @@ void main() {
         ),
         isNotNull,
       );
+    });
+
+    test('前回のやることは翌月も自動で続き、必須の判断は出ない（2026-12-22）', () {
+      var a = chosen(
+        PublicDemoReturnDayPolicy.forced,
+      ).chooseReturnDayActivity(PublicDemoReturnDayActivity.meeting);
+      final next = a.closeOrdinaryMonth(monthlyExpenses: 10000);
+      if (next.state.month != 9) return;
+      expect(next.returnDayActivity, PublicDemoReturnDayActivity.meeting);
+      for (final d in PublicDemoDecisions.of(
+        next,
+      ).where((x) => x.id == PublicDemoReturnDayDecisions.activityDecisionId)) {
+        expect(d.mustDecide, isFalse);
+      }
     });
 
     test('新人・退職者がいない月は、紹介と退職者挨拶を選べない', () {

@@ -222,7 +222,7 @@ void main() {
             find.byKey(const Key('public-demo-business-contract-work-status')),
           )
           .data,
-      contains('社員5名以上で解放'),
+      contains('5名で解放'),
     );
     expect(
       tester

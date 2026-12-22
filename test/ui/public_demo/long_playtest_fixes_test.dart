@@ -489,7 +489,7 @@ void main() {
       final deltaText = tester
           .widget<Text>(find.byKey(const Key('public-demo-year-end-cash-delta')))
           .data!;
-      expect(deltaText, contains('▼123万円'));
+      expect(deltaText, contains('−123万円'));
       expect(deltaText, isNot(contains('▼−')));
       expect(deltaText, isNot(contains('▼-')));
       // 社員数はエンジニア2名（参画2＋待機0と一致）.

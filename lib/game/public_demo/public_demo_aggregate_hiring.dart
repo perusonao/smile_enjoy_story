@@ -15,7 +15,7 @@ extension PublicDemoHiringInterviewCommands on PublicDemoAggregate {
   /// （求人を出していない・0人の月だった）と、ミッションだけが出てカードが
   /// ない状態になっていた。すでに面接した人・見られる応募者がいれば何もしない。
   /// 費用はかからず、求人の媒体も使わない（応募者は同じシードから決まる）.
-  PublicDemoAggregate _withFirstHireApplicant() {
+  PublicDemoAggregate withFirstHireApplicant() {
     final kind = PublicDemoStoryEventKind.firstHire;
     if (state.month != kind.month ||
         management.storyChoices.containsKey(kind.key)) {

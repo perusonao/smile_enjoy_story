@@ -254,9 +254,19 @@ class PublicDemoWhiteboard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _header(),
-                  if (constraints.maxHeight >= 40) ...[
+                  if (constraints.maxHeight >= 20) ...[
                     const SizedBox(height: 3),
-                    Expanded(child: _plates(entries)),
+                    // 絵が小さい（ホームに事業の札が入る）ときは、札を縮めて収める.
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: constraints.maxWidth,
+                          child: _plates(entries),
+                        ),
+                      ),
+                    ),
                   ],
                 ],
               ),

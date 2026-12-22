@@ -86,13 +86,13 @@ PublicDemoInHouseProject _project({
 
 void main() {
   group('開く条件', () {
-    test('2年目から、または1年目でもエンジニア8名以上で開く', () {
+    test('2年目から、または1年目でも社員8名以上で開く', () {
       expect(PublicDemoInHouse.unlockReason(year: 1, engineerCount: 7), isNotNull);
       expect(PublicDemoInHouse.unlockReason(year: 1, engineerCount: 8), isNull);
       expect(PublicDemoInHouse.unlockReason(year: 2, engineerCount: 2), isNull);
       expect(
         PublicDemoInHouse.unlockReason(year: 1, engineerCount: 3),
-        '2年目から、またはエンジニア8名以上で使える',
+        '2年目から、または社員8名以上で使える',
       );
     });
 
@@ -382,7 +382,7 @@ void main() {
         first.inHouseStartBlockers(PublicDemoInHouseTheme.businessTool, [
           'eng-01',
         ]),
-        contains('2年目から、またはエンジニア8名以上で使える'),
+        contains('2年目から、または社員8名以上で使える'),
       );
     });
 

@@ -1166,7 +1166,7 @@ class PublicDemoHomeView extends StatelessWidget {
           const SizedBox(height: 8),
           if (business.isNotEmpty) ...[
             PublicDemoBusinessRow(entries: business),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
           ],
           if (next case final next?)
             PublicDemoNextActionCard(
@@ -2168,7 +2168,7 @@ class PublicDemoBusinessRow extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
-                      vertical: 5,
+                      vertical: 2,
                     ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
@@ -2201,6 +2201,7 @@ class PublicDemoBusinessRow extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 12,
+                                  height: 1.15,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -2212,7 +2213,8 @@ class PublicDemoBusinessRow extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 10.5,
+                                  height: 1.15,
                                   color: Colors.black54,
                                 ),
                               ),

@@ -36,7 +36,9 @@ PublicDemoAggregate _juneScene() {
       seed,
       PublicDemoStrategyPolicy.redesign.first,
       onMonthStart: (a) {
-        if (found == null && a.state.month == 6) found = a;
+        if (found == null && a.state.month == 6) {
+          found = a.withFirstHireApplicant();
+        }
       },
     );
     final scene = found;

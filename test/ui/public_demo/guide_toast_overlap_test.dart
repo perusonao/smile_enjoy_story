@@ -47,9 +47,7 @@ bool _overlaps(Rect a, Rect b) => a.overlaps(b.deflate(0.5));
 
 void main() {
   for (final month in [4, 5, 6, 8, 10]) {
-    testWidgets('$month月: 吹き出しとトーストがカード・現金の表示に重ならない（360×800）', (
-      tester,
-    ) async {
+    testWidgets('$month月: 吹き出しとトーストがカード・現金の表示に重ならない（360×800）', (tester) async {
       tester.view.physicalSize = _size;
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);

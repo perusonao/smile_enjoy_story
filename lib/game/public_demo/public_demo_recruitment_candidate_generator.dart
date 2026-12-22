@@ -40,13 +40,6 @@ class PublicDemoSeededRecruitmentGenerator {
   /// 同じ人を作り直せる（[regenerateDomainApplicant]）.
   static const int introducedSlot = 9;
 
-  /// [id] が、6月の採用ミッションのために置く「はじめての応募者」か.
-  /// 経済の検証ボットは、これを求人の応募者と数えない（表示のための保証で、
-  /// 採用の戦略の一部ではないため）.
-  static bool isIntroducedId(String id) =>
-      id.startsWith('recruitment-6-free-') &&
-      id.endsWith('-${introducedSlot + 1}');
-
   /// 枠 [slot] の1人だけを作る（[generate] の同じ枠と同じ人になる）.
   static PublicDemoApplicant generateSlot({
     required int runSeed,

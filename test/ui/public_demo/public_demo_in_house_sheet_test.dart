@@ -189,7 +189,7 @@ void main() {
     await _pump(tester, first);
     expect(find.byKey(const Key('public-demo-in-house-lock')), findsOneWidget);
     expect(
-      find.textContaining('2年目から、またはエンジニア8名以上で使える'),
+      find.textContaining('2年目から、または社員8名以上で使える'),
       findsOneWidget,
     );
   });
@@ -216,7 +216,7 @@ void main() {
       playMode: PublicDemoPlayMode.fixedYears(2),
     );
     await show(first);
-    expect(find.textContaining('2年目から、またはエンジニア8名以上で使える'), findsOneWidget);
+    expect(find.textContaining('2年目から、または社員8名以上で使える'), findsOneWidget);
     expect(find.byKey(const Key('public-demo-in-house-card-open')), findsNothing);
 
     await show(game);

@@ -102,9 +102,9 @@ class PublicDemoOfficeDecisions {
             outcome: () {
               final pay = PublicDemoOffice.moveMonthPayment(current, stage);
               return '家賃 月${_man(current.monthlyRent)}→${_man(stage.monthlyRent)}'
-                  '（今月末の締めから）。今月末の支払い${_man(pay.total)}'
-                  '＝家賃${_man(pay.rent)}＋移転${_man(pay.move)}。'
-                  'うち敷金${_man(stage.deposit)}は資産に数える';
+                  '。今月末は${_man(pay.total)}'
+                  '（家賃${_man(pay.rent)}+移転${_man(pay.move)}）。'
+                  '敷金${_man(stage.deposit)}は資産に数える';
             }(),
             ifDeclined: '',
             disabledReason: aggregate.officeMoveBlockers(stage).firstOrNull,

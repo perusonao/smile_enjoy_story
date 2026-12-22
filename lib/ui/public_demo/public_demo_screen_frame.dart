@@ -455,8 +455,7 @@ extension _SFrame on _S {
     final contractAttention =
         game.contractOffer != null || game.contractDelayDue != null;
     final contractStatus = contractLocked
-        ? '社員${PublicDemoContractRules.unlockEngineerCount}名以上で解放'
-              '（今${game.employeeCount}名）'
+        ? '社員${game.employeeCount}/${PublicDemoContractRules.unlockEngineerCount}名で解放'
         : work.active != null
         ? '進行中'
         : game.contractDelayDue != null
@@ -467,8 +466,7 @@ extension _SFrame on _S {
     final inHouseLock = game.inHouseLockReason;
     final current = game.inHouseCurrent;
     final inHouseStatus = inHouseLock != null
-        ? '2年目か社員${PublicDemoInHouse.unlockEngineerCount}名で解放'
-              '（今${game.state.year}年目・${game.employeeCount}名）'
+        ? '2年目か${PublicDemoInHouse.unlockEngineerCount}名で解放'
         : current != null
         ? '開発中 ${game.state.month - current.startMonth}/'
               '${PublicDemoInHouse.devMonths}か月'

@@ -26,8 +26,9 @@ void main() {
           onMonthStart: (a) {
             if (a.state.month != 6) return;
             checked++;
+            // 実際の月送り（画面）は、5月の締めのあとに withFirstHireApplicant を通す.
             expect(
-              _hasCard(a),
+              _hasCard(a.withFirstHireApplicant()),
               isTrue,
               reason: '$policy seed $seed: 6月に応募者のカードがない',
             );
@@ -48,6 +49,8 @@ void main() {
       expect(a.workflow.applicants, isEmpty);
       a = a.closeMonthAsPlayed();
       if (a.state.month != 6) continue;
+      expect(a.workflow.applicants, isEmpty, reason: '経済の計算には入らない');
+      a = a.withFirstHireApplicant();
       final cards = a.workflow.applicants
           .where((x) => x.stage == PublicDemoApplicantStage.applied)
           .toList();
@@ -73,8 +76,9 @@ void main() {
     PublicDemoStrategyBot.run(
       3,
       PublicDemoStrategyPolicy.standard,
-      onMonthStart: (a) {
-        if (a.state.month != 6) return;
+      onMonthStart: (board) {
+        if (board.state.month != 6) return;
+        final a = board.withFirstHireApplicant();
         final slot = PublicDemoSeededRecruitmentGenerator.introducedSlot + 1;
         final extra = a.workflow.applicants.where(
           (x) => x.id == 'recruitment-6-free-$slot',

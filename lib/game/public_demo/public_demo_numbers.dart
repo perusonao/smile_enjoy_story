@@ -18,8 +18,7 @@ abstract final class PublicDemoNumbers {
       (man(rateYen) - man(costYen)) * 10000;
 
   /// 粗利（万円）.
-  static int grossMan(int rateYen, int costYen) =>
-      man(rateYen) - man(costYen);
+  static int grossMan(int rateYen, int costYen) => man(rateYen) - man(costYen);
 
   /// 現金などの増減の表示: 増えたら「＋12万円」、減ったら「−12万円」、
   /// 変わらなければ「±0万円」. 会計では「▲」はマイナスを表すので、増えた

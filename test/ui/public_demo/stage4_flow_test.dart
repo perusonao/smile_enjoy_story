@@ -336,8 +336,10 @@ void main() {
       greaterThan(10),
     );
     await _pump(tester, board);
+    // 2026-12-22 指摘3: 「件」は束ねる前の判断1つずつの数（束の題名の「（N件）」
+    // と同じ数え方）。束ねた数は、判断キューの先頭から1束ずつ進める.
     final count = int.parse(_textOf(tester, 'public-demo-decisions-count')!);
-    expect(count, inInclusiveRange(2, 7));
+    expect(count, greaterThan(10));
     final label = _textOf(tester, 'public-demo-decisions-label')!;
     expect(label, contains('$count件'));
     expect(
@@ -358,7 +360,10 @@ void main() {
     }
     await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
     await tester.pumpAndSettle();
-    expect(_textOf(tester, 'public-demo-queue-progress'), '1/$count件目');
+    // 順番待ちは束ねた単位（3束なら 1/3件目）で進める.
+    final progress = _textOf(tester, 'public-demo-queue-progress')!;
+    final bundles = int.parse(RegExp(r'^1/(\d+)件目$').firstMatch(progress)![1]!);
+    expect(bundles, inInclusiveRange(2, 7), reason: '束ねて7件以下: $progress');
     // カードは360×800に収まる.
     final card = find.byKey(const Key('public-demo-queue-decide'));
     expect(tester.getBottomLeft(card).dy, lessThanOrEqualTo(_size.height));
@@ -368,7 +373,7 @@ void main() {
     if (later.evaluate().isNotEmpty) {
       await tester.tap(later);
       await tester.pumpAndSettle();
-      expect(_textOf(tester, 'public-demo-queue-progress'), '2/$count件目');
+      expect(_textOf(tester, 'public-demo-queue-progress'), '2/$bundles件目');
     }
     await tester.tap(find.byKey(const Key('public-demo-queue-close')));
     await tester.pumpAndSettle();

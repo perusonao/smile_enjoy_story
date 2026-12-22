@@ -205,15 +205,29 @@ void main() {
     // 来月末の入金は確定した今月の請求.
     expect(data.stations[1].amount, game.moneyOutlook!.incomeNextMonth);
     expect(data.stations[1].amount, greaterThan(0));
-    expect(data.loan, PublicDemoRoadLoan.undecided);
+    // この盤面は5月のはじめに借りている（判断ではなく直接借りた）. 借りたあとは
+    // 「決める」の案内を出さない（2026-12-22）.
+    expect(game.state.foundingLoanTaken, isTrue);
+    expect(data.loan, PublicDemoRoadLoan.taken);
 
     await _pump(tester, game);
     expect(find.byKey(const Key('public-demo-cash-road')), findsOneWidget);
     expect(find.textContaining('5月・今ここ'), findsOneWidget);
-    expect(find.textContaining('創業融資300万円を決める'), findsOneWidget);
+    expect(find.textContaining('創業融資300万円を決める'), findsNothing);
+    expect(find.textContaining('創業融資 借りた'), findsOneWidget);
     expect(_scrollExtents(tester).every((e) => e == 0), isTrue);
     expect(tester.takeException(), isNull);
     await _shot(tester, 'm5_home');
+  });
+
+  testWidgets('5月: 創業融資を借りたあとは「決める」の案内を出さない（会計タブで借りても）', (tester) async {
+    final game = _botMonth(3, 5).takeFoundingLoan();
+    expect(game.state.foundingLoanTaken, isTrue);
+    expect(PublicDemoCashRoadData.of(game)!.loan, PublicDemoRoadLoan.taken);
+    await _pump(tester, game);
+    expect(find.textContaining('創業融資300万円を決める'), findsNothing);
+    expect(find.textContaining('創業融資 借りた'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('6月: 最初の入金の月。融資の札は出ない', (tester) async {

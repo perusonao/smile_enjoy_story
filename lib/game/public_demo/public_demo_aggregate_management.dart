@@ -428,11 +428,24 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       m = m.withEventCash(effect.laterCashMonth!, effect.laterCash);
     }
     if (effect.reputation != 0 && PublicDemoReputation.enabled) {
+      final before = m.reputation;
       m = m.copyWith(
         reputationValue: PublicDemoReputation.clamp(
           m.reputation + effect.reputation,
         ),
       );
+      // 評判が動いた理由を残す（2026-12-22: 何が何点動いたかを内訳で読める）.
+      if (m.reputation != before) {
+        m = m.withEvent(
+          PublicDemoManagementEvent(
+            month: state.month,
+            kind: PublicDemoManagementEventKind.reputation,
+            text:
+                '会社の評判 $before→${m.reputation}'
+                '（月の出来事の対応 ${PublicDemoReputation.signedText(m.reputation - before)}）',
+          ),
+        );
+      }
     }
     if (effect.addsReferral) {
       final archetype = PublicDemoCandidateArchetype.all

@@ -384,10 +384,39 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
                   children: [
                     const Text(
                       '契約更新の結果',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     for (final line in data.renewalLines)
                       Text(line, style: const TextStyle(fontSize: 13)),
+                  ],
+                ),
+              ),
+            ],
+            if (data.reputationLines.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Container(
+                key: const Key('public-demo-monthly-report-reputation'),
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '評判の動き（内訳）',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    for (final line in data.reputationLines)
+                      Text(line, style: const TextStyle(fontSize: 12.5)),
                   ],
                 ),
               ),

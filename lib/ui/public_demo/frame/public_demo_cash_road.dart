@@ -184,7 +184,12 @@ class PublicDemoCashRoadData {
       final choice = aggregate.management.storyChoiceFor(
         PublicDemoStoryEventKind.foundingLoan.key,
       );
-      loan = choice == null
+      // 会計タブの「借りる」ボタンで借りたときは、判断の選択の記録がない.
+      // 借りた事実（状態）を先に見て、借りたあとは「決める」の案内を出さない
+      // （2026-12-22）.
+      loan = state.foundingLoanTaken
+          ? PublicDemoRoadLoan.taken
+          : choice == null
           ? PublicDemoRoadLoan.undecided
           : choice == PublicDemoStoryEvent.skipOptionId
           ? PublicDemoRoadLoan.skipped

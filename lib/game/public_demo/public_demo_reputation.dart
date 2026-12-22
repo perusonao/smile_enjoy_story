@@ -209,6 +209,22 @@ class PublicDemoReputation {
         PublicDemoWelfarePackage.generous => generousWelfareGain,
       };
 
+  /// 「+2」「−8」（増減の表示）.
+  static String signedText(int value) =>
+      '${value > 0 ? '+' : '−'}${value.abs()}';
+
+  /// 評判の動きの1行（例: 「会社の評判 52→50（退職1人 −10／…）」）を、
+  /// 前後の値と理由ごとの行に分ける。読めない形なら null.
+  static PublicDemoReputationMove? parseMove(String text) {
+    final match = RegExp(r'^会社の評判 (\d+)→(\d+)（(.*)）$').firstMatch(text);
+    if (match == null) return null;
+    return PublicDemoReputationMove(
+      from: int.parse(match.group(1)!),
+      to: int.parse(match.group(2)!),
+      reasons: match.group(3)!.split('／'),
+    );
+  }
+
   static String labelFor(int reputation) {
     if (reputation >= 65) return '良い';
     if (reputation >= 45) return 'ふつう';
@@ -238,4 +254,24 @@ class PublicDemoReputationBreakdown {
 
   /// 「退職1人 −10／契約更新 +1」のように並べる.
   String get reasonText => parts.map((part) => part.text).join('／');
+}
+
+/// 評判が1回動いた記録（前後の値と、理由ごとの増減）.
+class PublicDemoReputationMove {
+  const PublicDemoReputationMove({
+    required this.from,
+    required this.to,
+    required this.reasons,
+  });
+
+  final int from;
+  final int to;
+
+  /// 「退職1人 −10」のような理由ごとの増減.
+  final List<String> reasons;
+
+  int get delta => to - from;
+
+  /// 1行（月次レポート用）: 「評判 52→50：退職1人 −10／満足度の低い社員1人 −2」.
+  String get oneLine => '評判 $from→$to：${reasons.join('／')}';
 }

@@ -1164,11 +1164,6 @@ class PublicDemoHomeView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          // 現金の見込みのカードも、吹き出しが覆ってはいけない場所（2026-12-22）.
-          if (cashRoad case final road?) ...[
-            PublicDemoGuideKeepClear(child: road),
-            const SizedBox(height: 6),
-          ],
           if (business.isNotEmpty) ...[
             PublicDemoBusinessRow(entries: business),
             const SizedBox(height: 6),
@@ -1217,6 +1212,12 @@ class PublicDemoHomeView extends StatelessWidget {
                 ],
               ),
             ),
+          // 現金の見込みのカードも、吹き出しが覆ってはいけない場所（2026-12-22）.
+          // ミッションのカードの下に置き、吹き出しが上から指しても覆わない.
+          if (cashRoad case final road?) ...[
+            const SizedBox(height: 6),
+            PublicDemoGuideKeepClear(child: road),
+          ],
           if (otherCount > 1) ...[
             const SizedBox(height: 6),
             ConstrainedBox(

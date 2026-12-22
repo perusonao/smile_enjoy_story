@@ -284,7 +284,7 @@ void main() {
       );
     });
 
-    testWidgets('3人以上は1行目と「ほかN人」にまとめ、360×800でスクロールしない', (tester) async {
+    testWidgets('3人でも1人1行で出し、360×800でスクロールしない', (tester) async {
       await _pump(
         tester,
         _fixture(
@@ -299,7 +299,68 @@ void main() {
       );
       expect(
         tester.widget<Text>(find.byKey(lostKey)).data,
-        '山田 太郎さんは他社に決まりました\nほか2人も他社に決まりました',
+        '山田 太郎さんは他社に決まりました\n'
+        '鈴木 花子さんは他社に決まりました\n'
+        '高橋 次郎さんは他社に決まりました',
+      );
+      final scrollable = find.descendant(
+        of: find.byKey(_reportKey),
+        matching: find.byType(Scrollable),
+      );
+      expect(
+        tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
+        0,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('4人も1人1行で出し、360×800でスクロールしない', (tester) async {
+      await _pump(
+        tester,
+        _fixture(
+          nextActionHeadline: '佐藤 健のスキルシートを確認',
+          lostApplicantLines: const [
+            '山田 太郎さんは他社に決まりました',
+            '鈴木 花子さんは他社に決まりました',
+            '高橋 次郎さんは他社に決まりました',
+            '伊藤 三郎さんは他社に決まりました',
+          ],
+        ),
+        size: const Size(360, 800),
+      );
+      expect(
+        tester.widget<Text>(find.byKey(lostKey)).data!.split('\n'),
+        hasLength(4),
+      );
+      final scrollable = find.descendant(
+        of: find.byKey(_reportKey),
+        matching: find.byType(Scrollable),
+      );
+      expect(
+        tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
+        0,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('5人以上は4人目以降を「ほかN人」にまとめる', (tester) async {
+      await _pump(
+        tester,
+        _fixture(
+          nextActionHeadline: '佐藤 健のスキルシートを確認',
+          lostApplicantLines: const [
+            '山田 太郎さんは他社に決まりました',
+            '鈴木 花子さんは他社に決まりました',
+            '高橋 次郎さんは他社に決まりました',
+            '伊藤 三郎さんは他社に決まりました',
+            '渡辺 四郎さんは他社に決まりました',
+          ],
+        ),
+        size: const Size(360, 800),
+      );
+      expect(
+        tester.widget<Text>(find.byKey(lostKey)).data!.split('\n').last,
+        'ほか2人も他社に決まりました',
       );
       final scrollable = find.descendant(
         of: find.byKey(_reportKey),

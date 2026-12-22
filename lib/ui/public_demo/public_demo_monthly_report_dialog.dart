@@ -413,22 +413,29 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
             ],
             // 応募者が他社に決まった月の通知（2026-12-22 再テストプレイ）:
             // 1人1行。月次レポートの高さを増やしすぎないよう、見出しも枠も
-            // 付けない（人数が多い月は2行にまとめる）.
+            // 付けない。5人以上の月だけ、4人目以降を「ほかN人」にまとめる.
             if (data.lostApplicantLines.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(
-                data.lostApplicantLines.length <= 2
-                    ? data.lostApplicantLines.join('\n')
-                    : '${data.lostApplicantLines.first}\n'
-                          'ほか${data.lostApplicantLines.length - 1}人も他社に決まりました',
-                key: const Key('public-demo-monthly-report-lost-applicants'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurfaceVariant,
-                ),
+              Builder(
+                builder: (context) {
+                  final lines = data.lostApplicantLines;
+                  final shown = lines.length <= 4
+                      ? lines
+                      : [...lines.take(3), 'ほか${lines.length - 3}人も他社に決まりました'];
+                  return Text(
+                    shown.join('\n'),
+                    key: const Key(
+                      'public-demo-monthly-report-lost-applicants',
+                    ),
+                    maxLines: shown.length,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  );
+                },
               ),
             ],
             if (data.yearEndSummary case final summary?) ...[

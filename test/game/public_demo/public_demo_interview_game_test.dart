@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_judgement.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_employee_traits.dart';
@@ -343,7 +344,11 @@ void main() {
         final firstWeak = alone.strong.indexOf(false);
         expect(
           run.missedSupport,
-          firstWeak < 0 ? isNull : same(alone.questions[firstWeak]),
+          // 本人重視型の相手は補足を嫌がるので、同席を勧める場面は出さない.
+          firstWeak < 0 ||
+                  alone.interviewerType == PublicDemoInterviewerType.handsOn
+              ? isNull
+              : same(alone.questions[firstWeak]),
         );
         final attended = game.interviewPlanFor('eng-01', partner: true)!;
         expect(attended.play(attended.bestMoves).missedSupport, isNull);

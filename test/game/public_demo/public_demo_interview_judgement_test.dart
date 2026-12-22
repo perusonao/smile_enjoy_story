@@ -69,13 +69,33 @@ void main() {
 
   test('理由は有利・不利の両方が材料として出る', () {
     final advice = PublicDemoAttendAdvice.build(
-      type: PublicDemoInterviewerType.handsOn,
+      type: PublicDemoInterviewerType.talker,
       strictness: PublicDemoInterviewStrictness.strict,
-      prefersAlone: false,
+      prefersAlone: true,
     );
     expect(advice.attendFactors.any((f) => f.good), isTrue);
     expect(advice.attendFactors.any((f) => !f.good), isTrue);
-    expect(advice.contextLine, contains('本人重視型'));
+    expect(advice.contextLine, contains('話好き型'));
     expect(advice.contextLine, contains('厳しい案件'));
+  });
+
+  test('本人重視型には、厳しい案件でも同席・補足を勧める助言を出さない（2026-12-22）', () {
+    for (final strictness in PublicDemoInterviewStrictness.values) {
+      final advice = PublicDemoAttendAdvice.build(
+        type: PublicDemoInterviewerType.handsOn,
+        strictness: strictness,
+        prefersAlone: false,
+      );
+      expect(advice.contextLine, contains('本人重視型'));
+      // 同席の材料に「補足で支えられる」という有利な理由は出ない.
+      expect(
+        advice.attendFactors.where((f) => f.good && f.text.contains('補足')),
+        isEmpty,
+      );
+      if (advice.fit != PublicDemoAttendFit.alone) {
+        expect(advice.headline, contains('補足は嫌がります'));
+      }
+      expect(advice.headline, isNot(contains('補足で支えられる')));
+    }
   });
 }

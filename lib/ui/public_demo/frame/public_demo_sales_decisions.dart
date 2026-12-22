@@ -1233,7 +1233,11 @@ class PublicDemoSalesDecisions {
           '提案中${project == null ? '' : '：$project'}'
           '${format == null ? '' : '（${format.label}）'}。'
           '上位会社面談→客先面談に合格で受注',
-      hiyoriOpinion: fit?.padded == true
+      hiyoriOpinion: advice?.type == PublicDemoInterviewerType.handsOn &&
+              advice?.fit != PublicDemoAttendFit.alone
+          // 補足を嫌がる相手には、同席を勧めない（相手のタイプと矛盾させない）.
+          ? '${advice!.contextLine}。本人の言葉だけを聞く相手で、補足は嫌がります。'
+          : fit?.padded == true
           ? '盛って出しています。突っ込まれないよう、同席して支えましょう。'
           : advice != null && advice.fit != PublicDemoAttendFit.either
           ? '${advice.contextLine}。${advice.headline}'
@@ -1244,7 +1248,9 @@ class PublicDemoSalesDecisions {
               PublicDemoChance.medium => '五分五分です。同席すれば少し上がります。',
               PublicDemoChance.low => '経験が条件に足りません。取り下げも考えましょう。',
             },
-      salesOpinion: '同席の手間を惜しまず、今月決めましょう。',
+      salesOpinion: advice?.type == PublicDemoInterviewerType.handsOn
+          ? '補足は嫌がる相手です。本人に任せるかを、今月決めましょう。'
+          : '同席の手間を惜しまず、今月決めましょう。',
       salesVoiceName: _voice(aggregate),
       options: [
         PublicDemoDecisionOption(

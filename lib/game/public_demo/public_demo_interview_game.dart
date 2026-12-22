@@ -114,8 +114,12 @@ class PublicDemoInterviewRun {
       finished ? !plan.probed && effectiveRate > plan.roll : null;
 
   /// 同席していれば補足できた場面（同席なしのとき、本人が詰まった最初の質問）.
+  ///
+  /// 本人重視型の相手は補足を嫌がるので、不合格のときも同席を勧めない
+  /// （助言を相手のタイプと矛盾させない。2026-12-22）.
   PublicDemoInterviewQuestion? get missedSupport {
     if (plan.attended || !plan.partner) return null;
+    if (plan.interviewerType == PublicDemoInterviewerType.handsOn) return null;
     for (var i = 0; i < plan.questions.length; i++) {
       if (!plan.strong[i]) return plan.questions[i];
     }

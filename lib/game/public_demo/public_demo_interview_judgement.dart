@@ -132,6 +132,11 @@ class PublicDemoAttendAdvice {
 
   /// 選ぶ前に読める1行（向き不向きと主な理由）.
   String get headline {
+    // 補足を嫌がる相手には、同席を勧める理由を出さない（相手のタイプと矛盾する）.
+    if (type == PublicDemoInterviewerType.handsOn &&
+        fit != PublicDemoAttendFit.alone) {
+      return '${fit.label}：相手は${type.label}。補足は嫌がります';
+    }
     final reason = fit == PublicDemoAttendFit.alone
         ? aloneFactors.where((f) => f.good).firstOrNull
         : attendFactors.where((f) => f.good).firstOrNull;
@@ -214,10 +219,18 @@ class PublicDemoAttendAdvice {
     }
     switch (strictness) {
       case PublicDemoInterviewStrictness.strict:
+        // 本人重視型は補足を嫌がるので、厳しい案件でも補足で支えられるとは書かない.
+        final dislikesSupport = type == PublicDemoInterviewerType.handsOn;
         out.add(
           PublicDemoInterviewFactor(
-            attended ? '厳しい案件なので、詰まる質問を補足で支えられる' : '厳しい案件で、詰まる質問を支えられない',
-            good: attended,
+            attended
+                ? (dislikesSupport
+                      ? '厳しい案件でも、相手は補足を嫌がるので支えにくい'
+                      : '厳しい案件なので、詰まる質問を補足で支えられる')
+                : (dislikesSupport
+                      ? '厳しい案件で、詰まる質問がある（補足は嫌がられる）'
+                      : '厳しい案件で、詰まる質問を支えられない'),
+            good: attended && !dislikesSupport,
           ),
         );
       case PublicDemoInterviewStrictness.easy:

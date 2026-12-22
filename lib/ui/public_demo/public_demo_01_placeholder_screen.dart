@@ -648,6 +648,12 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
           if (event.kind == PublicDemoManagementEventKind.reputation)
             PublicDemoReputation.parseMove(event.text)?.oneLine ?? event.text,
       ],
+      lostApplicantLines: [
+        for (final event in _game.management.eventsFor(closedMonth))
+          if (event.kind == PublicDemoManagementEventKind.story &&
+              PublicDemoClientBook.isLostToOtherLine(event.text))
+            event.text,
+      ],
       money: switch (_game.latestMoneyResult) {
         final money? when money.actual.month == closedMonth => money,
         _ => null,

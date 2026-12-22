@@ -26,6 +26,7 @@ PublicDemoMonthlyReportDisplayData _fixture({
   String? nextActionHeadline,
   bool isFinanciallyTerminal = false,
   bool isFiscalYearCompleted = false,
+  List<String> lostApplicantLines = const [],
 }) => PublicDemoMonthlyReportDisplayData(
   closedMonth: closedMonth,
   openingCash: 1000000,
@@ -47,6 +48,7 @@ PublicDemoMonthlyReportDisplayData _fixture({
   isFiscalYearCompleted: isFiscalYearCompleted,
   isFinanciallyTerminal: isFinanciallyTerminal,
   nextActionHeadline: nextActionHeadline,
+  lostApplicantLines: lostApplicantLines,
 );
 
 Future<void> _pump(
@@ -250,5 +252,64 @@ void main() {
         );
       },
     );
+  });
+
+  group('5. 応募者が他社に決まった月の通知（2026-12-22 再テストプレイ）', () {
+    const lostKey = Key('public-demo-monthly-report-lost-applicants');
+
+    testWidgets('流れた人がいなければ何も出さない', (tester) async {
+      await _pump(tester, _fixture());
+      expect(find.byKey(lostKey), findsNothing);
+    });
+
+    testWidgets('「◯◯さんは他社に決まりました」を1人1行で出し、ひよりが求人を促す', (tester) async {
+      await _pump(
+        tester,
+        _fixture(lostApplicantLines: const ['山田 太郎さんは他社に決まりました']),
+        size: const Size(360, 800),
+      );
+      expect(
+        tester.widget<Text>(find.byKey(lostKey)).data,
+        '山田 太郎さんは他社に決まりました',
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(
+                const Key('public-demo-monthly-report-hiyori-comment'),
+              ),
+            )
+            .data,
+        contains('求人を出して補充するか決めましょう'),
+      );
+    });
+
+    testWidgets('3人以上は1行目と「ほかN人」にまとめ、360×800でスクロールしない', (tester) async {
+      await _pump(
+        tester,
+        _fixture(
+          nextActionHeadline: '佐藤 健のスキルシートを確認',
+          lostApplicantLines: const [
+            '山田 太郎さんは他社に決まりました',
+            '鈴木 花子さんは他社に決まりました',
+            '高橋 次郎さんは他社に決まりました',
+          ],
+        ),
+        size: const Size(360, 800),
+      );
+      expect(
+        tester.widget<Text>(find.byKey(lostKey)).data,
+        '山田 太郎さんは他社に決まりました\nほか2人も他社に決まりました',
+      );
+      final scrollable = find.descendant(
+        of: find.byKey(_reportKey),
+        matching: find.byType(Scrollable),
+      );
+      expect(
+        tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
+        0,
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 }

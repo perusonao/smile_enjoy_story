@@ -524,6 +524,17 @@ class PublicDemoClientBook {
   /// 応募者 → 応募した月（面接しなければ翌月末で他社に決まる）.
   final Map<String, int> appliedMonths;
 
+  /// 応募者が他社に決まった月の通知1行（2026-12-22 再テストプレイ: 流れた
+  /// 月に知らせ、求人の判断ができるようにする）. 営業職の応募者は [sales].
+  static String lostToOtherLine(String name, {bool sales = false}) =>
+      '${sales ? '営業の' : ''}$name$lostToOtherSuffix';
+
+  static const String lostToOtherSuffix = 'さんは他社に決まりました';
+
+  /// [text]（出来事の文）が、応募者が他社に決まった通知か.
+  static bool isLostToOtherLine(String text) =>
+      text.endsWith(lostToOtherSuffix);
+
   /// 面接を受けて返事を保留した応募者が、他社に決まる月数（応募から数える.
   /// 応募の月末を0として2か月目の月末. Owner決定 2026-12-21）.
   static const int heldApplicantMonths = 2;

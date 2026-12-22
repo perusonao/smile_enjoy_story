@@ -116,10 +116,14 @@ class PublicDemoInterviewRun {
   /// 同席していれば補足できた場面（同席なしのとき、本人が詰まった最初の質問）.
   ///
   /// 本人重視型の相手は補足を嫌がるので、不合格のときも同席を勧めない
-  /// （助言を相手のタイプと矛盾させない。2026-12-22）.
+  /// （助言を相手のタイプと矛盾させない。2026-12-22）。本人だけを勧めた面談
+  /// でも出さない.
   PublicDemoInterviewQuestion? get missedSupport {
     if (plan.attended || !plan.partner) return null;
     if (plan.interviewerType == PublicDemoInterviewerType.handsOn) return null;
+    // 本人だけを勧めた面談で、「同席していれば」とは言わない（勧めと結果を
+    // 食い違わせない）.
+    if (plan.advice.fit == PublicDemoAttendFit.alone) return null;
     for (var i = 0; i < plan.questions.length; i++) {
       if (!plan.strong[i]) return plan.questions[i];
     }
@@ -139,6 +143,9 @@ class PublicDemoInterviewPlan {
     required this.roll,
     required this.probed,
     required this.prefersAlone,
+    this.weakCount = 0,
+    this.formatAloneAdjust = 0,
+    this.attendTilt = 0,
     this.interviewerType = PublicDemoInterviewerType.standard,
     this.strictness = PublicDemoInterviewStrictness.normal,
     this.interviewerId = clientInterviewerId,
@@ -159,28 +166,49 @@ class PublicDemoInterviewPlan {
   final PublicDemoInterviewerType interviewerType;
   final PublicDemoInterviewStrictness strictness;
 
+  /// 詰まる質問の数（本人だけで受けるとき、1問ごとに合格率が下がる）.
+  final int weakCount;
+
+  /// 本人だけで受けるときの、面談形式による合格率の増減（%）.
+  final int formatAloneAdjust;
+
+  /// 同席が有利な点数: 同席して最善の振る舞いをしたときの合格率 − 本人だけで
+  /// 受けたときの合格率（上位会社面談。[build] が判定と同じ計算で求める）.
+  final int attendTilt;
+
   /// 同席の向き不向きと、有利・不利の材料（同席シートと結果で開示する）.
+  /// 勧めは判定と同じ合格率の差（[attendTilt]）から決める.
   PublicDemoAttendAdvice get advice => PublicDemoAttendAdvice.build(
     type: interviewerType,
     strictness: strictness,
     prefersAlone: prefersAlone,
+    tilt: attendTilt,
+    weakCount: weakCount,
+    formatAloneAdjust: formatAloneAdjust,
   );
 
-  /// 合否の理由（結果で開示）: この面談で効いた材料（同席・本人だけの別）.
-  List<PublicDemoInterviewFactor> get reasonFactors => partner
-      ? PublicDemoAttendAdvice.factorsFor(
-          type: interviewerType,
-          strictness: strictness,
-          prefersAlone: prefersAlone,
-          attended: attended,
-        )
-      : [
-          if (strictness != PublicDemoInterviewStrictness.normal)
-            PublicDemoInterviewFactor(
-              '客先の現場は${strictness.label}。${strictness.note}',
-              good: strictness == PublicDemoInterviewStrictness.easy,
-            ),
-        ];
+  /// 合否の理由（結果で開示）: 勧めた理由と同じ1行. 勧め（同席／本人だけ）に
+  /// 沿った受け方なら有利、逆なら不利として出す.
+  List<PublicDemoInterviewFactor> get reasonFactors {
+    if (!partner) {
+      return [
+        if (strictness != PublicDemoInterviewStrictness.normal)
+          PublicDemoInterviewFactor(
+            '客先の現場は${strictness.label}。${strictness.note}',
+            good: strictness == PublicDemoInterviewStrictness.easy,
+          ),
+      ];
+    }
+    final advice = this.advice;
+    return [
+      PublicDemoInterviewFactor(
+        advice.headline,
+        good:
+            advice.fit == PublicDemoAttendFit.either ||
+            (advice.fit == PublicDemoAttendFit.attend) == attended,
+      ),
+    ];
+  }
 
   String get interviewerLabel => partner ? '上位会社の担当' : '客先の現場リーダー';
 
@@ -283,8 +311,76 @@ class PublicDemoInterviewPlan {
   static const int clientBonusDivisor = 3;
   static const int clientBonusLimit = 8;
 
-  /// 帳簿の案件の面談を組み立てる.
+  /// 帳簿の案件の面談を組み立てる。上位会社面談は、同席の最善と本人だけの
+  /// 合格率を同じ計算で求めて、勧め（[advice]）の傾きにする.
   factory PublicDemoInterviewPlan.build({
+    required int runSeed,
+    required int month,
+    required String engineerId,
+    required String engineerName,
+    required String projectId,
+    required PublicDemoOfferFit fit,
+    required PublicDemoEmployeeTraits traits,
+    required bool partner,
+    required bool attended,
+    required bool probed,
+    PublicDemoInterviewFormat? format,
+    int? partnerScore,
+  }) {
+    PublicDemoInterviewPlan one(bool withAttended) =>
+        PublicDemoInterviewPlan._build(
+          runSeed: runSeed,
+          month: month,
+          engineerId: engineerId,
+          engineerName: engineerName,
+          projectId: projectId,
+          fit: fit,
+          traits: traits,
+          partner: partner,
+          attended: withAttended,
+          probed: probed,
+          format: format,
+          partnerScore: partnerScore,
+        );
+    final plan = one(attended);
+    if (!partner) return plan;
+    final attendedPlan = attended ? plan : one(true);
+    final alonePlan = attended ? one(false) : plan;
+    final attendRate = attendedPlan.play(attendedPlan.bestMoves).effectiveRate;
+    final aloneRate = alonePlan.play(alonePlan.autoMoves).effectiveRate;
+    return plan._withAdvice(
+      attendTilt: attendRate - aloneRate,
+      weakCount: plan.strong.where((s) => !s).length,
+      formatAloneAdjust: plan.format.aloneAdjustment(
+        traits.bandOf(PublicDemoTrait.sociability),
+      ),
+    );
+  }
+
+  PublicDemoInterviewPlan _withAdvice({
+    required int attendTilt,
+    required int weakCount,
+    required int formatAloneAdjust,
+  }) => PublicDemoInterviewPlan(
+    engineerName: engineerName,
+    partner: partner,
+    attended: attended,
+    questions: questions,
+    strong: strong,
+    baseRate: baseRate,
+    roll: roll,
+    probed: probed,
+    prefersAlone: prefersAlone,
+    weakCount: weakCount,
+    formatAloneAdjust: formatAloneAdjust,
+    attendTilt: attendTilt,
+    interviewerType: interviewerType,
+    strictness: strictness,
+    interviewerId: interviewerId,
+    format: format,
+  );
+
+  factory PublicDemoInterviewPlan._build({
     required int runSeed,
     required int month,
     required String engineerId,

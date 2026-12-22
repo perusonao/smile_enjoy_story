@@ -112,6 +112,13 @@ enum PublicDemoAttendFit {
 }
 
 /// 同席の向き不向きと、その理由.
+///
+/// 勧め（向き不向き）は、判定に使う合格率と同じ計算でそろえる（2026-12-22
+/// 再テストプレイ）。「同席して最善の振る舞いをしたときの合格率 − 本人だけで
+/// 受けたときの合格率」を傾き [tilt] とし、勧めた理由1行 [reason] は、傾きを
+/// 作っている内訳（相手のタイプ・案件の厳しさ・詰まる質問の数・本人の向き・
+/// 面談形式・補足の効き方）のうち、勧めの向きに一番効いたもの。面談の結果にも
+/// 同じ1行を出すので、勧めと結果の理由が食い違わない.
 class PublicDemoAttendAdvice {
   const PublicDemoAttendAdvice({
     required this.fit,
@@ -119,6 +126,8 @@ class PublicDemoAttendAdvice {
     required this.strictness,
     required this.attendFactors,
     required this.aloneFactors,
+    required this.tilt,
+    required this.reason,
   });
 
   final PublicDemoAttendFit fit;
@@ -127,130 +136,136 @@ class PublicDemoAttendAdvice {
   final List<PublicDemoInterviewFactor> attendFactors;
   final List<PublicDemoInterviewFactor> aloneFactors;
 
+  /// 同席が有利な点数（同席して最善 − 本人だけ。合格率の%）.
+  final int tilt;
+
+  /// 勧めた理由1行（どちらでもなら null）.
+  final String? reason;
+
   /// 「相手：本人重視型／案件：厳しい案件」.
   String get contextLine => '相手：${type.label}／案件：${strictness.label}';
 
-  /// 選ぶ前に読める1行（向き不向きと主な理由）.
-  String get headline {
-    // 補足を嫌がる相手には、同席を勧める理由を出さない（相手のタイプと矛盾する）.
-    if (type == PublicDemoInterviewerType.handsOn &&
-        fit != PublicDemoAttendFit.alone) {
-      return '${fit.label}：相手は${type.label}。補足は嫌がります';
-    }
-    final reason = fit == PublicDemoAttendFit.alone
-        ? aloneFactors.where((f) => f.good).firstOrNull
-        : attendFactors.where((f) => f.good).firstOrNull;
-    return '${fit.label}'
-        '${reason == null ? '' : '：${reason.text}'}';
-  }
+  /// 選ぶ前に読める1行（向き不向きと主な理由）. 面談の結果にも同じ行を出す.
+  String get headline => '${fit.label}：${reason ?? '同席の有無で合格率に大きな差はない'}';
 
   /// 見込みの傾き（同席 − 本人だけ）から向き不向きを決める境.
   static const int tiltLimit = 3;
 
-  /// 同席が有利な点数（同席 − 本人だけ）.
-  static int tiltOf({
-    required PublicDemoInterviewerType type,
-    required PublicDemoInterviewStrictness strictness,
-    required bool prefersAlone,
-  }) {
-    final strictTilt = switch (strictness) {
-      PublicDemoInterviewStrictness.strict => 7,
-      PublicDemoInterviewStrictness.easy => -7,
-      PublicDemoInterviewStrictness.normal => 0,
-    };
-    return type.attendAdjust -
-        type.aloneAdjust +
-        strictTilt -
-        (prefersAlone ? 8 : 0);
-  }
+  /// 傾き [tilt] から向き不向きを決める.
+  static PublicDemoAttendFit fitOfTilt(int tilt) => tilt >= tiltLimit
+      ? PublicDemoAttendFit.attend
+      : tilt <= -tiltLimit
+      ? PublicDemoAttendFit.alone
+      : PublicDemoAttendFit.either;
 
+  /// [tilt] は、判定と同じ計算（同席して最善の合格率 − 本人だけの合格率）.
+  /// [weakCount] は詰まる質問の数、[formatAloneAdjust] は本人だけのときの
+  /// 面談形式による増減（%）.
   static PublicDemoAttendAdvice build({
     required PublicDemoInterviewerType type,
     required PublicDemoInterviewStrictness strictness,
     required bool prefersAlone,
+    required int tilt,
+    int weakCount = 0,
+    int formatAloneAdjust = 0,
   }) {
-    final tilt = tiltOf(
+    final fit = fitOfTilt(tilt);
+    // 効きの大きい順（同席シートの「よい点・悪い点」の1行目が、一番効いた材料）.
+    final parts = _partsOf(
       type: type,
       strictness: strictness,
       prefersAlone: prefersAlone,
-    );
-    final fit = tilt >= tiltLimit
-        ? PublicDemoAttendFit.attend
-        : tilt <= -tiltLimit
-        ? PublicDemoAttendFit.alone
-        : PublicDemoAttendFit.either;
+      tilt: tilt,
+      weakCount: weakCount,
+      formatAloneAdjust: formatAloneAdjust,
+    )..sort((a, b) => b.delta.abs().compareTo(a.delta.abs()));
+    // 勧めの向きに一番効いた内訳が、勧めた理由.
+    _AdvicePart? top;
+    for (final part in parts) {
+      final sameSide = fit == PublicDemoAttendFit.attend
+          ? part.delta > 0
+          : fit == PublicDemoAttendFit.alone
+          ? part.delta < 0
+          : false;
+      if (sameSide && (top == null || part.delta.abs() > top.delta.abs())) {
+        top = part;
+      }
+    }
     return PublicDemoAttendAdvice(
       fit: fit,
       type: type,
       strictness: strictness,
-      attendFactors: factorsFor(
-        type: type,
-        strictness: strictness,
-        prefersAlone: prefersAlone,
-        attended: true,
-      ),
-      aloneFactors: factorsFor(
-        type: type,
-        strictness: strictness,
-        prefersAlone: prefersAlone,
-        attended: false,
-      ),
+      tilt: tilt,
+      reason: top == null
+          ? null
+          : (fit == PublicDemoAttendFit.attend
+                ? top.attendText
+                : top.aloneText),
+      attendFactors: [
+        for (final part in parts)
+          PublicDemoInterviewFactor(part.attendText, good: part.delta > 0),
+      ],
+      aloneFactors: [
+        for (final part in parts)
+          PublicDemoInterviewFactor(part.aloneText, good: part.delta < 0),
+      ],
     );
   }
 
-  /// 同席した／本人だけで受けたとき、効く材料（有利・不利）.
-  static List<PublicDemoInterviewFactor> factorsFor({
+  /// 傾きの内訳（0でないものだけ。同席が有利なら正）. 合計は [tilt] と一致する.
+  static List<_AdvicePart> _partsOf({
     required PublicDemoInterviewerType type,
     required PublicDemoInterviewStrictness strictness,
     required bool prefersAlone,
-    required bool attended,
+    required int tilt,
+    required int weakCount,
+    required int formatAloneAdjust,
   }) {
-    final out = <PublicDemoInterviewFactor>[];
-    final typeDelta = attended
-        ? type.attendAdjust + type.supportExtra
-        : type.aloneAdjust;
-    if (type != PublicDemoInterviewerType.standard && typeDelta.abs() >= 2) {
-      out.add(
-        PublicDemoInterviewFactor(
-          '相手は${type.label}。${type.note}',
-          good: typeDelta > 0,
-        ),
+    final out = <_AdvicePart>[];
+    var known = 0;
+    void add(int delta, String attendText, [String? aloneText]) {
+      if (delta == 0) return;
+      known += delta;
+      out.add(_AdvicePart(delta, attendText, aloneText ?? attendText));
+    }
+
+    if (type != PublicDemoInterviewerType.standard) {
+      add(
+        type.attendAdjust - type.aloneAdjust,
+        '相手は${type.label}。${type.note}',
       );
     }
-    switch (strictness) {
-      case PublicDemoInterviewStrictness.strict:
-        // 本人重視型は補足を嫌がるので、厳しい案件でも補足で支えられるとは書かない.
-        final dislikesSupport = type == PublicDemoInterviewerType.handsOn;
-        out.add(
-          PublicDemoInterviewFactor(
-            attended
-                ? (dislikesSupport
-                      ? '厳しい案件でも、相手は補足を嫌がるので支えにくい'
-                      : '厳しい案件なので、詰まる質問を補足で支えられる')
-                : (dislikesSupport
-                      ? '厳しい案件で、詰まる質問がある（補足は嫌がられる）'
-                      : '厳しい案件で、詰まる質問を支えられない'),
-            good: attended && !dislikesSupport,
-          ),
-        );
-      case PublicDemoInterviewStrictness.easy:
-        out.add(
-          PublicDemoInterviewFactor(
-            attended ? '易しい案件で同席すると、構えすぎに見える' : '易しい案件なので、本人だけで十分',
-            good: !attended,
-          ),
-        );
-      case PublicDemoInterviewStrictness.normal:
-        break;
-    }
+    add(strictness.attendAdjust, '易しい案件で同席すると、構えすぎに見える', '易しい案件なので、本人だけで十分');
     if (prefersAlone) {
-      out.add(
-        PublicDemoInterviewFactor(
-          attended ? '本人は一人の方が話せるタイプ' : '本人は一人の方が話せるタイプ',
-          good: !attended,
-        ),
+      add(-(PublicDemoAttendAdvice.preferAloneGap), '本人は一人の方が話せるタイプ');
+    } else if (weakCount > 0) {
+      add(
+        strictness.aloneWeakPenalty * weakCount,
+        '詰まる質問が$weakCount問あり、同席すると下がりにくい',
+        '詰まる質問が$weakCount問あり、本人だけだと下がる',
       );
     }
+    add(
+      -formatAloneAdjust,
+      formatAloneAdjust > 0 ? '対面で、社交的な本人の表情がそのまま伝わる' : '対面で、本人だけだと表情が硬く見える',
+    );
+    // 残りは、同席の振る舞い（補足・期待値の調整）の効き方.
+    final rest = tilt - known;
+    add(rest, '同席の補足で手応えを上げられる', '同席しても、補足の上積みは小さい');
     return out;
   }
+
+  /// 本人だけで受ける方が向いている人の、同席と本人だけの差（%）.
+  /// 同席は-4、本人だけは+4（[PublicDemoInterviewPlan.preferAloneAttendPenalty]
+  /// と同じ値. このファイルは game 側を読まないので値を持つ）.
+  static const int preferAloneGap = 8;
+}
+
+class _AdvicePart {
+  const _AdvicePart(this.delta, this.attendText, this.aloneText);
+
+  /// 同席が有利なら正、本人だけが有利なら負（合格率の%）.
+  final int delta;
+  final String attendText;
+  final String aloneText;
 }

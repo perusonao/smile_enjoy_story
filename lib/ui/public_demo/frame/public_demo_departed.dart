@@ -172,7 +172,8 @@ class PublicDemoDepartedRow extends StatelessWidget {
 }
 
 /// 社員タブの「退職した人」の入口（1行）. 押すと一覧のシートが開く.
-/// 退職した人がいないときは何も出さない.
+/// 入口は常に出す（2026-12-22）。退職した人がいないときも1行出し、押すと
+/// 「まだ退職した人はいません」の空表示のシートが開く.
 class PublicDemoDepartedEntry extends StatelessWidget {
   const PublicDemoDepartedEntry({
     super.key,
@@ -186,9 +187,8 @@ class PublicDemoDepartedEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final list = PublicDemoDepartedData.of(management);
-    if (list.isEmpty) return const SizedBox.shrink();
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    final latest = list.first;
+    final latest = list.firstOrNull;
     return Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 2),
       child: InkWell(
@@ -199,24 +199,27 @@ class PublicDemoDepartedEntry extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 40),
           child: Row(
             children: [
-              SizedBox(
-                width: 28.0 + 14.0 * (list.length.clamp(1, 3) - 1),
-                height: 28,
-                child: Stack(
-                  children: [
-                    for (var i = list.length.clamp(1, 3) - 1; i >= 0; i--)
-                      Positioned(
-                        left: 14.0 * i,
-                        child: PublicDemoFace(
-                          personId: list[i].engineerId,
-                          size: 28,
-                          mouth: PublicDemoMouth.flat,
-                          ring: PublicDemoFaceRing.waiting,
+              if (list.isEmpty)
+                Icon(Icons.logout, size: 24, color: muted)
+              else
+                SizedBox(
+                  width: 28.0 + 14.0 * (list.length.clamp(1, 3) - 1),
+                  height: 28,
+                  child: Stack(
+                    children: [
+                      for (var i = list.length.clamp(1, 3) - 1; i >= 0; i--)
+                        Positioned(
+                          left: 14.0 * i,
+                          child: PublicDemoFace(
+                            personId: list[i].engineerId,
+                            size: 28,
+                            mouth: PublicDemoMouth.flat,
+                            ring: PublicDemoFaceRing.waiting,
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text.rich(
@@ -230,7 +233,9 @@ class PublicDemoDepartedEntry extends StatelessWidget {
                         ),
                       ),
                       TextSpan(
-                        text: '  最近：${latest.name}（${latest.monthLabel}）',
+                        text: latest == null
+                            ? '  まだいません'
+                            : '  最近：${latest.name}（${latest.monthLabel}）',
                         style: TextStyle(fontSize: 12, color: muted),
                       ),
                     ],
@@ -302,20 +307,30 @@ Future<void> showPublicDemoDepartedSheet(
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              '$title（${list.length}名）',
+              list.isEmpty ? title : '$title（${list.length}名）',
               key: const Key('public-demo-departed-sheet-title'),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
           ),
-          Flexible(
-            child: ListView.separated(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              itemCount: list.length,
-              separatorBuilder: (_, _) => const Divider(height: 16),
-              itemBuilder: (_, i) => PublicDemoDepartedRow(data: list[i]),
+          if (list.isEmpty)
+            const Padding(
+              key: Key('public-demo-departed-empty'),
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 24),
+              child: Text(
+                'まだ退職した人はいません。退職した人は、顔・退職した年月・在籍期間・理由とともにここに残ります。',
+                style: TextStyle(fontSize: 13.5, height: 1.4),
+              ),
+            )
+          else
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                itemCount: list.length,
+                separatorBuilder: (_, _) => const Divider(height: 16),
+                itemBuilder: (_, i) => PublicDemoDepartedRow(data: list[i]),
+              ),
             ),
-          ),
         ],
       ),
     ),

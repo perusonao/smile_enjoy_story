@@ -966,7 +966,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       _menuTabIndex => _buildMenuTab(c),
       _ => _buildNewHomeTab(c),
     };
-    final pendingBadge = _pendingDecisions.where((d) => d.listed).length;
+    // 件数の数え方（2026-12-22 統一）: ホームのバー・一覧の題名と同じ、
+    // 「キューに1件として出る判断の束」の数.
+    final pendingBadge = _decisionGroups.length;
     return Theme(
       data: Theme.of(c).copyWith(
         filledButtonTheme: FilledButtonThemeData(

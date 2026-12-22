@@ -15,6 +15,7 @@ import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
+import 'public_demo_decision_groups.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_dispatch_board.dart';
 import 'public_demo_face.dart';
@@ -1155,10 +1156,7 @@ class PublicDemoHomeView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          if (cashRoad case final road?) ...[
-            road,
-            const SizedBox(height: 6),
-          ],
+          if (cashRoad case final road?) ...[road, const SizedBox(height: 6)],
           if (next case final next?)
             PublicDemoNextActionCard(
               data: next,
@@ -1367,16 +1365,53 @@ class PublicDemoHomeView extends StatelessWidget {
 /// 残り修正: 以前は画面の7割で止まり、下の行が少しだけ覗いたまま上に
 /// 引き出せなかった. 件数に合わせた高さで開き、上に引けば画面の9割まで
 /// 広がる（それでも入らない分は中でスクロール）.
+///
+/// 件数の数え方（2026-12-22 統一）: ホームのバー・下部ナビのバッジ・この一覧の
+/// 題名は、どれも「キューに1件として出る判断の束」の数（[groups] の数）。
+/// [groups] を渡すと、束ねた区分は1行（「継続の確認（2件）」）で出し、押すと
+/// その束の先頭の判断を開く。渡さなければ [decisions] を1件ずつ出す.
 Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
   BuildContext context,
-  List<PublicDemoPendingDecision> decisions,
-) {
+  List<PublicDemoPendingDecision> decisions, {
+  List<PublicDemoDecisionGroup>? groups,
+}) {
+  final rows = groups != null
+      ? [
+          for (final g in groups)
+            (
+              id: g.id,
+              focus: g.focus,
+              title: g.title,
+              detail: g.detail,
+              cost: g.isSingle ? g.focus.costLabel : '${g.count}件',
+              single: g.isSingle,
+              members: g.isSingle
+                  ? const <PublicDemoPendingDecision>[]
+                  : g.members,
+            ),
+        ]
+      : [
+          for (final d in decisions)
+            (
+              id: d.id,
+              focus: d,
+              title: d.title,
+              detail: d.detail,
+              cost: d.costLabel,
+              single: true,
+              members: const <PublicDemoPendingDecision>[],
+            ),
+        ];
+  final memberRows = rows.fold<int>(0, (n, r) => n + r.members.length);
   final height = MediaQuery.sizeOf(context).height;
   const rowHeight = 58.0;
   const chrome = 24.0 + 30.0 + 14.0; // つまみ・見出し・下の余白.
   const maxSize = PublicDemoPendingListSheet.maxSize;
   final fit = height > 0
-      ? ((chrome + decisions.length * rowHeight) / height).clamp(0.25, maxSize)
+      ? ((chrome + rows.length * rowHeight + memberRows * 34.0) / height).clamp(
+          0.25,
+          maxSize,
+        )
       : 0.7;
   final initial = fit < 0.7 ? fit : 0.7;
   return showModalBottomSheet<PublicDemoPendingDecision>(
@@ -1403,7 +1438,7 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                'ほかの判断待ち ${decisions.length}件',
+                'ほかの判断待ち ${rows.length}件',
                 key: const Key('public-demo-pending-list-title'),
                 style: const TextStyle(
                   fontSize: 15,
@@ -1411,25 +1446,28 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
                 ),
               ),
             ),
-            for (final decision in decisions)
+            for (final row in rows) ...[
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Material(
                   color: Theme.of(sheetContext).colorScheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(12),
                   child: InkWell(
-                    key: Key('public-demo-decision-row-${decision.id}'),
+                    key: Key('public-demo-decision-row-${row.id}'),
                     borderRadius: BorderRadius.circular(12),
-                    onTap: () => Navigator.of(sheetContext).pop(decision),
+                    onTap: () => Navigator.of(sheetContext).pop(row.focus),
                     child: Padding(
                       padding: const EdgeInsets.all(8),
                       child: Row(
                         children: [
-                          if (decision.personId case final id?)
-                            PublicDemoFace(personId: id, size: 36)
+                          if (row.single && row.focus.personId != null)
+                            PublicDemoFace(
+                              personId: row.focus.personId!,
+                              size: 36,
+                            )
                           else
                             Icon(
-                              PublicDemoNextActionData.iconFor(decision.kind),
+                              PublicDemoNextActionData.iconFor(row.focus.kind),
                               size: 30,
                               color: PublicDemoNextActionCard.orange,
                             ),
@@ -1439,7 +1477,7 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  decision.title,
+                                  row.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -1448,7 +1486,7 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
                                   ),
                                 ),
                                 Text(
-                                  decision.detail,
+                                  row.detail,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 11),
@@ -1457,7 +1495,7 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
                             ),
                           ),
                           Text(
-                            publicDemoCostChipText(decision.costLabel),
+                            publicDemoCostChipText(row.cost),
                             style: const TextStyle(fontSize: 12),
                           ),
                           const Icon(Icons.chevron_right, size: 20),
@@ -1467,6 +1505,36 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
                   ),
                 ),
               ),
+              // 束の中の判断は、束の行の下に小さく並べて1件ずつも選べる（件数は束の数のまま）.
+              for (final member in row.members)
+                Padding(
+                  padding: const EdgeInsets.only(left: 28, bottom: 4),
+                  child: InkWell(
+                    key: Key('public-demo-decision-row-${member.id}'),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => Navigator.of(sheetContext).pop(member),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              member.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right, size: 16),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ],
         ),
       ),

@@ -1061,9 +1061,11 @@ extension _SFrame on _S {
         continue;
       }
       if (answer == PublicDemoQueueAnswer.pickFromList) {
-        final picked = await showPublicDemoPendingListSheet(context, [
-          for (final g in rest) ...g.members,
-        ]);
+        final picked = await showPublicDemoPendingListSheet(
+          context,
+          [for (final g in rest) ...g.members],
+          groups: rest,
+        );
         if (!mounted || picked == null) break;
         await _openDecision(picked);
         if (!mounted) break;
@@ -1080,6 +1082,18 @@ extension _SFrame on _S {
             if (!d.mustDecide) _dismissedDecisionKeys.add('${s.month}:${d.id}');
           }
         });
+        advance();
+        continue;
+      }
+      if (answer == PublicDemoQueueAnswer.batchConfirm) {
+        // 同じ区分の継続の確認を、すべて客先に確かめる（1件ずつ「客先に確かめる」
+        // を選ぶのと同じ操作。行動もお金もかからない）.
+        for (final member in group.members) {
+          final result = PublicDemoDecisions.apply(_game, member, 'confirm');
+          if (!identical(result.aggregate, _game)) {
+            _commitAggregate(result.aggregate);
+          }
+        }
         advance();
         continue;
       }

@@ -202,7 +202,7 @@ class PublicDemoPendingDecision {
     this.personId,
     this.projectId,
     this.applicantId,
-    this.buttonLabel = '判断する',
+    this.buttonLabel = '決める',
     this.forced = false,
   });
 

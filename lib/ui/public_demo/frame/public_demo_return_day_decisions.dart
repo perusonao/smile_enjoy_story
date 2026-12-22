@@ -65,7 +65,7 @@ class PublicDemoReturnDayDecisions {
       detail: '前回のやることが続く。変えたい時だけ選ぶ',
       costLabel: '行動なし',
       importance: importance + 1,
-      buttonLabel: 'やることを決める',
+      buttonLabel: '帰社日を決める',
     );
   }
 
@@ -94,7 +94,7 @@ class PublicDemoReturnDayDecisions {
       detail: '紹介・共有・会議・発表・親睦会・退職者挨拶から1つ（効果と費用はそれぞれ違う）',
       costLabel: '行動なし',
       importance: importance + 1,
-      buttonLabel: 'やることを決める',
+      buttonLabel: '帰社日を決める',
     );
   }
 

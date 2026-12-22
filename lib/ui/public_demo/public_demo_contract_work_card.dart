@@ -84,8 +84,9 @@ class PublicDemoContractWorkCard extends StatelessWidget {
             Text(
               unlocked
                   ? '今月は依頼がありません（取引先から時々届きます）'
-                  : '解放まであと少し：エンジニア${PublicDemoContractRules.unlockEngineerCount}名以上、'
-                        'または信頼の取引先で依頼が届きます',
+                  : '解放の条件：エンジニア${PublicDemoContractRules.unlockEngineerCount}名以上、'
+                        'または信頼度「信頼」の取引先ができると依頼が届きます'
+                        '（今${aggregate.state.engineerCount}名）',
               key: Key('$cardKey-status'),
               style: const TextStyle(fontSize: 12, color: Colors.black54),
             ),

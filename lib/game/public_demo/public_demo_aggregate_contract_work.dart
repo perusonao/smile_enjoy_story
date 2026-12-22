@@ -27,10 +27,9 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
     );
   }
 
-  /// 営業タブの入口を出すか（解放済み、または進行中・実績がある）.
-  bool get contractWorkEntryVisible =>
-      !state.isCloseBlocked &&
-      (contractWorkUnlocked || contractWork.acceptedCount > 0);
+  /// 営業タブの入口を出すか。解放の条件に届く前から出して、条件と今の
+  /// 到達度を見せる（2026-12-22。自社開発の入口と同じ）.
+  bool get contractWorkEntryVisible => !state.isCloseBlocked;
 
   /// 受託の担当にできる社員（待機していて、SESの提案・受注の途中でない人）.
   List<PublicDemoEngineerSales> get contractEligibleEngineers {

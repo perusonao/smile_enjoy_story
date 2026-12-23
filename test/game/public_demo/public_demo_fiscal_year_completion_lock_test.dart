@@ -36,7 +36,9 @@ void main() {
       requestedMonthlySalary: 320000,
     ),
     offeredMonthlySalary: 320000,
-  ).join(week: 9, currentFiscalCloseId: PublicDemoFiscalCloseId.forMonth(5));
+    // 4月に内定・5月入社（入社月は昇給の相談を出さないため）.
+    fiscalCloseMonth: 4,
+  ).join(week: 9, currentFiscalCloseId: PublicDemoFiscalCloseId.forMonth(4));
 
   group('A. Raise is locked after fiscal year completion', () {
     // POST-12MONTH-1-FIX1 P1-1: PublicDemoRaiseTransaction — not

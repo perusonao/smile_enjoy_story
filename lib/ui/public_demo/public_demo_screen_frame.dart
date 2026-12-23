@@ -2191,14 +2191,51 @@ extension _SFrameTabs on _S {
   })
   _salesProjectCards() {
     final month = PublicDemoProjectCardData.ofMonth(_game);
-    final all = [
+    var all = [
       ...month.where((p) => p.staffable),
       ...month.where((p) => !p.staffable),
     ];
+    // ミッションが勧める案件は先頭に出す（2026-12-23 定期テストプレイ:
+    // 「ほかの案件」に入って見つけにくかった）.
+    final recommendedId = _recommendedProjectId();
+    final recommendedIndex = recommendedId == null
+        ? -1
+        : all.indexWhere((p) => p.projectId == recommendedId);
+    if (recommendedIndex > 0) {
+      all = [
+        all[recommendedIndex],
+        ...all.take(recommendedIndex),
+        ...all.skip(recommendedIndex + 1),
+      ];
+    }
     final shown = all.length <= _projectCardLimit
         ? all
         : all.take(_projectCardLimit - 1).toList();
     return (all: all, shown: shown, hidden: all.skip(shown.length).toList());
+  }
+
+  /// ミッション（ホームの次の一手）が勧める案件のid. 案件を勧めていなければ null.
+  String? _recommendedProjectId() {
+    final decision = _monthMission.decision ?? _headDecision;
+    if (decision == null ||
+        decision.kind != PublicDemoDecisionKind.placeIdle ||
+        decision.engineerId == null) {
+      return null;
+    }
+    final engineerId = decision.engineerId!;
+    final raw = _highlightProjectId ?? decision.projectId;
+    if (raw != null &&
+        PublicDemoSalesDecisions.isProjectRecommendedFor(
+          _game,
+          engineerId,
+          raw,
+        )) {
+      return raw;
+    }
+    return PublicDemoSalesDecisions.recommendedProjectFor(
+      _game,
+      engineerId,
+    )?.id;
   }
 
   Widget _salesTopSection() {

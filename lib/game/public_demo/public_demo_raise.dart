@@ -56,7 +56,19 @@ extension PublicDemoRaiseApplicant on PublicDemoApplicant {
   /// call [decideRaise] directly from UI or transaction code; go through
   /// [PublicDemoRaiseTransaction.execute] instead.
   bool canRequestRaiseIn(int month) =>
-      hasJoined && month >= 6 && raiseDecision == null;
+      hasJoined &&
+      month >= 6 &&
+      raiseDecision == null &&
+      !isJoinMonth(month);
+
+  /// 入社した月か。入社は内定を承諾した月の締めで決まり、社員として現れる
+  /// のはその翌月（入社月）。入社したばかりの月に昇給の相談は不自然なので、
+  /// 入社月は昇給相談を出さない（2026-12-23 定期テストプレイ）。内定の月が
+  /// 分からない古いセーブは入社月を特定できないため、従来どおり扱う.
+  bool isJoinMonth(int month) {
+    final offerMonth = bindingOffer?.fiscalCloseId.internalMonth;
+    return offerMonth != null && month <= offerMonth + 1;
+  }
 
   int salaryForMonth(int month) {
     if (raiseEffectiveMonth != null && month >= raiseEffectiveMonth!) {

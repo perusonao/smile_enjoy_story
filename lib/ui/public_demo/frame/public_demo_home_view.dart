@@ -1297,6 +1297,8 @@ class PublicDemoHomeView extends StatelessWidget {
       for (final label in forcedLabels)
         label.endsWith('を決める')
             ? label.substring(0, label.length - 'を決める'.length)
+            : label.endsWith('を査定する')
+            ? '${label.substring(0, label.length - 'を査定する'.length)}の査定'
             : label,
     ];
     return '${cleaned.join('・')}を決めてから月を進めます';

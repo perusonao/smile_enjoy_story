@@ -146,8 +146,8 @@ void main() {
         final loaded = codec.decode(raw);
         expect(loaded, isNotNull, reason: f.path);
         expect(codec.encode(loaded!), raw, reason: f.path);
-        // 強制判断は5月・3月（と追加融資の月）と、初回の取引先拡大・採用活動にだけ、
-        // 答えるまで出る.
+        // 強制判断は5月・3月（と追加融資の月）と、初回の取引先拡大・採用活動、
+        // 賞与の月の査定（決めるまで月を締められない）にだけ、答えるまで出る.
         for (final id in _forcedIds(loaded)) {
           expect(
             [
@@ -157,6 +157,8 @@ void main() {
               // 初回だけ強制（Owner決定 2026-12-19）.
               'prospect',
               'recruit',
+              // 賞与の査定（2026-12-23: 決めるまで月を締められないので強制に数える）.
+              'summer-bonus',
             ],
             contains(id),
             reason: f.path,

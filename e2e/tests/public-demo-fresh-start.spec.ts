@@ -23,11 +23,15 @@ test.describe('Public Demo fresh start', () => {
     await page.goto('/?e2e=1#/public-demo-01');
     await page.locator('flt-semantics').first().waitFor({ state: 'attached', timeout: 45_000 });
 
-    // 序盤の強制イベント（Owner決定 2026-12-19）: 4月の開始直後に、最初の提案
-    // が選ぶまで閉じられない判断として出る。ホームはその後ろにあるので、
-    // 先に強制の流れ（提案→面談）を通ってからホームを確かめる.
+    // 序盤の強制イベント（Owner決定 2026-12-19）: 最初の提案は、選ぶまで閉じられない
+    // 判断として出る。ただし開始直後には自動で開かない（Owner承認 2026-12-23）:
+    // ホームを見せたうえで、ミッションの「案件に提案する」ボタンから開く.
     const forcedTitle = page.getByText('佐藤健をどちらの案件へ提案しますか？', { exact: true });
-    await expect(forcedTitle, 'first proposal is a forced event').toBeVisible({ timeout: 45_000 });
+    const missionButton = page.getByRole('button', { name: '案件に提案する' });
+    await expect(missionButton.first(), 'home shows the mission button first').toBeVisible({ timeout: 45_000 });
+    await expect(forcedTitle, 'first proposal does not open by itself').toHaveCount(0);
+    await missionButton.first().click();
+    await expect(forcedTitle, 'first proposal is a forced event').toBeVisible({ timeout: 15_000 });
     const projects = page.getByRole('button', { name: /提案は無料/ });
     await expect(projects, 'two projects to choose from').toHaveCount(2);
     await expect(page.getByRole('button', { name: /見送る/ }), 'no way to pass').toHaveCount(0);

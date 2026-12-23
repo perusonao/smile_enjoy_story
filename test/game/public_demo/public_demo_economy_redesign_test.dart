@@ -338,14 +338,16 @@ void main() {
         PublicDemoStrategyPolicy.conservative,
       );
       final ev = r.yearEndValue!;
+      // 項目ごとに万円へ丸めてから足し引きする（2026-12-23）.
+      int man(int yen) => PublicDemoEnterpriseValue.roundToMan(yen);
       expect(
         ev.netCash,
-        ev.cash + ev.pendingRevenue - ev.loanBalance,
+        man(ev.cash) + man(ev.pendingRevenue) - man(ev.loanBalance),
       );
       expect(
         ev.value,
         ev.netCash +
-            (ev.monthlyGrossProfit * 6 * ev.retentionCoefficient).round() -
+            man((ev.monthlyGrossProfit * 6 * ev.retentionCoefficient).round()) -
             ev.monthlyWaitingCost * 6 -
             ev.departureLoss,
       );
@@ -378,8 +380,9 @@ void main() {
         departureCount: 2,
       );
       expect(none.departureLoss, 0);
-      expect(two.departureLoss, 591000);
-      expect(two.value, none.value - 591000);
+      // 2名で59.1万円 → 万円の単位で59万円.
+      expect(two.departureLoss, 590000);
+      expect(two.value, none.value - 590000);
       expect(two.cash, none.cash);
       expect(two.netCash, none.netCash);
     });

@@ -1,4 +1,5 @@
 import 'public_demo_emergency_loan.dart';
+import 'public_demo_numbers.dart';
 import 'public_demo_office.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_reputation.dart';
@@ -35,10 +36,36 @@ import 'public_demo_workflow_state.dart';
 ///   [PublicDemoEmergencyLoan.creditPenalty] を差し引く. 借入残の減点・利息の
 ///   支払い（現金の減り）に加えた、銀行の信用が落ちた分の評価.
 ///
+/// **万円の単位でそろえる（2026-12-23 定期テストプレイ）**: 画面は万円で出す
+/// ので、各項目（現金・売掛金・借入残・敷金・1人ごとの粗利と待機の人件費・
+/// 稼ぐ力・退職の損失）を先に万円へ四捨五入してから足し引きする。画面の
+/// 内訳を足すと必ず表示の企業価値になり、社員カードの粗利の合計は上部の
+/// 稼ぐ力と一致する（[PublicDemoNumbers] と同じ定義）.
+///
 /// Read at any month as a running projection (会計の「評価見込み」); the
 /// figure at the March close is the year-end evaluation.
 class PublicDemoEnterpriseValue {
   const PublicDemoEnterpriseValue._();
+
+  /// 円を万円の単位にそろえる（四捨五入した円）.
+  static int roundToMan(int yen) => PublicDemoNumbers.man(yen) * 10000;
+
+  /// [month] に請求がある自社社員と、その単価（単価が未定の契約は
+  /// [PublicDemoAssignmentPricing.unpricedAssignmentRate]）. 稼ぐ力と社員カード
+  /// の粗利は、この同じ名簿から出す.
+  static Map<String, int> billedRatesOf(
+    PublicDemoWorkflowState workflow, {
+    required int month,
+  }) {
+    final billing = workflow.assignedEngineerIds(month: month);
+    return {
+      for (final assignment in workflow.assignments)
+        if (billing.contains(assignment.engineerId))
+          assignment.engineerId:
+              assignment.monthlyRate ??
+              PublicDemoAssignmentPricing.unpricedAssignmentRate,
+    };
+  }
 
   /// Months of earning power the value counts.
   static const int earningPowerMonths = 6;
@@ -97,7 +124,10 @@ class PublicDemoEnterpriseValue {
       final rate =
           assignment.monthlyRate ??
           PublicDemoAssignmentPricing.unpricedAssignmentRate;
-      grossProfit += rate - laborCostOf(assignment.engineerId);
+      grossProfit += PublicDemoNumbers.grossYen(
+        rate,
+        laborCostOf(assignment.engineerId),
+      );
     }
 
     final rosterIds = <String>{
@@ -110,12 +140,12 @@ class PublicDemoEnterpriseValue {
       if (state.management.isTransferredToSales(id)) continue;
       // 自社開発に回っている社員も、待機に数えない（稼ぎは開発費として
       // 払った分と、リリース後の収益で見る）.
-      if (state.management.inHouse
-          .developerIdsIn(state.month)
-          .contains(id)) {
+      if (state.management.inHouse.developerIdsIn(state.month).contains(id)) {
         continue;
       }
-      if (!billing.contains(id)) waitingMonthlyCost += laborCostOf(id);
+      if (!billing.contains(id)) {
+        waitingMonthlyCost += roundToMan(laborCostOf(id));
+      }
     }
 
     // 再設計 第2段階: 満足度 (morale + management changes), not the raw
@@ -165,10 +195,11 @@ class PublicDemoEnterpriseValue {
       departureCount: departureCount,
       partnerEarningPower: partnerEarningPower,
       inHouseEarningPower: inHouseValue,
-      monthlyPartnerGross: PublicDemoPartnerStaff.grossIn(
-        state.management,
-        state.month,
-      ),
+      monthlyPartnerGross:
+          PublicDemoPartnerStaff.activeIn(state.management, state.month).fold(
+            0,
+            (sum, c) => sum + PublicDemoNumbers.grossYen(c.rate, c.payment),
+          ),
       // 製品版3モード 調整5: 称号の線は年数で変わる.
       year: year ?? PublicDemoCalendar.yearOf(state.month),
     );
@@ -226,38 +257,42 @@ class PublicDemoEnterpriseValueBreakdown {
   /// BP人材: 今月働いているBPの粗利（月額）.
   final int monthlyPartnerGross;
 
-  /// 企業価値（円）. 画面に出す内訳（[netCash]・[earningPower]・[waitingCost]・
+  /// 企業価値（円. 万円の単位）. 画面に出す内訳（[netCash]・[earningPower]・[waitingCost]・
   /// [departureLoss]・[creditPenalty]）の足し引きそのもの（2026-12-23）.
   /// 値を別に持たないので、どの画面でも内訳を足すと表示の企業価値になり、
   /// 称号（[title]）もこの値で決まる.
   int get value =>
-      netCash +
-      earningPower -
-      waitingCost -
-      departureLoss -
-      creditPenalty;
+      netCash + earningPower - waitingCost - departureLoss - creditPenalty;
 
   /// 純資金: 現金 + 売掛金 − 借入残 + 敷金.
-  int get netCash => cash + pendingRevenue - loanBalance + officeDeposit;
+  int get netCash =>
+      PublicDemoEnterpriseValue.roundToMan(cash) +
+      PublicDemoEnterpriseValue.roundToMan(pendingRevenue) -
+      PublicDemoEnterpriseValue.roundToMan(loanBalance) +
+      PublicDemoEnterpriseValue.roundToMan(officeDeposit);
 
   /// 参画粗利 × 6 × 定着係数（自社社員の分）.
-  int get ownEarningPower =>
-      (monthlyGrossProfit *
-              PublicDemoEnterpriseValue.earningPowerMonths *
-              retentionCoefficient)
-          .round();
+  int get ownEarningPower => PublicDemoEnterpriseValue.roundToMan(
+    (monthlyGrossProfit *
+            PublicDemoEnterpriseValue.earningPowerMonths *
+            retentionCoefficient)
+        .round(),
+  );
 
   /// 稼ぐ力: 自社社員の分 ＋ BPの分（BP人材 2026-12-18）.
   int get earningPower =>
-      ownEarningPower + partnerEarningPower + inHouseEarningPower;
+      ownEarningPower +
+      PublicDemoEnterpriseValue.roundToMan(partnerEarningPower) +
+      PublicDemoEnterpriseValue.roundToMan(inHouseEarningPower);
 
   /// 待機コスト（6か月分）.
   int get waitingCost =>
       monthlyWaitingCost * PublicDemoEnterpriseValue.earningPowerMonths;
 
   /// 退職の損失（退職者数 × 採用費相当）.
-  int get departureLoss =>
-      departureCount * PublicDemoEnterpriseValue.departureLossPerPerson;
+  int get departureLoss => PublicDemoEnterpriseValue.roundToMan(
+    departureCount * PublicDemoEnterpriseValue.departureLossPerPerson,
+  );
 
   PublicDemoCompanyTitle get title =>
       PublicDemoCompanyTitle.forYearValue(value, year: year);

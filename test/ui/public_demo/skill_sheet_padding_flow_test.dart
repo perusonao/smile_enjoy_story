@@ -397,17 +397,24 @@ void main() {
     );
     expect(find.text('今月は同席しない'), findsNothing);
     await _shot(tester, '06_sheet_attend');
-    // 同席シート: よい点と悪い点を1行ずつ.
-    // よい点・悪い点は、勧めと同じ内訳（合格率の差）の一番効いたもの
-    // （2026-12-22）. この面談は詰まる質問が1問あり、同席すると下がりにくい.
+    // 同席シート: カードの文言は、勧め（本人だけ向き）と同じ向きだけ
+    // （2026-12-23. 以前は「同席すると下がりにくい」の緑と、反対向きの赤が
+    // 同じカードに並んだ）.
     expect(
-      _text(tester, 'public-demo-decision-merit-attend'),
-      '詰まる質問が1問あり、同席すると下がりにくい',
+      find.byKey(const Key('public-demo-decision-merit-attend')),
+      findsNothing,
     );
     expect(
       _text(tester, 'public-demo-decision-demerit-attend'),
-      // 同席判断（2026-12-21）: 相手の担当のタイプで不利な点が出る.
       '相手は本人重視型。本人の言葉だけを聞く。補足は嫌がる。行動を1回使う',
+    );
+    expect(
+      _text(tester, 'public-demo-decision-merit-alone'),
+      '相手は本人重視型。本人の言葉だけを聞く。補足は嫌がる',
+    );
+    expect(
+      find.byKey(const Key('public-demo-decision-demerit-alone')),
+      findsNothing,
     );
     await tester.tap(
       find.byKey(const Key('public-demo-decision-option-attend')),
@@ -435,7 +442,10 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     expect(find.text('質問 1/3'), findsOneWidget);
     expect(find.byKey(const Key('public-demo-interview-next')), findsOneWidget);
-    expect(find.byKey(const Key('public-demo-interview-reaction')), findsNothing);
+    expect(
+      find.byKey(const Key('public-demo-interview-reaction')),
+      findsNothing,
+    );
     await _playInterview(tester, shotPrefix: '07f', auto: true);
   });
 

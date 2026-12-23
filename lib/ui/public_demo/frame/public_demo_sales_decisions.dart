@@ -328,8 +328,7 @@ class PublicDemoSalesDecisions {
       final clientId = PublicDemoClientBook.parseId(candidate.id)?.clientId;
       final isFull =
           clientId != null &&
-          aggregate.clientFullReason(clientId, excluding: engineerId) ==
-              reason;
+          aggregate.clientFullReason(clientId, excluding: engineerId) == reason;
       (isFull ? full : others).add(reason);
     }
     return [...full, ...others].take(max).toList();
@@ -409,8 +408,9 @@ class PublicDemoSalesDecisions {
     // 出せない案件は、理由ごとに1件だけ（同じ会社の満員は1つにまとめる）.
     final blockedSeen = <String>{};
     final blocked = <(PublicDemoProjectCandidate, String)>[];
-    for (final candidate in [...all]
-      ..sort((a, b) => b.monthlyRate.compareTo(a.monthlyRate))) {
+    for (final candidate in [
+      ...all,
+    ]..sort((a, b) => b.monthlyRate.compareTo(a.monthlyRate))) {
       final reason = aggregate.proposalBlockReason(engineerId, candidate.id);
       if (reason == null || !blockedSeen.add(reason)) continue;
       blocked.add((candidate, reason));
@@ -443,12 +443,15 @@ class PublicDemoSalesDecisions {
           '待機中は給与だけ出ていく${cost > 0 ? '（月−${publicDemoManYen(cost)}）' : ''}。'
           '提案は無料、面談に同席すると行動1'
           '${noTurn == null ? '' : '（$noTurn。本人だけなら受けられる）'}',
-      hiyoriOpinion: '見込みが高い案件を選びましょう。満員の会社は、空くまで待ちます。',
+      hiyoriOpinion: proposalProjectsOpinion([
+        for (final c in shownOpen) aggregate.offerFitFor(engineerId, c.id),
+      ], whenReachable: '見込みが高い案件を選びましょう。満員の会社は、空くまで待ちます。'),
       salesOpinion: '待機が続くほど給与だけ出ていきます。出せる案件にすぐ出しましょう。',
       salesVoiceName: _voice(aggregate),
       options: [
         for (final c in shownOpen) option(c),
-        for (final (c, reason) in shownBlocked) option(c, blockedReason: reason),
+        for (final (c, reason) in shownBlocked)
+          option(c, blockedReason: reason),
         const PublicDemoDecisionOption(
           id: _skip,
           label: '今は提案しない',
@@ -1080,7 +1083,12 @@ class PublicDemoSalesDecisions {
       situation: project == null
           ? '今月の案件ではありません'
           : clientLine(aggregate, project),
-      hiyoriOpinion: '経験が条件に届く人を出しましょう。',
+      hiyoriOpinion: _proposalPeopleOpinion(aggregate, [
+        for (final engineer in shown)
+          if (project != null &&
+              aggregate.proposalBlockReason(engineer.id, projectId) == null)
+            (engineer.name, aggregate.offerFitFor(engineer.id, projectId)),
+      ]),
       salesOpinion: '落ちても、今月もう1件に出し直せます。',
       salesVoiceName: _voice(aggregate),
       options: [
@@ -1122,6 +1130,50 @@ class PublicDemoSalesDecisions {
         ),
       ],
     );
+  }
+
+  /// 経験が案件の条件（技術と年数）に届いているか.
+  static bool meetsRequirement(PublicDemoOfferFit fit) =>
+      fit.holdsLanguage && fit.shortMonths == 0;
+
+  /// 届いていない理由の短い言い方（「PHPは未経験」「Javaの経験が足りない」）.
+  static String _shortfall(PublicDemoOfferFit fit) {
+    final language = PublicDemoClientBook.languageLabel(fit.language);
+    return fit.holdsLanguage ? '$languageの経験が足りない' : '$languageは未経験';
+  }
+
+  /// 1件に誰を出すかの助言. [people] は出せる人とその見込み（2026-12-23:
+  /// 未経験の人しかいないのに「条件に届く人を出しましょう」と出ていた）.
+  static String _proposalPeopleOpinion(
+    PublicDemoAggregate aggregate,
+    List<(String, PublicDemoOfferFit?)> people,
+  ) {
+    final known = [
+      for (final (name, fit) in people)
+        if (fit != null) (name, fit),
+    ];
+    if (known.isEmpty) return '経験と案件の条件を見て選びましょう。';
+    for (final (name, fit) in known) {
+      if (meetsRequirement(fit)) return '経験が条件に届くのは$nameさんです。';
+    }
+    final (name, best) = known.reduce(
+      (a, b) => b.$2.chance > a.$2.chance ? b : a,
+    );
+    return '条件に届く人はいません（$nameさんは${_shortfall(best)}）。'
+        'それでも出せます。見込みは「${chanceOfOffer(best).label}」です。';
+  }
+
+  /// 1人をどの案件に出すかの助言. 条件に届く案件があれば [whenReachable]、
+  /// なければ、届かないことと出したときの見込み（一番高いもの）を正直に言う.
+  static String proposalProjectsOpinion(
+    List<PublicDemoOfferFit?> fits, {
+    required String whenReachable,
+  }) {
+    final known = [for (final fit in fits) ?fit];
+    if (known.isEmpty || known.any(meetsRequirement)) return whenReachable;
+    final best = known.reduce((a, b) => b.chance > a.chance ? b : a);
+    return '経験が条件に届く案件はありません。それでも出せます。'
+        '見込みは高くて「${chanceOfOffer(best).label}」です。';
   }
 
   static PublicDemoDecisionSpec _attendSpec(
@@ -1208,10 +1260,22 @@ class PublicDemoSalesDecisions {
     // 同席判断（2026-12-21）: 相手担当のタイプと案件の厳しさで、同席した方が
     // いい面談と、本人だけの方が伸びる面談が分かれる.
     final advice = attendPlan?.advice;
-    String? factorText(bool attend, {required bool good}) {
-      final list = attend ? advice?.attendFactors : advice?.aloneFactors;
-      return list?.where((f) => f.good == good).firstOrNull?.text;
+    // カードの文言と成功率は、ひよりの助言と同じ向き（[advice.fit]）にそろえる
+    // （2026-12-23: 「同席して」の助言に赤字で反対の材料が出ていた）. 反対向きの
+    // 材料はカードに出さず、差がなければ「どちらでも同じ」と言う.
+    var attendChance = chance;
+    var soloChance = aloneChance;
+    switch (advice?.fit) {
+      case PublicDemoAttendFit.attend:
+        if (soloChance.index < attendChance.index) soloChance = attendChance;
+      case PublicDemoAttendFit.alone:
+        if (attendChance.index < soloChance.index) attendChance = soloChance;
+      case PublicDemoAttendFit.either:
+        soloChance = attendChance;
+      case null:
+        break;
     }
+    const eitherLine = 'どちらでも同じ（合格率はほぼ変わらない）';
     final knownAlone =
         fit != null &&
         [
@@ -1234,7 +1298,9 @@ class PublicDemoSalesDecisions {
           '${format == null ? '' : '（${format.label}）'}。'
           '上位会社面談→客先面談に合格で受注',
       hiyoriOpinion: fit?.padded == true
-          ? '盛って出しています。突っ込まれないよう、同席して支えましょう。'
+          ? advice == null || advice.fit == PublicDemoAttendFit.attend
+                ? '盛って出しています。突っ込まれないよう、同席して支えましょう。'
+                : '盛って出しています。${advice.headline}'
           // 勧めは判定と同じ合格率の差から決まる。結果に出す理由と同じ1行.
           : advice != null
           ? advice.hiyoriLine
@@ -1245,7 +1311,8 @@ class PublicDemoSalesDecisions {
               PublicDemoChance.medium => '五分五分です。同席すれば少し上がります。',
               PublicDemoChance.low => '経験が条件に足りません。取り下げも考えましょう。',
             },
-      salesOpinion: advice?.fit == PublicDemoAttendFit.alone &&
+      salesOpinion:
+          advice?.fit == PublicDemoAttendFit.alone &&
               advice?.type == PublicDemoInterviewerType.handsOn
           ? '補足は嫌がる相手です。本人に任せるかを、今月決めましょう。'
           : '同席の手間を惜しまず、今月決めましょう。',
@@ -1256,19 +1323,19 @@ class PublicDemoSalesDecisions {
           label: '同席して面談に臨む',
           cost: '行動1',
           outcome: '3問の面談で、補足するか本人に任せるかを選ぶ',
-          merit:
-              factorText(true, good: true) ??
-              (format == PublicDemoInterviewFormat.inPerson
-                  ? format!.attendNote
-                  : '補足できて手応えを上げられる'),
-          demerit: switch (factorText(true, good: false)) {
-            final bad? => '$bad。行動を1回使う',
-            _ =>
-              format == PublicDemoInterviewFormat.online
-                  ? '${format!.attendNote}。行動を1回使う'
-                  : '行動を1回使う。補足しすぎると本人が答えられないと見られる',
+          merit: switch (advice?.fit) {
+            PublicDemoAttendFit.attend => advice!.reason,
+            PublicDemoAttendFit.either => eitherLine,
+            PublicDemoAttendFit.alone => null,
+            null => '補足できて手応えを上げられる',
           },
-          chance: chance,
+          demerit: switch (advice?.fit) {
+            PublicDemoAttendFit.alone => '${advice!.reason}。行動を1回使う',
+            PublicDemoAttendFit.attend => '行動を1回使う',
+            PublicDemoAttendFit.either => '行動を1回使う',
+            null => '行動を1回使う。補足しすぎると本人が答えられないと見られる',
+          },
+          chance: attendChance,
           chanceReason: reason,
           ifDeclined: '同席なしで受けるか、取り下げる',
           disabledReason: noTurn,
@@ -1278,9 +1345,15 @@ class PublicDemoSalesDecisions {
           label: '同席せず本人だけで受ける',
           cost: 'なし',
           outcome: '本人が3問に答える。ボタンで1問ずつ進めて合否を見る',
-          merit: factorText(false, good: true),
-          demerit: factorText(false, good: false),
-          chance: aloneChance,
+          merit: switch (advice?.fit) {
+            PublicDemoAttendFit.alone => advice!.reason,
+            PublicDemoAttendFit.either => eitherLine,
+            _ => null,
+          },
+          demerit: advice?.fit == PublicDemoAttendFit.attend
+              ? '同席した方が通りやすい'
+              : null,
+          chance: soloChance,
           chanceReason: reason,
           ifDeclined: '行動を使わない',
         ),
@@ -1455,7 +1528,8 @@ class PublicDemoSalesDecisions {
           id: 'attend',
           label: '面談に同席して案件に提案する',
           cost: free ? 'なし' : '行動1',
-          outcome: '受かれば${publicDemoMonthLabel(aggregate.state.month + 1)}の入社月から稼働',
+          outcome:
+              '受かれば${publicDemoMonthLabel(aggregate.state.month + 1)}の入社月から稼働',
           chance: score >= 70
               ? PublicDemoChance.high
               : score >= 65
@@ -2160,9 +2234,7 @@ class PublicDemoSalesDecisions {
     final transferBlock = aggregate.salesTransferBlockReason(id);
     // 待機中（案件に提案できる人）だけ、提案ボタンを出す.
     final proposeOutlook =
-        !inSales &&
-            !working &&
-            idleEngineers(aggregate).any((e) => e.id == id)
+        !inSales && !working && idleEngineers(aggregate).any((e) => e.id == id)
         ? idleProposalOutlook(aggregate, id)
         : null;
     return PublicDemoDecisionSpec(
@@ -2261,9 +2333,7 @@ class PublicDemoSalesDecisions {
     outlook,
   ) {
     final project = outlook.project;
-    final fit = project == null
-        ? null
-        : aggregate.offerFitFor(id, project.id);
+    final fit = project == null ? null : aggregate.offerFitFor(id, project.id);
     final cost = PublicDemoFrameDisplay.laborCostOf(aggregate, id);
     return PublicDemoDecisionOption(
       id: 'propose',

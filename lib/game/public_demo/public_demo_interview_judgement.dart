@@ -103,7 +103,7 @@ class PublicDemoInterviewFactor {
 /// 同席の向き不向き.
 enum PublicDemoAttendFit {
   attend('同席向き'),
-  either('どちらでも'),
+  either('どちらでも同じ'),
   alone('本人だけ向き');
 
   const PublicDemoAttendFit(this.label);
@@ -239,7 +239,11 @@ class PublicDemoAttendAdvice {
         '相手は${type.label}。${type.note}',
       );
     }
-    add(strictness.attendAdjust, '易しい案件で同席すると、構えすぎに見える', '易しい案件なので、同席しなくても通りやすい');
+    add(
+      strictness.attendAdjust,
+      '易しい案件で同席すると、構えすぎに見える',
+      '易しい案件なので、同席しなくても通りやすい',
+    );
     if (prefersAlone) {
       add(-(PublicDemoAttendAdvice.preferAloneGap), '本人は一人の方が話せるタイプ');
     } else if (weakCount > 0) {

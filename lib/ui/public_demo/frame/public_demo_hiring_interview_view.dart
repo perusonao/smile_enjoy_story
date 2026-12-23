@@ -647,6 +647,10 @@ class _PublicDemoHiringInterviewViewState
     required int selected,
     required int previous,
   }) {
+    final salaryFacts = run.factsFor(PublicDemoHiringTopic.salary);
+    final salaryNote = salaryFacts.isEmpty
+        ? '面接で給与の本音（下限）は聞けていません'
+        : '面接でわかった本音：${salaryFacts.join('・').replaceFirst('給与 ', '')}';
     return [
       Row(
         children: [
@@ -671,6 +675,12 @@ class _PublicDemoHiringInterviewViewState
           '　希望年収 ${PublicDemoAnnualIncome.man(view.requestedAnnual)}',
           key: const Key('public-demo-hiring-offer-previous'),
           style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+        ),
+        // 面接で聞けた給与の本音（下限）を、提示の画面でも見られる（2026-12-23）.
+        Text(
+          salaryNote,
+          key: const Key('public-demo-hiring-offer-salary-note'),
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 6),
         _OfferPanel(

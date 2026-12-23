@@ -31,9 +31,13 @@ void main() {
         void check(PublicDemoAggregate a) {
           final v = a.enterpriseValue;
           // 純資金 ＝ 現金 + 売掛金 − 借入残 + 敷金.
+          // 項目ごとに万円へ丸めてから足し引きする（2026-12-23）.
           expect(
             v.netCash,
-            v.cash + v.pendingRevenue - a.state.totalLoanBalance + v.officeDeposit,
+            PublicDemoEnterpriseValue.roundToMan(v.cash) +
+                PublicDemoEnterpriseValue.roundToMan(v.pendingRevenue) -
+                PublicDemoEnterpriseValue.roundToMan(a.state.totalLoanBalance) +
+                PublicDemoEnterpriseValue.roundToMan(v.officeDeposit),
           );
           expect(v.loanBalance, a.state.totalLoanBalance);
           // 企業価値 ＝ 純資金 + 稼ぐ力 − 待機 − 退職 − 資金ショート歴.
@@ -54,7 +58,10 @@ void main() {
           if (v.loanBalance > 0) {
             withLoan++;
             // 借入があれば、純資金は「現金＋売掛金＋敷金」より小さい.
-            expect(v.netCash, lessThan(v.cash + v.pendingRevenue + v.officeDeposit));
+            expect(
+              v.netCash,
+              lessThan(v.cash + v.pendingRevenue + v.officeDeposit),
+            );
           }
           if (v.creditPenalty > 0) withCredit++;
           // 内訳の文に、引いた借入・資金ショート歴が読める.

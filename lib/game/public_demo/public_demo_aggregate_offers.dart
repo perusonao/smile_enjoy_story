@@ -58,7 +58,7 @@ extension PublicDemoOfferHolding on PublicDemoAggregate {
             PublicDemoSalesRep.newContractPremiumIn(state, month: state.month)
       : baseRate;
 
-  /// 「案件単価49万円＋営業の上乗せ2万円」。案件単価のままなら null.
+  /// 「案件単価49万円+営業の上乗せ2万円」。案件単価のままなら null.
   /// [engineerId] があれば、その人の盛り・期待値の調整も並べる.
   String? rateBreakdownOf(String projectId, {String? engineerId}) {
     if (!PublicDemoClientBook.isBookProjectId(projectId)) return null;
@@ -76,9 +76,9 @@ extension PublicDemoOfferHolding on PublicDemoAggregate {
         ? '${yen ~/ 10000}万円'
         : '${(yen / 10000).toStringAsFixed(1)}万円';
     final parts = [
-      if (premium > 0) '＋営業の上乗せ${man(premium)}',
+      if (premium > 0) '+営業の上乗せ${man(premium)}',
       if (engineerId != null && clientBook.isPadded(engineerId, projectId))
-        '＋経験の盛り${man(bump)}',
+        '+経験の盛り${man(bump)}',
       if (engineerId != null && clientBook.isRateLowered(engineerId, projectId))
         '−期待値の調整${man(bump)}',
     ];

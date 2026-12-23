@@ -1178,6 +1178,42 @@ extension _SFrame on _S {
     if (decision != null) await _openDecision(decision);
   }
 
+  /// 社員タブに1人ずつ並べる（カードに入らない）候補者の数の上限.
+  static const int _maxCandidateChips = 4;
+
+  /// 応募者全員の一覧（押すと履歴書）.
+  Future<void> _openCandidateList(
+    List<PublicDemoCandidateCardData> candidates,
+  ) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          key: const Key('public-demo-candidate-list'),
+          shrinkWrap: true,
+          children: [
+            for (final data in candidates)
+              ListTile(
+                key: Key('public-demo-candidate-list-${data.applicantId}'),
+                dense: true,
+                leading: PublicDemoFace(personId: data.applicantId, size: 32),
+                title: Text(
+                  data.interviewed ? '${data.name}（面接済）' : data.name,
+                ),
+                subtitle: Text(
+                  '希望月給${publicDemoManYen(data.salary)}・見込み単価${data.rateBand}',
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(data.applicantId),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || picked == null) return;
+    await _openResume(picked);
+  }
+
   /// ホームの「判断N件」・キューが数える、キューに1件として出る判断の束
   /// （同じ区分の判断は1件に束ねる。2026-12-21 判断キューの圧縮）.
   List<PublicDemoDecisionGroup> get _decisionGroups =>
@@ -2174,9 +2210,25 @@ extension _SFrameTabs on _S {
             const SizedBox(height: 6),
           ],
           // テストプレイ 2026-12-23: 「ほかN名」では残りの人がどこにいるか
-          // 分からなかった。カードに入らない人も、全員を1人ずつ並べる
-          // （押すと履歴書）。
-          if (hiddenCandidates.isNotEmpty)
+          // 分からなかった。カードに入らない人も1人ずつ並べる（押すと履歴書）。
+          // 多すぎて 360×800 に入らないときは、全員の一覧を開くボタンにする。
+          if (hiddenCandidates.length > _SFrame._maxCandidateChips)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('public-demo-candidates-all'),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: const Size(0, 32),
+                ),
+                onPressed: () => unawaited(_openCandidateList(candidates)),
+                child: Text(
+                  '応募者を全員見る（${candidates.length}名）',
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+            )
+          else if (hiddenCandidates.isNotEmpty)
             Wrap(
               key: const Key('public-demo-candidates-rest'),
               spacing: 6,

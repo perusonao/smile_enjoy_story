@@ -1669,6 +1669,9 @@ class PublicDemoSalesDecisions {
       id: 'move-office',
       label: '移転先を選ぶ',
       cost: '行動1・${publicDemoManYen(aggregate.officeMoveCostTo(next))}',
+      payment: aggregate.officeMoveCostTo(next) > 0
+          ? PublicDemoPaymentTiming.monthEnd
+          : null,
       outcome:
           '${next.label}なら最大${next.capacity}人（家賃 月${publicDemoManYen(next.monthlyRent)}）',
       ifDeclined: '今のオフィスのまま',

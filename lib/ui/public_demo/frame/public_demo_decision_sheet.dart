@@ -588,22 +588,42 @@ class _OptionButton extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        option.label,
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          color: !enabled
-                              ? Colors.black38
-                              : option.destructive
-                              ? PublicDemoFrameColors.danger
-                              : scheme.primary,
-                        ),
+                      // 支払いのタイミングは見出しと同じ行に出す（カードの
+                      // 高さを増やさない. 360×800）.
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              option.label,
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                                color: !enabled
+                                    ? Colors.black38
+                                    : option.destructive
+                                    ? PublicDemoFrameColors.danger
+                                    : scheme.primary,
+                              ),
+                            ),
+                          ),
+                          if (option.payment case final payment?)
+                            Text(
+                              payment.label,
+                              key: Key(
+                                'public-demo-decision-payment-${option.id}',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black54,
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          _Chip(text: option.cost, payment: option.payment),
+                          _Chip(text: option.cost),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -776,10 +796,9 @@ class _ChanceCircle extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.text, this.payment});
+  const _Chip({required this.text});
 
   final String text;
-  final PublicDemoPaymentTiming? payment;
 
   /// 「行動1」「なし」だけでは何が減る・かからないのか分かりにくい（Issue #324
   /// 項目12）。チップの幅は変えられない（360×800）ので、長押し・読み上げに
@@ -793,28 +812,10 @@ class _Chip extends StatelessWidget {
         color: Colors.black.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: payment == null
-          ? Text(
-              text,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-            )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  text,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    height: 1.2,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  payment!.label,
-                  style: const TextStyle(fontSize: 10, height: 1.2),
-                ),
-              ],
-            ),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+      ),
     );
     if (full == text) return chip;
     return Tooltip(message: full, child: chip);

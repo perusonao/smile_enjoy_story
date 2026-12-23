@@ -32,7 +32,7 @@ class PublicDemoOfferSummary {
     this.rateNote,
   });
 
-  /// 提示単価が案件単価と違うときの内訳（「案件49万＋2万」）.
+  /// 提示単価が案件単価と違うときの内訳（「案件49万+2万」）.
   final String? rateNote;
 
   /// 募集ポジション（単価帯の主軸。「SE／単価70万円」の「SE」）.
@@ -115,7 +115,7 @@ class PublicDemoOfferSummary {
         0 => null,
         final d =>
           '案件${(project.monthlyRate / 10000).round()}万'
-              '${d > 0 ? '＋' : '−'}${(d.abs() / 10000).round()}万',
+              '${d > 0 ? '+' : '−'}${(d.abs() / 10000).round()}万',
       },
       style: PublicDemoWorkStyle.of(project.project.remotePolicy),
       fieldLabel: PublicDemoField.label(project.project.industry),

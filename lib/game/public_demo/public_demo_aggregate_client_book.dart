@@ -17,6 +17,27 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   /// [engineerId] が今入っている案件の（客先名, 案件名）. 入っていなければ
   /// null. 出来事の文に実際の案件名を入れるために使う（Owner決定 2026-12-21:
   /// 「客先が…」と案件名が混ざらず、どの案件の話か分かるように）.
+  /// 参画中の案件の本当の名前（2026-12-23）. 取引先の帳簿の案件（`projectId`
+  /// がある）は、提案のときと同じ案件名。保存された `projectName` は、どの
+  /// 社員も同じ仮名「新規開発支援」のことがあるので、そのまま画面や出来事に
+  /// 出さない。引けない古い契約だけ、保存された名前を使う.
+  String assignmentTitleOf(PublicDemoAssignment assignment) {
+    // 契約の期間・単価がある行は、いまの契約の案件（`projectId`）がそのまま
+    // 本当の案件. 古い「代わりの案件」の行（契約の記録なしで、代わりが決まった
+    // 段階）だけは `projectId` が終わる案件を指すので、保存された名前を使う.
+    final projectId =
+        !assignment.hasContractTerm &&
+            assignment.replacementStage == PublicDemoReplacementStage.ordered
+        ? null
+        : assignment.projectId;
+    if (projectId == null) return assignment.projectName;
+    return PublicDemoSeededProjectGenerator.regenerate(
+          runSeed: state.runSeed,
+          projectId: projectId,
+        )?.title ??
+        assignment.projectName;
+  }
+
   ({String client, String title})? assignmentPlaceOf(String? engineerId) {
     if (engineerId == null) return null;
     final assignment = workflow.assignments
@@ -32,7 +53,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         if (hit != null) return (client: hit.clientName, title: hit.title);
       }
     }
-    return (client: '客先', title: assignment.projectName);
+    return (client: '客先', title: assignmentTitleOf(assignment));
   }
 
   /// 出来事の題（案件の話なら「題（客先「案件名」）」）.

@@ -1330,7 +1330,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             kind: PublicDemoManagementEventKind.foreign,
             engineerId: assignment.engineerId,
             text:
-                '${assignment.engineerName}（${assignment.projectName}）: '
+                '${assignment.engineerName}（${assignmentTitleOf(assignment)}）: '
                 '在留期限が切れて、参画が止まった（来月から待機）',
           ),
         );
@@ -1368,7 +1368,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             kind: PublicDemoManagementEventKind.paddingExposed,
             engineerId: assignment.engineerId,
             text:
-                '${assignment.engineerName}（${assignment.projectName}）: '
+                '${assignment.engineerName}（${assignmentTitleOf(assignment)}）: '
                 '盛った経歴がばれて、契約は今月で終了',
           ),
         );
@@ -1429,7 +1429,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           month: month,
           kind: PublicDemoManagementEventKind.renewal,
           engineerId: assignment.engineerId,
-          text: '$name（${assignment.projectName}）: ${outcome.label}',
+          text: '$name（${assignmentTitleOf(assignment)}）: ${outcome.label}',
         ),
       );
     }
@@ -1440,7 +1440,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     if (!yearEnd) {
       String? clientKeyOf(PublicDemoAssignment a) =>
           PublicDemoAssignmentPricing.clientIdFor(state, a) ??
-          'project:${a.projectName}';
+          'project:${assignmentTitleOf(a)}';
       void shakeColleagues(PublicDemoAssignment leaving, int penalty) {
         final key = clientKeyOf(leaving);
         for (final other in nextWorkflow.assignments) {
@@ -1502,10 +1502,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             kind: PublicDemoManagementEventKind.withdrawal,
             engineerId: id,
             text: withdrawing
-                ? '${assignment.engineerName}を${assignment.projectName}から途中で引き上げた'
+                ? '${assignment.engineerName}を${assignmentTitleOf(assignment)}から途中で引き上げた'
                       '（評判−${PublicDemoContractTalks.withdrawalReputation}・'
                       '同じ取引先の関係が下がる）'
-                : '${assignment.engineerName}は${assignment.projectName}を抜け、来月から待機',
+                : '${assignment.engineerName}は${assignmentTitleOf(assignment)}を抜け、来月から待機',
           ),
         );
       }
@@ -1869,14 +1869,14 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               state,
               site,
             );
-            final key = clientId ?? 'project:${site.projectName}';
+            final key = clientId ?? 'project:${assignmentTitleOf(site)}';
             for (final other in nextWorkflow.assignments) {
               if (other.engineerId == id ||
                   !other.hasContractTerm ||
                   !billedIds.contains(other.engineerId) ||
                   endedIds.contains(other.engineerId) ||
                   (PublicDemoAssignmentPricing.clientIdFor(state, other) ??
-                          'project:${other.projectName}') !=
+                          'project:${assignmentTitleOf(other)}') !=
                       key) {
                 continue;
               }
@@ -1890,7 +1890,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                   key: id,
                   month: month + 1,
                   quitterName: engineer.name,
-                  projectName: site.projectName,
+                  projectName: assignmentTitleOf(site),
                   rate: site.monthlyRate ?? 0,
                   endMonth: site.contractEndMonth!,
                   termMonths: site.contractTermMonths ?? 3,
@@ -1906,7 +1906,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                   kind: PublicDemoManagementEventKind.vacancy,
                   engineerId: id,
                   text:
-                      '${site.projectName}に穴が空いた。来月中に代わりを当てないと'
+                      '${assignmentTitleOf(site)}に穴が空いた。来月中に代わりを当てないと'
                       '契約が終わり、取引先の信頼が大きく下がる',
                 ),
               );

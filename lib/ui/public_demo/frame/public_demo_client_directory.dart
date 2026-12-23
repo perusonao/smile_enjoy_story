@@ -152,7 +152,7 @@ class PublicDemoUpperClientEntry {
             relationIsEstimate: relations.isEmpty,
             current: [
               for (final a in mine)
-                '${a.engineerName}・${a.projectName}'
+                '${a.engineerName}・${game.assignmentTitleOf(a)}'
                     '${a.monthlyRate == null ? '' : '・${(a.monthlyRate! / 10000).round()}万円'}'
                     '${a.contractEndMonth == null ? '' : '・${publicDemoMonthLabel(a.contractEndMonth!)}まで'}',
               for (final c in game.state.management.partnerContracts)

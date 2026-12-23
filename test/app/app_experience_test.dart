@@ -5,14 +5,17 @@ import 'package:smile_enjoy_story/app/app_experience.dart';
 void main() {
   test('the normal application URL resolves to Development', () {
     expect(
-      resolveAppExperience(Uri.parse('https://example.test/')),
+      resolveAppExperience(Uri.parse('https://example.test/'), isWeb: true),
       AppExperience.development,
     );
   });
 
   test('the static-host-safe hash URL resolves to Public Demo 0.1', () {
     expect(
-      resolveAppExperience(Uri.parse('https://example.test/#/public-demo-01')),
+      resolveAppExperience(
+        Uri.parse('https://example.test/#/public-demo-01'),
+        isWeb: true,
+      ),
       AppExperience.publicDemo01,
     );
   });
@@ -21,9 +24,68 @@ void main() {
     expect(
       resolveAppExperience(
         Uri.parse('https://example.test/?e2e=1&seed=7#/public-demo-01'),
+        isWeb: true,
       ),
       AppExperience.publicDemo01,
     );
+  });
+
+  group('resolveAppExperience: web vs native app', () {
+    final noMarker = Uri.parse('https://example.test/');
+    final marker = Uri.parse('https://example.test/#/public-demo-01');
+
+    test('web without fragment stays Development', () {
+      expect(
+        resolveAppExperience(noMarker, isWeb: true),
+        AppExperience.development,
+      );
+    });
+
+    test('web with #/public-demo-01 is Public Demo', () {
+      expect(
+        resolveAppExperience(marker, isWeb: true),
+        AppExperience.publicDemo01,
+      );
+    });
+
+    test('native app without fragment opens Public Demo', () {
+      expect(
+        resolveAppExperience(noMarker, isWeb: false),
+        AppExperience.publicDemo01,
+      );
+      expect(
+        resolveAppExperience(Uri(), isWeb: false),
+        AppExperience.publicDemo01,
+      );
+    });
+
+    test('native app with fragment opens Public Demo', () {
+      expect(
+        resolveAppExperience(marker, isWeb: false),
+        AppExperience.publicDemo01,
+      );
+    });
+
+    test('native app ignores an unrelated fragment', () {
+      expect(
+        resolveAppExperience(
+          Uri.parse('file:///app/#/something-else'),
+          isWeb: false,
+        ),
+        AppExperience.publicDemo01,
+      );
+    });
+
+    test('native resolution is stable under the save fallback', () {
+      expect(
+        resolveAppExperienceWithSaveFallback(
+          fromUrl: resolveAppExperience(noMarker, isWeb: false),
+          hasPublicDemoSave: false,
+          wasPublicDemoThisSession: false,
+        ),
+        AppExperience.publicDemo01,
+      );
+    });
   });
 
   // SES-FIRST-FUN-YEAR-RELOAD-1 (P0 PLAYTHROUGH BLOCKER — 復帰不能): a

@@ -99,8 +99,8 @@ class _PlanTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 見込み列は、自分で決めたお金（求人・賞与・融資・返済など）を織り込んだ
-    // 決定後の値。予想外のずれだけが赤になる（2026-12-20 テストプレイ）.
+    // 見込み列は、月末直前の見込み（月の途中で決めた移転・旅行・採用・求人・
+    // 賞与・融資・返済などを含む）。予想外のずれだけが赤になる（2026-12-23）.
     final plan = money.expected;
     final actual = money.actual;
     final scheme = Theme.of(context).colorScheme;
@@ -148,7 +148,7 @@ class _PlanTable extends StatelessWidget {
         TableRow(
           children: [
             const SizedBox.shrink(),
-            cell('見込み', head),
+            cell('月末前の見込み', head),
             cell('実績', head),
             cell('差', head),
           ],

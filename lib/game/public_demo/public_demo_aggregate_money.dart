@@ -123,8 +123,10 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     }
   }
 
-  /// The plan [month] started with: kept at the previous close, or for
-  /// April the outlook of a new game with this run's seed.
+  /// The plan [month] is compared against: the outlook just before its close
+  /// (kept at that close). A month closed before 2026-12-23 keeps the
+  /// outlook it started with (those saves still read). For April with no
+  /// record: the outlook of a new game with this run's seed.
   PublicDemoMoneyPlan? moneyPlanFor(int month) {
     final kept = PublicDemoMoneyPlan.fromEntries(management.monthPlans, month);
     if (kept != null || month != 4) return kept;
@@ -259,11 +261,16 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     return closed.withManagement(m.copyWith(receivableShares: shares));
   }
 
-  /// After a real close: keeps the new month's opening outlook so its
-  /// month-end result can compare against it. Money-neutral.
-  PublicDemoAggregate _withMonthPlan() {
-    if (_moneyTrialDepth > 0 || state.isCloseBlocked) return this;
-    final outlook = moneyOutlook;
+  /// After a real close: keeps the outlook the closed month had just before
+  /// the 月末 button ([before]'s own trial close), so the month-end result
+  /// compares 見込み with 実績 as of the moment of closing (2026-12-23 Duet
+  /// 定期テストプレイ). Everything the player chose during the month — 移転・
+  /// 社員旅行・採用・賞与・融資 — is already in that outlook (it is a trial run
+  /// of the real close), so only what the close itself adds on top shows as a
+  /// ずれ. Money-neutral.
+  PublicDemoAggregate _withMonthPlan({required PublicDemoAggregate before}) {
+    if (_moneyTrialDepth > 0) return this;
+    final outlook = before.moneyOutlook;
     if (outlook == null) return this;
     final m = management;
     return PublicDemoAggregate._(

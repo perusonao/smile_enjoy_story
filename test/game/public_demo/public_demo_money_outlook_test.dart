@@ -83,26 +83,54 @@ void main() {
     expect(checked, greaterThan(500));
   });
 
-  test('each close keeps the next month plan, so the result has 見込み', () {
+  test('each close keeps the outlook just before the close, so the result has 見込み', () {
+    var checked = 0;
+    // 月初の見込みと、月末直前の見込みが違う（月の途中で何か決めた）ケース.
+    var decidedDuringMonth = 0;
     for (final policy in _policies) {
       for (var seed = 1; seed <= 6; seed++) {
+        final openingClose = <int, int>{};
         PublicDemoStrategyBot.run(
           seed,
           policy,
           onMonthStart: (aggregate) {
-            final month = aggregate.state.month;
-            final plan = aggregate.moneyPlanFor(month);
-            expect(plan, isNotNull, reason: 'seed $seed month $month');
-            expect(plan!.openingCash, aggregate.state.monthOpeningCash);
-            final result = aggregate.latestMoneyResult;
-            if (month > 4 && result != null) {
-              expect(result.plan, isNotNull);
-              expect(result.reasonLine, isNotEmpty);
+            final outlook = aggregate.moneyOutlook;
+            if (outlook != null) {
+              openingClose[outlook.month.month] = outlook.closingCash;
             }
+          },
+          // 月の途中のどの時点で締めても、見込みはその時点（月末直前）の
+          // 見込みで、月の途中で決めたお金（旅行・求人・融資…）が入っている.
+          onStep: (aggregate) {
+            final outlook = aggregate.moneyOutlook;
+            final closed = aggregate.closeMonthAsPlayed();
+            if (outlook == null || identical(closed, aggregate)) return;
+            final result = closed.latestMoneyResult;
+            final plan = result?.plan;
+            // 倒産で終わった月は、結果の画面が別（ゲームオーバー）.
+            if (closed.state.financialStatus.isTerminal) return;
+            expect(plan, isNotNull, reason: 'seed $seed');
+            expect(plan!.month, outlook.month.month);
+            expect(plan.openingCash, outlook.month.openingCash);
+            expect(plan.closingCash, outlook.closingCash);
+            expect(plan.received, outlook.incomeThisMonth);
+            expect(plan.labor, outlook.labor);
+            expect(plan.other, outlook.month.other);
+            // 見込みどおりに締まる: 決めたお金がずれとして出ない.
+            expect(result!.closingGap, 0, reason: 'seed $seed ${plan.month}月');
+            expect(result.reasonLine, '見込みどおりでした');
+            if (openingClose[plan.month] != plan.closingCash) {
+              decidedDuringMonth++;
+            }
+            checked++;
           },
         );
       }
     }
+    expect(checked, greaterThan(300));
+    // 月の途中で決めたお金・採用で見込みが動いた月が、実際にある（このテストが
+    // 効いている）. 旧: 月初の見込みと比べて「ずれ」と出ていた月.
+    expect(decidedDuringMonth, greaterThan(20));
   });
 
   test('黒字／赤字 follows the cash', () {

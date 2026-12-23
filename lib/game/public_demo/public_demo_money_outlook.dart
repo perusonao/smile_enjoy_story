@@ -147,7 +147,7 @@ class PublicDemoMoneyMonth {
         partnerPaid -
         welfareCost -
         certificationCost -
-        inHouseCost;
+        inHouseCost -
         contractCash;
     final items = <PublicDemoMoneyItem>[
       if (flow.bonusPaid != 0)
@@ -354,8 +354,11 @@ class PublicDemoMoneyOutlook {
   int get paidOutAtClose => labor + rent + otherAtCloseTotal;
 }
 
-/// The outlook a month started with, kept so the month-end result can show
-/// 見込み／実績／差. Stored flat in `PublicDemoManagementState.monthPlans`.
+/// The outlook a month had just before its close (月末直前の見込み), kept so
+/// the month-end result can show 見込み／実績／差 (2026-12-23: it used to be
+/// the outlook the month started with, which showed everything the player
+/// chose during the month as a ずれ). Stored flat in
+/// `PublicDemoManagementState.monthPlans`.
 class PublicDemoMoneyPlan {
   const PublicDemoMoneyPlan({
     required this.month,
@@ -440,7 +443,7 @@ class PublicDemoMoneyPlan {
   }
 }
 
-/// 月末の経営結果: 見込み（月初）／実績／差, and the one-line reason.
+/// 月末の経営結果: 見込み（月末直前）／実績／差, and the one-line reason.
 class PublicDemoMoneyResult {
   const PublicDemoMoneyResult({required this.plan, required this.actual});
 
@@ -452,8 +455,9 @@ class PublicDemoMoneyResult {
   static const int noiseYen = 10000;
 
   /// 自分で決めたお金（2026-12-20 テストプレイ）: 賞与・研修・求人・融資・返済・
-  /// 移転・福利厚生・BP. 月初の見込みには入っていないが、決めた時点で見込みの
-  /// 一部になる。これらの差は「ずれ」ではない（予想外ではない）.
+  /// 移転・福利厚生・BP. 月末直前の見込みには入っている（2026-12-23）が、
+  /// 締めのあとに決めた分（緊急融資など）は、決めた時点で見込みの一部になる.
+  /// これらの差は「ずれ」ではない（予想外ではない）.
   static const Set<PublicDemoMoneyItemKind> decidedKinds = {
     PublicDemoMoneyItemKind.bonus,
     PublicDemoMoneyItemKind.training,
@@ -466,9 +470,10 @@ class PublicDemoMoneyResult {
     PublicDemoMoneyItemKind.partner,
   };
 
-  /// 決定後の見込み: 月初の [plan] に、自分で決めたお金（[decidedKinds]）の
+  /// 決定後の見込み: 月末直前の [plan] に、自分で決めたお金（[decidedKinds]）の
   /// 実績を織り込んだもの。見込み列と差はこれで出す。ずれるのは、入金・
-  /// 人件費・出来事など、決めていないものだけ.
+  /// 人件費・出来事など、決めていないものだけ（月末直前の見込みは、月の途中で
+  /// 決めた支出・採用を含むので、ふつうは見込みどおりになる）.
   PublicDemoMoneyPlan? get expected {
     final p = plan;
     if (p == null) return null;
@@ -508,7 +513,7 @@ class PublicDemoMoneyResult {
   /// ずれた理由（1行）.
   String get reasonLine {
     final p = expected;
-    if (p == null) return '月初の見込みがない月です';
+    if (p == null) return '見込みの記録がない月です';
     final gap = actual.closingCash - p.closingCash;
     if (gap.abs() < noiseYen) return '見込みどおりでした';
     // Each cause and its effect on month-end cash (+ = more cash).

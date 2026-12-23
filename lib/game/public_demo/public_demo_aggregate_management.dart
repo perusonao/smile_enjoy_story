@@ -860,7 +860,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ._afterContractClose(closedMonth: state.month)
         ._afterForeignClose(closedMonth: state.month)
         ._withMilestonesIfClosed(before: this)
-        ._withMonthPlan();
+        ._withMonthPlan(before: this);
   }
 
   PublicDemoAggregate _afterAprilCloseManagement(PublicDemoAggregate closed) {

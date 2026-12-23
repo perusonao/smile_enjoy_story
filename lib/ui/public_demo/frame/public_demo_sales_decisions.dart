@@ -1236,8 +1236,8 @@ class PublicDemoSalesDecisions {
       hiyoriOpinion: fit?.padded == true
           ? '盛って出しています。突っ込まれないよう、同席して支えましょう。'
           // 勧めは判定と同じ合格率の差から決まる。結果に出す理由と同じ1行.
-          : advice != null && advice.fit != PublicDemoAttendFit.either
-          ? '${advice.contextLine}。${advice.headline}'
+          : advice != null
+          ? advice.hiyoriLine
           : knownAlone
           ? '$nameさんは一人の方が話せるタイプです。任せてみましょう。'
           : switch (chance) {

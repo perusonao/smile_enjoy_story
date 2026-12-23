@@ -116,14 +116,15 @@ class PublicDemoInterviewRun {
   /// 同席していれば補足できた場面（同席なしのとき、本人が詰まった最初の質問）.
   ///
   /// 本人重視型の相手は補足を嫌がるので、不合格のときも同席を勧めない
-  /// （助言を相手のタイプと矛盾させない。2026-12-22）。本人だけを勧めた面談
-  /// でも出さない.
+  /// （助言を相手のタイプと矛盾させない。2026-12-22）。同席を勧めた面談
+  /// （[PublicDemoAttendFit.attend]）でだけ出す.
   PublicDemoInterviewQuestion? get missedSupport {
     if (plan.attended || !plan.partner) return null;
     if (plan.interviewerType == PublicDemoInterviewerType.handsOn) return null;
-    // 本人だけを勧めた面談で、「同席していれば」とは言わない（勧めと結果を
-    // 食い違わせない）.
-    if (plan.advice.fit == PublicDemoAttendFit.alone) return null;
+    // 同席を勧めた面談でだけ「同席していれば」と言う。本人だけ向き・
+    // どちらでもの面談で言うと、勧めの1行（同席の有無で差はない等）と
+    // 食い違う（2026-12-23）.
+    if (plan.advice.fit != PublicDemoAttendFit.attend) return null;
     for (var i = 0; i < plan.questions.length; i++) {
       if (!plan.strong[i]) return plan.questions[i];
     }

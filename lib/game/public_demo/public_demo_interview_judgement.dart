@@ -145,6 +145,10 @@ class PublicDemoAttendAdvice {
   /// 「相手：本人重視型／案件：厳しい案件」.
   String get contextLine => '相手：${type.label}／案件：${strictness.label}';
 
+  /// ひよりの助言として読む1行（相手・案件＋[headline]）. 向き不向きが
+  /// どれでも（どちらでも含む）、カードと結果と同じ計算から作る.
+  String get hiyoriLine => '$contextLine。$headline';
+
   /// 選ぶ前に読める1行（向き不向きと主な理由）. 面談の結果にも同じ行を出す.
   String get headline => '${fit.label}：${reason ?? '同席の有無で合格率に大きな差はない'}';
 
@@ -235,7 +239,7 @@ class PublicDemoAttendAdvice {
         '相手は${type.label}。${type.note}',
       );
     }
-    add(strictness.attendAdjust, '易しい案件で同席すると、構えすぎに見える', '易しい案件なので、本人だけで十分');
+    add(strictness.attendAdjust, '易しい案件で同席すると、構えすぎに見える', '易しい案件なので、同席しなくても通りやすい');
     if (prefersAlone) {
       add(-(PublicDemoAttendAdvice.preferAloneGap), '本人は一人の方が話せるタイプ');
     } else if (weakCount > 0) {

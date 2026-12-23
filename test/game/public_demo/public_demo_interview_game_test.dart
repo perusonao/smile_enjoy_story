@@ -10,6 +10,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_skill_sheet_padding.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 
 /// 面談ミニゲーム（2026-12-17 Owner指示）.
@@ -345,11 +346,11 @@ void main() {
         final firstWeak = alone.strong.indexOf(false);
         expect(
           run.missedSupport,
-          // 本人重視型の相手は補足を嫌がり、本人だけを勧めた面談で「同席して
-          // いれば」とは言わない.
+          // 本人重視型の相手は補足を嫌がる。同席を勧めた面談でだけ「同席して
+          // いれば」と言う（本人だけ向き・どちらでもでは言わない. 2026-12-23）.
           firstWeak < 0 ||
                   alone.interviewerType == PublicDemoInterviewerType.handsOn ||
-                  alone.advice.fit == PublicDemoAttendFit.alone
+                  alone.advice.fit != PublicDemoAttendFit.attend
               ? isNull
               : same(alone.questions[firstWeak]),
         );
@@ -466,6 +467,54 @@ void main() {
       expect(count, greaterThan(1000));
       expect(fits, containsAll(PublicDemoAttendFit.values));
       expect(handsOnFits, isNotEmpty);
+    });
+
+    test('ひよりの助言・カードの勧め・結果の理由は、同じ判定の同じ1行から作る'
+        '（Duet 2026-12-23: どちらでも向きで「同席しましょう」と「本人だけで十分」が'
+        '並んだ）', () {
+      final fits = <PublicDemoAttendFit>{};
+      for (var seed = 0; seed < 60; seed++) {
+        final (:game, projectId: _) = proposed(seed);
+        final decision = PublicDemoDecisions.of(
+          game,
+        ).where((d) => d.kind == PublicDemoDecisionKind.attendInterview);
+        if (decision.isEmpty) continue;
+        final spec = PublicDemoDecisions.specFor(game, decision.first);
+        final attended = game.interviewPlanFor('eng-01', partner: true)!;
+        final alone = game.interviewPlanFor(
+          'eng-01',
+          partner: true,
+          attended: false,
+        )!;
+        final advice = attended.advice;
+        fits.add(advice.fit);
+        // 同席・本人だけのどちらの面談でも、同じ勧め・同じ理由行になる.
+        expect(alone.advice.headline, advice.headline, reason: 'seed $seed');
+        // ひよりの助言は、勧めた理由1行（相手・案件＋見出し）そのもの.
+        expect(
+          spec.hiyoriOpinion,
+          contains(advice.headline),
+          reason: 'seed $seed',
+        );
+        // 結果の理由1行も同じ.
+        expect(attended.reasonFactors.single.text, advice.headline);
+        expect(alone.reasonFactors.single.text, advice.headline);
+        // どちらでもの面談で、「同席しましょう」とも「本人だけで十分」とも
+        // 言わない。向きと逆の勧めの文が、助言にもカードにも出ない.
+        if (advice.fit != PublicDemoAttendFit.attend) {
+          expect(spec.hiyoriOpinion, isNot(contains('同席しましょう')));
+          expect(
+            alone.play(alone.autoMoves).missedSupport,
+            isNull,
+            reason: '同席向きでない面談に「同席していれば補足できた」は出さない',
+          );
+        }
+        final cardLines = [
+          for (final o in spec.options) ...[o.merit, o.demerit],
+        ].whereType<String>().join('/');
+        expect(cardLines, isNot(contains('本人だけで十分')));
+      }
+      expect(fits, isNotEmpty);
     });
 
     test('同席は行動1、本人だけなら行動を使わない', () {

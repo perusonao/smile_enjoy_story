@@ -80,10 +80,7 @@ void main() {
         findsOneWidget,
       );
     }
-    expect(
-      find.byKey(const Key('public-demo-in-house-outlook')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('public-demo-in-house-outlook')), findsOneWidget);
     expect(find.textContaining('担当を選ぶと'), findsOneWidget);
     // 担当を選ぶまでは始められない.
     expect(
@@ -111,16 +108,10 @@ void main() {
       ),
     );
     expect(outlook.data, matches(r'^成功率 [高中低]：'));
-    expect(
-      find.byKey(const Key('public-demo-in-house-summary')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('public-demo-in-house-summary')), findsOneWidget);
     expect(find.textContaining('参画に出せません'), findsWidgets);
     // 少人数の候補なら、リストもスクロールなし.
-    _expectNoScroll(
-      tester,
-      find.byKey(const Key('public-demo-in-house-candidates')),
-    );
+    _expectNoScroll(tester, find.byKey(const Key('public-demo-in-house-candidates')));
     expect(tester.takeException(), isNull);
     // 画面の外にはみ出さない（始めるボタンが見える）.
     final bottom = tester.getBottomLeft(
@@ -134,23 +125,15 @@ void main() {
     final id = game.inHouseCandidateIds.first;
     await tester.tap(find.byKey(Key('public-demo-in-house-candidate-$id')));
     await tester.pump();
-    await tester.tap(
-      find.byKey(const Key('public-demo-in-house-theme-mobileApp')),
-    );
+    await tester.tap(find.byKey(const Key('public-demo-in-house-theme-mobileApp')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('public-demo-in-house-start')));
     await tester.pumpAndSettle();
     expect(commits, hasLength(1));
-    expect(
-      commits.single.inHouseCurrent!.theme,
-      PublicDemoInHouseTheme.mobileApp,
-    );
+    expect(commits.single.inHouseCurrent!.theme, PublicDemoInHouseTheme.mobileApp);
     expect(commits.single.isInHouseDeveloper(id), isTrue);
     // 開発中の画面.
-    expect(
-      find.byKey(const Key('public-demo-in-house-progress')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('public-demo-in-house-progress')), findsOneWidget);
     expect(find.textContaining('開発 0 / 6 か月'), findsOneWidget);
     expect(find.byKey(const Key('public-demo-in-house-feels')), findsOneWidget);
     // 始めた月は撤退できない.
@@ -193,10 +176,7 @@ void main() {
     expect(commits.single.inHouseCurrent, isNull);
     expect(commits.single.isInHouseDeveloper(id), isFalse);
     // 撤退したあとは、開始画面に戻り、前回の結果が出る.
-    expect(
-      find.byKey(const Key('public-demo-in-house-latest')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('public-demo-in-house-latest')), findsOneWidget);
     expect(find.textContaining('撤退'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -208,7 +188,10 @@ void main() {
     );
     await _pump(tester, first);
     expect(find.byKey(const Key('public-demo-in-house-lock')), findsOneWidget);
-    expect(find.textContaining('2年目から、または社員8名以上で使える'), findsOneWidget);
+    expect(
+      find.textContaining('2年目から、または社員8名以上で使える'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('入口のカード: 開く条件・開発中・前回の結果が出る', (tester) async {
@@ -234,16 +217,10 @@ void main() {
     );
     await show(first);
     expect(find.textContaining('2年目から、または社員8名以上で使える'), findsOneWidget);
-    expect(
-      find.byKey(const Key('public-demo-in-house-card-open')),
-      findsNothing,
-    );
+    expect(find.byKey(const Key('public-demo-in-house-card-open')), findsNothing);
 
     await show(game);
-    expect(
-      find.byKey(const Key('public-demo-in-house-card-open')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('public-demo-in-house-card-open')), findsOneWidget);
     expect(find.text('自社開発を始める'), findsOneWidget);
 
     final running = game.startInHouse(PublicDemoInHouseTheme.aiService, [

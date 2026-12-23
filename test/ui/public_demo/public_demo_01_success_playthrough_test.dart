@@ -89,9 +89,7 @@ Future<void> dismissInterviewResult(
 /// [ClientInterviewEngine.evaluate]'s one choice with no category-specific
 /// risk/mismatch penalty — until the result phase appears, then dismisses it
 /// with `続ける`.
-Future<void> driveProjectInterviewMiniGameToContinue(
-  WidgetTester tester,
-) async {
+Future<void> driveProjectInterviewMiniGameToContinue(WidgetTester tester) async {
   expect(
     find.descendant(
       of: find.byKey(const Key('public-demo-project-interview-dialog')),
@@ -122,9 +120,7 @@ Future<void> driveProjectInterviewMiniGameToContinue(
 /// which, after Issue #219's own fix, it always does for the guided
 /// engineer flow this test drives. Mirrors
 /// [driveProjectInterviewMiniGameToContinue] exactly, one key-prefix over.
-Future<void> drivePartnerInterviewMiniGameToContinue(
-  WidgetTester tester,
-) async {
+Future<void> drivePartnerInterviewMiniGameToContinue(WidgetTester tester) async {
   expect(find.text('上位会社面談'), findsWidgets);
   final letEmployeeHandle = find.byKey(
     const Key('public-demo-partner-interview-follow-letEmployeeHandle'),
@@ -286,7 +282,7 @@ void main() {
       imageKey: const Key('public-demo-first-assignment-image'),
     );
     expect(topBarMonthLabel('6月'), findsOneWidget);
-    // HOME-RUNTIME-2A merged the legacy 参画 stat card into the single
+        // HOME-RUNTIME-2A merged the legacy 参画 stat card into the single
     // compact KPI, so this assertion now names that KPI tile directly by
     // key. That is strictly stronger than the previous Card-scoped lookup:
     // the old form would have been satisfied by ANY "2名" inside the same

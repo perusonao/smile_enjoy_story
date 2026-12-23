@@ -82,7 +82,9 @@ class PublicDemoReturnDayDecisions {
       return null;
     }
     if (!aggregate.returnDayActivityNeedsReview) return null;
-    if (aggregate.management.returnDayActivityChosenIn(aggregate.state.month)) {
+    if (aggregate.management.returnDayActivityChosenIn(
+      aggregate.state.month,
+    )) {
       return null;
     }
     final newcomers = aggregate.returnDayNewcomers.isNotEmpty;
@@ -127,8 +129,7 @@ class PublicDemoReturnDayDecisions {
   ) => PublicDemoDecisionSpec(
     id: decision.id,
     title: '帰社日にやること',
-    situation:
-        '決め方は「${aggregate.returnDayPolicy?.label}」。前回のやることが続くので、変えたい時だけ選ぶ',
+    situation: '決め方は「${aggregate.returnDayPolicy?.label}」。前回のやることが続くので、変えたい時だけ選ぶ',
     hiyoriOpinion: '新人・退職者の月は、その人のために。',
     salesOpinion: '',
     options: [

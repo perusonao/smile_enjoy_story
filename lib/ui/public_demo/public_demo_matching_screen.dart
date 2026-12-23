@@ -168,7 +168,9 @@ class _ProjectCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                requiredSkills.isEmpty ? '必須スキル：指定なし' : '必須スキル：$requiredSkills',
+                requiredSkills.isEmpty
+                    ? '必須スキル：指定なし'
+                    : '必須スキル：$requiredSkills',
                 style: const TextStyle(fontSize: 12.5, color: Colors.black54),
               ),
             ],

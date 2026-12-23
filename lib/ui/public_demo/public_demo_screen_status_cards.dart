@@ -365,7 +365,10 @@ extension _SStatusCards on _S {
               ),
             ),
             const SizedBox(height: 6),
-            const Text('社員の満足度', style: TextStyle(fontWeight: FontWeight.bold)),
+            const Text(
+              '社員の満足度',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 4),
             Text('満足度：${PublicDemoEmployeeCondition.label(morale)}'),
             Text('会社への信頼：${PublicDemoEmployeeCondition.label(trust)}'),

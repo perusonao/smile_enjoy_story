@@ -29,9 +29,7 @@ void main() {
     expect(find.text('次は客先面談です。'), findsOneWidget);
   });
 
-  testWidgets('shows failed interview result and recovery action', (
-    tester,
-  ) async {
+  testWidgets('shows failed interview result and recovery action', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(

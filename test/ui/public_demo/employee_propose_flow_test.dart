@@ -52,8 +52,7 @@ Future<void> _openEmployee(WidgetTester tester, String id) async {
 List<double> _extents(WidgetTester tester) => [
   for (final element in find.byType(Scrollable).evaluate())
     if ((element as StatefulElement).state case final ScrollableState s
-        when s.position.axis == Axis.vertical &&
-            s.position.hasContentDimensions)
+        when s.position.axis == Axis.vertical && s.position.hasContentDimensions)
       s.position.maxScrollExtent,
 ];
 
@@ -97,30 +96,24 @@ void main() {
     await tester.tap(option);
     await tester.pumpAndSettle();
     expect(
-      find.byKey(
-        const Key('public-demo-decision-sheet-employee-propose-eng-01'),
-      ),
+      find.byKey(const Key('public-demo-decision-sheet-employee-propose-eng-01')),
       findsOneWidget,
     );
     expect(find.textContaining('提案する案件を選ぶ'), findsOneWidget);
     expect(_extents(tester).every((e) => e == 0), isTrue, reason: '案件選択');
     // 案件を選ぶと、ふだんの提案の流れ（スキルシートの出し方）へ.
     await tester.tap(
-      find
-          .byWidgetPredicate(
-            (w) =>
-                w.key is ValueKey<String> &&
-                (w.key! as ValueKey<String>).value.startsWith(
-                  'public-demo-decision-option-project:',
-                ),
-          )
-          .first,
+      find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith(
+              'public-demo-decision-option-project:',
+            ),
+      ).first,
     );
     await tester.pumpAndSettle();
     expect(
-      find.byKey(
-        const Key('public-demo-decision-sheet-employee-propose-eng-01'),
-      ),
+      find.byKey(const Key('public-demo-decision-sheet-employee-propose-eng-01')),
       findsNothing,
     );
   });
@@ -143,10 +136,6 @@ void main() {
     expect(text, findsOneWidget);
     final shown = (tester.widget(text) as Text).data ?? '';
     expect(shown, contains('枠が埋まっている'));
-    expect(
-      _extents(tester).every((e) => e == 0),
-      isTrue,
-      reason: '満員の詳細 ${_extents(tester)} $shown',
-    );
+    expect(_extents(tester).every((e) => e == 0), isTrue, reason: '満員の詳細 ${_extents(tester)} $shown');
   });
 }

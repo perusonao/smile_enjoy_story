@@ -229,26 +229,29 @@ void main() {
       expect(_currentState(tester).month, 5);
     });
 
-    testWidgets('once Sato is ordered, Suzuki becomes proposable (序盤の選択肢を絞る, '
-        'Owner決定 2026-12-16), so her untouched SkillSheet review is a '
-        'truthful outstanding warning', (tester) async {
-      await _pump(tester, _sellFirstEngineerWithoutClosing());
-      expect(_currentState(tester).month, 4);
+    testWidgets(
+      'once Sato is ordered, Suzuki becomes proposable (序盤の選択肢を絞る, '
+      'Owner決定 2026-12-16), so her untouched SkillSheet review is a '
+      'truthful outstanding warning',
+      (tester) async {
+        await _pump(tester, _sellFirstEngineerWithoutClosing());
+        expect(_currentState(tester).month, 4);
 
-      await switchPublicDemoTab(tester, PublicDemoTab.home);
-      await _tapKeyAndSettle(tester, _closeCtaKey);
+        await switchPublicDemoTab(tester, PublicDemoTab.home);
+        await _tapKeyAndSettle(tester, _closeCtaKey);
 
-      final dialog = find.byKey(_dialogKey);
-      expect(dialog, findsOneWidget);
-      expect(
-        find.descendant(
-          of: dialog,
-          matching: find.textContaining('鈴木 葵のスキルシートを確認'),
-        ),
-        findsOneWidget,
-      );
-      expect(_currentState(tester).month, 4);
-    });
+        final dialog = find.byKey(_dialogKey);
+        expect(dialog, findsOneWidget);
+        expect(
+          find.descendant(
+            of: dialog,
+            matching: find.textContaining('鈴木 葵のスキルシートを確認'),
+          ),
+          findsOneWidget,
+        );
+        expect(_currentState(tester).month, 4);
+      },
+    );
 
     testWidgets(
       'with both founders ordered nothing is outstanding: April closes with '

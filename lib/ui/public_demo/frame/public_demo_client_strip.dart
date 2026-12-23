@@ -29,9 +29,7 @@ class PublicDemoClientStrip extends StatelessWidget {
 
   /// 開拓があと何か月で終わるか（月単位。営業の力で進みが変わる）.
   static int monthsLeft(PublicDemoAggregate aggregate) =>
-      aggregate.clientBook.prospect == null
-      ? 0
-      : aggregate.prospectClosesToOpen;
+      aggregate.clientBook.prospect == null ? 0 : aggregate.prospectClosesToOpen;
 
   @override
   Widget build(BuildContext context) {

@@ -212,7 +212,9 @@ void main() {
     testWidgets('May recruited applicant (未対応/応募 stage): avatar + status '
         'badge render, badge label matches the exact authoritative status '
         'text and tone reads inProgress (still moving through the '
-        'pipeline)', (tester) async {
+        'pipeline)', (
+      tester,
+    ) async {
       final game = mayWithApplicants();
       await pumpSalesTab(tester, game);
 

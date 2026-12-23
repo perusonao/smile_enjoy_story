@@ -27,7 +27,10 @@ class PublicDemoContractWorkCard extends StatelessWidget {
       aggregate.contractWorkEntryVisible;
 
   String _nameOf(String id) =>
-      aggregate.workflow.engineers.where((e) => e.id == id).firstOrNull?.name ??
+      aggregate.workflow.engineers
+          .where((e) => e.id == id)
+          .firstOrNull
+          ?.name ??
       id;
 
   @override
@@ -55,9 +58,7 @@ class PublicDemoContractWorkCard extends StatelessWidget {
               Icon(
                 Icons.assignment_turned_in_outlined,
                 size: 20,
-                color: active != null
-                    ? const Color(0xFF1565C0)
-                    : Colors.black54,
+                color: active != null ? const Color(0xFF1565C0) : Colors.black54,
               ),
               const SizedBox(width: 6),
               const Expanded(
@@ -69,8 +70,7 @@ class PublicDemoContractWorkCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          if (active != null)
-            ..._activeLines(active, due != null, scheme)
+          if (active != null) ..._activeLines(active, due != null, scheme)
           else if (offer != null)
             Text(
               '依頼が届いています：${offer.title}'
@@ -90,8 +90,7 @@ class PublicDemoContractWorkCard extends StatelessWidget {
               key: Key('$cardKey-status'),
               style: const TextStyle(fontSize: 12, color: Colors.black54),
             ),
-          if (work.acceptedCount > 0 && active == null ||
-              work.history.isNotEmpty)
+          if (work.acceptedCount > 0 && active == null || work.history.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(

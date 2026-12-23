@@ -19,13 +19,8 @@ PublicDemoAggregate _readyAggregate({int runSeed = 5}) {
   aggregate = aggregate.startSkillSheetReview('eng-01');
   aggregate = aggregate.beginSelling('eng-01');
   aggregate = aggregate.introduceProject('eng-01');
-  final project = aggregate
-      .projectCandidatesForMonth(aggregate.state.month)
-      .first;
-  aggregate = aggregate.proposeMatch(
-    engineerId: 'eng-01',
-    projectId: project.id,
-  );
+  final project = aggregate.projectCandidatesForMonth(aggregate.state.month).first;
+  aggregate = aggregate.proposeMatch(engineerId: 'eng-01', projectId: project.id);
   return aggregate;
 }
 
@@ -253,32 +248,37 @@ void main() {
       },
     );
 
-    testWidgets('double-tapping the [X] close button in quick succession never '
-        'double-pops or double-commits', (tester) async {
-      PublicDemoAggregate aggregate = _readyAggregate();
-      await _pump(
-        tester,
-        aggregate,
-        size: const Size(390, 844),
-        onCommit: (next) => aggregate = next,
-      );
-      final stageBefore = aggregate.workflow.engineers
-          .firstWhere((e) => e.id == 'eng-01')
-          .stage;
+    testWidgets(
+      'double-tapping the [X] close button in quick succession never '
+      'double-pops or double-commits',
+      (tester) async {
+        PublicDemoAggregate aggregate = _readyAggregate();
+        await _pump(
+          tester,
+          aggregate,
+          size: const Size(390, 844),
+          onCommit: (next) => aggregate = next,
+        );
+        final stageBefore = aggregate.workflow.engineers
+            .firstWhere((e) => e.id == 'eng-01')
+            .stage;
 
-      final closeButton = find.byKey(
-        const Key('public-demo-partner-interview-close'),
-      );
-      await tester.tap(closeButton);
-      await tester.tap(closeButton, warnIfMissed: false);
-      await tester.pumpAndSettle();
+        final closeButton = find.byKey(
+          const Key('public-demo-partner-interview-close'),
+        );
+        await tester.tap(closeButton);
+        await tester.tap(closeButton, warnIfMissed: false);
+        await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      expect(
-        aggregate.workflow.engineers.firstWhere((e) => e.id == 'eng-01').stage,
-        stageBefore,
-      );
-    });
+        expect(tester.takeException(), isNull);
+        expect(
+          aggregate.workflow.engineers
+              .firstWhere((e) => e.id == 'eng-01')
+              .stage,
+          stageBefore,
+        );
+      },
+    );
   });
 
   group('viewport / TextScaler safety', () {
@@ -288,12 +288,7 @@ void main() {
           'no overflow at ${size.width.toInt()}x${size.height.toInt()} '
           'textScale $scale',
           (tester) async {
-            await _pump(
-              tester,
-              _readyAggregate(),
-              size: size,
-              textScale: scale,
-            );
+            await _pump(tester, _readyAggregate(), size: size, textScale: scale);
             expect(tester.takeException(), isNull);
 
             await _tapFirstFollowUp(tester);

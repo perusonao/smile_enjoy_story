@@ -326,9 +326,7 @@ void main() {
     );
   });
 
-  testWidgets('判断が10件以上積み上がった盤面でも、束ねて7件以下になり、月を進めるボタンは固定され、1件ずつ進める（360×800）', (
-    tester,
-  ) async {
+  testWidgets('判断が10件以上積み上がった盤面でも、束ねて7件以下になり、月を進めるボタンは固定され、1件ずつ進める（360×800）', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     // ランダムイベント残り8件の追加で抽選が変わり、seed 3 から seed 1 に移した.
     final board = _botMonth(1, 11);

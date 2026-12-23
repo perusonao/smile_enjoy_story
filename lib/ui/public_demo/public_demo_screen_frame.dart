@@ -161,11 +161,7 @@ extension _SFrame on _S {
             return _GuideFocus(hint.text, _GuideSpot.none);
           // 解放の告知: ホームでは「事業」の入口の札を光らせる.
           case PublicDemoGuideTarget.entry:
-            return _GuideFocus(
-              hint.text,
-              _GuideSpot.businessEntry,
-              hint.tipKey,
-            );
+            return _GuideFocus(hint.text, _GuideSpot.businessEntry, hint.tipKey);
           case PublicDemoGuideTarget.mission:
             final card = _homeCardDecision(
               _listedDecisions,
@@ -495,8 +491,7 @@ extension _SFrame on _S {
       return const [];
     }
     final work = game.contractWork;
-    final contractLocked =
-        !game.contractWorkUnlocked && work.acceptedCount == 0;
+    final contractLocked = !game.contractWorkUnlocked && work.acceptedCount == 0;
     final contractAttention =
         game.contractOffer != null || game.contractDelayDue != null;
     final contractStatus = contractLocked
@@ -540,8 +535,7 @@ extension _SFrame on _S {
           status: contractStatus,
           locked: contractLocked,
           attention: contractAttention,
-          glow:
-              focus?.glows(
+          glow: focus?.glows(
                 _GuideSpot.businessEntry,
                 PublicDemoGuide.contractUnlockKey,
               ) ??
@@ -576,8 +570,7 @@ extension _SFrame on _S {
           title: '自社開発',
           status: inHouseStatus,
           locked: inHouseLock != null,
-          glow:
-              focus?.glows(
+          glow: focus?.glows(
                 _GuideSpot.businessEntry,
                 PublicDemoGuide.inHouseUnlockKey,
               ) ??
@@ -831,9 +824,9 @@ extension _SFrame on _S {
     }
     final option = spec.options.where((o) => o.id == choice).firstOrNull;
     if (option != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        publicDemoSnackBar(content: Text('「${option.label}」に決めました。')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(publicDemoSnackBar(content: Text('「${option.label}」に決めました。')));
     }
   }
 
@@ -915,9 +908,9 @@ extension _SFrame on _S {
     final next = _game.respondToNews(startMonth);
     if (identical(next, _game)) return;
     _commitAggregate(next);
-    ScaffoldMessenger.of(context).showSnackBar(
-      publicDemoSnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(publicDemoSnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')));
   }
 
   Future<void> _openReturnDay() async {
@@ -927,9 +920,9 @@ extension _SFrame on _S {
     final next = _game.chooseReturnDay(policy);
     if (!identical(next, _game)) {
       _commitAggregate(next);
-      ScaffoldMessenger.of(context).showSnackBar(
-        publicDemoSnackBar(content: Text('帰社日を「${policy.label}」にしました。')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(publicDemoSnackBar(content: Text('帰社日を「${policy.label}」にしました。')));
     }
     // 前回のやることは自動で続く。開いたときは、やることも変えられる.
     final activity = PublicDemoReturnDayDecisions.activityChangeDecision(_game);

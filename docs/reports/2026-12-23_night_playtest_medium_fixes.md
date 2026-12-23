@@ -18,7 +18,7 @@ Owner承認済み。main起点。PR #280は取り込んでいない。
 ## 検証
 
 - `flutter analyze`: 指摘なし
-- `flutter test` 全件: 結果は PR 本文
+- `flutter test` 全件: 3821件合格
 - 1000シード経済検証（`dart run tool/simulate_public_demo_economy_redesign.dart 1000`）: main と出力が完全一致。合格4件を維持（成長+融資824万＞標準701万＞慎重545万、慎重のS 0.0%、判断ミス多め182万が最下位、慎重の完走率99.4%）
 - 再現テスト: `test/ui/public_demo/playtest_night_medium_20261223_test.dart`
 - 360×800: 既存のスクロール確認テストは合格。社員タブのうち、社員3人・応募者3人の盤面（約11px。mainでは約21px）と、社員5人・応募者7人の盤面（34px。mainと同じ）は、この修正の前からスクロールがある。今回は悪化させないことをテストで固定し、解消はしていない

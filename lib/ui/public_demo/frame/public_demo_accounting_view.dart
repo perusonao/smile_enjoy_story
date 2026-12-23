@@ -112,13 +112,7 @@ class PublicDemoAccountingDisplay {
               future: true,
             ),
     ];
-    final value = PublicDemoEnterpriseValue.evaluate(
-      state: state,
-      workflow: aggregate.workflow,
-      departureCount: aggregate.management.departuresInYearOf(
-        aggregate.state.month,
-      ),
-    );
+    final value = aggregate.enterpriseValue;
     return PublicDemoAccountingDisplay(
       points: points,
       outlook: outlook,
@@ -448,6 +442,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
       (math.max(0, -value.netCash), _departureColor),
       (value.waitingCost, _waitingColor),
       (value.departureLoss, _departureColor),
+      (value.creditPenalty, _departureColor),
     ];
     final positiveTotal = positives.fold<int>(0, (a, p) => a + p.$1);
     final negativeTotal = negatives.fold<int>(0, (a, p) => a + p.$1);
@@ -652,6 +647,15 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                       _departureColor,
                       '退職${value.departureCount}名',
                       -value.departureLoss,
+                    ),
+                  ),
+                if (value.creditPenalty > 0)
+                  KeyedSubtree(
+                    key: const Key('public-demo-accounting-credit-penalty'),
+                    child: legend(
+                      _departureColor,
+                      '資金ショート歴',
+                      -value.creditPenalty,
                     ),
                   ),
               ],

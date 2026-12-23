@@ -162,6 +162,7 @@ class PublicDemoSkillSheetDisplayFactory {
     required String statusLabel,
     required PublicDemoEngineerRuntime? runtime,
     required PublicDemoAssignment? currentAssignment,
+    String? currentProjectTitle,
   }) {
     final techSkills = runtime?.techSkills;
     final techSkillChips = <PublicDemoSkillSheetTechSkillItem>[
@@ -247,7 +248,7 @@ class PublicDemoSkillSheetDisplayFactory {
       currentAssignment: currentAssignment == null
           ? null
           : PublicDemoSkillSheetAssignmentDisplay(
-              projectName: currentAssignment.projectName,
+              projectName: currentProjectTitle ?? currentAssignment.projectName,
               deliveryPressure: currentAssignment.deliveryPressure,
               budgetHealth: currentAssignment.budgetHealth,
               humanity: currentAssignment.humanity,

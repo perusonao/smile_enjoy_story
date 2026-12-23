@@ -5,6 +5,7 @@ import '../asset_paths.dart';
 import '../theme.dart';
 import 'frame/public_demo_departed.dart';
 import 'frame/public_demo_face.dart';
+import 'frame/public_demo_value_breakdown.dart';
 import 'public_demo_year_end_display_data.dart';
 
 /// 年度末の金額は万円で出す（Owner決定 2026-12-20: ¥10,461,000 のような桁表示
@@ -493,10 +494,8 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
       if (value != null) ...[
         const SizedBox(height: 10),
         Text(
-          '企業価値の内訳  純資金 ${publicDemoYearEndMan(value.netCash)}'
-          ' + 稼ぐ力（6か月）${publicDemoYearEndMan(value.earningPower)}'
-          ' − 待機（6か月）${publicDemoYearEndMan(value.waitingCost)}'
-          '${value.departureCount > 0 ? ' − 退職 ${publicDemoYearEndMan(value.departureLoss)}' : ''}',
+          '企業価値の内訳  '
+          '${PublicDemoValueBreakdownText.line(value, publicDemoYearEndMan)}',
           key: const Key('public-demo-year-end-breakdown'),
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 12, color: Colors.black54),

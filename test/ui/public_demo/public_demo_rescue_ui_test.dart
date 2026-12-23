@@ -216,6 +216,11 @@ void main() {
         find.textContaining(PublicDemoGameOverScreen.causeOf(over.state)),
         findsOneWidget,
       );
+      // 企業価値の内訳（純資金＝現金＋売掛金−借入残＋敷金…）が読める.
+      expect(
+        find.byKey(const Key('public-demo-game-over-value-breakdown')),
+        findsOneWidget,
+      );
       await tester.ensureVisible(
         find.byKey(const Key('public-demo-game-over-restart')),
       );

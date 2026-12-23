@@ -9,6 +9,7 @@ import '../../theme.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_value_breakdown.dart';
 
 /// 月末の資金ショート（Owner決定 2026-12-20）: 強制イベントの判断シート.
 ///
@@ -365,6 +366,21 @@ class PublicDemoGameOverScreen extends StatelessWidget {
                     '企業価値',
                     publicDemoManYen(value.value),
                     note: '称号 ${value.title.label}',
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      PublicDemoValueBreakdownText.line(
+                        value,
+                        publicDemoManYen,
+                      ),
+                      key: const Key('public-demo-game-over-value-breakdown'),
+                      style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 11,
+                        height: 1.25,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Row(

@@ -136,15 +136,9 @@ class PublicDemoEnterpriseValue {
       month: state.month,
       monthClosed: state.fiscalYearCompleted,
     );
-    final netCash =
-        state.cash + state.pendingRevenue - state.totalLoanBalance + deposit;
     final creditPenalty = state.emergencyLoanTaken
         ? PublicDemoEmergencyLoan.creditPenalty
         : 0;
-    final earningPower = (grossProfit * earningPowerMonths * coefficient)
-        .round();
-    final waitingCost = waitingMonthlyCost * earningPowerMonths;
-    final departureLoss = departureCount * departureLossPerPerson;
     // BP人材（2026-12-18）: BPの粗利は、契約の残り（最大6か月）だけ数える.
     // 退職がないので定着係数はかけない.
     final partnerEarningPower = PublicDemoPartnerStaff.earningPower(
@@ -175,14 +169,6 @@ class PublicDemoEnterpriseValue {
         state.management,
         state.month,
       ),
-      value:
-          netCash +
-          earningPower +
-          partnerEarningPower +
-          inHouseValue -
-          waitingCost -
-          departureLoss -
-          creditPenalty,
       // 製品版3モード 調整5: 称号の線は年数で変わる.
       year: year ?? PublicDemoCalendar.yearOf(state.month),
     );
@@ -204,7 +190,6 @@ class PublicDemoEnterpriseValueBreakdown {
     this.partnerEarningPower = 0,
     this.inHouseEarningPower = 0,
     this.monthlyPartnerGross = 0,
-    required this.value,
     this.year = 1,
   });
 
@@ -241,9 +226,18 @@ class PublicDemoEnterpriseValueBreakdown {
   /// BP人材: 今月働いているBPの粗利（月額）.
   final int monthlyPartnerGross;
 
-  /// 企業価値（円）.
-  final int value;
+  /// 企業価値（円）. 画面に出す内訳（[netCash]・[earningPower]・[waitingCost]・
+  /// [departureLoss]・[creditPenalty]）の足し引きそのもの（2026-12-23）.
+  /// 値を別に持たないので、どの画面でも内訳を足すと表示の企業価値になり、
+  /// 称号（[title]）もこの値で決まる.
+  int get value =>
+      netCash +
+      earningPower -
+      waitingCost -
+      departureLoss -
+      creditPenalty;
 
+  /// 純資金: 現金 + 売掛金 − 借入残 + 敷金.
   int get netCash => cash + pendingRevenue - loanBalance + officeDeposit;
 
   /// 参画粗利 × 6 × 定着係数（自社社員の分）.

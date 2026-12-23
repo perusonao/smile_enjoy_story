@@ -51,6 +51,7 @@ import '../../presentation/build_info.dart';
 import '../asset_paths.dart';
 import '../theme.dart';
 import '../widgets/labels.dart';
+import 'frame/public_demo_value_breakdown.dart';
 import 'frame/public_demo_decision_sheet.dart';
 import 'frame/public_demo_departed.dart';
 import 'frame/public_demo_face.dart';
@@ -703,11 +704,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     return showPublicDemoYearEndSheet(
       context,
       data: PublicDemoYearEndDisplayData.fromPublicDemoState(s),
-      enterpriseValue: PublicDemoEnterpriseValue.evaluate(
-        state: s,
-        workflow: workflow,
-        departureCount: _game.management.departuresInYearOf(_game.state.month),
-      ),
+      enterpriseValue: _game.enterpriseValue,
       // 来期の方針は1年目の3月にだけ選ぶ（2年目以降の結果には出さない）.
       policyLine: option == null || s.year > 1 ? null : '来期の方針：${option.label}',
       isReplaying: _isRestarting,

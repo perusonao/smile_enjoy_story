@@ -105,7 +105,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${assignment.engineerName}｜${assignment.projectName}'
+                '${assignment.engineerName}｜${aggregate.assignmentTitleOf(assignment)}'
                 '｜単価${formatYen(assignment.monthlyRate ?? 0)}'
                 '｜客先との関係${assignment.clientRelation ?? 50}/100'
                 '｜満足度${satisfaction[assignment.engineerId] ?? 50}/100',

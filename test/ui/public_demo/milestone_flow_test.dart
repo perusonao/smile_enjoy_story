@@ -73,6 +73,11 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byKey(const Key('public-demo-milestone-figure')), findsOne);
     expect(find.byType(Scrollable), findsNothing);
+    // 企業価値の内訳（純資金・稼ぐ力・待機…）が同じ画面で読める.
+    expect(
+      find.byKey(const Key('public-demo-milestone-value-breakdown')),
+      findsOneWidget,
+    );
     final rect = tester.getRect(find.byType(Dialog));
     expect(rect.top, greaterThanOrEqualTo(0));
     expect(rect.bottom, lessThanOrEqualTo(800));

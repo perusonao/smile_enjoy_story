@@ -706,7 +706,7 @@ extension PublicDemoNurtureCommands on PublicDemoAggregate {
       score: score,
       category: category,
       fit: fit,
-      projectName: site.projectName,
+      projectName: assignmentTitleOf(site),
       rate: site.monthlyRate!,
       salary: salary,
       endMonth: end,

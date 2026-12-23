@@ -134,7 +134,7 @@ class PublicDemoTroubleDecisions {
         : aggregate.management.clientBook.trustOf(clientId);
     final siteLine = site == null
         ? ''
-        : '。現場は${site.projectName}'
+        : '。現場は${aggregate.assignmentTitleOf(site)}'
               '${trust == null ? '' : '（取引先の信頼：${trust.label}）'}';
     final unanswered = _effects(aggregate, trouble, kind.unanswered);
     return PublicDemoDecisionSpec(

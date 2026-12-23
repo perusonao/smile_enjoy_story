@@ -33,12 +33,16 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
     required this.statusLabel,
     required this.runtime,
     required this.currentAssignment,
+    this.currentProjectTitle,
   });
 
   final PublicDemoEngineerSales engineer;
   final String statusLabel;
   final PublicDemoEngineerRuntime? runtime;
   final PublicDemoAssignment? currentAssignment;
+
+  /// 参画中の案件の本当の名前（保存された仮名ではなく、提案のときと同じ名前）.
+  final String? currentProjectTitle;
 
   /// Opens the sheet and returns the same `Future<bool?>` shape the #117
   /// `showDialog<bool>` call used to: `true` on explicit confirm, `false` on
@@ -49,6 +53,7 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
     required String statusLabel,
     required PublicDemoEngineerRuntime? runtime,
     required PublicDemoAssignment? currentAssignment,
+    String? currentProjectTitle,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -60,6 +65,7 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
         statusLabel: statusLabel,
         runtime: runtime,
         currentAssignment: currentAssignment,
+        currentProjectTitle: currentProjectTitle,
       ),
     );
   }
@@ -71,6 +77,7 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
       statusLabel: statusLabel,
       runtime: runtime,
       currentAssignment: currentAssignment,
+      currentProjectTitle: currentProjectTitle,
     );
 
     // Bounded rather than full-screen, so the sheet reads as a document the

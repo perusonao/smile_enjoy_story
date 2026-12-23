@@ -1,6 +1,7 @@
 import 'public_demo_bonus.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_emergency_loan.dart';
+import 'public_demo_fiscal_close_id.dart';
 import 'public_demo_founding_loan.dart';
 import 'public_demo_revenue.dart';
 import 'public_demo_office.dart';
@@ -50,12 +51,20 @@ import 'public_demo_workflow_state.dart';
 ///    same [PublicDemoSummerBonusPayment.calculateSummerBonus] the real
 ///    July close uses.
 ///
+/// 自分で決めた支出・採用（2026-12-23 Duet定期テストプレイ）: プレイヤーが
+/// すでに決めた採用（受け入れ済みのオファー）は、確定した情報として見込みに
+/// 入れる. 入社は実際の締めと同じ [PublicDemoWorkflowState
+/// .joinAcceptedForFiscalClose] で進め、その月の締めで入社した人の人件費は
+/// 翌月の締めから入る（入社月に遡って払わない. 本番の締めと同じ）. 月の途中で
+/// 決めた出来事・社員旅行などの精算（[PublicDemoManagementState.eventCashFor]）
+/// も、その月の締めの見込みに入れる.
+///
 /// Deliberately excluded: any future recruitment, interview, offer, or
-/// sales-success outcome, and any hire not already joined. Those are
-/// uncertain future player/game outcomes, not confirmed information, and
-/// mixing them in would make this a probability model rather than a
-/// confirmed-information projection (see Issue #148 Phase 1 design
-/// principle).
+/// sales-success outcome, and any hire whose offer is not yet accepted.
+/// Those are uncertain future player/game outcomes, not confirmed
+/// information, and mixing them in would make this a probability model
+/// rather than a confirmed-information projection (see Issue #148 Phase 1
+/// design principle).
 ///
 /// [forecast] deliberately has no `joinedApplicants`/`hires` parameter of
 /// its own — only the whole authoritative [workflow] — matching
@@ -91,7 +100,8 @@ class PublicDemoCashForecast {
     int monthsAhead = defaultMonthsAhead,
   }) {
     assert(monthsAhead > 0, 'monthsAhead must be positive');
-    final applicants = workflow.joinedApplicants.toList(growable: false);
+    // 入社した人の名簿は、受け入れ済みのオファーが入社する締めのたびに進める.
+    var roster = workflow;
     final months = <PublicDemoCashForecastMonth>[];
 
     // A close-blocked state (fiscal year completed, or a terminal financial
@@ -135,6 +145,7 @@ class PublicDemoCashForecast {
 
       for (var step = 0; step < steps; step++) {
         final closedMonth = state.month + step;
+        final applicants = roster.joinedApplicants.toList(growable: false);
         final openingCash = cash;
         final cashReceived = pendingRevenue;
         final revenueRecognized =
@@ -162,14 +173,19 @@ class PublicDemoCashForecast {
             PublicDemoWelfare.costFor(
               state.management,
               closedMonth,
-              headcount: workflow.engineers.length,
+              headcount:
+                  workflow.engineers.length +
+                  roster.joinedApplicants.length -
+                  workflow.joinedApplicants.length,
             ) +
             // Pマーク／ISMS（2026-12-20）: 申請費用・維持費.
             PublicDemoPrivacy.costIn(state.management, closedMonth) +
             // 自社開発（2026-12-21）: 開発費.
-            state.management.inHouse.costIn(closedMonth);
+            state.management.inHouse.costIn(closedMonth) +
             // 受託案件（2026-12-21）: 残業代・違約金（出）と納品の報酬（入）.
-            state.management.contractWork.cashIn(closedMonth);
+            state.management.contractWork.cashIn(closedMonth) +
+            // 決めた出来事・社員旅行・トラブル対応などの精算（その月の締めで払う）.
+            state.management.eventCashFor(closedMonth);
         // 賞与の査定（2026-12-21）: 決めた査定があればそれ、昔の一律の選択は
         // 7月だけ. 決めていない賞与の月は、確定した情報ではないので見込まない.
         final decidedBonus = state.management.bonus.decisionIn(closedMonth);
@@ -232,6 +248,15 @@ class PublicDemoCashForecast {
 
         cash = closingCash;
         pendingRevenue = revenueRecognized;
+        // この締めで入社する人（受け入れ済みのオファー）. 人件費は翌月から.
+        if (closedMonth >= 5) {
+          roster = roster.joinAcceptedForFiscalClose(
+            week: closedMonth * 4,
+            currentFiscalCloseId: PublicDemoFiscalCloseId.forMonth(
+              closedMonth,
+            ),
+          );
+        }
         if (closedMonth == 7) bonusSettled = true;
         // April's close (closedMonth 4) always installs
         // workflow.orderedEngineerCount as the following month's assigned

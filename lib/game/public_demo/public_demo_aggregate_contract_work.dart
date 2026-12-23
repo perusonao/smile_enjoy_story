@@ -17,7 +17,7 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
   /// 今月届いているオファー（なければ null）.
   PublicDemoContractOffer? get contractOffer {
     if (state.isCloseBlocked || state.isRescuePending) return null;
-    return PublicDemoContractRules.offerFor(
+    final offer = PublicDemoContractRules.offerFor(
       runSeed: state.runSeed,
       month: state.month,
       runEndMonth: state.runEndMonth,
@@ -25,6 +25,13 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
       book: clientBook,
       work: contractWork,
     );
+    // 担当がそろわない依頼は届けない（2026-12-23 定期テストプレイ: 受けられ
+    // ないのに「断る」しか押せなかった）。見送りにはしないので、月内に待機の
+    // 人が増えれば（案件の決着・提案の取り下げなど）同じ依頼が届く.
+    if (offer != null && contractEligibleEngineers.length < offer.headcount) {
+      return null;
+    }
+    return offer;
   }
 
   /// 営業タブの入口を出すか。解放の条件に届く前から出して、条件と今の

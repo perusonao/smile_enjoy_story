@@ -255,6 +255,9 @@ class PublicDemoPendingDecision {
   bool get mustDecide =>
       kind == PublicDemoDecisionKind.joinOffer ||
       kind == PublicDemoDecisionKind.returnDay ||
+      // 賞与の査定は決めるまで月を締められない（2026-12-23: 「今月見送り」と
+      // 食い違わないよう、ほかの強制判断と同じく扱う）.
+      kind == PublicDemoDecisionKind.summerBonus ||
       forced ||
       (kind == PublicDemoDecisionKind.story &&
           (storyKind == PublicDemoStoryEventKind.foundingLoan ||

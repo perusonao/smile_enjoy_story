@@ -292,6 +292,80 @@ void main() {
     _expectFits(tester, '結果');
   });
 
+  // 2026-12-23 定期テストプレイ: 採用の提示ボタンがキーボードでしか押せない.
+  // 提示画面は「スクロールしない Column ＋ Spacer」で、内容（ひよりの止める
+  // 一言・成功率の理由・移転の案内）が高さを超えると、下の「提示する」ボタンが
+  // 画面の外へ押し出され、ポインタ（タップ・クリック）が届かなかった
+  // （Tab キーのフォーカスだけが届く）。短い画面でも、提示ボタンは必ず画面内に
+  // あり、タップで押せる.
+  testWidgets('採用の提示: 短い画面でも「提示する」「見送る」「戻る」をタップで押せる', (tester) async {
+    final board = _applicantBoard();
+    final applicant = board.workflow.applicants.firstWhere(
+      (a) => !a.hasBeenInterviewed && !a.hasJoined,
+    );
+    final subject = board.hiringSubjectFor(applicant.id)!;
+    final save = _MemorySaveService(board);
+    await _pump(tester, save);
+
+    await _openTitled(tester, '${applicant.name}と面接するか');
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-interview')),
+    );
+    await tester.pumpAndSettle();
+    await _playQuestions(
+      tester,
+      _picks(subject, best: true),
+      onReaction: (_) {},
+    );
+    await tester.tap(find.byKey(const Key('public-demo-hiring-to-offer')));
+    await tester.pumpAndSettle();
+    // 画面の高さが足りない端末（小さい画面・アドレスバーが出たブラウザ）.
+    const viewport = Size(360, 520);
+    tester.view.physicalSize = viewport;
+    await tester.pumpAndSettle();
+    // 希望の8割未満（ひよりが止める一言が出て、内容が一番高くなる提示）.
+    tester
+        .widget<Slider>(find.byKey(const Key('public-demo-hiring-offer-slider')))
+        .onChanged!(0);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('public-demo-hiring-hiyori-stop')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull, reason: '描画のはみ出しがない');
+
+    for (final key in const [
+      'public-demo-hiring-offer-submit',
+      'public-demo-hiring-offer-decline',
+      'public-demo-hiring-offer-back',
+    ]) {
+      final finder = find.byKey(Key(key));
+      expect(finder, findsOneWidget, reason: key);
+      final rect = tester.getRect(finder);
+      expect(rect.bottom, lessThanOrEqualTo(viewport.height), reason: key);
+      expect(rect.top, greaterThanOrEqualTo(0), reason: key);
+      // ポインタが実際にそのボタンに届く（キーボードのフォーカスではなく）.
+      final target = finder.evaluate().first.renderObject;
+      final hits = tester.hitTestOnBinding(tester.getCenter(finder)).path;
+      expect(
+        hits.any((h) => h.target == target) ||
+            hits.any(
+              (h) =>
+                  h.target is RenderBox &&
+                  tester
+                      .getRect(find.byKey(Key(key)))
+                      .contains(tester.getCenter(finder)),
+            ),
+        isTrue,
+        reason: '$key にタップが届く',
+      );
+    }
+    // 「提示する」を実際にタップで押すと、結果へ進む.
+    await tester.tap(find.byKey(const Key('public-demo-hiring-offer-submit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('public-demo-hiring-result')), findsOneWidget);
+  });
+
   testWidgets('スライダーを動かすと成功率・粗利・満足度が変わり、希望の8割未満はひよりが止める', (tester) async {
     final board = _applicantBoard();
     final applicant = board.workflow.applicants.firstWhere(

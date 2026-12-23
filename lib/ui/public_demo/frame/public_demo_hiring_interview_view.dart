@@ -572,83 +572,36 @@ class _PublicDemoHiringInterviewViewState
             requestedMonthlySalary: _subject.requestedMonthlySalary,
             experienceMonths: applicant?.experienceMonths,
           );
+    // 提示ボタンは画面の下に固定し、内容だけをスクロールにする（2026-12-23:
+    // 内容が高さを超えると下のボタンが画面の外へ押し出され、タップ・クリック
+    // が届かずキーボードでしか押せなかった）。収まるときはスクロールしない.
     return Column(
       key: const Key('public-demo-hiring-offer'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            PublicDemoFace(
-              personId: _subject.personId,
-              size: 44,
-              mouth: _mouthOf(run.mood),
-            ),
-            const SizedBox(width: 8),
-            const Expanded(
-              child: Text(
-                '採用の提示（年収）',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ..._offerContent(
+                      run: run,
+                      views: views,
+                      view: view,
+                      outlook: outlook,
+                      selected: selected,
+                      previous: previous,
+                    ),
+                    if (blocker != null) _offerBlockerNote(blocker),
+                  ],
+                ),
               ),
             ),
-          ],
+          ),
         ),
-        const SizedBox(height: 4),
-        if (view != null && outlook != null) ...[
-          Text(
-            '前職の年収 ${PublicDemoAnnualIncome.man(previous)}'
-            '　希望年収 ${PublicDemoAnnualIncome.man(view.requestedAnnual)}',
-            key: const Key('public-demo-hiring-offer-previous'),
-            style: const TextStyle(fontSize: 12.5, color: Colors.black54),
-          ),
-          const SizedBox(height: 6),
-          _OfferPanel(
-            view: view,
-            outlook: outlook,
-            sales: _sales,
-            index: selected,
-            count: views.length,
-            onChanged: (i) => setState(() => _selectedOffer = i),
-          ),
-          if (outlook.rude) ...[
-            const SizedBox(height: 6),
-            _HiyoriStop(key: const Key('public-demo-hiring-hiyori-stop')),
-          ],
-        ] else
-          const Text('提示できません'),
-        const Spacer(),
-        if (blocker != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  blocker,
-                  key: const Key('public-demo-hiring-blocker'),
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: PublicDemoHiringInterviewView.badColor,
-                  ),
-                ),
-                if (_game.officeIsFull &&
-                    _game.officeStage.next != null &&
-                    widget.onMoveOffice != null) ...[
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    height: 40,
-                    child: FilledButton.tonal(
-                      key: const Key('public-demo-hiring-move-office'),
-                      onPressed: _moveOffice,
-                      child: const Text(
-                        '移転先を選ぶ',
-                        style: TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
         _BigButton(
           key: const Key('public-demo-hiring-offer-submit'),
           label: view == null
@@ -684,6 +637,92 @@ class _PublicDemoHiringInterviewViewState
       ],
     );
   }
+
+  /// 提示の内容（顔・題・前職年収・スライダーと見込み・ひよりの止める一言）.
+  List<Widget> _offerContent({
+    required PublicDemoHiringRun run,
+    required List<PublicDemoHiringOfferView> views,
+    required PublicDemoHiringOfferView? view,
+    required PublicDemoHiringOfferOutlook? outlook,
+    required int selected,
+    required int previous,
+  }) {
+    return [
+      Row(
+        children: [
+          PublicDemoFace(
+            personId: _subject.personId,
+            size: 44,
+            mouth: _mouthOf(run.mood),
+          ),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              '採用の提示（年収）',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 4),
+      if (view != null && outlook != null) ...[
+        Text(
+          '前職の年収 ${PublicDemoAnnualIncome.man(previous)}'
+          '　希望年収 ${PublicDemoAnnualIncome.man(view.requestedAnnual)}',
+          key: const Key('public-demo-hiring-offer-previous'),
+          style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+        ),
+        const SizedBox(height: 6),
+        _OfferPanel(
+          view: view,
+          outlook: outlook,
+          sales: _sales,
+          index: selected,
+          count: views.length,
+          onChanged: (i) => setState(() => _selectedOffer = i),
+        ),
+        if (outlook.rude) ...[
+          const SizedBox(height: 6),
+          _HiyoriStop(key: const Key('public-demo-hiring-hiyori-stop')),
+        ],
+      ] else
+        const Text('提示できません'),
+    ];
+  }
+
+  /// 提示できない理由（現金不足・オフィス満員）と、移転先を選ぶボタン.
+  Widget _offerBlockerNote(String blocker) => Padding(
+    padding: const EdgeInsets.only(top: 6, bottom: 6),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          blocker,
+          key: const Key('public-demo-hiring-blocker'),
+          style: const TextStyle(
+            fontSize: 12.5,
+            color: PublicDemoHiringInterviewView.badColor,
+          ),
+        ),
+        if (_game.officeIsFull &&
+            _game.officeStage.next != null &&
+            widget.onMoveOffice != null) ...[
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 40,
+            child: FilledButton.tonal(
+              key: const Key('public-demo-hiring-move-office'),
+              onPressed: _moveOffice,
+              child: const Text(
+                '移転先を選ぶ',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 
   Widget _buildResult() {
     final good = _resultGood;

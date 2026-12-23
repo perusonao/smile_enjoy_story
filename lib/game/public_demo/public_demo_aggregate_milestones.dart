@@ -29,6 +29,70 @@ extension PublicDemoMilestoneCommands on PublicDemoAggregate {
   /// 通算の人月.
   int get personMonths => milestones.personMonths;
 
+  /// 緊急融資を受けたあと、まだ見せていない企業価値の演出を、融資後の盤面の
+  /// 企業価値にそろえる（2026-12-23）. 締めの時点（融資の判断待ち）の企業価値には
+  /// 資金ショート歴の減点が入っておらず、融資のあとで数字が食い違った。節目に
+  /// 届かなくなったら取り下げ（あとで届けばまた出る）、忘年会の数字は今の値にする.
+  PublicDemoAggregate _withValueScenesRefreshed() {
+    final before = milestones;
+    if (before.pending.isEmpty) return this;
+    final value = enterpriseValue.value;
+    final reached = {...before.reached};
+    var changed = false;
+    final pending = <PublicDemoScene>[];
+    for (final scene in before.pending) {
+      if (scene.kind == PublicDemoMilestoneKind.valueReached &&
+          value < scene.figure) {
+        reached.remove(scene.key);
+        changed = true;
+      } else if (scene.kind == PublicDemoMilestoneKind.yearEndParty &&
+          scene.figure != value) {
+        pending.add(
+          PublicDemoScene(
+            kind: scene.kind,
+            month: scene.month,
+            figure: value,
+            lines: scene.lines,
+          ),
+        );
+        changed = true;
+      } else {
+        pending.add(scene);
+      }
+    }
+    if (!changed) return this;
+    final m = management;
+    return _copyWith(
+      state: state.withManagement(
+        m.copyWith(
+          journey: m.journey.copyWith(
+            milestones: before.copyWith(reached: reached, pending: pending),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 締めの最後に、節目の演出を足す。[before] は締める前の盤面（締めた月・
+  /// 参画していた人数を読む）。締めの途中で止まった・終わった・満足度が動き
+  /// 出す前の月は、足さない（今までどおり）.
+  PublicDemoAggregate _withMilestonesIfClosed({
+    required PublicDemoAggregate before,
+  }) {
+    final month = before.state.month;
+    if (identical(this, before) ||
+        month < PublicDemoSatisfaction.firstEffectiveMonth ||
+        state.financialStatus.isTerminal) {
+      return this;
+    }
+    return _withMilestonesAfterClose(
+      this,
+      month: month,
+      yearEnd: month >= before.state.runEndMonth,
+      billed: before.workflow.assignedEngineerIds(month: month).length,
+    );
+  }
+
   /// 締めた直後の [built]（来月の盤面）に、節目の演出を足す. [billed] は
   /// 締めた月に参画していた人数.
   PublicDemoAggregate _withMilestonesAfterClose(

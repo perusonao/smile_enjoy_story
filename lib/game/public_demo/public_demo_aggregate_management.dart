@@ -859,6 +859,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ._afterInHouseClose(closedMonth: state.month)
         ._afterContractClose(closedMonth: state.month)
         ._afterForeignClose(closedMonth: state.month)
+        ._withMilestonesIfClosed(before: this)
         ._withMonthPlan();
   }
 
@@ -2509,18 +2510,15 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         );
       }
     }
-    // 節目演出（2026-12-20）: 達成した節目の演出を足す（ゲームの数字は動かさない）.
-    return _withMilestonesAfterClose(
-      _withHiyoriGrowthAfterClose(
-        PublicDemoAggregate._(
-          state: nextState.withManagement(m),
-          workflow: nextWorkflow,
-        ),
-        month: month,
+    // 節目演出は、締めの最後（[_afterBookClose]）で足す（2026-12-23）. ここ
+    // では BP・自社開発・契約・取引先の締めがまだなので、企業価値の節目や
+    // 忘年会の数字が、締め終わった盤面の企業価値と食い違った.
+    return _withHiyoriGrowthAfterClose(
+      PublicDemoAggregate._(
+        state: nextState.withManagement(m),
+        workflow: nextWorkflow,
       ),
       month: month,
-      yearEnd: yearEnd,
-      billed: workflow.assignedEngineerIds(month: month).length,
     );
   }
 }

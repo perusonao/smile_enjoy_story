@@ -919,7 +919,10 @@ class PublicDemoAggregate {
     if (!state.canTakeEmergencyLoan) return this;
     final closedMonth = _rescueClosedMonth;
     final taken = _copyWith(state: state.takeEmergencyLoan());
-    return taken._withYearValueRecorded(closedMonth)._withMonthPlan();
+    return taken
+        ._withValueScenesRefreshed()
+        ._withYearValueRecorded(closedMonth)
+        ._withMonthPlan();
   }
 
   /// 緊急融資を受けず、ゲームオーバーにする. 判断待ちのときだけ.

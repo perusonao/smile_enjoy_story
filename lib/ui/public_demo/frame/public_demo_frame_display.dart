@@ -153,15 +153,8 @@ class PublicDemoFrameDisplay {
 
   static PublicDemoFrameDisplay of(PublicDemoAggregate aggregate) {
     final state = aggregate.state;
-    final workflow = aggregate.workflow;
     final outlook = aggregate.moneyOutlook;
-    final value = PublicDemoEnterpriseValue.evaluate(
-      state: state,
-      workflow: workflow,
-      departureCount: aggregate.management.departuresInYearOf(
-        aggregate.state.month,
-      ),
-    );
+    final value = aggregate.enterpriseValue;
     return PublicDemoFrameDisplay(
       monthLabel: publicDemoMonthLabel(state.month),
       monthNumber: state.month >= 4 && state.month <= state.runEndMonth

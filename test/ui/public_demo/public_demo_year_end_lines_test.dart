@@ -14,7 +14,6 @@ PublicDemoEnterpriseValueBreakdown _value(int value, int year) =>
       monthlyWaitingCost: 0,
       averageSatisfaction: 70,
       retentionCoefficient: 1,
-      value: value,
       year: year,
     );
 

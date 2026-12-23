@@ -225,11 +225,7 @@ extension _SAccountingTab on _S {
   /// projection ([PublicDemoEnterpriseValue]) and the title it would earn
   /// — labelled 見込み until the March close makes it the year-end result.
   Widget _accountingLoanAndValueSection() {
-    final value = PublicDemoEnterpriseValue.evaluate(
-      state: s,
-      workflow: workflow,
-      departureCount: _game.management.departuresInYearOf(_game.state.month),
-    );
+    final value = _game.enterpriseValue;
     final isFinal = s.fiscalYearCompleted;
     return Padding(
       key: const Key('public-demo-accounting-loan-value-section'),
@@ -285,11 +281,7 @@ extension _SAccountingTab on _S {
                       : '今のペースなら 称号 ${value.title.label}',
                 ),
                 PublicDemoGlossaryText(
-                  '純資金 ${formatYen(value.netCash)}'
-                  '${value.officeDeposit > 0 ? '（うち敷金 ${formatYen(value.officeDeposit)}）' : ''}'
-                  ' + 稼ぐ力（6か月）${formatYen(value.earningPower)}'
-                  ' − 待機（6か月）${formatYen(value.waitingCost)}'
-                  '${value.departureCount > 0 ? ' − 退職 ${formatYen(value.departureLoss)}' : ''}'
+                  '${PublicDemoValueBreakdownText.line(value, formatYen)}'
                   '（定着係数 ${value.retentionCoefficient}）',
                 ),
               ],
@@ -533,13 +525,7 @@ extension _SAccountingTab on _S {
           if (s.fiscalYearCompleted)
             PublicDemoYearEndResultCard(
               data: PublicDemoYearEndDisplayData.fromPublicDemoState(s),
-              enterpriseValue: PublicDemoEnterpriseValue.evaluate(
-                state: s,
-                workflow: workflow,
-                departureCount: _game.management.departuresInYearOf(
-                  _game.state.month,
-                ),
-              ),
+              enterpriseValue: _game.enterpriseValue,
               isReplaying: _isRestarting,
               onReplay: _confirmRestartFromApril,
               onOpenResult: () => unawaited(_showYearEndResult()),

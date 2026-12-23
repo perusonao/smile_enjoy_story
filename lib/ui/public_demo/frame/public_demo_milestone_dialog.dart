@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_milestones.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_value_breakdown.dart';
 
 /// 節目演出（Owner決定 2026-12-20）: ひよりの言葉＋社員の顔＋数字の小さな
 /// ダイアログ。数字の達成を祝う場で、選ぶことはない（閉じるだけ）.
@@ -118,6 +119,23 @@ class PublicDemoMilestoneDialog extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
+            // 企業価値の節目・忘年会: 数字の内訳（純資金・稼ぐ力・待機…）を出す.
+            // 年度結果・会計と同じ1か所の計算（2026-12-23）.
+            if (scene.kind == PublicDemoMilestoneKind.valueReached ||
+                scene.kind == PublicDemoMilestoneKind.yearEndParty) ...[
+              Text(
+                'いまの企業価値 ${publicDemoManYen(aggregate.enterpriseValue.value)}＝'
+                '${PublicDemoValueBreakdownText.line(aggregate.enterpriseValue, publicDemoManYen)}',
+                key: const Key('public-demo-milestone-value-breakdown'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 11,
+                  height: 1.25,
+                  color: Colors.black54,
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
             if (party) ...[
               for (final line in lines)
                 Padding(

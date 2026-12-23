@@ -75,9 +75,9 @@ class _PublicDemoOneOnOneViewState extends State<PublicDemoOneOnOneView> {
   void _choose(int choice) {
     final next = _game.answerOneOnOneQuestion(_id, choice);
     if (identical(next, _game)) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(publicDemoSnackBar(content: Text('いまは1on1できません（行動が足りません）')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        publicDemoSnackBar(content: Text('いまは1on1できません（行動が足りません）')),
+      );
       return;
     }
     setState(() {

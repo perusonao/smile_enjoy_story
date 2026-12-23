@@ -120,16 +120,32 @@ void main() {
     );
 
     testWidgets(
-      'a persistent marker that already recorded a dismissal skips the '
-      'Opening Context on a fresh (no-save) start',
+      'a persistent marker that already recorded a dismissal (or whose read '
+      'timed out and resolved "seen") still shows the greeting on a fresh '
+      '(no-save) start — the device record is no longer consulted',
       (tester) async {
         await _mount(
           tester,
           openingMarker: _RecordingOpeningMarker(seen: true),
         );
 
-        expect(find.byKey(_openingScreenKey), findsNothing);
-        expect(find.byKey(_bottomNavKey), findsOneWidget);
+        expect(find.byKey(_openingScreenKey), findsOneWidget);
+        expect(find.byKey(_bottomNavKey), findsNothing);
+        // 挨拶と会社の状況を1画面で見せ、ボタンを押すまでホームへ進まない.
+        expect(find.byKey(_startButtonKey), findsOneWidget);
+        expect(
+          find.byKey(const Key('public-demo-opening-hiyori')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('public-demo-opening-founder-eng-01')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('public-demo-opening-founder-eng-02')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('佐藤を案件に提案する'), findsOneWidget);
       },
     );
 
@@ -244,8 +260,9 @@ void main() {
     );
 
     testWidgets(
-      'a reload after dismissal (same marker, still no save) does not '
-      'show the Opening Context again',
+      'a reload after dismissal that has already saved progress does not show '
+      'the Opening Context again (the restored save wins); one that has not '
+      'saved anything yet is still a fresh start and greets again',
       (tester) async {
         final marker = _RecordingOpeningMarker(seen: false);
         final saveService = _RecordingSaveService();
@@ -253,13 +270,17 @@ void main() {
         await _completeOpening(tester);
         expect(marker.seen, isTrue);
 
-        // Simulate a fresh mount (reload) reusing the same marker/save
-        // service instances, mirroring how `public_demo_01_persistence_test
-        // .dart`'s own reload scenarios re-mount without a real browser.
+        // 保存前の再読み込み: まだ新規開始なので、もう一度挨拶から.
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
         await _mount(tester, saveService: saveService, openingMarker: marker);
+        expect(find.byKey(_openingScreenKey), findsOneWidget);
 
+        // 保存データができたあとの再読み込み: 挨拶なしでホームへ戻る.
+        saveService.restored = PublicDemoAggregate.initial();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        await _mount(tester, saveService: saveService, openingMarker: marker);
         expect(find.byKey(_openingScreenKey), findsNothing);
         expect(find.byKey(_bottomNavKey), findsOneWidget);
       },

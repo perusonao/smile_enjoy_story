@@ -130,7 +130,8 @@ void main() {
             matching: find.text('営業可能'),
           ),
           findsOneWidget,
-          reason: 'eng-01 is economically waiting but already field-sales '
+          reason:
+              'eng-01 is economically waiting but already field-sales '
               'ready',
         );
         expect(
@@ -139,7 +140,8 @@ void main() {
             matching: find.text('研修が必要'),
           ),
           findsOneWidget,
-          reason: 'eng-02 is economically waiting and below the field-sales '
+          reason:
+              'eng-02 is economically waiting and below the field-sales '
               'capability threshold',
         );
 
@@ -219,24 +221,23 @@ void main() {
     // eng-02, whose lower founding capability (52) can genuinely fail the
     // client interview before ever reaching `ordered` — isolates the
     // assignment fact as the only variable.
-    testWidgets(
-      'eng-01 ordered AND Recovery-assigned reads 参画中',
-      (tester) async {
-        var aggregate = publicDemoAggregateAtMonth(8);
-        aggregate = publicDemoAdvanceEngineerToOrdered(aggregate, 'eng-01');
-        aggregate = aggregate.recoverAssignment('eng-01');
-        expect(aggregate.workflow.assignedEngineerIds(month: 8), {'eng-01'});
+    testWidgets('eng-01 ordered AND Recovery-assigned reads 参画中', (
+      tester,
+    ) async {
+      var aggregate = publicDemoAggregateAtMonth(8);
+      aggregate = publicDemoAdvanceEngineerToOrdered(aggregate, 'eng-01');
+      aggregate = aggregate.recoverAssignment('eng-01');
+      expect(aggregate.workflow.assignedEngineerIds(month: 8), {'eng-01'});
 
-        await pumpDemoWith(tester, aggregate);
-        expect(
-          find.descendant(
-            of: find.byKey(rosterRowKey('eng-01')),
-            matching: find.text('参画中'),
-          ),
-          findsOneWidget,
-        );
-      },
-    );
+      await pumpDemoWith(tester, aggregate);
+      expect(
+        find.descendant(
+          of: find.byKey(rosterRowKey('eng-01')),
+          matching: find.text('参画中'),
+        ),
+        findsOneWidget,
+      );
+    });
 
     testWidgets(
       'eng-01 ordered but NOT YET assigned still truthfully reads 参画予定 '
@@ -278,7 +279,10 @@ void main() {
         expect(find.text('今やるべき社員の行動'), findsOneWidget);
         expect(find.text('営業準備完了'), findsOneWidget);
         expect(find.text('スキルシート確認'), findsOneWidget);
-        expect(find.byKey(const Key('public-demo-field-sales-lock-eng-02')), findsOneWidget);
+        expect(
+          find.byKey(const Key('public-demo-field-sales-lock-eng-02')),
+          findsOneWidget,
+        );
       },
     );
   });
@@ -385,63 +389,62 @@ void main() {
   group('360x800 / 390x844, TextScaler 1.3 / 2.0: no horizontal overflow', () {
     for (final size in _targetSizes) {
       for (final textScale in [1.0, 1.3, 2.0]) {
-        testWidgets(
-          '${size.width.toInt()}x${size.height.toInt()} / textScale '
-          '$textScale: the 社員 tab renders with no overflow exception, and '
-          'the roster/section content stays within the screen width',
-          (tester) async {
-            tester.view.physicalSize = size;
-            tester.view.devicePixelRatio = 1.0;
-            addTearDown(tester.view.reset);
+        testWidgets('${size.width.toInt()}x${size.height.toInt()} / textScale '
+            '$textScale: the 社員 tab renders with no overflow exception, and '
+            'the roster/section content stays within the screen width', (
+          tester,
+        ) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
 
-            final aggregate = oneAssignedOneWaitingAtMonth(8);
-            await tester.pumpWidget(
-              MaterialApp(
-                theme: SesTheme.build(),
-                home: MediaQuery(
-                  data: MediaQueryData(
-                    size: size,
-                    textScaler: TextScaler.linear(textScale),
-                  ),
-                  child: PublicDemo01PlaceholderScreen(
-                    saveService: _FixedSaveService(aggregate),
-                  ),
+          final aggregate = oneAssignedOneWaitingAtMonth(8);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: SesTheme.build(),
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: size,
+                  textScaler: TextScaler.linear(textScale),
+                ),
+                child: PublicDemo01PlaceholderScreen(
+                  saveService: _FixedSaveService(aggregate),
                 ),
               ),
-            );
-            await tester.pumpAndSettle();
-            await switchPublicDemoTab(tester, PublicDemoTab.employees);
+            ),
+          );
+          await tester.pumpAndSettle();
+          await switchPublicDemoTab(tester, PublicDemoTab.employees);
 
-            expect(
-              tester.takeException(),
-              isNull,
-              reason:
-                  'a RenderFlex/RenderBox overflow at an enlarged TextScaler '
-                  'surfaces as a FlutterError here',
-            );
+          expect(
+            tester.takeException(),
+            isNull,
+            reason:
+                'a RenderFlex/RenderBox overflow at an enlarged TextScaler '
+                'surfaces as a FlutterError here',
+          );
 
-            final rosterRect = tester.getRect(
-              find.byKey(const Key('public-demo-employee-roster-section')),
-            );
-            expect(rosterRect.left, greaterThanOrEqualTo(0.0));
-            expect(rosterRect.right, lessThanOrEqualTo(size.width));
+          final rosterRect = tester.getRect(
+            find.byKey(const Key('public-demo-employee-roster-section')),
+          );
+          expect(rosterRect.left, greaterThanOrEqualTo(0.0));
+          expect(rosterRect.right, lessThanOrEqualTo(size.width));
 
-            for (final rowKey in [
-              rosterRowKey('eng-01'),
-              rosterRowKey('eng-02'),
-            ]) {
-              final rowRect = tester.getRect(find.byKey(rowKey));
-              expect(rowRect.left, greaterThanOrEqualTo(0.0));
-              expect(rowRect.right, lessThanOrEqualTo(size.width));
-            }
+          for (final rowKey in [
+            rosterRowKey('eng-01'),
+            rosterRowKey('eng-02'),
+          ]) {
+            final rowRect = tester.getRect(find.byKey(rowKey));
+            expect(rowRect.left, greaterThanOrEqualTo(0.0));
+            expect(rowRect.right, lessThanOrEqualTo(size.width));
+          }
 
-            final apvRect = tester.getRect(
-              find.byKey(const Key('public-demo-active-project-status-eng-01')),
-            );
-            expect(apvRect.left, greaterThanOrEqualTo(0.0));
-            expect(apvRect.right, lessThanOrEqualTo(size.width));
-          },
-        );
+          final apvRect = tester.getRect(
+            find.byKey(const Key('public-demo-active-project-status-eng-01')),
+          );
+          expect(apvRect.left, greaterThanOrEqualTo(0.0));
+          expect(apvRect.right, lessThanOrEqualTo(size.width));
+        });
       }
     }
   });

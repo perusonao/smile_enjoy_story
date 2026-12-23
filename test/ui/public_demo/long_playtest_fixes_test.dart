@@ -102,9 +102,8 @@ PublicDemoAggregate _fullOfficeWithApplicantBoard() {
             .toList();
         if (waiting.isEmpty) return;
         // 満員（5/5）を再現するため、不足分を「入社予定（offerAccepted）」で補う.
-        final json =
-            (jsonDecode(jsonEncode(recruited.toJson())) as Map)
-                .cast<String, dynamic>();
+        final json = (jsonDecode(jsonEncode(recruited.toJson())) as Map)
+            .cast<String, dynamic>();
         final wf = (json['workflow'] as Map).cast<String, dynamic>();
         final applicants = [
           for (final item in (wf['applicants'] as List))
@@ -156,10 +155,7 @@ void main() {
 
       await _pump(tester, board);
       // HOME のオフィス札と breakdown の人数が一致している.
-      expect(
-        find.text('ワンルーム ${board.officeHeadcount}/5人'),
-        findsOneWidget,
-      );
+      expect(find.text('ワンルーム ${board.officeHeadcount}/5人'), findsOneWidget);
 
       // 社員タブでも同じ人数表示＋応募者欄に「移転先を選ぶ」が出る（360×800 スクロールなし）.
       await tester.tap(find.byKey(const Key('public-demo-nav-employees')));
@@ -207,7 +203,10 @@ void main() {
       );
       final spec = PublicDemoDecisions.specFor(board, pending);
       expect(spec.situation, contains('5/5人'));
-      expect(spec.situation, contains(PublicDemoOfficeDecisions.breakdownLabel(board)));
+      expect(
+        spec.situation,
+        contains(PublicDemoOfficeDecisions.breakdownLabel(board)),
+      );
       expect(
         spec.options.firstWhere((o) => o.id == 'interview').disabledReason,
         isNotNull,
@@ -314,22 +313,32 @@ void main() {
         forced,
         renewal,
       ]);
+      expect(ordered.map((d) => d.id).toList(), [
+        'renewal-eng-01',
+        'return-day-monthly',
+        'warning-eng-02',
+        'recruit',
+        'contact-c1',
+      ]);
       expect(
-        ordered.map((d) => d.id).toList(),
-        ['renewal-eng-01', 'return-day-monthly', 'warning-eng-02', 'recruit', 'contact-c1'],
+        publicDemoDecisionTierOf(renewal),
+        PublicDemoDecisionTier.deadline,
       );
-      expect(publicDemoDecisionTierOf(renewal), PublicDemoDecisionTier.deadline);
       expect(publicDemoDecisionTierOf(forced), PublicDemoDecisionTier.required);
-      expect(publicDemoDecisionTierOf(important), PublicDemoDecisionTier.important);
-      expect(publicDemoDecisionTierOf(optionalA), PublicDemoDecisionTier.optional);
+      expect(
+        publicDemoDecisionTierOf(important),
+        PublicDemoDecisionTier.important,
+      );
+      expect(
+        publicDemoDecisionTierOf(optionalA),
+        PublicDemoDecisionTier.optional,
+      );
       expect(publicDemoIsUrgentDecision(renewal), isTrue);
       expect(publicDemoIsUrgentDecision(forced), isTrue);
       expect(publicDemoIsUrgentDecision(optionalA), isFalse);
     });
 
-    testWidgets('判断が積み上がった月で区分バッジ・一覧・任意まとめ見送りが動作し360×800に収まる', (
-      tester,
-    ) async {
+    testWidgets('判断が積み上がった月で区分バッジ・一覧・任意まとめ見送りが動作し360×800に収まる', (tester) async {
       PublicDemoAggregate? month11;
       PublicDemoStrategyBot.run(
         1,
@@ -365,7 +374,10 @@ void main() {
       // 「一覧」を押すと一覧シートが開く.
       await tester.tap(find.byKey(const Key('public-demo-queue-open-list')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('public-demo-pending-sheet')), findsOneWidget);
+      expect(
+        find.byKey(const Key('public-demo-pending-sheet')),
+        findsOneWidget,
+      );
     });
   });
 
@@ -431,9 +443,9 @@ void main() {
 
     test('オフィス満員のときはガイドが採用面接を促さない', () {
       final full = _fullOfficeWithApplicantBoard();
-      final interview = PublicDemoDecisions.of(full).firstWhere(
-        (d) => d.kind == PublicDemoDecisionKind.candidateInterview,
-      );
+      final interview = PublicDemoDecisions.of(
+        full,
+      ).firstWhere((d) => d.kind == PublicDemoDecisionKind.candidateInterview);
       expect(PublicDemoGuide.isActionable(full, interview), isFalse);
       final listed = [
         for (final d in PublicDemoDecisions.of(full))
@@ -487,7 +499,9 @@ void main() {
       await tester.tap(find.byKey(const Key('public-demo-year-end-page-next')));
       await tester.pumpAndSettle();
       final deltaText = tester
-          .widget<Text>(find.byKey(const Key('public-demo-year-end-cash-delta')))
+          .widget<Text>(
+            find.byKey(const Key('public-demo-year-end-cash-delta')),
+          )
           .data!;
       expect(deltaText, contains('−123万円'));
       expect(deltaText, isNot(contains('▼−')));
@@ -547,10 +561,10 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('リリース切り替えフラグが false のとき開始画面も「体験版は1年経営」に切り替わる', (
-      tester,
-    ) async {
-      addTearDown(() => PublicDemoPlayMode.trialUnlimitedYearsForTesting = null);
+    testWidgets('リリース切り替えフラグが false のとき開始画面も「体験版は1年経営」に切り替わる', (tester) async {
+      addTearDown(
+        () => PublicDemoPlayMode.trialUnlimitedYearsForTesting = null,
+      );
       PublicDemoPlayMode.trialUnlimitedYearsForTesting = false;
       tester.view.physicalSize = _size;
       tester.view.devicePixelRatio = 1.0;

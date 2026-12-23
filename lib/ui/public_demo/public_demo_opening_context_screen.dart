@@ -350,7 +350,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           const Text(
-            '困ったら次にやることを教えます',
+            'ようこそ！最初は佐藤さんの提案からです',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: Colors.black54),
           ),

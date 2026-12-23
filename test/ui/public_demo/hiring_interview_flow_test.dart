@@ -250,7 +250,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byKey(const Key('public-demo-hiring-offer-gross')), findsOneWidget);
+    expect(
+      find.byKey(const Key('public-demo-hiring-offer-gross')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const Key('public-demo-hiring-offer-satisfaction')),
       findsOneWidget,
@@ -325,7 +328,9 @@ void main() {
     await tester.pumpAndSettle();
     // 希望の8割未満（ひよりが止める一言が出て、内容が一番高くなる提示）.
     tester
-        .widget<Slider>(find.byKey(const Key('public-demo-hiring-offer-slider')))
+        .widget<Slider>(
+          find.byKey(const Key('public-demo-hiring-offer-slider')),
+        )
         .onChanged!(0);
     await tester.pumpAndSettle();
     expect(
@@ -402,7 +407,10 @@ void main() {
     expect(stop, findsOneWidget);
     expect(find.textContaining('さすがに失礼です'), findsOneWidget);
     expect(textOf('public-demo-hiring-offer-gross'), isNot(requestedGross));
-    expect(textOf('public-demo-hiring-offer-satisfaction'), isNot(requestedSat));
+    expect(
+      textOf('public-demo-hiring-offer-satisfaction'),
+      isNot(requestedSat),
+    );
     expect(textOf('public-demo-hiring-offer-satisfaction'), contains('低め'));
     // 止めはしない: 提示ボタンは押せる.
     expect(

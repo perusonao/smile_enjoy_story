@@ -234,10 +234,9 @@ void main() {
               _currentWorkflow(t).interviewSessions.firstWhere(
                 (session) => session.applicantId == fixture.applicantId,
               );
-          PublicDemoApplicantStage stageFor(WidgetTester t) =>
-              _currentWorkflow(t).applicants
-                  .firstWhere((a) => a.id == fixture.applicantId)
-                  .stage;
+          PublicDemoApplicantStage stageFor(WidgetTester t) => _currentWorkflow(
+            t,
+          ).applicants.firstWhere((a) => a.id == fixture.applicantId).stage;
 
           final stageBeforeClose = stageFor(tester);
           final sessionBeforeClose = sessionFor(tester);
@@ -291,9 +290,9 @@ void main() {
             textScale: 1.0,
           );
 
-          final stageBeforeBack = _currentWorkflow(tester).applicants
-              .firstWhere((a) => a.id == fixture.applicantId)
-              .stage;
+          final stageBeforeBack = _currentWorkflow(
+            tester,
+          ).applicants.firstWhere((a) => a.id == fixture.applicantId).stage;
 
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();

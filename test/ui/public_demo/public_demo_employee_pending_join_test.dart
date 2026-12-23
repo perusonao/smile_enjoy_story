@@ -135,158 +135,142 @@ Future<void> pumpEmployeesTabAt(
 }
 
 void main() {
-  testWidgets(
-    '内定承諾済み・pre-entry sales中の応募者は、社員タブの「入社予定」セクションに'
-    '「6月入社予定」として表示され、消えない',
-    (tester) async {
-      final fixture = awaitingJoinFixture();
-      final applicant = fixture.aggregate.workflow.applicants.firstWhere(
-        (a) => a.id == fixture.applicantId,
-      );
-      expect(applicant.hasJoined, isFalse);
+  testWidgets('内定承諾済み・pre-entry sales中の応募者は、社員タブの「入社予定」セクションに'
+      '「6月入社予定」として表示され、消えない', (tester) async {
+    final fixture = awaitingJoinFixture();
+    final applicant = fixture.aggregate.workflow.applicants.firstWhere(
+      (a) => a.id == fixture.applicantId,
+    );
+    expect(applicant.hasJoined, isFalse);
 
-      await pumpEmployeesTabAt(tester, fixture.aggregate);
+    await pumpEmployeesTabAt(tester, fixture.aggregate);
+
+    expect(
+      find.byKey(const Key('public-demo-employee-pending-join-section')),
+      findsOneWidget,
+    );
+    final rowKey = Key(
+      'public-demo-employee-pending-join-row-${fixture.applicantId}',
+    );
+    expect(find.byKey(rowKey), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(rowKey),
+        matching: find.text(applicant.name),
+      ),
+      findsOneWidget,
+    );
+    // Accepted in May (month 5); the next month-end close is June (6) —
+    // states the specific month, not just a generic "入社予定".
+    expect(
+      find.descendant(of: find.byKey(rowKey), matching: find.text('6月入社予定')),
+      findsOneWidget,
+    );
+
+    // This applicant has not joined yet, so they must not already appear
+    // on the technician roster (Section 1) — the two sections must never
+    // double-count the same person.
+    expect(
+      find.byKey(Key('public-demo-employee-roster-row-${fixture.applicantId}')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('月次締め（closeMay）で入社すると、「入社予定」セクションから消え、'
+      '社員一覧（Section 1）に現れる（月境界）', (tester) async {
+    final fixture = awaitingJoinFixture();
+    final closed = fixture.aggregate.closeMay(
+      week: 9,
+      monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+    );
+    final joined = closed.workflow.applicants.firstWhere(
+      (a) => a.id == fixture.applicantId,
+    );
+    expect(joined.hasJoined, isTrue);
+    expect(
+      closed.workflow.engineers.any((e) => e.id == fixture.applicantId),
+      isTrue,
+    );
+
+    await pumpEmployeesTabAt(tester, closed);
+
+    expect(
+      find.byKey(
+        Key('public-demo-employee-pending-join-row-${fixture.applicantId}'),
+      ),
+      findsNothing,
+      reason: 'a joined applicant must not still render as 入社予定',
+    );
+    expect(
+      find.byKey(Key('public-demo-employee-roster-row-${fixture.applicantId}')),
+      findsOneWidget,
+      reason: 'the same person must now appear on the technician roster',
+    );
+  });
+
+  test('重複締め（closeMayを2回）しても二重入社にならない（idempotent close）', () {
+    final fixture = awaitingJoinFixture();
+    final closedOnce = fixture.aggregate.closeMay(
+      week: 9,
+      monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+    );
+    final closedTwice = closedOnce.closeMay(
+      week: 9,
+      monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
+    );
+    expect(
+      closedTwice.workflow.engineers
+          .where((e) => e.id == fixture.applicantId)
+          .length,
+      1,
+      reason:
+          'a retried month close must never double-join the same '
+          'applicant',
+    );
+  });
+
+  testWidgets('save/reload（toJson/fromJson往復）後も「入社予定」の表示が正しく復元される', (
+    tester,
+  ) async {
+    final fixture = awaitingJoinFixture();
+    final reloaded = PublicDemoAggregate.fromJson(fixture.aggregate.toJson());
+
+    await pumpEmployeesTabAt(tester, reloaded);
+
+    expect(
+      find.byKey(
+        Key('public-demo-employee-pending-join-row-${fixture.applicantId}'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(
+          Key('public-demo-employee-pending-join-row-${fixture.applicantId}'),
+        ),
+        matching: find.text('6月入社予定'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  for (final size in [const Size(360, 800), const Size(390, 844)]) {
+    testWidgets('入社予定セクション・社員一覧の営業可能/研修が必要サマリーは '
+        '${size.width.toInt()}x${size.height.toInt()} でoverflowしない', (
+      tester,
+    ) async {
+      final fixture = awaitingJoinFixture();
+      await pumpEmployeesTabAt(tester, fixture.aggregate, size: size);
 
       expect(
         find.byKey(const Key('public-demo-employee-pending-join-section')),
         findsOneWidget,
       );
-      final rowKey = Key(
-        'public-demo-employee-pending-join-row-${fixture.applicantId}',
-      );
-      expect(find.byKey(rowKey), findsOneWidget);
       expect(
-        find.descendant(of: find.byKey(rowKey), matching: find.text(applicant.name)),
+        find.byKey(const Key('public-demo-employee-roster-readiness-summary')),
         findsOneWidget,
       );
-      // Accepted in May (month 5); the next month-end close is June (6) —
-      // states the specific month, not just a generic "入社予定".
-      expect(
-        find.descendant(
-          of: find.byKey(rowKey),
-          matching: find.text('6月入社予定'),
-        ),
-        findsOneWidget,
-      );
-
-      // This applicant has not joined yet, so they must not already appear
-      // on the technician roster (Section 1) — the two sections must never
-      // double-count the same person.
-      expect(
-        find.byKey(
-          Key('public-demo-employee-roster-row-${fixture.applicantId}'),
-        ),
-        findsNothing,
-      );
-    },
-  );
-
-  testWidgets(
-    '月次締め（closeMay）で入社すると、「入社予定」セクションから消え、'
-    '社員一覧（Section 1）に現れる（月境界）',
-    (tester) async {
-      final fixture = awaitingJoinFixture();
-      final closed = fixture.aggregate.closeMay(
-        week: 9,
-        monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-      );
-      final joined = closed.workflow.applicants.firstWhere(
-        (a) => a.id == fixture.applicantId,
-      );
-      expect(joined.hasJoined, isTrue);
-      expect(
-        closed.workflow.engineers.any((e) => e.id == fixture.applicantId),
-        isTrue,
-      );
-
-      await pumpEmployeesTabAt(tester, closed);
-
-      expect(
-        find.byKey(
-          Key('public-demo-employee-pending-join-row-${fixture.applicantId}'),
-        ),
-        findsNothing,
-        reason: 'a joined applicant must not still render as 入社予定',
-      );
-      expect(
-        find.byKey(
-          Key('public-demo-employee-roster-row-${fixture.applicantId}'),
-        ),
-        findsOneWidget,
-        reason: 'the same person must now appear on the technician roster',
-      );
-    },
-  );
-
-  test(
-    '重複締め（closeMayを2回）しても二重入社にならない（idempotent close）',
-    () {
-      final fixture = awaitingJoinFixture();
-      final closedOnce = fixture.aggregate.closeMay(
-        week: 9,
-        monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-      );
-      final closedTwice = closedOnce.closeMay(
-        week: 9,
-        monthlyExpenses: PublicDemoSalary.baselineMonthlyExpenses,
-      );
-      expect(
-        closedTwice.workflow.engineers
-            .where((e) => e.id == fixture.applicantId)
-            .length,
-        1,
-        reason: 'a retried month close must never double-join the same '
-            'applicant',
-      );
-    },
-  );
-
-  testWidgets(
-    'save/reload（toJson/fromJson往復）後も「入社予定」の表示が正しく復元される',
-    (tester) async {
-      final fixture = awaitingJoinFixture();
-      final reloaded = PublicDemoAggregate.fromJson(fixture.aggregate.toJson());
-
-      await pumpEmployeesTabAt(tester, reloaded);
-
-      expect(
-        find.byKey(
-          Key('public-demo-employee-pending-join-row-${fixture.applicantId}'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(
-            Key('public-demo-employee-pending-join-row-${fixture.applicantId}'),
-          ),
-          matching: find.text('6月入社予定'),
-        ),
-        findsOneWidget,
-      );
-    },
-  );
-
-  for (final size in [const Size(360, 800), const Size(390, 844)]) {
-    testWidgets(
-      '入社予定セクション・社員一覧の営業可能/研修が必要サマリーは '
-      '${size.width.toInt()}x${size.height.toInt()} でoverflowしない',
-      (tester) async {
-        final fixture = awaitingJoinFixture();
-        await pumpEmployeesTabAt(tester, fixture.aggregate, size: size);
-
-        expect(
-          find.byKey(const Key('public-demo-employee-pending-join-section')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(
-            const Key('public-demo-employee-roster-readiness-summary'),
-          ),
-          findsOneWidget,
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(tester.takeException(), isNull);
+    });
   }
 }

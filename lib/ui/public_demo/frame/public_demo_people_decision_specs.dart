@@ -117,7 +117,9 @@ class PublicDemoFollowUpSheet {
         option(
           PublicDemoFounderFollowUpDecision.investSupport,
           '支援に投資する',
-          disabledReason: canAffordInvestSupport ? null : '現金が足りません（必要${(PublicDemoFounderFollowUp.investSupportCost / 10000).ceil()}万円）',
+          disabledReason: canAffordInvestSupport
+              ? null
+              : '現金が足りません（必要${(PublicDemoFounderFollowUp.investSupportCost / 10000).ceil()}万円）',
         ),
         option(PublicDemoFounderFollowUpDecision.holdBack, '面談はせずに任せる'),
       ],

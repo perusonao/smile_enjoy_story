@@ -1334,46 +1334,48 @@ class PublicDemoHomeView extends StatelessWidget {
                 ),
               ),
             ),
-          PublicDemoGuideKeepClear(child: PublicDemoGuideGlow(
-            active: glowMonth,
-            radius: 28,
-            child: SizedBox(
-              height: PublicDemoHomeMetrics.monthButtonHeight,
-              child: FilledButton(
-                key: const Key('public-demo-monthly-primary-cta'),
-                onPressed: onAdvanceMonth,
-                // レビュー反映: ミッションが済むまでは控えめ（白地に青枠）.
-                style: monthReady
-                    ? null
-                    : FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: scheme.primary,
-                        side: BorderSide(color: scheme.primary, width: 1.5),
-                      ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        '月を進める',
-                        style: TextStyle(
-                          fontSize: PublicDemoFrameMetrics.bodyFont,
+          PublicDemoGuideKeepClear(
+            child: PublicDemoGuideGlow(
+              active: glowMonth,
+              radius: 28,
+              child: SizedBox(
+                height: PublicDemoHomeMetrics.monthButtonHeight,
+                child: FilledButton(
+                  key: const Key('public-demo-monthly-primary-cta'),
+                  onPressed: onAdvanceMonth,
+                  // レビュー反映: ミッションが済むまでは控えめ（白地に青枠）.
+                  style: monthReady
+                      ? null
+                      : FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: scheme.primary,
+                          side: BorderSide(color: scheme.primary, width: 1.5),
                         ),
-                      ),
-                      Text(
-                        monthLabel!,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          '月を進める',
+                          style: TextStyle(
+                            fontSize: PublicDemoFrameMetrics.bodyFont,
+                          ),
                         ),
-                      ),
-                    ],
+                        Text(
+                          monthLabel!,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          )),
+          ),
         ],
       ),
     );
@@ -2110,7 +2112,6 @@ class PublicDemoOfficePicture extends StatelessWidget {
     );
   }
 }
-
 
 /// ホームの「事業」の入口1つ（受託案件／自社開発）.
 class PublicDemoBusinessEntry {

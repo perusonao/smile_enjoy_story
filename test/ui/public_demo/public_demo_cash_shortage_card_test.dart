@@ -138,13 +138,7 @@ void main() {
       // 月末の資金ショート（Owner決定 2026-12-20）: 見込みの文章の代わりに、
       // 融資かゲームオーバーを選ぶまで月が進まないことを伝える（判断待ちの
       // 間は、次回決算の見込みで「回復」とは言わない）.
-      expect(
-        find.textContaining(
-          '緊急融資',
-          findRichText: true,
-        ),
-        findsOneWidget,
-      );
+      expect(find.textContaining('緊急融資', findRichText: true), findsOneWidget);
       expect(
         find.textContaining('選ぶまで、月は進みません', findRichText: true),
         findsOneWidget,

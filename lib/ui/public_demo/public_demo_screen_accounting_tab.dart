@@ -452,7 +452,10 @@ extension _SAccountingTab on _S {
                       color: Color(0xFF8A5A00),
                     ),
                     SizedBox(width: 6),
-                    Text('賞与の査定', style: TextStyle(fontWeight: FontWeight.bold)),
+                    Text(
+                      '賞与の査定',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),

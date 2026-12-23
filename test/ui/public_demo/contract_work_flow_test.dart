@@ -89,9 +89,9 @@ void main() {
     // ホームの上限（3件）に入らない月もあるので、並べた全体から探す.
     final decision = pending.isNotEmpty
         ? pending.first
-        : PublicDemoDecisions.of(game).firstWhere(
-            (d) => d.kind == PublicDemoDecisionKind.contractOffer,
-          );
+        : PublicDemoDecisions.of(
+            game,
+          ).firstWhere((d) => d.kind == PublicDemoDecisionKind.contractOffer);
     expect(decision.mustDecide, isFalse);
     final spec = PublicDemoDecisions.specFor(game, decision);
     final text = [
@@ -110,7 +110,9 @@ void main() {
     expect(_scrollExtents(tester).every((s) => s == 0), isTrue, reason: 'ホーム');
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
-    final open = find.byKey(const Key('public-demo-menu-contract-work-card-open'));
+    final open = find.byKey(
+      const Key('public-demo-menu-contract-work-card-open'),
+    );
     await tester.scrollUntilVisible(open, 200);
     await tester.ensureVisible(open);
     await tester.pumpAndSettle();
@@ -135,7 +137,9 @@ void main() {
     final service = await _pump(tester, game);
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
-    final open = find.byKey(const Key('public-demo-menu-contract-work-card-open'));
+    final open = find.byKey(
+      const Key('public-demo-menu-contract-work-card-open'),
+    );
     await tester.scrollUntilVisible(open, 200);
     await tester.ensureVisible(open);
     await tester.pumpAndSettle();
@@ -178,7 +182,9 @@ void main() {
     );
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
-    final open = find.byKey(const Key('public-demo-menu-contract-work-card-open'));
+    final open = find.byKey(
+      const Key('public-demo-menu-contract-work-card-open'),
+    );
     await tester.scrollUntilVisible(open, 200);
     await tester.ensureVisible(open);
     await tester.pumpAndSettle();
@@ -194,11 +200,7 @@ void main() {
     final spec = PublicDemoDecisions.specFor(due!, decision);
     expect(spec.options.map((o) => o.id), contains('delay:overtime'));
     expect(spec.options.last.isPass, isTrue);
-    final result = PublicDemoDecisions.apply(
-      due!,
-      decision,
-      'delay:overtime',
-    );
+    final result = PublicDemoDecisions.apply(due!, decision, 'delay:overtime');
     expect(
       result.aggregate.contractWork.active!.isOvertimeIn(due!.state.month),
       isTrue,

@@ -115,10 +115,7 @@ void main() {
 
       expect(find.byKey(_fundStatusKey), findsOneWidget);
       expect(find.textContaining('現在の現金'), findsOneWidget);
-      expect(
-        find.textContaining(formatYen(state.cash)),
-        findsWidgets,
-      );
+      expect(find.textContaining(formatYen(state.cash)), findsWidgets);
       expect(find.textContaining('健全'), findsOneWidget);
     });
 
@@ -161,40 +158,40 @@ void main() {
       },
     );
 
-    testWidgets(
-      'May (after the first close): the finance summary now says '
-      '前回確定の支出（給与・固定費） — the same figures, truthfully labeled as '
-      "last CLOSED month's actual rather than a same-month forecast",
-      (tester) async {
-        final game = publicDemoAggregateAtMonth(5);
-        expect(
-          game.state.latestMonthlyCashFlow,
-          isNotNull,
-          reason: 'fixture sanity: April has already closed',
-        );
+    testWidgets('May (after the first close): the finance summary now says '
+        '前回確定の支出（給与・固定費） — the same figures, truthfully labeled as '
+        "last CLOSED month's actual rather than a same-month forecast", (
+      tester,
+    ) async {
+      final game = publicDemoAggregateAtMonth(5);
+      expect(
+        game.state.latestMonthlyCashFlow,
+        isNotNull,
+        reason: 'fixture sanity: April has already closed',
+      );
 
-        await pumpAccountingTab(tester, game);
+      await pumpAccountingTab(tester, game);
 
-        expect(find.text('前回確定の支出（給与・固定費）'), findsOneWidget);
-        expect(find.text('今月の支出予定'), findsNothing);
-        // The underlying figures are unchanged by the label fix.
-        expect(find.byKey(_cashFlowCardKey), findsOneWidget);
-      },
-    );
+      expect(find.text('前回確定の支出（給与・固定費）'), findsOneWidget);
+      expect(find.text('今月の支出予定'), findsNothing);
+      // The underlying figures are unchanged by the label fix.
+      expect(find.byKey(_cashFlowCardKey), findsOneWidget);
+    });
   });
 
   // 12月は冬の賞与の査定（Owner決定 2026-12-21）が必須なので、決める前は
   // 「今月の判断」カードが出る. 普通の会計の月には含めない.
-  testWidgets('month 12: the winter bonus assessment card is the active decision', (
-    tester,
-  ) async {
-    final game = publicDemoAggregateAtMonth(12);
-    await pumpAccountingTab(tester, game);
-    expect(currentState(tester).month, 12);
-    expect(find.byKey(_fundStatusKey), findsOneWidget);
-    expect(find.byKey(_decisionKey), findsOneWidget);
-    expect(find.text('賞与の査定'), findsOneWidget);
-  });
+  testWidgets(
+    'month 12: the winter bonus assessment card is the active decision',
+    (tester) async {
+      final game = publicDemoAggregateAtMonth(12);
+      await pumpAccountingTab(tester, game);
+      expect(currentState(tester).month, 12);
+      expect(find.byKey(_fundStatusKey), findsOneWidget);
+      expect(find.byKey(_decisionKey), findsOneWidget);
+      expect(find.text('賞与の査定'), findsOneWidget);
+    },
+  );
 
   group('Sep-Feb: normal accounting (no active decision, no monthly-result '
       'narrative)', () {
@@ -265,7 +262,11 @@ void main() {
         workflow: game.workflow,
       );
       final status = PublicDemoCashStatusPresentation.fromForecast(expected);
-      expect(status.status, PublicDemoCashStatus.safe, reason: 'fixture sanity');
+      expect(
+        status.status,
+        PublicDemoCashStatus.safe,
+        reason: 'fixture sanity',
+      );
 
       expect(find.byKey(_forecastKey), findsOneWidget);
       expect(
@@ -280,9 +281,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.textContaining(
-            '${publicDemoMonthLabel(month.month)}末 現金見込み',
-          ),
+          find.textContaining('${publicDemoMonthLabel(month.month)}末 現金見込み'),
           findsOneWidget,
         );
       }
@@ -324,7 +323,11 @@ void main() {
       (tester) async {
         var game = publicDemoAggregateAtMonth(15);
         game = game.closeOrdinaryMonth(monthlyExpenses: 10000);
-        expect(game.state.fiscalYearCompleted, isTrue, reason: 'fixture sanity');
+        expect(
+          game.state.fiscalYearCompleted,
+          isTrue,
+          reason: 'fixture sanity',
+        );
 
         await pumpAccountingTab(tester, game);
 
@@ -334,47 +337,46 @@ void main() {
   });
 
   group('March / month15 Year-End and restart route', () {
-    testWidgets(
-      'a completed fiscal year shows the Year-End card under 月次結果 / '
-      'Year-End, and the replay CTA reuses the canonical restart flow',
-      (tester) async {
-        var game = publicDemoAggregateAtMonth(15);
-        game = game.closeOrdinaryMonth(monthlyExpenses: 10000);
-        expect(game.state.fiscalYearCompleted, isTrue);
+    testWidgets('a completed fiscal year shows the Year-End card under 月次結果 / '
+        'Year-End, and the replay CTA reuses the canonical restart flow', (
+      tester,
+    ) async {
+      var game = publicDemoAggregateAtMonth(15);
+      game = game.closeOrdinaryMonth(monthlyExpenses: 10000);
+      expect(game.state.fiscalYearCompleted, isTrue);
 
-        await pumpAccountingTab(tester, game);
+      await pumpAccountingTab(tester, game);
 
-        expect(find.byKey(_monthlyResultKey), findsOneWidget);
-        expect(
-          find.byKey(const Key('public-demo-fiscal-year-complete')),
-          findsOneWidget,
-        );
+      expect(find.byKey(_monthlyResultKey), findsOneWidget);
+      expect(
+        find.byKey(const Key('public-demo-fiscal-year-complete')),
+        findsOneWidget,
+      );
 
-        final replayButton = find.byKey(
-          const Key('public-demo-year-end-replay-button'),
-        );
-        await tester.ensureVisible(replayButton);
-        await tester.pumpAndSettle();
-        await tester.tap(replayButton);
-        await tester.pumpAndSettle();
+      final replayButton = find.byKey(
+        const Key('public-demo-year-end-replay-button'),
+      );
+      await tester.ensureVisible(replayButton);
+      await tester.pumpAndSettle();
+      await tester.tap(replayButton);
+      await tester.pumpAndSettle();
 
-        // The SAME dialog the dev-menu restart control shows — no separate
-        // reset authority is introduced by this phase.
-        expect(
-          find.byKey(const Key('public-demo-restart-april-dialog')),
-          findsOneWidget,
-        );
-        await tester.tap(
-          find.byKey(const Key('public-demo-restart-april-confirm')),
-        );
-        await tester.pumpAndSettle();
+      // The SAME dialog the dev-menu restart control shows — no separate
+      // reset authority is introduced by this phase.
+      expect(
+        find.byKey(const Key('public-demo-restart-april-dialog')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const Key('public-demo-restart-april-confirm')),
+      );
+      await tester.pumpAndSettle();
 
-        final state = currentState(tester);
-        expect(state.month, 4);
-        expect(state.fiscalYearCompleted, isFalse);
-        expect(find.byKey(const Key('public-demo-nav-home')), findsOneWidget);
-      },
-    );
+      final state = currentState(tester);
+      expect(state.month, 4);
+      expect(state.fiscalYearCompleted, isFalse);
+      expect(find.byKey(const Key('public-demo-nav-home')), findsOneWidget);
+    });
 
     testWidgets(
       'March (15) before fiscal-year completion: no Year-End card, and the '
@@ -403,126 +405,115 @@ void main() {
 
     for (final size in _targetSizes) {
       for (final textScale in [1.0, 1.3, 2.0]) {
-        testWidgets(
-          'July (richest content: fund status + balance + forecast + '
-          'decision) at ${size.width.toInt()}x${size.height.toInt()} / '
-          'textScale $textScale',
-          (tester) async {
-            await pumpAccountingTab(
-              tester,
-              juneClosed(),
-              size: size,
-              textScale: textScale,
-            );
+        testWidgets('July (richest content: fund status + balance + forecast + '
+            'decision) at ${size.width.toInt()}x${size.height.toInt()} / '
+            'textScale $textScale', (tester) async {
+          await pumpAccountingTab(
+            tester,
+            juneClosed(),
+            size: size,
+            textScale: textScale,
+          );
 
-            expect(tester.takeException(), isNull);
-            for (var i = 0; i < 6; i++) {
-              await tester.drag(find.byType(ListView), const Offset(0, -400));
-              await tester.pump();
-            }
-            expect(tester.takeException(), isNull);
-          },
-        );
+          expect(tester.takeException(), isNull);
+          for (var i = 0; i < 6; i++) {
+            await tester.drag(find.byType(ListView), const Offset(0, -400));
+            await tester.pump();
+          }
+          expect(tester.takeException(), isNull);
+        });
 
-        testWidgets(
-          'an actual cash shortage at '
-          '${size.width.toInt()}x${size.height.toInt()} / textScale '
-          '$textScale',
-          (tester) async {
-            await pumpAccountingTab(
-              tester,
-              shortageAtMonth9(),
-              size: size,
-              textScale: textScale,
-            );
+        testWidgets('an actual cash shortage at '
+            '${size.width.toInt()}x${size.height.toInt()} / textScale '
+            '$textScale', (tester) async {
+          await pumpAccountingTab(
+            tester,
+            shortageAtMonth9(),
+            size: size,
+            textScale: textScale,
+          );
 
-            expect(tester.takeException(), isNull);
-            for (final key in [_fundStatusKey, _forecastKey]) {
-              final rect = tester.getRect(find.byKey(key));
-              expect(rect.left, greaterThanOrEqualTo(0.0), reason: '$key');
-              expect(rect.right, lessThanOrEqualTo(size.width), reason: '$key');
-            }
-          },
-        );
+          expect(tester.takeException(), isNull);
+          for (final key in [_fundStatusKey, _forecastKey]) {
+            final rect = tester.getRect(find.byKey(key));
+            expect(rect.left, greaterThanOrEqualTo(0.0), reason: '$key');
+            expect(rect.right, lessThanOrEqualTo(size.width), reason: '$key');
+          }
+        });
 
-        testWidgets(
-          'a completed fiscal year (Year-End) at '
-          '${size.width.toInt()}x${size.height.toInt()} / textScale '
-          '$textScale',
-          (tester) async {
-            var game = publicDemoAggregateAtMonth(15);
-            game = game.closeOrdinaryMonth(monthlyExpenses: 10000);
-            await pumpAccountingTab(
-              tester,
-              game,
-              size: size,
-              textScale: textScale,
-            );
+        testWidgets('a completed fiscal year (Year-End) at '
+            '${size.width.toInt()}x${size.height.toInt()} / textScale '
+            '$textScale', (tester) async {
+          var game = publicDemoAggregateAtMonth(15);
+          game = game.closeOrdinaryMonth(monthlyExpenses: 10000);
+          await pumpAccountingTab(
+            tester,
+            game,
+            size: size,
+            textScale: textScale,
+          );
 
-            expect(tester.takeException(), isNull);
-            for (var i = 0; i < 6; i++) {
-              await tester.drag(find.byType(ListView), const Offset(0, -400));
-              await tester.pump();
-            }
-            expect(tester.takeException(), isNull);
-          },
-        );
+          expect(tester.takeException(), isNull);
+          for (var i = 0; i < 6; i++) {
+            await tester.drag(find.byType(ListView), const Offset(0, -400));
+            await tester.pump();
+          }
+          expect(tester.takeException(), isNull);
+        });
       }
     }
   });
 
   group('HOME Freeze / Employee UI / Sales UI regression', () {
-    testWidgets(
-      'switching 会計 → 社員 → 営業 → ホーム and back leaves every other tab '
-      'exactly as before — no 会計-only key leaks into any of them',
-      (tester) async {
-        final game = publicDemoAggregateAtMonth(7);
-        await tester.pumpWidget(
-          MaterialApp(
-            home: PublicDemo01PlaceholderScreen(
-              saveService: _FixedSaveService(game),
-            ),
+    testWidgets('switching 会計 → 社員 → 営業 → ホーム and back leaves every other tab '
+        'exactly as before — no 会計-only key leaks into any of them', (
+      tester,
+    ) async {
+      final game = publicDemoAggregateAtMonth(7);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PublicDemo01PlaceholderScreen(
+            saveService: _FixedSaveService(game),
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await switchPublicDemoTab(tester, PublicDemoTab.accounting);
-        expect(find.byKey(_fundStatusKey), findsOneWidget);
+      await switchPublicDemoTab(tester, PublicDemoTab.accounting);
+      expect(find.byKey(_fundStatusKey), findsOneWidget);
 
-        await switchPublicDemoTab(tester, PublicDemoTab.employees);
-        expect(find.byKey(_fundStatusKey), findsNothing);
-        expect(find.byKey(_decisionKey), findsNothing);
-        expect(
-          find.byKey(const Key('public-demo-employee-roster-section')),
-          findsOneWidget,
-        );
+      await switchPublicDemoTab(tester, PublicDemoTab.employees);
+      expect(find.byKey(_fundStatusKey), findsNothing);
+      expect(find.byKey(_decisionKey), findsNothing);
+      expect(
+        find.byKey(const Key('public-demo-employee-roster-section')),
+        findsOneWidget,
+      );
 
-        await switchPublicDemoTab(tester, PublicDemoTab.sales);
-        expect(find.byKey(_fundStatusKey), findsNothing);
-        expect(find.byKey(_forecastKey), findsNothing);
+      await switchPublicDemoTab(tester, PublicDemoTab.sales);
+      expect(find.byKey(_fundStatusKey), findsNothing);
+      expect(find.byKey(_forecastKey), findsNothing);
 
-        await switchPublicDemoTab(tester, PublicDemoTab.home);
-        expect(find.byKey(_fundStatusKey), findsNothing);
-        expect(
-          find.byKey(const Key('public-demo-employee-roster-section')),
-          findsNothing,
-        );
-        // ホームはオフィスの絵＋今月のミッション＋月を進める。
-        expect(
-          find.byKey(const Key('public-demo-office-picture')),
-          findsOneWidget,
-        );
+      await switchPublicDemoTab(tester, PublicDemoTab.home);
+      expect(find.byKey(_fundStatusKey), findsNothing);
+      expect(
+        find.byKey(const Key('public-demo-employee-roster-section')),
+        findsNothing,
+      );
+      // ホームはオフィスの絵＋今月のミッション＋月を進める。
+      expect(
+        find.byKey(const Key('public-demo-office-picture')),
+        findsOneWidget,
+      );
 
-        await switchPublicDemoTab(tester, PublicDemoTab.accounting);
-        expect(find.byKey(_fundStatusKey), findsOneWidget);
-        expect(find.byKey(_decisionKey), findsOneWidget);
-      },
-    );
+      await switchPublicDemoTab(tester, PublicDemoTab.accounting);
+      expect(find.byKey(_fundStatusKey), findsOneWidget);
+      expect(find.byKey(_decisionKey), findsOneWidget);
+    });
   });
 }
 
 /// `PublicDemoAggregate.state` read without going through the pumped
 /// widget — used only where the forecast under test must be computed from
 /// the exact same aggregate a fixture built, before/without pumping.
-PublicDemoState currentState0(PublicDemoAggregate aggregate) =>
-    aggregate.state;
+PublicDemoState currentState0(PublicDemoAggregate aggregate) => aggregate.state;

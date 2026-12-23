@@ -169,7 +169,10 @@ class PublicDemoGuide {
     if (aggregate.inHouseUnlocked &&
         aggregate.inHouseLog.projects.isEmpty &&
         !seenTips.contains(inHouseUnlockKey)) {
-      return hint(inHouseUnlockKey, '自社開発が解放されました。入口はホームの「自社開発」の札です。$pressThis');
+      return hint(
+        inHouseUnlockKey,
+        '自社開発が解放されました。入口はホームの「自社開発」の札です。$pressThis',
+      );
     }
     return null;
   }

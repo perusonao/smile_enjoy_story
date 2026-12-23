@@ -216,13 +216,21 @@ void main() {
     }
   });
 
-  testWidgets('解放前から、ホームに受託案件・自社開発の札と条件・到達度が見える（360×800）', (
-    tester,
-  ) async {
+  testWidgets('解放前から、ホームに受託案件・自社開発の札と条件・到達度が見える（360×800）', (tester) async {
     final game = PublicDemoAggregate.initial(runSeed: 3);
-    await _pump(tester, game, store: PublicDemoGuideStore(enabledByDefault: false));
-    expect(find.byKey(const Key('public-demo-business-contract-work')), findsOneWidget);
-    expect(find.byKey(const Key('public-demo-business-in-house')), findsOneWidget);
+    await _pump(
+      tester,
+      game,
+      store: PublicDemoGuideStore(enabledByDefault: false),
+    );
+    expect(
+      find.byKey(const Key('public-demo-business-contract-work')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('public-demo-business-in-house')),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<Text>(

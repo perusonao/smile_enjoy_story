@@ -45,7 +45,7 @@ class _FixedSaveService extends PublicDemoSaveService {
 
 /// 開始画面を出すためのしるし（まだ見ていない）.
 class _UnseenMarker extends PublicDemoOpeningMarker {
-  const _UnseenMarker();
+  const _UnseenMarker() : super.persistent();
 
   @override
   Future<bool> hasSeenOpening() async => false;

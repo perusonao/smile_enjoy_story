@@ -31,6 +31,15 @@ class PublicDemoOpeningMarker {
 
   final bool _persistent;
 
+  /// 本番の入口（[PublicDemoOpeningMarker.persistent]）か. 既定の何もしない
+  /// マーカー（テスト・E2E）は false で、開始画面を出さない.
+  ///
+  /// 開始画面を出すかは、保存データの有無だけで決める（2026-12-23）。以前は
+  /// 「この端末で見たか」の記録も見ていたが、記録の読み込みが遅い（iPhone の
+  /// 冷間起動で300msを超える）と「見た」扱いになり、新規開始でも挨拶なしで
+  /// 提案シートへ入ってしまった。記録は今も残すが、判定には使わない.
+  bool get showsOnFreshStart => _persistent;
+
   /// Isolated from every other persisted key in this app (mirrors
   /// [PublicDemoSaveService.key]'s own isolation rationale) — this is a
   /// single boolean flag, never decoded as a save payload.

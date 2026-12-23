@@ -297,7 +297,9 @@ extension _SFrame on _S {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _forcedSalesScheduled = false;
       if (mounted) {
-        unawaited(_runForcedSales());
+        // 最初の2人の提案・面談は、ここでは開かない（2026-12-23 Owner承認:
+        // 開始直後や画面遷移直後に唐突に開くのをやめる）。ホームのミッション
+        // 「案件に提案する」か「月を進める」を押したときだけ開く.
         unawaited(_showPendingScene());
         unawaited(_runRescueEvent());
       }
@@ -337,21 +339,35 @@ extension _SFrame on _S {
       PublicDemo01PlaceholderScreen.forcedSalesEventsForTesting &&
       (ModalRoute.of(context)?.isCurrent ?? true);
 
-  /// 最初の2人の「提案→面談」を、選ぶ→進むの繰り返しで進める.
-  /// 提案の判断シートも面談の判断シートも、選ぶまで閉じられない.
+  /// 最初の2人の提案・面談が、まだ残っているか（月を進める前に必要）.
+  bool get _forcedSalesPending =>
+      PublicDemo01PlaceholderScreen.forcedSalesEventsForTesting &&
+      (PublicDemoForcedSales.nextProposal(_game) != null ||
+          PublicDemoForcedSales.nextInterview(_game) != null);
+
+  /// 最初の2人の「提案→面談」を、1回の操作につき1人ぶん進める（選ぶ→進む）.
+  /// 提案の判断シートも面談の判断シートも、選ぶまで閉じられない。次の人
+  /// （2人目）は、勝手に続けて開かず、もう一度ボタンを押してから開く.
+  /// ホームのミッションのボタンと「月を進める」だけがここへ入る.
   Future<void> _runForcedSales() async {
     if (_forcedSalesBusy || !_forcedSalesReady) return;
     _forcedSalesBusy = true;
     try {
-      // 1周で提案→面談まで進む。2人分で足りるが、念のため上限を置く.
-      for (var round = 0; round < 6 && _forcedSalesReady; round++) {
+      var proposed = false;
+      // 提案→面談の2手で足りるが、念のため上限を置く.
+      for (var round = 0; round < 3 && _forcedSalesReady; round++) {
         final before = _game;
         final proposal = PublicDemoForcedSales.nextProposal(_game);
         if (proposal != null) {
+          // 1人ぶんを終えたら止める（次の人の提案を続けて開かない）.
+          if (proposed) break;
           await _forcedProposal(proposal.engineerId, proposal.projects);
+          proposed = true;
         } else if (PublicDemoForcedSales.nextInterview(_game)
             case final decision?) {
           await _forcedInterview(decision);
+          // 面談まで済んだら、この操作はここまで.
+          if (!identical(before, _game)) break;
         } else {
           break;
         }
@@ -603,6 +619,13 @@ extension _SFrame on _S {
   }
 
   Future<void> _openDecisionSheet(PublicDemoPendingDecision decision) async {
+    // 最初の2人の提案・面談（強制）は、ミッションのボタンを押したときに開く.
+    if ((decision.kind == PublicDemoDecisionKind.placeIdle ||
+            decision.kind == PublicDemoDecisionKind.attendInterview) &&
+        _forcedSalesPending) {
+      await _runForcedSales();
+      return;
+    }
     // 合格オファーの比較（月を進める前の強制の選択もここ）.
     if (decision.kind == PublicDemoDecisionKind.joinOffer &&
         decision.engineerId != null) {

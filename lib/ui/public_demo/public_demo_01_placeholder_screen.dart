@@ -545,7 +545,10 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   /// ever consults the marker.
   Future<bool> _resolveShowOpening({required bool hasRestoredSave}) async {
     if (hasRestoredSave) return false;
-    return !(await widget.openingMarker.hasSeenOpening());
+    // 保存データがない＝新規開始は、本番の入口なら毎回、挨拶と会社の状況を
+    // 先に見せる（端末の「見た」記録は見ない）。テスト・E2Eの既定マーカー
+    // だけは出さない.
+    return widget.openingMarker.showsOnFreshStart;
   }
 
   /// Serializes all storage operations in aggregate commit order. Capturing

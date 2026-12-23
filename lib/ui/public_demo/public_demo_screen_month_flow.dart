@@ -814,6 +814,12 @@ extension _SMonthFlow on _S {
       await _runRescueEvent();
       return true;
     }
+    // 最初の2人の提案・面談（2026-12-23）: 開始直後には自動で開かないが、
+    // やらずに月は進められない。「月を進める」を押したら、そのシートを開く.
+    if (_forcedSalesPending) {
+      await _runForcedSales();
+      return true;
+    }
     final forced = PublicDemoDecisions.forcedOf(
       _game,
       dismissed: _dismissedThisMonth,

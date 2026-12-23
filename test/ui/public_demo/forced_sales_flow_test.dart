@@ -72,6 +72,14 @@ Future<void> _playInterview(WidgetTester tester) async {
   expect(result, findsOneWidget);
 }
 
+/// ホームのミッションのボタン「案件に提案する」を押す（自動では開かない）.
+Future<void> _tapMission(WidgetTester tester) async {
+  final button = find.byKey(const Key('public-demo-next-action-button'));
+  expect(button, findsOneWidget);
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
 Finder _sheet(String id) => find.byKey(Key('public-demo-decision-sheet-$id'));
 
 void main() {
@@ -79,6 +87,7 @@ void main() {
     testWidgets('「佐藤健をどちらの案件へ提案しますか？」が出る。案件2件だけで、見送りはない', (tester) async {
       final game = PublicDemoAggregate.initial(runSeed: 4);
       await _pump(tester, game);
+      await _tapMission(tester);
 
       expect(find.text('佐藤健をどちらの案件へ提案しますか？'), findsOneWidget);
       expect(_sheet('forced-propose-eng-01'), findsOneWidget);
@@ -103,6 +112,7 @@ void main() {
 
     testWidgets('外を押しても、戻る操作でも閉じられない', (tester) async {
       await _pump(tester, PublicDemoAggregate.initial(runSeed: 4));
+      await _tapMission(tester);
       expect(_sheet('forced-propose-eng-01'), findsOneWidget);
 
       await tester.tapAt(const Offset(10, 10));
@@ -127,6 +137,7 @@ void main() {
     testWidgets('案件を選ぶと、そのまま面談の判断（同席するかだけ）へ進む', (tester) async {
       final game = PublicDemoAggregate.initial(runSeed: 4);
       final service = await _pump(tester, game);
+      await _tapMission(tester);
       final project = game.projectCandidatesForMonth(4).first;
       await tester.tap(
         find.byKey(Key('public-demo-decision-option-propose:${project.id}')),
@@ -158,6 +169,7 @@ void main() {
     testWidgets('面談を選ぶとミニゲームから合否まで進み、次の強制はない（2人目は参画後）', (tester) async {
       final game = PublicDemoAggregate.initial(runSeed: 4);
       final service = await _pump(tester, game);
+      await _tapMission(tester);
       final project = game.projectCandidatesForMonth(4).first;
       await tester.tap(
         find.byKey(Key('public-demo-decision-option-propose:${project.id}')),
@@ -285,6 +297,12 @@ void main() {
       final next = PublicDemoForcedSales.nextProposal(scene!)!;
       expect(next.engineerId, 'eng-02');
       await _pump(tester, scene);
+      // 2人目も自動では開かない。ボタン（ここでは「月を進める」）を押してから開く.
+      expect(find.textContaining('どちらの案件へ提案しますか？'), findsNothing);
+      final cta = find.byKey(const Key('public-demo-monthly-primary-cta'));
+      await tester.ensureVisible(cta);
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
 
       expect(find.text('鈴木葵をどちらの案件へ提案しますか？'), findsOneWidget);
       expect(find.text('2人目の提案です。案件を選ぶと、そのまま面談へ進みます'), findsOneWidget);
@@ -319,6 +337,73 @@ void main() {
       await _pump(tester, third!);
       expect(find.textContaining('どちらの案件へ提案しますか？'), findsNothing);
       expect(find.byKey(const Key('public-demo-next-action')), findsOneWidget);
+    });
+  });
+
+  group('自動では開かない（2026-12-23 Owner承認）', () {
+    testWidgets('新規開始・再開直後に提案シートは開かず、ホームにミッションが出る', (tester) async {
+      await _pump(tester, PublicDemoAggregate.initial(runSeed: 4));
+
+      expect(find.textContaining('どちらの案件へ提案しますか？'), findsNothing);
+      expect(
+        find.byKey(
+          const Key('public-demo-decision-sheet-forced-propose-eng-01'),
+        ),
+        findsNothing,
+      );
+      // 一本道の案内（ミッションのカードと「案件に提案する」ボタン）は残る.
+      expect(find.byKey(const Key('public-demo-next-action')), findsOneWidget);
+      expect(find.text('案件に提案する'), findsOneWidget);
+    });
+
+    testWidgets('ミッションのボタンから開ける', (tester) async {
+      await _pump(tester, PublicDemoAggregate.initial(runSeed: 4));
+      await _tapMission(tester);
+      expect(find.text('佐藤健をどちらの案件へ提案しますか？'), findsOneWidget);
+    });
+
+    testWidgets('月を進めるボタンでも開く（やらずに月は進められない）', (tester) async {
+      final game = PublicDemoAggregate.initial(runSeed: 4);
+      final service = await _pump(tester, game);
+      expect(find.textContaining('どちらの案件へ提案しますか？'), findsNothing);
+
+      final cta = find.byKey(const Key('public-demo-monthly-primary-cta'));
+      await tester.ensureVisible(cta);
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+
+      expect(find.text('佐藤健をどちらの案件へ提案しますか？'), findsOneWidget);
+      // 閉じられず、月も進まない.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('佐藤健をどちらの案件へ提案しますか？'), findsOneWidget);
+      expect(service.saved.where((a) => a.state.month != 4), isEmpty);
+    });
+
+    testWidgets('1人目の面談まで済んでも、2人目の提案は続けて開かない', (tester) async {
+      final game = PublicDemoAggregate.initial(runSeed: 4);
+      await _pump(tester, game);
+      await _tapMission(tester);
+      final project = game.projectCandidatesForMonth(4).first;
+      await tester.tap(
+        find.byKey(Key('public-demo-decision-option-propose:${project.id}')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('public-demo-decision-option-attend')),
+      );
+      await tester.pumpAndSettle();
+      await _playInterview(tester);
+      await tester.tap(find.byKey(const Key('public-demo-interview-close')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(
+          const Key('public-demo-decision-sheet-forced-propose-eng-02'),
+        ),
+        findsNothing,
+      );
+      expect(find.text('鈴木葵をどちらの案件へ提案しますか？'), findsNothing);
     });
   });
 }

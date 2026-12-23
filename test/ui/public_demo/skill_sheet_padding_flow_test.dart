@@ -29,6 +29,7 @@ import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dar
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_guide.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_office_chibi.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
@@ -324,7 +325,8 @@ void main() {
 
   testWidgets('提案 → スキルシート → 本当にやりますか → 同席 → 合否（360×800）', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
-    await _pump(tester, PublicDemoAggregate.initial(runSeed: 4));
+    final game = PublicDemoAggregate.initial(runSeed: 4);
+    await _pump(tester, game);
     await _shot(tester, '01_home');
     // オフィスの絵: 部屋の外も壁と床で塗る（両端の灰色帯なし）.
     expect(
@@ -346,14 +348,17 @@ void main() {
     await tester.tap(find.byKey(const Key('public-demo-next-action-button')));
     await tester.pumpAndSettle();
     await _shot(tester, '02_sales');
-    final card = find.byWidgetPredicate(
-      (w) =>
-          w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith(
-            'public-demo-project-card-',
-          ),
+    // 2026-12-23: ミッションが勧める案件は先頭に並ぶようになった。この試験は
+    // 「相手が本人重視型の案件」の同席判断を確かめるので、これまで先頭だった
+    // 案件（出せる案件が先の並びの先頭）を指定して押す.
+    final projects = PublicDemoProjectCardData.ofMonth(game);
+    final target = [
+      ...projects.where((p) => p.staffable),
+      ...projects.where((p) => !p.staffable),
+    ].first;
+    await tester.tap(
+      find.byKey(Key('public-demo-project-card-${target.projectId}')),
     );
-    await tester.tap(card.first);
     await tester.pumpAndSettle();
     // 見送りの説明（修正4）.
     expect(find.text('今月は提案しない。行動もお金もかかりません'), findsOneWidget);

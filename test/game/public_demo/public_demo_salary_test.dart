@@ -84,10 +84,15 @@ void main() {
   test(
     'a raise is visible through the same lookup from its effective month',
     () {
-      final raised = acceptTestOffer(applicant, offeredMonthlySalary: 320000)
+      // 4月に内定・5月入社（入社月は昇給の相談を出さないため）.
+      final raised = acceptTestOffer(
+            applicant,
+            offeredMonthlySalary: 320000,
+            fiscalCloseMonth: 4,
+          )
           .join(
             week: 9,
-            currentFiscalCloseId: PublicDemoFiscalCloseId.forMonth(5),
+            currentFiscalCloseId: PublicDemoFiscalCloseId.forMonth(4),
           )
           .decideRaise(
             decisionMonth: 6,

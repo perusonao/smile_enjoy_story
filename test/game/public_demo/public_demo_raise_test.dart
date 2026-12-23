@@ -7,6 +7,8 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_finance.da
 import 'test_support/public_demo_offer_test_helpers.dart';
 
 void main() {
+  // 入社月（内定の翌月）は昇給の相談を出さない（2026-12-23）。6月の昇給を確かめる
+  // この試験は、4月に内定・5月入社の社員で行う.
   final joined = acceptTestOffer(
     const PublicDemoApplicant(
       id: 'raise-hire',
@@ -18,7 +20,8 @@ void main() {
       requestedMonthlySalary: 320000,
     ),
     offeredMonthlySalary: 320000,
-  ).join(week: 9, currentFiscalCloseId: PublicDemoFiscalCloseId.forMonth(5));
+    fiscalCloseMonth: 4,
+  ).join(week: 9, currentFiscalCloseId: PublicDemoFiscalCloseId.forMonth(4));
 
   test(
     'a joined employee can request one raise from June and sees all three choices',

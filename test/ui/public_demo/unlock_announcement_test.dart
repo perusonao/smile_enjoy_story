@@ -43,7 +43,11 @@ PublicDemoAggregate _contractScene() {
         if (found == null &&
             a.contractWorkUnlocked &&
             a.contractWork.acceptedCount == 0 &&
-            a.contractWorkMenuEntryVisible) {
+            a.contractWorkMenuEntryVisible &&
+            // 依頼が届いている月（担当がそろわない月は依頼を出さない、2026-12-23）.
+            // 自社開発の告知はまだ出ない（受託の告知だけを見る）.
+            a.contractOffer != null &&
+            a.inHouseLockReason != null) {
           found = a;
         }
       },

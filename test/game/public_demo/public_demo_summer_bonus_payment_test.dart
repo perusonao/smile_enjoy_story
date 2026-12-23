@@ -21,8 +21,11 @@ void main() {
     salesSkillFit: 70,
     requestedMonthlySalary: 320000,
   );
-  PublicDemoApplicant hired() =>
-      acceptTestOffer(applicant, offeredMonthlySalary: 320000);
+  PublicDemoApplicant hired({int fiscalCloseMonth = 5}) => acceptTestOffer(
+    applicant,
+    offeredMonthlySalary: 320000,
+    fiscalCloseMonth: fiscalCloseMonth,
+  );
   final joinFiscalCloseId = PublicDemoFiscalCloseId.forMonth(5);
 
   PublicDemoState july({
@@ -94,8 +97,12 @@ void main() {
   );
 
   test('July calculation uses raised current salary', () {
-    final raised = hired()
-        .join(week: 9, currentFiscalCloseId: joinFiscalCloseId)
+    // 4月に内定・5月入社（入社月は昇給の相談を出さないため）.
+    final raised = hired(fiscalCloseMonth: 4)
+        .join(
+          week: 9,
+          currentFiscalCloseId: PublicDemoFiscalCloseId.forMonth(4),
+        )
         .decideRaise(
           decisionMonth: 6,
           week: 24,

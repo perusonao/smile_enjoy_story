@@ -1187,7 +1187,7 @@ class _RecruitmentMediumOption extends StatelessWidget {
           children: [
             Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(
-              '費用：${formatYen(medium.cost)} / 応募：'
+              '費用：${formatYen(medium.cost)}${medium.cost > 0 ? '（今すぐ支払い）' : ''} / 応募：'
               '${PublicDemoRecruitmentSeason.applicantCountFor(medium, state.month)}名',
             ),
             Text(description),

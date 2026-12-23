@@ -844,9 +844,9 @@ class PublicDemoRandomEvent {
             chancePercent: relation >= 50 ? 75 : 45,
             chanceReason: relationReason,
             outcome: '契約を更新（客先との関係が良くなる）',
-            failOutcome: '今月で終了',
+            failOutcome: '今月末で終了',
             merit: '契約を更新できる（客先との関係が良くなる）',
-            demerit: '行動1回使う。だめなら今月で契約終了',
+            demerit: '行動1回使う。だめなら今月末で契約終了',
           ),
           const PublicDemoRandomEventOption(
             id: 'discount',
@@ -1121,7 +1121,7 @@ class PublicDemoRandomEvent {
     PublicDemoRandomEventKind.budgetCut => '単価−3万円/月',
     PublicDemoRandomEventKind.staffRequest => '客先との関係が少し悪くなる',
     PublicDemoRandomEventKind.fireSupport => '客先との関係が悪くなる',
-    PublicDemoRandomEventKind.earlyEnd => '今月で契約終了',
+    PublicDemoRandomEventKind.earlyEnd => '今月末で契約終了',
     PublicDemoRandomEventKind.taxAdvice => '何も起きない',
     PublicDemoRandomEventKind.extraLoan => '何も起きない',
     PublicDemoRandomEventKind.summerHeat => '出社の人の満足度−6',
@@ -1244,7 +1244,7 @@ class PublicDemoRandomEvent {
         ),
         PublicDemoRandomEventKind.earlyEnd => PublicDemoRandomEventEffect(
           endContract: {c!},
-          text: '契約が今月で終わった',
+          text: '契約が今月末で終わった',
         ),
         PublicDemoRandomEventKind.companyTrip => _tripEffect(trip),
         _ => PublicDemoRandomEventEffect(text: '${kind.title}は見送った'),
@@ -1342,7 +1342,7 @@ class PublicDemoRandomEvent {
           relation: success ? {c!: 5} : const {},
           extendContract: success ? {c!: 0} : const {},
           endContract: success ? const {} : {c!},
-          text: success ? '出向いて契約を更新してもらえた' : '出向いたが、契約は今月で終わる',
+          text: success ? '出向いて契約を更新してもらえた' : '出向いたが、契約は今月末で終わる',
         );
       case (PublicDemoRandomEventKind.earlyEnd, 'discount'):
         return PublicDemoRandomEventEffect(

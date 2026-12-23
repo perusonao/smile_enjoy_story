@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_money_outlook.dart';
+import '../../../game/public_demo/public_demo_numbers.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart' show publicDemoManYen;
-import '../../../game/public_demo/public_demo_numbers.dart';
 
 /// お金の見込み統一（2026-12-17）: the one breakdown of this month's money,
 /// drawn the same way in the 内訳シート (ホーム上部の現金を押す) and on the
@@ -125,6 +125,15 @@ class PublicDemoMoneyBreakdown extends StatelessWidget {
         '${item.kind.label}${publicDemoManYen(item.amount.abs())}'
             '${item.amount < 0 ? '（入金）' : ''}',
     ];
+    final laborParts = outlook.month.laborParts;
+    // 万円に丸めた分と合計が合うように、社員の分は合計から引いて出す.
+    int man(int yen) => PublicDemoNumbers.man(yen);
+    final staffMan =
+        man(outlook.labor) - laborParts.fold(0, (a, p) => a + man(p.amount));
+    final laborLine = laborParts.isEmpty
+        ? null
+        : '人件費：社員$staffMan万'
+              '${[for (final p in laborParts) '・${p.name}${man(p.amount)}万'].join()}';
     final closingText = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
@@ -248,6 +257,10 @@ class PublicDemoMoneyBreakdown extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         _MoneyBar(outlook: outlook),
+        if (laborLine != null) ...[
+          const SizedBox(height: 4),
+          small(laborLine, key: const Key('public-demo-money-labor-parts')),
+        ],
         if (otherNames.isNotEmpty) ...[
           const SizedBox(height: 4),
           small(

@@ -1178,15 +1178,6 @@ extension _SFrame on _S {
     if (decision != null) await _openDecision(decision);
   }
 
-  /// 候補者の一覧など、判断を選んで開くシート（ホームでは使わない）.
-  Future<void> _openOtherDecisions(
-    List<PublicDemoPendingDecision> decisions,
-  ) async {
-    final picked = await showPublicDemoPendingListSheet(context, decisions);
-    if (!mounted || picked == null) return;
-    await _openDecision(picked);
-  }
-
   /// ホームの「判断N件」・キューが数える、キューに1件として出る判断の束
   /// （同じ区分の判断は1件に束ねる。2026-12-21 判断キューの圧縮）.
   List<PublicDemoDecisionGroup> get _decisionGroups =>
@@ -1582,6 +1573,14 @@ extension _SFrame on _S {
             message: lines.first,
             expanded: _hiyoriExpanded,
             onToggle: _toggleHiyori,
+            // 1行が「次は「〇〇」」なら、押すとその判断へ.
+            onGo: switch (_headDecision) {
+              final next? => () {
+                if (_hiyoriExpanded) _toggleHiyori();
+                unawaited(_openDecision(next));
+              },
+              null => null,
+            },
             caution: caution,
             // ART-25: 今月やることが済んだら喜び（困り顔の条件が優先）.
             mood: caution
@@ -2174,28 +2173,33 @@ extension _SFrameTabs on _S {
             ),
             const SizedBox(height: 6),
           ],
+          // テストプレイ 2026-12-23: 「ほかN名」では残りの人がどこにいるか
+          // 分からなかった。カードに入らない人も、全員を1人ずつ並べる
+          // （押すと履歴書）。
           if (hiddenCandidates.isNotEmpty)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                key: const Key('public-demo-candidates-more'),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  minimumSize: const Size(0, 32),
-                ),
-                onPressed: () => unawaited(
-                  _openOtherDecisions([
-                    for (final data in hiddenCandidates)
-                      ?_candidateDecisionFor(data.applicantId),
-                  ]),
-                ),
-                child: Text(
-                  shownCandidates.isEmpty
-                      ? '応募者を見る（${hiddenCandidates.length}名）'
-                      : 'ほか${hiddenCandidates.length}名',
-                  style: const TextStyle(fontSize: 13),
-                ),
-              ),
+            Wrap(
+              key: const Key('public-demo-candidates-rest'),
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final data in hiddenCandidates)
+                  ActionChip(
+                    key: Key('public-demo-candidate-chip-${data.applicantId}'),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    labelPadding: const EdgeInsets.only(left: 4),
+                    padding: const EdgeInsets.all(2),
+                    avatar: PublicDemoFace(
+                      personId: data.applicantId,
+                      size: 22,
+                    ),
+                    label: Text(
+                      data.interviewed ? '${data.name}（面接済）' : data.name,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    onPressed: () => unawaited(_openResume(data.applicantId)),
+                  ),
+              ],
             ),
         ],
       ],

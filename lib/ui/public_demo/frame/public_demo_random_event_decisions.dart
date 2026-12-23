@@ -102,7 +102,7 @@ class PublicDemoRandomEventDecisions {
       PublicDemoRandomEventKind.fireSupport =>
         '$clientの「$title」の別チームが炎上し、今月だけ応援を頼まれた',
       PublicDemoRandomEventKind.earlyEnd =>
-        '$clientが「$title」を「来月の期限で終えたい」と言ってきた。${_name(aggregate, event.clientEngineerId)}が待機になる',
+        '$clientが「$title」を「今月末で終えたい（もとの期限は来月末）」と言ってきた。${_name(aggregate, event.clientEngineerId)}は来月から待機になる',
       PublicDemoRandomEventKind.taxAdvice => '税理士が決算の節税を手伝うと言ってきた',
       PublicDemoRandomEventKind.extraLoan => '銀行が200万円の追加融資を案内してきた',
       PublicDemoRandomEventKind.summerHeat =>
@@ -277,6 +277,7 @@ class PublicDemoRandomEventDecisions {
             id: option.id,
             label: option.label,
             cost: _costLabel(option),
+            payment: option.cost > 0 ? PublicDemoPaymentTiming.monthEnd : null,
             outcome: option.failOutcome == null || option.demerit != null
                 ? option.outcome
                 : '${option.outcome}。だめなら${option.failOutcome}',

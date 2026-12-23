@@ -140,6 +140,9 @@ class PublicDemoReturnDayDecisions {
           cost: activity == PublicDemoReturnDayActivity.party
               ? '今月${publicDemoManYen(PublicDemoReturnDayActivity.partyCostPerAttendee * aggregate.returnDayPreview().where((p) => p.attends).length)}'
               : 'なし',
+          payment: activity == PublicDemoReturnDayActivity.party
+              ? PublicDemoPaymentTiming.monthEnd
+              : null,
           outcome: activityLine(aggregate, activity),
           ifDeclined: '',
           disabledReason: aggregate.returnDayActivityBlockReason(activity),
@@ -194,6 +197,7 @@ class PublicDemoReturnDayDecisions {
         id: id,
         label: label,
         cost: cost == 0 ? 'なし' : '今月${publicDemoManYen(cost)}',
+        payment: cost == 0 ? null : PublicDemoPaymentTiming.monthEnd,
         outcome: effectLine(aggregate, policy),
         ifDeclined: '',
         // 廃止は取り返しにくい（来やすさ・関係が戻りにくい）ので、赤い別ボタンで

@@ -223,7 +223,7 @@ class PublicDemoSalesDecisions {
         : aggregate.clientBook.trustOf(parsed.clientId);
     // 帰社日（2026-12-17）: 勤務形態（出社／ハイブリッド／リモート）も添える.
     return '${project.clientName}${trust == null ? '' : '（${trust.label}）'}'
-        '・${PublicDemoPosition.lineFor(project.monthlyRate, position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate))}'
+        '・${PublicDemoPosition.lineFor(aggregate.quotedRateOf(project.id, project.monthlyRate), position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate))}'
         '・${PublicDemoField.label(project.project.industry)}'
         '・${PublicDemoWorkStyle.of(project.project.remotePolicy).label}';
   }
@@ -1390,7 +1390,9 @@ class PublicDemoSalesDecisions {
     final project = projectById(aggregate, projectId);
     final honest = aggregate.offerFitFor(engineerId, projectId, padded: false);
     final padded = aggregate.offerFitFor(engineerId, projectId, padded: true);
-    final rate = project?.monthlyRate;
+    final rate = project == null
+        ? null
+        : aggregate.quotedRateOf(projectId, project.monthlyRate);
     return PublicDemoDecisionSpec(
       id: 'skill-sheet-$engineerId',
       title: '$nameのスキルシートをどう出すか',
@@ -1860,6 +1862,7 @@ class PublicDemoSalesDecisions {
             id: 'recruit:salesPaid',
             label: '求人媒体に出す',
             cost: publicDemoManYen(paid.cost),
+            payment: PublicDemoPaymentTiming.now,
             outcome: '営業の応募が来やすい（85%）',
             ifDeclined: '営業の応募者は増えない',
             disabledReason: aggregate.salesRecruitBlockReason(paid: true),
@@ -1897,6 +1900,7 @@ class PublicDemoSalesDecisions {
           id: 'recruit:engineer',
           label: '求人媒体に出す',
           cost: publicDemoManYen(paid.cost),
+          payment: PublicDemoPaymentTiming.now,
           outcome: PublicDemoRecruitmentSeason.isQuiet(aggregate.state.month)
               ? '応募は0〜1名（閑散期）'
               : '応募は0〜3名',
@@ -2277,6 +2281,7 @@ class PublicDemoSalesDecisions {
             id: 'train',
             label: '社内研修',
             cost: publicDemoManYen(PublicDemoInternalTrainingTransaction.cost),
+            payment: PublicDemoPaymentTiming.now,
             outcome: '$languageの経験不足を1年分埋める・満足度が少し上がる',
             ifDeclined: '経験は今のまま',
             disabledReason: trainable
@@ -2364,6 +2369,7 @@ class PublicDemoSalesDecisions {
           '日本語研修（${PublicDemoForeign.label(level)}→'
           '${PublicDemoForeign.label(level + 1)}）',
       cost: '${publicDemoManYen(aggregate.japaneseStudyCostOf(level))}+行動1',
+      payment: PublicDemoPaymentTiming.monthEnd,
       outcome: '$monthsか月で日本語が1つ上がる。求める日本語が高い案件を提案しやすくなる',
       ifDeclined: '日本語は今のまま',
       disabledReason: aggregate.japaneseStudyBlockReason(id),
@@ -3021,7 +3027,11 @@ class PublicDemoSalesDecisions {
           success: true,
           title: '客先面談も合格！',
           line:
-              '提示単価は${publicDemoManYen(offer.offeredRate)}/月。'
+              '提示単価は${publicDemoManYen(offer.offeredRate)}/月'
+              '${switch (current.rateBreakdownOf(offer.projectId, engineerId: engineerId)) {
+                final text? => '（$text）',
+                null => '',
+              }}。'
               '合格オファーとして月末まで保持される',
           personId: engineerId,
           detail: current.interviewKeyFactorLineFor(engineerId, passed: true),
@@ -3125,12 +3135,14 @@ class PublicDemoSalesDecisions {
         ? ''
         : '（${PublicDemoPositionRules.noteFor(engineerPosition, offer.tier)}）';
     final chance = PublicDemoChance.ofPercent(offer.chance);
+    final breakdown = aggregate.rateBreakdownOf(offer.projectId, engineerId: id);
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '$nameの単価をどうするか',
       situation:
           '客先面談に合格${project == null ? '' : '：$project'}。'
-          '提示は$offered$gapNote',
+          '提示は$offered$gapNote'
+          '${breakdown == null ? '' : '\n内訳：$breakdown'}',
       hiyoriOpinion: switch (chance) {
         PublicDemoChance.high => '話が通りやすい相手です。交渉してみましょう。',
         PublicDemoChance.medium => '五分五分です。関係を大事にするなら、そのまま受けましょう。',

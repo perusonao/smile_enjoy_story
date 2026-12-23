@@ -34,6 +34,17 @@ enum PublicDemoChance {
   }
 }
 
+/// お金を払うタイミング（テストプレイ 2026-12-23）: 求人費・研修費などは
+/// 選んだ瞬間に現金が減り、帰社日・祝い金・立て替えなどは月末の締めで払う.
+/// 出費のある選択肢の札の下に出す.
+enum PublicDemoPaymentTiming {
+  now('今すぐ支払い'),
+  monthEnd('月末に支払い');
+
+  const PublicDemoPaymentTiming(this.label);
+  final String label;
+}
+
 class PublicDemoDecisionOption {
   const PublicDemoDecisionOption({
     required this.id,
@@ -50,7 +61,12 @@ class PublicDemoDecisionOption {
     this.merit,
     this.demerit,
     this.destructive = false,
+    this.payment,
   });
+
+  /// 出費があるときの支払いのタイミング（出費がない・給与のような毎月の
+  /// 費用は null）.
+  final PublicDemoPaymentTiming? payment;
 
   /// 面談ミニゲーム（2026-12-17）: 選んだときのよい点・悪い点を1行ずつ
   /// （あれば「選ばないと」「成功率の理由」の行の代わりに出す）.
@@ -120,6 +136,7 @@ class PublicDemoDecisionOption {
     merit: merit,
     demerit: demerit,
     destructive: destructive,
+    payment: payment,
   );
 }
 
@@ -586,7 +603,7 @@ class _OptionButton extends StatelessWidget {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          _Chip(text: option.cost),
+                          _Chip(text: option.cost, payment: option.payment),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -759,9 +776,10 @@ class _ChanceCircle extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.text});
+  const _Chip({required this.text, this.payment});
 
   final String text;
+  final PublicDemoPaymentTiming? payment;
 
   /// 「行動1」「なし」だけでは何が減る・かからないのか分かりにくい（Issue #324
   /// 項目12）。チップの幅は変えられない（360×800）ので、長押し・読み上げに
@@ -775,10 +793,28 @@ class _Chip extends StatelessWidget {
         color: Colors.black.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-      ),
+      child: payment == null
+          ? Text(
+              text,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  text,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.2,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  payment!.label,
+                  style: const TextStyle(fontSize: 10, height: 1.2),
+                ),
+              ],
+            ),
     );
     if (full == text) return chip;
     return Tooltip(message: full, child: chip);

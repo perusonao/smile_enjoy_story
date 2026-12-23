@@ -101,6 +101,9 @@ class PublicDemoNurtureDecisions {
                   : _nameOf(aggregate, episode.partnerId!),
             ),
             cost: _costLabel(aggregate, option),
+            payment: aggregate.episodeCostOf(option) > 0
+                ? PublicDemoPaymentTiming.monthEnd
+                : null,
             outcome: _effects(aggregate, episode, option),
             ifDeclined: '',
             disabledReason: aggregate.episodeBlockReason(id, option.id),

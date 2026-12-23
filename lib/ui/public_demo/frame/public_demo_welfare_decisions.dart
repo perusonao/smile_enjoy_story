@@ -70,6 +70,9 @@ class PublicDemoWelfareDecisions {
               cost: package.monthlyCostPerPerson == 0
                   ? 'なし'
                   : '月${_man(aggregate.welfareMonthlyCostOf(package))}',
+              payment: package.monthlyCostPerPerson > 0
+                  ? PublicDemoPaymentTiming.monthEnd
+                  : null,
               outcome: package.level < current.level
                   ? '${package.effectLabel}。満足度が一時的に下がる'
                   : package.effectLabel,

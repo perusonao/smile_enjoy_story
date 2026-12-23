@@ -158,7 +158,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
               Text(
                 policy == null
                     ? '教育なし${selected ? '（今の方針）' : ''}'
-                    : '${policy.label}（毎月${publicDemoManYen(a.educationMonthlyCost)}）'
+                    : '${policy.label}（毎月${publicDemoManYen(a.educationMonthlyCost)}・月末に支払い）'
                           '${selected ? '（今の方針）' : ''}',
                 style: const TextStyle(
                   fontSize: 14,
@@ -202,7 +202,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _note(
-          '面接の前に、行動1回と${publicDemoManYen(a.scoutCostYen)}'
+          '面接の前に、行動1回と${publicDemoManYen(a.scoutCostYen)}（月末に支払い）'
           'で人を見に行く。得意な技術・向上心・素行がうっすら分かり、素質が見える。',
         ),
         if (applicants.isEmpty) _note('いまスカウトできる応募者はいない。'),

@@ -154,6 +154,54 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     );
   }
 
+  /// [month] の締めの人件費のうち、社員以外の分（[managementExpenseAdjustmentFor]
+  /// と基本の総務の給与から）. 社員の給与は社員タブの合計.
+  List<PublicDemoMoneyShare> _laborPartsOf(
+    PublicDemoManagementState m, {
+    required int month,
+  }) {
+    final hiyori = m.journey.hiyori;
+    final hiyoriLabor =
+        PublicDemoSalary.laborCostFor(
+          PublicDemoHiyoriRules.salaryIn(hiyori, month),
+        ) -
+        PublicDemoHiyoriRules.generalSavingIn(hiyori, month);
+    var raises = 0;
+    for (final id in m.contractTalks.raises.keys) {
+      final raise = m.contractTalks.raiseIn(id, month);
+      if (raise > 0 && workflow.engineers.any((e) => e.id == id)) {
+        raises += PublicDemoSalary.laborCostFor(raise);
+      }
+    }
+    var left = 0;
+    for (final departure in m.departures) {
+      if (departure.month == month - 1) {
+        left += PublicDemoSalary.laborCostFor(departure.monthlySalary);
+      }
+    }
+    final sales =
+        PublicDemoSalesRep.hiredLaborIn(m, month: month) +
+        (m.secondStaffActiveIn(month) && m.secondStaffKind != null
+            ? PublicDemoSecondStaff.monthlyLaborCostFor(m.secondStaffKind!)
+            : 0);
+    final path = hiyori.stageIn(month) == 0 ? null : hiyori.path;
+    final role = switch (path) {
+      null || PublicDemoHiyoriPath.general => '総務',
+      PublicDemoHiyoriPath.sales => '営業',
+      PublicDemoHiyoriPath.manager => 'マネージャー',
+    };
+    final allowance = PublicDemoOrgEffects.allowanceCostIn(state, month);
+    PublicDemoMoneyShare part(String name, int amount) =>
+        PublicDemoMoneyShare(engineerId: null, name: name, amount: amount);
+    return [
+      part('ひより（$role）', hiyoriLabor),
+      if (sales != 0) part('営業担当', sales),
+      if (allowance != 0) part('リーダー手当', allowance),
+      if (raises != 0) part('引き留めの昇給', raises),
+      if (left != 0) part('退職者', left),
+    ];
+  }
+
   PublicDemoMoneyMonth _moneyMonthOf(
     PublicDemoMonthlyCashFlow flow, {
     required PublicDemoManagementState before,
@@ -193,6 +241,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
                 )
               : 0),
       departureLabor: departureLabor,
+      laborParts: _laborPartsOf(before, month: month),
       receivedShares: withReceivedShares
           ? names._sharesOf(before.receivableShares)
           : const [],

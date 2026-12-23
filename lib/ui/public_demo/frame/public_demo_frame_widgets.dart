@@ -429,6 +429,9 @@ String publicDemoFaceStateLabel(PublicDemoFaceState state) => switch (state) {
 
 /// ひより1行: the 慎重派 voice above the tabs. One line; tapping opens the
 /// full message (予告・翻訳) as an overlay so the frame never changes height.
+///
+/// 「次は「〇〇」」を案内しているとき（[onGo] がある。テストプレイ 2026-12-23）
+/// は、1行を押すとその判断へ移り、右の矢印が全文を開く.
 class PublicDemoHiyoriLine extends StatelessWidget {
   const PublicDemoHiyoriLine({
     super.key,
@@ -437,11 +440,13 @@ class PublicDemoHiyoriLine extends StatelessWidget {
     required this.onToggle,
     this.caution = false,
     this.mood,
+    this.onGo,
   });
 
   final String message;
   final bool expanded;
   final VoidCallback onToggle;
+  final VoidCallback? onGo;
   final bool caution;
 
   /// ART-25: 表情を直接指定する（null なら [caution] で困り顔か普通）.
@@ -452,7 +457,7 @@ class PublicDemoHiyoriLine extends StatelessWidget {
     color: PublicDemoFrameColors.hiyori,
     child: InkWell(
       key: const Key('public-demo-hiyori-line'),
-      onTap: onToggle,
+      onTap: onGo ?? onToggle,
       child: SizedBox(
         height: PublicDemoFrameMetrics.hiyoriLineHeight,
         child: Padding(
@@ -471,7 +476,29 @@ class PublicDemoHiyoriLine extends StatelessWidget {
                   style: const TextStyle(fontSize: 13, height: 1.2),
                 ),
               ),
-              Icon(expanded ? Icons.expand_more : Icons.expand_less, size: 20),
+              if (onGo == null)
+                Icon(expanded ? Icons.expand_more : Icons.expand_less, size: 20)
+              else ...[
+                Icon(
+                  Icons.chevron_right,
+                  key: const Key('public-demo-hiyori-go'),
+                  size: 20,
+                ),
+                IconButton(
+                  key: const Key('public-demo-hiyori-expand'),
+                  tooltip: expanded ? '閉じる' : 'くわしく',
+                  onPressed: onToggle,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                  icon: Icon(
+                    expanded ? Icons.expand_more : Icons.expand_less,
+                    size: 20,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

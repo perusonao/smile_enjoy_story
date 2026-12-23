@@ -232,6 +232,7 @@ class PublicDemoContractWorkDecisions {
           id: 'delay:overtime',
           label: '残業で巻き返す',
           cost: _man(pay),
+          payment: PublicDemoPaymentTiming.monthEnd,
           outcome: '今月の進みが${PublicDemoContractRules.overtimeOutputPercent - 100}％増える',
           merit: '今月の進みが増える',
           demerit: '担当の満足度$tired・残業代${_man(pay)}',

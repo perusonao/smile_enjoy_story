@@ -21,6 +21,7 @@ import 'public_demo_sales_decisions.dart' show PublicDemoSalesDecisions;
 import 'public_demo_portraits.dart';
 import 'public_demo_return_day_view.dart' show PublicDemoWorkStyleBadge;
 import '../../../game/public_demo/public_demo_numbers.dart';
+import '../../../game/public_demo/public_demo_money_outlook.dart';
 
 /// 第3.5段階（見た目はモックv3）: 社員カード・候補者カード・案件カード・
 /// 営業のパイプライン。顔と色が主役で、文字は1行まで。
@@ -913,8 +914,8 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
   /// 会計タブの今月の人件費（円）。社員の内訳と差があれば理由を1行添える.
   final int? accountingLabor;
 
-  /// 差の中身（「営業担当」「退職者」など）.
-  final List<String> accountingLaborParts;
+  /// 差の中身（社員以外の人件費。名前と金額）.
+  final List<PublicDemoMoneyShare> accountingLaborParts;
 
   static const double minHeight = 70;
 
@@ -941,9 +942,9 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
             : man(accountingLabor!) - laborMan;
         final note = diffMan <= 0
             ? null
-            : '会計の人件費${man(accountingLabor!)}万円との差$diffMan万円は、'
-                  '${accountingLaborParts.isEmpty ? '社員以外' : accountingLaborParts.join('・')}の分';
-        final headerHeight = (104.0 + (note == null ? 0 : 16)) * textScale;
+            : '会計の人件費${man(accountingLabor!)}万円との差$diffMan万円：'
+                  '${accountingLaborParts.isEmpty ? '社員以外の分' : [for (final p in accountingLaborParts) '${p.name}${man(p.amount)}万'].join('・')}';
+        final headerHeight = (104.0 + (note == null ? 0 : 30)) * textScale;
         if (constraints.maxHeight < headerHeight || employees.isEmpty) {
           return const SizedBox.shrink();
         }
@@ -1089,17 +1090,15 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
                   if (note != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          note,
-                          key: const Key('public-demo-people-cost-diff-note'),
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: scheme.onSurfaceVariant,
-                          ),
+                      child: Text(
+                        note,
+                        key: const Key('public-demo-people-cost-diff-note'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.3,
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -1425,7 +1424,7 @@ class PublicDemoProjectCardData {
                   : aggregate.contactNameOf(candidate.client.id),
               // 募集ポジションが単価帯の主軸（2026-12-20）: 「SE／単価70万円」.
               rateBand: PublicDemoPosition.lineFor(
-                candidate.monthlyRate,
+                aggregate.quotedRateOf(candidate.id, candidate.monthlyRate),
                 position: PublicDemoClientBook.positionFor(
                   candidate.id,
                   candidate.monthlyRate,

@@ -298,8 +298,10 @@ class PublicDemoHiyoriLines {
     final event = aggregate.currentRandomEvent;
     if (event != null &&
         pending.any((d) => d.kind == PublicDemoDecisionKind.randomEvent)) {
+      final declined = PublicDemoRandomEvent.ifDeclinedFor(event.kind);
       lines.add(
-        '今月は「${event.kind.title}」が起きています。何もしないと月末に${PublicDemoRandomEvent.ifDeclinedFor(event.kind)}。',
+        '今月は「${event.kind.title}」が起きています。何もしないと'
+        '${declined.startsWith('今月末') ? '' : '月末に'}$declined。',
       );
     }
     // 公開版4〜9月検証: 出来事は7月から月1件（仕様）. 始まる前の月に予告する.
@@ -480,7 +482,7 @@ class PublicDemoNextActionData {
       projectTitle: project?.title,
       rateBand: project == null
           ? null
-          : '${PublicDemoPosition.lineFor(project.monthlyRate, position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate))}'
+          : '${PublicDemoPosition.lineFor(aggregate.quotedRateOf(project.id, project.monthlyRate), position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate))}'
                 '・${PublicDemoField.label(project.project.industry)}',
       clientName: project?.clientName,
       contactName: project == null

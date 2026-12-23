@@ -96,6 +96,7 @@ class PublicDemoFollowUpSheet {
         label: label,
         personId: engineer.id,
         cost: cost > 0 ? '${cost ~/ 10000}万円' : 'なし',
+        payment: cost > 0 ? PublicDemoPaymentTiming.now : null,
         outcome:
             'メンタル${_signed(PublicDemoFounderFollowUp.mentalDeltaFor(decision))}・'
             '会社への信頼${_signed(PublicDemoFounderFollowUp.trustDeltaFor(decision))}',

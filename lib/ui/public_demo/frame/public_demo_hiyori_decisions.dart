@@ -44,7 +44,9 @@ class PublicDemoHiyoriDecisions {
 
   static String _salaryRange(PublicDemoHiyoriPath path) {
     final table = PublicDemoHiyoriRules.salaryByStage[path]!;
-    return '月給${_man(table.first)}→${_man(table.last)}';
+    // テストプレイ 2026-12-23: 「27万→40万」が今すぐの昇給に読めたので、
+    // 最初の月給と、段階が上がった最大の月給だと分かる形にする.
+    return '月給${_man(table.first)}（段階で最大${_man(table.last)}）';
   }
 
   /// 会社の状況の1行（希望の理由）.

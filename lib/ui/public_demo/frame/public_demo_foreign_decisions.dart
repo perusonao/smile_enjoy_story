@@ -79,6 +79,7 @@ class PublicDemoForeignDecisions {
           id: 'renew',
           label: lapsed ? '再申請する' : '更新する',
           cost: '${_man(cost)}+行動1',
+          payment: PublicDemoPaymentTiming.monthEnd,
           outcome: '在留が延びて、安心して働ける',
           merit: '参画が止まらない',
           demerit: '手続き費用と行動を使う',

@@ -225,7 +225,7 @@ class _PublicDemoInHouseSheetState extends State<PublicDemoInHouseSheet> {
           ),
           const SizedBox(height: 10),
           Text(
-            '開発費は毎月 ${publicDemoManYen(fee)}（ここまで ${publicDemoManYen(paid)}）。'
+            '開発費は毎月 ${publicDemoManYen(fee)}・月末に支払い（ここまで ${publicDemoManYen(paid)}）。'
             '撤退しても、かかった分は戻りません。',
             key: const Key('public-demo-in-house-cost'),
             style: const TextStyle(fontSize: 12),
@@ -350,8 +350,8 @@ class _PublicDemoInHouseSheetState extends State<PublicDemoInHouseSheet> {
             children: [
               Text(
                 _picked.isEmpty
-                    ? '開発費は毎月、人数×${publicDemoManYen(_theme.monthlyFeePerPerson)}。開発は${PublicDemoInHouse.devMonths}か月'
-                    : '開発費 毎月${publicDemoManYen(fee)}×${PublicDemoInHouse.devMonths}か月＝${publicDemoManYen(totalFee)}'
+                    ? '開発費は毎月月末に支払い、人数×${publicDemoManYen(_theme.monthlyFeePerPerson)}。開発は${PublicDemoInHouse.devMonths}か月'
+                    : '開発費（月末に支払い） 毎月${publicDemoManYen(fee)}×${PublicDemoInHouse.devMonths}か月＝${publicDemoManYen(totalFee)}'
                           '${lostRate > 0 ? '　参画に出せば、6か月で売上${publicDemoManYen(lostRate * PublicDemoInHouse.devMonths)}（目安）' : ''}',
                 key: const Key('public-demo-in-house-summary'),
                 style: const TextStyle(fontSize: 12),

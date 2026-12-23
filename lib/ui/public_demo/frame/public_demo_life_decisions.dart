@@ -84,6 +84,9 @@ class PublicDemoLifeDecisions {
             id: r.id,
             label: r.label,
             cost: _costLabel(aggregate, r),
+            payment: aggregate.lifeCostOf(r) > 0
+                ? PublicDemoPaymentTiming.monthEnd
+                : null,
             outcome: _effects(r),
             ifDeclined: '',
             disabledReason: aggregate.lifeBlockReason(id, r.id),

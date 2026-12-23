@@ -77,6 +77,7 @@ class PublicDemoContactDecisions {
           id: _entertain,
           label: '接待する',
           cost: '行動1・${publicDemoManYen(aggregate.entertainCost)}',
+          payment: PublicDemoPaymentTiming.monthEnd,
           outcome:
               '担当者との関係+${aggregate.entertainGainNow}'
               '${next == tier ? '' : '（${tier.label}→${next.label}）'}'

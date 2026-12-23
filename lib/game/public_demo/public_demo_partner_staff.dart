@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../domain/domain.dart';
+import 'public_demo_numbers.dart';
 import 'public_demo_client_book.dart';
 import 'public_demo_client_catalog.dart';
 import 'public_demo_contract.dart';
@@ -289,7 +290,8 @@ class PublicDemoPartnerStaff {
     for (final contract in management.partnerContracts) {
       final start = max(from, contract.startMonth);
       final months = (contract.endMonth - start + 1).clamp(0, horizon);
-      total += months * contract.gross;
+      total +=
+          months * PublicDemoNumbers.grossYen(contract.rate, contract.payment);
     }
     return total;
   }

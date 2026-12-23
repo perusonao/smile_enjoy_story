@@ -576,10 +576,7 @@ class PublicDemoHiringInterview {
 
   /// 技術者の応募者: 受けてくれる一番低い提示年収（円）. 手応えの補正つき.
   /// 希望年収の7割でも受けてくれるなら、その額. どの額でも受けなければ null.
-  static int? lowestAcceptingAnnual(
-    PublicDemoHiringSubject subject,
-    int step,
-  ) {
+  static int? lowestAcceptingAnnual(PublicDemoHiringSubject subject, int step) {
     final requested = PublicDemoAnnualIncome.requestedAnnualOf(
       subject.requestedMonthlySalary,
     );
@@ -710,7 +707,10 @@ class PublicDemoHiringInterview {
     final int shown = switch (clarity) {
       PublicDemoHiringClarity.clear => truth,
       PublicDemoHiringClarity.faint => scoreAtAnnual(
-        _withBaseScore(subject, (subject.baseAcceptanceScore / 10).round() * 10),
+        _withBaseScore(
+          subject,
+          (subject.baseAcceptanceScore / 10).round() * 10,
+        ),
         annual,
         step,
       ),
@@ -720,7 +720,16 @@ class PublicDemoHiringInterview {
         step,
       ),
     };
-    final band = shown >= 70
+    // 本音が聞けていれば下限が分かる（手応えの補正つき）. 希望どおり以上を
+    // 出せば確実に受けるので「高」、下限ぎりぎりは「中」（2026-12-23）.
+    final lowest = clarity == PublicDemoHiringClarity.clear
+        ? lowestAcceptingAnnual(subject, step)
+        : null;
+    final band =
+        shown >= 70 ||
+            (clarity == PublicDemoHiringClarity.clear &&
+                accepts &&
+                annual >= requested)
         ? PublicDemoHiringBand.high
         : shown >= acceptScore
         ? PublicDemoHiringBand.medium
@@ -738,6 +747,8 @@ class PublicDemoHiringInterview {
         requested: requested,
         band: band,
         clarity: clarity,
+        accepts: accepts,
+        lowest: lowest,
       ),
       accepts: accepts,
     );
@@ -749,6 +760,8 @@ class PublicDemoHiringInterview {
     required int requested,
     required PublicDemoHiringBand band,
     required PublicDemoHiringClarity clarity,
+    required bool accepts,
+    required int? lowest,
   }) {
     final reasons = <String>[];
     final delta = annual - requested;
@@ -762,11 +775,12 @@ class PublicDemoHiringInterview {
     if (clarity == PublicDemoHiringClarity.clear) {
       final subject = run.subject;
       final base = subject.baseAcceptanceScore;
-      final lead = switch (band) {
-        PublicDemoHiringBand.high => '本人の本音から見て、受けてくれる',
-        PublicDemoHiringBand.medium => '本人の本音から見て、ぎりぎり受けてくれる（もう少し下げると断られる）',
-        PublicDemoHiringBand.low => '本人の本音から見て、断られる',
-      };
+      final lead = _clearOfferLead(
+        annual: annual,
+        requested: requested,
+        accepts: accepts,
+        lowest: lowest,
+      );
       reasons.add(lead);
       reasons.add(deltaLine);
       reasons.add(
@@ -777,10 +791,15 @@ class PublicDemoHiringInterview {
             : '他社とも迷っていて、条件が合わないと動かない',
       );
     } else {
+      final likely = switch (band) {
+        PublicDemoHiringBand.high => '受けてくれそう',
+        PublicDemoHiringBand.medium => '迷いながら受けてくれそう',
+        PublicDemoHiringBand.low => '断られそう',
+      };
       reasons.add(
         clarity == PublicDemoHiringClarity.faint
-            ? '給与の本音がうっすらしか分からない見立て（外れることがある）'
-            : '給与の本音を聞けていない見立て（外れることがある）',
+            ? '$likely（本音はうっすら。外れることがある）'
+            : '$likely（本音は聞けていない。外れることがある）',
       );
       reasons.add(deltaLine);
     }
@@ -790,6 +809,28 @@ class PublicDemoHiringInterview {
     if (delta < 0) reasons.add('受けても、入社後の満足度は低めから始まる');
     if (delta > 0) reasons.add('受けると、入社後の満足度は少し高めから始まる');
     return reasons;
+  }
+
+  /// 本音が聞けているときの一言. 提示額と下限の関係で段階が変わる.
+  static String _clearOfferLead({
+    required int annual,
+    required int requested,
+    required bool accepts,
+    required int? lowest,
+  }) {
+    if (lowest == null) return '本人の本音から見て、どの額でも断られる';
+    if (!accepts) {
+      return '本人の本音から見て、断られる（下限は年収'
+          '${PublicDemoAnnualIncome.man(lowest)}）';
+    }
+    if (annual > requested) return '本人の本音から見て、大喜びで受けてくれる';
+    if (annual == requested) return '本人の本音から見て、喜んで受けてくれる';
+    final room = annual - lowest;
+    if (room <= 0) {
+      return '本人の本音から見て、ぎりぎり受けてくれる（これより下げると断られる）';
+    }
+    return '本人の本音から見て、受けてくれる（下限まであと'
+        '${PublicDemoAnnualIncome.man(room)}）';
   }
 
   /// 営業の応募者への提示の全候補（希望年収の7割〜13割・10万円刻み）.
@@ -826,19 +867,16 @@ class PublicDemoHiringInterview {
       PublicDemoHiringClarity.clear => truth,
       PublicDemoHiringClarity.faint =>
         (((subject.baseOfferPercent +
-                                expectationPercent(subject.expectation) ~/ 2 +
-                                step * percentPerStep +
-                                shift)
-                            .clamp(5, 95) /
-                        10)
-                    .round()
-                    .clamp(1, 9)) *
+                            expectationPercent(subject.expectation) ~/ 2 +
+                            step * percentPerStep +
+                            shift)
+                        .clamp(5, 95) /
+                    10)
+                .round()
+                .clamp(1, 9)) *
             10,
       PublicDemoHiringClarity.none =>
-        (subject.baseOfferPercent + step * percentPerStep + shift).clamp(
-          5,
-          95,
-        ),
+        (subject.baseOfferPercent + step * percentPerStep + shift).clamp(5, 95),
     };
     final band = PublicDemoHiringBand.ofPercent(shown);
     final delta = annual - requested;

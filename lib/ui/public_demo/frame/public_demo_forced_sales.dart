@@ -154,7 +154,9 @@ class PublicDemoForcedSales {
           (nth == 1
               ? '最初の提案です。案件を選ぶと、そのまま面談へ進みます'
               : '$nth人目の提案です。案件を選ぶと、そのまま面談へ進みます'),
-      hiyoriOpinion: '経験が条件に届く案件を選びましょう。',
+      hiyoriOpinion: PublicDemoSalesDecisions.proposalProjectsOpinion([
+        for (final p in projects) aggregate.offerFitFor(engineerId, p.id),
+      ], whenReachable: '経験が条件に届く案件を選びましょう。'),
       salesOpinion: '単価の高い案件で勝負しましょう。',
       salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(aggregate),
       options: [

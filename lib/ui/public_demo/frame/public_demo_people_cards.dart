@@ -8,6 +8,7 @@ import '../../../game/public_demo/public_demo_offer_candidate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
+import '../../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
@@ -79,6 +80,11 @@ class PublicDemoEmployeeCardData {
   static List<PublicDemoEmployeeCardData> ofAll(PublicDemoAggregate aggregate) {
     final workflow = aggregate.workflow;
     final satisfaction = aggregate.satisfactionByEngineerId;
+    // 粗利は上部の稼ぐ力と同じ請求の名簿・単価から出す（合計が一致する）.
+    final billed = PublicDemoEnterpriseValue.billedRatesOf(
+      workflow,
+      month: aggregate.state.month,
+    );
     final faces = {
       for (final f in PublicDemoFrameDisplay.facesOf(aggregate))
         f.engineerId: f,
@@ -90,10 +96,15 @@ class PublicDemoEmployeeCardData {
             final assignment = workflow.assignments
                 .where((a) => a.engineerId == engineer.id)
                 .firstOrNull;
-            final working = PublicDemoFrameDisplay.isWorking(
+            final inSales = PublicDemoFrameDisplay.isInSales(
               aggregate,
               engineer.id,
             );
+            // 今月の請求がある人は、営業段階が何であれ稼働中として粗利を出す
+            // （稼ぐ力に入っているのにカードに出ない、を防ぐ）.
+            final working =
+                PublicDemoFrameDisplay.isWorking(aggregate, engineer.id) ||
+                (!inSales && billed.containsKey(engineer.id));
             final face = faces[engineer.id];
             final sat = satisfaction[engineer.id]!;
             final mood =
@@ -109,11 +120,7 @@ class PublicDemoEmployeeCardData {
               engineerId: engineer.id,
               name: engineer.name,
               working: working,
-              rate:
-                  working &&
-                      !PublicDemoFrameDisplay.isInSales(aggregate, engineer.id)
-                  ? assignment?.monthlyRate
-                  : null,
+              rate: working && !inSales ? billed[engineer.id] : null,
               laborCost: PublicDemoFrameDisplay.laborCostOf(
                 aggregate,
                 engineer.id,

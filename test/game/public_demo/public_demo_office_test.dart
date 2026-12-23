@@ -260,9 +260,11 @@ void main() {
       expect(after.officeDeposit, 360000);
       expect(
         after.netCash,
-        closed.state.cash +
-            closed.state.pendingRevenue -
-            closed.state.foundingLoanBalance +
+        PublicDemoEnterpriseValue.roundToMan(closed.state.cash) +
+            PublicDemoEnterpriseValue.roundToMan(closed.state.pendingRevenue) -
+            PublicDemoEnterpriseValue.roundToMan(
+              closed.state.foundingLoanBalance,
+            ) +
             360000,
       );
     });

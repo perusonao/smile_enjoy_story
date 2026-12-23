@@ -187,7 +187,7 @@ class _PublicDemoBonusAssessmentSheetState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '対象 ${_members.length}人 ／ 総額 ${formatYen(total)}',
+                    '対象 ${_members.length}人 ／ 総額 ${formatYen(total)}（月末に支払い）',
                     key: const Key('public-demo-bonus-total'),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),

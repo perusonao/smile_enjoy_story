@@ -111,6 +111,7 @@ class PublicDemoMoneyMonth {
     required this.labor,
     required this.salesRepLabor,
     required this.departureLabor,
+    this.laborParts = const [],
     required this.rent,
     required this.otherItems,
     required this.billed,
@@ -136,6 +137,7 @@ class PublicDemoMoneyMonth {
     int contractCash = 0,
     int salesRepLabor = 0,
     int departureLabor = 0,
+    List<PublicDemoMoneyShare> laborParts = const [],
     List<PublicDemoMoneyShare> receivedShares = const [],
     List<PublicDemoMoneyShare> billedShares = const [],
   }) {
@@ -220,6 +222,7 @@ class PublicDemoMoneyMonth {
       labor: labor,
       salesRepLabor: salesRepLabor,
       departureLabor: departureLabor,
+      laborParts: List.unmodifiable(laborParts),
       rent: flow.fixedCostsPaid,
       otherItems: List.unmodifiable(items),
       billed: flow.revenue,
@@ -254,6 +257,11 @@ class PublicDemoMoneyMonth {
   final int labor;
   final int salesRepLabor;
   final int departureLabor;
+
+  /// 人件費のうち、社員の給与以外の分（テストプレイ 2026-12-23）: 総務・営業の
+  /// ひより、営業担当、リーダー手当、引き留めの昇給、退職の費用. 社員タブの
+  /// 人件費と会計の人件費の差はこの分.
+  final List<PublicDemoMoneyShare> laborParts;
 
   /// 家賃（家賃・光熱費などの固定費）.
   final int rent;

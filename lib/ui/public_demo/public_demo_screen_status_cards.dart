@@ -646,7 +646,7 @@ extension _SStatusCards on _S {
                   // months of training that takes nor which month it lands
                   // in.
                   const Text(
-                    '待機中の社員が対象です。費用は選択時に発生し、効果は月末に反映されます'
+                    '待機中の社員が対象です。費用は今すぐ支払い（選ぶと現金が減ります）、効果は月末に反映されます'
                     '（毎月選び直しが必要です）。',
                     style: TextStyle(fontSize: 11),
                   ),

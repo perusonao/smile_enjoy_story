@@ -166,7 +166,7 @@ class PublicDemoUpperClientEntry {
             projects: [
               for (final c in candidates)
                 if (c.client.id == id)
-                  '${c.title}・${PublicDemoPosition.lineFor(c.project.monthlyRate, position: PublicDemoClientBook.positionFor(c.id, c.project.monthlyRate))}'
+                  '${c.title}・${PublicDemoPosition.lineFor(game.quotedRateOf(c.id, c.project.monthlyRate), position: PublicDemoClientBook.positionFor(c.id, c.project.monthlyRate))}'
                       '・${PublicDemoField.label(c.project.industry)}',
             ],
             isProspecting: book.prospect?.clientId == id,

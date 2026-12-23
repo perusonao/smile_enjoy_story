@@ -161,6 +161,9 @@ class PublicDemoTroubleDecisions {
             id: r.id,
             label: r.label,
             cost: _costLabel(r, aggregate.troubleCostOf(trouble, r)),
+            payment: aggregate.troubleCostOf(trouble, r) > 0
+                ? PublicDemoPaymentTiming.monthEnd
+                : null,
             outcome: _effects(aggregate, trouble, r),
             ifDeclined: '',
             disabledReason: aggregate.troubleBlockReason(id, r.id),
@@ -209,6 +212,7 @@ class PublicDemoTroubleDecisions {
           id: _train,
           label: '研修を受けさせる',
           cost: _man(cost),
+          payment: PublicDemoPaymentTiming.monthEnd,
           outcome:
               '情報漏洩・端末紛失が起きる確率が${PublicDemoTroubles.trainedChancePercent}%に。'
               '起きても、取引先の信頼の下がりが1段小さく、費用と評判の下がりは半分',

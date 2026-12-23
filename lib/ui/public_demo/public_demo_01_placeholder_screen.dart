@@ -1191,8 +1191,10 @@ class _RecruitmentMediumOption extends StatelessWidget {
               '${PublicDemoRecruitmentSeason.applicantCountFor(medium, state.month)}名',
             ),
             Text(description),
-            if (medium.cost > 0)
+            if (medium.cost > 0) ...[
               Text('利用後の現金：${formatYen(state.cash - medium.cost)}'),
+              const Text('費用は今すぐ支払い'),
+            ],
             if (unavailable != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),

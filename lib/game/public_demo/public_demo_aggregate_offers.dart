@@ -49,6 +49,42 @@ extension PublicDemoOfferHolding on PublicDemoAggregate {
         c.engineerId,
   };
 
+  /// 一覧に出す単価（テストプレイ 2026-12-23）: 帳簿の案件は、いま契約した
+  /// ときの単価（案件単価＋営業担当の上乗せ）。盛り・期待値の調整は人ごとに
+  /// 決まるので入れない。帳簿の案件でなければ [baseRate] のまま.
+  int quotedRateOf(String projectId, int baseRate) =>
+      PublicDemoClientBook.isBookProjectId(projectId)
+      ? baseRate +
+            PublicDemoSalesRep.newContractPremiumIn(state, month: state.month)
+      : baseRate;
+
+  /// 「案件単価49万円+営業の上乗せ2万円」。案件単価のままなら null.
+  /// [engineerId] があれば、その人の盛り・期待値の調整も並べる.
+  String? rateBreakdownOf(String projectId, {String? engineerId}) {
+    if (!PublicDemoClientBook.isBookProjectId(projectId)) return null;
+    final base = PublicDemoSeededProjectGenerator.regenerate(
+      runSeed: state.runSeed,
+      projectId: projectId,
+    )?.monthlyRate;
+    if (base == null) return null;
+    const bump = PublicDemoSkillSheetPadding.rateBump;
+    final premium = PublicDemoSalesRep.newContractPremiumIn(
+      state,
+      month: state.month,
+    );
+    String man(int yen) => yen % 10000 == 0
+        ? '${yen ~/ 10000}万円'
+        : '${(yen / 10000).toStringAsFixed(1)}万円';
+    final parts = [
+      if (premium > 0) '+営業の上乗せ${man(premium)}',
+      if (engineerId != null && clientBook.isPadded(engineerId, projectId))
+        '+経験の盛り${man(bump)}',
+      if (engineerId != null && clientBook.isRateLowered(engineerId, projectId))
+        '−期待値の調整${man(bump)}',
+    ];
+    return parts.isEmpty ? null : '案件単価${man(base)}${parts.join()}';
+  }
+
   /// 提示単価（単価交渉の前）。帳簿の案件でなければ null.
   int? offeredRateOf(String engineerId, String projectId) {
     final price = PublicDemoAssignmentPricing.bookContractPrice(

@@ -92,6 +92,7 @@ class PublicDemoPrivacyDecisions {
           id: 'apply:${kind.name}',
           label: '${kind.label}を申請する',
           cost: _man(kind.applyCost),
+          payment: PublicDemoPaymentTiming.monthEnd,
           outcome:
               '審査${kind.reviewMonths}か月・${publicDemoMonthLabel(effective)}から効く',
           merit: kind.effectLabel,

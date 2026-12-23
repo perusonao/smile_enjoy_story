@@ -29,7 +29,11 @@ class PublicDemoOfferSummary {
     this.fieldLabel = '',
     this.position,
     this.gapLabel = '',
+    this.rateNote,
   });
+
+  /// 提示単価が案件単価と違うときの内訳（「案件49万+2万」）.
+  final String? rateNote;
 
   /// 募集ポジション（単価帯の主軸。「SE／単価70万円」の「SE」）.
   final PublicDemoPosition? position;
@@ -105,6 +109,14 @@ class PublicDemoOfferSummary {
       title: project.title,
       rate:
           aggregate.offeredRateOf(engineerId, projectId) ?? project.monthlyRate,
+      rateNote: switch ((aggregate.offeredRateOf(engineerId, projectId) ??
+              project.monthlyRate) -
+          project.monthlyRate) {
+        0 => null,
+        final d =>
+          '案件${(project.monthlyRate / 10000).round()}万'
+              '${d > 0 ? '+' : '−'}${(d.abs() / 10000).round()}万',
+      },
       style: PublicDemoWorkStyle.of(project.project.remotePolicy),
       fieldLabel: PublicDemoField.label(project.project.industry),
       termMonths: PublicDemoContract.termFor(
@@ -332,6 +344,20 @@ class _OfferCard extends StatelessWidget {
                   '万円/月',
                   style: const TextStyle(fontSize: 11, color: Colors.black54),
                 ),
+                if (offer.rateNote case final note?)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      note,
+                      key: Key(
+                        'public-demo-join-offer-rate-note-${offer.projectId}',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ),
                 Text(
                   (offer.position ?? PublicDemoPosition.forRate(offer.rate)).short,
                   key: Key('public-demo-join-offer-position-${offer.projectId}'),

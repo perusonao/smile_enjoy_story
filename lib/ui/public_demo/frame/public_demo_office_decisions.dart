@@ -99,6 +99,9 @@ class PublicDemoOfficeDecisions {
             id: 'move:${stage.level}',
             label: '${stage.label}に移る（最大${stage.capacity}人）',
             cost: '行動1・移転費用${_man(aggregate.officeMoveCostTo(stage))}',
+            payment: aggregate.officeMoveCostTo(stage) > 0
+                ? PublicDemoPaymentTiming.monthEnd
+                : null,
             outcome: () {
               final pay = PublicDemoOffice.moveMonthPayment(current, stage);
               return '家賃 月${_man(current.monthlyRent)}→${_man(stage.monthlyRent)}'

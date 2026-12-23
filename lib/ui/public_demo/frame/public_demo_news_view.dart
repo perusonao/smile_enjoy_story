@@ -262,7 +262,7 @@ class _NewsRow extends StatelessWidget {
                       : () => Navigator.of(context).pop(item.startMonth),
                   child: Text(
                     reason ??
-                        '対応する（${aggregate.newsResponseCost ~/ 10000}万円・締めで払う）',
+                        '対応する（${aggregate.newsResponseCost ~/ 10000}万円・月末に支払い）',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

@@ -34,6 +34,17 @@ enum PublicDemoChance {
   }
 }
 
+/// お金を払うタイミング（テストプレイ 2026-12-23）: 求人費・研修費などは
+/// 選んだ瞬間に現金が減り、帰社日・祝い金・立て替えなどは月末の締めで払う.
+/// 出費のある選択肢の札の下に出す.
+enum PublicDemoPaymentTiming {
+  now('今すぐ支払い'),
+  monthEnd('月末に支払い');
+
+  const PublicDemoPaymentTiming(this.label);
+  final String label;
+}
+
 class PublicDemoDecisionOption {
   const PublicDemoDecisionOption({
     required this.id,
@@ -50,7 +61,12 @@ class PublicDemoDecisionOption {
     this.merit,
     this.demerit,
     this.destructive = false,
+    this.payment,
   });
+
+  /// 出費があるときの支払いのタイミング（出費がない・給与のような毎月の
+  /// 費用は null）.
+  final PublicDemoPaymentTiming? payment;
 
   /// 面談ミニゲーム（2026-12-17）: 選んだときのよい点・悪い点を1行ずつ
   /// （あれば「選ばないと」「成功率の理由」の行の代わりに出す）.
@@ -120,6 +136,7 @@ class PublicDemoDecisionOption {
     merit: merit,
     demerit: demerit,
     destructive: destructive,
+    payment: payment,
   );
 }
 
@@ -571,17 +588,37 @@ class _OptionButton extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        option.label,
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          color: !enabled
-                              ? Colors.black38
-                              : option.destructive
-                              ? PublicDemoFrameColors.danger
-                              : scheme.primary,
-                        ),
+                      // 支払いのタイミングは見出しと同じ行に出す（カードの
+                      // 高さを増やさない. 360×800）.
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              option.label,
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                                color: !enabled
+                                    ? Colors.black38
+                                    : option.destructive
+                                    ? PublicDemoFrameColors.danger
+                                    : scheme.primary,
+                              ),
+                            ),
+                          ),
+                          if (option.payment case final payment?)
+                            Text(
+                              payment.label,
+                              key: Key(
+                                'public-demo-decision-payment-${option.id}',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black54,
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 2),
                       Row(

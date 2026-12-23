@@ -174,6 +174,9 @@ class PublicDemoTalkDecisions {
             id: '$remedyPrefix${remedy.name}',
             label: remedy == best ? '${remedy.label}（おすすめ）' : remedy.label,
             cost: cost(remedy),
+            payment: remedy == PublicDemoRetentionRemedy.training
+                ? PublicDemoPaymentTiming.now
+                : null,
             outcome: outcome(remedy),
             ifDeclined: '',
             disabledReason: aggregate.remedyBlockReason(id, remedy),

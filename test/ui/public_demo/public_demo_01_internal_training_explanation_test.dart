@@ -16,7 +16,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 import 'public_demo_tab_test_helpers.dart';
 
 const _explanation =
-    '待機中の社員が対象です。費用は選択時に発生し、効果は月末に反映されます'
+    '待機中の社員が対象です。費用は今すぐ支払い（選ぶと現金が減ります）、効果は月末に反映されます'
     '（毎月選び直しが必要です）。';
 
 void main() {

@@ -1,10 +1,20 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'app_experience.dart';
 
 /// Resolves the app-level experience without introducing a Navigator 2.0
 /// router. Hash URLs are static-host-safe on GitHub Pages: the server still
 /// receives the existing app root, while the Flutter app receives the
 /// fragment locally.
-AppExperience resolveAppExperience(Uri uri) {
+///
+/// Native app builds (iOS / Android, i.e. [isWeb] false) have no URL to carry
+/// the `#/public-demo-01` marker, so they always open the current game body
+/// ([AppExperience.publicDemo01]) regardless of [uri]. The browser build is
+/// unchanged: `#/public-demo-01` selects Public Demo, anything else keeps the
+/// Development experience. [isWeb] defaults to [kIsWeb] and is a parameter
+/// only so the decision is unit-testable on the Dart VM.
+AppExperience resolveAppExperience(Uri uri, {bool isWeb = kIsWeb}) {
+  if (!isWeb) return AppExperience.publicDemo01;
   final fragmentPath = uri.fragment
       .split('?')
       .first

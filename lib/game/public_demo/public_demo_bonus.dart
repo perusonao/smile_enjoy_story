@@ -88,19 +88,22 @@ abstract final class PublicDemoBonus {
   }
 
   /// 活躍の1行（参画月数・単価・契約更新・面談合格・待機月数・トラブルから）.
-  static String lineFor(PublicDemoBonusRecord record) {
+  /// [currentRate] は今の参画先の単価（ホーム・社員画面と同じ
+  /// `assignment.monthlyRate`）. 参画していなければ null で、期内の単価は
+  /// 「平均」と明記する.
+  static String lineFor(PublicDemoBonusRecord record, {int? currentRate}) {
     final parts = <String>[];
     if (record.worked > 0) {
-      final rateMan = (record.averageRate / 10000).round();
-      final head = record.averageRate > 0
-          ? '単価$rateMan万円の案件に${record.worked}か月参画'
-          : '案件に${record.worked}か月参画';
-      parts.add(record.renewals > 0 ? '$headし契約更新を勝ち取った' : '$headした');
+      final current = currentRate != null && currentRate > 0;
+      final rate = current ? currentRate : record.averageRate;
+      final rateText = rate > 0
+          ? '${current ? '今の単価' : '平均単価'}${_man(rate)}万円・'
+          : '';
+      final head = '$rateText期内${record.worked}か月参画';
+      parts.add(record.renewals > 0 ? '$head・契約更新${record.renewals}回' : head);
     }
-    if (record.bestStreak >= 2) {
-      parts.add('面談で${record.bestStreak}件連続合格');
-    } else if (record.passes > 0) {
-      parts.add('面談に${record.passes}件合格');
+    if (record.passes > 0) {
+      parts.add('面談合格${record.passes}件');
     }
     if (record.waits > 0) {
       parts.add('待機が${record.waits}か月続いた');
@@ -111,6 +114,10 @@ abstract final class PublicDemoBonus {
     if (parts.isEmpty) return 'この期の目立った動きはなかった';
     return parts.take(2).join('／');
   }
+
+  static String _man(int yen) => yen % 10000 == 0
+      ? '${yen ~/ 10000}'
+      : (yen / 10000).toStringAsFixed(1);
 
   /// 業績が悪い期の初期提案: 活躍していない人は減額から. それ以外は標準.
   static PublicDemoSummerBonusPlan suggestedPlan({

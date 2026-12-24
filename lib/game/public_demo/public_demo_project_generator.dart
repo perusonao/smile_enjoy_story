@@ -132,9 +132,10 @@ class PublicDemoSeededProjectGenerator {
     required String clientId,
     required PublicDemoOfferKind kind,
   }) {
+    // 業種・勤務地などの土台も月で変えない（同じ案件は同じ中身）.
     final base = _generateOne(
       runSeed: runSeed,
-      month: month,
+      month: 4,
       identifier: 'book:$clientId:${kind.name}',
     );
     final client = _clientFor(clientId);

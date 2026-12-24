@@ -161,11 +161,12 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     required int month,
   }) {
     final hiyori = m.journey.hiyori;
-    final hiyoriLabor =
-        PublicDemoSalary.laborCostFor(
-          PublicDemoHiyoriRules.salaryIn(hiyori, month),
-        ) -
-        PublicDemoHiyoriRules.generalSavingIn(hiyori, month);
+    // ひよりの給与は [PublicDemoHiyoriRules.salaryIn] の1つの値だけから出し、
+    // 「月給」と社会保険込みの会社負担を並べて示す（テストプレイ 2026-12-24
+    // 夜: 27万円と31万円が説明なしに並んでいた）.
+    final hiyoriSalary = PublicDemoHiyoriRules.salaryIn(hiyori, month);
+    final hiyoriLabor = PublicDemoSalary.laborCostFor(hiyoriSalary);
+    final saving = PublicDemoHiyoriRules.generalSavingIn(hiyori, month);
     var raises = 0;
     for (final id in m.contractTalks.raises.keys) {
       final raise = m.contractTalks.raiseIn(id, month);
@@ -194,7 +195,11 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     PublicDemoMoneyShare part(String name, int amount) =>
         PublicDemoMoneyShare(engineerId: null, name: name, amount: amount);
     return [
-      part('ひより（$role）', hiyoriLabor),
+      part(
+        'ひより（$role・月給${publicDemoExactManYen(hiyoriSalary).replaceAll('円', '')}+社保）',
+        hiyoriLabor,
+      ),
+      if (saving != 0) part('経費の見直し', -saving),
       if (sales != 0) part('営業担当', sales),
       if (allowance != 0) part('リーダー手当', allowance),
       if (raises != 0) part('引き留めの昇給', raises),

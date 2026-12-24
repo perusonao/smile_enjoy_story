@@ -35,6 +35,18 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-24）— テストプレイ夜の回の高優先度5件
+
+盛り表示・賞与査定文・成功率の事前表示・案件単価と勤務形態の固定・ひよりの給与表示の5件をまとめて直す。実施はDraft PR（ブランチ `claude/brave-bohr-dplrej`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/SES_PLAYTEST-NIGHT-20261224_Result.md`。
+
+1. 盛っていない提案では盛り表示を出さない。
+2. 賞与査定文は期内の実績（合格件数・参画月数・単価）から作り、単価はほかの画面と同じ値を使う。
+3. 合格率は結果の前に出し、判定と同じ計算にする。結果の後に初めて数値を出さない。
+4. 同じ案件の単価・勤務形態は月で変えない。変わる場合は理由を表示する。
+5. ひよりの給与と人件費合計は1つの値から表示する。
+
+---
+
 ## Owner決定（2026-12-24）— 市場の常駐化（勤務形態4段階）
 
 Owner承認済みの設計。実施はDraft PR（ブランチ `claude/focused-galileo-avt1wt`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/SES_ONSITE-SHIFT_Result.md`。

@@ -58,6 +58,42 @@ extension PublicDemoOfferHolding on PublicDemoAggregate {
             PublicDemoSalesRep.newContractPremiumIn(state, month: state.month)
       : baseRate;
 
+  /// いま盛ったスキルシートで出ている案件（参画中・提案中・保持中のオファー）.
+  /// 盛り表示はこれと [PublicDemoClientBook.isPadded] だけを元にする。取り下げ・
+  /// 終了した案件に印が残っていても表示しない.
+  String? activePaddedProjectIdOf(String engineerId) {
+    final projectId = clientBook.paddedSkillSheets[engineerId];
+    if (projectId == null) return null;
+    final working = workflow.assignments.any(
+      (a) => a.engineerId == engineerId && a.projectId == projectId,
+    );
+    final proposed =
+        workflow.matchingProposalFor(engineerId)?.projectId == projectId;
+    final held = heldOffersFor(engineerId).any((c) => c.projectId == projectId);
+    return working || proposed || held ? projectId : null;
+  }
+
+  /// 業界ニュースで動いた分（円）。帳簿の案件でない・動いていないなら0.
+  int newsRateAdjustmentOf(String projectId) {
+    final offer = PublicDemoClientBook.parseId(projectId);
+    if (offer == null) return 0;
+    int rate({required bool withNews}) => PublicDemoClientBook.rateFor(
+      runSeed: state.runSeed,
+      month: offer.month,
+      clientId: offer.clientId,
+      kind: offer.kind,
+      withNews: withNews,
+    );
+    return rate(withNews: true) - rate(withNews: false);
+  }
+
+  /// 案件の行に添える短い理由（「（ニュース+3万）」）。いつもの単価なら空.
+  String rateNewsTagOf(String projectId) {
+    final delta = newsRateAdjustmentOf(projectId);
+    if (delta == 0) return '';
+    return '（ニュース${delta > 0 ? '+' : '−'}${delta.abs() ~/ 10000}万）';
+  }
+
   /// 「案件単価49万円+営業の上乗せ2万円」。案件単価のままなら null.
   /// [engineerId] があれば、その人の盛り・期待値の調整も並べる.
   String? rateBreakdownOf(String projectId, {String? engineerId}) {
@@ -75,14 +111,16 @@ extension PublicDemoOfferHolding on PublicDemoAggregate {
     String man(int yen) => yen % 10000 == 0
         ? '${yen ~/ 10000}万円'
         : '${(yen / 10000).toStringAsFixed(1)}万円';
+    final news = newsRateAdjustmentOf(projectId);
     final parts = [
+      if (news != 0) '${news > 0 ? '+' : '−'}業界ニュース${man(news.abs())}',
       if (premium > 0) '+営業の上乗せ${man(premium)}',
       if (engineerId != null && clientBook.isPadded(engineerId, projectId))
         '+経験の盛り${man(bump)}',
       if (engineerId != null && clientBook.isRateLowered(engineerId, projectId))
         '−期待値の調整${man(bump)}',
     ];
-    return parts.isEmpty ? null : '案件単価${man(base)}${parts.join()}';
+    return parts.isEmpty ? null : '案件単価${man(base - news)}${parts.join()}';
   }
 
   /// 提示単価（単価交渉の前）。帳簿の案件でなければ null.

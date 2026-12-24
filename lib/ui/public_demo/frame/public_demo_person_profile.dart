@@ -284,7 +284,7 @@ class PublicDemoSkillSheetSummary {
       }
     }
     final careerMonths = max(runtime?.totalItExperienceMonths ?? 0, longest);
-    final projectId = aggregate.clientBook.paddedSkillSheets[engineerId];
+    final projectId = aggregate.activePaddedProjectIdOf(engineerId);
     final title = projectId == null
         ? null
         : PublicDemoSalesDecisions.projectById(aggregate, projectId)?.title;

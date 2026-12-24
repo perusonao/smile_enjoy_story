@@ -302,7 +302,7 @@ final _tabScenes =
         (a) => a.state.month >= 14,
       ),
       // 社員10人以上（採用を止めない方針）.
-      ('many', 16, _hireEveryMonth, (a) => a.workflow.engineers.length >= 10),
+      ('many', 4, _hireEveryMonth, (a) => a.workflow.engineers.length >= 10),
     ];
 
 bool _monthReady(WidgetTester tester) {

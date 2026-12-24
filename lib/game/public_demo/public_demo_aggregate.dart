@@ -1559,9 +1559,10 @@ class PublicDemoAggregate {
         .firstOrNull
         ?.stage;
     if (stage == null || stage == before) return after;
-    // 賞与の査定（2026-12-21）: 面談の合否は、期内の活躍に数える.
+    // 賞与の査定（2026-12-21）: 面談の合否は、期内の活躍に数える。合格の
+    // 件数は案件ごと（客先まで通った分）で、上位会社面談の通過だけでは数え
+    // ない（テストプレイ 2026-12-24 夜: 1案件が「2件連続合格」になっていた）.
     final passed = switch (stage) {
-      PublicDemoSalesStage.partnerInterviewPassed ||
       PublicDemoSalesStage.clientInterviewPassed ||
       PublicDemoSalesStage.ordered => true,
       PublicDemoSalesStage.partnerInterviewFailed ||

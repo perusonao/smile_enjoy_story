@@ -1,33 +1,50 @@
-// 2026-12-22 テストプレイ指摘2: 客先に見送られたとき、合格率を一言添える.
+// 客先の合格率は結果の前に出し、見送りのあとで%を初めて出すことはしない
+// （テストプレイ 2026-12-24 夜。2026-12-22 の「見送りの一言に%」を置き換え）.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 
-import 'test_support/public_demo_strategy_bot.dart';
-
 void main() {
-  test('客先の見送りの理由に、合格率（％）が添えられる', () {
-    final lines = <String>{};
-    for (var seed = 0; seed < 6 && lines.length < 2; seed++) {
-      PublicDemoStrategyBot.run(
-        seed,
-        PublicDemoStrategyPolicy.redesign.first,
-        onMonthStart: (a) {
-          for (final e in a.workflow.engineers) {
-            final line = PublicDemoSalesDecisions.clientChanceReason(a, e.id);
-            if (line != null) lines.add(line);
-          }
-        },
-      );
+  test('結果の前に合格率を出し、見送りの理由には%を出さない', () {
+    var outlooks = 0;
+    var rejections = 0;
+    for (
+      var seed = 0;
+      seed < 200 && (outlooks < 20 || rejections < 3);
+      seed++
+    ) {
+      final start = PublicDemoAggregate.initial(runSeed: seed);
+      for (final project in start.projectCandidatesForMonth(4)) {
+        if (start.proposalBlockReason('eng-01', project.id) != null) continue;
+        final proposed = PublicDemoSalesDecisions.propose(
+          start,
+          engineerId: 'eng-01',
+          projectId: project.id,
+        ).aggregate;
+        final current = PublicDemoSalesDecisions.attendPartner(
+          proposed,
+          'eng-01',
+        ).aggregate;
+        final stage = current.workflow.engineers.first.stage;
+        if (stage != PublicDemoSalesStage.partnerInterviewPassed) continue;
+        final line = PublicDemoSalesDecisions.clientOutlookLine(
+          current,
+          'eng-01',
+        );
+        if (line == null) continue;
+        outlooks++;
+        expect(line, matches(RegExp(r'^客先の合格率 \d+%')));
+        final outcome = PublicDemoSalesDecisions.receiveClientResult(
+          current,
+          'eng-01',
+        ).outcome!;
+        if (outcome.success) continue;
+        rejections++;
+        expect(outcome.line, isNot(contains('%')));
+      }
     }
-    expect(lines, isNotEmpty);
-    for (final line in lines) {
-      expect(line, matches(RegExp(r'^客先の合格率は\d+%')));
-      final rate = int.parse(RegExp(r'(\d+)%').firstMatch(line)![1]!);
-      expect(
-        line.contains('通る見込みの側だった'),
-        rate >= 50,
-        reason: '50%以上は「通る見込みの側」、未満は「低く」: $line',
-      );
-    }
+    expect(outlooks, greaterThan(0));
+    expect(rejections, greaterThan(0));
   });
 }

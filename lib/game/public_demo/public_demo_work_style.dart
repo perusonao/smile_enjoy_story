@@ -1,4 +1,5 @@
 import '../../domain/domain.dart' show RemotePolicy, WorkStyle;
+import 'public_demo_client_book.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_recruitment_candidate_generator.dart';
 import 'public_demo_rng.dart';
@@ -53,11 +54,17 @@ enum PublicDemoWorkStyle {
     required int runSeed,
     required String projectId,
   }) {
+    // 取引先の帳簿の案件は、月が違っても同じ案件なら同じ勤務形態（テストプレイ
+    // 2026-12-24 夜）.
+    final offer = PublicDemoClientBook.parseId(projectId);
+    final key = offer == null
+        ? projectId
+        : 'book:${offer.clientId}:${offer.kind.name}';
     var roll = PublicDemoRng.random(
       runSeed: runSeed,
       month: 0,
       namespace: PublicDemoRngNamespace.clientBook,
-      identifier: 'work-style:$projectId',
+      identifier: 'work-style:$key',
     ).nextInt(100);
     for (final style in values) {
       if (roll < style.weight) return style;

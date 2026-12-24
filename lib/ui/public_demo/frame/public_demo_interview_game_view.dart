@@ -35,6 +35,7 @@ Future<PublicDemoDecisionOutcome?> showPublicDemoInterviewGame(
   )
   onPartnerFinished,
   required PublicDemoDecisionOutcome? Function() onReceiveClientResult,
+  String? Function()? clientOutlook,
 }) => showGeneralDialog<PublicDemoDecisionOutcome?>(
   context: context,
   barrierDismissible: false,
@@ -44,6 +45,7 @@ Future<PublicDemoDecisionOutcome?> showPublicDemoInterviewGame(
     partner: partner,
     onPartnerFinished: onPartnerFinished,
     onReceiveClientResult: onReceiveClientResult,
+    clientOutlook: clientOutlook,
   ),
 );
 
@@ -55,6 +57,7 @@ class PublicDemoInterviewGameView extends StatefulWidget {
     required this.partner,
     required this.onPartnerFinished,
     required this.onReceiveClientResult,
+    this.clientOutlook,
   });
 
   final String engineerId;
@@ -62,6 +65,7 @@ class PublicDemoInterviewGameView extends StatefulWidget {
   final PublicDemoDecisionOutcome? Function(List<PublicDemoInterviewMove>)
   onPartnerFinished;
   final PublicDemoDecisionOutcome? Function() onReceiveClientResult;
+  final String? Function()? clientOutlook;
 
   /// 手応えの色: 合否ライン以上は緑、未満は橙.
   static const Color passColor = Color(0xFF2E7D32);
@@ -284,6 +288,7 @@ class _PublicDemoInterviewGameViewState
           : '同席していれば補足できた場面：「${run.missedSupport!.text}」',
       rateLowered: run.rateLowered,
       reasonLines: [for (final f in _plan.reasonFactors) f.text],
+      clientOutlook: widget.clientOutlook,
       onReceive: widget.onReceiveClientResult,
       onDone: (outcome) => Navigator.of(context).pop(outcome),
     );

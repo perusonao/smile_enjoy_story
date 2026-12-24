@@ -483,6 +483,7 @@ class PublicDemoNextActionData {
       rateBand: project == null
           ? null
           : '${PublicDemoPosition.lineFor(aggregate.quotedRateOf(project.id, project.monthlyRate), position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate))}'
+                '${aggregate.rateNewsTagOf(project.id)}'
                 '・${PublicDemoField.label(project.project.industry)}',
       clientName: project?.clientName,
       contactName: project == null

@@ -937,19 +937,24 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
             waitingMan += man(e.laborCost);
           }
         }
-        final diffMan = accountingLabor == null
-            ? 0
-            : man(accountingLabor!) - laborMan;
-        final note = diffMan <= 0
+        // 合計は会計（今月の収支）の人件費と同じ値。内訳は「社員」とそれ以外で、
+        // 足すと合計になる（テストプレイ 2026-12-24 夜: 合計が画面で違った）.
+        final totalMan = accountingLabor == null
+            ? laborMan
+            : man(accountingLabor!);
+        final staffMan =
+            totalMan -
+            accountingLaborParts.fold<int>(0, (a, p) => a + man(p.amount));
+        final note = totalMan == laborMan && accountingLaborParts.isEmpty
             ? null
-            : '会計の人件費${man(accountingLabor!)}万円との差$diffMan万円：'
-                  '${accountingLaborParts.isEmpty ? '社員以外の分' : [for (final p in accountingLaborParts) '${p.name}${man(p.amount)}万'].join('・')}';
-        final headerHeight = (104.0 + (note == null ? 0 : 30)) * textScale;
+            : '内訳：社員$staffMan万'
+                  '${[for (final p in accountingLaborParts) '・${p.name}${man(p.amount)}万'].join()}';
+        final headerHeight = (104.0 + (note == null ? 0 : 44)) * textScale;
         if (constraints.maxHeight < headerHeight || employees.isEmpty) {
           return const SizedBox.shrink();
         }
         final scheme = Theme.of(context).colorScheme;
-        final labor = laborMan * 10000;
+        final labor = totalMan * 10000;
         final waitingLabor = waitingMan * 10000;
         final gross = grossMan * 10000;
         Widget figure(String label, String value, Color color, Key key) =>
@@ -1093,7 +1098,7 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
                       child: Text(
                         note,
                         key: const Key('public-demo-people-cost-diff-note'),
-                        maxLines: 2,
+                        maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
@@ -1429,7 +1434,7 @@ class PublicDemoProjectCardData {
                   candidate.id,
                   candidate.monthlyRate,
                 ),
-              ),
+              ) + aggregate.rateNewsTagOf(candidate.id),
               fieldLabel: PublicDemoField.label(candidate.project.industry),
               workStyle: PublicDemoWorkStyle.of(candidate.project.remotePolicy),
               fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),

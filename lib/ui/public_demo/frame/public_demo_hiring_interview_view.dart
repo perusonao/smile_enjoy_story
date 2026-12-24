@@ -270,7 +270,7 @@ class _PublicDemoHiringInterviewViewState
       final resume = _game.resumeFor(_id);
       line = resume == null
           ? ''
-          : '履歴書：${resume.careerLine}・${resume.skillLine}・${resume.salaryLine}\n${resume.selfPr}';
+          : '履歴書：${resume.careerLine}・${resume.skillLine}・${resume.salaryLine}\n希望：${resume.workPreference.label}・${resume.selfPr}';
     }
     return Container(
       key: const Key('public-demo-hiring-resume'),

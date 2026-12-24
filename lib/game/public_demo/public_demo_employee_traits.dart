@@ -478,7 +478,10 @@ enum PublicDemoInterviewKeyFactor {
   /// 外国籍の仕組み（2026-12-20）: 日本語が案件の求める水準に届かなかった／
   /// 英語がグローバル案件で効いた.
   japaneseShort,
-  englishGlobal;
+  englishGlobal,
+
+  /// 市場の常駐化（2026-12-24）: 勤務形態が本人の希望と合わなかった.
+  workStyleMismatch;
 
   String line({
     required String languageLabel,
@@ -508,5 +511,6 @@ enum PublicDemoInterviewKeyFactor {
         positionShort => 'マイナスだった点：格が募集の$positionLabelに届いていなかった',
         japaneseShort => 'マイナスだった点：$japaneseNote',
         englishGlobal => 'プラスだった点：$japaneseNote',
+        workStyleMismatch => 'マイナスだった点：勤務形態が本人の希望と合わなかった',
       };
 }

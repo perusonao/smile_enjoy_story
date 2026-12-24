@@ -196,8 +196,8 @@ void main() {
     }
   });
 
-  test('夏の暑さ uses the same 勤務形態 as 帰社日: only 出社 projects count, '
-      'not ハイブリッド or リモート', () {
+  test('夏の暑さ uses the same 勤務形態 as 帰社日: only 完全常駐・週3出社 '
+      'count, not ハイブリッド or フルリモート', () {
     final seen = <PublicDemoWorkStyle>{};
     for (var seed = 0; seed < 60; seed++) {
       for (final aggregate in monthStarts(
@@ -218,7 +218,8 @@ void main() {
               runSeed: aggregate.state.runSeed,
               assignment: assignment,
             ),
-            style == PublicDemoWorkStyle.onsite,
+            style == PublicDemoWorkStyle.onsite ||
+                style == PublicDemoWorkStyle.weeklyThree,
             reason: 'seed $seed $projectId $style',
           );
         }
@@ -228,7 +229,10 @@ void main() {
           for (final id in event!.memberIds) {
             expect(
               aggregate.returnDayRoleOf(id),
-              PublicDemoReturnDayRole.onsite,
+              anyOf(
+                PublicDemoReturnDayRole.onsite,
+                PublicDemoReturnDayRole.weeklyThree,
+              ),
               reason: 'seed $seed $id',
             );
           }

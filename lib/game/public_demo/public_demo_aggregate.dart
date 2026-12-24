@@ -1173,6 +1173,7 @@ class PublicDemoAggregate {
     final calculation = PublicDemoRecruitmentCalculation(
       candidateGenerator: candidateGenerator,
       openedApplicantCounts: recruitmentUnlocked,
+      extraApplicantRollBonus: remoteApplicantRollBonus,
     ).execute(state: state, medium: medium);
     if (!calculation.isSuccess) {
       return PublicDemoRecruitmentTransactionResult._(
@@ -2925,11 +2926,15 @@ class PublicDemoRecruitmentCalculation {
   const PublicDemoRecruitmentCalculation({
     PublicDemoRecruitmentCandidateGenerator? candidateGenerator,
     this.openedApplicantCounts = false,
+    this.extraApplicantRollBonus = 0,
   }) : _candidateGenerator = candidateGenerator;
 
   /// 序盤の選択肢を絞る（2026-12-16）: 募集が開いた後の本番の応募数
   /// （0〜3人、来ない月もある）を使うか.
   final bool openedApplicantCounts;
+
+  /// 市場の常駐化（2026-12-24）: フルリモート可の分の応募人数の抽選の点.
+  final int extraApplicantRollBonus;
 
   /// Null means "use the production default" -- resolved inside [execute],
   /// not at construction time, because the default (CORE-GAMEPLAY Phase 2:
@@ -2982,6 +2987,8 @@ class PublicDemoRecruitmentCalculation {
                   state.management,
                   state.month,
                 ) +
+                // 市場の常駐化（2026-12-24）: フルリモート可なら応募が集まる.
+                extraApplicantRollBonus +
                 // 業界ニュース（2026-12-20）: 転職市場・大手の採用で応募が動く.
                 PublicDemoIndustryNews.applicantRollIn(
                   state.management,

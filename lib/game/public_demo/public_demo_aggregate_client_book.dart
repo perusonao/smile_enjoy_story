@@ -431,6 +431,10 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         runtime,
         currentAssignedMonths: currentMonths,
       ),
+      workStyle: candidate == null
+          ? null
+          : PublicDemoWorkStyle.of(candidate.project.remotePolicy),
+      workPreference: workPreferenceFor(engineerId),
       industry: industry,
       industryMonths: industry == null
           ? 0
@@ -455,6 +459,39 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
           ),
     );
   }
+
+  /// 市場の常駐化（2026-12-24）: 社員・応募者の勤務形態の希望.
+  PublicDemoWorkPreference workPreferenceFor(String personId) =>
+      PublicDemoWorkPreference.of(runSeed: runSeed, personId: personId);
+
+  /// フルリモート可の会社・案件は応募が集まりやすい: フルリモートの現場で働く
+  /// 社員がいれば+20、今月の案件にフルリモートがあれば+10（応募人数の抽選）.
+  int get remoteApplicantRollBonus {
+    bool isRemote(String? projectId) =>
+        projectId != null &&
+        PublicDemoWorkStyle.ofProject(
+              runSeed: runSeed,
+              projectId: projectId,
+            ) ==
+            PublicDemoWorkStyle.remote;
+    final working = workflow
+        .assignedEngineerIds(month: state.month)
+        .any(
+          (id) => workflow.assignments.any(
+            (a) => a.engineerId == id && isRemote(a.projectId),
+          ),
+        );
+    final offered = projectCandidatesForMonth(state.month).any(
+      (c) =>
+          PublicDemoWorkStyle.of(c.project.remotePolicy) ==
+          PublicDemoWorkStyle.remote,
+    );
+    return (working ? remoteAssignedRollBonus : 0) +
+        (offered ? remoteOfferedRollBonus : 0);
+  }
+
+  static const int remoteAssignedRollBonus = 20;
+  static const int remoteOfferedRollBonus = 10;
 
   /// スキルシートの「盛り」（2026-12-17）: [engineerId] を [projectId] に
   /// 盛って出しているか.
@@ -1136,6 +1173,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         requestedMonthlySalary: applicant.requestedMonthlySalary,
         previousAnnualIncome: applicant.previousAnnual,
         selfPr: slash < 0 ? summary : summary.substring(slash + 3),
+        workPreference: workPreferenceFor(applicant.id),
         interviewed: interviewed,
         impression: switch (character) {
           PublicDemoHiringClarity.none => null,
@@ -1200,6 +1238,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       requestedMonthlySalary: applicant.requestedMonthlySalary,
       previousAnnualIncome: applicant.previousAnnual,
       selfPr: slash < 0 ? summary : summary.substring(slash + 3),
+      workPreference: workPreferenceFor(applicant.id),
       interviewed: interviewed,
       impression: !interviewed
           ? null

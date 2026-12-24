@@ -1,9 +1,10 @@
-import '../../domain/models/remote_policy.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_employee_traits.dart';
-import 'public_demo_project_generator.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_satisfaction.dart';
+import 'public_demo_work_style.dart';
+
+export 'public_demo_work_style.dart';
 
 /// 帰社日（Owner決定 2026-12-17）.
 ///
@@ -78,38 +79,8 @@ enum PublicDemoReturnDayActivity {
   static const int farewellDelta = 1;
 }
 
-/// 案件の勤務形態（出社／ハイブリッド／リモート）. 案件の
-/// [RemotePolicy] をそのまま使う（セーブには増えない）.
-enum PublicDemoWorkStyle {
-  onsite('出社'),
-  hybrid('ハイブリッド'),
-  remote('リモート');
-
-  const PublicDemoWorkStyle(this.label);
-
-  final String label;
-
-  static PublicDemoWorkStyle of(RemotePolicy policy) => switch (policy) {
-    RemotePolicy.onsite => onsite,
-    RemotePolicy.hybrid => hybrid,
-    RemotePolicy.remote => remote,
-  };
-
-  /// 案件 [projectId] の勤務形態（作れない id なら null）.
-  static PublicDemoWorkStyle? ofProject({
-    required int runSeed,
-    required String projectId,
-  }) {
-    final candidate = PublicDemoSeededProjectGenerator.regenerate(
-      runSeed: runSeed,
-      projectId: projectId,
-    );
-    return candidate == null ? null : of(candidate.project.remotePolicy);
-  }
-}
-
-/// 案件面談の形式（リモート案件はオンライン、出社案件は対面、ハイブリッド
-/// 案件は案件ごとにどちらか）.
+/// 案件面談の形式（フルリモートはオンライン、完全常駐・週3出社は対面、
+/// ハイブリッドは案件ごとにどちらか）.
 enum PublicDemoInterviewFormat {
   online('オンライン面談'),
   inPerson('対面面談');
@@ -130,7 +101,7 @@ enum PublicDemoInterviewFormat {
     required String projectId,
   }) => switch (style) {
     PublicDemoWorkStyle.remote => online,
-    PublicDemoWorkStyle.onsite => inPerson,
+    PublicDemoWorkStyle.onsite || PublicDemoWorkStyle.weeklyThree => inPerson,
     PublicDemoWorkStyle.hybrid =>
       PublicDemoRng.random(
                 runSeed: runSeed,
@@ -193,6 +164,7 @@ enum PublicDemoInterviewFormat {
 /// 帰社日でのその人の立場.
 enum PublicDemoReturnDayRole {
   onsite,
+  weeklyThree,
   hybrid,
   remote,
 
@@ -202,14 +174,16 @@ enum PublicDemoReturnDayRole {
   static PublicDemoReturnDayRole ofStyle(PublicDemoWorkStyle style) =>
       switch (style) {
         PublicDemoWorkStyle.onsite => onsite,
+        PublicDemoWorkStyle.weeklyThree => weeklyThree,
         PublicDemoWorkStyle.hybrid => hybrid,
         PublicDemoWorkStyle.remote => remote,
       };
 
   String get label => switch (this) {
-    onsite => '出社',
+    onsite => '完全常駐',
+    weeklyThree => '週3出社',
     hybrid => 'ハイブリッド',
-    remote => 'リモート',
+    remote => 'フルリモート',
     waiting => '待機',
   };
 }
@@ -260,7 +234,8 @@ class PublicDemoReturnDay {
 
   /// 強制のときの満足度（立場ごと）.
   static int forcedDeltaFor(PublicDemoReturnDayRole role) => switch (role) {
-    PublicDemoReturnDayRole.onsite => -1,
+    PublicDemoReturnDayRole.onsite ||
+    PublicDemoReturnDayRole.weeklyThree => -1,
     PublicDemoReturnDayRole.hybrid => -2,
     PublicDemoReturnDayRole.remote => -3,
     PublicDemoReturnDayRole.waiting => -1,
@@ -305,7 +280,9 @@ class PublicDemoReturnDay {
     PublicDemoReturnDayPolicy.onlineHybrid => true,
     PublicDemoReturnDayPolicy.abolished => false,
     PublicDemoReturnDayPolicy.voluntary => switch (role) {
-      PublicDemoReturnDayRole.onsite || PublicDemoReturnDayRole.waiting => true,
+      PublicDemoReturnDayRole.onsite ||
+      PublicDemoReturnDayRole.weeklyThree ||
+      PublicDemoReturnDayRole.waiting => true,
       PublicDemoReturnDayRole.hybrid => sociability != PublicDemoTraitBand.low,
       PublicDemoReturnDayRole.remote => sociability == PublicDemoTraitBand.high,
     },

@@ -52,7 +52,7 @@ class PublicDemoForeign {
     };
     level += switch (remotePolicy) {
       RemotePolicy.onsite => 1,
-      RemotePolicy.hybrid => 0,
+      RemotePolicy.weeklyThree || RemotePolicy.hybrid => 0,
       RemotePolicy.remote => -1,
     };
     if (workCategory == WorkCategory.development) level -= 1;

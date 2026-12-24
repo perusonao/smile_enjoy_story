@@ -76,8 +76,14 @@ class ProjectGenerator {
                     : 0))
             .clamp(1, 5);
 
-    final remotePolicy =
-        RemotePolicy.values[_rng.nextInt(RemotePolicy.values.length)];
+    // 4段階の勤務形態の比率は公開版の案件生成（PublicDemoWorkStyle）が決める.
+    // ここは旧ゲームの乱数列を変えないため、元の3つから引く.
+    const legacyPolicies = [
+      RemotePolicy.onsite,
+      RemotePolicy.hybrid,
+      RemotePolicy.remote,
+    ];
+    final remotePolicy = legacyPolicies[_rng.nextInt(legacyPolicies.length)];
     final selectionFlow = _selectionFlow(type, rank);
 
     var difficulty = (baseDifficultyByRank[rank]! + (_rng.nextInt(3) - 1))

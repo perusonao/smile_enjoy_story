@@ -324,6 +324,26 @@ Future<void> main(List<String> args) async {
     }
     return;
   }
+  // 市場の常駐化（2026-12-24）: `workstyle` で、主な4方針を勤務形態の選び方
+  // （見込みと単価で選ぶ・常駐中心・リモート中心・希望に合わせる）ごとに回す.
+  if (args.length > 2 && args[2] == 'workstyle') {
+    final shares = await Future.wait([
+      for (final playMode in [
+        PublicDemoPlayMode.trial,
+        PublicDemoPlayMode.fixedYears(2),
+      ])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _workStyleBestShare(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print('=== 勤務形態: シードごとに一番よかった選び方（最後の企業価値、破産・未完走=0） ===');
+    for (final line in shares) {
+      print(line);
+    }
+    return;
+  }
   // 業界ニュース（2026-12-20）: `news` は1年・2年を回す.
   if (args.length > 2 && args[2] == 'news') {
     final shares = await Future.wait([
@@ -1338,6 +1358,64 @@ String _fieldBestShare(
   return '${base.name}［${playMode.label}］分野の狙い: '
       '${[for (final f in foci) '${label(f)} ${pct(wins[label(f)] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}\n'
       '  平均企業価値: ${[for (final f in foci) '${label(f)} ${((sums[f] ?? 0) / count / 10000).round()}万'].join(' / ')}';
+}
+
+/// 市場の常駐化（2026-12-24）: [base] を勤務形態の選び方それぞれで回し、
+/// シードごとに最後の企業価値（破産・未完走=0）が一番高かった選び方を数える.
+String _workStyleBestShare(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  const choices = <PublicDemoWorkStyleChoice?>[
+    null,
+    ...PublicDemoWorkStyleChoice.values,
+  ];
+  String label(PublicDemoWorkStyleChoice? c) => c?.label ?? '見込み×単価';
+  final wins = <String, int>{};
+  final sums = <String, int>{};
+  final bankrupt = <String, int>{};
+  final departures = <String, int>{};
+  var onsiteBeatsRemote = 0;
+  var remoteBeatsOnsite = 0;
+  for (var i = 0; i < count; i++) {
+    final values = <String, int>{};
+    for (final choice in choices) {
+      final r = PublicDemoWorkStyleFocus.using(
+        choice,
+        () => PublicDemoStrategyBot.run(offset + i, base, playMode: playMode),
+      );
+      final aggregate = r.finalAggregate;
+      final terminal = aggregate.state.financialStatus.isTerminal;
+      final done = aggregate.state.fiscalYearCompleted || terminal;
+      final key = label(choice);
+      values[key] = terminal || !done ? 0 : aggregate.enterpriseValue.value;
+      sums[key] = (sums[key] ?? 0) + values[key]!;
+      if (terminal) bankrupt[key] = (bankrupt[key] ?? 0) + 1;
+      departures[key] =
+          (departures[key] ?? 0) + aggregate.state.management.departures.length;
+    }
+    final onsite = values[PublicDemoWorkStyleChoice.onsite.label]!;
+    final remote = values[PublicDemoWorkStyleChoice.remote.label]!;
+    if (onsite > remote) onsiteBeatsRemote++;
+    if (remote > onsite) remoteBeatsOnsite++;
+    final top = values.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final entry in values.entries)
+        if (entry.value == top) entry.key,
+    ];
+    final key = best.length == 1 ? best.single : '同点';
+    wins[key] = (wins[key] ?? 0) + 1;
+  }
+  String pct(int a) => '${(a / count * 100).toStringAsFixed(1)}%';
+  final keys = [for (final c in choices) label(c)];
+  return '${base.name}［${playMode.label}］一番よかった: '
+      '${[for (final k in keys) '$k ${pct(wins[k] ?? 0)}', '同点 ${pct(wins['同点'] ?? 0)}'].join(' / ')}\n'
+      '  平均企業価値: ${[for (final k in keys) '$k ${((sums[k] ?? 0) / count / 10000).round()}万'].join(' / ')}\n'
+      '  破産: ${[for (final k in keys) '$k ${bankrupt[k] ?? 0}'].join(' / ')}'
+      ' ｜ 退職(1回あたり): ${[for (final k in keys) '$k ${((departures[k] ?? 0) / count).toStringAsFixed(2)}'].join(' / ')}\n'
+      '  常駐中心＞リモート中心 ${pct(onsiteBeatsRemote)} / リモート中心＞常駐中心 ${pct(remoteBeatsOnsite)}';
 }
 
 /// 社員旅行（2026-12-20）: [base] を旅行の方針それぞれで回し、シードごとに最後の

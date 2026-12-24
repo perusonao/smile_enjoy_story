@@ -18,24 +18,28 @@ class PublicDemoWorkStylePalette {
   const PublicDemoWorkStylePalette._();
 
   static const Color onsite = Color(0xFF1565C0);
+  static const Color weeklyThree = Color(0xFF00695C);
   static const Color hybrid = Color(0xFF6A1B9A);
   static const Color remote = Color(0xFF00897B);
   static const Color waiting = Color(0xFF757575);
 
   static Color of(PublicDemoWorkStyle style) => switch (style) {
     PublicDemoWorkStyle.onsite => onsite,
+    PublicDemoWorkStyle.weeklyThree => weeklyThree,
     PublicDemoWorkStyle.hybrid => hybrid,
     PublicDemoWorkStyle.remote => remote,
   };
 
   static IconData iconOf(PublicDemoWorkStyle style) => switch (style) {
     PublicDemoWorkStyle.onsite => Icons.apartment,
+    PublicDemoWorkStyle.weeklyThree => Icons.directions_walk,
     PublicDemoWorkStyle.hybrid => Icons.home_work,
     PublicDemoWorkStyle.remote => Icons.laptop_mac,
   };
 
   static Color ofRole(PublicDemoReturnDayRole role) => switch (role) {
     PublicDemoReturnDayRole.onsite => onsite,
+    PublicDemoReturnDayRole.weeklyThree => weeklyThree,
     PublicDemoReturnDayRole.hybrid => hybrid,
     PublicDemoReturnDayRole.remote => remote,
     PublicDemoReturnDayRole.waiting => waiting,
@@ -43,6 +47,7 @@ class PublicDemoWorkStylePalette {
 
   static IconData iconOfRole(PublicDemoReturnDayRole role) => switch (role) {
     PublicDemoReturnDayRole.onsite => Icons.apartment,
+    PublicDemoReturnDayRole.weeklyThree => Icons.directions_walk,
     PublicDemoReturnDayRole.hybrid => Icons.home_work,
     PublicDemoReturnDayRole.remote => Icons.laptop_mac,
     PublicDemoReturnDayRole.waiting => Icons.hourglass_empty,
@@ -304,7 +309,7 @@ class PublicDemoReturnDayView extends StatefulWidget {
       situation: '強制にすると全員が来ます。満足度が$down人下がります',
       hiyoriOpinion: [
         '嫌がる人もいます。無理に集めると逆効果です。',
-        if (remote > 0) 'リモートの案件で働いている$remote人は、特に嫌がります。',
+        if (remote > 0) 'フルリモートの案件で働いている$remote人は、特に嫌がります。',
         if (streak > 0) '強制が続いているので、不満はもっと大きくなります。',
       ].join(''),
       salesOpinion: '顔を合わせれば、みんなのことがよく分かります。',

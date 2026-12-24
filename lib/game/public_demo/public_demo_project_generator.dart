@@ -3,6 +3,7 @@ import 'public_demo_client_book.dart';
 import 'public_demo_client_catalog.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_rng.dart';
+import 'public_demo_work_style.dart';
 
 /// A [Project] bundled with the [Client] that offers it (CORE-GAMEPLAY
 /// Phase 4: Random Projects) — a thin projection, not a second copy of
@@ -86,7 +87,7 @@ class PublicDemoSeededProjectGenerator {
               month: month,
               identifier: 'slot:$index',
             );
-      return _candidateFor(project, _stableId(month, index));
+      return _candidateFor(project, _stableId(month, index), runSeed);
     });
   }
 
@@ -118,7 +119,7 @@ class PublicDemoSeededProjectGenerator {
             month: month,
             identifier: 'slot:$index',
           );
-    return _candidateFor(project, projectId);
+    return _candidateFor(project, projectId, runSeed);
   }
 
   /// 序盤の選択肢を絞る（2026-12-16）: 取引先の帳簿の案件.
@@ -161,7 +162,10 @@ class PublicDemoSeededProjectGenerator {
       requiredLeader: 0,
       requiredManager: 0,
       requiredJapaneseLevel: base.requiredJapaneseLevel,
-      remotePolicy: base.remotePolicy,
+      remotePolicy: PublicDemoWorkStyle.draw(
+        runSeed: runSeed,
+        projectId: PublicDemoClientBook.idFor(month, clientId, kind),
+      ).policy,
       interviewCount: base.interviewCount,
       selectionFlow: base.selectionFlow,
       competitionLevel: base.competitionLevel,
@@ -290,6 +294,7 @@ class PublicDemoSeededProjectGenerator {
   static PublicDemoProjectCandidate _candidateFor(
     Project generated,
     String id,
+    int runSeed,
   ) {
     final client = _clientFor(generated.clientId);
     return PublicDemoProjectCandidate(
@@ -297,6 +302,10 @@ class PublicDemoSeededProjectGenerator {
         generated,
         id,
         paymentTermDays: client.paymentTermDays,
+        remotePolicy: PublicDemoWorkStyle.draw(
+          runSeed: runSeed,
+          projectId: id,
+        ).policy,
       ),
       client: client,
     );
@@ -360,6 +369,7 @@ class PublicDemoSeededProjectGenerator {
     Project project,
     String id, {
     required int paymentTermDays,
+    required RemotePolicy remotePolicy,
   }) => Project(
     id: id,
     clientId: project.clientId,
@@ -378,7 +388,7 @@ class PublicDemoSeededProjectGenerator {
     requiredLeader: project.requiredLeader,
     requiredManager: project.requiredManager,
     requiredJapaneseLevel: project.requiredJapaneseLevel,
-    remotePolicy: project.remotePolicy,
+    remotePolicy: remotePolicy,
     interviewCount: project.interviewCount,
     selectionFlow: project.selectionFlow,
     competitionLevel: project.competitionLevel,

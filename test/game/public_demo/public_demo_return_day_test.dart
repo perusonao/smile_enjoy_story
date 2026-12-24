@@ -167,9 +167,10 @@ void main() {
     });
 
     test('案件の勤務形態は、案件のリモート方針をそのまま使う', () {
-      expect(PublicDemoWorkStyle.of(RemotePolicy.onsite).label, '出社');
+      expect(PublicDemoWorkStyle.of(RemotePolicy.onsite).label, '完全常駐');
+      expect(PublicDemoWorkStyle.of(RemotePolicy.weeklyThree).label, '週3出社');
       expect(PublicDemoWorkStyle.of(RemotePolicy.hybrid).label, 'ハイブリッド');
-      expect(PublicDemoWorkStyle.of(RemotePolicy.remote).label, 'リモート');
+      expect(PublicDemoWorkStyle.of(RemotePolicy.remote).label, 'フルリモート');
     });
   });
 

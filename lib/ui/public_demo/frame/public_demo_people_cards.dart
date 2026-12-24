@@ -1433,7 +1433,13 @@ class PublicDemoProjectCardData {
               fieldLabel: PublicDemoField.label(candidate.project.industry),
               workStyle: PublicDemoWorkStyle.of(candidate.project.remotePolicy),
               fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),
-              condition: best == null ? null : _conditionWithNote(best.$2),
+              condition: best == null
+                  ? null
+                  : _conditionWithNote(best.$2) +
+                        (best.$2.workFit == null ||
+                                best.$2.workFit == PublicDemoWorkFit.ok
+                            ? ''
+                            : '・${best.$2.workMatchShort!.substring(0, 3)}'),
               staffable: able.isNotEmpty,
               staffIds: [for (final fit in able.take(3)) fit.$1],
               staffMouths: {

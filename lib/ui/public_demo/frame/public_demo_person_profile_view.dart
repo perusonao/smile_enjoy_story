@@ -236,6 +236,12 @@ class _SkillSheetSection extends StatelessWidget {
         label: '使える技術',
         value: sheet.skills.isEmpty ? 'まだ実務の経験なし' : sheet.skills.join('・'),
       ),
+      if (sheet.workPreference.isNotEmpty)
+        _InfoRow(
+          rowKey: const Key('public-demo-sheet-work-preference'),
+          label: '勤務の希望',
+          value: sheet.workPreference,
+        ),
       _InfoRow(
         rowKey: const Key('public-demo-sheet-fields'),
         label: '分野経験',
@@ -534,6 +540,11 @@ class PublicDemoResumeSheet extends StatelessWidget {
                   rowKey: const Key('public-demo-resume-skills'),
                   label: '使える技術',
                   value: data.skills.join('・'),
+                ),
+                _InfoRow(
+                  rowKey: const Key('public-demo-resume-work-preference'),
+                  label: '勤務の希望',
+                  value: data.workPreference,
                 ),
                 _InfoRow(
                   rowKey: const Key('public-demo-resume-salary'),

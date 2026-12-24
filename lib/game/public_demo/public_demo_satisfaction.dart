@@ -9,6 +9,7 @@ import 'public_demo_salary.dart';
 import 'public_demo_sales_rep.dart';
 import 'public_demo_state.dart';
 import 'public_demo_welfare.dart';
+import 'public_demo_work_style.dart';
 import 'public_demo_workflow_state.dart';
 
 /// 再設計 第2段階「判断の密度」: 参画者満足度.
@@ -78,6 +79,7 @@ class PublicDemoSatisfaction {
   static const String reasonRateUnderpaid = '単価に不満';
   static const String reasonUnderused = '力を持て余している';
   static const String reasonWaiting = '待機が続いている';
+  static const String reasonWorkStyle = '勤務形態が希望と合わない';
   static const String reasonBelowMarket = '給与が相場より低い';
   static const String reasonOrgGoodLeader = '頼れるリーダーのもとで働いている';
   static const String reasonOrgBadLeader = 'リーダーが合わず落ち着かない';
@@ -94,6 +96,9 @@ class PublicDemoSatisfaction {
   ) {
     final set = reasons.toSet();
     if (set.contains(reasonWaiting)) return PublicDemoDepartureReason.waiting;
+    if (set.contains(reasonWorkStyle)) {
+      return PublicDemoDepartureReason.workStyle;
+    }
     if (set.contains(reasonUnderused)) {
       return PublicDemoDepartureReason.underused;
     }
@@ -245,6 +250,25 @@ class PublicDemoSatisfaction {
       } else {
         delta += assignedFitDelta;
         reasons.add('案件で力を発揮');
+      }
+      // 市場の常駐化（2026-12-24）: 希望と合わない勤務形態の現場は、毎月
+      // 満足度が下がる（退職予兆につながる）.
+      final projectId = assignment?.projectId;
+      final style = projectId == null
+          ? null
+          : PublicDemoWorkStyle.ofProject(
+              runSeed: state.runSeed,
+              projectId: projectId,
+            );
+      if (style != null) {
+        final fit = PublicDemoWorkPreference.of(
+          runSeed: state.runSeed,
+          personId: engineerId,
+        ).fitFor(style);
+        if (fit != PublicDemoWorkFit.ok) {
+          delta += fit.satisfactionDelta;
+          reasons.add(reasonWorkStyle);
+        }
       }
       if (_isRateSeeker(engineerId) && assignment != null) {
         final salary =

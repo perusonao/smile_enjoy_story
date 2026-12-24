@@ -287,15 +287,28 @@ void main() {
       (a) =>
           a.state.salesRemaining > 0 &&
           a.workflow.engineers.length <= 6 &&
-          PublicDemoCandidateCardData.ofAll(a).any((c) => !c.interviewed),
+          // 履歴書のスキル欄に年数が出る（実務経験のある）応募者がいる盤面.
+          PublicDemoCandidateCardData.ofAll(a).any(
+            (c) =>
+                !c.interviewed &&
+                PublicDemoResumeData.of(
+                  a,
+                  c.applicantId,
+                )!.skills.join().contains('年'),
+          ),
     );
     expect(scene, isNotNull);
     await _pump(tester, scene!);
     await tester.tap(find.byKey(const Key('public-demo-nav-employees')));
     await tester.pumpAndSettle();
-    final candidate = PublicDemoCandidateCardData.ofAll(
-      scene,
-    ).firstWhere((c) => !c.interviewed);
+    final candidate = PublicDemoCandidateCardData.ofAll(scene).firstWhere(
+      (c) =>
+          !c.interviewed &&
+          PublicDemoResumeData.of(
+            scene,
+            c.applicantId,
+          )!.skills.join().contains('年'),
+    );
     final id = candidate.applicantId;
     // 一覧の「面接する」ボタンは残す.
     expect(

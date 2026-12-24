@@ -120,7 +120,7 @@ class PublicDemoCareerRow {
   /// 「4か月」「〜9月・4か月」.
   final String period;
 
-  /// 「出社」「ハイブリッド」「リモート」（分からなければ空）.
+  /// 「完全常駐」「週3出社」など（分からなければ空）.
   final String workStyle;
 
   /// 契約の終わり方（「契約満了で終了」「9月まで」など）.
@@ -230,9 +230,13 @@ class PublicDemoSkillSheetSummary {
     required this.padded,
     required this.paddingLine,
     this.history = const [],
+    this.workPreference = '',
     this.positionLine = '',
     this.fieldLine = '',
   });
+
+  /// 勤務形態の希望.
+  final String workPreference;
 
   /// 技術者の格（「SE（Lv2）」）. 2026-12-20.
   final String positionLine;
@@ -296,6 +300,7 @@ class PublicDemoSkillSheetSummary {
           ),
       ],
       history: PublicDemoCareerRow.of(aggregate, engineerId),
+      workPreference: aggregate.workPreferenceFor(engineerId).label,
       positionLine: runtime == null
           ? ''
           : '${PublicDemoEngineerPosition.ofRuntime(runtime, currentAssignedMonths: aggregate.workflow.assignments.where((a) => a.engineerId == engineerId).fold<int>(0, (s, a) => s + a.monthsCredited)).short}'
@@ -450,7 +455,11 @@ class PublicDemoResumeData {
     required this.salary,
     required this.personality,
     required this.interviewed,
+    required this.workPreference,
   });
+
+  /// 勤務形態の希望（「リモート希望」など）.
+  final String workPreference;
 
   final String applicantId;
   final String name;
@@ -493,6 +502,7 @@ class PublicDemoResumeData {
       salary: resume.salaryLine,
       personality: resume.impression ?? '自己PR「${resume.selfPr}」',
       interviewed: resume.interviewed,
+      workPreference: resume.workPreference.label,
     );
   }
 }

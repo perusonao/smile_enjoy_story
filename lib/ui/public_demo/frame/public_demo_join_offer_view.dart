@@ -30,7 +30,11 @@ class PublicDemoOfferSummary {
     this.position,
     this.gapLabel = '',
     this.rateNote,
+    this.preference,
   });
+
+  /// 本人の勤務形態の希望（合否を札の隣に出す）.
+  final PublicDemoWorkPreference? preference;
 
   /// 提示単価が案件単価と違うときの内訳（「案件49万+2万」）.
   final String? rateNote;
@@ -118,6 +122,7 @@ class PublicDemoOfferSummary {
               '${d > 0 ? '+' : '−'}${(d.abs() / 10000).round()}万',
       },
       style: PublicDemoWorkStyle.of(project.project.remotePolicy),
+      preference: aggregate.workPreferenceFor(engineerId),
       fieldLabel: PublicDemoField.label(project.project.industry),
       termMonths: PublicDemoContract.termFor(
         runSeed: aggregate.state.runSeed,
@@ -395,8 +400,32 @@ class _OfferCard extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                Text(
-                  offer.title,
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      // 市場の常駐化（2026-12-24）: 本人の勤務形態の希望との合否.
+                      if (offer.preference case final preference?)
+                        TextSpan(
+                          text: switch (preference.fitFor(offer.style)) {
+                            PublicDemoWorkFit.ok => '希望○ ',
+                            PublicDemoWorkFit.mild => '希望△ ',
+                            PublicDemoWorkFit.bad => '希望✕ ',
+                          },
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color:
+                                preference.fitFor(offer.style) ==
+                                    PublicDemoWorkFit.ok
+                                ? Colors.black87
+                                : const Color(0xFFE65100),
+                          ),
+                        ),
+                      TextSpan(text: offer.title),
+                    ],
+                  ),
+                  key: Key(
+                    'public-demo-join-offer-preference-${offer.projectId}',
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11, color: Colors.black54),

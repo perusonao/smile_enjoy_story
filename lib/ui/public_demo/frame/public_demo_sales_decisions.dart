@@ -430,7 +430,7 @@ class PublicDemoSalesDecisions {
         chance: blockedReason != null || fit == null
             ? null
             : chanceOfOffer(fit),
-        chanceReason: fit?.conditionLine,
+        chanceReason: fit?.proposalLine,
         ifDeclined: cost > 0 ? '待機のまま（月−${publicDemoManYen(cost)}）' : '待機のまま',
         disabledReason: blockedReason,
       );
@@ -1111,7 +1111,7 @@ class PublicDemoSalesDecisions {
                   ? '続けて、盛るかと面談の同席（行動1）を決める'
                   : '続けて盛るかを決める。今月は同席できず本人だけで受ける',
               chance: fit == null ? null : chanceOfOffer(fit),
-              chanceReason: fit?.conditionLine,
+              chanceReason: fit?.proposalLine,
               ifDeclined: cost > 0
                   ? '待機のまま（月−${publicDemoManYen(cost)}）'
                   : '待機のまま',
@@ -1643,6 +1643,7 @@ class PublicDemoSalesDecisions {
   /// 履歴書の3行（技術と経験年数・希望給与・人柄の1行）.
   static String resumeLines(PublicDemoApplicantResume resume) =>
       '${resume.careerLine}・${resume.skillLine}・${resume.salaryLine}\n'
+      '勤務形態の希望：${resume.workPreference.label}\n'
       '「${resume.selfPr}」';
 
   /// 面談しない応募者がいつまで待ってくれるか.

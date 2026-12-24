@@ -6,8 +6,8 @@ import 'public_demo_rng.dart';
 
 /// 業界ニュース（Owner決定 2026-12-20）: 月の始まりに1件、業界の出来事が出る.
 ///
-/// 見出し＋一言だけ。景気の波・技術ブーム・法改正・大手の採用強化など12種で、
-/// 良いニュース6・悪いニュース6。2か月ごとに「良い1・悪い1」を並べ（順番は
+/// 見出し＋一言だけ。景気の波・技術ブーム・法改正・大手の採用強化など13種で、
+/// 良いニュース7・悪いニュース6。2か月ごとに「良い1・悪い1」を並べ（順番は
 /// シードで決まる）、どの年でもほぼ半々になる.
 ///
 /// 影響は2〜4か月続く（出た月を含む）。画面には「あと何か月」と終わりの月を
@@ -87,6 +87,14 @@ enum PublicDemoNewsKind {
     chancePoints: 5,
   ),
 
+  onsiteReturn(
+    title: '出社回帰で、常駐の案件が増える',
+    short: '常駐回帰',
+    isBad: false,
+    duration: 3,
+    onsiteRatePercent: 8,
+  ),
+
   // ---- 悪いニュース ----
   recession(
     title: '景気後退でIT投資を絞る動き',
@@ -157,6 +165,7 @@ enum PublicDemoNewsKind {
     this.offerDelta = 0,
     this.applicantRoll = 0,
     this.chancePoints = 0,
+    this.onsiteRatePercent = 0,
   });
 
   /// 見出し.
@@ -190,6 +199,9 @@ enum PublicDemoNewsKind {
   /// 熱いと通りやすい.
   final int chancePoints;
 
+  /// 市場の常駐化（2026-12-24）: 完全常駐の案件の単価（%）.
+  final int onsiteRatePercent;
+
   bool affects(Industry field) => fields.isEmpty || fields.contains(field);
 
   /// 対応できる（悪いニュースで、防げる効きがある）.
@@ -204,6 +216,7 @@ enum PublicDemoNewsKind {
     final scope = fieldNames.isEmpty ? '全体' : fieldNames;
     return [
       if (ratePercent != 0) '単価${_signed(ratePercent)}%（全体）',
+      if (onsiteRatePercent != 0) '完全常駐の単価${_signed(onsiteRatePercent)}%',
       if (fieldRatePercent != 0) '$scopeの単価${_signed(fieldRatePercent)}%',
       if (offerDelta != 0) '$scopeの案件${_signed(offerDelta)}件',
       if (chancePoints != 0) '$scopeの面談${_signed(chancePoints)}点',
@@ -218,6 +231,7 @@ enum PublicDemoNewsKind {
     ].join('・');
     return [
       if (ratePercent != 0) '単価${_signed(ratePercent)}%',
+      if (onsiteRatePercent != 0) '完全常駐 単価${_signed(onsiteRatePercent)}%',
       if (fieldRatePercent != 0) '$names 単価${_signed(fieldRatePercent)}%',
       if (offerDelta != 0) '案件${_signed(offerDelta)}',
       if (chancePoints != 0) '面談${_signed(chancePoints)}',
@@ -322,7 +336,7 @@ class PublicDemoIndustryNews {
     ).nextBool();
     final isGood = first == goodFirst;
     final pool = isGood ? PublicDemoNewsKind.good : PublicDemoNewsKind.bad;
-    // 6件を一巡するまで同じ種類は出ない（巡るごとに並びを入れ替える）.
+    // 全件を一巡するまで同じ種類は出ない（巡るごとに並びを入れ替える）.
     final cycle = block ~/ pool.length;
     final order = [for (var i = 0; i < pool.length; i++) i]
       ..shuffle(
@@ -367,6 +381,15 @@ class PublicDemoIndustryNews {
       if (item.kind.fields.contains(field)) sum += item.kind.fieldRatePercent;
     }
     return sum.clamp(minRatePercent, maxRatePercent);
+  }
+
+  /// 完全常駐の案件の単価にだけ足す%（常駐回帰のニュース）.
+  static int onsiteRatePercentFor({required int runSeed, required int month}) {
+    var sum = 0;
+    for (final item in activeIn(runSeed, month)) {
+      sum += item.kind.onsiteRatePercent;
+    }
+    return sum;
   }
 
   /// 取引先ごとの案件数の増減（-1・0・+1）。対応済みの悪いニュースは外す.

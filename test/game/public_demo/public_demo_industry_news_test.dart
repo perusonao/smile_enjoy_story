@@ -40,9 +40,9 @@ bool _respondable(PublicDemoAggregate a) {
 
 void main() {
   group('種類と並び', () {
-    test('12種で、良い6・悪い6', () {
-      expect(PublicDemoNewsKind.values.length, 12);
-      expect(PublicDemoNewsKind.good.length, 6);
+    test('13種で、良い7・悪い6', () {
+      expect(PublicDemoNewsKind.values.length, 13);
+      expect(PublicDemoNewsKind.good.length, 7);
       expect(PublicDemoNewsKind.bad.length, 6);
     });
 
@@ -90,7 +90,7 @@ void main() {
       }
     });
 
-    test('1000シードで、良い順・悪い順の両方と12種すべてが出る', () {
+    test('1000シードで、良い順・悪い順の両方と13種すべてが出る', () {
       final kinds = <PublicDemoNewsKind>{};
       var goodFirst = 0;
       for (var seed = 0; seed < 1000; seed++) {
@@ -101,7 +101,7 @@ void main() {
           goodFirst++;
         }
       }
-      expect(kinds.length, 12);
+      expect(kinds.length, 13);
       expect(goodFirst, inInclusiveRange(400, 600));
     });
 

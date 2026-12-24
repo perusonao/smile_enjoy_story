@@ -320,7 +320,8 @@ void main() {
       // seed 7 の2月（内部11月）. ランダムイベント残り8件の追加で
       // 抽選が変わり、seed 2 から seed 49 に移した。外国籍の仕組み（2026-12-20）で
       // 給与が変わり、seed 7 に移した.
-      final game = _botMonth(7, _hireEveryMonth, 11);
+      // 市場の常駐化（2026-12-24）で抽選が変わり、seed 6 に移した.
+      final game = _botMonth(6, _hireEveryMonth, 11);
       expect(game.officeHeadcount, 10);
       expect(game.officeStage, PublicDemoOfficeStage.stationOffice);
       expect(game.management.salesRepHiredMonth, isNotNull);
@@ -347,7 +348,8 @@ void main() {
       // （2026-12-20）で抽選がまた変わり、seed 16 の3月（内部15月）になった. ポジション＝単価帯（2026-12-20）で seed 247 の3月に変わった.
       // 入社前受注の稼働直結（2026-12-21）で seed 2 の3月になった.
       // 面談の判定の修正（2026-12-24）で seed 44 の3月になった.
-      final game = _botMonth(44, _hireEveryMonth, 15);
+      // 市場の常駐化（2026-12-24）で seed 7 の3月になった.
+      final game = _botMonth(7, _hireEveryMonth, 15);
       expect(game.officeHeadcount, 14);
       expect(game.officeStage, PublicDemoOfficeStage.buildingFloor);
       await _pump(tester, game);

@@ -2244,7 +2244,11 @@ extension _SFrameTabs on _S {
           // テストプレイ 2026-12-23: 「ほかN名」では残りの人がどこにいるか
           // 分からなかった。カードに入らない人も1人ずつ並べる（押すと履歴書）。
           // 多すぎて 360×800 に入らないときは、全員の一覧を開くボタンにする。
-          if (hiddenCandidates.length > _SFrame._maxCandidateChips)
+          // 市場の常駐化（2026-12-24）: フルリモート案件があると応募者が増える。
+          // 大きいカードを2枚以上出している画面では、残り3人以上は札が2段に
+          // なってはみ出すので、一覧のボタンにする.
+          if (hiddenCandidates.length >
+              (candidateCards >= 2 ? 2 : _SFrame._maxCandidateChips))
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(

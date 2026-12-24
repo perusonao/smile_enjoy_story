@@ -50,7 +50,11 @@ Future<void> _pump(WidgetTester tester, PublicDemoAggregate game) async {
 }
 
 /// 2年プレイ（standard）の [seed] の [month] の月初め.
-PublicDemoAggregate _year2(int seed, {int month = 17}) {
+PublicDemoAggregate _year2(int seed, {int month = 17}) =>
+    _year2OrNull(seed, month: month)!;
+
+/// その月まで続かなかった（途中で終わった）シードは null.
+PublicDemoAggregate? _year2OrNull(int seed, {int month = 17}) {
   PublicDemoAggregate? found;
   PublicDemoStrategyBot.run(
     seed,
@@ -63,14 +67,15 @@ PublicDemoAggregate _year2(int seed, {int month = 17}) {
       }
     },
   );
-  return found!;
+  return found;
 }
 
 /// 判断シートの先頭のBPが見送られる盤面のシード. 通ったときは上のトースト
 /// （2026-12-20）で伝えるため、結果シートを確かめるこのテストは見送りの盤面で行う.
 int _seedWherePartnerIsDeclined() {
   for (var seed = 0; seed < 40; seed++) {
-    final game = _year2(seed);
+    final game = _year2OrNull(seed);
+    if (game == null) continue;
     final pending = PublicDemoPartnerDecisions.pending(game);
     if (pending == null) continue;
     final spec = PublicDemoPartnerDecisions.specFor(game, pending);
@@ -186,8 +191,10 @@ void main() {
   });
 
   testWidgets('ほかの盤面でも判断シートが 360×800 に収まる', (tester) async {
+    var checked = 0;
     for (var seed = 1; seed <= 15; seed++) {
-      final game = _year2(seed);
+      final game = _year2OrNull(seed);
+      if (game == null) continue;
       final plans = PublicDemoPartnerDecisions.plans(game);
       if (PublicDemoPartnerDecisions.pending(game) == null || plans.isEmpty) {
         continue;
@@ -197,7 +204,9 @@ void main() {
       await _openTitled(tester, '協力会社からBPの紹介（${plans.length}人）');
       expect(_sheet, findsOneWidget, reason: 'seed $seed');
       _expectSheetFits(tester, 'seed $seed');
+      checked++;
     }
+    expect(checked, greaterThan(0));
   });
 
   testWidgets('決まったBPは社員タブの「協力会社（BP）」に並ぶ（360×800）', (tester) async {

@@ -224,16 +224,20 @@ void main() {
       // Training is employee detail, on 社員.
       await switchPublicDemoTab(tester, PublicDemoTab.employees);
       await scrollToEnd(tester);
+      // 市場の常駐化（2026-12-24）: 単価が変わって倒産が1か月遅くなり、その締めで
+      // 待機の続いた鈴木は退職する。残っている佐藤のカードでも同じことを確かめる.
       expect(
-        find.byKey(const Key('public-demo-internal-training-eng-02')),
+        find.byKey(const Key('public-demo-internal-training-eng-01')),
         findsOneWidget,
         reason: 'the training card itself is still visible (read-only info)',
       );
-      expect(
-        find.byKey(const Key('public-demo-internal-training-action-eng-02')),
-        findsNothing,
-        reason: 'the mutation CTA must be hidden once terminal',
-      );
+      for (final id in ['eng-01', 'eng-02']) {
+        expect(
+          find.byKey(Key('public-demo-internal-training-action-$id')),
+          findsNothing,
+          reason: 'the mutation CTA must be hidden once terminal',
+        );
+      }
       // Employee names remain visible on 社員's own read-only cards.
       expect(find.text('佐藤 健'), findsWidgets);
 

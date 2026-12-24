@@ -37,8 +37,7 @@ PublicDemoAggregate _scene(
 
 PublicDemoAggregate _withOffer() => _scene((a) {
   final offer = a.contractOffer;
-  return offer != null &&
-      a.contractEligibleEngineers.length >= offer.headcount;
+  return offer != null && a.contractEligibleEngineers.length >= offer.headcount;
 });
 
 PublicDemoAggregate _accepted() {
@@ -48,6 +47,25 @@ PublicDemoAggregate _accepted() {
     for (final e in game.contractEligibleByCapability.take(offer.headcount))
       e.id,
   ]);
+}
+
+/// 進行中の受託案件だけを外した同じ盤面.
+PublicDemoAggregate _withoutContractWork(PublicDemoAggregate game) {
+  final json = jsonDecode(_codec.encode(game)) as Map<String, dynamic>;
+  var removed = 0;
+  void strip(Object? node) {
+    if (node is Map<String, dynamic>) {
+      final work = node['contractWork'];
+      if (work is Map && work.remove('active') != null) removed++;
+      node.values.forEach(strip);
+    } else if (node is List) {
+      node.forEach(strip);
+    }
+  }
+
+  strip(json);
+  expect(removed, 1);
+  return _codec.decode(jsonEncode(json))!;
 }
 
 PublicDemoAggregate _reload(PublicDemoAggregate game) =>
@@ -177,11 +195,17 @@ void main() {
     test('月末ごとに進み、納期の月に納品か失敗になり、翌月の締めで精算される', () {
       var game = _accepted();
       final project = game.contractWork.active!;
-      final trustBefore = game.clientBook.pointsOf(project.clientId);
+      var beforeResolve = game;
       while (game.contractWork.active != null) {
         expect(game.state.financialStatus.isTerminal, isFalse);
+        beforeResolve = game;
         game = game.closeMonthAsPlayed();
       }
+      // 同じ月には通常の参画の更新でも同じ取引先の信頼が動く。受託だけの差は、
+      // 受託をなくした同じ盤面の締めと比べて確かめる.
+      final trustWithout = _withoutContractWork(
+        beforeResolve,
+      ).closeMonthAsPlayed().clientBook.pointsOf(project.clientId);
       final done = game.contractWork.history.single;
       expect(done.isResolved, isTrue);
       expect(done.resolvedMonth, project.deadlineMonth);
@@ -190,13 +214,13 @@ void main() {
         expect(settle, -done.fee);
         expect(
           game.clientBook.pointsOf(done.clientId),
-          greaterThanOrEqualTo(trustBefore),
+          greaterThanOrEqualTo(trustWithout),
         );
       } else {
         expect(settle, done.penalty);
         expect(
           game.clientBook.pointsOf(done.clientId),
-          lessThanOrEqualTo(trustBefore),
+          lessThanOrEqualTo(trustWithout),
         );
       }
       // 入金の月の締めで、現金が台帳どおりに動く.
@@ -292,7 +316,10 @@ void main() {
         overtime.contractWork.cashIn(game.state.month),
         game.contractOvertimePay(project),
       );
-      expect(overtime.contractWork.active!.isOvertimeIn(game.state.month), isTrue);
+      expect(
+        overtime.contractWork.active!.isOvertimeIn(game.state.month),
+        isTrue,
+      );
       final id = project.memberIds.first;
       expect(
         overtime.management.satisfactionDeltas[id],

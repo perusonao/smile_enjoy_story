@@ -33,7 +33,6 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_organization.dart
 import 'package:smile_enjoy_story/game/public_demo/public_demo_contract_work.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_privacy_cert.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_welfare.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_work_style.dart';
 
 /// Issue #223 (FIRST-FUN-YEAR Seeded Balance Fix) Fresh Audit harness: a
 /// generalization of [PublicDemoSeededPlaythroughBot]

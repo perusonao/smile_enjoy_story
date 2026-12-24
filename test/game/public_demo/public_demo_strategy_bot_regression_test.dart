@@ -158,227 +158,230 @@ void main() {
     // 定期テストプレイ朝の回（2026-12-24）: 本人重視型の同席は詰まる質問を
     // 補えず、見送られた案件はその月は紹介し直さないため、面談の結果が動いた
     // ので測り直した（1000シードの合格4件は維持）.
+    // 市場の常駐化（Owner決定 2026-12-24）: 勤務形態4段階・単価±5万円・希望との
+    // 不一致の満足度・応募者の増加・業界ニュース追加で結果が変わり、測り直した
+    // （1000シードの合格4件は維持。docs/reports/SES_ONSITE-SHIFT_Result.md）.
     const expected = {
       PublicDemoStrategyKind.conservative: {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3150000,
+          finalCash: 3050000,
         ),
         1: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2470000,
+          finalCash: 2810000,
         ),
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1070000,
+          finalCash: 1820000,
         ),
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2540000,
+          finalCash: 2570000,
         ),
         666: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1860000,
+          finalCash: 2880000,
         ),
         315: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1350000,
+          finalCash: 940000,
         ),
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1940000,
+          finalCash: 2240000,
         ),
       },
       PublicDemoStrategyKind.standard: {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5251000,
+          finalCash: 5151000,
         ),
         1: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1653000,
+          finalCash: 2028000,
         ),
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1270000,
+          finalCash: 4234000,
         ),
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 4184500,
+          finalCash: 1334500,
         ),
         666: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3417500,
+          finalCash: 4207500,
         ),
         315: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1350000,
+          finalCash: 940000,
         ),
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1760000,
+          finalCash: 2820000,
         ),
       },
       PublicDemoStrategyKind.growthWithLoan: {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 11221500,
+          finalCash: 4784000,
         ),
         1: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1802000,
+          finalCash: 998000,
         ),
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3670000,
+          finalCash: 1940000,
         ),
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 7406500,
+          finalCash: 3426500,
         ),
         666: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3323500,
+          finalCash: 4003500,
         ),
         315: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3280000,
+          finalCash: 1920000,
         ),
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 4708000,
+          finalCash: 4406000,
         ),
       },
       PublicDemoStrategyKind.poorDecisions: {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5786000,
+          finalCash: 2981500,
         ),
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -2161000,
+          finalCash: -4754000,
         ),
         42: (
-          reachedMarch: true,
-          terminal: null,
-          finalCash: 1060000,
+          reachedMarch: false,
+          terminal: PublicDemoFinancialStatus.bankruptcy,
+          finalCash: -1720000,
         ),
         13: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -850500,
+          finalCash: -3855500,
         ),
         666: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -3581000,
+          finalCash: -3981000,
         ),
         315: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1588000,
+          finalCash: -740000,
         ),
         2147483000: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1323500,
+          finalCash: -1103500,
         ),
       },
       PublicDemoStrategyKind.growth: {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 6096000,
+          finalCash: 6086000,
         ),
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -98000,
+          finalCash: -111500,
         ),
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1370000,
+          finalCash: 3610000,
         ),
         13: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -462000,
+          finalCash: -261500,
         ),
         666: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -470500,
+          reachedMarch: true,
+          terminal: null,
+          finalCash: 2286500,
         ),
         315: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1940000,
+          finalCash: 454000,
         ),
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2080000,
+          finalCash: 2540000,
         ),
       },
       PublicDemoStrategyKind.balanced: {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5251000,
+          finalCash: 5151000,
         ),
         1: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2820000,
+          finalCash: 3060000,
         ),
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1270000,
+          finalCash: 4234000,
         ),
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2670000,
+          finalCash: 2920000,
         ),
         666: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2600000,
+          finalCash: 3786000,
         ),
         315: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1350000,
+          finalCash: 940000,
         ),
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2080000,
+          finalCash: 2540000,
         ),
       },
     };

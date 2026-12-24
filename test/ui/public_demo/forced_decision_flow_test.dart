@@ -175,7 +175,13 @@ void main() {
         },
       );
     }
-    final service = await _pump(tester, found!);
+    // 初回だけ強制の判断は答え済みにして、追加融資だけを調べる（_atMonthStart と同じ）.
+    final service = await _pump(
+      tester,
+      found!
+          .answerFirstAsk(PublicDemoFirstAsk.clients)
+          .answerFirstAsk(PublicDemoFirstAsk.recruitment),
+    );
     final month = service.aggregate.state.month;
 
     await tester.tap(find.byKey(_cta));

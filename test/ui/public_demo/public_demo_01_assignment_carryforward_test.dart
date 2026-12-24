@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_work_style.dart';
 import 'pick_project_helper.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
@@ -174,13 +175,14 @@ void main() {
       // contract rate, carried as this month's pending balance. Owner
       // decision 2026-12-16: April's only client offers two jobs and the
       // auto-proposal picks the one Sato is likelier to pass (業務システムの
-      // 保守, 45–51万円), so the rate lands inside that job's range.
+      // 保守, 45–51万円), so the rate lands inside that job's range,
+      // adjusted by ±5万円 for 完全常駐／フルリモート (市場の常駐化, 2026-12-24).
       final pricedRate = state.pendingRevenue;
       expect(
         pricedRate,
         inInclusiveRange(
-          PublicDemoOfferKind.firstEasy.minRate,
-          PublicDemoOfferKind.firstEasy.maxRate,
+          PublicDemoOfferKind.firstEasy.minRate - PublicDemoWorkStyle.rateStep,
+          PublicDemoOfferKind.firstEasy.maxRate + PublicDemoWorkStyle.rateStep,
         ),
         reason: 'D (August)',
       );

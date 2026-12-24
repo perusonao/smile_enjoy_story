@@ -9,6 +9,7 @@ import 'public_demo_foreign.dart';
 import 'public_demo_industry_news.dart';
 import 'public_demo_position.dart';
 import 'public_demo_rng.dart';
+import 'public_demo_work_style.dart';
 import 'public_demo_skill_sheet_padding.dart';
 
 /// 序盤の選択肢を絞る（Owner決定 2026-12-16）: 取引先との関係.
@@ -256,6 +257,8 @@ class PublicDemoOfferFit {
     this.japaneseShort = 0,
     this.globalProject = false,
     this.englishNote = '',
+    this.workStyle,
+    this.workPreference,
   }) : partnerChance = partnerChance ?? chance,
        clientChance = clientChance ?? chance;
 
@@ -277,6 +280,29 @@ class PublicDemoOfferFit {
   final int japaneseShort;
   final bool globalProject;
   final String englishNote;
+
+  /// 市場の常駐化（2026-12-24）: 案件の勤務形態と本人の希望（分からなければ null）.
+  final PublicDemoWorkStyle? workStyle;
+  final PublicDemoWorkPreference? workPreference;
+
+  PublicDemoWorkFit? get workFit => workStyle == null
+      ? null
+      : workPreference?.fitFor(workStyle!);
+
+  /// 「希望○合う」「希望✕合わない（満足度 毎月−4）」.
+  String? get workMatchShort => switch (workFit) {
+    null => null,
+    PublicDemoWorkFit.ok => '希望○合う',
+    final fit =>
+      '希望${fit == PublicDemoWorkFit.mild ? '△' : '✕'}合わない'
+          '（満足度 毎月−${-fit.satisfactionDelta}）',
+  };
+
+  /// 提案の画面の1行: 条件と、本人の希望との合否.
+  String get proposalLine {
+    final match = workMatchShort;
+    return match == null ? conditionLine : '$conditionLine・$match';
+  }
 
   /// 「日本語N3（求めるN2）」（日本語が母語でない人だけ）.
   String? get japaneseConditionLine {
@@ -383,6 +409,8 @@ class PublicDemoOfferFit {
         return '前にオファーを断った件が響き、見送られた';
       case PublicDemoInterviewKeyFactor.positionShort:
         return '格が募集の${projectPosition?.short ?? 'ポジション'}に届かず、見送られた';
+      case PublicDemoInterviewKeyFactor.workStyleMismatch:
+        return '勤務形態が本人の希望と合わず、熱意が伝わらずに見送られた';
       case PublicDemoInterviewKeyFactor.fieldStrict:
         return '$fieldLabelの経験がなく、見られ方が厳しかった';
       case PublicDemoInterviewKeyFactor.japaneseShort:
@@ -1095,11 +1123,30 @@ class PublicDemoClientBook {
       month: month,
       field: specialtyFieldFor(clientId),
     );
-    if (percent == 0 && newsPercent == 0) return base;
-    final shifted = PublicDemoIndustryNews.adjustRate(
-      PublicDemoIndustryNews.adjustRate(base, percent),
-      newsPercent,
+    // 市場の常駐化（2026-12-24）: 完全常駐は+5万、フルリモートは−5万。常駐
+    // 案件増加のニュースの月は、完全常駐がさらに上がる。どれも帯の中で動かす.
+    final style = PublicDemoWorkStyle.draw(
+      runSeed: runSeed,
+      projectId: idFor(month, clientId, kind),
     );
+    final onsitePercent = style == PublicDemoWorkStyle.onsite
+        ? PublicDemoIndustryNews.onsiteRatePercentFor(
+            runSeed: runSeed,
+            month: month,
+          )
+        : 0;
+    if (percent == 0 &&
+        newsPercent == 0 &&
+        onsitePercent == 0 &&
+        style.rateAdjustment == 0) {
+      return base;
+    }
+    final shifted =
+        PublicDemoIndustryNews.adjustRate(
+          PublicDemoIndustryNews.adjustRate(base, percent),
+          newsPercent + onsitePercent,
+        ) +
+        style.rateAdjustment;
     final position = kind.position;
     return shifted.clamp(position.minRate, position.maxRate);
   }
@@ -1135,6 +1182,8 @@ class PublicDemoClientBook {
     int industryMonths = 0,
     int? requiredJapaneseLevel,
     bool globalProject = false,
+    PublicDemoWorkStyle? workStyle,
+    PublicDemoWorkPreference? workPreference,
   }) {
     final language = languageFor(clientId, kind);
     final skill = runtime.languageSkills[language];
@@ -1256,6 +1305,18 @@ class PublicDemoClientBook {
         helped.add((PublicDemoInterviewKeyFactor.englishGlobal, bonus + 0.0));
       }
     }
+    // 市場の常駐化（2026-12-24）: 希望と合わない勤務形態は、本人の気が進まず
+    // 面談が少し不利になる.
+    if (workStyle != null && workPreference != null) {
+      final penalty = workPreference.fitFor(workStyle).interviewPenalty;
+      if (penalty > 0) {
+        chance -= penalty;
+        hurt.add((
+          PublicDemoInterviewKeyFactor.workStyleMismatch,
+          penalty.toDouble(),
+        ));
+      }
+    }
     final ownJapanese = runtime.language?.japaneseLevel;
     var japaneseShort = 0;
     if (ownJapanese != null &&
@@ -1355,6 +1416,8 @@ class PublicDemoClientBook {
       japaneseShort: japaneseShort,
       globalProject: globalProject,
       englishNote: englishNote,
+      workStyle: workStyle,
+      workPreference: workPreference,
     );
   }
 
@@ -1551,7 +1614,11 @@ class PublicDemoApplicantResume {
     this.salaryRoom,
     this.acceptsRequested = true,
     this.salaryHint,
+    this.workPreference = PublicDemoWorkPreference.any,
   });
+
+  /// 市場の常駐化（2026-12-24）: 勤務形態の希望（履歴書・面接で見える）.
+  final PublicDemoWorkPreference workPreference;
 
   final String applicantId;
   final String name;

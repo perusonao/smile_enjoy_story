@@ -355,19 +355,20 @@ class PublicDemoRandomEvent {
   static const int seasonalWeight = 6;
 
   /// 出社案件かどうか. 案件の勤務形態（[PublicDemoWorkStyle]、帰社日と同じ
-  /// 判定）が「出社」のときだけ出社扱いにする. ハイブリッドとリモートは
-  /// 出社扱いにしない. 案件の id から作り直せないときも出社扱いにしない.
+  /// 判定）が「完全常駐」「週3出社」のときだけ出社扱いにする. ハイブリッドと
+  /// フルリモートは出社扱いにしない. 案件の id から作り直せないときも出社扱いにしない.
   static bool isOnsiteAssignment({
     required int runSeed,
     required PublicDemoAssignment assignment,
   }) {
     final projectId = assignment.projectId;
     if (projectId == null) return false;
-    return PublicDemoWorkStyle.ofProject(
-          runSeed: runSeed,
-          projectId: projectId,
-        ) ==
-        PublicDemoWorkStyle.onsite;
+    final style = PublicDemoWorkStyle.ofProject(
+      runSeed: runSeed,
+      projectId: projectId,
+    );
+    return style == PublicDemoWorkStyle.onsite ||
+        style == PublicDemoWorkStyle.weeklyThree;
   }
 
   /// 取引先の倒産リスク: 本当に倒れるか（4割、シードで決まる）.

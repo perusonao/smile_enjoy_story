@@ -169,7 +169,7 @@ class MatchingEngine {
   static bool _workStyleCompatible(WorkStyle desired, RemotePolicy policy) {
     switch (desired) {
       case WorkStyle.onsite:
-        return policy == RemotePolicy.onsite || policy == RemotePolicy.hybrid;
+        return policy != RemotePolicy.remote;
       case WorkStyle.hybrid:
         return true;
       case WorkStyle.fullRemote:

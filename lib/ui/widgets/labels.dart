@@ -44,7 +44,8 @@ const Map<WorkStyle, String> workStyleLabels = {
 };
 
 const Map<RemotePolicy, String> remotePolicyLabels = {
-  RemotePolicy.onsite: '常駐',
+  RemotePolicy.onsite: '完全常駐',
+  RemotePolicy.weeklyThree: '週3出社',
   RemotePolicy.hybrid: 'ハイブリッド',
   RemotePolicy.remote: 'フルリモート',
 };

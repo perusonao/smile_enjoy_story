@@ -171,7 +171,7 @@ class PublicDemoForcedSales {
               chance: fit == null
                   ? null
                   : PublicDemoSalesDecisions.chanceOfOffer(fit),
-              chanceReason: fit?.conditionLine,
+              chanceReason: fit?.proposalLine,
               ifDeclined: '',
               personId: engineerId,
             );

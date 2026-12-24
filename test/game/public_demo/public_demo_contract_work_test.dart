@@ -65,7 +65,11 @@ PublicDemoAggregate _withoutContractWork(PublicDemoAggregate game) {
 
   strip(json);
   expect(removed, 1);
-  return _codec.decode(jsonEncode(json))!;
+  // 受託の記録だけが欠けた盤面はセーブの整合性検査に通らないので、本体の
+  // 読み込みを直接使う.
+  return PublicDemoAggregate.fromJson(
+    (json['aggregate'] as Map).cast<String, dynamic>(),
+  );
 }
 
 PublicDemoAggregate _reload(PublicDemoAggregate game) =>

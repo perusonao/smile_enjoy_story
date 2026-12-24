@@ -97,7 +97,18 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
               monthlySalary: _bonusSalaryOf(engineer.id),
               record: record,
               standing: standing,
-              line: PublicDemoBonus.lineFor(record),
+              line: PublicDemoBonus.lineFor(
+                record,
+                currentRate:
+                    workflow
+                        .assignedEngineerIds(month: state.month)
+                        .contains(engineer.id)
+                    ? workflow.assignments
+                          .where((x) => x.engineerId == engineer.id)
+                          .firstOrNull
+                          ?.monthlyRate
+                    : null,
+              ),
               suggested: PublicDemoBonus.suggestedPlan(
                 standing: standing,
                 fortune: fortune,

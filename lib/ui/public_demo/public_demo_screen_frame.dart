@@ -1039,6 +1039,8 @@ extension _SFrame on _S {
       context,
       engineerId: engineerId,
       partner: partner,
+      clientOutlook: () =>
+          PublicDemoSalesDecisions.clientOutlookLine(_game, engineerId),
       onPartnerFinished: (moves) {
         partnerResult = PublicDemoSalesDecisions.attendPartner(
           before,
@@ -1086,6 +1088,8 @@ extension _SFrame on _S {
       engineerName: PublicDemoSalesDecisions.nameOf(_game, engineerId),
       interviewerId:
           partner?.interviewerId ?? PublicDemoInterviewPlan.clientInterviewerId,
+      clientOutlook: () =>
+          PublicDemoSalesDecisions.clientOutlookLine(_game, engineerId),
       onReceive: () {
         final result = PublicDemoSalesDecisions.receiveClientResult(
           _game,

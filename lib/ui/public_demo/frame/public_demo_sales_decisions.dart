@@ -224,6 +224,7 @@ class PublicDemoSalesDecisions {
     // 帰社日（2026-12-17）: 勤務形態（出社／ハイブリッド／リモート）も添える.
     return '${project.clientName}${trust == null ? '' : '（${trust.label}）'}'
         '・${PublicDemoPosition.lineFor(aggregate.quotedRateOf(project.id, project.monthlyRate), position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate))}'
+        '${aggregate.rateNewsTagOf(project.id)}'
         '・${PublicDemoField.label(project.project.industry)}'
         '・${PublicDemoWorkStyle.of(project.project.remotePolicy).label}';
   }
@@ -1192,31 +1193,40 @@ class PublicDemoSalesDecisions {
     final fit = aggregate.proposedOfferFitFor(id);
     final PublicDemoChance chance;
     final PublicDemoChance aloneChance;
+    // 成功率は数値も先に出し、結果のあとで初めて%が出ることがないようにする
+    // （テストプレイ 2026-12-24 夜）.
+    int? percent;
+    int? alonePercent;
     final String reason;
     if (fit != null) {
-      // 同席・本人だけの成功率は、勧め（向き不向き）と同じ面談の計算から出す
-      // （2026-12-24: 表示と判定が食い違わないように）.
-      PublicDemoChance chanceOf(bool attended) {
+      // 同席・本人だけの成功率は、判定と同じ面談の計算から出す（2026-12-24:
+      // 表示と判定が食い違わないように）. 客先面談は判定そのものの合格率.
+      int percentOf(bool attended) {
         final plan = aggregate.interviewPlanFor(
           id,
-          partner: true,
-          attended: attended,
+          partner: !atClient,
+          attended: attended && !atClient,
         );
-        if (plan == null) return chanceWithPadding(fit, fit.chance);
+        if (plan == null) return chancePercentWithPadding(fit, fit.chance);
         final step = plan
-            .play(attended ? plan.bestMoves : plan.autoMoves)
+            .play(plan.attended ? plan.bestMoves : plan.autoMoves)
             .effectiveRate;
-        return chanceWithPadding(
+        if (atClient) return step;
+        return chancePercentWithPadding(
           fit,
           (step * fit.clientStepRate / 100).round().clamp(5, 95),
         );
       }
 
-      chance = chanceOf(true);
-      aloneChance = chanceOf(false);
-      reason = fit.padded
-          ? '${fit.conditionLine}・盛った分を突っ込まれることも'
-          : fit.conditionLine;
+      percent = percentOf(true);
+      alonePercent = percentOf(false);
+      chance = PublicDemoChance.ofPercent(percent);
+      aloneChance = PublicDemoChance.ofPercent(alonePercent);
+      reason = [
+        fit.conditionLine,
+        ?fit.riskLine,
+        if (fit.padded && !atClient) '盛った分を突っ込まれることも',
+      ].join('・');
     } else {
       final scores = interviewScores(aggregate, id);
       final low = atClient
@@ -1241,6 +1251,7 @@ class PublicDemoSalesDecisions {
             cost: 'なし',
             outcome: '客先面談をその場で行う。合格なら受注',
             chance: chance,
+            chanceNote: percent == null ? null : '$percent%',
             chanceReason: reason,
             ifDeclined: '提案中のまま',
           ),
@@ -1264,21 +1275,9 @@ class PublicDemoSalesDecisions {
     // 同席判断（2026-12-21）: 相手担当のタイプと案件の厳しさで、同席した方が
     // いい面談と、本人だけの方が伸びる面談が分かれる.
     final advice = attendPlan?.advice;
-    // カードの文言と成功率は、ひよりの助言と同じ向き（[advice.fit]）にそろえる
-    // （2026-12-23: 「同席して」の助言に赤字で反対の材料が出ていた）. 反対向きの
-    // 材料はカードに出さず、差がなければ「どちらでも同じ」と言う.
-    var attendChance = chance;
-    var soloChance = aloneChance;
-    switch (advice?.fit) {
-      case PublicDemoAttendFit.attend:
-        if (soloChance.index < attendChance.index) soloChance = attendChance;
-      case PublicDemoAttendFit.alone:
-        if (attendChance.index < soloChance.index) attendChance = soloChance;
-      case PublicDemoAttendFit.either:
-        soloChance = attendChance;
-      case null:
-        break;
-    }
+    // カードの文言は、ひよりの助言と同じ向き（[advice.fit]）にそろえる
+    // （2026-12-23: 「同席して」の助言に赤字で反対の材料が出ていた）. 成功率は
+    // 判定と同じ計算の値をそのまま出す（丸めて合わせない）.
     const eitherLine = 'どちらでも同じ（合格率はほぼ変わらない）';
     final knownAlone =
         fit != null &&
@@ -1339,7 +1338,8 @@ class PublicDemoSalesDecisions {
             PublicDemoAttendFit.either => '行動を1回使う',
             null => '行動を1回使う。補足しすぎると本人が答えられないと見られる',
           },
-          chance: attendChance,
+          chance: chance,
+          chanceNote: percent == null ? null : '$percent%',
           chanceReason: reason,
           ifDeclined: '同席なしで受けるか、取り下げる',
           disabledReason: noTurn,
@@ -1357,7 +1357,8 @@ class PublicDemoSalesDecisions {
           demerit: advice?.fit == PublicDemoAttendFit.attend
               ? '同席した方が通りやすい'
               : null,
-          chance: soloChance,
+          chance: aloneChance,
+          chanceNote: alonePercent == null ? null : '$alonePercent%',
           chanceReason: reason,
           ifDeclined: '行動を使わない',
         ),
@@ -1373,16 +1374,11 @@ class PublicDemoSalesDecisions {
     );
   }
 
-  /// 盛って出しているときは、上位会社面談で突っ込まれる分だけ見込みを下げて
-  /// 高・中・低にする.
-  static PublicDemoChance chanceWithPadding(
-    PublicDemoOfferFit fit,
-    int percent,
-  ) => PublicDemoChance.ofPercent(
-    fit.padded
-        ? percent * (100 - PublicDemoSkillSheetPadding.probeChance) ~/ 100
-        : percent,
-  );
+  /// 盛って出しているときは、上位会社面談で突っ込まれる分だけ下げた見込み（%）.
+  static int chancePercentWithPadding(PublicDemoOfferFit fit, int percent) =>
+      fit.padded
+      ? percent * (100 - PublicDemoSkillSheetPadding.probeChance) ~/ 100
+      : percent;
 
   /// 提案のあと「スキルシートをどう出すか」（2026-12-17）.
   static PublicDemoDecisionSpec skillSheetSpec(
@@ -1402,7 +1398,8 @@ class PublicDemoSalesDecisions {
       title: '$nameのスキルシートをどう出すか',
       situation: project == null
           ? '経歴どおりに出すか、経験を1年盛るか'
-          : '${project.title}・${honest?.conditionLine ?? ''}',
+          : '${project.title}・${honest?.conditionLine ?? ''}'
+                '${aggregate.rateNewsTagOf(projectId)}',
       hiyoriOpinion: 'そのまま出しましょう。盛ると、あとで困ります。',
       salesOpinion: '1年盛れば単価が上がって、面談も通りやすいですよ。',
       salesVoiceName: _voice(aggregate),
@@ -1421,7 +1418,9 @@ class PublicDemoSalesDecisions {
               ? '経歴どおり。あとで困ることはない'
               : '単価帯${PublicDemoProjectBands.rateBandFor(rate)}のまま。あとで困らない',
           chance: honest == null ? null : chanceOfOffer(honest),
-          chanceReason: honest?.conditionLine,
+          chanceReason: honest == null
+              ? null
+              : [honest.conditionLine, ?honest.riskLine].join('・'),
           ifDeclined: '盛った経歴で出す',
         ),
         PublicDemoDecisionOption(
@@ -1433,7 +1432,9 @@ class PublicDemoSalesDecisions {
               : '単価帯が${PublicDemoProjectBands.rateBandFor(rate + PublicDemoSkillSheetPadding.rateBump)}に上がる',
           chance: padded == null
               ? null
-              : chanceWithPadding(padded, padded.chance),
+              : PublicDemoChance.ofPercent(
+                  chancePercentWithPadding(padded, padded.chance),
+                ),
           chanceReason: padded == null
               ? null
               : '${padded.conditionLine}・突っ込まれることも',
@@ -2885,7 +2886,11 @@ class PublicDemoSalesDecisions {
       }
       if (identical(before, current)) break;
     }
-    if (stageOf() != PublicDemoSalesStage.introduced) {
+    // 選んだ案件で提案できていなければ、前の提案（盛って出した案件かも
+    // しれない）のまま面談へ進めない（テストプレイ 2026-12-24 夜: 「そのまま
+    // 出す」を選んだのに盛り表示になった）.
+    if (stageOf() != PublicDemoSalesStage.introduced ||
+        current.matchingProposalFor(engineerId)?.projectId != projectId) {
       return PublicDemoDecisionResult(aggregate);
     }
     return PublicDemoDecisionResult(current);
@@ -3001,8 +3006,6 @@ class PublicDemoSalesDecisions {
     final fit = aggregate.proposedOfferFitFor(engineerId);
     // 客先判定の理由（2026-12-21）: 結果を受ける前の状態から求める.
     final basis = aggregate.clientJudgementLinesFor(engineerId);
-    // 見送りの一言（2026-12-22）: 結果を受ける前の合格率から求める.
-    final chanceReason = clientChanceReason(aggregate, engineerId);
     if (stageOf() == PublicDemoSalesStage.partnerInterviewPassed) {
       current = current.recordEngineerInterviewResult(
         engineerId: engineerId,
@@ -3017,7 +3020,7 @@ class PublicDemoSalesDecisions {
           PublicDemoDecisionOutcome(
             success: false,
             title: '客先面談で見送り',
-            line: failureLine(current, engineerId, fit, reason: chanceReason),
+            line: failureLine(current, engineerId, fit),
             personId: engineerId,
             basis: basis,
           ),
@@ -3221,11 +3224,9 @@ class PublicDemoSalesDecisions {
   }
 
   /// 落ちた理由（1行）と、同じ月にもう1件へ出し直せるか.
-  /// 客先面談で見送られたときの一言（2026-12-22 テストプレイ指摘: 上位面談の
-  /// 手応えが合格ラインを超えていても、理由なしで見送りになった）. 客先面談の
-  /// 合格率（上位面談の手応えを反映済み）を添え、高かったのに外れたときは
-  /// 運だと分かるようにする。帳簿の案件でなければ null（従来の文）.
-  static String? clientChanceReason(
+  /// 客先の結果を受ける前に出す1行（テストプレイ 2026-12-24 夜: 合格率が
+  /// 結果のあとで初めて出ていた）. 客先の判定と同じ合格率と、不安材料.
+  static String? clientOutlookLine(
     PublicDemoAggregate aggregate,
     String engineerId,
   ) {
@@ -3235,10 +3236,9 @@ class PublicDemoSalesDecisions {
       attended: false,
     );
     if (plan == null) return null;
-    final rate = plan.play(plan.bestMoves).effectiveRate;
-    return rate >= 50
-        ? '客先の合格率は$rate%。通る見込みの側だったが、今回は見送りの側に出た'
-        : '客先の合格率は$rate%と低く、見送られた';
+    final rate = plan.play(plan.autoMoves).effectiveRate;
+    final risk = aggregate.proposedOfferFitFor(engineerId)?.riskLine;
+    return '客先の合格率 $rate%${risk == null ? '' : '（$risk）'}';
   }
 
   static String failureLine(

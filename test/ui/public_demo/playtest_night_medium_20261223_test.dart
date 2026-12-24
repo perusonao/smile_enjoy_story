@@ -103,17 +103,19 @@ void main() {
 
   test('2. 単価が案件単価と違うときは内訳が出て、合計が提示単価になる', () {
     var checked = 0;
-    final man = RegExp(r'(\d+(?:\.\d+)?)万円');
+    final man = RegExp(r'([+−]?)\D*?(\d+(?:\.\d+)?)万円');
     for (final a in boards) {
       for (final c in a.projectCandidatesForMonth(a.state.month)) {
         final quoted = a.quotedRateOf(c.id, c.monthlyRate);
         final line = a.rateBreakdownOf(c.id);
-        if (quoted == c.monthlyRate) {
+        // 業界ニュースで動いた月は、その分も内訳に出る（2026-12-24 夜）.
+        if (quoted == c.monthlyRate && a.newsRateAdjustmentOf(c.id) == 0) {
           expect(line, isNull);
           continue;
         }
         final values = [
-          for (final m in man.allMatches(line!)) double.parse(m[1]!),
+          for (final m in man.allMatches(line!))
+            (m[1] == '−' ? -1 : 1) * double.parse(m[2]!),
         ];
         expect(values.fold<double>(0, (x, y) => x + y) * 10000, quoted);
         checked++;

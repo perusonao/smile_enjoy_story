@@ -145,7 +145,12 @@ void main() {
         rateSum: 6 * 900000,
         renewals: 1,
       );
-      expect(PublicDemoBonus.lineFor(worked), '単価90万円の案件に6か月参画し契約更新を勝ち取った');
+      expect(PublicDemoBonus.lineFor(worked), '平均単価90万円・期内6か月参画・契約更新1回');
+      // 参画中は、ホームと同じ今の単価を出す.
+      expect(
+        PublicDemoBonus.lineFor(worked, currentRate: 690000),
+        '今の単価69万円・期内6か月参画・契約更新1回',
+      );
       expect(
         PublicDemoBonus.lineFor(const PublicDemoBonusRecord(waits: 3)),
         '待機が3か月続いた',
@@ -154,7 +159,7 @@ void main() {
           .withInterview(passed: true)
           .withInterview(passed: true)
           .withInterview(passed: true);
-      expect(PublicDemoBonus.lineFor(streak), '面談で3件連続合格');
+      expect(PublicDemoBonus.lineFor(streak), '面談合格3件');
       expect(
         PublicDemoBonus.lineFor(const PublicDemoBonusRecord()),
         'この期の目立った動きはなかった',

@@ -29,6 +29,7 @@ Future<PublicDemoDecisionOutcome?> showPublicDemoClientResult(
   int? gauge,
   String? missedLine,
   bool rateLowered = false,
+  String? Function()? clientOutlook,
 }) => showGeneralDialog<PublicDemoDecisionOutcome?>(
   context: context,
   barrierDismissible: false,
@@ -46,6 +47,7 @@ Future<PublicDemoDecisionOutcome?> showPublicDemoClientResult(
           gauge: gauge,
           missedLine: missedLine,
           rateLowered: rateLowered,
+          clientOutlook: clientOutlook,
           onReceive: onReceive,
           onDone: (outcome) => Navigator.of(dialogContext).pop(outcome),
         ),
@@ -68,11 +70,15 @@ class PublicDemoClientResultFlow extends StatefulWidget {
     this.missedLine,
     this.rateLowered = false,
     this.reasonLines = const [],
+    this.clientOutlook,
   });
 
   final String engineerId;
   final String engineerName;
   final List<String> reasonLines;
+
+  /// 結果を受ける前に出す、客先の合格率の1行.
+  final String? Function()? clientOutlook;
 
   /// 上位会社の担当（取引先の担当の顔）.
   final String interviewerId;
@@ -119,6 +125,7 @@ class _PublicDemoClientResultFlowState
         missedLine: widget.missedLine,
         rateLowered: widget.rateLowered,
         reasonLines: widget.reasonLines,
+        clientOutlookLine: widget.clientOutlook?.call(),
         onReceive: _receive,
       );
     }
@@ -144,12 +151,14 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
     this.missedLine,
     this.rateLowered = false,
     this.reasonLines = const [],
+    this.clientOutlookLine,
   });
 
   final String engineerId;
   final String engineerName;
   final String interviewerId;
   final int? gauge;
+  final String? clientOutlookLine;
   final String? missedLine;
   final bool rateLowered;
   final VoidCallback onReceive;
@@ -297,6 +306,17 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: Colors.black54),
           ),
+          if (clientOutlookLine != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              clientOutlookLine!,
+              key: const Key('public-demo-client-outlook'),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+            ),
+          ],
           const SizedBox(height: 8),
           SizedBox(
             height: 56,

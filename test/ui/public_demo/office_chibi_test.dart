@@ -349,7 +349,8 @@ void main() {
       // 入社前受注の稼働直結（2026-12-21）で seed 2 の3月になった.
       // 面談の判定の修正（2026-12-24）で seed 44 の3月になった.
       // 市場の常駐化（2026-12-24）で seed 7 の3月になった.
-      final game = _botMonth(7, _hireEveryMonth, 15);
+      // 同じ案件の単価・勤務形態の固定（2026-12-24 夜）で seed 5 の3月になった.
+      final game = _botMonth(5, _hireEveryMonth, 15);
       expect(game.officeHeadcount, 14);
       expect(game.officeStage, PublicDemoOfficeStage.buildingFloor);
       await _pump(tester, game);

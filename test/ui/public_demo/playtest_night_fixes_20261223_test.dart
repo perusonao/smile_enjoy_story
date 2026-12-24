@@ -14,6 +14,7 @@ import 'package:smile_enjoy_story/domain/models/programming_language.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_frame_display.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decision_sheet.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_value_breakdown.dart';
 
@@ -199,7 +200,15 @@ void main() {
                 expect(spec.hiyoriOpinion, contains('どちらでも同じ'), reason: reason);
                 expect(attend.merit, contains('どちらでも同じ'), reason: reason);
                 expect(alone.merit, contains('どちらでも同じ'), reason: reason);
-                expect(attend.chance, alone.chance, reason: reason);
+                // 成功率は判定の計算の値をそのまま出す（2026-12-24 夜）。差は
+                // 「どちらでも同じ」の幅の中.
+                int percent(PublicDemoDecisionOption o) =>
+                    int.parse(o.chanceNote!.replaceAll('%', ''));
+                expect(
+                  (percent(attend) - percent(alone)).abs(),
+                  lessThanOrEqualTo(PublicDemoAttendAdvice.tiltLimit),
+                  reason: reason,
+                );
             }
           }
         }

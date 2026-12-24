@@ -394,6 +394,29 @@ class PublicDemoOfferFit {
         '${japanese == null ? '' : '・$japanese'}';
   }
 
+  /// 面談の前に分かる不安材料（1つ）。見送りの理由（[failureReason]）に
+  /// 出るものは、ここで先に出す。なければ null.
+  String? get riskLine {
+    final risk = switch (hurt.firstOrNull) {
+      PublicDemoInterviewKeyFactor.lowSatisfaction => '気持ちが沈んでいる',
+      PublicDemoInterviewKeyFactor.attendanceIssue => '遅刻・欠勤が不安',
+      PublicDemoInterviewKeyFactor.sociabilityHurt => '受け答えが硬い',
+      PublicDemoInterviewKeyFactor.techShort => '経験の割に腕が不足',
+      PublicDemoInterviewKeyFactor.declinedBefore => '前の辞退が響く',
+      PublicDemoInterviewKeyFactor.positionShort => '格が募集に届かない',
+      PublicDemoInterviewKeyFactor.workStyleMismatch => '勤務形態が希望と違う',
+      PublicDemoInterviewKeyFactor.fieldStrict => '$fieldLabelが未経験',
+      PublicDemoInterviewKeyFactor.japaneseShort => '日本語が不足',
+      _ => null,
+    };
+    if (!holdsLanguage) return risk ?? '技術が未経験';
+    if (shortMonths > 0) {
+      final short = '経験が${PublicDemoClientBook.yearsLabel(shortMonths)}不足';
+      return risk == null ? short : '$short・$risk';
+    }
+    return risk;
+  }
+
   /// 落ちたときの理由（1行）。何が一番響いたかを言う（経験の差が主因）.
   String get failureReason {
     switch (hurt.firstOrNull) {
@@ -1104,10 +1127,14 @@ class PublicDemoClientBook {
     required int month,
     required String clientId,
     required PublicDemoOfferKind kind,
+    bool withNews = true,
   }) {
+    // 同じ取引先の同じ種類の案件は、月が変わっても同じ案件（テストプレイ
+    // 2026-12-24 夜: 理由なく月ごとに単価が動いた）。元の単価は月で引き直さず、
+    // 動くのは理由を出せる業界ニュースの分だけ.
     final random = PublicDemoRng.random(
       runSeed: runSeed,
-      month: month,
+      month: 0,
       namespace: PublicDemoRngNamespace.clientBook,
       identifier: 'rate:$clientId:${kind.name}',
     );
@@ -1118,18 +1145,20 @@ class PublicDemoClientBook {
     final percent = PublicDemoCompanyCatalog.byId(clientId)?.ratePercent ?? 0;
     // 業界ニュース（2026-12-20）: 月・分野の市況で、新しく出る案件の単価が動く
     // （ニュースがない月は0%で、これまでの単価のまま）.
-    final newsPercent = PublicDemoIndustryNews.ratePercentFor(
-      runSeed: runSeed,
-      month: month,
-      field: specialtyFieldFor(clientId),
-    );
+    final newsPercent = !withNews
+        ? 0
+        : PublicDemoIndustryNews.ratePercentFor(
+            runSeed: runSeed,
+            month: month,
+            field: specialtyFieldFor(clientId),
+          );
     // 市場の常駐化（2026-12-24）: 完全常駐は+5万、フルリモートは−5万。常駐
     // 案件増加のニュースの月は、完全常駐がさらに上がる。どれも帯の中で動かす.
     final style = PublicDemoWorkStyle.draw(
       runSeed: runSeed,
       projectId: idFor(month, clientId, kind),
     );
-    final onsitePercent = style == PublicDemoWorkStyle.onsite
+    final onsitePercent = withNews && style == PublicDemoWorkStyle.onsite
         ? PublicDemoIndustryNews.onsiteRatePercentFor(
             runSeed: runSeed,
             month: month,

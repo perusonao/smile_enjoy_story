@@ -155,6 +155,9 @@ void main() {
     // 帰社日と面談の形骸化対策（Owner決定 2026-12-21）: 上位会社の担当のタイプと
     // 案件の厳しさで同席の効き方が変わり、面談の乱数結果が動いたため測り直した
     // （main の #347・#341・#343・#339・#346 を取り込んだ上で。1000シードの合格4件は維持）.
+    // 定期テストプレイ朝の回（2026-12-24）: 本人重視型の同席は詰まる質問を
+    // 補えず、見送られた案件はその月は紹介し直さないため、面談の結果が動いた
+    // ので測り直した（1000シードの合格4件は維持）.
     const expected = {
       PublicDemoStrategyKind.conservative: {
         0: (
@@ -170,7 +173,7 @@ void main() {
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2010000,
+          finalCash: 1070000,
         ),
         13: (
           reachedMarch: true,
@@ -207,7 +210,7 @@ void main() {
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1277000,
+          finalCash: 1270000,
         ),
         13: (
           reachedMarch: true,
@@ -242,9 +245,9 @@ void main() {
           finalCash: 1802000,
         ),
         42: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -195000,
+          reachedMarch: true,
+          terminal: null,
+          finalCash: 3670000,
         ),
         13: (
           reachedMarch: true,
@@ -279,9 +282,9 @@ void main() {
           finalCash: -2161000,
         ),
         42: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -3124000,
+          reachedMarch: true,
+          terminal: null,
+          finalCash: 1060000,
         ),
         13: (
           reachedMarch: false,
@@ -316,9 +319,9 @@ void main() {
           finalCash: -98000,
         ),
         42: (
-          reachedMarch: false,
-          terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -276000,
+          reachedMarch: true,
+          terminal: null,
+          finalCash: 1370000,
         ),
         13: (
           reachedMarch: false,
@@ -355,7 +358,7 @@ void main() {
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2360000,
+          finalCash: 1270000,
         ),
         13: (
           reachedMarch: true,

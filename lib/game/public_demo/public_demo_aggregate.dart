@@ -1459,7 +1459,10 @@ class PublicDemoAggregate {
     var next = workflow.beginSelling(engineerId);
     // 見送られた案件の提案は持ち越さない（2026-12-24: 再営業の「案件紹介」が、
     // 客先で見送られた同じ案件をもう一度紹介していた）.
-    if (isRetry) next = next.withoutMatchingProposal(engineerId);
+    // 別の案件の提案は残す.
+    if (isRetry && isProposalRejectedThisMonth(engineerId)) {
+      next = next.withoutMatchingProposal(engineerId);
+    }
     return _copyWith(workflow: next);
   }
 

@@ -352,7 +352,8 @@ void main() {
   testWidgets('営業タブに営業求人の常設の入口があり、見送ったあとも開ける', (tester) async {
     PublicDemoAggregate? scene;
     PublicDemoStrategyBot.run(
-      3,
+      // 2026-12-24: 面談の判定の修正で盤面が変わり、seed 7 にした.
+      7,
       PublicDemoStrategyPolicy.growthWithLoan,
       onMonthStart: (a) {
         if (scene == null && a.salesRecruitShown && a.state.month >= 8) {
@@ -433,7 +434,7 @@ void main() {
     test('終わった案件は単価・終わり方つきで残り、1年の通しで壊れない', () {
       var withHistory = 0;
       PublicDemoStrategyBot.run(
-        3,
+        7,
         PublicDemoStrategyPolicy.growthWithLoan,
         onMonthStart: (a) {
           for (final r in a.state.engineerRuntimes) {

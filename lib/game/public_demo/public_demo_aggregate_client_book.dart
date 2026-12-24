@@ -308,6 +308,16 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
 
   bool get directPrimeOpen => directPrimeLockReason == null;
 
+  /// 今月の見送りで、[engineerId] を [projectId] に出せないか.
+  bool isRejectedProjectFor(String engineerId, String projectId) {
+    if (!clientBook.failedProjects.containsKey(projectId)) return false;
+    // 佐藤が全案件で見送られた月は、鈴木は同じ案件に出し直せる（見送りは
+    // 本人のもの）. 鈴木自身が今月落ちたあとは、通常どおり出せない.
+    return !(engineerId != PublicDemoClientBook.firstEngineerId &&
+        clientBook.lastFailMonth[engineerId] != state.month &&
+        satoExhaustedThisMonth);
+  }
+
   /// [engineerId] を [projectId] に出せない理由（出せるなら null）.
   String? proposalBlockReason(String engineerId, String projectId) {
     if (state.management.isTransferredToSales(engineerId)) {
@@ -320,14 +330,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (visaBlocksProposal(engineerId)) {
       return '在留資格が切れている（更新すると提案できる）';
     }
-    // 佐藤が全案件で見送られた月は、鈴木は同じ案件に出し直せる（見送りは
-    // 本人のもの）. 鈴木自身が今月落ちたあとは、通常どおり出せない.
-    final satoOpensForOthers =
-        engineerId != PublicDemoClientBook.firstEngineerId &&
-        clientBook.lastFailMonth[engineerId] != state.month &&
-        satoExhaustedThisMonth;
-    if (clientBook.failedProjects.containsKey(projectId) &&
-        !satoOpensForOthers) {
+    if (isRejectedProjectFor(engineerId, projectId)) {
       return '今月はこの案件で見送られた';
     }
     if (heldOffersFor(engineerId).any((c) => c.projectId == projectId)) {
@@ -645,6 +648,38 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       probed: partner && paddingProbedFor(engineerId, projectId),
       // 客先の結果は、上位会社面談の手応え（保存済みの点）で補正する.
       partnerScore: partner ? null : _partnerScoreOf(engineerId),
+      experience: _interviewExperienceOf(engineerId, fit.language),
+    );
+  }
+
+  /// 面談のセリフに使う、本人の実際の経験（盛った分は含めない）.
+  PublicDemoInterviewExperience _interviewExperienceOf(
+    String engineerId,
+    ProgrammingLanguage language,
+  ) {
+    final runtime = state.runtimeForOrNull(engineerId);
+    if (runtime == null) return const PublicDemoInterviewExperience();
+    final skills =
+        [
+          for (final entry in runtime.languageSkills.entries)
+            if (entry.value.actualExperienceMonths > 0) entry,
+        ]..sort(
+          (a, b) => b.value.actualExperienceMonths.compareTo(
+            a.value.actualExperienceMonths,
+          ),
+        );
+    final held =
+        runtime.languageSkills[language]?.actualExperienceMonths ?? 0;
+    final longest = skills.firstOrNull;
+    return PublicDemoInterviewExperience(
+      projectLanguageMonths: held,
+      otherLanguage: held > 0 || longest == null
+          ? null
+          : PublicDemoClientBook.languageLabel(longest.key),
+      totalMonths: max(
+        runtime.totalItExperienceMonths,
+        longest?.value.actualExperienceMonths ?? 0,
+      ),
     );
   }
 

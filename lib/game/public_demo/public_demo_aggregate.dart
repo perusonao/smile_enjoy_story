@@ -1456,11 +1456,26 @@ class PublicDemoAggregate {
         stage == PublicDemoSalesStage.partnerInterviewFailed ||
         stage == PublicDemoSalesStage.clientInterviewFailed;
     if (isRetry && !canResumeSelling(engineerId)) return this;
-    return _copyWith(workflow: workflow.beginSelling(engineerId));
+    var next = workflow.beginSelling(engineerId);
+    // 見送られた案件の提案は持ち越さない（2026-12-24: 再営業の「案件紹介」が、
+    // 客先で見送られた同じ案件をもう一度紹介していた）.
+    if (isRetry) next = next.withoutMatchingProposal(engineerId);
+    return _copyWith(workflow: next);
   }
 
+  /// 今月見送られた案件は紹介しない（その月の再営業紹介から除外する）.
   PublicDemoAggregate introduceProject(String engineerId) =>
-      _copyWith(workflow: workflow.introduceProject(engineerId));
+      isProposalRejectedThisMonth(engineerId)
+      ? this
+      : _copyWith(workflow: workflow.introduceProject(engineerId));
+
+  /// 持っている提案の案件が、今月の見送りで出し直せないものか（佐藤が
+  /// 全案件で見送られた月に、ほかの人が同じ案件に出す例外は
+  /// [proposalBlockReason] と同じ）.
+  bool isProposalRejectedThisMonth(String engineerId) {
+    final projectId = workflow.matchingProposalFor(engineerId)?.projectId;
+    return projectId != null && isRejectedProjectFor(engineerId, projectId);
+  }
 
   /// 参画を決める。保持していたほかの合格オファーは断り扱いになり、断った
   /// 取引先の信頼度が小さく下がる（2026-12-19）.

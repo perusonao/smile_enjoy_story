@@ -1239,6 +1239,16 @@ class PublicDemoWorkflowState {
         to: PublicDemoSalesStage.selling,
       );
 
+  /// [engineerId] の提案（matching proposal）だけを外す。合格オファーなどの
+  /// 候補は触らない.
+  PublicDemoWorkflowState withoutMatchingProposal(String engineerId) =>
+      _copyWith(
+        matchingProposals: [
+          for (final proposal in matchingProposals)
+            if (proposal.engineerId != engineerId) proposal,
+        ],
+      );
+
   PublicDemoWorkflowState introduceProject(String engineerId) =>
       _transitionEngineerStage(
         engineerId,

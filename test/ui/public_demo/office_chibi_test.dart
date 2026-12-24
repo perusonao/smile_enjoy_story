@@ -346,7 +346,8 @@ void main() {
       // seed 169 の1月（内部13月）になった. 人・物語・節目と営業の複数採用
       // （2026-12-20）で抽選がまた変わり、seed 16 の3月（内部15月）になった. ポジション＝単価帯（2026-12-20）で seed 247 の3月に変わった.
       // 入社前受注の稼働直結（2026-12-21）で seed 2 の3月になった.
-      final game = _botMonth(2, _hireEveryMonth, 15);
+      // 面談の判定の修正（2026-12-24）で seed 44 の3月になった.
+      final game = _botMonth(44, _hireEveryMonth, 15);
       expect(game.officeHeadcount, 14);
       expect(game.officeStage, PublicDemoOfficeStage.buildingFloor);
       await _pump(tester, game);

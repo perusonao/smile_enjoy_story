@@ -253,7 +253,9 @@ extension _SCommands on _S {
     // すでに提案済みの案件がある（別の月から続いている等）ときは、それを
     // 変えずに紹介だけ進める.
     String? projectId;
-    if (_game.matchingProposalFor(engineerId) == null) {
+    // 今月見送られた案件の提案が残っている（前のセーブ）ときは、選び直す.
+    if (_game.matchingProposalFor(engineerId) == null ||
+        _game.isProposalRejectedThisMonth(engineerId)) {
       final projects = PublicDemoForcedSales.candidateProjects(
         _game,
         engineerId,

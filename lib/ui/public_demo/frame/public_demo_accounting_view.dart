@@ -26,8 +26,9 @@ class PublicDemoAccountingMetrics {
   /// 余りを埋めるときのグラフの最小の高さ（オフィスの欄を入れても
   /// 360×800 でスクロールしない高さ）. 私生活エピソードの見舞金・接待費が
   /// 「その他：出来事」に出て、「今月すでに動いた分」と2行になっても収まるよう、
-  /// 88 から 74 に詰めた（2026-12-20）.
-  static const double chartMinFillHeight = 74;
+  /// 88 から 74 に詰めた（2026-12-20）. 社員10人以上の盤面の
+  /// 19px のはみ出しを直すため 66 に詰めた（2026-12-24）.
+  static const double chartMinFillHeight = 66;
 }
 
 class PublicDemoCashPoint {
@@ -337,6 +338,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
   static const Color _netCashColor = Color(0xFF1E88E5);
   static const Color _earningColor = PublicDemoFacePalette.working;
   static const Color _waitingColor = Color(0xFF9E9E9E);
+  static const Color _discountColor = Color(0xFFBCAAA4);
   static const Color _departureColor = PublicDemoFacePalette.danger;
 
   @override
@@ -431,15 +433,25 @@ class PublicDemoAccountingSummary extends StatelessWidget {
           ),
         ],
       );
-      return term == null ? row : PublicDemoTerm(term: term, showIcon: false, child: row);
+      return term == null
+          ? row
+          : PublicDemoTerm(term: term, showIcon: false, child: row);
     }
 
+    final earningDiscount = value.retentionDiscount + value.partnerShortfall;
+    final extras = [
+      if (earningDiscount > 0) '稼ぐ力の割引 −${publicDemoManYen(earningDiscount)}',
+      if (value.inHouseValue > 0)
+        '自社開発 +${publicDemoManYen(value.inHouseValue)}',
+    ];
     final positives = [
       (math.max(0, value.netCash), _netCashColor),
       (math.max(0, value.earningPower), _earningColor),
+      (value.inHouseValue, _earningColor),
     ];
     final negatives = [
       (math.max(0, -value.netCash), _departureColor),
+      (earningDiscount, _discountColor),
       (value.waitingCost, _waitingColor),
       (value.departureLoss, _departureColor),
       (value.creditPenalty, _departureColor),
@@ -473,7 +485,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
       mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
       children: [
         if (fill) Expanded(child: chartBox) else chartBox,
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         box(
           key: const Key('public-demo-accounting-balance-3'),
           children: [
@@ -484,7 +496,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
           ],
         ),
         if (display.office case final office?) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           box(
             key: const Key('public-demo-accounting-office'),
             children: [
@@ -539,7 +551,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
             ],
           ),
         ],
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         box(
           key: const Key('public-demo-accounting-value-breakdown'),
           children: [
@@ -554,10 +566,45 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                         term: '企業価値',
                         child: label('企業価値（稼ぐ力・待機は6か月分）'),
                       ),
-                      big(
-                        publicDemoManYen(value.value),
-                        key: const Key('public-demo-accounting-value'),
-                        size: 38,
+                      // 純資金の内訳（2026-12-24 定期テストプレイ）は、大きな
+                      // 数字の横に置いて高さを増やさない（360×800）.
+                      Row(
+                        children: [
+                          big(
+                            publicDemoManYen(value.value),
+                            key: const Key('public-demo-accounting-value'),
+                            size: 38,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                '純資金 ${publicDemoManYen(value.netCash)}＝\n'
+                                '現金${publicDemoManYen(value.cash)}'
+                                '+売掛金${publicDemoManYen(value.pendingRevenue)}'
+                                '−借入残${publicDemoManYen(value.loanBalance)}'
+                                '${value.officeDeposit > 0 ? '+敷金${publicDemoManYen(value.officeDeposit)}' : ''}'
+                                // 稼ぐ力（月額×6）から引く分（定着係数・BP）と
+                                // 自社開発の分. 凡例を増やすと行が増えるのでここに書く.
+                                '${extras.isEmpty ? '' : '\n${extras.join('・')}'}',
+                                key: const Key(
+                                  'public-demo-accounting-net-cash',
+                                ),
+                                textAlign: TextAlign.right,
+                                maxLines: 3,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  height: 1.2,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
                       ),
                     ],
                   ),

@@ -102,6 +102,9 @@ void main() {
               _man(v.value),
               _man(v.netCash) +
                   _man(v.earningPower) -
+                  _man(v.retentionDiscount) -
+                  _man(v.partnerShortfall) +
+                  _man(v.inHouseValue) -
                   _man(v.waitingCost) -
                   _man(v.departureLoss) -
                   _man(v.creditPenalty),

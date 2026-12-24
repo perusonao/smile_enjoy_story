@@ -161,7 +161,11 @@ extension _SFrame on _S {
             return _GuideFocus(hint.text, _GuideSpot.none);
           // 解放の告知: ホームでは「事業」の入口の札を光らせる.
           case PublicDemoGuideTarget.entry:
-            return _GuideFocus(hint.text, _GuideSpot.businessEntry, hint.tipKey);
+            return _GuideFocus(
+              hint.text,
+              _GuideSpot.businessEntry,
+              hint.tipKey,
+            );
           case PublicDemoGuideTarget.mission:
             final card = _homeCardDecision(
               _listedDecisions,
@@ -447,6 +451,25 @@ extension _SFrame on _S {
     _scheduleForcedSales();
   }
 
+  /// ガイドバー（ひより1行）のタップ: 該当の画面へ移るだけで、実行はしない
+  /// （PR #361 のショートカット化の意図。2026-12-24: 推奨の行動がタップで
+  /// そのまま実行されていた）。判断のシートがあるものはシートを開き、
+  /// シートのない推奨の行動は、そのボタンがあるホームのカードへ移る.
+  void _goToDecision(PublicDemoPendingDecision decision) {
+    if (decision.kind == PublicDemoDecisionKind.monthTask) {
+      _switchTab(_S._homeTabIndex);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          publicDemoSnackBar(
+            content: Text('ホームの「${decision.buttonLabel}」を押すと進みます。'),
+          ),
+        );
+      return;
+    }
+    unawaited(_openDecision(decision));
+  }
+
   /// Pマーク／ISMSの申請シート（営業タブ・メニュー・壁の額縁から）.
   Future<void> _openPrivacyCert() =>
       _openDecision(PublicDemoPrivacyDecisions.decisionFor(_game));
@@ -491,7 +514,8 @@ extension _SFrame on _S {
       return const [];
     }
     final work = game.contractWork;
-    final contractLocked = !game.contractWorkUnlocked && work.acceptedCount == 0;
+    final contractLocked =
+        !game.contractWorkUnlocked && work.acceptedCount == 0;
     final contractAttention =
         game.contractOffer != null || game.contractDelayDue != null;
     final contractStatus = contractLocked
@@ -535,7 +559,8 @@ extension _SFrame on _S {
           status: contractStatus,
           locked: contractLocked,
           attention: contractAttention,
-          glow: focus?.glows(
+          glow:
+              focus?.glows(
                 _GuideSpot.businessEntry,
                 PublicDemoGuide.contractUnlockKey,
               ) ??
@@ -570,7 +595,8 @@ extension _SFrame on _S {
           title: '自社開発',
           status: inHouseStatus,
           locked: inHouseLock != null,
-          glow: focus?.glows(
+          glow:
+              focus?.glows(
                 _GuideSpot.businessEntry,
                 PublicDemoGuide.inHouseUnlockKey,
               ) ??
@@ -824,9 +850,9 @@ extension _SFrame on _S {
     }
     final option = spec.options.where((o) => o.id == choice).firstOrNull;
     if (option != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(publicDemoSnackBar(content: Text('「${option.label}」に決めました。')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        publicDemoSnackBar(content: Text('「${option.label}」に決めました。')),
+      );
     }
   }
 
@@ -908,9 +934,9 @@ extension _SFrame on _S {
     final next = _game.respondToNews(startMonth);
     if (identical(next, _game)) return;
     _commitAggregate(next);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(publicDemoSnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      publicDemoSnackBar(content: Text('ニュースに対応しました。今月の締めで費用を払います。')),
+    );
   }
 
   Future<void> _openReturnDay() async {
@@ -920,9 +946,9 @@ extension _SFrame on _S {
     final next = _game.chooseReturnDay(policy);
     if (!identical(next, _game)) {
       _commitAggregate(next);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(publicDemoSnackBar(content: Text('帰社日を「${policy.label}」にしました。')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        publicDemoSnackBar(content: Text('帰社日を「${policy.label}」にしました。')),
+      );
     }
     // 前回のやることは自動で続く。開いたときは、やることも変えられる.
     final activity = PublicDemoReturnDayDecisions.activityChangeDecision(_game);
@@ -1198,9 +1224,7 @@ extension _SFrame on _S {
                 key: Key('public-demo-candidate-list-${data.applicantId}'),
                 dense: true,
                 leading: PublicDemoFace(personId: data.applicantId, size: 32),
-                title: Text(
-                  data.interviewed ? '${data.name}（面接済）' : data.name,
-                ),
+                title: Text(data.interviewed ? '${data.name}（面接済）' : data.name),
                 subtitle: Text(
                   '希望月給${publicDemoManYen(data.salary)}・見込み単価${data.rateBand}',
                 ),
@@ -1613,7 +1637,7 @@ extension _SFrame on _S {
             onGo: switch (_headDecision) {
               final next? => () {
                 if (_hiyoriExpanded) _toggleHiyori();
-                unawaited(_openDecision(next));
+                _goToDecision(next);
               },
               null => null,
             },
@@ -2046,11 +2070,20 @@ extension _SFrameTabs on _S {
       onPressed: pending == null
           ? null
           : () => unawaited(_openDecision(pending)),
-      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(40),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
       icon: const Icon(Icons.person_add_alt_1, size: 20),
-      label: Text(
-        pending == null ? '募集する（今は出せない）' : '募集する',
-        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+      // 2行に折り返すとボタンが高くなり、360×800でスクロールが出る.
+      label: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          pending == null ? '募集する（今は出せない）' : '募集する',
+          maxLines: 1,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
       ),
     );
     // 退職の記録（2026-12-21）: 募集ボタンの横に「退職した人 N名」を並べる
@@ -2058,7 +2091,7 @@ extension _SFrameTabs on _S {
     // 入口は常に出し、押すと空表示のシートが開く（2026-12-22）.
     final departed = _game.management.departures.length;
     return Padding(
-      padding: const EdgeInsets.only(top: 2, bottom: 4),
+      padding: const EdgeInsets.only(bottom: 2),
       child: Row(
         children: [
           Expanded(child: button),
@@ -2160,7 +2193,6 @@ extension _SFrameTabs on _S {
         ..._welfareRows(),
         _recruitButton(),
         if (candidates.isNotEmpty) ...[
-          const SizedBox(height: 4),
           _stage3SectionTitle(
             '応募者',
             trailing: _game.officeIsFull
@@ -2346,7 +2378,7 @@ extension _SFrameTabs on _S {
             glow: focus?.spot == _GuideSpot.salesBand,
             onTap: () => unawaited(_openDecision(next)),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 3),
         ],
         _stage3SectionTitle(
           '進行中',
@@ -2409,7 +2441,7 @@ extension _SFrameTabs on _S {
           }(),
         ),
         PublicDemoSalesPipeline(rows: rows),
-        const SizedBox(height: 6),
+        const SizedBox(height: 3),
         PublicDemoClientStrip(
           aggregate: _game,
           onOpenDirectory: () =>
@@ -2435,7 +2467,7 @@ extension _SFrameTabs on _S {
                 )
               : null,
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 3),
         _stage3SectionTitle(
           '今月の案件',
           trailing: '${all.length}件',
@@ -2444,7 +2476,7 @@ extension _SFrameTabs on _S {
         ),
         for (final (index, data) in projects.indexed) ...[
           // 案件どうしの間だけ空ける（最後の下は空けない）.
-          if (index > 0) const SizedBox(height: 5),
+          if (index > 0) const SizedBox(height: 3),
           PublicDemoGuideGlow(
             active:
                 focus?.glows(_GuideSpot.salesProject, data.projectId) ?? false,
@@ -2457,7 +2489,7 @@ extension _SFrameTabs on _S {
           ),
         ],
         if (hidden.isNotEmpty) ...[
-          const SizedBox(height: 5),
+          const SizedBox(height: 3),
           PublicDemoMoreProjectsRow(
             count: hidden.length,
             onTap: () async {

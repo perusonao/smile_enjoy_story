@@ -133,7 +133,12 @@ void main() {
           rate:
               fit.stepRate +
               plan.interviewerType.attendAdjust +
-              plan.strictness.attendAdjust +
+              plan.strictness.attendAdjust -
+              // 本人重視型（2026-12-24）: 同席しても詰まる質問は補えない.
+              (plan.interviewerType.refusesSupport && !plan.prefersAlone
+                  ? plan.strictness.aloneWeakPenalty *
+                        plan.strong.where((s) => !s).length
+                  : 0) +
               (plan.format.supportEffect +
                       plan.interviewerType.supportExtra +
                       plan.strictness.supportBonus) *
@@ -267,8 +272,11 @@ void main() {
       expect(sato.prefersAlone, isFalse);
       expect(
         sato.baseRate - satoAlone.baseRate,
-        sato.strictness.aloneWeakPenalty *
-                satoAlone.strong.where((s) => !s).length +
+        // 本人重視型は、同席していても詰まる質問の分が下がる（2026-12-24）.
+        (sato.interviewerType.refusesSupport
+                ? 0
+                : sato.strictness.aloneWeakPenalty *
+                      satoAlone.strong.where((s) => !s).length) +
             sato.interviewerType.attendAdjust +
             sato.strictness.attendAdjust -
             sato.interviewerType.aloneAdjust,

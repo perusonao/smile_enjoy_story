@@ -21,14 +21,18 @@ class PublicDemoValueBreakdownText {
     if (v.officeDeposit != 0) '+敷金 ${fmt(v.officeDeposit)}',
   ].join();
 
-  /// 企業価値の内訳（1文）: 純資金（内訳）+稼ぐ力−待機−退職−資金ショート歴.
+  /// 企業価値の内訳（1文）: 純資金（内訳）+稼ぐ力（月額×6）−定着の割引−待機
+  /// −退職−資金ショート歴.
   /// 0の項目は出さない（純資金・稼ぐ力・待機は常に出す）.
   static String line(
     PublicDemoEnterpriseValueBreakdown v,
     String Function(int yen) fmt,
   ) =>
       '純資金 ${fmt(v.netCash)}（${netCashDetail(v, fmt)}）'
-      ' + 稼ぐ力 ${fmt(v.earningPower)}'
+      ' + 稼ぐ力 ${fmt(v.earningPower)}（月${fmt(v.monthlyEarningPower)}×6）'
+      '${v.retentionDiscount != 0 ? ' − 定着の割引 ${fmt(v.retentionDiscount)}' : ''}'
+      '${v.partnerShortfall != 0 ? ' − BP契約の残り分 ${fmt(v.partnerShortfall)}' : ''}'
+      '${v.inHouseValue != 0 ? ' + 自社開発 ${fmt(v.inHouseValue)}' : ''}'
       ' − 待機 ${fmt(v.waitingCost)}'
       '${v.departureLoss != 0 ? ' − 退職 ${fmt(v.departureLoss)}' : ''}'
       '${v.creditPenalty != 0 ? ' − 資金ショート歴 ${fmt(v.creditPenalty)}' : ''}';

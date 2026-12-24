@@ -1905,7 +1905,11 @@ String _summarize(
     completed += 1;
     valueSum += ev.value;
     netCashSum += ev.netCash;
-    earningSum += ev.earningPower;
+    earningSum +=
+        ev.earningPower -
+        ev.retentionDiscount -
+        ev.partnerShortfall +
+        ev.inHouseValue;
     waitingSum += ev.waitingCost;
   }
   String man(num yen) => '${(yen / 10000).round()}万';

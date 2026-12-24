@@ -35,6 +35,12 @@ enum PublicDemoInterviewerType {
   final String label;
   final String note;
 
+  /// 補足を嫌がる相手か。同席の向き不向き・補足の手応え・成功率は、すべて
+  /// この値から決める（2026-12-24: 本人重視型なのに「同席向き」と出て、
+  /// 補足すると減点された）。嫌がる相手には、同席で詰まる質問を補えないので、
+  /// 同席向きにはならない.
+  bool get refusesSupport => this == handsOn;
+
   /// 同席したときの見込みの増減（%）.
   final int attendAdjust;
 
@@ -57,7 +63,7 @@ enum PublicDemoInterviewerType {
 
 /// 案件の厳しさ（合格の見込みから決まる）.
 enum PublicDemoInterviewStrictness {
-  easy('易しい案件', '本人だけでも通りやすい', -3, 2, 0),
+  easy('易しい案件', '受け答えが通りやすい', -3, 2, 0),
   normal('標準の案件', '', 0, 5, 0),
   strict('厳しい案件', '詰まる質問が命取り。補足が効く', 0, 8, 2);
 
@@ -242,7 +248,7 @@ class PublicDemoAttendAdvice {
     add(
       strictness.attendAdjust,
       '易しい案件で同席すると、構えすぎに見える',
-      '易しい案件なので、同席しなくても通りやすい',
+      '易しい案件なので、同席する必要は薄い',
     );
     if (prefersAlone) {
       add(-(PublicDemoAttendAdvice.preferAloneGap), '本人は一人の方が話せるタイプ');

@@ -271,6 +271,8 @@ class PublicDemoDepartedChip extends StatelessWidget {
     onPressed: onOpen,
     style: OutlinedButton.styleFrom(
       minimumSize: const Size(0, 40),
+      // 募集ボタンの行を低くする（360×800でスクロールさせない）.
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       padding: const EdgeInsets.symmetric(horizontal: 10),
     ),
     icon: const Icon(Icons.logout, size: 18),

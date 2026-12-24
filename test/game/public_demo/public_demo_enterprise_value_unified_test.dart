@@ -45,6 +45,9 @@ void main() {
             v.value,
             v.netCash +
                 v.earningPower -
+                v.retentionDiscount -
+                v.partnerShortfall +
+                v.inHouseValue -
                 v.waitingCost -
                 v.departureLoss -
                 v.creditPenalty,

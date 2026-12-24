@@ -55,7 +55,8 @@ Future<void> openPublicDemoTabDetails(WidgetTester tester) async {
   if (opener.evaluate().isEmpty) return;
   await tester.ensureVisible(opener);
   await tester.pumpAndSettle();
-  await tester.tap(opener);
+  // テスト専用の入口は、重なる吹き出しに隠れることがあるので直接押す.
+  tester.widget<ButtonStyleButton>(opener).onPressed!();
   await tester.pumpAndSettle();
 }
 

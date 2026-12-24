@@ -3,7 +3,9 @@ import 'public_demo_numbers.dart';
 import 'public_demo_office.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_reputation.dart';
+import 'public_demo_assignment.dart';
 import 'public_demo_assignment_pricing.dart';
+import 'public_demo_sales.dart';
 import 'public_demo_recruitment_medium.dart';
 import 'public_demo_salary.dart';
 import 'public_demo_sales_rep.dart';
@@ -13,7 +15,9 @@ import 'public_demo_workflow_state.dart';
 
 /// 再設計 第1段階（2026-12-15 Owner決定 1）: 年度末評価 = 企業価値.
 ///
-/// 企業価値 = 純資金 + 参画粗利 × 6 × 定着係数 − 待機コスト
+/// 企業価値 = 純資金 + 稼ぐ力（月の参画粗利 × 6）− 定着の割引 − 待機コスト
+/// （＝ 純資金 + 参画粗利 × 6 × 定着係数 − 待機コスト。BPの契約の残り・
+/// 自社開発の収益は別に調整する）
 ///
 /// * 純資金 = 現金 + 売掛金 − 借入残 ([PublicDemoState.totalLoanBalance]、創業融資と
 ///   緊急融資の合計)
@@ -64,6 +68,33 @@ class PublicDemoEnterpriseValue {
           assignment.engineerId:
               assignment.monthlyRate ??
               PublicDemoAssignmentPricing.unpricedAssignmentRate,
+    };
+  }
+
+  /// 参画が決まっていて、まだ請求が始まっていない社員（来月から稼働）。
+  /// 待機コストに数えない（2026-12-24 定期テストプレイ）。契約が終わって
+  /// 続かないと決まった人（次の受注もない）は含めない.
+  static Set<String> pendingJoinIdsOf(
+    PublicDemoWorkflowState workflow, {
+    required int month,
+  }) {
+    final billing = workflow.assignedEngineerIds(month: month);
+    bool released(String id) => workflow.assignments.any(
+      (a) =>
+          a.engineerId == id &&
+          a.nextOrderStatus == PublicDemoNextOrderStatus.notOffered &&
+          a.replacementStage != PublicDemoReplacementStage.ordered,
+    );
+    return {
+      for (final engineer in workflow.engineers)
+        if (engineer.stage == PublicDemoSalesStage.ordered &&
+            !billing.contains(engineer.id) &&
+            !released(engineer.id))
+          engineer.id,
+      for (final a in workflow.assignments)
+        if (a.replacementStage == PublicDemoReplacementStage.ordered &&
+            !billing.contains(a.engineerId))
+          a.engineerId,
     };
   }
 
@@ -134,6 +165,7 @@ class PublicDemoEnterpriseValue {
       for (final engineer in workflow.engineers) engineer.id,
       for (final applicant in applicants) applicant.id,
     };
+    final pendingJoin = pendingJoinIdsOf(workflow, month: state.month);
     var waitingMonthlyCost = 0;
     for (final id in rosterIds) {
       // 営業へ配置転換した社員は、雇った営業担当と同じく待機に数えない.
@@ -143,7 +175,7 @@ class PublicDemoEnterpriseValue {
       if (state.management.inHouse.developerIdsIn(state.month).contains(id)) {
         continue;
       }
-      if (!billing.contains(id)) {
+      if (!billing.contains(id) && !pendingJoin.contains(id)) {
         waitingMonthlyCost += roundToMan(laborCostOf(id));
       }
     }
@@ -262,7 +294,14 @@ class PublicDemoEnterpriseValueBreakdown {
   /// 値を別に持たないので、どの画面でも内訳を足すと表示の企業価値になり、
   /// 称号（[title]）もこの値で決まる.
   int get value =>
-      netCash + earningPower - waitingCost - departureLoss - creditPenalty;
+      netCash +
+      earningPower -
+      retentionDiscount -
+      partnerShortfall +
+      inHouseValue -
+      waitingCost -
+      departureLoss -
+      creditPenalty;
 
   /// 純資金: 現金 + 売掛金 − 借入残 + 敷金.
   int get netCash =>
@@ -279,10 +318,27 @@ class PublicDemoEnterpriseValueBreakdown {
         .round(),
   );
 
-  /// 稼ぐ力: 自社社員の分 ＋ BPの分（BP人材 2026-12-18）.
+  /// 今月の稼ぐ力（月額）: 参画粗利（自社社員 ＋ BP）。上部の帯も会計・節目も
+  /// この1つの値を使う（2026-12-24: 画面ごとに違う数字を出さない）.
+  int get monthlyEarningPower => monthlyGrossProfit + monthlyPartnerGross;
+
+  /// 稼ぐ力（6か月分）: 必ず [monthlyEarningPower] × 6. 定着係数・BPの契約の
+  /// 残りの分は、別の行で差し引く.
   int get earningPower =>
-      ownEarningPower +
-      PublicDemoEnterpriseValue.roundToMan(partnerEarningPower) +
+      monthlyEarningPower * PublicDemoEnterpriseValue.earningPowerMonths;
+
+  /// 定着の割引: 自社社員の稼ぐ力のうち、定着係数で数えない分.
+  int get retentionDiscount =>
+      monthlyGrossProfit * PublicDemoEnterpriseValue.earningPowerMonths -
+      ownEarningPower;
+
+  /// BPの契約の残りが6か月に満たず、数えない分.
+  int get partnerShortfall =>
+      monthlyPartnerGross * PublicDemoEnterpriseValue.earningPowerMonths -
+      PublicDemoEnterpriseValue.roundToMan(partnerEarningPower);
+
+  /// 自社開発の収益の見込み（稼ぐ力とは別に足す）.
+  int get inHouseValue =>
       PublicDemoEnterpriseValue.roundToMan(inHouseEarningPower);
 
   /// 待機コスト（6か月分）.

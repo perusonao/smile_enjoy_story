@@ -85,6 +85,27 @@ class PublicDemoInterviewTurn {
   int get delta => gaugeAfter - gaugeBefore;
 }
 
+/// 本人の実際の経験（2026-12-24: PHP未経験の人が「PHPを担当しました」と
+/// 答えていた）。回答のセリフは、案件の言語ではなくこれから作る.
+class PublicDemoInterviewExperience {
+  const PublicDemoInterviewExperience({
+    this.projectLanguageMonths = 0,
+    this.otherLanguage,
+    this.totalMonths = 0,
+  });
+
+  /// 案件の言語の実務経験（月）. 盛った分は含めない.
+  final int projectLanguageMonths;
+
+  /// 案件の言語の経験がないとき、一番長い別の言語の名前.
+  final String? otherLanguage;
+
+  /// IT の実務経験の合計（月）.
+  final int totalMonths;
+
+  bool get any => projectLanguageMonths > 0 || totalMonths > 0;
+}
+
 /// ここまでの経過（[PublicDemoInterviewPlan.play] の結果）.
 class PublicDemoInterviewRun {
   const PublicDemoInterviewRun({
@@ -149,6 +170,7 @@ class PublicDemoInterviewPlan {
     this.attendTilt = 0,
     this.interviewerType = PublicDemoInterviewerType.standard,
     this.strictness = PublicDemoInterviewStrictness.normal,
+    this.experience = const PublicDemoInterviewExperience(),
     this.interviewerId = clientInterviewerId,
     this.format = PublicDemoInterviewFormat.inPerson,
   });
@@ -166,6 +188,9 @@ class PublicDemoInterviewPlan {
   /// 同席判断（2026-12-21）: 上位会社の担当のタイプと、案件の厳しさ.
   final PublicDemoInterviewerType interviewerType;
   final PublicDemoInterviewStrictness strictness;
+
+  /// 本人の実際の経験（回答と社長の補足のセリフに使う）.
+  final PublicDemoInterviewExperience experience;
 
   /// 詰まる質問の数（本人だけで受けるとき、1問ごとに合格率が下がる）.
   final int weakCount;
@@ -195,7 +220,8 @@ class PublicDemoInterviewPlan {
       return [
         if (strictness != PublicDemoInterviewStrictness.normal)
           PublicDemoInterviewFactor(
-            '客先の現場は${strictness.label}。${strictness.note}',
+            // 客先面談は本人だけで受けるので、同席の話は書かない.
+            '客先の現場は${strictness.label}',
             good: strictness == PublicDemoInterviewStrictness.easy,
           ),
       ];
@@ -327,6 +353,8 @@ class PublicDemoInterviewPlan {
     required bool probed,
     PublicDemoInterviewFormat? format,
     int? partnerScore,
+    PublicDemoInterviewExperience experience =
+        const PublicDemoInterviewExperience(),
   }) {
     PublicDemoInterviewPlan one(bool withAttended) =>
         PublicDemoInterviewPlan._build(
@@ -342,6 +370,7 @@ class PublicDemoInterviewPlan {
           probed: probed,
           format: format,
           partnerScore: partnerScore,
+          experience: experience,
         );
     final plan = one(attended);
     if (!partner) return plan;
@@ -351,7 +380,10 @@ class PublicDemoInterviewPlan {
     final aloneRate = alonePlan.play(alonePlan.autoMoves).effectiveRate;
     return plan._withAdvice(
       attendTilt: attendRate - aloneRate,
-      weakCount: plan.strong.where((s) => !s).length,
+      // 補足を嫌がる相手には、同席で補える詰まる質問はない.
+      weakCount: plan.interviewerType.refusesSupport
+          ? 0
+          : plan.strong.where((s) => !s).length,
       formatAloneAdjust: plan.format.aloneAdjustment(
         traits.bandOf(PublicDemoTrait.sociability),
       ),
@@ -377,6 +409,7 @@ class PublicDemoInterviewPlan {
     attendTilt: attendTilt,
     interviewerType: interviewerType,
     strictness: strictness,
+    experience: experience,
     interviewerId: interviewerId,
     format: format,
   );
@@ -394,6 +427,7 @@ class PublicDemoInterviewPlan {
     required bool probed,
     PublicDemoInterviewFormat? format,
     int? partnerScore,
+    required PublicDemoInterviewExperience experience,
   }) {
     final aloneSuited = prefersAloneFor(traits);
     final type = PublicDemoInterviewerType.forClient(
@@ -423,7 +457,9 @@ class PublicDemoInterviewPlan {
     );
     final language = PublicDemoClientBook.languageLabel(fit.language);
     final pool = [
-      ...(partner ? _partnerPool(language) : _clientPool(language)),
+      ...(partner
+          ? _partnerPool(language, experience)
+          : _clientPool(language, experience)),
     ];
     final picked = <PublicDemoInterviewQuestion>[];
     if (partner && probed) picked.add(_probeQuestion);
@@ -470,7 +506,12 @@ class PublicDemoInterviewPlan {
               ? fit.stepRate - preferAloneAttendPenalty
               : fit.stepRate) +
           type.attendAdjust +
-          strict.attendAdjust;
+          strict.attendAdjust -
+          // 補足を嫌がる相手: 同席しても詰まる質問は補えないので、本人だけの
+          // ときと同じだけ下がる（本人の向きで相殺する人は下がらない）.
+          (type.refusesSupport && !aloneSuited
+              ? strict.aloneWeakPenalty * strong.where((s) => !s).length
+              : 0);
     } else {
       base =
           (aloneSuited
@@ -492,6 +533,7 @@ class PublicDemoInterviewPlan {
       prefersAlone: aloneSuited,
       interviewerType: partner ? type : PublicDemoInterviewerType.standard,
       strictness: strict,
+      experience: experience,
       format: shape,
       interviewerId: partner
           ? PublicDemoClientBook.parseId(projectId)?.clientId ??
@@ -513,6 +555,12 @@ class PublicDemoInterviewPlan {
       for (var i = 0; i < questions.length; i++)
         if (strong[i])
           PublicDemoInterviewMove.leave
+        // 補足を嫌がる相手には補足しない（1回目は期待値の調整、2回目からは
+        // 単価が下がるので本人に任せる）.
+        else if (interviewerType.refusesSupport)
+          weakSeen++ < freeAdjustments
+              ? PublicDemoInterviewMove.adjust
+              : PublicDemoInterviewMove.leave
         else
           switch (weakSeen++) {
             1 => PublicDemoInterviewMove.adjust,
@@ -554,10 +602,14 @@ class PublicDemoInterviewPlan {
             // 帰社日（2026-12-17）: 補足はオンラインだと伝わりにくく、
             // 対面だと表情ごと伝わる（上位会社面談だけ）.
             if (partner) {
-              choice += format.supportEffect;
-              // 同席判断（2026-12-21）: 担当のタイプと案件の厳しさで、補足の
-              // 効き方が変わる.
-              choice += interviewerType.supportExtra + strictness.supportBonus;
+              // 補足を嫌がる相手には、形式や厳しさの上乗せは効かず、必ず減点.
+              // 同席判断（2026-12-21）: ほかは担当のタイプと案件の厳しさで、
+              // 補足の効き方が変わる.
+              choice += interviewerType.refusesSupport
+                  ? interviewerType.supportExtra
+                  : format.supportEffect +
+                        interviewerType.supportExtra +
+                        strictness.supportBonus;
             }
             if (supports > 0) {
               choice -= overSupportPenalty;
@@ -585,7 +637,8 @@ class PublicDemoInterviewPlan {
           (attended
               ? switch (move) {
                   PublicDemoInterviewMove.leave => isStrong,
-                  PublicDemoInterviewMove.support => !isStrong,
+                  PublicDemoInterviewMove.support =>
+                    !isStrong && !interviewerType.refusesSupport,
                   PublicDemoInterviewMove.adjust => true,
                 }
               : isStrong);
@@ -595,7 +648,11 @@ class PublicDemoInterviewPlan {
       final shownBefore = before.clamp(0, 100).floor();
       final shownAfter = gauge.clamp(0, 100).floor();
       final delta = gauge - before;
-      final mood = isProbe || overSupport
+      final refused =
+          attended &&
+          move == PublicDemoInterviewMove.support &&
+          interviewerType.refusesSupport;
+      final mood = isProbe || overSupport || refused
           ? PublicDemoInterviewMood.doubtful
           : good
           ? (delta >= 2
@@ -616,7 +673,7 @@ class PublicDemoInterviewPlan {
           mood: mood,
           reaction: isProbe
               ? 'スキルシートの内容と、少し合わないですね…。'
-              : overSupport
+              : overSupport || refused
               ? '社長さんではなく、ご本人に伺っています。'
               : overAdjust
               ? 'その条件なら、単価は少し下げさせてください。'
@@ -638,7 +695,9 @@ class PublicDemoInterviewPlan {
         PublicDemoInterviewMove.support =>
           strong
               ? '補足しますと、$engineerNameはそこが得意でして…'
-              : '補足します。前の現場でも、そこは任されていました',
+              : experience.any
+              ? '補足します。前の現場でも、任された仕事はやり切っています'
+              : '補足します。入ったあとも、私がしっかり支えます',
         PublicDemoInterviewMove.adjust => '最初は先輩の方と組ませていただければ、すぐ慣れます',
         PublicDemoInterviewMove.leave => null,
       };
@@ -693,19 +752,26 @@ class PublicDemoInterviewPlan {
       );
 
   /// 上位会社の担当の質問（経歴・人柄）.
-  static List<PublicDemoInterviewQuestion> _partnerPool(String language) => [
+  static List<PublicDemoInterviewQuestion> _partnerPool(
+    String language,
+    PublicDemoInterviewExperience experience,
+  ) => [
     PublicDemoInterviewQuestion(
       id: 'career',
       text: 'これまで一番長く担当した仕事は？',
       trait: PublicDemoTrait.techDev,
-      strongAnswer: '$languageの業務システムを、設計からテストまで担当しました。',
-      weakAnswer: 'ええと…いろいろ担当しましたが、一番長いのは…。',
+      strongAnswer: _careerAnswer(language, experience),
+      weakAnswer: experience.any
+          ? 'ええと…いろいろ担当しましたが、一番長いのは…。'
+          : 'ええと…実務はまだ、これからでして…。',
     ),
-    const PublicDemoInterviewQuestion(
+    PublicDemoInterviewQuestion(
       id: 'team',
       text: 'チームでは、どんな役割が多いですか？',
       trait: PublicDemoTrait.sociability,
-      strongAnswer: '周りに声をかけて、進み具合をまとめる役が多いです。',
+      strongAnswer: experience.any
+          ? '周りに声をかけて、進み具合をまとめる役が多いです。'
+          : '自分から周りに声をかけるのは得意です。',
       weakAnswer: '言われたことを、黙々と進めることが多いです…。',
     ),
     const PublicDemoInterviewQuestion(
@@ -732,7 +798,10 @@ class PublicDemoInterviewPlan {
   ];
 
   /// 客先の現場リーダーの質問（現場寄り）.
-  static List<PublicDemoInterviewQuestion> _clientPool(String language) => [
+  static List<PublicDemoInterviewQuestion> _clientPool(
+    String language,
+    PublicDemoInterviewExperience experience,
+  ) => [
     const PublicDemoInterviewQuestion(
       id: 'trouble',
       text: '本番で障害が起きたら、まず何をしますか？',
@@ -747,11 +816,13 @@ class PublicDemoInterviewPlan {
       strongAnswer: '意図を確かめてから直し、同じ指摘が出ないようメモします。',
       weakAnswer: '言われたとおりに、直します…。',
     ),
-    const PublicDemoInterviewQuestion(
+    PublicDemoInterviewQuestion(
       id: 'infra',
       text: 'サーバーやクラウドの作業もできますか？',
       trait: PublicDemoTrait.techInfra,
-      strongAnswer: '環境作りも、ひととおりできます。',
+      strongAnswer: experience.any
+          ? '環境作りも、ひととおりできます。'
+          : '実務ではまだですが、手を動かすのは好きです。',
       weakAnswer: 'そこは、あまり触ったことがなくて…。',
     ),
     const PublicDemoInterviewQuestion(
@@ -769,4 +840,20 @@ class PublicDemoInterviewPlan {
       weakAnswer: 'えっと、やったことを順番に話します。',
     ),
   ];
+
+  /// 「一番長く担当した仕事」は、本人の実際の経験から答える.
+  static String _careerAnswer(
+    String language,
+    PublicDemoInterviewExperience experience,
+  ) {
+    final months = experience.projectLanguageMonths;
+    if (months >= 24) return '$languageの業務システムを、設計からテストまで担当しました。';
+    if (months > 0) return '$languageの開発で、実装とテストを担当しました。';
+    final other = experience.otherLanguage;
+    if (other != null) return '一番長いのは$otherの開発です。$languageは実務ではまだです。';
+    final years = experience.totalMonths ~/ 12;
+    if (years > 0) return 'ITの仕事を$years年ほど続けてきました。任された工程は最後まで見ます。';
+    if (experience.totalMonths > 0) return 'ITの仕事は始めて1年未満ですが、任された作業は最後まで見ます。';
+    return '実務はこれからです。一つずつ身につけていきたいです。';
+  }
 }

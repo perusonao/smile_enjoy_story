@@ -1194,22 +1194,26 @@ class PublicDemoSalesDecisions {
     final PublicDemoChance aloneChance;
     final String reason;
     if (fit != null) {
-      chance = chanceWithPadding(fit, fit.chance);
-      // 本人だけの見込みは、その人が詰まる質問の数で決まる（一律に下げない）.
-      final alonePlan = aggregate.interviewPlanFor(
-        id,
-        partner: true,
-        attended: false,
-      );
-      aloneChance = chanceWithPadding(
-        fit,
-        alonePlan == null
-            ? fit.chance
-            : (alonePlan.baseRate * fit.clientStepRate / 100).round().clamp(
-                5,
-                95,
-              ),
-      );
+      // 同席・本人だけの成功率は、勧め（向き不向き）と同じ面談の計算から出す
+      // （2026-12-24: 表示と判定が食い違わないように）.
+      PublicDemoChance chanceOf(bool attended) {
+        final plan = aggregate.interviewPlanFor(
+          id,
+          partner: true,
+          attended: attended,
+        );
+        if (plan == null) return chanceWithPadding(fit, fit.chance);
+        final step = plan
+            .play(attended ? plan.bestMoves : plan.autoMoves)
+            .effectiveRate;
+        return chanceWithPadding(
+          fit,
+          (step * fit.clientStepRate / 100).round().clamp(5, 95),
+        );
+      }
+
+      chance = chanceOf(true);
+      aloneChance = chanceOf(false);
       reason = fit.padded
           ? '${fit.conditionLine}・盛った分を突っ込まれることも'
           : fit.conditionLine;
@@ -3138,7 +3142,10 @@ class PublicDemoSalesDecisions {
         ? ''
         : '（${PublicDemoPositionRules.noteFor(engineerPosition, offer.tier)}）';
     final chance = PublicDemoChance.ofPercent(offer.chance);
-    final breakdown = aggregate.rateBreakdownOf(offer.projectId, engineerId: id);
+    final breakdown = aggregate.rateBreakdownOf(
+      offer.projectId,
+      engineerId: id,
+    );
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '$nameの単価をどうするか',

@@ -1,4 +1,4 @@
-import 'package:smile_enjoy_story/domain/domain.dart' show Industry;
+import 'package:smile_enjoy_story/domain/domain.dart' show Industry, RemotePolicy;
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_bonus.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_in_house.dart';
@@ -33,6 +33,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_organization.dart
 import 'package:smile_enjoy_story/game/public_demo/public_demo_contract_work.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_privacy_cert.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_welfare.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_work_style.dart';
 
 /// Issue #223 (FIRST-FUN-YEAR Seeded Balance Fix) Fresh Audit harness: a
 /// generalization of [PublicDemoSeededPlaythroughBot]
@@ -1120,6 +1121,27 @@ class PublicDemoStrategyBot {
           PublicDemoClientBook.specialtyFieldFor(parsed.clientId) == focus) {
         value += 1e12;
       }
+      // 市場の常駐化（2026-12-24・検証用）: 勤務形態の狙い.
+      value += switch (PublicDemoWorkStyleFocus.current) {
+        null => 0,
+        PublicDemoWorkStyleChoice.onsite => switch (project.project.remotePolicy) {
+          RemotePolicy.onsite => 2e12,
+          RemotePolicy.weeklyThree => 1e12,
+          _ => 0,
+        },
+        PublicDemoWorkStyleChoice.remote => switch (project.project.remotePolicy) {
+          RemotePolicy.remote => 2e12,
+          RemotePolicy.hybrid => 1e12,
+          _ => 0,
+        },
+        PublicDemoWorkStyleChoice.fit =>
+          aggregate.workPreferenceFor(engineerId).fitFor(
+                    PublicDemoWorkStyle.of(project.project.remotePolicy),
+                  ) ==
+                  PublicDemoWorkFit.ok
+              ? 1e12
+              : 0,
+      };
       if (value > bestValue) {
         bestValue = value;
         best = (projectId: project.id, padded: pad);
@@ -3105,6 +3127,33 @@ class PublicDemoFieldFocus {
   static T using<T>(Industry? focus, T Function() body) {
     final before = current;
     current = focus;
+    try {
+      return body();
+    } finally {
+      current = before;
+    }
+  }
+}
+
+/// 市場の常駐化（2026-12-24・検証用）: 勤務形態の選び方.
+enum PublicDemoWorkStyleChoice {
+  onsite('常駐中心'),
+  remote('リモート中心'),
+  fit('希望に合わせる');
+
+  const PublicDemoWorkStyleChoice(this.label);
+
+  final String label;
+}
+
+class PublicDemoWorkStyleFocus {
+  const PublicDemoWorkStyleFocus._();
+
+  static PublicDemoWorkStyleChoice? current;
+
+  static T using<T>(PublicDemoWorkStyleChoice? choice, T Function() body) {
+    final before = current;
+    current = choice;
     try {
       return body();
     } finally {

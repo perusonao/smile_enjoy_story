@@ -570,10 +570,17 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                       // 数字の横に置いて高さを増やさない（360×800）.
                       Row(
                         children: [
-                          big(
-                            publicDemoManYen(value.value),
-                            key: const Key('public-demo-accounting-value'),
-                            size: 38,
+                          // 文字を大きくしても横にはみ出さないように縮める.
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 160),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: big(
+                                publicDemoManYen(value.value),
+                                key: const Key('public-demo-accounting-value'),
+                                size: 38,
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(

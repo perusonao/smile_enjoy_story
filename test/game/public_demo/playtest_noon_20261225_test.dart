@@ -4,6 +4,10 @@ import 'package:smile_enjoy_story/domain/models/language_skill.dart';
 import 'package:smile_enjoy_story/domain/models/programming_language.dart';
 import 'package:smile_enjoy_story/domain/models/tech_skill_levels.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_candidate_generator.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_numbers.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_engineer_runtime.dart';
 import 'package:smile_enjoy_story/domain/models/hidden_parameters.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_hiring_offer_outlook.dart';
@@ -104,7 +108,9 @@ void main() {
       expect(high.$2, greaterThanOrEqualTo(mid.$2));
       for (final months in [0, 12, 24, 36, 48, 120]) {
         final band = PublicDemoHiringOfferOutlook.rateBandOf(months);
-        for (final kind in PublicDemoHiringOfferOutlook.reachableKinds(months)) {
+        for (final kind in PublicDemoHiringOfferOutlook.reachableKinds(
+          months,
+        )) {
           expect(band.$1, lessThanOrEqualTo(kind.minRate));
           expect(band.$2, greaterThanOrEqualTo(kind.maxRate));
         }
@@ -123,6 +129,90 @@ void main() {
       expect(outlook.rateLow, 450000);
       expect(outlook.rateHigh, 490000);
       expect(outlook.grossLow, 450000 - outlook.monthlyLaborCost);
+    });
+  });
+
+  group('5. 経験年数は1つの値から表示する', () {
+    test('盛った履歴書でも、入社した人の経験は実際の経験の1つの値', () {
+      var inflated = 0;
+      for (var seed = 0; seed < 300; seed++) {
+        for (var slot = 1; slot <= 3; slot++) {
+          final id =
+              'recruitment-5-${PublicDemoRecruitmentMedium.free.name}-$slot';
+          final source =
+              PublicDemoSeededRecruitmentGenerator.regenerateDomainApplicant(
+                runSeed: seed,
+                applicantId: id,
+              );
+          final projected =
+              PublicDemoSeededRecruitmentGenerator.regenerateProjectedApplicant(
+                runSeed: seed,
+                applicantId: id,
+              );
+          if (source == null || projected == null) continue;
+          if (projected.isInexperienced) continue;
+          final skill = source.skillFor(source.mainLanguage);
+          if (skill.displayedExperienceMonths > skill.actualExperienceMonths) {
+            inflated++;
+          }
+          final runtime = PublicDemoEngineerRuntime.fromApplicant(
+            projected,
+            sourceApplicant: source,
+          );
+          final own = runtime.languageSkills[runtime.primaryLanguage]!;
+          expect(own.displayedExperienceMonths, own.actualExperienceMonths);
+          // 履歴書の1行の年数も、同じ値から出る.
+          expect(
+            projected.resumeSummary,
+            contains('${(skill.actualExperienceMonths / 12).round()}年'),
+          );
+          // 以前のセーブ（盛った年数で書いた1行）も同じ人とみなす.
+          final legacy = projected.resumeSummary.replaceFirst(
+            RegExp(r'\d+年'),
+            '${(skill.displayedExperienceMonths / 12).round()}年',
+          );
+          final old = PublicDemoApplicant(
+            id: projected.id,
+            name: projected.name,
+            resumeSummary: legacy,
+            interviewScore: projected.interviewScore,
+            acceptanceScore: projected.acceptanceScore,
+            salesSkillFit: projected.salesSkillFit,
+            experienceMonths: projected.experienceMonths,
+            requestedMonthlySalary: projected.requestedMonthlySalary,
+            nationality: projected.nationality,
+            japaneseLevel: projected.japaneseLevel,
+            englishLevel: projected.englishLevel,
+          );
+          expect(
+            PublicDemoSeededRecruitmentGenerator.verifiedSourceApplicantFor(
+              runSeed: seed,
+              applicant: old,
+            ),
+            isNotNull,
+          );
+        }
+      }
+      expect(inflated, greaterThan(0), reason: '盛った履歴書のサンプルがある');
+    });
+  });
+
+  group('丸めは合計側に合わせる', () {
+    test('1人ずつの表示を足すと、合計から引いた社員の内訳に一致する', () {
+      for (var trial = 0; trial < 500; trial++) {
+        final yen = [
+          for (var i = 0; i < 1 + trial % 7; i++)
+            345000 + ((trial * 37 + i * 91) % 300) * 1000 + (i * 3500),
+        ];
+        final targetMan = PublicDemoNumbers.man(
+          yen.fold<int>(0, (a, b) => a + b),
+        );
+        final shown = PublicDemoNumbers.apportionMan(yen, targetMan);
+        expect(shown.fold<int>(0, (a, b) => a + b), targetMan);
+        for (var i = 0; i < yen.length; i++) {
+          expect((shown[i] * 10000 - yen[i]).abs(), lessThan(10000));
+        }
+      }
     });
   });
 }

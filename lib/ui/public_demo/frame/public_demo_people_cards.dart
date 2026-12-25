@@ -928,14 +928,9 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
         // 数字は1人ずつの表示（万円に四捨五入）の合計に揃える（2026-12-20:
         // 35＋29＝64なのに合計63と出ていた）.
         int man(int yen) => PublicDemoNumbers.man(yen);
-        var laborMan = 0, waitingMan = 0, grossMan = 0;
+        var laborMan = 0;
         for (final e in employees) {
           laborMan += man(e.laborCost);
-          if (e.working && e.rate != null) {
-            grossMan += PublicDemoNumbers.grossMan(e.rate!, e.laborCost);
-          } else {
-            waitingMan += man(e.laborCost);
-          }
         }
         // 合計は会計（今月の収支）の人件費と同じ値。内訳は「社員」とそれ以外で、
         // 足すと合計になる（テストプレイ 2026-12-24 夜: 合計が画面で違った）.
@@ -945,6 +940,24 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
         final staffMan =
             totalMan -
             accountingLaborParts.fold<int>(0, (a, p) => a + man(p.amount));
+        // 1人ずつの表示は、足すと「社員」の合計になるよう丸める（丸めは合計側に
+        // 合わせる。2026-12-25: 個人の合計と内訳が1万円ずれた）.
+        final shownMan = PublicDemoNumbers.apportionMan([
+          for (final e in employees) e.laborCost,
+        ], staffMan);
+        final manById = {
+          for (var i = 0; i < employees.length; i++)
+            employees[i].engineerId: shownMan[i],
+        };
+        var waitingMan = 0, grossMan = 0;
+        for (final e in employees) {
+          final shown = manById[e.engineerId]!;
+          if (e.working && e.rate != null) {
+            grossMan += man(e.rate!) - shown;
+          } else {
+            waitingMan += shown;
+          }
+        }
         final note = totalMan == laborMan && accountingLaborParts.isEmpty
             ? null
             : '内訳：社員$staffMan万'
@@ -1034,7 +1047,7 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
               SizedBox(
                 width: 52,
                 child: Text(
-                  publicDemoManYen(e.laborCost),
+                  '${manById[e.engineerId]}万円',
                   textAlign: TextAlign.right,
                   style: const TextStyle(fontSize: 12),
                 ),

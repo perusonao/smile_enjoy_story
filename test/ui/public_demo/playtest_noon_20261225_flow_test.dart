@@ -12,6 +12,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_offer.dart
 import 'package:smile_enjoy_story/game/public_demo/public_demo_workflow_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decision_sheet.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_hiyori_decisions.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 /// 5月に、内定承諾済みで入社前の営業に進める人が1人いる盤面.
@@ -121,5 +122,26 @@ void main() {
     expect(find.textContaining('行動を1回使います'), findsWidgets);
     expect(find.textContaining('合格65点'), findsWidgets);
     expect(tester.takeException(), isNull);
+  });
+
+  test('ひよりの進路シートの月給は、会計・社員タブと同じ正確な額（20.5万円）', () {
+    final aggregate = _mayWithAcceptedApplicant();
+    final decision = PublicDemoPendingDecision(
+      id: PublicDemoHiyoriDecisions.decisionId,
+      kind: PublicDemoDecisionKind.hiyoriPath,
+      title: 'ひよりの進路',
+      detail: '',
+      costLabel: 'なし',
+      importance: 11,
+      personId: 'hiyori',
+      buttonLabel: '進路を決める',
+      forced: true,
+    );
+    final spec = PublicDemoHiyoriDecisions.specFor(aggregate, decision);
+    final general = spec.options.firstWhere(
+      (o) => o.id == '${PublicDemoHiyoriDecisions.optionPrefix}general',
+    );
+    expect(general.cost, contains('月給20.5万円'));
+    expect(general.cost, isNot(contains('21万円')));
   });
 }

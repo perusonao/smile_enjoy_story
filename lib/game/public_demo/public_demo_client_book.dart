@@ -358,7 +358,9 @@ class PublicDemoOfferFit {
         ? (helped.isEmpty
               ? (shortMonths > 0
                     ? PublicDemoInterviewKeyFactor.passedDespiteGap
-                    : PublicDemoInterviewKeyFactor.experienceEnough)
+                    : holdsLanguage
+                    ? PublicDemoInterviewKeyFactor.experienceEnough
+                    : PublicDemoInterviewKeyFactor.itExperienceCovered)
               : helped.first)
         : (hurt.isEmpty
               ? (shortMonths > 0
@@ -1219,17 +1221,24 @@ class PublicDemoClientBook {
     final actuallyHolds = skill != null && skill.actualExperienceMonths > 0;
     // スキルシートの「盛り」（2026-12-17）: 見せる経験を1年足す.
     final holds = actuallyHolds || padded;
+    // スキルシートに書く経験（画面に出す年数・理由文の元）: その技術の実際の
+    // 経験 + 盛った分。その技術が未経験なら 0 から数える（2026-12-25: IT経験の
+    // 一部を足した「PHP 3年3か月」のような、元の年数と合わない表示をしない）.
     final relevant =
+        (actuallyHolds ? skill.actualExperienceMonths : 0) +
+        (padded ? PublicDemoSkillSheetPadding.paddedMonths : 0);
+    // 見込みの計算が見る経験: 未経験の技術は、IT経験の一部を見られる（従来どおり）.
+    final judged =
         (actuallyHolds
             ? skill.actualExperienceMonths
             : runtime.totalItExperienceMonths ~/ 3) +
         (padded ? PublicDemoSkillSheetPadding.paddedMonths : 0);
     // 社員パラメータ（2026-12-16）: 案件の種類の技術力で、見られる経験が
-    // 動く（表示する経験年数と不足はこれまでどおり [relevant] のまま）.
+    // 動く（表示する経験年数と不足はスキルシートの [relevant] のまま）.
     final shift = traits == null
         ? 0
         : PublicDemoInterviewFactors.techShiftMonths(traits.tech);
-    final years = max(0, relevant + shift) / 12;
+    final years = max(0, judged + shift) / 12;
     final gap = kind.requiredYears - years;
     var chance = kind.baseChance.toDouble();
     if (gap > 0) {
@@ -1258,12 +1267,14 @@ class PublicDemoClientBook {
     chance += newsChanceBonus;
     final helped = <(PublicDemoInterviewKeyFactor, double)>[];
     final hurt = <(PublicDemoInterviewKeyFactor, double)>[];
-    // 表示している経験（技術力で動かす前）が条件に届いているか.
+    // スキルシートに書いた経験（技術力で動かす前）が条件に届いているか.
     final shownEnough = relevant >= kind.requiredYears * 12;
     if (gap <= 0) {
       helped.add((
         shownEnough
             ? PublicDemoInterviewKeyFactor.experienceEnough
+            : !actuallyHolds
+            ? PublicDemoInterviewKeyFactor.itExperienceCovered
             : PublicDemoInterviewKeyFactor.techCovered,
         6,
       ));

@@ -251,7 +251,7 @@ void main() {
         nextActionHeadline: null,
       );
       final comment = publicDemoMonthlyReportHiyoriComment(data);
-      expect(comment, contains('全員が案件に参画'));
+      expect(comment, contains('待機中の社員はいません'));
     });
 
     test('never claims an in-month delta (application/interview/order '

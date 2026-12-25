@@ -361,6 +361,59 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         .toList();
   }
 
+  /// 今月の出来事で [optionId] を選び、成否が [success] だったときの結果
+  /// （決める処理と、判断シートの予告が同じ計算を使う）.
+  PublicDemoRandomEventEffect? randomEventEffectOf(
+    String optionId, {
+    required bool success,
+    PublicDemoTripResult? trip,
+  }) {
+    final event = currentRandomEvent;
+    if (event == null) return null;
+    return PublicDemoRandomEvent.scaledEffect(
+      PublicDemoRandomEvent.effectFor(
+        event: event,
+        optionId: optionId,
+        success: success,
+        targetWorking: workflow
+            .assignedEngineerIds(month: state.month)
+            .contains(event.targetId),
+        misfortune: PublicDemoRandomEvent.misfortuneOf(
+          runSeed: state.runSeed,
+          event: event,
+        ),
+        trip: trip,
+      ),
+      PublicDemoRandomEvent.moneyScalePercentFor(state),
+    );
+  }
+
+  /// [nominal]（満足度の増減の指定値）で、画面の満足度が実際に何点動くか
+  /// （上限100・下限で頭打ちになる分を除いた値。2026-12-25 テストプレイ:
+  /// 予告と結果の数値が食い違った）. [alreadyApplied] は、反映したあとの
+  /// 盤面から「何点動いたか」を読むとき.
+  Map<String, int> satisfactionChangeOf(
+    Map<String, int> nominal, {
+    bool alreadyApplied = false,
+  }) {
+    final sign = alreadyApplied ? -1 : 1;
+    final deltas = {...management.satisfactionDeltas};
+    nominal.forEach((id, delta) {
+      deltas[id] = (deltas[id] ?? 0) + sign * delta;
+    });
+    final other = _copyWith(
+      state: state.withManagement(
+        management.copyWith(satisfactionDeltas: deltas),
+      ),
+    ).satisfactionByEngineerId;
+    final now = satisfactionByEngineerId;
+    return {
+      for (final id in nominal.keys)
+        if (now[id] != null && other[id] != null)
+          id: sign * (other[id]! - now[id]!),
+    };
+  }
+
   /// Decides this month's random event. Satisfaction and reputation move
   /// now, money is settled at the close (the extra loan is paid in now),
   /// contract changes happen at the close. A no-op once decided, for an
@@ -379,26 +432,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       event: event,
       option: option,
     );
-    final targetWorking = workflow
-        .assignedEngineerIds(month: state.month)
-        .contains(event.targetId);
     final trip = event.kind == PublicDemoRandomEventKind.companyTrip
         ? tripResultFor(event, PublicDemoTripDestination.fromOptionId(optionId))
         : null;
-    final effect = PublicDemoRandomEvent.scaledEffect(
-      PublicDemoRandomEvent.effectFor(
-        event: event,
-        optionId: optionId,
-        success: success,
-        targetWorking: targetWorking,
-        misfortune: PublicDemoRandomEvent.misfortuneOf(
-          runSeed: state.runSeed,
-          event: event,
-        ),
-        trip: trip,
-      ),
-      PublicDemoRandomEvent.moneyScalePercentFor(state),
-    );
+    final effect = randomEventEffectOf(optionId, success: success, trip: trip);
+    if (effect == null) return this;
     var next = option.usesTurn ? state.useSalesSlot() : state;
     var nextWorkflow = workflow;
     var m = management;

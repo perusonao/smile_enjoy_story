@@ -106,10 +106,12 @@ extension _SFrame on _S {
   /// 吹き出しの「閉じる」: ガイドがオンなら案内ごと閉じ、オフで出ている
   /// 解放の告知なら、その告知だけを閉じる.
   void _closeGuideBubble(PublicDemoGuideHint hint) {
-    if (_guideEnabled) {
-      _setGuideEnabled(false);
-    } else if (hint.tipKey case final tip?) {
+    final tip = hint.tipKey;
+    // 解放の告知は、ガイドがオンでもその告知だけを閉じる（2026-12-25）.
+    if (tip != null && PublicDemoGuide.isUnlockKey(tip)) {
       _markGuideTipSeen(tip);
+    } else if (_guideEnabled) {
+      _setGuideEnabled(false);
     }
   }
 
@@ -1604,15 +1606,24 @@ extension _SFrame on _S {
               // ひよりの大きな吹き出しと矢印.
               if (!terminal && guideHint != null && focus != null)
                 Positioned.fill(
-                  child: PublicDemoGuideModalGate(
+                  // トーストが出ている間は吹き出しを出さない（順番に出す。
+                  // 2026-12-25 テストプレイ夜の回: 画面を覆った）.
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _toastsVisible,
+                    builder: (context, toasts, callout) =>
+                        toasts > 0 ? const SizedBox.shrink() : callout!,
+                    child: PublicDemoGuideModalGate(
                     child: PublicDemoGuideCallout(
                       hint: guideHint,
                       text: focus.text,
                       anchors: _guideAnchors,
                       pointing: focus.spot != _GuideSpot.none,
-                      standalone: !_guideEnabled,
+                      standalone:
+                          !_guideEnabled ||
+                          PublicDemoGuide.isUnlockKey(guideHint.tipKey),
                       onClose: () => _closeGuideBubble(guideHint),
                     ),
+                  ),
                   ),
                 ),
               if (!terminal && _hiyoriExpanded)
@@ -1653,6 +1664,8 @@ extension _SFrame on _S {
                 ? null
                 : PublicDemoHiyoriMood.joy,
           ),
+        // トーストはガイドバーの下に出す（重ならない）.
+        PublicDemoToastSlot(visible: _toastsVisible),
       ],
     );
   }

@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_story_event.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_frame_display.dart';
+import 'public_demo_satisfaction_text.dart';
 
 /// 受託案件（Owner決定 2026-12-21）: オファーと、進捗が遅れたときの判断シート.
 ///
@@ -235,7 +236,11 @@ class PublicDemoContractWorkDecisions {
           payment: PublicDemoPaymentTiming.monthEnd,
           outcome: '今月の進みが${PublicDemoContractRules.overtimeOutputPercent - 100}％増える',
           merit: '今月の進みが増える',
-          demerit: '担当の満足度$tired・残業代${_man(pay)}',
+          demerit: publicDemoActualSatisfactionText(
+            aggregate,
+            '担当の満足度$tired・残業代${_man(pay)}',
+            {for (final id in project.memberIds) id: tired},
+          ),
           ifDeclined: '',
           disabledReason: aggregate.contractDelayBlocker(
             PublicDemoContractDelayAction.overtime,
@@ -337,8 +342,17 @@ class PublicDemoContractWorkDecisions {
     if (identical(next, aggregate)) return PublicDemoDecisionResult(aggregate);
     final after = next.contractWork.active;
     final line = switch (action) {
-      PublicDemoContractDelayAction.overtime =>
-        '残業で巻き返す（残業代${_man(aggregate.contractOvertimePay(project))}）',
+      PublicDemoContractDelayAction.overtime => publicDemoActualSatisfactionText(
+        aggregate,
+        '残業で巻き返す（残業代${_man(aggregate.contractOvertimePay(project))}・'
+        '担当の満足度${PublicDemoContractRules.overtimeSatisfactionDelta(project.overtimeStreakBefore(aggregate.state.month))}）',
+        {
+          for (final id in project.memberIds)
+            id: PublicDemoContractRules.overtimeSatisfactionDelta(
+              project.overtimeStreakBefore(aggregate.state.month),
+            ),
+        },
+      ),
       PublicDemoContractDelayAction.addMember => '増員した（今月は慣れるまで進みが半分）',
       PublicDemoContractDelayAction.negotiate =>
         (after?.extended ?? false)

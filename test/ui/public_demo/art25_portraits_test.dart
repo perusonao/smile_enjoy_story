@@ -177,7 +177,11 @@ void _measure(WidgetTester tester, String name, {bool sheet = false}) {
       {
         'top': _height(tester, 'public-demo-top-bar'),
         'band': _height(tester, 'public-demo-earning-band'),
-        'center': _height(tester, 'public-demo-frame-center'),
+        // トーストが出ている間は、その分の場所を下に空ける（2026-12-25）.
+    'center': switch (_height(tester, 'public-demo-frame-center')) {
+      final center? => center + (_height(tester, 'public-demo-toast-slot') ?? 0),
+      null => null,
+    },
         'hiyori': _height(tester, 'public-demo-hiyori-line'),
         'nav': _height(tester, 'public-demo-bottom-nav'),
       },

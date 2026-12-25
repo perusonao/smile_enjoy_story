@@ -68,7 +68,8 @@ PublicDemoAggregate _inHouseScene() {
       onMonthStart: (a) {
         if (found == null &&
             a.inHouseUnlocked &&
-            a.inHouseLog.projects.isEmpty) {
+            a.inHouseLog.projects.isEmpty &&
+            a.inHouseCandidateIds.isNotEmpty) {
           found = a;
         }
       },
@@ -145,6 +146,44 @@ void main() {
         PublicDemoGuide.inHouseUnlockKey,
       })?.target,
       isNot(PublicDemoGuideTarget.entry),
+    );
+  });
+
+  test('依頼のない月は、札を押すよう促さず、出した月だけ知らせる', () {
+    PublicDemoAggregate? scene;
+    for (var seed = 0; seed < 200 && scene == null; seed++) {
+      PublicDemoStrategyBot.run(
+        seed,
+        PublicDemoStrategyPolicy.growthWithLoan,
+        playMode: PublicDemoPlayMode.fixedYears(2),
+        onMonthStart: (a) {
+          if (scene == null &&
+              a.contractWorkUnlocked &&
+              a.contractWork.acceptedCount == 0 &&
+              a.contractOffer == null &&
+              a.contractDelayDue == null &&
+              a.inHouseLockReason != null &&
+              !a.state.isCloseBlocked) {
+            scene = a;
+          }
+        },
+      );
+    }
+    final hint = PublicDemoGuide.unlockHintFor(
+      scene!,
+      progress: PublicDemoGuideProgress.of(scene!),
+      seenTips: const {},
+    )!;
+    expect(hint.target, PublicDemoGuideTarget.none);
+    expect(hint.text, isNot(contains(PublicDemoGuide.pressThis)));
+    expect(hint.tipKey, PublicDemoGuide.contractWaitKey);
+    expect(
+      PublicDemoGuide.unlockHintFor(
+        scene!,
+        progress: PublicDemoGuideProgress.of(scene!),
+        seenTips: {PublicDemoGuide.contractWaitKey},
+      ),
+      isNull,
     );
   });
 

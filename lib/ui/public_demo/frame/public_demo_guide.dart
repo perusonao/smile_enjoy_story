@@ -139,6 +139,20 @@ class PublicDemoGuide {
   /// 自社開発が解放された告知の鍵.
   static const String inHouseUnlockKey = 'unlock-in-house';
 
+  /// 受託案件は解放されたが依頼がまだない月の告知の鍵（出したら翌月には出さない。
+  /// 依頼が届いたら [contractUnlockKey] の告知をあらためて出す）.
+  static const String contractWaitKey = 'unlock-contract-work-wait';
+
+  /// 自社開発は解放されたが回せる人がいない月の告知の鍵（同上）.
+  static const String inHouseWaitKey = 'unlock-in-house-wait';
+
+  /// 押すものがない告知の鍵.
+  static const Set<String> waitKeys = {contractWaitKey, inHouseWaitKey};
+
+  /// 解放の告知の鍵か（「閉じる」はその告知だけを閉じる）.
+  static bool isUnlockKey(String? key) =>
+      key != null && key.startsWith('unlock-');
+
   /// 解放の告知（2026-12-22 再テストプレイ指摘3）: 受託案件・自社開発が使える
   /// ようになったことを、ひよりの吹き出しで知らせる。入口はホームの「事業」の
   /// 札（営業タブ・設定タブにも同じカードがある）。ホームでは札を光らせ、
@@ -151,25 +165,53 @@ class PublicDemoGuide {
     required Set<String> seenTips,
   }) {
     if (aggregate.state.isCloseBlocked) return null;
-    PublicDemoGuideHint hint(String key, String text) => PublicDemoGuideHint(
+    PublicDemoGuideHint hint(
+      String key,
+      String text, {
+      PublicDemoGuideTarget target = PublicDemoGuideTarget.entry,
+    }) => PublicDemoGuideHint(
       step: 0,
       doneCount: progress.doneCount,
       text: text,
-      target: PublicDemoGuideTarget.entry,
+      target: target,
       tipKey: key,
     );
     if (aggregate.contractWorkUnlocked &&
         aggregate.contractWork.acceptedCount == 0 &&
         !seenTips.contains(contractUnlockKey)) {
-      return hint(
-        contractUnlockKey,
-        '受託案件が解放されました。入口はホームの「受託案件」の札です。$pressThis',
-      );
+      // 2026-12-25 テストプレイ夜の回: 依頼がない月に「札を押してください」と
+      // 出すと、開いても「依頼待ち」で何もできない.
+      if (aggregate.contractOffer != null ||
+          aggregate.contractDelayDue != null) {
+        return hint(
+          contractUnlockKey,
+          '受託案件が解放されました。入口はホームの「受託案件」の札です。$pressThis',
+        );
+      }
+      if (!seenTips.contains(contractWaitKey)) {
+        return hint(
+          contractWaitKey,
+          '受託案件が解放されました。依頼が届いたら、ホームの「受託案件」の札で受けられます',
+          target: PublicDemoGuideTarget.none,
+        );
+      }
     }
     if (aggregate.inHouseUnlocked &&
         aggregate.inHouseLog.projects.isEmpty &&
         !seenTips.contains(inHouseUnlockKey)) {
-      return hint(inHouseUnlockKey, '自社開発が解放されました。入口はホームの「自社開発」の札です。$pressThis');
+      if (aggregate.inHouseCandidateIds.isNotEmpty) {
+        return hint(
+          inHouseUnlockKey,
+          '自社開発が解放されました。入口はホームの「自社開発」の札です。$pressThis',
+        );
+      }
+      if (!seenTips.contains(inHouseWaitKey)) {
+        return hint(
+          inHouseWaitKey,
+          '自社開発が解放されました。待機の人が出たら、開発に回せます',
+          target: PublicDemoGuideTarget.none,
+        );
+      }
     }
     return null;
   }
@@ -397,6 +439,20 @@ class PublicDemoGuide {
     // 山場は前の月に1行で予告.
     final next = PublicDemoHighlight.nextKind(aggregate);
     if (next != null && next.month == state.month + 1) {
+      // 今月もう面接できる応募者がいるのに「来月、採用面接」とだけ言わない.
+      if (next == PublicDemoStoryEventKind.firstHire &&
+          PublicDemoHighlight.canInterviewNow(aggregate, listed)) {
+        return PublicDemoGuideHint(
+          step: 0,
+          doneCount: progress.doneCount,
+          text: mission.buttonReady
+              ? '${PublicDemoHighlight.interviewNowLine}。次の月へ進むなら、$pressThis'
+              : PublicDemoHighlight.interviewNowLine,
+          target: mission.buttonReady
+              ? PublicDemoGuideTarget.month
+              : PublicDemoGuideTarget.none,
+        );
+      }
       return PublicDemoGuideHint(
         step: 0,
         doneCount: progress.doneCount,

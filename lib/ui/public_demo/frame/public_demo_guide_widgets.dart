@@ -271,9 +271,10 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
     return LayoutBuilder(
       builder: (context, constraints) {
+        // 置ける広さが変わったとき（トーストの場所が空いたときなど）も測り直す.
+        WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
         final area = constraints.biggest;
         final target = widget.pointing ? _target : null;
         const m = PublicDemoGuideCallout.margin;

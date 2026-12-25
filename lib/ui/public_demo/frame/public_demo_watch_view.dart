@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_watch_scene.dart';
+import '../../theme.dart' show SesTheme;
 
 /// 観戦モード（Owner決定 2026-12-18、パワプロ・ファイプロ風の第3弾）.
 ///
@@ -584,6 +585,7 @@ class _StagePainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: SesTheme.fontFamily,
           color: color,
           fontSize: fontCells * cell * 0.34,
           fontWeight: FontWeight.bold,
@@ -685,6 +687,7 @@ class _StagePainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: SesTheme.fontFamily,
           color: color,
           fontSize: fontCells * cell * 0.34,
           fontWeight: FontWeight.bold,
@@ -718,6 +721,7 @@ class _StagePainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: SesTheme.fontFamily,
           color: const Color(0xFF263238),
           fontSize: 8 * cell * 0.34,
           fontWeight: FontWeight.bold,

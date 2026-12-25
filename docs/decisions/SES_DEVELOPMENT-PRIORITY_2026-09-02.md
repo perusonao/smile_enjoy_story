@@ -35,6 +35,17 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-25 21:43 JST）— テストプレイ夜の回の高優先度4件
+
+実施はDraft PR #366（ブランチ `claude/sweet-feynman-qe7o1n`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-25_night_playtest_fixes.md`。中・低優先度は範囲外。
+
+1. ガイド吹き出し・トーストが画面を覆わない（解放カードを隠さない。トーストはガイドバーと重ならない）。
+2. トーストの漢字が□にならない（開拓・開通は必須語彙）。
+3. ガイド文は今のミッション・状態から作り、実行できない案内を出さない。
+4. 満足度の予告と実行後の表示は、同じ計算結果から出す。
+
+---
+
 ## Owner決定（2026-12-25）— テストプレイ朝の回の高優先度5件＋ひより給与
 
 実施はDraft PR #365（ブランチ `claude/keen-ritchie-6i9sng`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-25_noon_playtest_fixes.md`。

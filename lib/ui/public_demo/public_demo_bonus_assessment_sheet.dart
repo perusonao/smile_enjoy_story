@@ -230,7 +230,10 @@ class _PublicDemoBonusAssessmentSheetState
     minimumSize: const Size(0, 28),
     padding: const EdgeInsets.symmetric(horizontal: 8),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    textStyle: const TextStyle(fontSize: 12),
+    textStyle: const TextStyle(
+      fontFamily: SesTheme.fontFamily,
+      fontSize: 12,
+    ),
   );
 
   Widget _row(PublicDemoBonusMember member) {

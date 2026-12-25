@@ -57,8 +57,8 @@ void main() {
           a.randomEventIsOpen,
     );
     final id = base.currentRandomEvent!.clientEngineerId!;
-    // 上限100の近くでは、指定の−6より小さくしか下がらない.
-    for (final satisfaction in [60, 100]) {
+    // 内部の値が上限100を超えている人（102）は、指定の−6でも画面では−4になる.
+    for (final (satisfaction, expected) in [(60, -6), (102, -4)]) {
       final game = _rushWith(base, satisfaction);
       final decision = PublicDemoRandomEventDecisions.pending(game)!;
       final option = PublicDemoRandomEventDecisions.specFor(game, decision)
@@ -68,6 +68,7 @@ void main() {
       final actual =
           result.aggregate.satisfactionByEngineerId[id]! -
           game.satisfactionByEngineerId[id]!;
+      expect(actual, expected);
       final label = '満足度${publicDemoSignedPoints(actual)}';
       expect(option.demerit, contains(label));
       expect(result.outcome!.line, contains(label));

@@ -1148,9 +1148,19 @@ class PublicDemoCandidateCardData {
 
   bool get interviewed => stage == PublicDemoApplicantStage.interviewed;
 
-  /// 経験から見た単価帯（見込み）。年齢・性別・学歴は使わない.
-  static String rateBandFor(int experienceMonths) {
-    final band = PublicDemoHiringOfferOutlook.rateBandOf(experienceMonths);
+  /// その人の主な技術の経験（月）。履歴書に出ている値。技術の経験が書かれて
+  /// いなければ、IT経験の1/3（案件の見込みが見る経験と同じ）.
+  static int languageMonthsOf(
+    PublicDemoAggregate aggregate,
+    PublicDemoApplicant applicant,
+  ) {
+    final months = aggregate.resumeFor(applicant.id)?.languageMonths ?? 0;
+    return months > 0 ? months : applicant.experienceMonths ~/ 3;
+  }
+
+  /// 今出せる案件の単価帯（見込み）。年齢・性別・学歴は使わない.
+  static String rateBandFor(int languageMonths) {
+    final band = PublicDemoHiringOfferOutlook.rateBandOf(languageMonths);
     return '${band.$1 ~/ 10000}〜${band.$2 ~/ 10000}万円';
   }
 
@@ -1165,7 +1175,7 @@ class PublicDemoCandidateCardData {
             applicantId: applicant.id,
             name: applicant.name,
             salary: applicant.requestedMonthlySalary,
-            rateBand: rateBandFor(applicant.experienceMonths),
+            rateBand: rateBandFor(languageMonthsOf(aggregate, applicant)),
             stage: applicant.stage,
           ),
     ];

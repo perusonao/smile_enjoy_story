@@ -1,5 +1,6 @@
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 import 'public_demo_annual_income.dart';
+import 'public_demo_client_book.dart';
 import 'public_demo_salary_offer.dart';
 
 /// 採用の提示画面で、スライダーを動かすたびに見せる見込み（Owner決定
@@ -56,21 +57,47 @@ class PublicDemoHiringOfferOutlook {
       ? 'ふつう'
       : '低め';
 
-  /// 経験から見た想定単価帯（円/月）。年齢・性別・学歴は使わない.
-  static (int, int) rateBandOf(int experienceMonths) {
-    if (experienceMonths < 12) return (400000, 500000);
-    if (experienceMonths < 36) return (500000, 650000);
-    if (experienceMonths < 72) return (600000, 750000);
-    if (experienceMonths < 120) return (700000, 850000);
-    return (800000, 950000);
+  /// 今出せる案件の単価帯（円/月）。入社した人を最初に出す案件は、取引先の
+  /// 案件の種類（[PublicDemoOfferKind]）のうち、求める経験が [languageMonths]
+  /// （その人の主な技術の経験月数）に届くもの。実際の案件と同じ帯から出す
+  /// （2026-12-25: 経験だけで決めた固定の帯は、案件の単価と大きく違った）.
+  /// 年齢・性別・学歴は使わない.
+  static (int, int) rateBandOf(int languageMonths) {
+    final kinds = reachableKinds(languageMonths);
+    var low = kinds.first.minRate;
+    var high = kinds.first.maxRate;
+    for (final kind in kinds) {
+      if (kind.minRate < low) low = kind.minRate;
+      if (kind.maxRate > high) high = kind.maxRate;
+    }
+    return (low, high);
   }
 
-  /// 提示年収 [annual]（円）の見込み. [experienceMonths] が null なら営業.
+  /// 最初の取引先で出せる案件（直契約・リード・新規開拓は除く）のうち、
+  /// 求める経験が届くもの。1つも届かないときは、求める経験が一番短いもの.
+  static List<PublicDemoOfferKind> reachableKinds(int languageMonths) {
+    const base = [
+      PublicDemoOfferKind.firstEasy,
+      PublicDemoOfferKind.familiarExtra,
+      PublicDemoOfferKind.firstStrict,
+      PublicDemoOfferKind.prospectEasy,
+    ];
+    final reachable = [
+      for (final kind in base)
+        if (kind.requiredYears * 12 <= languageMonths) kind,
+    ];
+    if (reachable.isNotEmpty) return reachable;
+    return [
+      base.reduce((a, b) => a.requiredYears <= b.requiredYears ? a : b),
+    ];
+  }
+
+  /// 提示年収 [annual]（円）の見込み. [languageMonths] が null なら営業.
   static PublicDemoHiringOfferOutlook of({
     required int annual,
     required int requestedAnnual,
     required int requestedMonthlySalary,
-    int? experienceMonths,
+    int? languageMonths,
   }) {
     final monthly = PublicDemoAnnualIncome.monthlyFor(
       annual: annual,
@@ -86,7 +113,7 @@ class PublicDemoHiringOfferOutlook {
                   requestedAnnual,
                 ))
             .clamp(0, 100);
-    final band = experienceMonths == null ? null : rateBandOf(experienceMonths);
+    final band = languageMonths == null ? null : rateBandOf(languageMonths);
     return PublicDemoHiringOfferOutlook(
       annual: annual,
       monthly: monthly,

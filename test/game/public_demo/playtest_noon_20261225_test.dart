@@ -6,6 +6,7 @@ import 'package:smile_enjoy_story/domain/models/tech_skill_levels.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_engineer_runtime.dart';
 import 'package:smile_enjoy_story/domain/models/hidden_parameters.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_hiring_offer_outlook.dart';
 
 const _client = PublicDemoClientBook.firstClientId;
 const _kind = PublicDemoOfferKind.prospectEasy; // 求める経験1年
@@ -86,6 +87,42 @@ void main() {
       expect(padded.relevantMonths, 12);
       expect(padded.conditionLine, contains('1年'));
       expect(padded.conditionLine, isNot(contains('2年')));
+    });
+  });
+
+  group('4. 採用提示の粗利目安は今出せる案件の単価帯から出す', () {
+    test('経験の浅い人は、通算経験が長くても届く案件の帯（45〜49万円）', () {
+      final band = PublicDemoHiringOfferOutlook.rateBandOf(0);
+      expect(band, (450000, 490000));
+    });
+
+    test('届く案件が増えるほど帯が広がり、実際の案件の単価を超えない', () {
+      final low = PublicDemoHiringOfferOutlook.rateBandOf(12);
+      final mid = PublicDemoHiringOfferOutlook.rateBandOf(36);
+      final high = PublicDemoHiringOfferOutlook.rateBandOf(48);
+      expect(mid.$2, greaterThanOrEqualTo(low.$2));
+      expect(high.$2, greaterThanOrEqualTo(mid.$2));
+      for (final months in [0, 12, 24, 36, 48, 120]) {
+        final band = PublicDemoHiringOfferOutlook.rateBandOf(months);
+        for (final kind in PublicDemoHiringOfferOutlook.reachableKinds(months)) {
+          expect(band.$1, lessThanOrEqualTo(kind.minRate));
+          expect(band.$2, greaterThanOrEqualTo(kind.maxRate));
+        }
+        // 経験が足りない人に70〜85万円の帯は出さない.
+        if (months < 48) expect(band.$2, lessThan(700000));
+      }
+    });
+
+    test('見込みは人件費を引いた粗利として、帯の両端から出る', () {
+      final outlook = PublicDemoHiringOfferOutlook.of(
+        annual: 4200000,
+        requestedAnnual: 4200000,
+        requestedMonthlySalary: 300000,
+        languageMonths: 0,
+      );
+      expect(outlook.rateLow, 450000);
+      expect(outlook.rateHigh, 490000);
+      expect(outlook.grossLow, 450000 - outlook.monthlyLaborCost);
     });
   });
 }

@@ -4,6 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart'
+    show PublicDemoCandidateCardData;
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_annual_income.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_hiring_offer_outlook.dart';
@@ -425,13 +427,13 @@ void main() {
       annual: views.first.annualIncome,
       requestedAnnual: views.first.requestedAnnual,
       requestedMonthlySalary: applicant.requestedMonthlySalary,
-      experienceMonths: applicant.experienceMonths,
+      languageMonths: PublicDemoCandidateCardData.languageMonthsOf(board, applicant),
     ).grossLow!;
     final highGross = PublicDemoHiringOfferOutlook.of(
       annual: views.last.annualIncome,
       requestedAnnual: views.last.requestedAnnual,
       requestedMonthlySalary: applicant.requestedMonthlySalary,
-      experienceMonths: applicant.experienceMonths,
+      languageMonths: PublicDemoCandidateCardData.languageMonthsOf(board, applicant),
     ).grossLow!;
     expect(highGross, lessThan(lowGross));
   });

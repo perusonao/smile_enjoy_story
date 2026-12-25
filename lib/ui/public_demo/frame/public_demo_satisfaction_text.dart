@@ -16,8 +16,8 @@ String publicDemoActualSatisfactionText(
     nominal,
     alreadyApplied: alreadyApplied,
   );
-  return text.replaceAllMapped(RegExp('満足度([+＋−-])([0-9]+)'), (match) {
-    final sign = match[1] == '+' || match[1] == '＋' ? 1 : -1;
+  return text.replaceAllMapped(RegExp('満足度([+\uFF0B−-])([0-9]+)'), (match) {
+    final sign = match[1] == '+' || match[1] == '\uFF0B' ? 1 : -1;
     final value = sign * int.parse(match[2]!);
     final values = [
       for (final entry in nominal.entries)

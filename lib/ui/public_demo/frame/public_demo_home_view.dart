@@ -98,6 +98,18 @@ class PublicDemoHighlight {
     return null;
   }
 
+  /// 応募者の面接が今月できるか（できる月は「来月、採用面接」と予告しない）.
+  static bool canInterviewNow(
+    PublicDemoAggregate aggregate,
+    List<PublicDemoPendingDecision> pending,
+  ) => pending.any(
+    (d) =>
+        d.kind == PublicDemoDecisionKind.candidateInterview &&
+        PublicDemoGuide.isActionable(aggregate, d),
+  );
+
+  static const String interviewNowLine = '今いる応募者の面接は、今月からできます';
+
   /// 出来事の始まる月（まだ始まっていない月だけ。始まったあとは null）.
   static int? _eventsStartMonth(int month) {
     if (!PublicDemoRandomEvent.enabled) return null;
@@ -174,6 +186,9 @@ class PublicDemoHighlight {
     final next = nextKind(aggregate);
     final nextLine = next == null
         ? '今期の山場はすべて終わりました。'
+        : next == PublicDemoStoryEventKind.firstHire &&
+              canInterviewNow(aggregate, pending)
+        ? '$interviewNowLine。'
         : '次の山場は${publicDemoMonthLabel(next.month)}の「${_nextTitle(next)}」。';
     return PublicDemoHighlight(
       eventsStartMonth: _eventsStartMonth(month),
@@ -317,7 +332,10 @@ class PublicDemoHiyoriLines {
     }
     // 予告.
     final next = PublicDemoHighlight.nextKind(aggregate);
-    if (next != null && next.month == state.month + 1) {
+    if (next == PublicDemoStoryEventKind.firstHire &&
+        PublicDemoHighlight.canInterviewNow(aggregate, pending)) {
+      lines.add('${PublicDemoHighlight.interviewNowLine}。');
+    } else if (next != null && next.month == state.month + 1) {
       lines.add(
         '来月は「${PublicDemoHighlight._nextTitle(next)}」があります。行動を残しておくと安心です。',
       );
@@ -1167,10 +1185,6 @@ class PublicDemoHomeView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          if (business.isNotEmpty) ...[
-            PublicDemoBusinessRow(entries: business),
-            const SizedBox(height: 4),
-          ],
           if (next case final next?)
             PublicDemoNextActionCard(
               data: next,
@@ -1220,6 +1234,15 @@ class PublicDemoHomeView extends StatelessWidget {
           if (cashRoad case final road?) ...[
             const SizedBox(height: 6),
             PublicDemoGuideKeepClear(child: road),
+          ],
+          // 解放カード（受託案件・自社開発の札）は、吹き出しが覆ってはいけない
+          // 場所（2026-12-25 テストプレイ夜の回）。吹き出しはミッションの上に
+          // 出るので、札はミッションより下に置く.
+          if (business.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            PublicDemoGuideKeepClear(
+              child: PublicDemoBusinessRow(entries: business),
+            ),
           ],
           if (otherCount > 1) ...[
             const SizedBox(height: 6),

@@ -96,7 +96,18 @@ class PublicDemoMonthlyReportSnapshot {
     final assigned = <PublicDemoEngineerSales>[];
     final waiting = <PublicDemoEngineerSales>[];
     for (final engineer in workflow.engineers) {
-      (assignedIds.contains(engineer.id) ? assigned : waiting).add(engineer);
+      if (assignedIds.contains(engineer.id)) {
+        assigned.add(engineer);
+      } else if (!aggregate.hasSecuredPlacement(engineer.id) &&
+          !aggregate.management.contractWork.isStaffed(
+            engineer.id,
+            aggregate.state.month,
+          )) {
+        // 参画が決まった人・受託や自社開発や営業に回った人は「待機」に数えない
+        // （2026-12-25 テストプレイ: 全員に仕事があるのに「待機の1人を案件に」と
+        // 出た）.
+        waiting.add(engineer);
+      }
     }
 
     // "受注済み・翌月入社予定" (Fresh Audit §6.1): the exact single-stage
@@ -160,8 +171,9 @@ class PublicDemoMonthlyReportSnapshot {
   /// [PublicDemoMonthlyReportStatus.ready].
   final List<PublicDemoEngineerSales> assignedEngineers;
 
-  /// Currently waiting engineers/employees — the complement of
-  /// [assignedEngineers] within `workflow.engineers`. Empty when [status]
+  /// Currently waiting engineers/employees — those in `workflow.engineers`
+  /// that are not assigned, have no secured placement and are not staffed
+  /// on contract work. Empty when [status]
   /// is not [PublicDemoMonthlyReportStatus.ready].
   final List<PublicDemoEngineerSales> waitingEngineers;
 

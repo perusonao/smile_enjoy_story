@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_story_event.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_frame_display.dart';
+import 'public_demo_satisfaction_text.dart';
 
 /// 再設計 第4段階: ランダムイベントの判断（ホームの山場カード＋判断シート）.
 ///
@@ -230,6 +231,30 @@ class PublicDemoRandomEventDecisions {
         PublicDemoEventChance.low => PublicDemoChance.low,
       };
 
+  /// 選択肢の文の満足度を、実際に動く値にする（予告・結果で同じ計算）.
+  static String? _actual(
+    PublicDemoAggregate aggregate,
+    String optionId,
+    String? text, {
+    bool success = true,
+    bool alreadyApplied = false,
+  }) {
+    if (text == null) return null;
+    // 社員旅行は行った人ごとに変わるので、文はそのまま.
+    if (aggregate.currentRandomEvent?.kind ==
+        PublicDemoRandomEventKind.companyTrip) {
+      return text;
+    }
+    final effect = aggregate.randomEventEffectOf(optionId, success: success);
+    if (effect == null) return text;
+    return publicDemoActualSatisfactionText(
+      aggregate,
+      text,
+      effect.satisfaction,
+      alreadyApplied: alreadyApplied,
+    );
+  }
+
   static String _costLabel(PublicDemoRandomEventOption option) {
     final parts = [
       if (option.cost > 0) publicDemoManYen(option.cost),
@@ -279,10 +304,17 @@ class PublicDemoRandomEventDecisions {
             cost: _costLabel(option),
             payment: option.cost > 0 ? PublicDemoPaymentTiming.monthEnd : null,
             outcome: option.failOutcome == null || option.demerit != null
-                ? option.outcome
-                : '${option.outcome}。だめなら${option.failOutcome}',
-            merit: option.merit,
-            demerit: option.demerit,
+                ? _actual(aggregate, option.id, option.outcome)
+                : '${_actual(aggregate, option.id, option.outcome)}。だめなら'
+                      '${_actual(aggregate, option.id, option.failOutcome, success: false)}',
+            merit: _actual(aggregate, option.id, option.merit),
+            // 成否のある選択肢の損は、だめだったときの値.
+            demerit: _actual(
+              aggregate,
+              option.id,
+              option.demerit,
+              success: option.chancePercent == null,
+            ),
             chance: option.chance == null ? null : _chanceOf(option.chance!),
             chanceNote: option.chancePercent == null
                 ? null
@@ -330,7 +362,13 @@ class PublicDemoRandomEventDecisions {
     final choice =
         next.management.randomEventChoiceFor(aggregate.state.month) ?? '';
     final failed = choice.endsWith(PublicDemoRandomEvent.failSuffix);
-    final line = failed ? option.failOutcome ?? option.outcome : option.outcome;
+    // 決める前の盤面から計算する（判断シートの予告と同じ値）.
+    final line = _actual(
+      aggregate,
+      optionId,
+      failed ? option.failOutcome ?? option.outcome : option.outcome,
+      success: !failed,
+    )!;
     return PublicDemoDecisionResult(
       next,
       PublicDemoDecisionFollowUp.none,
@@ -367,7 +405,13 @@ class PublicDemoRandomEventDecisions {
         .where((o) => o.id == id)
         .firstOrNull;
     if (option == null) return '決めました';
-    return failed ? option.failOutcome ?? option.outcome : option.outcome;
+    return _actual(
+      aggregate,
+      id,
+      failed ? option.failOutcome ?? option.outcome : option.outcome,
+      success: !failed,
+      alreadyApplied: true,
+    );
   }
 
   /// 次のランダムイベントが起きうる月（予告に使う）.

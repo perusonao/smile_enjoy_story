@@ -505,7 +505,7 @@ class PublicDemoContractRules {
   static const int overtimeOutputPercent = 125;
   static const int overtimePayPercent = 40;
 
-  /// 残業の疲れ: 1か月目は-4、続けるほど重い（-10まで）.
+  /// 残業の疲れ: 1か月目は-6、続けるほど重い（-14まで）.
   static int overtimeSatisfactionDelta(int streakBefore) =>
       -(6 + 4 * streakBefore).clamp(6, 14);
 

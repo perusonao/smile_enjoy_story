@@ -573,7 +573,14 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         next.state.isFinanciallyTerminal) {
       _gameOverPending = true;
     }
+    // 押すものがない解放の告知は、出した月だけにする（2026-12-25）.
+    final waitTip = next.state.month != _game.state.month
+        ? _guideHint?.tipKey
+        : null;
     setState(() => _game = next);
+    if (waitTip != null && PublicDemoGuide.waitKeys.contains(waitTip)) {
+      _markGuideTipSeen(waitTip);
+    }
     // 1年目のガイド: 1年をやり終えたら、次の周回はガイドをオフで始める.
     if (next.state.fiscalYearCompleted) {
       unawaited(_guideStore.markFirstYearDone());
@@ -948,6 +955,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     );
   }
 
+  /// 画面にあるトーストの数（[PublicDemoToastSlot] が場所を空ける）.
+  final ValueNotifier<int> _toastsVisible = ValueNotifier(0);
+
   @override
   void dispose() {
     _scrollController.dispose();
@@ -993,7 +1003,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     // 件数の数え方（2026-12-22 統一）: ホームのバー・一覧の題名と同じ、
     // 「キューに1件として出る判断の束」の数.
     final pendingBadge = _decisionGroups.length;
-    return Theme(
+    return PublicDemoToastScope(
+      visible: _toastsVisible,
+      child: Theme(
       data: Theme.of(c).copyWith(
         filledButtonTheme: FilledButtonThemeData(
           style: _publicDemoFilledButtonStyle(c),
@@ -1083,6 +1095,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 }

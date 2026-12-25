@@ -324,7 +324,7 @@ String publicDemoMonthlyReportHiyoriComment(
   } else if (data.waitingCount > 0) {
     sentences.add('待機中の社員が${data.waitingCount}名います。営業タブから案件参画を進めましょう。');
   } else if (data.assignedCount > 0) {
-    sentences.add('現在、全員が案件に参画しています。');
+    sentences.add('現在、待機中の社員はいません。');
   }
 
   if (!data.isFinanciallyTerminal &&

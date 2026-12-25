@@ -427,11 +427,14 @@ extension _SMonthFlow on _S {
     );
   }
 
+  static const int _preEntryPassScore =
+      PublicDemoWorkflowState.preEntryPassScore;
+
   Future<void> pi(int i) async {
     if (s.salesRemaining <= 0) return;
     final a = workflow.applicants[i];
     final score = a.salesSkillFit;
-    final passed = score >= 60;
+    final passed = score >= PublicDemoWorkflowState.preEntryPassScore;
     // WORKFLOW-STATE-1AB FIX5 P1: the domain derives pass/fail itself from
     // this applicant's own authoritative salesSkillFit — `passed` above is
     // computed identically, purely for this dialog's own display text.
@@ -448,7 +451,12 @@ extension _SMonthFlow on _S {
         passed: passed,
         imageAsset: _interviewSceneAsset(true),
         fallbackIcon: _interviewSceneFallbackIcon(true),
-        points: ['入社前スキルシートと案件要件の適合度を確認', passed ? '基準点60点をクリア' : '基準点60点に届かず'],
+        points: [
+          '入社前スキルシートと案件要件の適合度を確認',
+          passed
+              ? '基準点$_preEntryPassScore点をクリア'
+              : '基準点$_preEntryPassScore点に届かず',
+        ],
         nextAction: passed ? '次は客先面談へ進みます' : '別案件へ再営業しましょう',
       ),
     );
@@ -457,7 +465,7 @@ extension _SMonthFlow on _S {
   Future<void> ci(int i) async {
     final a = workflow.applicants[i];
     final score = a.salesSkillFit;
-    final passed = score >= 65;
+    final passed = score >= PublicDemoWorkflowState.preEntryPassScore;
     // WORKFLOW-STATE-1AB FIX5 P1: the domain derives pass/fail itself from
     // this applicant's own authoritative salesSkillFit — `passed` above is
     // computed identically, purely for this dialog's own display text.
@@ -476,7 +484,9 @@ extension _SMonthFlow on _S {
         fallbackIcon: _interviewSceneFallbackIcon(false),
         points: [
           '入社前の技術力と案件適合度を確認',
-          passed ? '入社前営業の通過基準65点をクリア' : '入社前営業の通過基準65点に届かず',
+          passed
+              ? '入社前営業の通過基準$_preEntryPassScore点をクリア'
+              : '入社前営業の通過基準$_preEntryPassScore点に届かず',
         ],
         nextAction: passed ? '面談通過。6月受注へ進めます' : '別案件へ再営業しましょう',
       ),

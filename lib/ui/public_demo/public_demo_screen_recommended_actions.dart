@@ -399,39 +399,13 @@ extension _SRecommendedActions on _S {
       case PublicDemoApplicantStage.offerAccepted:
         // The card renders a button only for the pre-join sales path; the
         // other branch is the read-only `入社後、研修で育成します` line.
-        if (a.canEnterPreJoinSales) {
-          emit(
-            HomeRecommendedActionKind.applicantBeginPreEntrySkillSheet,
-            () => unawaited(_beginPreEntrySkillSheetAndOpen(a)),
-          );
-        }
+        if (a.canEnterPreJoinSales) _emitPreEntryProposal(emit, a);
       case PublicDemoApplicantStage.preEntrySkillSheet:
-        emit(
-          HomeRecommendedActionKind.applicantBeginPreEntrySelling,
-          () => _beginPreEntrySelling(a.id),
-        );
       case PublicDemoApplicantStage.preEntrySelling:
-        emit(
-          HomeRecommendedActionKind.applicantIntroduceProject,
-          () => _introducePreEntryProject(a.id),
-        );
       case PublicDemoApplicantStage.preEntryIntroduced:
-        if (s.salesRemaining > 0) {
-          emit(
-            HomeRecommendedActionKind.applicantPartnerInterview,
-            () => unawaited(pi(index)),
-          );
-        }
       case PublicDemoApplicantStage.preEntryPartnerPassed:
-        emit(
-          HomeRecommendedActionKind.applicantClientInterview,
-          () => unawaited(ci(index)),
-        );
       case PublicDemoApplicantStage.preEntryClientPassed:
-        emit(
-          HomeRecommendedActionKind.applicantJuneOrder,
-          () => unawaited(_recordApplicantJuneOrder(a)),
-        );
+        _emitPreEntryProposal(emit, a);
       case PublicDemoApplicantStage.rejected:
       case PublicDemoApplicantStage.offerDeclined:
       case PublicDemoApplicantStage.preEntryPartnerFailed:
@@ -440,6 +414,26 @@ extension _SRecommendedActions on _S {
         // No button on the card at these stages, so no candidate.
         break;
     }
+  }
+
+  /// 入社前の提案（2026-12-25）: 入社前スキルシート〜営業〜案件紹介〜上位会社
+  /// 面談〜客先面談〜受注は、段階ごとにボタンのラベルだけが変わり、最後の1押しで
+  /// 確認なしに面談を実行していた。判断シート（行動を1回使う確認つき）1画面に
+  /// まとめ、ミッションの入口は1つだけにする。今月「見送る」を選んだ人・行動が
+  /// 残っていない人は、判断待ちに出ないので、ミッションにも出さない.
+  void _emitPreEntryProposal(
+    void Function(HomeRecommendedActionKind, VoidCallback) emit,
+    PublicDemoApplicant a,
+  ) {
+    final decision = PublicDemoDecisions.of(
+      _game,
+      dismissed: _dismissedThisMonth,
+    ).where((d) => d.id == 'preentry-${a.id}').firstOrNull;
+    if (decision == null) return;
+    emit(
+      HomeRecommendedActionKind.applicantPreEntryProposal,
+      () => unawaited(_openDecision(decision)),
+    );
   }
 
   /// Mirrors `assignmentCard(i)`, branch for branch — including the fact

@@ -614,7 +614,9 @@ extension _SPipelineCards on _S {
             ),
           if (a.stage == PublicDemoApplicantStage.preEntryIntroduced)
             FilledButton(
-              onPressed: s.salesRemaining > 0 ? () => pi(i) : null,
+              onPressed: s.salesRemaining > 0
+                  ? () => unawaited(_confirmThenPartnerInterview(i))
+                  : null,
               child: const Text('上位会社面談'),
             ),
           if (a.stage == PublicDemoApplicantStage.preEntryPartnerPassed)
@@ -627,5 +629,29 @@ extension _SPipelineCards on _S {
         ],
       ),
     );
+  }
+
+  /// 上位会社面談は行動を1回使う。確認なしに実行しない（2026-12-25）.
+  Future<void> _confirmThenPartnerInterview(int i) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('上位会社面談を受けますか？'),
+        content: const Text('行動を1回使います。結果はすぐ出ます。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('やめる'),
+          ),
+          FilledButton(
+            key: const Key('public-demo-pre-entry-partner-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('行動を使って受ける'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await pi(i);
   }
 }

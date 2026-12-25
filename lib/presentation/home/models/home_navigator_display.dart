@@ -230,6 +230,12 @@ _guidanceCopyFor(HomeRecommendedActionKind kind) => switch (kind) {
     explanation: 'スキルシートは、経験やスキルを案件へ伝えるための資料です。内容を確認して次の手続きに備えます。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
+  HomeRecommendedActionKind.applicantPreEntryProposal => (
+    message: '入社前の提案を決めましょう。',
+    explanation:
+        '入社前の提案は、入社と同時に稼働できるよう案件へ出す手続きです。行動を1回使います。見送ると今月は提案しません。',
+    semantic: HomeNavigatorAdviceSemantic.neutral,
+  ),
   HomeRecommendedActionKind.applicantSalaryOffer => (
     message: '給与提示の内容を確認しましょう。',
     explanation: '給与提示は、採用条件を伝える手続きです。表示された条件を確認して進めます。',

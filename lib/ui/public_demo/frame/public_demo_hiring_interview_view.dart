@@ -1,3 +1,4 @@
+import 'public_demo_people_cards.dart' show PublicDemoCandidateCardData;
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
@@ -570,7 +571,9 @@ class _PublicDemoHiringInterviewViewState
             annual: view.annualIncome,
             requestedAnnual: view.requestedAnnual,
             requestedMonthlySalary: _subject.requestedMonthlySalary,
-            experienceMonths: applicant?.experienceMonths,
+            languageMonths: applicant == null
+                ? null
+                : PublicDemoCandidateCardData.languageMonthsOf(_game, applicant),
           );
     // 提示ボタンは画面の下に固定し、内容だけをスクロールにする（2026-12-23:
     // 内容が高さを超えると下のボタンが画面の外へ押し出され、タップ・クリック
@@ -1101,7 +1104,7 @@ class _OfferPanel extends StatelessWidget {
     final gross = outlook.grossLow == null
         ? '人件費の目安 月${PublicDemoAnnualIncome.monthlyMan(outlook.monthlyLaborCost)}'
               '（年収÷12×1.15）'
-        : '粗利の目安 月${_signedMan(outlook.grossLow!)}〜${_signedMan(outlook.grossHigh!)}万円'
+        : '今出せる案件での粗利の目安 月${_signedMan(outlook.grossLow!)}〜${_signedMan(outlook.grossHigh!)}万円'
               '（単価${outlook.rateLow! ~/ 10000}〜${outlook.rateHigh! ~/ 10000}万円'
               '−人件費${PublicDemoAnnualIncome.monthlyMan(outlook.monthlyLaborCost)}）';
     return Container(

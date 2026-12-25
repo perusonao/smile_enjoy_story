@@ -157,14 +157,21 @@ class PublicDemoEngineerRuntime {
     if (!applicant.isInexperienced) {
       final mainLanguage = sourceApplicant?.mainLanguage;
       final primaryLanguage = mainLanguage ?? ProgrammingLanguage.java;
-      final languageSkill = sourceApplicant == null || mainLanguage == null
+      final sourceSkill = sourceApplicant == null || mainLanguage == null
+          ? null
+          : sourceApplicant.skillFor(mainLanguage);
+      final languageSkill = sourceSkill == null
           ? LanguageSkill(
               language: primaryLanguage,
               displayedExperienceMonths: 0,
               actualExperienceMonths: 0,
               actualSkill: applicant.salesSkillFit,
             )
-          : sourceApplicant.skillFor(mainLanguage);
+          // 経験年数は1つの値（実際の経験）で持つ（2026-12-25: 盛った履歴書の
+          // 年数と社員詳細の年数が食い違っていた）.
+          : sourceSkill.copyWith(
+              displayedExperienceMonths: sourceSkill.actualExperienceMonths,
+            );
       return PublicDemoEngineerRuntime(
         engineerId: applicant.id,
         primaryLanguage: primaryLanguage,

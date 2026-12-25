@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_exact_man.dart';
 import '../../../game/public_demo/public_demo_hiyori.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_decisions.dart';
-import 'public_demo_frame_display.dart';
 
 /// ひよりの進路（Owner決定 2026-12-20）: 1年目の途中に出る強制イベント.
 ///
@@ -40,7 +40,8 @@ class PublicDemoHiyoriDecisions {
     );
   }
 
-  static String _man(int yen) => publicDemoManYen(yen);
+  /// ひよりの給与は、会計・社員タブと同じ正確な額（20.5万円を21万円に丸めない）.
+  static String _man(int yen) => publicDemoExactManYen(yen);
 
   static String _salaryRange(PublicDemoHiyoriPath path) {
     final table = PublicDemoHiyoriRules.salaryByStage[path]!;

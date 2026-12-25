@@ -241,6 +241,15 @@ enum HomeRecommendedActionKind {
   ),
 
   // Month-5 recruitment / pre-entry sales, closest-to-done first.
+
+  /// 入社前の提案（2026-12-25）: 入社前スキルシート〜営業〜案件紹介〜上位会社
+  /// 面談〜客先面談〜受注の連続ボタンを、確認つきの1画面（判断シート）に
+  /// まとめた入口。今月「見送る」を選んだ人には出さない.
+  applicantPreEntryProposal(
+    presentationPriority: 39,
+    ctaLabel: '入社前の提案を決める',
+    headline: '{name}の入社前提案を決める',
+  ),
   applicantJuneOrder(
     presentationPriority: 40,
     ctaLabel: '6月分を受注',

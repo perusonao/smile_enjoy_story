@@ -452,6 +452,9 @@ enum PublicDemoInterviewKeyFactor {
   experienceEnough,
   experienceShort,
   noLanguage,
+
+  /// その技術は未経験だが、IT全体の経験で見込みが立った（2026-12-25）.
+  itExperienceCovered,
   passedDespiteGap,
   techCovered,
   techShort,
@@ -493,6 +496,7 @@ enum PublicDemoInterviewKeyFactor {
         experienceEnough => 'プラスだった点：$languageLabelの経験が条件に届いていた',
         experienceShort => 'マイナスだった点：$languageLabelの経験が条件に届いていなかった',
         noLanguage => 'マイナスだった点：$languageLabelの経験がなかった',
+        itExperienceCovered => 'プラスだった点：$languageLabelは未経験だが、IT全体の経験が評価された',
         techCovered => 'プラスだった点：経験年数以上の腕で、経験の不足を埋めた',
         techShort => 'マイナスだった点：経験年数ほど腕が伸びておらず、条件に届かなかった',
         passedDespiteGap => 'プラスだった点：経験は足りなかったが、客先の評価が上回った',

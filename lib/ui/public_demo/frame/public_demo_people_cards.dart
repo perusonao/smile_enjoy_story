@@ -928,14 +928,9 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
         // 数字は1人ずつの表示（万円に四捨五入）の合計に揃える（2026-12-20:
         // 35＋29＝64なのに合計63と出ていた）.
         int man(int yen) => PublicDemoNumbers.man(yen);
-        var laborMan = 0, waitingMan = 0, grossMan = 0;
+        var laborMan = 0;
         for (final e in employees) {
           laborMan += man(e.laborCost);
-          if (e.working && e.rate != null) {
-            grossMan += PublicDemoNumbers.grossMan(e.rate!, e.laborCost);
-          } else {
-            waitingMan += man(e.laborCost);
-          }
         }
         // 合計は会計（今月の収支）の人件費と同じ値。内訳は「社員」とそれ以外で、
         // 足すと合計になる（テストプレイ 2026-12-24 夜: 合計が画面で違った）.
@@ -945,6 +940,24 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
         final staffMan =
             totalMan -
             accountingLaborParts.fold<int>(0, (a, p) => a + man(p.amount));
+        // 1人ずつの表示は、足すと「社員」の合計になるよう丸める（丸めは合計側に
+        // 合わせる。2026-12-25: 個人の合計と内訳が1万円ずれた）.
+        final shownMan = PublicDemoNumbers.apportionMan([
+          for (final e in employees) e.laborCost,
+        ], staffMan);
+        final manById = {
+          for (var i = 0; i < employees.length; i++)
+            employees[i].engineerId: shownMan[i],
+        };
+        var waitingMan = 0, grossMan = 0;
+        for (final e in employees) {
+          final shown = manById[e.engineerId]!;
+          if (e.working && e.rate != null) {
+            grossMan += man(e.rate!) - shown;
+          } else {
+            waitingMan += shown;
+          }
+        }
         final note = totalMan == laborMan && accountingLaborParts.isEmpty
             ? null
             : '内訳：社員$staffMan万'
@@ -1034,7 +1047,7 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
               SizedBox(
                 width: 52,
                 child: Text(
-                  publicDemoManYen(e.laborCost),
+                  '${manById[e.engineerId]}万円',
                   textAlign: TextAlign.right,
                   style: const TextStyle(fontSize: 12),
                 ),
@@ -1148,9 +1161,19 @@ class PublicDemoCandidateCardData {
 
   bool get interviewed => stage == PublicDemoApplicantStage.interviewed;
 
-  /// 経験から見た単価帯（見込み）。年齢・性別・学歴は使わない.
-  static String rateBandFor(int experienceMonths) {
-    final band = PublicDemoHiringOfferOutlook.rateBandOf(experienceMonths);
+  /// その人の主な技術の経験（月）。履歴書に出ている値。技術の経験が書かれて
+  /// いなければ、IT経験の1/3（案件の見込みが見る経験と同じ）.
+  static int languageMonthsOf(
+    PublicDemoAggregate aggregate,
+    PublicDemoApplicant applicant,
+  ) {
+    final months = aggregate.resumeFor(applicant.id)?.languageMonths ?? 0;
+    return months > 0 ? months : applicant.experienceMonths ~/ 3;
+  }
+
+  /// 今出せる案件の単価帯（見込み）。年齢・性別・学歴は使わない.
+  static String rateBandFor(int languageMonths) {
+    final band = PublicDemoHiringOfferOutlook.rateBandOf(languageMonths);
     return '${band.$1 ~/ 10000}〜${band.$2 ~/ 10000}万円';
   }
 
@@ -1165,7 +1188,7 @@ class PublicDemoCandidateCardData {
             applicantId: applicant.id,
             name: applicant.name,
             salary: applicant.requestedMonthlySalary,
-            rateBand: rateBandFor(applicant.experienceMonths),
+            rateBand: rateBandFor(languageMonthsOf(aggregate, applicant)),
             stage: applicant.stage,
           ),
     ];

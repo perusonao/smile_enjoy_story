@@ -10,6 +10,32 @@ abstract final class PublicDemoNumbers {
     return yen < 0 ? -value : value;
   }
 
+  /// 1人ずつの金額（円）を万円で出し、足すとちょうど [targetMan] になるよう
+  /// 丸める（最大剰余法）。丸めは合計側に合わせる（2026-12-25: 1人ずつ
+  /// 四捨五入した合計と、合計から引いた内訳が1万円ずれた）。合計と1人ずつの
+  /// 合計が離れすぎている（端数の丸めでは説明できない）ときは、ふつうの
+  /// 四捨五入のまま返す.
+  static List<int> apportionMan(List<int> yen, int targetMan) {
+    final plain = [for (final v in yen) man(v)];
+    if (yen.isEmpty || yen.any((v) => v < 0)) return plain;
+    final plainSum = plain.fold<int>(0, (a, b) => a + b);
+    if ((plainSum - targetMan).abs() > yen.length) return plain;
+    final result = [for (final v in yen) v ~/ 10000];
+    var rest = targetMan - result.fold<int>(0, (a, b) => a + b);
+    if (rest < 0 || rest > yen.length) return plain;
+    final order = List<int>.generate(yen.length, (i) => i)
+      ..sort((a, b) {
+        final byRemainder = (yen[b] % 10000).compareTo(yen[a] % 10000);
+        return byRemainder != 0 ? byRemainder : a.compareTo(b);
+      });
+    for (final i in order) {
+      if (rest == 0) break;
+      result[i] += 1;
+      rest -= 1;
+    }
+    return result;
+  }
+
   /// 粗利（円）＝ 単価 − 人件費（または協力会社への支払い）. 画面に出る
   /// 「単価〇万円」「人件費〇万円」の差と必ず一致するよう、それぞれを万円に
   /// 四捨五入してから引く（43万円−37万円＝6万円。端数の引き算で7万円に

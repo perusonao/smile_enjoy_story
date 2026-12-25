@@ -43,6 +43,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/game/models/recruitment_interview.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
+import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_fiscal_close_id.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
@@ -324,54 +325,19 @@ PublicDemoAggregate _mayWithOnePreEntryPartnerFailedApplicant() {
   return aggregate;
 }
 
-/// Same technique as [_mayWithOnePreEntryPartnerFailedApplicant], but
-/// [runSeed] 2's free-medium May candidate (`salesSkillFit` 60 — clears the
-/// real partner threshold of 60, then genuinely fails the real client
-/// threshold of 65) reaches `recordPreEntryClientInterviewResult`'s
-/// **failure** instead — a genuinely different real-formula outcome, not a
-/// second assertion of the same one.
+/// 入社前の営業の合格点を上位会社面談・客先面談とも1つの値にそろえた
+/// （2026-12-25）ため、`preEntryClientFailed` は今の計算では起きない。ただし
+/// 以前のセーブには残っているので、[_mayWithOnePreEntryPartnerFailedApplicant]
+/// の盤面を保存データにして段階だけ書き換え、読み込み経路で作る.
 PublicDemoAggregate _mayWithOnePreEntryClientFailedApplicant() {
-  const seed = 2;
-  var aggregate = PublicDemoAggregate.initial(
-    runSeed: seed,
-  ).closeApril(monthlyExpenses: _expense);
-  final recruited = aggregate.recruit(PublicDemoRecruitmentMedium.free);
-  expect(recruited.isSuccess, isTrue, reason: 'fixture sanity');
-  aggregate = recruited.aggregate!;
-  final id = aggregate.workflow.applicants.first.id;
-  final salesSkillFit = aggregate.workflow.applicants.first.salesSkillFit;
-  expect(
-    salesSkillFit,
-    allOf(greaterThanOrEqualTo(60), lessThan(65)),
-    reason: 'fixture sanity: runSeed $seed must genuinely pass the real '
-        'partner threshold and fail the real client threshold',
-  );
-
-  aggregate = aggregate.completeInterview(id).aggregate;
-  final interviewed = aggregate.workflow.applicants.firstWhere(
-    (a) => a.id == id,
-  );
-  final offer = PublicDemoSalaryOfferEvaluator.evaluate(
-    applicant: interviewed,
-    offeredMonthlySalary: interviewed.requestedMonthlySalary,
-  );
-  aggregate = aggregate.acceptOffer(
-    applicantId: id,
-    offer: offer,
-    fiscalCloseId: PublicDemoFiscalCloseId.forMonth(aggregate.state.month),
-  );
-  aggregate = aggregate
-      .beginPreEntrySkillSheet(id)
-      .beginPreEntrySelling(id)
-      .introducePreEntryProject(id)
-      .recordPreEntryPartnerInterviewResult(id);
-  expect(
-    aggregate.workflow.applicants.firstWhere((a) => a.id == id).stage.name,
-    'preEntryPartnerPassed',
-    reason: 'fixture sanity',
-  );
-  aggregate = aggregate.recordPreEntryClientInterviewResult(id);
-
+  final base = _mayWithOnePreEntryPartnerFailedApplicant();
+  const codec = PublicDemoSaveCodec();
+  final raw = codec.encode(base);
+  expect(raw, contains('"preEntryPartnerFailed"'), reason: 'fixture sanity');
+  final aggregate = codec.decode(
+    raw.replaceAll('"preEntryPartnerFailed"', '"preEntryClientFailed"'),
+  )!;
+  final id = base.workflow.applicants.first.id;
   final failed = aggregate.workflow.applicants.firstWhere((a) => a.id == id);
   expect(failed.stage.name, 'preEntryClientFailed', reason: 'fixture sanity');
   expect(failed.hasBindingOffer, isTrue, reason: 'fixture sanity');

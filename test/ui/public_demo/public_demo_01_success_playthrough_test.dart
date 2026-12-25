@@ -260,6 +260,9 @@ void main() {
     // — unchanged by this fix, and deliberately not widened here.
     await tapAndSettle(tester, '案件紹介');
     await tapAndSettle(tester, '上位会社面談');
+    // 行動を1回使う面談は、確認なしに実行しない（2026-12-25）.
+    expect(find.text('行動を1回使います。結果はすぐ出ます。'), findsOneWidget);
+    await tapAndSettle(tester, '行動を使って受ける');
     await dismissInterviewResult(tester, '上位会社面談');
     await tapAndSettle(tester, '客先面談');
     await dismissInterviewResult(tester, '客先面談');

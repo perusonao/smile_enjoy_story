@@ -934,7 +934,7 @@ class PublicDemoWorkflowState {
         applicant.hasJoined) {
       return this;
     }
-    final nextStage = applicant.salesSkillFit >= 60
+    final nextStage = applicant.salesSkillFit >= preEntryPassScore
         ? PublicDemoApplicantStage.preEntryPartnerPassed
         : PublicDemoApplicantStage.preEntryPartnerFailed;
     return _withApplicant(
@@ -942,6 +942,10 @@ class PublicDemoWorkflowState {
       (candidate) => candidate.copyWith(stage: nextStage),
     );
   }
+
+  /// 入社前の営業の合格点（上位会社面談・客先面談とも）。判断シート・結果の
+  /// 画面・判定が同じ値を見る（2026-12-25: シートは65点、結果は60点と出ていた）.
+  static const int preEntryPassScore = 65;
 
   /// Records the pre-entry client-interview outcome for one applicant
   /// (WORKFLOW-STATE-1AB FIX6 P1, moved out of
@@ -964,7 +968,7 @@ class PublicDemoWorkflowState {
         applicant.hasJoined) {
       return this;
     }
-    final nextStage = applicant.salesSkillFit >= 65
+    final nextStage = applicant.salesSkillFit >= preEntryPassScore
         ? PublicDemoApplicantStage.preEntryClientPassed
         : PublicDemoApplicantStage.preEntryClientFailed;
     return _withApplicant(

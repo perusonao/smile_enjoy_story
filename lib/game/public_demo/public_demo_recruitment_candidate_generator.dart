@@ -210,7 +210,12 @@ class PublicDemoSeededRecruitmentGenerator {
         // みなす.
         (projected.name != applicant.name &&
             !(applicant.nationality == null && projected.isForeign)) ||
-        projected.resumeSummary != applicant.resumeSummary ||
+        !_resumeSummaryMatches(
+          runSeed: runSeed,
+          applicantId: applicant.id,
+          projected: projected,
+          stored: applicant,
+        ) ||
         projected.experienceMonths != applicant.experienceMonths ||
         projected.salesSkillFit != applicant.salesSkillFit ||
         projected.interviewScore != applicant.interviewScore ||
@@ -226,6 +231,27 @@ class PublicDemoSeededRecruitmentGenerator {
       runSeed: runSeed,
       applicantId: applicant.id,
     );
+  }
+
+  /// 履歴書の1行が同じか。以前のセーブには、盛った履歴書の年数（表示用の
+  /// 経験）で書いた1行が残っているので、それも同じ人とみなす.
+  static bool _resumeSummaryMatches({
+    required int runSeed,
+    required String applicantId,
+    required PublicDemoApplicant projected,
+    required PublicDemoApplicant stored,
+  }) {
+    if (projected.resumeSummary == stored.resumeSummary) return true;
+    final source = regenerateDomainApplicant(
+      runSeed: runSeed,
+      applicantId: applicantId,
+    );
+    if (source == null) return false;
+    final legacy = _resumeSummaryOf(
+      source,
+      months: source.skillFor(source.mainLanguage).displayedExperienceMonths,
+    );
+    return legacy == stored.resumeSummary;
   }
 
   /// 再設計 第4段階: the company's reputation may have raised the requested
@@ -337,16 +363,22 @@ class PublicDemoSeededRecruitmentGenerator {
   // for a future interview step.
   // ---------------------------------------------------------------------
 
+  /// 履歴書の1行. 経験年数は1つの値（実際の経験）から出す（2026-12-25:
+  /// 盛った履歴書の年数と、社員詳細の年数が食い違っていた）.
+  static String _resumeSummaryOf(Applicant a, {required int months}) =>
+      '${_languageLabel[a.mainLanguage]} ${(months / 12).round()}年・${a.age}歳 '
+      '/ ${_roleNote[a.type]}';
+
   static PublicDemoApplicant _project(
     Applicant a, {
     required String id,
     required PublicDemoRecruitmentMedium medium,
   }) {
     final skill = a.skillFor(a.mainLanguage);
-    final displayedYears = (skill.displayedExperienceMonths / 12).round();
-    final resumeSummary =
-        '${_languageLabel[a.mainLanguage]} $displayedYears年・${a.age}歳 '
-        '/ ${_roleNote[a.type]}';
+    final resumeSummary = _resumeSummaryOf(
+      a,
+      months: skill.actualExperienceMonths,
+    );
     return PublicDemoApplicant(
       id: id,
       name: a.name,

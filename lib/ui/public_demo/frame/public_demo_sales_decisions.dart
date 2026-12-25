@@ -36,6 +36,7 @@ import '../../../game/public_demo/public_demo_sales.dart';
 import '../../../game/public_demo/public_demo_sales_rep.dart';
 import '../../../game/public_demo/public_demo_skill_sheet_padding.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
+import '../../../game/public_demo/public_demo_workflow_state.dart';
 import 'public_demo_decision_sheet.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_frame_display.dart';
@@ -1534,16 +1535,19 @@ class PublicDemoSalesDecisions {
         PublicDemoDecisionOption(
           id: 'attend',
           label: '面談に同席して案件に提案する',
-          cost: free ? 'なし' : '行動1',
+          cost: free ? '行動は使わない' : '行動を1回使います',
           outcome:
+              '入社前スキルシート〜案件紹介〜上位会社面談〜客先面談まで続けて進める。'
               '受かれば${publicDemoMonthLabel(aggregate.state.month + 1)}の入社月から稼働',
           chance: score >= 70
               ? PublicDemoChance.high
-              : score >= 65
+              : score >= PublicDemoWorkflowState.preEntryPassScore
               ? PublicDemoChance.medium
               : PublicDemoChance.low,
           chanceNote: '$score点',
-          chanceReason: '入社前のスキルシート $score点（合格65点）',
+          chanceReason:
+              '入社前のスキルシート $score点'
+              '（合格${PublicDemoWorkflowState.preEntryPassScore}点）',
           ifDeclined: '入社してから営業する',
           disabledReason: free ? null : _noTurn(aggregate),
         ),

@@ -263,15 +263,20 @@ class _PublicDemoHiringInterviewViewState
     final subject = _subject;
     final String line;
     if (_sales) {
+      final sales = _game.management.salesApplicant;
       line =
-          '履歴書：${_game.management.salesApplicant?.background ?? ''}'
+          '履歴書：${sales == null ? '' : '${sales.gender.label}・日本・${sales.background}'}'
           '・前職年収${PublicDemoAnnualIncome.man(_game.management.salesApplicant?.previousAnnual ?? 0)}'
           '・希望年収${PublicDemoAnnualIncome.man(PublicDemoAnnualIncome.requestedAnnualOf(subject.requestedMonthlySalary))}';
     } else {
       final resume = _game.resumeFor(_id);
+      final profile = _game.workflow.applicants
+          .where((a) => a.id == _id)
+          .firstOrNull
+          ?.profileLine;
       line = resume == null
           ? ''
-          : '履歴書：${resume.careerLine}・${resume.skillLine}・${resume.salaryLine}\n希望：${resume.workPreference.label}・${resume.selfPr}';
+          : '履歴書：${profile == null ? '' : '$profile・'}${resume.careerLine}・${resume.skillLine}・${resume.salaryLine}\n希望：${resume.workPreference.label}・${resume.selfPr}';
     }
     return Container(
       key: const Key('public-demo-hiring-resume'),

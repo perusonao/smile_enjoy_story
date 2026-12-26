@@ -64,6 +64,7 @@ extension _SCommands on _S {
       runtime: s.runtimeForOrNull(engineer.id),
       currentAssignment: _assignmentForOrNull(engineer.id),
       currentProjectTitle: _projectTitleOrNull(engineer.id),
+      profileLine: _game.profileLineOfEngineer(engineer.id),
     );
     if (!mounted || confirmed != true) return;
     _startSkillSheetReview(engineer.id);
@@ -132,6 +133,7 @@ extension _SCommands on _S {
       runtime: s.runtimeForOrNull(engineer.id),
       currentAssignment: _assignmentForOrNull(engineer.id),
       currentProjectTitle: _projectTitleOrNull(engineer.id),
+      profileLine: _game.profileLineOfEngineer(engineer.id),
     );
   }
 

@@ -13,6 +13,7 @@ export 'employee_relationship_event.dart';
 export 'engineer.dart';
 export 'engineer_certification.dart';
 export 'engineer_status.dart';
+export 'gender.dart';
 export 'hidden_parameters.dart';
 export 'language_skill.dart';
 export 'personality_traits.dart';

@@ -220,6 +220,12 @@ class _SkillSheetSection extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      if (sheet.profileLine.isNotEmpty)
+        _InfoRow(
+          rowKey: const Key('public-demo-sheet-profile'),
+          label: '性別・国籍',
+          value: sheet.profileLine,
+        ),
       _InfoRow(
         rowKey: const Key('public-demo-sheet-career'),
         label: 'エンジニア歴',
@@ -531,6 +537,11 @@ class PublicDemoResumeSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _InfoRow(
+                  rowKey: const Key('public-demo-resume-profile'),
+                  label: '性別・国籍',
+                  value: data.profileLine,
+                ),
                 _InfoRow(
                   rowKey: const Key('public-demo-resume-career'),
                   label: 'エンジニア歴',

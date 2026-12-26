@@ -21,6 +21,7 @@ class PublicDemoSkillSheetDisplayData {
   const PublicDemoSkillSheetDisplayData({
     required this.engineerId,
     required this.name,
+    this.profileLine,
     required this.primaryLanguageLabel,
     required this.statusLabel,
     required this.summaryHeading,
@@ -37,6 +38,9 @@ class PublicDemoSkillSheetDisplayData {
 
   final String engineerId;
   final String name;
+
+  /// 性別・国籍（「男性・日本」）. 渡されなければ出さない.
+  final String? profileLine;
   final String? primaryLanguageLabel;
   final String statusLabel;
 
@@ -163,6 +167,7 @@ class PublicDemoSkillSheetDisplayFactory {
     required PublicDemoEngineerRuntime? runtime,
     required PublicDemoAssignment? currentAssignment,
     String? currentProjectTitle,
+    String? profileLine,
   }) {
     final techSkills = runtime?.techSkills;
     final techSkillChips = <PublicDemoSkillSheetTechSkillItem>[
@@ -230,6 +235,7 @@ class PublicDemoSkillSheetDisplayFactory {
     return PublicDemoSkillSheetDisplayData(
       engineerId: engineer.id,
       name: engineer.name,
+      profileLine: profileLine,
       primaryLanguageLabel: primaryLanguageLabel,
       statusLabel: statusLabel,
       summaryHeading: '経歴・スキル要約',

@@ -9,6 +9,33 @@ extension PublicDemoForeignCommands on PublicDemoAggregate {
   PublicDemoLanguageProfile? languageProfileOf(String engineerId) =>
       state.runtimeForOrNull(engineerId)?.language;
 
+  /// 社員の性別. 創業メンバーは固定（佐藤 健＝男性、鈴木 葵＝女性）、
+  /// 入社した人は応募のときの性別.
+  Gender genderOfEngineer(String engineerId) =>
+      switch (engineerId) {
+        'eng-01' => Gender.male,
+        'eng-02' => Gender.female,
+        _ => null,
+      } ??
+      _applicantOf(engineerId)?.effectiveGender ??
+      genderOfPersonName(_engineerName(engineerId));
+
+  /// 社員の国籍（記録のない人は日本）.
+  String nationalityOfEngineer(String engineerId) =>
+      languageProfileOf(engineerId)?.nationality ??
+      _applicantOf(engineerId)?.effectiveNationality ??
+      nativeNationality;
+
+  /// 社員詳細の「性別・国籍」の一行. 例：「男性・日本」
+  /// 「女性・ベトナム（日本語N3）」.
+  String profileLineOfEngineer(String engineerId) =>
+      '${genderOfEngineer(engineerId).label}・'
+      '${nationalityOfEngineer(engineerId)}'
+      '${isForeignEngineer(engineerId) ? '（日本語${PublicDemoForeign.label(japaneseLevelOf(engineerId))}）' : ''}';
+
+  PublicDemoApplicant? _applicantOf(String id) =>
+      workflow.applicants.where((a) => a.id == id).firstOrNull;
+
   /// 外国籍の人か（この仕組みより前に入社した人・創業メンバーは false）.
   bool isForeignEngineer(String engineerId) =>
       languageProfileOf(engineerId)?.isForeign ?? false;

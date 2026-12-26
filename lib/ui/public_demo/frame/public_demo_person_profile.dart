@@ -233,7 +233,11 @@ class PublicDemoSkillSheetSummary {
     this.workPreference = '',
     this.positionLine = '',
     this.fieldLine = '',
+    this.profileLine = '',
   });
+
+  /// 性別・国籍（「男性・日本」）.
+  final String profileLine;
 
   /// 勤務形態の希望.
   final String workPreference;
@@ -289,6 +293,7 @@ class PublicDemoSkillSheetSummary {
         ? null
         : PublicDemoSalesDecisions.projectById(aggregate, projectId)?.title;
     return PublicDemoSkillSheetSummary(
+      profileLine: aggregate.profileLineOfEngineer(engineerId),
       career: careerMonths <= 0
           ? 'なし'
           : PublicDemoClientBook.yearsLabel(careerMonths),
@@ -456,7 +461,11 @@ class PublicDemoResumeData {
     required this.personality,
     required this.interviewed,
     required this.workPreference,
+    required this.profileLine,
   });
+
+  /// 性別・国籍（「女性・ベトナム（日本語N3）」）.
+  final String profileLine;
 
   /// 勤務形態の希望（「リモート希望」など）.
   final String workPreference;
@@ -503,6 +512,9 @@ class PublicDemoResumeData {
       personality: resume.impression ?? '自己PR「${resume.selfPr}」',
       interviewed: resume.interviewed,
       workPreference: resume.workPreference.label,
+      profileLine: aggregate.workflow.applicants
+          .firstWhere((a) => a.id == applicantId)
+          .profileLine,
     );
   }
 }

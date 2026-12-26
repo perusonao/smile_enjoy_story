@@ -26,6 +26,7 @@ class PublicDemoCandidateSkillSheetDisplayData {
   const PublicDemoCandidateSkillSheetDisplayData({
     required this.applicantId,
     required this.name,
+    required this.profileLine,
     required this.summaryText,
     required this.experienceLabel,
     required this.requestedMonthlySalaryLabel,
@@ -34,6 +35,9 @@ class PublicDemoCandidateSkillSheetDisplayData {
 
   final String applicantId;
   final String name;
+
+  /// 性別・国籍（「男性・日本」）.
+  final String profileLine;
 
   /// The candidate's own résumé text — [PublicDemoApplicant.resumeSummary]
   /// verbatim.
@@ -60,6 +64,7 @@ class PublicDemoCandidateSkillSheetDisplayFactory {
   }) => PublicDemoCandidateSkillSheetDisplayData(
     applicantId: applicant.id,
     name: applicant.name,
+    profileLine: applicant.profileLine,
     summaryText: applicant.resumeSummary,
     experienceLabel: formatExperience(applicant.experienceMonths),
     requestedMonthlySalaryLabel: publicDemoExactManYen(

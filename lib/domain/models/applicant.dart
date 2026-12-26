@@ -1,5 +1,7 @@
 import 'applicant_type.dart';
+import '../generation/name_pool.dart';
 import 'education.dart';
+import 'gender.dart';
 import 'hidden_parameters.dart';
 import 'language_skill.dart';
 import 'personality_traits.dart';
@@ -19,6 +21,10 @@ class Applicant {
 
   // --- Basic profile ---
   final String name;
+
+  /// 性別. 渡さなければ名前から決まる（前の記録・手書きの応募者）.
+  Gender get gender => _gender ?? genderOfPersonName(name);
+  final Gender? _gender;
   final int age;
   final String nationality;
   final Education education;
@@ -49,6 +55,7 @@ class Applicant {
     required this.id,
     required this.type,
     required this.name,
+    Gender? gender,
     required this.age,
     required this.nationality,
     required this.education,
@@ -66,7 +73,8 @@ class Applicant {
     required this.techSkills,
     required this.personality,
     required this.hidden,
-  }) : assert(japaneseLevel >= 1 && japaneseLevel <= 5),
+  }) : _gender = gender,
+       assert(japaneseLevel >= 1 && japaneseLevel <= 5),
        assert(englishLevel >= 1 && englishLevel <= 5);
 
   LanguageSkill skillFor(ProgrammingLanguage language) =>
@@ -82,6 +90,7 @@ class Applicant {
     'id': id,
     'type': type.jsonValue,
     'name': name,
+    'gender': gender.jsonValue,
     'age': age,
     'nationality': nationality,
     'education': education.jsonValue,
@@ -108,6 +117,7 @@ class Applicant {
       id: json['id'] as String,
       type: ApplicantType.fromJson(json['type'] as String),
       name: json['name'] as String,
+      gender: Gender.tryParse(json['gender']),
       age: json['age'] as int,
       nationality: json['nationality'] as String,
       education: Education.fromJson(json['education'] as String),

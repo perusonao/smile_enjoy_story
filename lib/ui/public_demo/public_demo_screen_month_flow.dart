@@ -517,6 +517,9 @@ extension _SMonthFlow on _S {
     if (first.isNotEmpty) {
       // 入社する本人の顔を出す（固定の場面絵だと、別の人に見えた）.
       PublicDemoPortraits.rememberNames({first.first.id: first.first.name});
+      PublicDemoPortraits.rememberGenders({
+        first.first.id: first.first.effectiveGender,
+      });
       final joinImage =
           PublicDemoPortraits.forPersonId(first.first.id) ??
           AssetPaths.eventFirstAssignment;

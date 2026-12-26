@@ -1,7 +1,9 @@
 /// Flavor-only name pools used to give generated applicants a plausible
-/// name. Purely cosmetic — see the Phase 0 design doc, section 13: names and
-/// nationality never feed into ability generation.
+/// name. Purely cosmetic — see the Phase 0 design doc, section 13: names,
+/// gender and nationality never feed into ability generation.
 library;
+
+import '../models/gender.dart';
 
 const List<String> surnamePool = [
   '佐藤',
@@ -92,3 +94,35 @@ const Map<String, ForeignNamePool> foreignNamePools = {
     ['ルーカス', 'ガブリエル', 'ジュリア', 'ペドロ', 'マリア'],
   ),
 };
+
+/// 下の名前ごとの性別. 名前の一覧（このファイル・名前つき候補者・営業の
+/// 応募者・BP人材）に足した名前は、ここのどちらかにも足す（テストで確認）.
+const Set<String> femaleGivenNamesAll = {
+  // 日本の名前
+  '陽菜', '結衣', '美咲', '花子', '真由', '智子', '沙織', '愛', '彩', '恵',
+  '亜希', '千尋', '遥', '友香', '由香', '由紀', '茜', '里奈', '真琴', '陽向',
+  'ひより', '葵',
+  // 外国籍の名前
+  'ティ・ラン', 'ティ・ハイ', '芳', '静', 'プリヤ', 'ディーパ', 'マリア',
+  'アンジェラ', 'サビタ', 'アニタ', 'ソヨン', 'ハユン', 'ミャッ', 'ヌエ',
+  'デヴィ', 'シティ', 'ジュリア',
+};
+
+const Set<String> maleGivenNamesAll = {
+  // 日本の名前
+  '翔太', '大輝', '蓮', '悠斗', '大輔', '直樹', '健太', '拓也', '和也', '亮太',
+  '亮', '弘樹', '翼', '悠', '浩二', '修', '颯太', '健', '圭', '大樹', '翔',
+  '誠', '隆之', '博', '拓海', '慎', '恒一',
+  // 外国籍の名前
+  'ヴァン・ミン', 'クアン・フン', 'ドゥック・アン', '偉', '磊', '強', 'ラジ',
+  'アニル', 'ロヒット', 'ジョセフ', 'マーク', 'ジェイ', 'スレシュ', 'ビカス',
+  'ラメシュ', 'ミンジュン', 'ジフン', 'ドヒョン', 'トゥン', 'ピョー', 'ココ',
+  'アグス', 'リザル', 'ブディ', 'ルーカス', 'ガブリエル', 'ペドロ',
+};
+
+/// 「姓 名」の名前から性別を決める. 性別の記録がない人（前のセーブの人・
+/// 固定の人物）に使う. 一覧にない名前は男性として扱う.
+Gender genderOfPersonName(String fullName) {
+  final given = fullName.trim().split(RegExp('[ \u3000]+')).last;
+  return femaleGivenNamesAll.contains(given) ? Gender.female : Gender.male;
+}

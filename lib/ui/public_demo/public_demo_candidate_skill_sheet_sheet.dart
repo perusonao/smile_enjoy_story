@@ -91,6 +91,7 @@ class PublicDemoCandidateSkillSheetSheet extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(data.summaryText),
                   const SizedBox(height: 8),
+                  SkillSheetMetricRow('性別・国籍', data.profileLine),
                   SkillSheetMetricRow('経験', data.experienceLabel),
                   if (data.languageLabel != null)
                     SkillSheetMetricRow('国籍・語学', data.languageLabel!),

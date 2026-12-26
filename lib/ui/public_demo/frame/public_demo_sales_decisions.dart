@@ -2116,7 +2116,7 @@ class PublicDemoSalesDecisions {
     final moveOption = _moveOfficeOption(aggregate);
     final situation = [
       if (full != null && !pending) '⚠ $full',
-      '履歴書：${applicant?.background ?? ''}・希望月給$salary',
+      '履歴書：${applicant == null ? '' : '${applicant.gender.label}・日本・${applicant.background}'}・希望月給$salary',
       if (applicant != null && applicant.interviewed)
         '面接でわかった能力：${applicant.abilities.summary}'
       else

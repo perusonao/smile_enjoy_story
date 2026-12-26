@@ -1,6 +1,9 @@
 import 'dart:math' show max;
 
+import '../../domain/generation/applicant_distribution.dart';
+import '../../domain/generation/name_pool.dart';
 import '../../domain/models/career_history_entry.dart';
+import '../../domain/models/gender.dart';
 import '../../domain/models/project.dart';
 import '../../domain/models/sales_profile.dart' show Industry;
 import '../models/client_interview.dart';

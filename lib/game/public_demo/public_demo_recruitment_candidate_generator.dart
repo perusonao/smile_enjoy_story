@@ -382,6 +382,7 @@ class PublicDemoSeededRecruitmentGenerator {
     return PublicDemoApplicant(
       id: id,
       name: a.name,
+      gender: a.gender,
       resumeSummary: resumeSummary,
       interviewScore: _interviewScore(a.personality),
       acceptanceScore: _acceptanceScore(a.hidden),
@@ -422,6 +423,7 @@ class PublicDemoSeededRecruitmentGenerator {
     return PublicDemoApplicant(
       id: id,
       name: flavor.name,
+      gender: flavor.gender,
       resumeSummary: '${flavor.age}歳 / ITスクール修了・実務未経験',
       interviewScore: _interviewScore(flavor.personality),
       acceptanceScore: _acceptanceScore(flavor.hidden),

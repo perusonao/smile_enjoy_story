@@ -1,3 +1,5 @@
+import '../../domain/generation/name_pool.dart';
+import '../../domain/models/gender.dart';
 import 'public_demo_annual_income.dart';
 import 'public_demo_recruitment_medium.dart';
 import 'public_demo_rng.dart';
@@ -23,6 +25,9 @@ class PublicDemoSalesApplicant {
 
   final String id;
   final String name;
+
+  /// 性別（名前から決まる。営業の応募者は決まった顔ぶれ）.
+  Gender get gender => genderOfPersonName(name);
 
   /// 履歴書の一行（経歴）. 働きは全員同じ（行動+2、月給は固定）.
   final String background;

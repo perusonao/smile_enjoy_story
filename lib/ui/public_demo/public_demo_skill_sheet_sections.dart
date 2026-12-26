@@ -32,6 +32,14 @@ class PublicDemoSkillSheetBody extends StatelessWidget {
           '${data.name}\n営業用スキルシート',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
+        if (data.profileLine case final line?) ...[
+          const SizedBox(height: 4),
+          Text(
+            line,
+            key: const Key('public-demo-skill-sheet-profile'),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          ),
+        ],
         const SizedBox(height: 6),
         // SES First Fun Quarter Mission System Phase 2 (Progressive
         // Onboarding), Fresh Audit §6.3: extends the existing "what this is"

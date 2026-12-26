@@ -12,6 +12,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_hiyori.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_guide.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
+import 'package:smile_enjoy_story/game/persistence/public_demo_guide_store.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_bonus_assessment_sheet.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_monthly_report_display_data.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
@@ -159,5 +160,22 @@ void main() {
       publicDemoMonthlyReportHiyoriComment(data(1)),
       contains('案件参画を進めましょう'),
     );
+  });
+
+  testWidgets('360×800: ガイドを出した8月のHOMEがはみ出さない', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SesTheme.build(),
+        home: PublicDemo01PlaceholderScreen(
+          saveService: _MemorySaveService(_atMonthStart(8)),
+          guideStore: PublicDemoGuideStore(enabledByDefault: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }

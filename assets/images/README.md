@@ -41,3 +41,13 @@ replaced by a 199×177 WebP put together from two crops of the same UI
 material sheet: `characters/engineer_midlevel.webp` (white background
 removed) in front of `locations/office_day.webp`. No new art was drawn.
 `python3 tool/image_assets/make_first_assignment_event.py` rebuilds it.
+
+## portraits/candidate_* の追加12枚（ART-26, Owner決定 2026-12-26）
+
+生成応募者の顔を24枚（男性・女性 × 若手・中堅・ベテラン 各4枚、外国籍の
+見た目5枚）にするため、Owner がAI生成した12枚を追加した（youngMaleJp,
+youngMaleSea, midMaleSouthAsia, veteranMaleJp, veteranMaleJp2,
+veteranMaleWest, youngFemaleEastAsia, midFemaleJp, veteranFemaleJp,
+veteranFemaleJp2, veteranFemaleJp3, veteranFemaleSea）。届いたままの
+192×192 WebP（4〜7KB）で、再圧縮していない。割り当て表は
+`docs/reports/SES_ART-26_Applicant_Faces_24_Plan.md`。

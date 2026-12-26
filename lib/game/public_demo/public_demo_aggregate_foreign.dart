@@ -26,10 +26,59 @@ extension PublicDemoForeignCommands on PublicDemoAggregate {
       _applicantOf(engineerId)?.effectiveNationality ??
       nativeNationality;
 
-  /// 社員詳細の「性別・国籍」の一行. 例：「男性・日本」
-  /// 「女性・ベトナム（日本語N3）」.
+  /// 社員の今の年齢.
+  int ageOfEngineer(String engineerId) {
+    final founder = PublicDemoAge.founders[engineerId];
+    if (founder != null) {
+      return PublicDemoAge.at(inYearOne: founder, month: state.month);
+    }
+    final applicant = _applicantOf(engineerId);
+    return applicant == null
+        ? PublicDemoAge.at(
+            inYearOne: PublicDemoAge.fallback(0),
+            month: state.month,
+          )
+        : ageOfApplicant(applicant);
+  }
+
+  /// 応募者の今の年齢.
+  int ageOfApplicant(PublicDemoApplicant applicant) => applicant.ageAt(
+    state.month,
+    appliedMonth: management.clientBook.appliedMonthOf(applicant.id),
+  );
+
+  /// 佐倉 ひよりの今の年齢.
+  int get hiyoriAge =>
+      PublicDemoAge.at(inYearOne: PublicDemoAge.hiyori, month: state.month);
+
+  /// 応募者の「年齢・性別・国籍」の一行.
+  String profileLineOfApplicant(PublicDemoApplicant applicant) =>
+      '${ageOfApplicant(applicant)}歳・${applicant.profileLine}';
+
+  /// 年齢とエンジニア歴の見立て. 面接で技術を確かめた人には、伸びしろも出す
+  /// （はっきり聞けていなければ「かも」、聞けていなければ出さない）.
+  String careerReadingOf(PublicDemoApplicant applicant) {
+    final reading = PublicDemoCareerReading.resume(
+      age: ageOfApplicant(applicant),
+      experienceMonths: applicant.experienceMonths,
+    );
+    if (!applicant.hasBeenInterviewed) return reading;
+    final clarity = hiringRunFor(
+      applicant.id,
+    )?.clarityOf(PublicDemoHiringTopic.skill);
+    if (clarity == PublicDemoHiringClarity.none) return reading;
+    final runtime = _runtimeForJoined(applicant, state.runSeed);
+    final speed =
+        (0.70 + runtime.hidden.growthPotential * 0.15) *
+        (runtime.abilities.contains(EmployeeAbility.fastLearner) ? 1.20 : 1.0);
+    final growth = PublicDemoCareerReading.growth(speed);
+    return '$reading・$growth'
+        '${clarity == PublicDemoHiringClarity.faint ? 'かも' : ''}';
+  }
+
+  /// 社員詳細の「年齢・性別・国籍」の一行. 例：「27歳・男性・日本」.
   String profileLineOfEngineer(String engineerId) =>
-      '${genderOfEngineer(engineerId).label}・'
+      '${ageOfEngineer(engineerId)}歳・${genderOfEngineer(engineerId).label}・'
       '${nationalityOfEngineer(engineerId)}'
       '${isForeignEngineer(engineerId) ? '（日本語${PublicDemoForeign.label(japaneseLevelOf(engineerId))}）' : ''}';
 

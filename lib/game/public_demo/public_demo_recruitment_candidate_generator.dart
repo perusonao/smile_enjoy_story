@@ -1,5 +1,6 @@
 import 'public_demo_annual_income.dart';
 import '../../domain/domain.dart';
+import 'public_demo_age.dart';
 import 'public_demo_recruitment.dart';
 import 'public_demo_recruitment_medium.dart';
 import 'public_demo_recruitment_season.dart';
@@ -92,7 +93,7 @@ class PublicDemoSeededRecruitmentGenerator {
       medium: medium,
       identifier: identifier,
     );
-    return _project(applicant, id: id, medium: medium);
+    return _project(applicant, id: id, medium: medium, month: month);
   }
 
   /// Recovers the exact full domain [Applicant] this candidate was
@@ -168,7 +169,7 @@ class PublicDemoSeededRecruitmentGenerator {
       medium: medium,
       identifier: identifier,
     );
-    return _project(applicant, id: applicantId, medium: medium);
+    return _project(applicant, id: applicantId, medium: medium, month: month);
   }
 
   /// Issue #248 Codex P1 fix: verifies that regenerating from [applicant]'s
@@ -373,6 +374,7 @@ class PublicDemoSeededRecruitmentGenerator {
     Applicant a, {
     required String id,
     required PublicDemoRecruitmentMedium medium,
+    required int month,
   }) {
     final skill = a.skillFor(a.mainLanguage);
     final resumeSummary = _resumeSummaryOf(
@@ -383,6 +385,7 @@ class PublicDemoSeededRecruitmentGenerator {
       id: id,
       name: a.name,
       gender: a.gender,
+      ageInYearOne: PublicDemoAge.inYearOneFrom(age: a.age, month: month),
       resumeSummary: resumeSummary,
       interviewScore: _interviewScore(a.personality),
       acceptanceScore: _acceptanceScore(a.hidden),
@@ -424,6 +427,7 @@ class PublicDemoSeededRecruitmentGenerator {
       id: id,
       name: flavor.name,
       gender: flavor.gender,
+      ageInYearOne: PublicDemoAge.inYearOneFrom(age: flavor.age, month: month),
       resumeSummary: '${flavor.age}歳 / ITスクール修了・実務未経験',
       interviewScore: _interviewScore(flavor.personality),
       acceptanceScore: _acceptanceScore(flavor.hidden),

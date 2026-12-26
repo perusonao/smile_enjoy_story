@@ -491,7 +491,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           .firstOrNull;
       if (archetype != null && !m.metArchetypes.contains(archetype.key)) {
         nextWorkflow = nextWorkflow.withGeneratedApplicants([
-          archetype.toApplicant(),
+          archetype.toApplicant(month: state.month),
         ]);
         m = m.copyWith(metArchetypes: [...m.metArchetypes, archetype.key]);
       }

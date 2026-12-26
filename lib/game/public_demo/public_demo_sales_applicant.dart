@@ -1,4 +1,5 @@
 import '../../domain/generation/name_pool.dart';
+import 'public_demo_play_mode.dart';
 import '../../domain/models/gender.dart';
 import 'public_demo_annual_income.dart';
 import 'public_demo_recruitment_medium.dart';
@@ -25,6 +26,19 @@ class PublicDemoSalesApplicant {
 
   final String id;
   final String name;
+
+  /// [month] 時点の年齢. 応募した月の年齢は、営業の経験年数に合わせる.
+  int ageAt(int month) {
+    final years = int.parse(
+      RegExp(r'(\d+)年').firstMatch(background)?.group(1) ?? '3',
+    );
+    final extra = id.codeUnits.fold<int>(0, (a, b) => a + b) % 4;
+    return 23 +
+        years +
+        extra +
+        PublicDemoCalendar.yearOf(month) -
+        PublicDemoCalendar.yearOf(appliedMonth);
+  }
 
   /// 性別（名前から決まる。営業の応募者は決まった顔ぶれ）.
   Gender get gender => genderOfPersonName(name);

@@ -462,7 +462,11 @@ class PublicDemoResumeData {
     required this.interviewed,
     required this.workPreference,
     required this.profileLine,
+    required this.reading,
   });
+
+  /// 年齢とエンジニア歴の見立て（面接後は伸びしろも）.
+  final String reading;
 
   /// 性別・国籍（「女性・ベトナム（日本語N3）」）.
   final String profileLine;
@@ -490,6 +494,9 @@ class PublicDemoResumeData {
   ) {
     final resume = aggregate.resumeFor(applicantId);
     if (resume == null) return null;
+    final applicant = aggregate.workflow.applicants.firstWhere(
+      (a) => a.id == applicantId,
+    );
     final careerMonths = resume.careerMonths;
     final skillMonths = resume.languageMonths > 0
         ? resume.languageMonths
@@ -512,9 +519,8 @@ class PublicDemoResumeData {
       personality: resume.impression ?? '自己PR「${resume.selfPr}」',
       interviewed: resume.interviewed,
       workPreference: resume.workPreference.label,
-      profileLine: aggregate.workflow.applicants
-          .firstWhere((a) => a.id == applicantId)
-          .profileLine,
+      profileLine: aggregate.profileLineOfApplicant(applicant),
+      reading: aggregate.careerReadingOf(applicant),
     );
   }
 }

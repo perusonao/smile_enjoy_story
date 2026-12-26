@@ -1,5 +1,6 @@
 import '../../domain/models/career_history_entry.dart';
 import '../../domain/models/sales_profile.dart' show EmployeeAbility, Industry;
+import '../../game/public_demo/public_demo_age.dart';
 import '../../game/public_demo/public_demo_assignment.dart';
 import '../../game/public_demo/public_demo_engineer_runtime.dart';
 import '../../game/public_demo/public_demo_interview.dart';
@@ -168,6 +169,7 @@ class PublicDemoSkillSheetDisplayFactory {
     required PublicDemoAssignment? currentAssignment,
     String? currentProjectTitle,
     String? profileLine,
+    int? age,
   }) {
     final techSkills = runtime?.techSkills;
     final techSkillChips = <PublicDemoSkillSheetTechSkillItem>[
@@ -239,7 +241,9 @@ class PublicDemoSkillSheetDisplayFactory {
       primaryLanguageLabel: primaryLanguageLabel,
       statusLabel: statusLabel,
       summaryHeading: '経歴・スキル要約',
-      summaryText: engineer.summary,
+      summaryText: age == null
+          ? engineer.summary
+          : PublicDemoAge.summaryAt(engineer.summary, age),
       summaryChips: [
         if (primaryLanguageLabel != null) primaryLanguageLabel,
         if (primaryExperienceYears != null) '経験 $primaryExperienceYears',

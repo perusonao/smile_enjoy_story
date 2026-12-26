@@ -223,7 +223,7 @@ class _SkillSheetSection extends StatelessWidget {
       if (sheet.profileLine.isNotEmpty)
         _InfoRow(
           rowKey: const Key('public-demo-sheet-profile'),
-          label: '性別・国籍',
+          label: '基本情報',
           value: sheet.profileLine,
         ),
       _InfoRow(
@@ -539,8 +539,13 @@ class PublicDemoResumeSheet extends StatelessWidget {
               children: [
                 _InfoRow(
                   rowKey: const Key('public-demo-resume-profile'),
-                  label: '性別・国籍',
+                  label: '基本情報',
                   value: data.profileLine,
+                ),
+                _InfoRow(
+                  rowKey: const Key('public-demo-resume-reading'),
+                  label: '見立て',
+                  value: data.reading,
                 ),
                 _InfoRow(
                   rowKey: const Key('public-demo-resume-career'),

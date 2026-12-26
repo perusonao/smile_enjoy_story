@@ -21,7 +21,15 @@ class PublicDemoCandidateSkillSheetSheet extends StatelessWidget {
   const PublicDemoCandidateSkillSheetSheet({
     super.key,
     required this.applicant,
+    this.age,
+    this.reading,
   });
+
+  /// 今の年齢.
+  final int? age;
+
+  /// 年齢とエンジニア歴の見立て.
+  final String? reading;
 
   final PublicDemoApplicant applicant;
 
@@ -33,6 +41,8 @@ class PublicDemoCandidateSkillSheetSheet extends StatelessWidget {
   static Future<void> show(
     BuildContext context, {
     required PublicDemoApplicant applicant,
+    int? age,
+    String? reading,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -40,7 +50,11 @@ class PublicDemoCandidateSkillSheetSheet extends StatelessWidget {
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) =>
-          PublicDemoCandidateSkillSheetSheet(applicant: applicant),
+          PublicDemoCandidateSkillSheetSheet(
+            applicant: applicant,
+            age: age,
+            reading: reading,
+          ),
     );
   }
 
@@ -48,6 +62,8 @@ class PublicDemoCandidateSkillSheetSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = PublicDemoCandidateSkillSheetDisplayFactory.create(
       applicant: applicant,
+      age: age,
+      reading: reading,
     );
     final maxHeight = MediaQuery.sizeOf(context).height * 0.9;
 
@@ -91,7 +107,9 @@ class PublicDemoCandidateSkillSheetSheet extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(data.summaryText),
                   const SizedBox(height: 8),
-                  SkillSheetMetricRow('性別・国籍', data.profileLine),
+                  SkillSheetMetricRow('基本情報', data.profileLine),
+                  if (data.reading case final reading?)
+                    SkillSheetMetricRow('見立て', reading),
                   SkillSheetMetricRow('経験', data.experienceLabel),
                   if (data.languageLabel != null)
                     SkillSheetMetricRow('国籍・語学', data.languageLabel!),

@@ -2064,6 +2064,7 @@ extension _SFrameTabs on _S {
       child: PublicDemoStaffRow(
         personId: 'hiyori',
         name: '佐倉 ひより',
+        ageLabel: '${_game.hiyoriAge}歳',
         badge: _game.hiyoriTitle,
         comment: comment,
         density: density,

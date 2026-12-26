@@ -1,3 +1,5 @@
+import '../../game/public_demo/public_demo_play_mode.dart';
+import '../../game/public_demo/public_demo_age.dart';
 import '../../game/public_demo/public_demo_exact_man.dart';
 import '../../game/public_demo/public_demo_recruitment.dart';
 import '../widgets/labels.dart';
@@ -31,7 +33,11 @@ class PublicDemoCandidateSkillSheetDisplayData {
     required this.experienceLabel,
     required this.requestedMonthlySalaryLabel,
     this.languageLabel,
+    this.reading,
   });
+
+  /// 年齢とエンジニア歴の見立て.
+  final String? reading;
 
   final String applicantId;
   final String name;
@@ -61,15 +67,22 @@ class PublicDemoCandidateSkillSheetDisplayFactory {
 
   static PublicDemoCandidateSkillSheetDisplayData create({
     required PublicDemoApplicant applicant,
-  }) => PublicDemoCandidateSkillSheetDisplayData(
+    int? age,
+    String? reading,
+  }) {
+    final current =
+        age ?? applicant.ageAt(PublicDemoCalendar.firstMonth);
+    return PublicDemoCandidateSkillSheetDisplayData(
+    reading: reading,
     applicantId: applicant.id,
     name: applicant.name,
-    profileLine: applicant.profileLine,
-    summaryText: applicant.resumeSummary,
+    profileLine: '$current歳・${applicant.profileLine}',
+    summaryText: PublicDemoAge.summaryAt(applicant.resumeSummary, current),
     experienceLabel: formatExperience(applicant.experienceMonths),
     requestedMonthlySalaryLabel: publicDemoExactManYen(
       applicant.requestedMonthlySalary,
     ),
     languageLabel: applicant.languageLine,
   );
+  }
 }

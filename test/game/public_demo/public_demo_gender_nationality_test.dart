@@ -85,8 +85,8 @@ void main() {
 
   test('固定キャラ: 佐藤 健は男性、鈴木 葵は女性、国籍は日本', () {
     final game = PublicDemoAggregate.initial();
-    expect(game.profileLineOfEngineer('eng-01'), '男性・日本');
-    expect(game.profileLineOfEngineer('eng-02'), '女性・日本');
+    expect(game.profileLineOfEngineer('eng-01'), '27歳・男性・日本');
+    expect(game.profileLineOfEngineer('eng-02'), '25歳・女性・日本');
   });
 
   test('性別は保存して読める。前のセーブ（性別・国籍なし）も読める', () {

@@ -1,3 +1,4 @@
+import 'public_demo_age.dart';
 import 'public_demo_annual_income.dart';
 import '../../domain/domain.dart';
 import 'public_demo_engineer_runtime.dart';
@@ -652,7 +653,11 @@ class PublicDemoCandidateArchetype {
     );
   }
 
-  PublicDemoApplicant toApplicant() => PublicDemoApplicant(
+  /// [month] に応募してきた人にする（年齢はその月の時点）.
+  PublicDemoApplicant toApplicant({int? month}) => PublicDemoApplicant(
+    ageInYearOne: month == null
+        ? null
+        : PublicDemoAge.inYearOneFrom(age: age, month: month),
     id: applicantId,
     name: name,
     gender: gender,

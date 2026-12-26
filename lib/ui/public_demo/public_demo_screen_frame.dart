@@ -802,8 +802,12 @@ extension _SFrame on _S {
     }
     final before = _game;
     final result = PublicDemoDecisions.apply(_game, decision, choice);
-    if (PublicDemoDecisions.dismisses(decision, choice) &&
-        identical(result.aggregate, before)) {
+    // 2026-12-26: 「増やさない」「まだしない」を選んだ月は、同じ案内を
+    // 任意の判断として出し直さない（決定済みの見送り）.
+    if ((PublicDemoDecisions.dismisses(decision, choice) &&
+            identical(result.aggregate, before)) ||
+        choice == 'prospect:none' ||
+        choice == 'recruit:later') {
       _setState(() => _dismissedDecisionKeys.add('${s.month}:${decision.id}'));
     }
     if (decision.kind == PublicDemoDecisionKind.proposeProject &&
@@ -2060,6 +2064,7 @@ extension _SFrameTabs on _S {
         name: '佐倉 ひより',
         badge: _game.hiyoriTitle,
         comment: comment,
+        notice: _game.hiyoriNextMonthNotice,
         density: density,
         attention: pathPending,
         onTap: pathPending

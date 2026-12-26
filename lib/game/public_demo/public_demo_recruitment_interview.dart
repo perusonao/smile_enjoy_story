@@ -51,6 +51,7 @@ class PublicDemoRecruitmentInterview {
     id: id,
     type: a.type,
     name: a.name,
+    gender: a.gender,
     age: a.age,
     nationality: a.nationality,
     education: a.education,

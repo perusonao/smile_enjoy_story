@@ -1,10 +1,14 @@
 import 'dart:math' show max;
 
+import '../../domain/generation/applicant_distribution.dart';
+import '../../domain/generation/name_pool.dart';
 import '../../domain/models/career_history_entry.dart';
+import '../../domain/models/gender.dart';
 import '../../domain/models/project.dart';
-import '../../domain/models/sales_profile.dart' show Industry;
+import '../../domain/models/sales_profile.dart' show EmployeeAbility, Industry;
 import '../models/client_interview.dart';
 import '../models/recruitment_interview.dart';
+import 'public_demo_age.dart';
 import 'public_demo_assignment.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_engineer_runtime.dart';
@@ -1203,7 +1207,7 @@ class PublicDemoAggregate {
     if (archetype != null && generated.isNotEmpty) {
       generated = List.unmodifiable([
         ...generated.take(generated.length - 1),
-        archetype.toApplicant(),
+        archetype.toApplicant(month: state.month),
       ]);
       nextState = nextState.withManagement(
         nextState.management.copyWith(

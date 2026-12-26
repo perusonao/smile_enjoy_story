@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../game/public_demo/public_demo_age.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_employee_traits.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
@@ -207,7 +208,12 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
         ),
         if (applicants.isEmpty) _note('いまスカウトできる応募者はいない。'),
         for (final p in applicants)
-          _scoutRow(a, p.id, p.name, p.resumeSummary),
+          _scoutRow(
+            a,
+            p.id,
+            p.name,
+            PublicDemoAge.summaryAt(p.resumeSummary, a.ageOfApplicant(p)),
+          ),
       ],
     );
   }

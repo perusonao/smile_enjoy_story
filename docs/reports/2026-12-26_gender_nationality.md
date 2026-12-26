@@ -24,5 +24,6 @@ Owner決定「性別や国籍もあった方がいい」への対応。
 - `flutter analyze`: 指摘なし
 - `flutter test`: 全件合格
 - 1000シード経済検証（`simulate_public_demo_economy_redesign.dart 1000`）: 出力が `main` と完全に一致。成長＋融資867万＞標準733万＞慎重576万、慎重のS 0.0%、判断ミス多めが最下位（183万）、慎重の完走率99.4%
+- 外国籍の比較（`... 1000 0 foreign`）も `main` と完全に一致
 - 360×800: 履歴書シートと社員詳細はスクロールなし（`screenshots/gender_nationality/sheets_360x800.png`）
 - 人による実機プレイは未実施

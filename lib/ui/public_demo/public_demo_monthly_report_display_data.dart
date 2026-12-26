@@ -59,6 +59,7 @@ class PublicDemoMonthlyReportDisplayData {
     this.renewalLines = const [],
     this.reputationLines = const [],
     this.lostApplicantLines = const [],
+    this.proposableWaitingCount,
   });
 
   /// 応募者が他社に決まった月の通知（2026-12-22 再テストプレイ）:
@@ -140,6 +141,12 @@ class PublicDemoMonthlyReportDisplayData {
   /// [PublicDemoMonthlyReportSnapshot.waitingEngineers]'s length.
   final int waitingCount;
 
+  /// 待機の人のうち、今月提案できる案件がある人数（null は待機の全員）.
+  final int? proposableWaitingCount;
+
+  /// 「案件に入れましょう」と言える人数.
+  int get placeableCount => proposableWaitingCount ?? waitingCount;
+
   /// Names of applicants in
   /// [PublicDemoMonthlyReportSnapshot.confirmedNextMonthJoinApplicantIds],
   /// in that set's iteration order. Never a new pipeline judgment — see
@@ -202,6 +209,7 @@ class PublicDemoMonthlyReportDisplayData {
     List<String> renewalLines = const [],
     List<String> reputationLines = const [],
     List<String> lostApplicantLines = const [],
+    int? proposableWaitingCount,
   }) {
     final flow = snapshot.cashFlow!;
     final nameById = {
@@ -224,6 +232,7 @@ class PublicDemoMonthlyReportDisplayData {
       netIncome: flow.netIncome,
       assignedCount: snapshot.assignedEngineers.length,
       waitingCount: snapshot.waitingEngineers.length,
+      proposableWaitingCount: proposableWaitingCount,
       nextMonthJoinNames: [
         for (final id in snapshot.confirmedNextMonthJoinApplicantIds)
           nameById[id] ?? id,
@@ -322,7 +331,11 @@ String publicDemoMonthlyReportHiyoriComment(
   } else if (data.isFiscalYearCompleted) {
     sentences.add('1年間の経営結果を確認しましょう。');
   } else if (data.waitingCount > 0) {
-    sentences.add('待機中の社員が${data.waitingCount}名います。営業タブから案件参画を進めましょう。');
+    sentences.add(
+      data.placeableCount > 0
+          ? '待機中の社員が${data.waitingCount}名います。営業タブから案件参画を進めましょう。'
+          : '待機中の社員が${data.waitingCount}名います。今月は提案できる案件がありません。',
+    );
   } else if (data.assignedCount > 0) {
     sentences.add('現在、待機中の社員はいません。');
   }
@@ -347,7 +360,16 @@ String publicDemoMonthlyReportHiyoriLine(
   if (data.lostApplicantLines.isNotEmpty) {
     return '応募者が他社に決まりました。人手が要るなら、求人を出して補充するか決めましょう。';
   }
-  final waiting = data.waitingCount;
+  final waiting = data.placeableCount;
+  // 待機の人に出せる案件がない月は、案件に入れようと言わない（2026-12-26）.
+  if (waiting == 0 && data.waitingCount > 0) {
+    final lead = data.operatingCashChange < 0
+        ? '赤字です。'
+        : data.operatingCashChange > 0
+        ? '黒字です。'
+        : '';
+    return '$lead待機の${data.waitingCount}人に出せる案件がありません。';
+  }
   // お金の見込み統一: 黒字／赤字 follows the cash ([operatingCashChange]).
   if (data.operatingCashChange < 0) {
     return waiting > 0 ? '赤字です。待機の$waiting人を案件に入れましょう。' : '赤字です。支出を見直しましょう。';

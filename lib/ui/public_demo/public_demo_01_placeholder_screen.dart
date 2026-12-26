@@ -652,6 +652,13 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       isFiscalYearCompleted: s.fiscalYearCompleted,
       isFinanciallyTerminal: s.isFinanciallyTerminal,
       nextActionHeadline: nextActionHeadline,
+      proposableWaitingCount: snapshot.waitingEngineers
+          .where(
+            (e) =>
+                PublicDemoSalesDecisions.recommendedProjectFor(_game, e.id) !=
+                null,
+          )
+          .length,
       // 製品版3モード: 年度末の結果1行と、遊び方の最後の月.
       runEndMonth: s.runEndMonth,
       yearEndSummary:

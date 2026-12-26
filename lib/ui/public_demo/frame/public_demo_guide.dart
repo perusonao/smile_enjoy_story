@@ -1,5 +1,6 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_first_ask.dart';
 import '../../../game/public_demo/public_demo_hiring_aim.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
@@ -367,6 +368,23 @@ class PublicDemoGuide {
       return _forMission(aggregate, progress, mission) ?? candidates.first;
     }
 
+    // 月を止めている判断があるのに、月送りや予告を案内しない（2026-12-26）.
+    // 年度末の案内（8）は下で扱う.
+    if (state.month != PublicDemoStoryEventKind.yearEnd.month) {
+      final blocker = listed
+          .where((d) => d.mustDecide && isActionable(aggregate, d))
+          .firstOrNull;
+      if (blocker != null) {
+        return PublicDemoGuideHint(
+          step: 0,
+          doneCount: progress.doneCount,
+          text: '「${blocker.title}」を決めるまで月を進められません。決めるなら、$pressThis',
+          target: PublicDemoGuideTarget.mission,
+          decisionId: blocker.id,
+        );
+      }
+    }
+
     // 2年目以降（Owner決定 2026-12-21）: ひよりの案内を「今年の採用目安」として
     // 続ける. 判断の先頭は「待機中の人を提案」に固定する.
     final yearly = _yearlyHint(aggregate, listed, mission, progress);
@@ -431,7 +449,16 @@ class PublicDemoGuide {
       return PublicDemoGuideHint(
         step: 0,
         doneCount: progress.doneCount,
-        text: '今月は提案できる案件がありません。来月の案件を待ちましょう。次の月へ進むなら、$pressThis',
+        // 社員カードに「提案できる案件」が出る人（見込みの低い案件だけ）が
+        // いる月は、ないとは言わない（2026-12-26）.
+        text:
+            PublicDemoSalesDecisions.idleEngineers(aggregate).any(
+              (e) =>
+                  PublicDemoSalesDecisions.bestProjectFor(aggregate, e.id) !=
+                  null,
+            )
+            ? '今月は見込みのある案件がありません。来月の案件を待つなら、$pressThis'
+            : '今月は提案できる案件がありません。来月の案件を待ちましょう。次の月へ進むなら、$pressThis',
         target: PublicDemoGuideTarget.month,
       );
     }
@@ -639,7 +666,11 @@ class PublicDemoGuideProgress {
       if (book.hasOrdered(PublicDemoGuide.suzukiId) ||
           gone(PublicDemoGuide.suzukiId))
         4,
-      if (book.prospect != null || book.trust.length > 1) 5,
+      // 「増やさない」と決めた人にも、開拓を案内し続けない（2026-12-26）.
+      if (book.prospect != null ||
+          book.trust.length > 1 ||
+          aggregate.firstAskAnswered(PublicDemoFirstAsk.clients))
+        5,
       if (state.foundingLoanTaken ||
           aggregate.management.storyChoices.containsKey(
             PublicDemoStoryEventKind.foundingLoan.key,

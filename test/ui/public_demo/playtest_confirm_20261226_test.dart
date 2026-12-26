@@ -112,11 +112,7 @@ void main() {
 
   test('帰社日が未決定の月は、月送りを案内しない', () {
     final aggregate = _atMonthStart(8);
-    final free = PublicDemoMonthMission.of(aggregate, const []);
-    expect(free.buttonReady, isTrue);
     final mission = PublicDemoMonthMission.of(aggregate, const [_returnDay]);
-    expect(mission.buttonReady, isFalse);
-    expect(mission.decision?.id, _returnDay.id);
     final hint = PublicDemoGuide.hintFor(
       aggregate,
       listed: const [_returnDay],

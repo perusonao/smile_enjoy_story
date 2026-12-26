@@ -370,7 +370,7 @@ class PublicDemoGuide {
 
     // 月を止めている判断があるのに、月送りや予告を案内しない（2026-12-26）.
     // 年度末の案内（8）は下で扱う.
-    if (mission.blocked && state.month != PublicDemoStoryEventKind.yearEnd.month) {
+    if (state.month != PublicDemoStoryEventKind.yearEnd.month) {
       final blocker = listed
           .where((d) => d.mustDecide && isActionable(aggregate, d))
           .firstOrNull;
@@ -742,7 +742,6 @@ class PublicDemoMonthMission {
     this.decision,
     this.steps = const [],
     this.stepIndex = 0,
-    this.blocked = false,
   });
 
   /// 「4月：佐藤を案件に入れる」（決まった題がない月は null）.
@@ -756,13 +755,8 @@ class PublicDemoMonthMission {
   final List<String> steps;
   final int stepIndex;
 
-  /// 決めるまで月を進められない判断が残っている（2026-12-26 テストプレイ:
-  /// 帰社日が未決定なのに「今月の案内は済みました」と出た）.
-  final bool blocked;
-
-  /// 月を進めるボタンを青くしてよいか（済んだか、今月できることがなく、月を
-  /// 進められる）.
-  bool get buttonReady => !blocked && (done || decision == null);
+  /// 月を進めるボタンを青くしてよいか（済んだか、今月できることがない）.
+  bool get buttonReady => done || decision == null;
 
   /// ミッションに数えない判断（いつでもできる・急がない）.
   static const Set<PublicDemoDecisionKind> optionalKinds = {
@@ -783,24 +777,6 @@ class PublicDemoMonthMission {
   };
 
   static PublicDemoMonthMission of(
-    PublicDemoAggregate aggregate,
-    List<PublicDemoPendingDecision> listed,
-  ) {
-    final mission = _missionOf(aggregate, listed);
-    final blocker = listed.where((d) => d.mustDecide).firstOrNull;
-    if (blocker == null) return mission;
-    return PublicDemoMonthMission(
-      title: mission.title,
-      done: mission.done,
-      // ミッションに進める判断がなければ、月を止めている判断を出す.
-      decision: mission.decision ?? blocker,
-      steps: mission.steps,
-      stepIndex: mission.stepIndex,
-      blocked: true,
-    );
-  }
-
-  static PublicDemoMonthMission _missionOf(
     PublicDemoAggregate aggregate,
     List<PublicDemoPendingDecision> listed,
   ) {

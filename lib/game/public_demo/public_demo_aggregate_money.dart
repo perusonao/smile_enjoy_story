@@ -154,12 +154,6 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     );
   }
 
-  /// 進路を決めた月は、来月から変わる月給を添える.
-  String _hiyoriRaiseNote(PublicDemoHiyori h, int month) =>
-      h.chosenMonth != month
-      ? ''
-      : '・来月から${publicDemoExactManYen(PublicDemoHiyoriRules.salaryIn(h, month + 1)).replaceAll('円', '')}';
-
   /// [month] の締めの人件費のうち、社員以外の分（[managementExpenseAdjustmentFor]
   /// と基本の総務の給与から）. 社員の給与は社員タブの合計.
   List<PublicDemoMoneyShare> _laborPartsOf(
@@ -202,8 +196,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
         PublicDemoMoneyShare(engineerId: null, name: name, amount: amount);
     return [
       part(
-        'ひより（$role・月給${publicDemoExactManYen(hiyoriSalary).replaceAll('円', '')}+社保'
-            '${_hiyoriRaiseNote(hiyori, month)}）',
+        'ひより（$role・月給${publicDemoExactManYen(hiyoriSalary).replaceAll('円', '')}+社保）',
         hiyoriLabor,
       ),
       if (saving != 0) part('経費の見直し', -saving),

@@ -35,6 +35,12 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-27）— テストプレイ朝の回の高優先度2件
+
+Owner承認済み。(1) 採用画面の単価の目安は、実際に入社前提案できる案件から出し、表示と実態を一致させる。(2) 入社前提案で決まった取引先名・案件名・単価を、通知と社員シートに出す。実施はDraft PR（ブランチ `claude/peaceful-noether-e7321x`、未マージ、PR #280は取り込まない）、結果は `docs/reports/2026-12-27_morning_playtest_fixes.md`。
+
+---
+
 ## Owner決定（2026-12-26）— 確認テストプレイの高優先度2件
 
 実施はDraft PR #369（ブランチ `claude/youthful-lamport-if3c55`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-26_confirm_playtest_fixes.md`。

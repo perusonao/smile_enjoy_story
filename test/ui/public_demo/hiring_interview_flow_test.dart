@@ -2,10 +2,9 @@
 // （聞き方を選ぶたびに手応えゲージと応募者の表情・一言が変わる）→ 採用の提示
 // （提示額ごとの成功率と理由）が、360×800 でスクロールなしに収まる.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart'
-    show PublicDemoCandidateCardData;
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_annual_income.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_hiring_offer_outlook.dart';
@@ -52,7 +51,8 @@ Future<void> _pump(WidgetTester tester, _MemorySaveService save) async {
   await tester.pumpAndSettle();
 }
 
-PublicDemoAggregate _applicantBoard() {
+/// [withRate] なら、入社前提案で狙える単価が出る応募者が先頭の盤面.
+PublicDemoAggregate _applicantBoard({bool withRate = false}) {
   for (var seed = 0; seed < 60; seed++) {
     PublicDemoAggregate? found;
     PublicDemoStrategyBot.run(
@@ -66,13 +66,16 @@ PublicDemoAggregate _applicantBoard() {
           return;
         }
         final next = a.recruit(PublicDemoRecruitmentMedium.engineer).aggregate;
-        if (next != null &&
-            next.workflow.applicants.any(
+        final subject = next?.workflow.applicants
+            .where(
               (x) =>
                   !x.hasBeenInterviewed &&
                   x.stage != PublicDemoApplicantStage.rejected &&
                   !x.hasJoined,
-            )) {
+            )
+            .firstOrNull;
+        if (subject != null &&
+            (!withRate || next!.preEntryRateRangeFor(subject.id) != null)) {
           found = next;
         }
       },
@@ -369,7 +372,7 @@ void main() {
   });
 
   testWidgets('スライダーを動かすと成功率・粗利・満足度が変わり、希望の8割未満はひよりが止める', (tester) async {
-    final board = _applicantBoard();
+    final board = _applicantBoard(withRate: true);
     final applicant = board.workflow.applicants.firstWhere(
       (a) => !a.hasBeenInterviewed && !a.hasJoined,
     );
@@ -393,6 +396,19 @@ void main() {
     String textOf(String key) =>
         tester.widget<Text>(find.byKey(Key(key))).data!;
     final stop = find.byKey(const Key('public-demo-hiring-hiyori-stop'));
+
+    // 単価の目安・粗利の行が、360×800 で切れずに出る.
+    expect(
+      tester
+          .renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.byKey(const Key('public-demo-hiring-offer-gross')),
+              matching: find.byType(RichText),
+            ),
+          )
+          .didExceedMaxLines,
+      isFalse,
+    );
 
     // 希望どおり: ひよりは止めない.
     expect(stop, findsNothing);
@@ -427,13 +443,13 @@ void main() {
       annual: views.first.annualIncome,
       requestedAnnual: views.first.requestedAnnual,
       requestedMonthlySalary: applicant.requestedMonthlySalary,
-      languageMonths: PublicDemoCandidateCardData.languageMonthsOf(board, applicant),
+      rateRange: board.preEntryRateRangeFor(applicant.id),
     ).grossLow!;
     final highGross = PublicDemoHiringOfferOutlook.of(
       annual: views.last.annualIncome,
       requestedAnnual: views.last.requestedAnnual,
       requestedMonthlySalary: applicant.requestedMonthlySalary,
-      languageMonths: PublicDemoCandidateCardData.languageMonthsOf(board, applicant),
+      rateRange: board.preEntryRateRangeFor(applicant.id),
     ).grossLow!;
     expect(highGross, lessThan(lowGross));
   });

@@ -1,4 +1,3 @@
-import 'public_demo_people_cards.dart' show PublicDemoCandidateCardData;
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
@@ -9,6 +8,7 @@ import '../../../game/public_demo/public_demo_hiring_offer_outlook.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_sales_rep.dart';
 import 'public_demo_face.dart';
+import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_office_decisions.dart';
 import 'public_demo_toast.dart';
@@ -589,12 +589,9 @@ class _PublicDemoHiringInterviewViewState
             annual: view.annualIncome,
             requestedAnnual: view.requestedAnnual,
             requestedMonthlySalary: _subject.requestedMonthlySalary,
-            languageMonths: applicant == null
+            rateRange: applicant == null
                 ? null
-                : PublicDemoCandidateCardData.languageMonthsOf(
-                    _game,
-                    applicant,
-                  ),
+                : _game.preEntryRateRangeFor(applicant.id),
           );
     // 提示ボタンは画面の下に固定し、内容だけをスクロールにする（2026-12-23:
     // 内容が高さを超えると下のボタンが画面の外へ押し出され、タップ・クリック
@@ -616,6 +613,9 @@ class _PublicDemoHiringInterviewViewState
                       views: views,
                       view: view,
                       outlook: outlook,
+                      noRateReason: applicant == null
+                          ? null
+                          : _game.preEntryUnavailableReason(applicant.id),
                       selected: selected,
                       previous: previous,
                     ),
@@ -668,6 +668,7 @@ class _PublicDemoHiringInterviewViewState
     required List<PublicDemoHiringOfferView> views,
     required PublicDemoHiringOfferView? view,
     required PublicDemoHiringOfferOutlook? outlook,
+    required String? noRateReason,
     required int selected,
     required int previous,
   }) {
@@ -710,6 +711,7 @@ class _PublicDemoHiringInterviewViewState
         _OfferPanel(
           view: view,
           outlook: outlook,
+          noRateReason: noRateReason,
           sales: _sales,
           index: selected,
           count: views.length,
@@ -1099,6 +1101,7 @@ class _OfferPanel extends StatelessWidget {
   const _OfferPanel({
     required this.view,
     required this.outlook,
+    required this.noRateReason,
     required this.sales,
     required this.index,
     required this.count,
@@ -1107,6 +1110,9 @@ class _OfferPanel extends StatelessWidget {
 
   final PublicDemoHiringOfferView view;
   final PublicDemoHiringOfferOutlook outlook;
+
+  /// 入社前提案で出せる案件がないときの理由（単価の目安を出せない理由）.
+  final String? noRateReason;
   final bool sales;
   final int index;
   final int count;
@@ -1117,17 +1123,35 @@ class _OfferPanel extends StatelessWidget {
     return man >= 0 ? '+$man' : '−${-man}';
   }
 
+  /// 粗利の目安. 単価は入社前提案で実際に出せる案件の幅（Owner決定
+  /// 2026-12-27）. 出せる案件がなければ、そう書いて人件費だけを出す.
+  String _grossLine() {
+    final labor = PublicDemoAnnualIncome.monthlyMan(outlook.monthlyLaborCost);
+    final low = outlook.rateLow;
+    final high = outlook.rateHigh;
+    if (low == null || high == null) {
+      final cost = '人件費の目安 月$labor（年収÷12×1.15）';
+      return noRateReason == null
+          ? cost
+          : '入社前提案で狙える単価の目安は出せません（$noRateReason）\n$cost';
+    }
+    final rate = low == high
+        ? publicDemoManYen(low)
+        : '${(low / 10000).round()}〜${publicDemoManYen(high)}';
+    final grossLow = _signedMan(outlook.grossLow!);
+    final gross = low == high
+        ? grossLow
+        : '$grossLow〜${_signedMan(outlook.grossHigh!)}';
+    return '入社前提案で狙える単価の目安 $rate\n'
+        '粗利の目安 月$gross万円（人件費$labor）';
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = PublicDemoHiringInterviewView.bandColor(view.band);
     final percent = outlook.percent;
     final diff = percent == 100 ? '希望どおり' : '希望の$percent%';
-    final gross = outlook.grossLow == null
-        ? '人件費の目安 月${PublicDemoAnnualIncome.monthlyMan(outlook.monthlyLaborCost)}'
-              '（年収÷12×1.15）'
-        : '今出せる案件での粗利の目安 月${_signedMan(outlook.grossLow!)}〜${_signedMan(outlook.grossHigh!)}万円'
-              '（単価${outlook.rateLow! ~/ 10000}〜${outlook.rateHigh! ~/ 10000}万円'
-              '−人件費${PublicDemoAnnualIncome.monthlyMan(outlook.monthlyLaborCost)}）';
+    final gross = _grossLine();
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
@@ -1218,7 +1242,8 @@ class _OfferPanel extends StatelessWidget {
           Text(
             '・$gross',
             key: const Key('public-demo-hiring-offer-gross'),
-            maxLines: 2,
+            // 単価の目安と人件費は別の行. 切らない（2026-12-27）.
+            maxLines: 4,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, height: 1.25),
           ),

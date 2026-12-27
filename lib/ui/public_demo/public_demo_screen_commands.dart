@@ -487,7 +487,9 @@ extension _SCommands on _S {
         title: '案件を受注しました',
         imageAsset: AssetPaths.eventOrderDecision,
         imageKey: const Key('public-demo-order-decision-image'),
-        message: '${a.name}さんの6月分案件を受注しました。',
+        message:
+            '${a.name}さんの6月分案件を受注しました。'
+            '\n${_game.preEntryOrderLine(a.id) ?? ''}',
         nextAction: '入社と初参画に向けて6月へ進みましょう。',
       ),
     );

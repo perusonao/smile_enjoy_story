@@ -14,7 +14,11 @@ enum PublicDemoReferralAllowance {
   standard(100000, 12, '10万円'),
   high(300000, 25, '30万円');
 
-  const PublicDemoReferralAllowance(this.amount, this.chancePercent, this.label);
+  const PublicDemoReferralAllowance(
+    this.amount,
+    this.chancePercent,
+    this.label,
+  );
 
   /// 1人の入社につき払う額（円）.
   final int amount;
@@ -70,15 +74,13 @@ class PublicDemoReferral {
   };
 
   factory PublicDemoReferral.fromJson(Object? raw) {
-    if (raw
-        case {
-          'applicantId': final String applicantId,
-          'referrerId': final String referrerId,
-          'referrerName': final String referrerName,
-          'month': final int month,
-          'allowance': final int allowance,
-        }
-        when allowance > 0) {
+    if (raw case {
+      'applicantId': final String applicantId,
+      'referrerId': final String referrerId,
+      'referrerName': final String referrerName,
+      'month': final int month,
+      'allowance': final int allowance,
+    } when allowance > 0) {
       final payMonth = raw['payMonth'];
       if (payMonth == null || payMonth is int) {
         return PublicDemoReferral(

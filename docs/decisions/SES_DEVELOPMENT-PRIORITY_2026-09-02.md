@@ -35,6 +35,14 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-27）— 待機者がいる月は提案が最優先のミッション
+
+実施はDraft PR（ブランチ `claude/sleepy-faraday-r5e3ac`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_idle_mission_priority.md`。
+
+1. 待機者がいる月は、提案そのもの、または提案できない理由（取引先枠が埋まっている等）を、ミッションとして最優先で表示する。採用面接など他の判断より前に出す。
+
+---
+
 ## Owner決定（2026-12-26）— 生成応募者の顔24枚（ART-26）
 
 性別・年齢の帯・国籍の見た目の割り当て表どおりに選ぶ。実施はDraft PR #368（ブランチ `claude/applicant-faces-more`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_applicant_faces_24.md`。

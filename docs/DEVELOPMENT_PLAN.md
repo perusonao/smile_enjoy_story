@@ -15,7 +15,7 @@ judge priority among the phases below.
 
 ## Owner-requested additions outside the phase order
 
-- 2026-12-27: 紹介手当（社員紹介制度）を Public Demo に実装。
+- 2026-12-27: 紹介手当（社員紹介制度。入社時＋6か月後の2回払い）を Public Demo に実装。
   [`decisions/SES_REFERRAL-ALLOWANCE_2026-12-27.md`](decisions/SES_REFERRAL-ALLOWANCE_2026-12-27.md)
 - 2026-12-27: SES 精算幅（超過・控除精算）を Public Demo に実装。
   [`decisions/SES_SETTLEMENT-RANGE_2026-12-27.md`](decisions/SES_SETTLEMENT-RANGE_2026-12-27.md)

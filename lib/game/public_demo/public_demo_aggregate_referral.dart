@@ -43,7 +43,8 @@ extension PublicDemoReferralCommands on PublicDemoAggregate {
       ?.referrerName;
 
   /// [month] の締めで払う紹介手当（資金の見込みにも使う）.
-  int referralCostFor(int month) => PublicDemoReferralCost.of(management, workflow, month);
+  int referralCostFor(int month) =>
+      PublicDemoReferralCost.of(management, workflow, month);
 
   /// [closedMonth] の締めのあと: 払った分の満足度を上げ、入社した人の
   /// 支払い月を決め、新しい紹介を受ける.
@@ -51,31 +52,32 @@ extension PublicDemoReferralCommands on PublicDemoAggregate {
     var m = management;
     if (m.referralAllowanceAmount == 0 && m.referrals.isEmpty) return this;
 
-    // 1. この締めで払った人の満足度.
-    final paid = [
-      for (final r in m.referrals)
-        if (r.payMonth == closedMonth && !PublicDemoReferralCost.leftBefore(m, r, closedMonth)) r,
-    ];
+    // 1. この締めで払った手当の記録。紹介者の満足度が上がるのは1回目だけ.
+    final paid = PublicDemoReferralCost.paymentsIn(m, workflow, closedMonth);
     if (paid.isNotEmpty) {
       final deltas = {...m.satisfactionDeltas};
-      for (final r in paid) {
-        deltas[r.referrerId] =
-            (deltas[r.referrerId] ?? 0) +
-            PublicDemoReferralRules.referrerSatisfaction;
+      for (final p in paid) {
+        final r = p.referral;
+        if (!p.isSecond) {
+          deltas[r.referrerId] =
+              (deltas[r.referrerId] ?? 0) +
+              PublicDemoReferralRules.referrerSatisfaction;
+        }
         m = m.withEvent(
           PublicDemoManagementEvent(
             month: closedMonth,
             kind: PublicDemoManagementEventKind.referral,
             engineerId: r.referrerId,
             text:
-                '${r.referrerName}さんに紹介手当${r.allowance ~/ 10000}万円を払った',
+                '${r.referrerName}さんに紹介手当${p.amount ~/ 10000}万円を払った'
+                '（${p.isSecond ? '6か月後' : '入社時'}）',
           ),
         );
       }
       m = m.copyWith(satisfactionDeltas: deltas);
     }
 
-    // 2. この締めで入社した人は、働き始める月の締めで払う.
+    // 2. この締めで入社した人は、働き始める月の締めで1回目を払う.
     final joined = {for (final a in workflow.joinedApplicants) a.id};
     if (m.referrals.any(
       (r) => r.payMonth == null && joined.contains(r.applicantId),
@@ -167,7 +169,7 @@ extension PublicDemoReferralCommands on PublicDemoAggregate {
                 engineerId: referrerId,
                 text:
                     '$referrerNameさんが知り合いの${applicant.name}さんを紹介してくれた'
-                    '（入社したら紹介手当${allowance.label}）',
+                    '（入社したら紹介手当${allowance.splitLabel}）',
               ),
             ),
       ),

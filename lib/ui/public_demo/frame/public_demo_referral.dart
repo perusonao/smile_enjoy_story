@@ -67,8 +67,9 @@ Future<void> showPublicDemoReferralSheet(
               const Text(
                 '満足度${PublicDemoReferralRules.minimumSatisfaction}以上の'
                 '社員が、ときどき知り合いを応募者として紹介してくれます。'
-                '手当は、紹介された人が働き始めた月の締めに払います'
-                '（採用しなければ0円）。行動は使いません。',
+                '手当は2回に分けて、紹介された人が働き始めた月の締めと、'
+                'その6か月後の締めに払います（採用しなければ0円。'
+                '6か月以内に退職したら2回目は払いません）。行動は使いません。',
                 style: TextStyle(fontSize: 13),
               ),
               const SizedBox(height: 12),
@@ -111,6 +112,7 @@ Widget _option(
     ),
     child: Text(
       '${option.label}${selected ? '（今）' : ''}：$effect'
+      '${option == PublicDemoReferralAllowance.none ? '' : '\n${option.splitLabel}'}'
       '${blocker == null ? '' : '\n$blocker'}',
       textAlign: TextAlign.center,
     ),

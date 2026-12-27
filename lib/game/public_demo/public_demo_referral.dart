@@ -5,23 +5,39 @@ import 'public_demo_workflow_state.dart';
 
 /// 紹介手当（社員紹介制度）: 会社が額を決めると、社員がときどき知り合いを
 /// 応募者として紹介してくれる。紹介された人が入社したら、紹介した社員に
-/// 手当を払う（働き始めた月の締め。紹介のときに決まっていた額）.
+/// 手当を2回に分けて払う（紹介のときに決まっていた額。後半が重い）:
+///
+/// - 入社時: 働き始めた月の締めで [PublicDemoReferralAllowance.onJoin]。
+/// - 6か月後: その6か月後の締めで
+///   [PublicDemoReferralAllowance.afterSixMonths]。紹介された人が働き始めた月
+///   から6か月以内（S〜S+5の締め）に退職していれば払わない。
 ///
 /// 仕様と、リポジトリから分からなかった点:
 /// `docs/decisions/SES_REFERRAL-ALLOWANCE_2026-12-27.md`.
 enum PublicDemoReferralAllowance {
-  none(0, 0, 'なし'),
-  standard(100000, 12, '10万円'),
-  high(300000, 25, '30万円');
+  none(0, 0, 0, 'なし'),
+  standard(30000, 70000, 12, '10万円'),
+  high(100000, 200000, 25, '30万円');
 
   const PublicDemoReferralAllowance(
-    this.amount,
+    this.onJoin,
+    this.afterSixMonths,
     this.chancePercent,
     this.label,
   );
 
-  /// 1人の入社につき払う額（円）.
-  final int amount;
+  /// 入社時（働き始めた月の締め）に払う額（円）.
+  final int onJoin;
+
+  /// 6か月後の締めに払う額（円）.
+  final int afterSixMonths;
+
+  /// 1人の入社につき払う総額（円）.
+  int get amount => onJoin + afterSixMonths;
+
+  /// 「入社時3万円+6か月後7万円」.
+  String get splitLabel =>
+      '入社時${onJoin ~/ 10000}万円+6か月後${afterSixMonths ~/ 10000}万円';
 
   /// 月の始まりに紹介が来る見込み（％）.
   final int chancePercent;
@@ -49,10 +65,11 @@ class PublicDemoReferral {
   /// 紹介が来た月（内部の月）.
   final int month;
 
-  /// 紹介のときに決まった手当（円）.
+  /// 紹介のときに決まった手当の総額（円）.
   final int allowance;
 
-  /// 手当を払う月の締め（紹介された人が働き始めた月）。入社前は null.
+  /// 1回目を払う月の締め（紹介された人が働き始めた月）。入社前は null.
+  /// 2回目はこの [PublicDemoReferralCost.secondAfterMonths] か月後.
   final int? payMonth;
 
   PublicDemoReferral payingAt(int month) => PublicDemoReferral(
@@ -74,13 +91,16 @@ class PublicDemoReferral {
   };
 
   factory PublicDemoReferral.fromJson(Object? raw) {
-    if (raw case {
-      'applicantId': final String applicantId,
-      'referrerId': final String referrerId,
-      'referrerName': final String referrerName,
-      'month': final int month,
-      'allowance': final int allowance,
-    } when allowance > 0) {
+    if (raw
+        case {
+          'applicantId': final String applicantId,
+          'referrerId': final String referrerId,
+          'referrerName': final String referrerName,
+          'month': final int month,
+          'allowance': final int allowance,
+        }
+        when allowance > 0 &&
+            PublicDemoReferralAllowance.fromAmount(allowance) != null) {
       final payMonth = raw['payMonth'];
       if (payMonth == null || payMonth is int) {
         return PublicDemoReferral(
@@ -134,17 +154,35 @@ abstract final class PublicDemoReferralRules {
   }
 }
 
-/// 紹介手当の支払額（締めと資金の見込みで同じ計算を使う）.
+/// 1回分の支払い.
+class PublicDemoReferralPayment {
+  const PublicDemoReferralPayment({
+    required this.referral,
+    required this.amount,
+    required this.isSecond,
+  });
+
+  final PublicDemoReferral referral;
+  final int amount;
+
+  /// 6か月後の2回目.
+  final bool isSecond;
+}
+
+/// 紹介手当の支払い（締め・満足度・資金の見込みで同じ判定を使う）.
 abstract final class PublicDemoReferralCost {
-  /// [month] の締めで払う額. [currentMonth] を渡すと、受け入れ済みでまだ
+  /// 1回目の月から2回目の月まで.
+  static const int secondAfterMonths = 6;
+
+  /// [month] の締めで払う手当. [currentMonth] を渡すと、受け入れ済みでまだ
   /// 入社していない人を「今の月の締めで入社して翌月に払う」として数える.
-  static int of(
+  static List<PublicDemoReferralPayment> paymentsIn(
     PublicDemoManagementState management,
     PublicDemoWorkflowState workflow,
     int month, {
     int? currentMonth,
   }) {
-    var cost = 0;
+    final payments = <PublicDemoReferralPayment>[];
     for (final r in management.referrals) {
       var payMonth = r.payMonth;
       if (payMonth == null &&
@@ -154,20 +192,53 @@ abstract final class PublicDemoReferralCost {
           )) {
         payMonth = currentMonth + 1;
       }
-      if (payMonth == month && !leftBefore(management, r, month)) {
-        cost += r.allowance;
+      if (payMonth == null || leftBefore(management, r.referrerId, month)) {
+        continue;
+      }
+      // 記録の総額は、知っている額だけを読み込む（fromJson）.
+      final rank = PublicDemoReferralAllowance.fromAmount(r.allowance)!;
+      if (month == payMonth) {
+        payments.add(
+          PublicDemoReferralPayment(
+            referral: r,
+            amount: rank.onJoin,
+            isSecond: false,
+          ),
+        );
+      } else if (month == payMonth + secondAfterMonths &&
+          !leftBefore(management, r.applicantId, month)) {
+        payments.add(
+          PublicDemoReferralPayment(
+            referral: r,
+            amount: rank.afterSixMonths,
+            isSecond: true,
+          ),
+        );
       }
     }
-    return cost;
+    return payments;
   }
 
-  /// 紹介した社員が、支払いの月より前に辞めていたら払わない.
+  /// [month] の締めで払う額.
+  static int of(
+    PublicDemoManagementState management,
+    PublicDemoWorkflowState workflow,
+    int month, {
+    int? currentMonth,
+  }) => paymentsIn(
+    management,
+    workflow,
+    month,
+    currentMonth: currentMonth,
+  ).fold(0, (sum, p) => sum + p.amount);
+
+  /// [engineerId] が [month] より前の締めで退職していた.
   static bool leftBefore(
     PublicDemoManagementState management,
-    PublicDemoReferral referral,
-    int payMonth,
+    String engineerId,
+    int month,
   ) => management.departures.any(
-    (d) => d.engineerId == referral.referrerId && d.month < payMonth,
+    (d) => d.engineerId == engineerId && d.month < month,
   );
 
   static bool _awaitsJoin(PublicDemoApplicantStage stage) => switch (stage) {

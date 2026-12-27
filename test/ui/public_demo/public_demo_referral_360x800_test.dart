@@ -100,6 +100,13 @@ void main() {
         await tester.pumpAndSettle();
         _expectInside(tester, button);
       }
+      // 2回払いの配分が各ランクに出る.
+      for (final option in [
+        PublicDemoReferralAllowance.standard,
+        PublicDemoReferralAllowance.high,
+      ]) {
+        expect(find.textContaining(option.splitLabel), findsOneWidget);
+      }
       final standard = find.byKey(
         const Key('public-demo-referral-option-standard'),
       );

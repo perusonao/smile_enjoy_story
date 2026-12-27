@@ -748,7 +748,12 @@ class PublicDemoNextActionCard extends StatelessWidget {
                             Text(
                               decision.detail,
                               key: const Key('public-demo-next-action-reason'),
-                              maxLines: 1,
+                              // 提案できない理由は切らさない（2026-12-27）.
+                              maxLines:
+                                  decision.kind ==
+                                      PublicDemoDecisionKind.idleBlocked
+                                  ? 2
+                                  : 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12,
@@ -1043,7 +1048,12 @@ class PublicDemoHomeView extends StatelessWidget {
     this.terminal = false,
     this.decisionCounts,
     this.business = const [],
+    this.cardUnlisted = false,
   });
+
+  /// ミッションのカードが判断の一覧にないもの（提案できない理由）を出している.
+  /// そのときは、1件でも判断があれば「ほかの判断」の行を出す.
+  final bool cardUnlisted;
 
   /// 事業の入口（受託案件・自社開発。2026-12-22 指摘5）: 条件に届く前から
   /// ホームに出し、開く条件と今の到達度を見せる.
@@ -1244,7 +1254,7 @@ class PublicDemoHomeView extends StatelessWidget {
               child: PublicDemoBusinessRow(entries: business),
             ),
           ],
-          if (otherCount > 1) ...[
+          if (otherCount > (cardUnlisted ? 0 : 1)) ...[
             const SizedBox(height: 6),
             ConstrainedBox(
               constraints: BoxConstraints(

@@ -178,11 +178,10 @@ void _measure(WidgetTester tester, String name, {bool sheet = false}) {
         'top': _height(tester, 'public-demo-top-bar'),
         'band': _height(tester, 'public-demo-earning-band'),
         // トーストが出ている間は、その分の場所を下に空ける（2026-12-25）.
-        'center': switch (_height(tester, 'public-demo-frame-center')) {
-          final center? =>
-            center + (_height(tester, 'public-demo-toast-slot') ?? 0),
-          null => null,
-        },
+    'center': switch (_height(tester, 'public-demo-frame-center')) {
+      final center? => center + (_height(tester, 'public-demo-toast-slot') ?? 0),
+      null => null,
+    },
         'hiyori': _height(tester, 'public-demo-hiyori-line'),
         'nav': _height(tester, 'public-demo-bottom-nav'),
       },
@@ -396,6 +395,7 @@ void main() {
       isNotEmpty,
     );
     expect(
+      // ART-26: 生成応募者は追加の12枚も含む24枚から選ぶ.
       _seen.intersection({
         ...AssetPaths.candidatePortraits.values,
         ...AssetPaths.addedApplicantPortraits.values,
@@ -431,9 +431,7 @@ void main() {
       ];
       if (!listed.any((d) => d.id == decision.id)) continue;
       // 期限つきの契約更新が出ている月は、カードは更新を先に出す.
-      final renewalFirst = listed.any(
-        (d) => d.kind == PublicDemoDecisionKind.renewal,
-      );
+      final renewalFirst = listed.any((d) => d.kind == PublicDemoDecisionKind.renewal);
       if (listed.first.id == decision.id && !renewalFirst) {
         expect(
           find.byKey(const Key('public-demo-next-action-scene')),

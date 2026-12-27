@@ -1232,7 +1232,12 @@ extension _SFrame on _S {
                 leading: PublicDemoFace(personId: data.applicantId, size: 32),
                 title: Text(data.interviewed ? '${data.name}（面接済）' : data.name),
                 subtitle: Text(
-                  '希望月給${publicDemoManYen(data.salary)}・見込み単価${data.rateBand}',
+                  '希望月給${publicDemoManYen(data.salary)}・'
+                  '${switch (data.rateRange) {
+                    null => '今は単価の目安なし',
+                    (final low, final high) when low == high => '狙える単価${publicDemoManYen(low)}',
+                    (final low, final high) => '狙える単価${(low / 10000).round()}〜${publicDemoManYen(high)}',
+                  }}',
                 ),
                 onTap: () => Navigator.of(sheetContext).pop(data.applicantId),
               ),

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../game/public_demo/public_demo_hiring_offer_outlook.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_offer_candidate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
@@ -1143,14 +1142,16 @@ class PublicDemoCandidateCardData {
     required this.applicantId,
     required this.name,
     required this.salary,
-    required this.rateBand,
+    required this.rateRange,
     required this.stage,
   });
 
   final String applicantId;
   final String name;
   final int salary;
-  final String rateBand;
+
+  /// 入社前提案で狙える単価の幅（円/月）. 出せる案件がなければ null.
+  final (int, int)? rateRange;
   final PublicDemoApplicantStage stage;
 
   static const stages = {
@@ -1160,22 +1161,6 @@ class PublicDemoCandidateCardData {
   };
 
   bool get interviewed => stage == PublicDemoApplicantStage.interviewed;
-
-  /// その人の主な技術の経験（月）。履歴書に出ている値。技術の経験が書かれて
-  /// いなければ、IT経験の1/3（案件の見込みが見る経験と同じ）.
-  static int languageMonthsOf(
-    PublicDemoAggregate aggregate,
-    PublicDemoApplicant applicant,
-  ) {
-    final months = aggregate.resumeFor(applicant.id)?.languageMonths ?? 0;
-    return months > 0 ? months : applicant.experienceMonths ~/ 3;
-  }
-
-  /// 今出せる案件の単価帯（見込み）。年齢・性別・学歴は使わない.
-  static String rateBandFor(int languageMonths) {
-    final band = PublicDemoHiringOfferOutlook.rateBandOf(languageMonths);
-    return '${band.$1 ~/ 10000}〜${band.$2 ~/ 10000}万円';
-  }
 
   static List<PublicDemoCandidateCardData> ofAll(
     PublicDemoAggregate aggregate,
@@ -1188,7 +1173,7 @@ class PublicDemoCandidateCardData {
             applicantId: applicant.id,
             name: applicant.name,
             salary: applicant.requestedMonthlySalary,
-            rateBand: rateBandFor(languageMonthsOf(aggregate, applicant)),
+            rateRange: aggregate.preEntryRateRangeFor(applicant.id),
             stage: applicant.stage,
           ),
     ];

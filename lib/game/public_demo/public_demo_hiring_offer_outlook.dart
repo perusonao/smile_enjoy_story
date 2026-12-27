@@ -1,6 +1,5 @@
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 import 'public_demo_annual_income.dart';
-import 'public_demo_client_book.dart';
 import 'public_demo_salary_offer.dart';
 
 /// 採用の提示画面で、スライダーを動かすたびに見せる見込み（Owner決定
@@ -28,7 +27,7 @@ class PublicDemoHiringOfferOutlook {
   /// 年収÷12×1.15 ＝ 月あたりの人件費の目安（円）.
   final int monthlyLaborCost;
 
-  /// 想定単価帯（円/月）. 営業の応募者は null（単価を持たない）.
+  /// 狙える単価の幅（円/月）. 営業の応募者と、出せる案件がないときは null.
   final int? rateLow;
   final int? rateHigh;
 
@@ -41,7 +40,7 @@ class PublicDemoHiringOfferOutlook {
   /// 希望年収に対する提示年収の割合（%）.
   final int percent;
 
-  /// 参画時の粗利目安（円/月）: 想定単価帯 − 月あたりの人件費. 営業は null.
+  /// 参画時の粗利目安（円/月）: 単価の幅 − 月あたりの人件費. 単価がなければ null.
   int? get grossLow => rateLow == null ? null : rateLow! - monthlyLaborCost;
   int? get grossHigh => rateHigh == null ? null : rateHigh! - monthlyLaborCost;
 
@@ -57,47 +56,14 @@ class PublicDemoHiringOfferOutlook {
       ? 'ふつう'
       : '低め';
 
-  /// 今出せる案件の単価帯（円/月）。入社した人を最初に出す案件は、取引先の
-  /// 案件の種類（[PublicDemoOfferKind]）のうち、求める経験が [languageMonths]
-  /// （その人の主な技術の経験月数）に届くもの。実際の案件と同じ帯から出す
-  /// （2026-12-25: 経験だけで決めた固定の帯は、案件の単価と大きく違った）.
-  /// 年齢・性別・学歴は使わない.
-  static (int, int) rateBandOf(int languageMonths) {
-    final kinds = reachableKinds(languageMonths);
-    var low = kinds.first.minRate;
-    var high = kinds.first.maxRate;
-    for (final kind in kinds) {
-      if (kind.minRate < low) low = kind.minRate;
-      if (kind.maxRate > high) high = kind.maxRate;
-    }
-    return (low, high);
-  }
-
-  /// 最初の取引先で出せる案件（直契約・リード・新規開拓は除く）のうち、
-  /// 求める経験が届くもの。1つも届かないときは、求める経験が一番短いもの.
-  static List<PublicDemoOfferKind> reachableKinds(int languageMonths) {
-    const base = [
-      PublicDemoOfferKind.firstEasy,
-      PublicDemoOfferKind.familiarExtra,
-      PublicDemoOfferKind.firstStrict,
-      PublicDemoOfferKind.prospectEasy,
-    ];
-    final reachable = [
-      for (final kind in base)
-        if (kind.requiredYears * 12 <= languageMonths) kind,
-    ];
-    if (reachable.isNotEmpty) return reachable;
-    return [
-      base.reduce((a, b) => a.requiredYears <= b.requiredYears ? a : b),
-    ];
-  }
-
-  /// 提示年収 [annual]（円）の見込み. [languageMonths] が null なら営業.
+  /// 提示年収 [annual]（円）の見込み. [rateRange] は入社前提案で狙える単価の幅
+  /// （[PublicDemoAggregate.preEntryRateRangeFor]）. 営業と、出せる案件がない
+  /// ときは null.
   static PublicDemoHiringOfferOutlook of({
     required int annual,
     required int requestedAnnual,
     required int requestedMonthlySalary,
-    int? languageMonths,
+    (int, int)? rateRange,
   }) {
     final monthly = PublicDemoAnnualIncome.monthlyFor(
       annual: annual,
@@ -113,7 +79,6 @@ class PublicDemoHiringOfferOutlook {
                   requestedAnnual,
                 ))
             .clamp(0, 100);
-    final band = languageMonths == null ? null : rateBandOf(languageMonths);
     return PublicDemoHiringOfferOutlook(
       annual: annual,
       monthly: monthly,
@@ -122,8 +87,8 @@ class PublicDemoHiringOfferOutlook {
         monthly: monthly,
       ),
       monthlyLaborCost: PublicDemoAnnualIncome.monthlyLaborCostFor(annual),
-      rateLow: band?.$1,
-      rateHigh: band?.$2,
+      rateLow: rateRange?.$1,
+      rateHigh: rateRange?.$2,
       joiningSatisfaction: satisfaction,
       retentionLine: percent < PublicDemoAnnualIncome.rudeBelowPercent
           ? '昇給要求も退職の予兆も出やすい'

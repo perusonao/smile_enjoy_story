@@ -4,7 +4,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.dart'
     show PublicDemoCandidateCardData;
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_annual_income.dart';
@@ -52,7 +51,8 @@ Future<void> _pump(WidgetTester tester, _MemorySaveService save) async {
   await tester.pumpAndSettle();
 }
 
-PublicDemoAggregate _applicantBoard() {
+/// [withRate] なら、入社前提案で狙える単価が出る応募者が先頭の盤面.
+PublicDemoAggregate _applicantBoard({bool withRate = false}) {
   for (var seed = 0; seed < 60; seed++) {
     PublicDemoAggregate? found;
     PublicDemoStrategyBot.run(
@@ -66,13 +66,16 @@ PublicDemoAggregate _applicantBoard() {
           return;
         }
         final next = a.recruit(PublicDemoRecruitmentMedium.engineer).aggregate;
-        if (next != null &&
-            next.workflow.applicants.any(
+        final subject = next?.workflow.applicants
+            .where(
               (x) =>
                   !x.hasBeenInterviewed &&
                   x.stage != PublicDemoApplicantStage.rejected &&
                   !x.hasJoined,
-            )) {
+            )
+            .firstOrNull;
+        if (subject != null &&
+            (!withRate || next!.preEntryRateRangeFor(subject.id) != null)) {
           found = next;
         }
       },
@@ -369,7 +372,7 @@ void main() {
   });
 
   testWidgets('スライダーを動かすと成功率・粗利・満足度が変わり、希望の8割未満はひよりが止める', (tester) async {
-    final board = _applicantBoard();
+    final board = _applicantBoard(withRate: true);
     final applicant = board.workflow.applicants.firstWhere(
       (a) => !a.hasBeenInterviewed && !a.hasJoined,
     );
@@ -427,13 +430,13 @@ void main() {
       annual: views.first.annualIncome,
       requestedAnnual: views.first.requestedAnnual,
       requestedMonthlySalary: applicant.requestedMonthlySalary,
-      languageMonths: PublicDemoCandidateCardData.languageMonthsOf(board, applicant),
+      rateRange: board.preEntryRateRangeFor(applicant.id),
     ).grossLow!;
     final highGross = PublicDemoHiringOfferOutlook.of(
       annual: views.last.annualIncome,
       requestedAnnual: views.last.requestedAnnual,
       requestedMonthlySalary: applicant.requestedMonthlySalary,
-      languageMonths: PublicDemoCandidateCardData.languageMonthsOf(board, applicant),
+      rateRange: board.preEntryRateRangeFor(applicant.id),
     ).grossLow!;
     expect(highGross, lessThan(lowGross));
   });

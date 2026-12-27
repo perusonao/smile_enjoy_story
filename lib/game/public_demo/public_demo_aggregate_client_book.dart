@@ -460,6 +460,66 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     );
   }
 
+  /// 入社前提案で見る、応募者の主な技術の経験月数（履歴書の値。なければ
+  /// IT経験の1/3）.
+  int preEntryExperienceMonthsOf(PublicDemoApplicant applicant) {
+    final months = resumeFor(applicant.id)?.languageMonths ?? 0;
+    return months > 0 ? months : applicant.experienceMonths ~/ 3;
+  }
+
+  /// 今月の案件のうち、取引先の受け入れ枠と募集の枠が空いているもの（直契約は
+  /// Lv4の社員だけなので除く）. 営業タブの一覧と同じ案件・同じ枠の数え方.
+  List<PublicDemoProjectCandidate> get _openProjectsForNewHire => [
+    for (final candidate in projectCandidatesForMonth(state.month))
+      if (PublicDemoClientBook.parseId(candidate.id) case final parsed?
+          when parsed.kind != PublicDemoOfferKind.directPrime &&
+              seatsLeft(candidate.id) > 0 &&
+              clientHeadcount(parsed.clientId).length <
+                  clientCapacity(parsed.clientId))
+        candidate,
+  ];
+
+  /// 入社前提案で [applicantId] を今月出せる案件: 枠が空いていて、求める経験が
+  /// 本人の経験に届くもの（Owner決定 2026-12-27）. 未経験の人は空.
+  List<PublicDemoProjectCandidate> preEntryProjectsFor(String applicantId) {
+    final applicant = workflow.applicants
+        .where((a) => a.id == applicantId)
+        .firstOrNull;
+    if (applicant == null || !applicant.canEnterPreJoinSales) return const [];
+    final months = preEntryExperienceMonthsOf(applicant);
+    return [
+      for (final candidate in _openProjectsForNewHire)
+        if (PublicDemoClientBook.parseId(candidate.id)!.kind.requiredYears *
+                12 <=
+            months)
+          candidate,
+    ];
+  }
+
+  /// [preEntryProjectsFor] の単価の幅（円/月、案件一覧と同じ単価）. 出せる
+  /// 案件がなければ null.
+  (int, int)? preEntryRateRangeFor(String applicantId) {
+    final rates = [
+      for (final c in preEntryProjectsFor(applicantId))
+        quotedRateOf(c.id, c.monthlyRate),
+    ]..sort();
+    return rates.isEmpty ? null : (rates.first, rates.last);
+  }
+
+  /// [preEntryRateRangeFor] が null の理由（出せる案件があれば null）.
+  String? preEntryUnavailableReason(String applicantId) {
+    final applicant = workflow.applicants
+        .where((a) => a.id == applicantId)
+        .firstOrNull;
+    if (applicant == null || preEntryProjectsFor(applicantId).isNotEmpty) {
+      return null;
+    }
+    if (!applicant.canEnterPreJoinSales) return '未経験の人は入社前提案の対象外';
+    return _openProjectsForNewHire.isEmpty
+        ? '今月の案件は受け入れ枠が埋まっている'
+        : '枠のある案件は、本人の経験が足りない';
+  }
+
   /// 市場の常駐化（2026-12-24）: 社員・応募者の勤務形態の希望.
   PublicDemoWorkPreference workPreferenceFor(String personId) =>
       PublicDemoWorkPreference.of(runSeed: runSeed, personId: personId);

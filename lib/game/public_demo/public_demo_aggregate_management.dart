@@ -818,6 +818,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           .where((engineer) => engineer.id == engineerId)
           .firstOrNull
           ?.name ??
+      // 入社前提案で枠を押さえている、入社前の人.
+      workflow.applicants
+          .where((applicant) => applicant.id == engineerId)
+          .firstOrNull
+          ?.name ??
       engineerId;
 
   /// The joined engineer's runtime: an archetype candidate's own traits,

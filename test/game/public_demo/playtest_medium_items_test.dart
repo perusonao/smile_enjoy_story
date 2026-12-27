@@ -53,7 +53,7 @@ void main() {
       annual: 4200000,
       requestedAnnual: 4200000,
       requestedMonthlySalary: 300000,
-      languageMonths: 36,
+      rateRange: (450000, 550000),
     );
     expect(
       outlook.billedGrossLow,

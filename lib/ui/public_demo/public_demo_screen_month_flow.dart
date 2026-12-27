@@ -531,7 +531,13 @@ extension _SMonthFlow on _S {
           title: '入社・初参画！',
           imageAsset: joinImage,
           imageKey: const Key('public-demo-first-assignment-image'),
-          message: '${first.first.name}さんが入社し、案件への参画を開始しました。',
+          message: [
+            '${first.first.name}さんが入社し、案件への参画を開始しました。',
+            // 決まった取引先・案件・単価（Owner決定 2026-12-27）.
+            for (final a in first)
+              '${first.length > 1 ? '${a.name}さん\n' : ''}'
+                  '${_game.preEntryOrderLine(a.id)}',
+          ].join('\n'),
           nextAction: '参画中の社員の翌月発注を確認しましょう。',
         ),
       );

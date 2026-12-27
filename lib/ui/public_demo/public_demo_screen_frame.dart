@@ -850,7 +850,10 @@ extension _SFrame on _S {
       );
       // 2026-12-20: 面談の合否・見送りは大きく出すが、ただの「受注OK」「開拓OK」
       // のような成功の確認は、OKを押させずに上のトーストで伝える.
+      // 2026-12-27: 入社前提案の受注は、取引先・案件・単価がトーストに
+      // 収まらないのでシートで出す.
       if (outcome.success &&
+          !outcome.needsSheet &&
           choice != 'negotiate' &&
           decision.kind != PublicDemoDecisionKind.attendInterview) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1255,7 +1258,12 @@ extension _SFrame on _S {
                 leading: PublicDemoFace(personId: data.applicantId, size: 32),
                 title: Text(data.interviewed ? '${data.name}（面接済）' : data.name),
                 subtitle: Text(
-                  '希望月給${publicDemoManYen(data.salary)}・見込み単価${data.rateBand}',
+                  '希望月給${publicDemoManYen(data.salary)}・'
+                  '${switch (data.rateRange) {
+                    null => '今は単価の目安なし',
+                    (final low, final high) when low == high => '狙える単価${publicDemoManYen(low)}',
+                    (final low, final high) => '狙える単価${(low / 10000).round()}〜${publicDemoManYen(high)}',
+                  }}',
                 ),
                 onTap: () => Navigator.of(sheetContext).pop(data.applicantId),
               ),
@@ -1654,17 +1662,17 @@ extension _SFrame on _S {
                     builder: (context, toasts, callout) =>
                         toasts > 0 ? const SizedBox.shrink() : callout!,
                     child: PublicDemoGuideModalGate(
-                    child: PublicDemoGuideCallout(
-                      hint: guideHint,
-                      text: focus.text,
-                      anchors: _guideAnchors,
-                      pointing: focus.spot != _GuideSpot.none,
-                      standalone:
-                          !_guideEnabled ||
-                          PublicDemoGuide.isUnlockKey(guideHint.tipKey),
-                      onClose: () => _closeGuideBubble(guideHint),
+                      child: PublicDemoGuideCallout(
+                        hint: guideHint,
+                        text: focus.text,
+                        anchors: _guideAnchors,
+                        pointing: focus.spot != _GuideSpot.none,
+                        standalone:
+                            !_guideEnabled ||
+                            PublicDemoGuide.isUnlockKey(guideHint.tipKey),
+                        onClose: () => _closeGuideBubble(guideHint),
+                      ),
                     ),
-                  ),
                   ),
                 ),
               if (!terminal && _hiyoriExpanded)

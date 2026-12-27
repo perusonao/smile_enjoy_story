@@ -51,10 +51,10 @@
 ## 検証
 
 - `flutter analyze`: 指摘なし
-- `flutter test`（全件）: 3886件すべて合格
-- 1000シード経済検証（`tool/simulate_public_demo_economy_redesign.dart 1000`）: main と出力が完全一致
+- `flutter test`（全件）: 3898件すべて合格（#370・#372 を取り込んだ main を統合したあと）
+- 1000シード経済検証（`tool/simulate_public_demo_economy_redesign.dart 1000`）: 統合後の main と出力が完全一致
 - 360×800: ウィジェットテストで描画して確認（下の画像）。実機・ブラウザでの人のプレイは未実施
-- Playwright: CIのスモーク対象（mobile-chromium）53件すべて合格。手元では環境のChromiumを指定する一時設定で実行した。Heavy E2E（WebKit・年間ルート等）は未実施
+- Playwright（main 統合前に実行）: CIのスモーク対象（mobile-chromium）53件すべて合格。手元では環境のChromiumを指定する一時設定で実行した。Heavy E2E（WebKit・年間ルート等）は未実施
 
 画像:
 - `docs/reports/screenshots/2026-12-27_idle_mission_blocked_360x800.png`（提案できない理由）

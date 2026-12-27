@@ -1590,7 +1590,10 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '入社前の${applicant?.name ?? ''}を案件に提案するか',
-      situation: ['入社と同時に稼働させる', ?_rateReferenceLine(aggregate)].join('\n'),
+      situation: [
+        '入社と同時に稼働させる',
+        ?_preEntryRateLine(aggregate, decision.applicantId),
+      ].join('\n'),
       hiyoriOpinion: '入社前の面談は少し厳しめです。',
       salesOpinion: '待機なしで入れば一番得です。',
       salesVoiceName: _voice(aggregate),
@@ -1793,11 +1796,11 @@ class PublicDemoSalesDecisions {
               : (officeWarning ?? _noTurn(aggregate)),
         ),
         if (moveOption != null) moveOption,
-        const PublicDemoDecisionOption(
+        PublicDemoDecisionOption(
           id: 'decline',
           label: 'この人は見送る',
           cost: 'なし',
-          outcome: '人件費は増えない',
+          outcome: pending ? '面接はここで終了。人件費は増えない' : '人件費は増えない',
           ifDeclined: '面接する',
         ),
       ],
@@ -1826,20 +1829,24 @@ class PublicDemoSalesDecisions {
         '＝月${publicDemoManYen(PublicDemoSalary.laborCostFor(salary))}';
   }
 
-  /// 採用の前に分かる「売れそうな単価」: 今月の案件の単価の幅（人件費との差が粗利）.
-  static String? _rateReferenceLine(PublicDemoAggregate aggregate) {
-    final rates = [
-      for (final c in aggregate.projectCandidatesForMonth(
-        aggregate.state.month,
-      ))
-        c.monthlyRate,
-    ]..sort();
-    if (rates.isEmpty) return null;
-    final low = publicDemoManYen(rates.first);
-    final high = publicDemoManYen(rates.last);
-    return rates.first == rates.last
-        ? '今月の案件の単価は$low/月（人件費との差が粗利）'
-        : '今月の案件の単価は$low〜$high/月（人件費との差が粗利）';
+  /// 入社前提案で狙える単価（Owner決定 2026-12-27）: その人を今月実際に
+  /// 出せる案件の単価の幅（採用画面の目安と同じ値）. 出せない理由があれば
+  /// 理由を書く.
+  static String? _preEntryRateLine(
+    PublicDemoAggregate aggregate,
+    String? applicantId,
+  ) {
+    if (applicantId == null) return null;
+    final range = aggregate.preEntryRateRangeFor(applicantId);
+    if (range == null) {
+      final reason = aggregate.preEntryUnavailableReason(applicantId);
+      return reason == null ? null : '単価の目安は出せません（$reason）';
+    }
+    final (low, high) = range;
+    final rate = low == high
+        ? publicDemoManYen(low)
+        : '${(low / 10000).round()}〜${publicDemoManYen(high)}';
+    return '入社前提案で狙える単価の目安 $rate/月';
   }
 
   static PublicDemoDecisionSpec _hireSpec(
@@ -1870,7 +1877,7 @@ class PublicDemoSalesDecisions {
         if (resume?.negotiationLine != null) resume!.negotiationLine!,
         holdLine(aggregate, decision.applicantId ?? ''),
         laborCostLine(salary),
-        ?_rateReferenceLine(aggregate),
+        ?_preEntryRateLine(aggregate, decision.applicantId),
       ].join('\n'),
       hiyoriOpinion: full != null
           ? '先にオフィスを移転してから採用しましょう。'
@@ -1910,7 +1917,7 @@ class PublicDemoSalesDecisions {
           id: 'decline',
           label: 'この人の採用は見送る',
           cost: 'なし',
-          outcome: '人件費は増えない',
+          outcome: '面接を終了する。人件費は増えない',
           ifDeclined: '採用する',
         ),
       ],
@@ -2211,7 +2218,9 @@ class PublicDemoSalesDecisions {
             id: 'decline',
             label: 'この人は見送る',
             cost: 'なし',
-            outcome: '人件費は増えない。行動は月$base回のまま',
+            outcome: pending
+                ? '面接はここで終了。行動は月$base回のまま'
+                : '人件費は増えない。行動は月$base回のまま',
             ifDeclined: '面接する',
           ),
         ],
@@ -2249,7 +2258,7 @@ class PublicDemoSalesDecisions {
           id: 'decline',
           label: 'この人の採用は見送る',
           cost: 'なし',
-          outcome: '人件費は増えない。行動は月$base回のまま',
+          outcome: '面接を終了する。行動は月$base回のまま',
           ifDeclined: '採用を提示する',
         ),
       ],
@@ -2808,6 +2817,12 @@ class PublicDemoSalesDecisions {
             ),
           );
         }
+        final reasons = PublicDemoHiringInterview.salesDeclineReasons(
+          annual: applicant.requestedAnnual,
+          requested: applicant.requestedAnnual,
+          chance: aggregate.salesOfferChanceAt(applicant.requestedAnnual),
+          run: aggregate.hiringRunFor(applicant.id),
+        );
         final next = aggregate.offerSalesApplicant();
         if (identical(next, aggregate)) {
           return PublicDemoDecisionResult(aggregate);
@@ -2823,7 +2838,8 @@ class PublicDemoSalesDecisions {
             title: hired ? '採用決定' : '入社を断られた',
             line: hired
                 ? '${applicant.name}が来月入社します（毎月の行動回数+${PublicDemoSalesRep.capacityGainFor(aggregate.state, applicant.abilities)}）'
-                : '${applicant.name}は他の会社に決めた',
+                : '${applicant.name}は他の会社に決めた\n'
+                      '理由：${reasons.join('。')}',
             personId: applicant.personId,
           ),
         );
@@ -3414,6 +3430,9 @@ class PublicDemoSalesDecisions {
                   '（入社月から売上が立つ）'
             : '入社してから営業します',
         personId: applicantId,
+        // 決まった取引先・案件・単価（Owner決定 2026-12-27）.
+        detail: success ? current.preEntryOrderLine(applicantId) : null,
+        needsSheet: success,
       ),
     );
   }

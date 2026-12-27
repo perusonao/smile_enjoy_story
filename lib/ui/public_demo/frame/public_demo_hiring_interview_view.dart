@@ -1,4 +1,3 @@
-import 'public_demo_people_cards.dart' show PublicDemoCandidateCardData;
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
@@ -9,6 +8,7 @@ import '../../../game/public_demo/public_demo_hiring_offer_outlook.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_sales_rep.dart';
 import 'public_demo_face.dart';
+import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_office_decisions.dart';
 import 'public_demo_toast.dart';
@@ -81,6 +81,9 @@ class _PublicDemoHiringInterviewViewState
   bool? _resultGood;
   String _resultTitle = '';
   String _resultLine = '';
+
+  /// 入社を断られた理由（断られたときだけ）.
+  List<String> _declineReasons = const [];
 
   String get _id => widget.applicantId;
 
@@ -163,6 +166,14 @@ class _PublicDemoHiringInterviewViewState
       final applicant = _game.management.salesApplicant!;
       final views = _game.salesHiringOfferViews();
       final salesView = views.isEmpty ? null : views[_offerIndexOf(views)];
+      // 理由は提示の前の盤面から作る（提示すると応募者がいなくなる）.
+      final annual = salesView?.annualIncome ?? applicant.requestedAnnual;
+      final reasons = PublicDemoHiringInterview.salesDeclineReasons(
+        annual: annual,
+        requested: applicant.requestedAnnual,
+        chance: _game.salesOfferChanceAt(annual),
+        run: _game.hiringRunFor(applicant.id),
+      );
       final next = _game.offerSalesApplicant(
         annualIncome: salesView?.annualIncome,
       );
@@ -182,6 +193,7 @@ class _PublicDemoHiringInterviewViewState
             ? '${applicant.name}が来月入社します（毎月の行動回数+$gain・'
                   '年収${PublicDemoAnnualIncome.man(salesView?.annualIncome ?? applicant.requestedAnnual)}）'
             : '${applicant.name}は他の会社に決めた';
+        _declineReasons = hired ? const [] : reasons;
       });
       return;
     }
@@ -190,6 +202,7 @@ class _PublicDemoHiringInterviewViewState
     final view = views[_offerIndexOf(views)];
     final offer = _game.hiringOfferFor(_id, view.annualIncome);
     if (offer == null) return;
+    final run = _run;
     final next = _game.acceptOffer(
       applicantId: _id,
       offer: offer,
@@ -206,6 +219,12 @@ class _PublicDemoHiringInterviewViewState
       _resultLine = hired
           ? '来月入社します（${PublicDemoAnnualIncome.breakdownLine(annual: view.annualIncome, monthly: view.monthlySalary)}）'
           : '${applicant.name}さんは、この条件では入社しなかった';
+      _declineReasons = hired
+          ? const []
+          : PublicDemoHiringInterview.engineerDeclineReasons(
+              run,
+              view.annualIncome,
+            );
     });
   }
 
@@ -218,8 +237,8 @@ class _PublicDemoHiringInterviewViewState
     setState(() {
       _stage = _Stage.result;
       _resultGood = null;
-      _resultTitle = '見送りました';
-      _resultLine = '$nameさんの採用は見送りました。人件費は増えません';
+      _resultTitle = '見送って面接終了';
+      _resultLine = '面接はこれで終了です。$nameさんの採用は見送りました。人件費は増えません';
     });
   }
 
@@ -550,9 +569,16 @@ class _PublicDemoHiringInterviewViewState
             Expanded(
               child: OutlinedButton(
                 key: const Key('public-demo-hiring-summary-decline'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 46),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
                 onPressed: _decline,
-                child: const Text('見送る'),
+                // 見送ると面接が終わることを、押す前に示す.
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('見送る（面接終了）'),
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -589,12 +615,9 @@ class _PublicDemoHiringInterviewViewState
             annual: view.annualIncome,
             requestedAnnual: view.requestedAnnual,
             requestedMonthlySalary: _subject.requestedMonthlySalary,
-            languageMonths: applicant == null
+            rateRange: applicant == null
                 ? null
-                : PublicDemoCandidateCardData.languageMonthsOf(
-                    _game,
-                    applicant,
-                  ),
+                : _game.preEntryRateRangeFor(applicant.id),
           );
     // 提示ボタンは画面の下に固定し、内容だけをスクロールにする（2026-12-23:
     // 内容が高さを超えると下のボタンが画面の外へ押し出され、タップ・クリック
@@ -616,6 +639,9 @@ class _PublicDemoHiringInterviewViewState
                       views: views,
                       view: view,
                       outlook: outlook,
+                      noRateReason: applicant == null
+                          ? null
+                          : _game.preEntryUnavailableReason(applicant.id),
                       selected: selected,
                       previous: previous,
                     ),
@@ -642,9 +668,16 @@ class _PublicDemoHiringInterviewViewState
             Expanded(
               child: OutlinedButton(
                 key: const Key('public-demo-hiring-offer-decline'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
                 onPressed: _decline,
-                child: const Text('見送る'),
+                // 見送ると面接が終わることを、押す前に示す.
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('見送る（面接終了）'),
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -668,6 +701,7 @@ class _PublicDemoHiringInterviewViewState
     required List<PublicDemoHiringOfferView> views,
     required PublicDemoHiringOfferView? view,
     required PublicDemoHiringOfferOutlook? outlook,
+    required String? noRateReason,
     required int selected,
     required int previous,
   }) {
@@ -710,6 +744,7 @@ class _PublicDemoHiringInterviewViewState
         _OfferPanel(
           view: view,
           outlook: outlook,
+          noRateReason: noRateReason,
           sales: _sales,
           index: selected,
           count: views.length,
@@ -800,6 +835,32 @@ class _PublicDemoHiringInterviewViewState
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 14.5, height: 1.4),
         ),
+        if (_declineReasons.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            key: const Key('public-demo-hiring-decline-reasons'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.black12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '断られた理由',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                ),
+                for (final reason in _declineReasons)
+                  Text(
+                    '・$reason',
+                    style: const TextStyle(fontSize: 13, height: 1.4),
+                  ),
+              ],
+            ),
+          ),
+        ],
         const Spacer(flex: 2),
         _BigButton(
           key: const Key('public-demo-hiring-close'),
@@ -1099,6 +1160,7 @@ class _OfferPanel extends StatelessWidget {
   const _OfferPanel({
     required this.view,
     required this.outlook,
+    required this.noRateReason,
     required this.sales,
     required this.index,
     required this.count,
@@ -1107,6 +1169,9 @@ class _OfferPanel extends StatelessWidget {
 
   final PublicDemoHiringOfferView view;
   final PublicDemoHiringOfferOutlook outlook;
+
+  /// 入社前提案で出せる案件がないときの理由（単価の目安を出せない理由）.
+  final String? noRateReason;
   final bool sales;
   final int index;
   final int count;
@@ -1117,17 +1182,35 @@ class _OfferPanel extends StatelessWidget {
     return man >= 0 ? '+$man' : '−${-man}';
   }
 
+  /// 粗利の目安. 単価は入社前提案で実際に出せる案件の幅（Owner決定
+  /// 2026-12-27）. 出せる案件がなければ、そう書いて人件費だけを出す.
+  String _grossLine() {
+    final labor = PublicDemoAnnualIncome.monthlyMan(outlook.monthlyLaborCost);
+    final low = outlook.rateLow;
+    final high = outlook.rateHigh;
+    if (low == null || high == null) {
+      final cost = '人件費の目安 月$labor（年収÷12×1.15）';
+      return noRateReason == null
+          ? cost
+          : '入社前提案で狙える単価の目安は出せません（$noRateReason）\n$cost';
+    }
+    final rate = low == high
+        ? publicDemoManYen(low)
+        : '${(low / 10000).round()}〜${publicDemoManYen(high)}';
+    final grossLow = _signedMan(outlook.grossLow!);
+    final gross = low == high
+        ? grossLow
+        : '$grossLow〜${_signedMan(outlook.grossHigh!)}';
+    return '入社前提案で狙える単価の目安 $rate\n'
+        '粗利の目安 月$gross万円（人件費$labor）';
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = PublicDemoHiringInterviewView.bandColor(view.band);
     final percent = outlook.percent;
     final diff = percent == 100 ? '希望どおり' : '希望の$percent%';
-    final gross = outlook.grossLow == null
-        ? '人件費の目安 月${PublicDemoAnnualIncome.monthlyMan(outlook.monthlyLaborCost)}'
-              '（年収÷12×1.15）'
-        : '今出せる案件での粗利の目安 月${_signedMan(outlook.grossLow!)}〜${_signedMan(outlook.grossHigh!)}万円'
-              '（単価${outlook.rateLow! ~/ 10000}〜${outlook.rateHigh! ~/ 10000}万円'
-              '−人件費${PublicDemoAnnualIncome.monthlyMan(outlook.monthlyLaborCost)}）';
+    final gross = _grossLine();
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
@@ -1218,7 +1301,8 @@ class _OfferPanel extends StatelessWidget {
           Text(
             '・$gross',
             key: const Key('public-demo-hiring-offer-gross'),
-            maxLines: 2,
+            // 単価の目安と人件費は別の行. 切らない（2026-12-27）.
+            maxLines: 4,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, height: 1.25),
           ),

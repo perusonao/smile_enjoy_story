@@ -131,6 +131,8 @@ extension _SFrame on _S {
     PublicDemoMonthMission mission,
     PublicDemoGuideHint? hint,
   ) {
+    // 待機者の提案（か提案できない理由）は、何より先（2026-12-27）.
+    if (mission.waiting && mission.decision != null) return mission.decision;
     // 期限のある契約更新は、ガイドの序盤の案内中でなければ先頭に出す（2026-12-20）.
     if (hint == null || hint.step == 0) {
       final renewal = listed.where(publicDemoIsDeadlineDecision).firstOrNull;
@@ -149,9 +151,11 @@ extension _SFrame on _S {
   /// 別のタブへ戻らせる文は使わない）.
   _GuideFocus? _guideFocus(PublicDemoGuideHint? hint) {
     if (hint == null || _hiyoriExpanded || _tabDetails) return null;
+    final missionDecision = _monthMission.decision;
     final decision = hint.decisionId == null
         ? null
-        : _pendingDecisions.where((d) => d.id == hint.decisionId).firstOrNull;
+        : _pendingDecisions.where((d) => d.id == hint.decisionId).firstOrNull ??
+              (missionDecision?.id == hint.decisionId ? missionDecision : null);
     String nameOf(String? id) =>
         id == null ? '' : PublicDemoGuide.surnameOf(_game, id);
     switch (_selectedTabIndex) {
@@ -652,6 +656,21 @@ extension _SFrame on _S {
             decision.kind == PublicDemoDecisionKind.attendInterview) &&
         _forcedSalesPending) {
       await _runForcedSales();
+      return;
+    }
+    // 待機の人を提案できない理由: 案件と理由の一覧（研修が必要な人は社員詳細）.
+    if (decision.kind == PublicDemoDecisionKind.idleBlocked) {
+      final engineerId = decision.engineerId!;
+      final untrained = PublicDemoSalesDecisions.untrainedIdleEngineers(
+        _game,
+      ).any((e) => e.id == engineerId);
+      if (untrained) {
+        await _openDecision(
+          PublicDemoSalesDecisions.employeeDecision(_game, engineerId),
+        );
+      } else {
+        await _proposeFromEmployee(engineerId);
+      }
       return;
     }
     // 合格オファーの比較（月を進める前の強制の選択もここ）.
@@ -1408,6 +1427,7 @@ extension _SFrame on _S {
       glowNext: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeNext,
       glowMonth: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
       otherCount: terminal ? 0 : groups.length,
+      cardUnlisted: next != null && !next.listed,
       onNext: () => unawaited(_openDecision(next!)),
       onOpenOthers: () => unawaited(_runDecisionQueue()),
       roster: terminal

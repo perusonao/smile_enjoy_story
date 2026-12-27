@@ -411,7 +411,8 @@ class PublicDemoRandomEvent {
         if (!billing.contains(engineer.id) &&
             !pendingMembers.contains(engineer.id) &&
             !state.management.isTransferredToSales(engineer.id) &&
-            engineer.stage != PublicDemoSalesStage.ordered)
+            engineer.stage != PublicDemoSalesStage.ordered &&
+            engineer.stage != PublicDemoSalesStage.clientInterviewPassed)
           engineer.id,
     ];
     PublicDemoAssignment? assignmentOf(String id) => workflow.assignments

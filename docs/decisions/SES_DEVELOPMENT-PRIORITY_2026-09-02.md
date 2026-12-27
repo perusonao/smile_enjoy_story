@@ -35,6 +35,15 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-26）— 確認テストプレイの高優先度2件
+
+実施はDraft PR #369（ブランチ `claude/youthful-lamport-if3c55`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-26_confirm_playtest_fixes.md`。
+
+1. ひよりの進路を決めた月は、社員カードに「来月から反映」を示す。賞与の査定には対象外の理由を出す。
+2. ガイドは実態（月送りの可否・提案できる案件・参画の決定・見送り済みの決定）に合わせる。
+
+---
+
 ## Owner決定（2026-12-25 21:43 JST）— テストプレイ夜の回の高優先度4件
 
 実施はDraft PR #366（ブランチ `claude/sweet-feynman-qe7o1n`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-25_night_playtest_fixes.md`。中・低優先度は範囲外。

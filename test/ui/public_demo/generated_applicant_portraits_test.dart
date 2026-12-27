@@ -334,9 +334,19 @@ void main() {
       tester,
       find.descendant(of: card, matching: find.byType(PublicDemoFace)),
     );
+    // ART-26: 男性・その人のエンジニア歴の帯・国籍の枠の絵.
+    final slot =
+        PublicDemoPortraits.applicantFaces[Gender
+            .male]![PublicDemoAgeBand.ofExperienceMonths(
+          applicant.experienceMonths,
+        )]!;
     expect([
-      for (final k in PublicDemoPortraits.maleCandidateKeys)
-        AssetPaths.candidatePortraits[k],
+      for (final k
+          in applicant.isForeign && slot.foreign.isNotEmpty
+              ? slot.foreign
+              : slot.japanese)
+        AssetPaths.candidatePortraits[k] ??
+            AssetPaths.addedApplicantPortraits[k],
     ], contains(art));
     // 面接のシート（判断シート）でも同じ絵.
     await tester.tap(

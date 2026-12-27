@@ -139,21 +139,20 @@ class PublicDemoCashForecast {
         state: state,
         workflow: workflow,
       );
-      // 精算幅（2026-12-27）: 今月の締めは稼働時間まで決まっているので精算後、
-      // 先の月は契約の単価のまま.
-      var assignedRates = PublicDemoAssignmentPricing.assignedRates(
-        state: state,
-        workflow: pricedWorkflow,
-      );
-      final unitRates = PublicDemoAssignmentPricing.assignedUnitRates(
-        state: state,
-        workflow: pricedWorkflow,
-      );
-
+      // 精算幅（2026-12-27）: 稼働時間は月ごとに決まっているので、先の月も
+      // その月の締めと同じ精算後の額で見込む.
+      var billedWorkflow = pricedWorkflow;
       for (var step = 0; step < steps; step++) {
         final closedMonth = state.month + step;
         final applicants = roster.joinedApplicants.toList(growable: false);
         final openingCash = cash;
+        final assignedRates = PublicDemoAssignmentPricing.assignedRates(
+          state: state.copyWith(
+            month: closedMonth,
+            engineersAssigned: assignedCount,
+          ),
+          workflow: billedWorkflow,
+        );
         final cashReceived = pendingRevenue;
         final revenueRecognized =
             PublicDemoRevenue.monthlyRevenue(
@@ -255,7 +254,6 @@ class PublicDemoCashForecast {
 
         cash = closingCash;
         pendingRevenue = revenueRecognized;
-        if (step == 0) assignedRates = unitRates;
         // この締めで入社する人（受け入れ済みのオファー）. 人件費は翌月から.
         if (closedMonth >= 5) {
           roster = roster.joinAcceptedForFiscalClose(
@@ -281,12 +279,9 @@ class PublicDemoCashForecast {
             month: 5,
             engineersAssigned: assignedCount,
           );
-          assignedRates = PublicDemoAssignmentPricing.assignedUnitRates(
+          billedWorkflow = PublicDemoAssignmentPricing.priceUnpriced(
             state: mayState,
-            workflow: PublicDemoAssignmentPricing.priceUnpriced(
-              state: mayState,
-              workflow: workflow.assignOrderedForMay(),
-            ),
+            workflow: workflow.assignOrderedForMay(),
           );
         }
       }

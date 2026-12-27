@@ -273,16 +273,6 @@ class PublicDemoAssignmentPricing {
       billing.amount,
   ];
 
-  /// [assignedRates] の精算前（契約の単価のまま）。先の月の見込みは稼働時間が
-  /// まだ分からないので、こちらを使う.
-  static List<int> assignedUnitRates({
-    required PublicDemoState state,
-    required PublicDemoWorkflowState workflow,
-  }) => [
-    for (final billing in assignedBillings(state: state, workflow: workflow))
-      billing.rate,
-  ];
-
   /// お金の見込み統一（2026-12-17）: [assignedRates] with the engineer each
   /// rate belongs to, in the same order and reconciled to the same counter
   /// ([PublicDemoState.engineersAssigned]). Padding rows (the counter

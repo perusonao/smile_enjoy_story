@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_cash_forecast.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_employee_referral.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_money_outlook.dart';
@@ -216,6 +217,25 @@ void main() {
         '$month': 100000,
         '${month + 6}': 200000,
       });
+    });
+
+    test('先の月の資金予測にも紹介手当が入る', () {
+      final month = joined.state.month;
+      int expenses(PublicDemoAggregate a, int at) => PublicDemoCashForecast
+          .forecast(state: a.state, workflow: a.workflow, monthsAhead: 12)
+          .months
+          .firstWhere((m) => m.month == at)
+          .monthlyExpenses;
+      final json =
+          jsonDecode(jsonEncode(joined.toJson())) as Map<String, dynamic>;
+      ((json['state'] as Map)['management'] as Map).remove('referrals');
+      final without = PublicDemoAggregate.fromJson(json);
+      expect(expenses(joined, month) - expenses(without, month), 100000);
+      expect(
+        expenses(joined, month + 6) - expenses(without, month + 6),
+        200000,
+      );
+      expect(expenses(joined, month + 1) - expenses(without, month + 1), 0);
     });
 
     test('紹介の記録がない盤面は、これまでと同じ形で保存する', () {

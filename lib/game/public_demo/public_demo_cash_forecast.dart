@@ -1,3 +1,4 @@
+import 'public_demo_employee_referral.dart';
 import 'public_demo_bonus.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_emergency_loan.dart';
@@ -102,6 +103,8 @@ class PublicDemoCashForecast {
     assert(monthsAhead > 0, 'monthsAhead must be positive');
     // 入社した人の名簿は、受け入れ済みのオファーが入社する締めのたびに進める.
     var roster = workflow;
+    // 紹介手当: この先の締めで入社する人の、働き始める月も足していく.
+    final joinMonths = {...state.management.joinMonths};
     final months = <PublicDemoCashForecastMonth>[];
 
     // A close-blocked state (fiscal year completed, or a terminal financial
@@ -178,6 +181,16 @@ class PublicDemoCashForecast {
                   roster.joinedApplicants.length -
                   workflow.joinedApplicants.length,
             ) +
+            // 社員紹介の紹介手当（今の社員と、入社を受け入れた人の分）.
+            PublicDemoReferralAllowance.paymentsIn(
+              month: closedMonth,
+              referrals: state.management.referrals,
+              joinMonths: joinMonths,
+              employeeIds: {
+                for (final e in workflow.engineers) e.id,
+                for (final a in applicants) a.id,
+              },
+            ).fold<int>(0, (sum, payment) => sum + payment.amount) +
             // Pマーク／ISMS（2026-12-20）: 申請費用・維持費.
             PublicDemoPrivacy.costIn(state.management, closedMonth) +
             // 自社開発（2026-12-21）: 開発費.
@@ -256,6 +269,12 @@ class PublicDemoCashForecast {
               closedMonth,
             ),
           );
+          final alreadyJoined = {for (final a in applicants) a.id};
+          for (final a in roster.joinedApplicants) {
+            if (!alreadyJoined.contains(a.id)) {
+              joinMonths.putIfAbsent(a.id, () => closedMonth + 1);
+            }
+          }
         }
         if (closedMonth == 7) bonusSettled = true;
         // April's close (closedMonth 4) always installs

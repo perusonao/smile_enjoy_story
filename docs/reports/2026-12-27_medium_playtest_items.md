@@ -24,7 +24,7 @@
 ## 検証
 
 - `flutter analyze`: 指摘なし
-- `flutter test`（全件）: 結果は PR 本文
+- `flutter test`（全件）: 3863件すべて合格
 - 1000シード経済検証（`tool/simulate_public_demo_economy_redesign.dart 1000`）: main と出力が完全一致
 - 360×800: ウィジェットテストで描画して確認（下の画像）。実機・ブラウザでの人のプレイは未実施
 

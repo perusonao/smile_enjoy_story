@@ -24,5 +24,6 @@ Draft PR #368（ブランチ `claude/applicant-faces-more`）。PR #280 は取�
 
 - 割り当てのテスト: `test/ui/public_demo/applicant_face_assignment_test.dart`（性別×帯×国籍の全組、境目の月 0・35・36・95・96・180、女性中堅の外国籍、営業担当、名前つき・選んだ顔・不明な人）。
 - 1000シードの割り当て: 84,000人がすべて枠どおり、24枚すべてが出る（上記テスト内）。
-- 1000シード経済検証（`simulate_public_demo_economy_redesign.dart 1000` と `1000 0 foreign`）: 7761ffe の main との比較。`lib/game`・`lib/domain` は変えていない。
+- 1000シード経済検証（`simulate_public_demo_economy_redesign.dart 1000` と `1000 0 foreign`）: 7761ffe の main との比較。`lib/game`・`lib/domain` は変えていない。通常・外国籍とも出力が完全一致。
+- `flutter analyze`: 指摘なし。`flutter test`: 3909件すべて合格（main の #373 を取り込んだ 52beb7e）。CI も成功。
 - 360×800: 追加の12枚それぞれの応募者カードと面接シート、入社後のホームと社員タブをウィジェットテストで描き、はみ出しの例外がなく縦スクロールがないことを確かめた。画像は `screenshots/art26_*_360x800.png`。実機・ブラウザでの人による確認はしていない。

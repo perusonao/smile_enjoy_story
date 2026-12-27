@@ -19,6 +19,8 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_sales.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_story_event.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_opening_context_screen.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
@@ -325,6 +327,14 @@ bool _glows(WidgetTester tester, String buttonKey) => find
     .evaluate()
     .isNotEmpty;
 
+/// 待機の人がいない（いる月は、その提案が先のミッション: 2026-12-27）.
+bool _loanMission(PublicDemoAggregate a) =>
+    PublicDemoSalesDecisions.idleEngineers(a).isEmpty &&
+    PublicDemoSalesDecisions.untrainedIdleEngineers(a).isEmpty &&
+    PublicDemoDecisions.of(
+      a,
+    ).any((d) => d.storyKind == PublicDemoStoryEventKind.foundingLoan);
+
 void main() {
   tearDownAll(() {
     if (!_shots) return;
@@ -490,7 +500,7 @@ void main() {
     expect(_glows(tester, 'public-demo-next-action-button'), isTrue);
   });
 
-  testWidgets('佐藤の参画後: ミッション達成で月ボタンが青、案内は鈴木へ（4/8）', (tester) async {
+  testWidgets('佐藤の参画後: 待機中の鈴木の提案がミッション、案内は鈴木へ（4/8）', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     final scene = _sceneWhere(
       (a) =>
@@ -500,8 +510,9 @@ void main() {
           a.state.salesRemaining > 0,
     )!;
     await _pump(tester, scene);
-    expect(_monthReady(tester), isTrue);
-    expect(find.text('ミッション達成・次にできること'), findsOneWidget);
+    // 待機者がいる月は、その提案が最優先のミッション（2026-12-27）.
+    expect(_monthReady(tester), isFalse);
+    expect(find.text('今月のミッション'), findsOneWidget);
     expect(find.text('案内 4/8'), findsOneWidget);
     expect(
       _text(tester, 'public-demo-guide-text'),
@@ -515,7 +526,8 @@ void main() {
   testWidgets('5月: 創業融資がミッション、吹き出しは300万円の判断', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     final scene = _sceneWhere(
-      (a) => a.state.month == 5 && a.state.canTakeFoundingLoan,
+      (a) => a.state.month == 5 && a.state.canTakeFoundingLoan && _loanMission(a),
+      seed: 4,
       policy: PublicDemoStrategyPolicy.standard,
     )!;
     await _pump(tester, scene);
@@ -548,7 +560,8 @@ void main() {
 
   testWidgets('前のセーブ（JSON）もそのまま読めて、ガイドは状態から続きを出す', (tester) async {
     final scene = _sceneWhere(
-      (a) => a.state.month == 5 && a.state.canTakeFoundingLoan,
+      (a) => a.state.month == 5 && a.state.canTakeFoundingLoan && _loanMission(a),
+      seed: 4,
       policy: PublicDemoStrategyPolicy.standard,
     )!;
     final restored = PublicDemoAggregate.fromJson(scene.toJson());

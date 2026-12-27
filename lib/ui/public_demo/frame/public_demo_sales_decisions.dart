@@ -398,6 +398,51 @@ class PublicDemoSalesDecisions {
     );
   }
 
+  /// 待機中の社員を今月提案できないときの、ホームのミッションのカード（理由つき。
+  /// 2026-12-27）. 提案できる人は [pending] の「提案する」判断が出るので、ここは
+  /// 理由を示すだけ. 待機中の人がいなければ null.
+  static PublicDemoPendingDecision? blockedIdleDecision(
+    PublicDemoAggregate aggregate,
+  ) {
+    if (aggregate.state.isCloseBlocked || aggregate.state.fiscalYearCompleted) {
+      return null;
+    }
+    final idle = idleEngineers(aggregate);
+    final untrained = untrainedIdleEngineers(aggregate);
+    final waiting = [...idle, ...untrained];
+    if (waiting.isEmpty) return null;
+    final engineer = waiting.first;
+    final trainingNeeded = !idle.contains(engineer);
+    final others = waiting.length - 1;
+    final String reason;
+    if (trainingNeeded) {
+      reason = aggregate.state.trainingSelections.containsKey(engineer.id)
+          ? '研修中。案件の基準の技術力にまだ届かない'
+          : '技術力が案件の基準に届かない';
+    } else if (!aggregate.canProposeEngineer(engineer.id)) {
+      reason = '佐藤健が参画すると提案できる';
+    } else if (!_hasTurn(aggregate)) {
+      reason = '今月の行動は使い切り（本人だけなら提案できる）';
+    } else {
+      final outlook = idleProposalOutlook(aggregate, engineer.id);
+      // カードは2行なので、枠の決まり方の括弧は省く（詳しくはシート）.
+      reason = outlook.project == null
+          ? outlook.blockedShort!.replaceFirst(RegExp(r'（[^（）]*まで）$'), '')
+          : '見込みの低い案件しかない';
+    }
+    return PublicDemoPendingDecision(
+      id: 'idle-blocked-${engineer.id}',
+      kind: PublicDemoDecisionKind.idleBlocked,
+      title: '${engineer.name.split(' ').first}さんの提案が難しい',
+      detail: '理由：$reason${others > 0 ? '（待機はほか$others人）' : ''}',
+      costLabel: 'なし',
+      importance: placeIdleImportance,
+      engineerId: engineer.id,
+      personId: engineer.id,
+      buttonLabel: trainingNeeded ? '社員の様子を見る' : '案件と理由を見る',
+    );
+  }
+
   /// 社員詳細の「案件を提案する」で開く、提案先の選択（Owner決定 2026-12-21）.
   /// 出せる案件（見込みの高い順）に加え、出せない案件は理由つきで（取引先枠が
   /// 満員ならその場で理由を明示）. 選んだら、ふだんの提案の流れ（盛る→同席）へ.

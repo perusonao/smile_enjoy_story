@@ -139,6 +139,10 @@ enum PublicDemoDecisionKind {
   /// 案件カード・社員カードから開くシート（ホームには並ばない）.
   proposeProject,
   employee,
+
+  /// 待機中の社員を今月提案できない理由（2026-12-27）. ホームのミッションの
+  /// カードだけに出す（判断の一覧・件数には入れない）.
+  idleBlocked,
 }
 
 /// Owner実プレイ指摘: 「未決定N件」が何なのかを短い名前で示す.
@@ -187,6 +191,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.founderFollowUp => 'フォロー面談',
     PublicDemoDecisionKind.monthTask => '未対応のタスク',
     PublicDemoDecisionKind.employee => '社員の判断',
+    PublicDemoDecisionKind.idleBlocked => '待機者の提案',
   };
 }
 
@@ -268,7 +273,8 @@ class PublicDemoPendingDecision {
   /// Rows the home and guard list (sheets opened from cards are not).
   bool get listed =>
       kind != PublicDemoDecisionKind.proposeProject &&
-      kind != PublicDemoDecisionKind.employee;
+      kind != PublicDemoDecisionKind.employee &&
+      kind != PublicDemoDecisionKind.idleBlocked;
 }
 
 /// 判断のあとに出す結果（面談の結果など）.

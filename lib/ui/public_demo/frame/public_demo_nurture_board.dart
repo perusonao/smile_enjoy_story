@@ -70,15 +70,21 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
           key: Key('public-demo-board-tab-${value.name}'),
           label: SizedBox(
             width: double.infinity,
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12),
-              maxLines: 1,
+            // 幅に入らない文字は縮める（右端を欠けさせない）.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 12),
+                maxLines: 1,
+                softWrap: false,
+              ),
             ),
           ),
           labelPadding: EdgeInsets.zero,
           selected: _tab == value,
+          // 印を出すと、360幅で「契約と給与」が欠ける（選択は色で分かる）.
+          showCheckmark: false,
           onSelected: (_) => setState(() => _tab = value),
         ),
       ),
@@ -435,7 +441,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _note(
-          '契約が終わる${PublicDemoExtensionTiming.talkWindowMonths}か月前から「延長の話し合いの時期」。'
+          '契約が終わる月の${PublicDemoExtensionTiming.talkWindowMonths}か月前から「延長の話し合いの時期」。'
           '契約の質は、専門適性・単価・取引先との関係・本人の気持ちで決まる。',
         ),
         Container(

@@ -221,7 +221,10 @@ class PublicDemoFrameDisplay {
   /// that needs the player is never hidden behind "+n".
   /// 契約が7月以降に続かず、もう稼働していない（営業に出し直せる）.
   static bool isReleased(PublicDemoAggregate aggregate, String engineerId) {
-    if (isWorking(aggregate, engineerId)) return false;
+    if (isWorking(aggregate, engineerId) ||
+        aggregate.staffRequestCommittedId == engineerId) {
+      return false;
+    }
     final assignment = aggregate.workflow.assignments
         .where((a) => a.engineerId == engineerId)
         .firstOrNull;
@@ -238,6 +241,8 @@ class PublicDemoFrameDisplay {
         .where((e) => e.id == engineerId)
         .firstOrNull;
     if (engineer == null) return false;
+    // 増員の要請に出すと決まった人（契約は今月の締めでできる）.
+    if (aggregate.staffRequestCommittedId == engineerId) return true;
     if (engineer.stage == PublicDemoSalesStage.ordered ||
         engineer.stage == PublicDemoSalesStage.clientInterviewPassed) {
       return true;

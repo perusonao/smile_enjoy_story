@@ -98,8 +98,11 @@ class PublicDemoRandomEventDecisions {
       PublicDemoRandomEventKind.certification => '$nameが資格試験を受けたいと言っている',
       PublicDemoRandomEventKind.budgetCut =>
         '$clientが「$title」の予算を削りたいと言ってきた。今の単価${publicDemoManYen(_rateOf(aggregate, event.clientEngineerId))}',
-      PublicDemoRandomEventKind.staffRequest =>
-        '$clientの「$title」で「もう1人ほしい」と言っている。待機の$nameを出せる',
+      PublicDemoRandomEventKind.staffRequest => _staffRequestSituation(
+        aggregate,
+        event,
+        '$clientの「$title」',
+      ),
       PublicDemoRandomEventKind.fireSupport =>
         '$clientの「$title」の別チームが炎上し、今月だけ応援を頼まれた',
       PublicDemoRandomEventKind.earlyEnd =>
@@ -126,6 +129,28 @@ class PublicDemoRandomEventDecisions {
       PublicDemoRandomEventKind.poachDrive =>
         '競合が人集めを強めている。${_people(aggregate, event)}に声がかかっている',
     };
+  }
+
+  /// 増員の要請の1行. 決めたあとや、相手の状況が変わったあとに「待機の○○を
+  /// 出せる」が残らないようにする.
+  static String _staffRequestSituation(
+    PublicDemoAggregate aggregate,
+    PublicDemoRandomEventInstance event,
+    String site,
+  ) {
+    final id = event.targetId!;
+    final name = _name(aggregate, id);
+    switch (aggregate.management.randomEventChoiceFor(event.month)) {
+      case 'send':
+        return '$siteの増員に$nameが出る。来月から参画';
+      case 'send:fail':
+        return '$siteに$nameを提案したが、見送られた';
+      case 'decline':
+        return '$siteの増員の要請は断った';
+    }
+    final reason = aggregate.staffRequestUnavailableReason(id);
+    return '$siteで「もう1人ほしい」と言っている。'
+        '${reason == null ? '待機の$nameを出せる' : '$nameは$reason'}';
   }
 
   /// 「佐藤さんたち3人」のように、出来事に関わる人を短く.

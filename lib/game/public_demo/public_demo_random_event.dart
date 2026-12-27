@@ -3,6 +3,8 @@ import 'public_demo_candidate_archetype.dart';
 import 'public_demo_company_trip.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_return_day.dart';
+import 'public_demo_position.dart';
+import 'public_demo_price_tier.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_sales.dart';
 import 'public_demo_satisfaction.dart';
@@ -258,6 +260,24 @@ class PublicDemoRandomEventOption {
   final int? chancePercent;
   final String? chanceReason;
   final String? disabledReason;
+
+  /// 同じ選択肢を、[reason] で押せなくしたもの.
+  PublicDemoRandomEventOption disabled(String reason) =>
+      PublicDemoRandomEventOption(
+        id: id,
+        label: label,
+        outcome: outcome,
+        cost: cost,
+        usesTurn: usesTurn,
+        chancePercent: chancePercent,
+        chanceReason: chanceReason,
+        failOutcome: failOutcome,
+        disabledReason: reason,
+        merit: merit,
+        demerit: demerit,
+        resultDetail: resultDetail,
+        failDetail: failDetail,
+      );
 
   PublicDemoEventChance? get chance =>
       chancePercent == null ? null : PublicDemoEventChance.of(chancePercent!);
@@ -628,6 +648,21 @@ class PublicDemoRandomEvent {
   // ------------------------------------------------------------------
   // 選択肢
   // ------------------------------------------------------------------
+
+  /// 増員の要請で決まる契約の月数（入門単価）.
+  static const int staffRequestTermMonths = 3;
+
+  /// 増員の要請で [engineerId] が [startMonth] から入るときの単価.
+  static int staffRequestRate({
+    required int runSeed,
+    required int startMonth,
+    required String engineerId,
+  }) => PublicDemoPriceTierRate.draw(
+    tier: PublicDemoPosition.pg,
+    runSeed: runSeed,
+    month: startMonth,
+    contractIdentity: 'staffRequest:$engineerId',
+  );
 
   static const int extraLoanPrincipal = 2000000;
   static const int extraLoanFee = 40000;

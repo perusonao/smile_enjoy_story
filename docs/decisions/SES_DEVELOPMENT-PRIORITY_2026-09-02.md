@@ -35,6 +35,16 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner依頼（2026-12-27）— テストプレイ中優先度3件（単価の振れ・契約期間・増員の要請）
+
+実施はDraft PR（ブランチ `claude/hopeful-keller-r0qfzn`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_rate_term_staff_request.md`。
+
+1. 案件単価が月で変わる理由を画面で説明する。
+2. 契約期間は、どの画面も同じ数え方で出す。
+3. 増員の要請は、表示と社員の状態を一致させる。
+
+---
+
 ## Owner決定（2026-12-27）— 待機者がいる月は提案が最優先のミッション
 
 実施はDraft PR（ブランチ `claude/sleepy-faraday-r5e3ac`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_idle_mission_priority.md`。

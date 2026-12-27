@@ -289,7 +289,8 @@ class _PublicDemoWatchViewState extends State<PublicDemoWatchView>
     final bits = <String>[
       _roleLabel(a),
       if (a.monthlyRate != null) '単価${publicDemoManYen(a.monthlyRate!)}/月',
-      if (a.remainingMonths != null) '残り${a.remainingMonths}か月',
+      if (a.remainingMonths case final left?)
+        left <= 1 ? '今月末まで' : 'あと$leftか月',
       if (a.chance != null) '面談の見込み${a.chance}%',
       '成長+${a.growthSteps}段',
     ];

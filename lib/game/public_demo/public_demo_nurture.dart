@@ -885,7 +885,8 @@ class PublicDemoExtensionTiming {
   static String label(int monthsLeft) => monthsLeft <= 0
       ? '今月で契約が終わる'
       : monthsLeft <= talkWindowMonths
-      ? '今が延長の話し合いの時期（あと$monthsLeftか月）'
+      // 表示の残りは今月を含めて数える（参画中のボードと同じ）.
+      ? '今が延長の話し合いの時期（あと${monthsLeft + 1}か月）'
       : '延長の話はあと${monthsLeft - talkWindowMonths}か月後から';
 }
 

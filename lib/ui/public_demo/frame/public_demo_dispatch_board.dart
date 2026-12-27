@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
+import '../../../game/public_demo/public_demo_random_event.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_sales_decisions.dart';
@@ -120,15 +122,16 @@ class PublicDemoDispatchBoard {
     int month,
   ) {
     final end = assignment?.contractEndMonth;
-    final term = assignment?.contractTermMonths;
     final hasTerm = assignment != null && assignment.hasContractTerm;
-    // 契約の最初の月: 期限の月から、今までの期（更新の回数＋今の期）を引く.
+    // 開始は、この現場で実際に働いた月数から（社員シートの「2か月〜」と同じ
+    // 数え方）。契約の期限と期間からの逆算は、途中で契約し直した人や欠員に
+    // 入った人で、実際とずれる.
     final start = hasTerm
-        ? (end! - term! * (assignment.renewalCount + 1) + 1)
-              .clamp(1, month)
-              .toInt()
+        ? (month - assignment.monthsCredited).clamp(1, month).toInt()
         : null;
-    final remaining = hasTerm ? (end! - month + 1).clamp(1, 99).toInt() : null;
+    final remaining = hasTerm
+        ? PublicDemoContractPeriod.remainingMonths(month, end!)
+        : null;
     return PublicDemoDispatchEntry(
       engineerId: face.engineerId,
       name: face.name,
@@ -139,9 +142,7 @@ class PublicDemoDispatchBoard {
       remainingMonths: remaining,
       remainingLabel: remaining == null
           ? '—'
-          : remaining == 1
-          ? '今月末まで'
-          : 'あと$remainingか月（${publicDemoMonthLabel(end!)}末まで）',
+          : PublicDemoContractPeriod.remainingLabel(month, end!),
       mood: face.mood,
     );
   }
@@ -152,6 +153,31 @@ class PublicDemoDispatchBoard {
     PublicDemoAssignment? assignment,
     int month,
   ) {
+    if (aggregate.staffRequestCommittedId == face.engineerId) {
+      // 増員の要請で決まった人: 客先・単価・期間はもう決まっている.
+      final site = aggregate.workflow.assignments
+          .where(
+            (a) =>
+                a.engineerId == aggregate.currentRandomEvent!.clientEngineerId,
+          )
+          .firstOrNull;
+      return PublicDemoDispatchEntry(
+        engineerId: face.engineerId,
+        name: face.name,
+        clientName: _clientNameOf(aggregate, site),
+        pending: true,
+        monthlyRate: PublicDemoRandomEvent.staffRequestRate(
+          runSeed: aggregate.state.runSeed,
+          startMonth: month + 1,
+          engineerId: face.engineerId,
+        ),
+        startLabel: '来月（${publicDemoMonthLabel(month + 1)}）から',
+        remainingLabel:
+            '${PublicDemoRandomEvent.staffRequestTermMonths}か月'
+            '（${PublicDemoContractPeriod.endLabel(month + PublicDemoRandomEvent.staffRequestTermMonths)}）',
+        mood: face.mood,
+      );
+    }
     final proposal = aggregate.matchingProposalFor(face.engineerId);
     final project = proposal == null
         ? null

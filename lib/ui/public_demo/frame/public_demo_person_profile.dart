@@ -4,6 +4,7 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_employee_traits.dart';
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_skill_sheet_padding.dart';
@@ -180,7 +181,9 @@ class PublicDemoCareerRow {
                     projectId: projectId,
                   )?.name,
                 ),
-          ending: end == null ? '契約中' : '${publicDemoMonthLabel(end)}まで',
+          ending: end == null
+              ? '契約中'
+              : PublicDemoContractPeriod.endLabel(end),
           padded:
               projectId != null &&
               aggregate.clientBook.isPadded(engineerId, projectId),

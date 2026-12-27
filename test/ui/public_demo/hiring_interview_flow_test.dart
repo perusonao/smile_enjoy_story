@@ -2,6 +2,7 @@
 // （聞き方を選ぶたびに手応えゲージと応募者の表情・一言が変わる）→ 採用の提示
 // （提示額ごとの成功率と理由）が、360×800 でスクロールなしに収まる.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
@@ -395,6 +396,19 @@ void main() {
     String textOf(String key) =>
         tester.widget<Text>(find.byKey(Key(key))).data!;
     final stop = find.byKey(const Key('public-demo-hiring-hiyori-stop'));
+
+    // 単価の目安・粗利の行が、360×800 で切れずに出る.
+    expect(
+      tester
+          .renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.byKey(const Key('public-demo-hiring-offer-gross')),
+              matching: find.byType(RichText),
+            ),
+          )
+          .didExceedMaxLines,
+      isFalse,
+    );
 
     // 希望どおり: ひよりは止めない.
     expect(stop, findsNothing);

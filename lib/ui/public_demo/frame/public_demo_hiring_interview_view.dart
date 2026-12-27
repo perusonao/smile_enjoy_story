@@ -1224,7 +1224,8 @@ class _OfferPanel extends StatelessWidget {
           Text(
             '・$gross',
             key: const Key('public-demo-hiring-offer-gross'),
-            maxLines: 2,
+            // 単価の目安と人件費は別の行. 切らない（2026-12-27）.
+            maxLines: 4,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, height: 1.25),
           ),

@@ -304,10 +304,14 @@ class PublicDemoEarningBand extends StatelessWidget {
     this.onTap,
     this.reputation,
     this.onReputationTap,
+    this.onEarningTap,
   });
 
   final PublicDemoFrameDisplay display;
   final VoidCallback? onTap;
+
+  /// 稼ぐ力の数字を押したとき（内訳を開く）.
+  final VoidCallback? onEarningTap;
 
   /// 公開版4〜9月検証: 評判のバッジを押したとき（説明を開く）.
   final VoidCallback? onReputationTap;
@@ -327,26 +331,47 @@ class PublicDemoEarningBand extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('今月の稼ぐ力', style: TextStyle(fontSize: 12)),
-                    Text(
-                      '${publicDemoManYen(display.earningPower, signed: true)}/月',
-                      key: const Key('public-demo-earning-power'),
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: display.earningPower < 0
-                            ? PublicDemoFrameColors.danger
-                            : PublicDemoFrameColors.positive,
-                      ),
+              Semantics(
+                button: onEarningTap != null,
+                label: onEarningTap != null ? '稼ぐ力の内訳を開く' : null,
+                child: GestureDetector(
+                  key: const Key('public-demo-earning-breakdown-button'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onEarningTap,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              '今月の稼ぐ力',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                            if (onEarningTap != null) ...const [
+                              SizedBox(width: 2),
+                              Icon(Icons.info_outline, size: 11),
+                            ],
+                          ],
+                        ),
+                        Text(
+                          '${publicDemoManYen(display.earningPower, signed: true)}/月',
+                          key: const Key('public-demo-earning-power'),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: display.earningPower < 0
+                                ? PublicDemoFrameColors.danger
+                                : PublicDemoFrameColors.positive,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
               if (reputation case final reputation?) ...[

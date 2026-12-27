@@ -1569,6 +1569,17 @@ extension _SFrame on _S {
         PublicDemoEarningBand(
           display: display,
           onTap: terminal ? null : () => _switchTab(_S._employeesTabIndex),
+          onEarningTap: terminal
+              ? null
+              : () => unawaited(
+                  showPublicDemoEarningSheet(
+                    c,
+                    PublicDemoEnterpriseValue.earningLinesOf(
+                      state: _game.state,
+                      workflow: _game.workflow,
+                    ),
+                  ),
+                ),
           reputation: PublicDemoReputation.enabled
               ? PublicDemoReputationBadgeData(
                   value: _game.management.reputation,

@@ -334,9 +334,13 @@ void main() {
       tester,
       find.descendant(of: card, matching: find.byType(PublicDemoFace)),
     );
+    // ART-26: 生成応募者は男性の枠（若手・中堅・ベテラン、24枚の表）から選ぶ.
     expect([
-      for (final k in PublicDemoPortraits.maleCandidateKeys)
-        AssetPaths.candidatePortraits[k],
+      for (final slot
+          in PublicDemoPortraits.applicantFaces[Gender.male]!.values)
+        for (final k in [...slot.japanese, ...slot.foreign])
+          AssetPaths.candidatePortraits[k] ??
+              AssetPaths.addedApplicantPortraits[k],
     ], contains(art));
     // 面接のシート（判断シート）でも同じ絵.
     await tester.tap(

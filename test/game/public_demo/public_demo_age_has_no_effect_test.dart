@@ -10,8 +10,6 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_mediu
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_offer.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_work_style.dart';
 
-import 'test_support/public_demo_strategy_bot.dart';
-
 /// 5月に求人を出して応募者がいる盤面.
 PublicDemoAggregate _board(int seed, PublicDemoRecruitmentMedium medium) =>
     PublicDemoAggregate.initial(runSeed: seed)

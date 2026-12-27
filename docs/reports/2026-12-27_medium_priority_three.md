@@ -14,12 +14,14 @@
 
 ## Draft PR #367〜#370 との重なり
 
-着手時点で、3件はどのDraftにも入っていない。同じファイルを触るため、後からマージする側で競合を解く必要があるかもしれない。
+着手時点で、3件はどのDraftにも入っていない。`git merge-tree` で1本ずつ試した結果（組み合わせた状態でのテストはしていない）。
 
-- #367: `public_demo_hiring_interview_view.dart`・`public_demo_sales_decisions.dart`
-- #369: `SES_DEVELOPMENT-PRIORITY_2026-09-02.md`
-- #370: `public_demo_hiring_interview_view.dart`・`public_demo_sales_decisions.dart`・`SES_DEVELOPMENT-PRIORITY_2026-09-02.md`
-- #368: 重なりなし
+| Draft | 同じファイル | 競合 |
+|---|---|---|
+| #367 | `public_demo_hiring_interview_view.dart`・`public_demo_sales_decisions.dart` | なし（自動マージ） |
+| #368 | なし | なし |
+| #369 | `SES_DEVELOPMENT-PRIORITY_2026-09-02.md` | あり（同ファイル） |
+| #370 | 上の3ファイルと `hiring_interview_flow_test.dart` | `SES_DEVELOPMENT-PRIORITY_2026-09-02.md` のみ |
 
 ## 仕様にない判断
 

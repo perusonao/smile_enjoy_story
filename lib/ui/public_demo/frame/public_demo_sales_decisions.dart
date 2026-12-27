@@ -205,9 +205,15 @@ class PublicDemoSalesDecisions {
     );
   }
 
-  /// 見込みの円の下に出す点数。「高」が並んでも、どれがより合うかが分かる
-  /// ように、高・中・低を決めているのと同じ値を出す（成功率の%ではない）.
-  static String matchPoints(PublicDemoOfferFit fit) => '相性${fit.chance}点';
+  /// 見込みの円の下に出すスキルの一致の度合い。「高」が並んでも違いが分かる
+  /// ように、経験と案件の条件の差で示す（力や相性の点数は出さない: 2026-12-16）.
+  static String matchMargin(PublicDemoOfferFit fit) {
+    if (!fit.holdsLanguage) return '未経験';
+    final months = fit.relevantMonths - fit.requiredYears * 12;
+    if (months == 0) return '条件ちょうど';
+    final years = PublicDemoClientBook.yearsLabel(months.abs());
+    return months > 0 ? '余裕$years' : '不足$years';
+  }
 
   /// 帳簿の案件の見込み（高・中・低）を判断シートの円に.
   static PublicDemoChance chanceOfOffer(PublicDemoOfferFit fit) =>
@@ -438,7 +444,7 @@ class PublicDemoSalesDecisions {
             : chanceOfOffer(fit),
         chanceNote: blockedReason != null || fit == null
             ? null
-            : matchPoints(fit),
+            : matchMargin(fit),
         chanceReason: fit?.proposalLine,
         ifDeclined: cost > 0 ? '待機のまま（月−${publicDemoManYen(cost)}）' : '待機のまま',
         disabledReason: blockedReason,
@@ -1120,7 +1126,7 @@ class PublicDemoSalesDecisions {
                   ? '続けて、盛るかと面談の同席（行動1）を決める'
                   : '続けて盛るかを決める。今月は同席できず本人だけで受ける',
               chance: fit == null ? null : chanceOfOffer(fit),
-              chanceNote: fit == null ? null : matchPoints(fit),
+              chanceNote: fit == null ? null : matchMargin(fit),
               chanceReason: fit?.proposalLine,
               ifDeclined: cost > 0
                   ? '待機のまま（月−${publicDemoManYen(cost)}）'
@@ -1427,7 +1433,7 @@ class PublicDemoSalesDecisions {
               ? '経歴どおり。あとで困ることはない'
               : '単価帯${PublicDemoProjectBands.rateBandFor(rate)}のまま。あとで困らない',
           chance: honest == null ? null : chanceOfOffer(honest),
-          chanceNote: honest == null ? null : matchPoints(honest),
+          chanceNote: honest == null ? null : matchMargin(honest),
           chanceReason: honest == null
               ? null
               : [honest.conditionLine, ?honest.riskLine].join('・'),
@@ -1447,7 +1453,7 @@ class PublicDemoSalesDecisions {
                 ),
           chanceNote: padded == null
               ? null
-              : '相性${chancePercentWithPadding(padded, padded.chance)}点',
+              : matchMargin(padded),
           chanceReason: padded == null
               ? null
               : '${padded.conditionLine}・突っ込まれることも',

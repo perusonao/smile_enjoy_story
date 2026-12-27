@@ -1346,11 +1346,11 @@ class PublicDemoProjectCardData {
     this.staffMouths = const {},
     this.workStyle,
     this.fieldLabel = '',
-    this.fitPoints,
+    this.fitMargin,
   });
 
-  /// [fitSymbol] を決めた人の点数（提案の判断シートの「相性」と同じ値）.
-  final int? fitPoints;
+  /// [fitSymbol] を決めた人の、経験と案件の条件の差（「余裕1年」など）.
+  final String? fitMargin;
 
   /// 帰社日（2026-12-17）: 案件の勤務形態（出社／ハイブリッド／リモート）.
   final PublicDemoWorkStyle? workStyle;
@@ -1467,7 +1467,9 @@ class PublicDemoProjectCardData {
               fieldLabel: PublicDemoField.label(candidate.project.industry),
               workStyle: PublicDemoWorkStyle.of(candidate.project.remotePolicy),
               fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),
-              fitPoints: best?.$2.chance,
+              fitMargin: best == null
+                  ? null
+                  : PublicDemoSalesDecisions.matchMargin(best.$2),
               condition: best == null
                   ? null
                   : _conditionWithNote(best.$2) +
@@ -1800,17 +1802,21 @@ class PublicDemoProjectCard extends StatelessWidget {
                             color: fitColor,
                           ),
                         ),
-                        if (data.fitPoints case final points?)
-                          Text(
-                            '$points点',
-                            key: Key(
-                              'public-demo-project-fit-points-${data.projectId}',
-                            ),
-                            style: TextStyle(
-                              fontSize: 11,
-                              height: 1.1,
-                              fontWeight: FontWeight.w700,
-                              color: fitColor,
+                        if (data.fitMargin case final margin?)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              margin,
+                              key: Key(
+                                'public-demo-project-margin-${data.projectId}',
+                              ),
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 1.1,
+                                fontWeight: FontWeight.w700,
+                                color: fitColor,
+                              ),
                             ),
                           ),
                       ],

@@ -2,6 +2,7 @@
 // 並びに差が見えること.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_hiring_offer_outlook.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_numbers.dart';
@@ -72,37 +73,31 @@ void main() {
     expect(sales.billedGrossLow, isNull);
   });
 
-  test('同じ「高」が並ぶ候補でも、相性の点数で差が見える', () {
-    var differingHighPairs = 0;
+  test('同じ「高」が並ぶ候補でも、条件との差で違いが見える', () {
+    var differingHighSets = 0;
     _eachMonth((a) {
       for (final engineer in a.workflow.engineers) {
         final high = <String>{
           for (final c in a.projectCandidatesForMonth(a.state.month))
             if (a.offerFitFor(engineer.id, c.id) case final fit?
-                when fit.outlook.label == '高')
-              PublicDemoSalesDecisions.matchPoints(fit),
+                when fit.outlook == PublicDemoOfferOutlook.high)
+              PublicDemoSalesDecisions.matchMargin(fit),
         };
-        if (high.length > 1) differingHighPairs++;
+        if (high.length > 1) differingHighSets++;
       }
     });
-    expect(differingHighPairs, greaterThan(0));
+    expect(differingHighSets, greaterThan(0));
   });
 
-  test('案件カードの点数は ◎○△ を決めた値', () {
+  test('条件との差は経験と求める経験から出し、点数は出さない', () {
     final a = PublicDemoAggregate.initial(runSeed: 1);
-    for (final card in PublicDemoProjectCardData.ofMonth(a)) {
-      final points = card.fitPoints;
-      if (card.fitSymbol == '－') {
-        expect(points, isNull);
-      } else {
-        expect(
-          card.fitSymbol,
-          points! >= 70
-              ? '◎'
-              : points >= 45
-              ? '○'
-              : '△',
-        );
+    final cards = PublicDemoProjectCardData.ofMonth(a);
+    expect(cards.where((c) => c.fitMargin != null), isNotEmpty);
+    for (final card in cards) {
+      expect(card.fitMargin == null, card.fitSymbol == '－');
+      if (card.fitMargin case final margin?) {
+        expect(margin, matches(RegExp(r'^(未経験|条件ちょうど|(余裕|不足).+)$')));
+        expect(margin, isNot(contains('点')));
       }
     }
   });

@@ -58,7 +58,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('案件を選ぶシートに相性の点数が出る（360×800）', (tester) async {
+  testWidgets('案件を選ぶシートに条件との差が出る（360×800）', (tester) async {
     _phone(tester);
     final a = PublicDemoAggregate.initial(runSeed: 1);
     final spec = PublicDemoSalesDecisions.employeeProposeSpec(
@@ -80,7 +80,12 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('相性'), findsWidgets);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w.key.toString().contains('public-demo-decision-chance-note-'),
+      ),
+      findsWidgets,
+    );
     expect(tester.takeException(), isNull);
   });
 }

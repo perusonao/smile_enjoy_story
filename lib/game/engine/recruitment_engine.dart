@@ -52,10 +52,15 @@ class RecruitmentEngine {
     );
     final batch = generator.generate(batchSize);
 
-    final ranked = [...batch]
-      ..sort((a, b) => _mediaScore(type, b).compareTo(_mediaScore(type, a)));
-    return ranked.take(count).toList();
+    return rankForMedia(type, batch).take(count).toList();
   }
+
+  /// [applicants] in the order [type] would bring them in, best first.
+  static List<Applicant> rankForMedia(
+    RecruitmentMediaType type,
+    List<Applicant> applicants,
+  ) => [...applicants]
+    ..sort((a, b) => _mediaScore(type, b).compareTo(_mediaScore(type, a)));
 
   /// A coarse, player-facing "résumé trustworthiness" read derived from the
   /// applicant's dishonesty trait and how much their main-language résumé
@@ -80,8 +85,8 @@ class RecruitmentEngine {
   static double _mediaScore(RecruitmentMediaType type, Applicant a) {
     switch (type) {
       case RecruitmentMediaType.freeWork:
-        // 若手中心: younger applicants rank higher.
-        return -a.age.toDouble();
+        // 経験の浅い応募が中心。順位は経歴で決め、年齢では決めない.
+        return -a.totalItExperienceMonths.toDouble();
       case RecruitmentMediaType.engineerCareer:
         // 経験者中心: more total IT experience ranks higher.
         return a.totalItExperienceMonths.toDouble();

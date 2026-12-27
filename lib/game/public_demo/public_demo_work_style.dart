@@ -1,6 +1,7 @@
 import '../../domain/domain.dart' show RemotePolicy, WorkStyle;
 import 'public_demo_client_book.dart';
 import 'public_demo_project_generator.dart';
+import 'public_demo_recruitment.dart';
 import 'public_demo_recruitment_candidate_generator.dart';
 import 'public_demo_rng.dart';
 
@@ -141,9 +142,13 @@ enum PublicDemoWorkPreference {
 
   /// 社員・応募者 [personId] の希望。創業メンバーは固定、生成された人は本人の
   /// 応募書類の希望（面接の受け答えと同じ）、それ以外は (runSeed, id) の抽選.
+  ///
+  /// [stored] はその人の応募書類。以前の規則で作られた人を、同じ人のまま
+  /// 扱うために使う.
   static PublicDemoWorkPreference of({
     required int runSeed,
     required String personId,
+    PublicDemoApplicant? stored,
   }) {
     switch (personId) {
       case 'eng-01':
@@ -162,6 +167,12 @@ enum PublicDemoWorkPreference {
         PublicDemoSeededRecruitmentGenerator.regenerateDomainApplicant(
           runSeed: runSeed,
           applicantId: personId,
+          legacyAgeCappedExperience:
+              stored != null &&
+              PublicDemoSeededRecruitmentGenerator.usesLegacyAgeCap(
+                runSeed: runSeed,
+                stored: stored,
+              ),
         );
     if (applicant != null) {
       return switch (applicant.desiredWorkStyle) {

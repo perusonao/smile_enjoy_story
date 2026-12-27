@@ -33,7 +33,7 @@ const Map<ApplicantType, IntRange> ageRangeByType = {
 };
 
 /// Total IT experience range (inclusive, in years) per [ApplicantType],
-/// before the `experience <= age - 20` clamp is applied.
+/// Age never limits it (see [ApplicantGenerator]).
 const Map<ApplicantType, IntRange> itExperienceYearsRangeByType = {
   ApplicantType.juniorProgrammer: IntRange(1, 3),
   ApplicantType.midLevelEngineer: IntRange(3, 7),
@@ -43,8 +43,9 @@ const Map<ApplicantType, IntRange> itExperienceYearsRangeByType = {
   ApplicantType.plCandidate: IntRange(6, 15),
 };
 
-/// Minimum age used to derive the "cannot have more IT experience than
-/// years-since-this-age" rule (`totalItExperienceMonths <= (age - 20) * 12`).
+/// The displayed age is raised when needed so that it never contradicts the
+/// experience (`age >= 20 + experience years`). Experience itself is never
+/// limited by age.
 const int itExperienceStartAge = 20;
 
 /// Main-language occurrence weights per [ApplicantType]. Each inner map

@@ -43,7 +43,7 @@ recruitmentMediaConfigs = {
   RecruitmentMediaType.freeWork: RecruitmentMediaConfig(
     type: RecruitmentMediaType.freeWork,
     label: 'Free Work',
-    description: '無料の求人媒体。若手中心の応募が多い。',
+    description: '無料の求人媒体。経験の浅い応募が多い。',
     cost: 0,
     durationWeeks: 4,
     weeklyApplicants: IntRange(1, 3),

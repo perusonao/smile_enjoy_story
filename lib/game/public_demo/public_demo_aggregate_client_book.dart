@@ -580,7 +580,11 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
 
   /// 市場の常駐化（2026-12-24）: 社員・応募者の勤務形態の希望.
   PublicDemoWorkPreference workPreferenceFor(String personId) =>
-      PublicDemoWorkPreference.of(runSeed: runSeed, personId: personId);
+      PublicDemoWorkPreference.of(
+        runSeed: runSeed,
+        personId: personId,
+        stored: workflow.applicants.where((a) => a.id == personId).firstOrNull,
+      );
 
   /// フルリモート可の会社・案件は応募が集まりやすい: フルリモートの現場で働く
   /// 社員がいれば+20、今月の案件にフルリモートがあれば+10（応募人数の抽選）.

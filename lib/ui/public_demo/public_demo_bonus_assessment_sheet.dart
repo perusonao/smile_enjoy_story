@@ -191,6 +191,11 @@ class _PublicDemoBonusAssessmentSheetState
                     key: const Key('public-demo-bonus-total'),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
+                  const Text(
+                    'ひよりは対象外（給与は2月の評価で見直します）',
+                    key: Key('public-demo-bonus-hiyori-excluded'),
+                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                  ),
                   Text(
                     '支払い後の現金見込み ${formatYen(preview.projectedCash)}',
                     key: const Key('public-demo-bonus-projected-cash'),

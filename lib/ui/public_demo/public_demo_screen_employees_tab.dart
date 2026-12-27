@@ -244,7 +244,10 @@ extension _SEmployeesTab on _S {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    a.resumeSummary,
+                    PublicDemoAge.summaryAt(
+                      a.resumeSummary,
+                      _game.ageOfApplicant(a),
+                    ),
                     style: TextStyle(
                       fontSize: 11,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,

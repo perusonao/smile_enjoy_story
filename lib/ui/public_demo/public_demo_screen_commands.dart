@@ -64,6 +64,8 @@ extension _SCommands on _S {
       runtime: s.runtimeForOrNull(engineer.id),
       currentAssignment: _assignmentForOrNull(engineer.id),
       currentProjectTitle: _projectTitleOrNull(engineer.id),
+      profileLine: _game.profileLineOfEngineer(engineer.id),
+      age: _game.ageOfEngineer(engineer.id),
     );
     if (!mounted || confirmed != true) return;
     _startSkillSheetReview(engineer.id);
@@ -132,6 +134,8 @@ extension _SCommands on _S {
       runtime: s.runtimeForOrNull(engineer.id),
       currentAssignment: _assignmentForOrNull(engineer.id),
       currentProjectTitle: _projectTitleOrNull(engineer.id),
+      profileLine: _game.profileLineOfEngineer(engineer.id),
+      age: _game.ageOfEngineer(engineer.id),
     );
   }
 
@@ -330,7 +334,12 @@ extension _SCommands on _S {
   Future<void> _reviewResumeAndOpenSkillSheet(PublicDemoApplicant a) async {
     _reviewResume(a.id);
     if (!mounted) return;
-    await PublicDemoCandidateSkillSheetSheet.show(context, applicant: a);
+    await PublicDemoCandidateSkillSheetSheet.show(
+      context,
+      applicant: a,
+      age: _game.ageOfApplicant(a),
+      reading: _game.careerReadingOf(a),
+    );
   }
 
   /// Same reasoning as [_reviewResumeAndOpenSkillSheet], for the
@@ -338,7 +347,12 @@ extension _SCommands on _S {
   Future<void> _beginPreEntrySkillSheetAndOpen(PublicDemoApplicant a) async {
     _beginPreEntrySkillSheet(a.id);
     if (!mounted) return;
-    await PublicDemoCandidateSkillSheetSheet.show(context, applicant: a);
+    await PublicDemoCandidateSkillSheetSheet.show(
+      context,
+      applicant: a,
+      age: _game.ageOfApplicant(a),
+      reading: _game.careerReadingOf(a),
+    );
   }
 
   void _beginPreEntrySelling(String applicantId) =>
@@ -473,7 +487,9 @@ extension _SCommands on _S {
         title: '案件を受注しました',
         imageAsset: AssetPaths.eventOrderDecision,
         imageKey: const Key('public-demo-order-decision-image'),
-        message: '${a.name}さんの6月分案件を受注しました。',
+        message:
+            '${a.name}さんの6月分案件を受注しました。'
+            '\n${_game.preEntryOrderLine(a.id) ?? ''}',
         nextAction: '入社と初参画に向けて6月へ進みましょう。',
       ),
     );

@@ -206,7 +206,9 @@ extension _SPipelineCards on _S {
               ),
             ),
             const SizedBox(height: 2),
-            Text(e.summary),
+            Text(
+              PublicDemoAge.summaryAt(e.summary, _game.ageOfEngineer(e.id)),
+            ),
             PublicDemoSalesProgress(currentStep: engineerStep(e)),
             // SES FIRST-FUN-YEAR P1 (Project/Order/Assignment Continuous
             // Visibility): states which real project this stepper's stage
@@ -484,7 +486,9 @@ extension _SPipelineCards on _S {
             ],
           ),
           const SizedBox(height: 4),
-          Text(a.resumeSummary),
+          Text(
+            PublicDemoAge.summaryAt(a.resumeSummary, _game.ageOfApplicant(a)),
+          ),
           // 外国籍の仕組み（2026-12-20）: 履歴書の国籍と日本語・英語.
           if (a.languageLine != null)
             Text(

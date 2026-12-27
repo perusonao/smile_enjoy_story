@@ -4,6 +4,7 @@
 // - 「見送る」を選んだ月はミッションに出さない
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_fiscal_close_id.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
@@ -13,12 +14,30 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_workflow_state.da
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decision_sheet.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_hiyori_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
+import 'queue_test_helpers.dart';
+
+class _MemorySaveService extends PublicDemoSaveService {
+  _MemorySaveService(this.aggregate);
+
+  PublicDemoAggregate aggregate;
+
+  @override
+  Future<PublicDemoAggregate?> load() async => aggregate;
+
+  @override
+  Future<void> save(PublicDemoAggregate next) async => aggregate = next;
+
+  @override
+  Future<bool> clear() async => true;
+}
+
 /// 5月に、内定承諾済みで入社前の営業に進める人が1人いる盤面.
-PublicDemoAggregate _mayWithAcceptedApplicant() {
+PublicDemoAggregate _mayWithAcceptedApplicant({int runSeed = 4}) {
   var aggregate = PublicDemoAggregate.initial(
-    runSeed: 4,
+    runSeed: runSeed,
   ).closeApril(monthlyExpenses: 800000);
   aggregate = aggregate.recruit(PublicDemoRecruitmentMedium.free).aggregate!;
   final id = aggregate.workflow.applicants.first.id;
@@ -121,6 +140,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('行動を1回使います'), findsWidgets);
     expect(find.textContaining('合格65点'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('入社前提案の受注は、取引先・案件・単価を省略せず通知に出す', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    PublicDemo01PlaceholderScreen.legacyTabDetailsForTesting = false;
+    // 入社前の面談に通る応募者の盤面を使う.
+    final board = [for (var seed = 0; seed < 100; seed++) seed]
+        .map((seed) => _mayWithAcceptedApplicant(runSeed: seed))
+        .firstWhere((a) {
+          final first = a.workflow.applicants.first;
+          return first.stage == PublicDemoApplicantStage.offerAccepted &&
+              first.canEnterPreJoinSales &&
+              first.salesSkillFit >= PublicDemoWorkflowState.preEntryPassScore;
+        });
+    final save = _MemorySaveService(board);
+    final applicant = save.aggregate.workflow.applicants.first;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SesTheme.build(),
+        home: PublicDemo01PlaceholderScreen(saveService: save),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openQueuedDecision(
+      tester,
+      title: preEntryDecision(save.aggregate)!.title,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('面談に同席して案件に提案する'));
+    await tester.pumpAndSettle();
+
+    final line = save.aggregate.preEntryOrderLine(applicant.id);
+    expect(line, isNotNull);
+    final detail = find.byKey(const Key('public-demo-outcome-detail'));
+    expect(tester.widget<Text>(detail).data, line);
     expect(tester.takeException(), isNull);
   });
 

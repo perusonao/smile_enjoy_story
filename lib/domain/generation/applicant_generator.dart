@@ -3,6 +3,7 @@ import 'dart:math';
 import '../models/applicant.dart';
 import '../models/applicant_type.dart';
 import '../models/education.dart';
+import '../models/gender.dart';
 import '../models/hidden_parameters.dart';
 import '../models/language_skill.dart';
 import '../models/personality_traits.dart';
@@ -81,7 +82,7 @@ class ApplicantGenerator {
     // 能力（経験・スキル・性格）は国籍で決まらない.
     // 引く順番は以前のコンストラクタ呼び出しと同じ（名前→国籍→転職回数→
     // 働き方→日本語→英語→資格）.
-    final name = _pickName();
+    final native = _pickName();
     _rng.nextInt(nationalityPool.length); // 以前の国籍の抽選（値は使わない）
     final jobChangeCount = jobChangeCountRange.pick(_rng);
     final desiredWorkStyle = pickWeighted(workStyleWeights, _rng);
@@ -89,12 +90,13 @@ class ApplicantGenerator {
     final englishLevel = pickWeighted(englishLevelDistribution, _rng);
     final qualifications = _pickQualifications();
 
-    final profile = _pickForeignProfile(id: id, fallbackName: name);
+    final profile = _pickForeignProfile(id: id, fallback: native);
 
     return Applicant(
       id: id,
       type: type,
       name: profile.name,
+      gender: profile.gender,
       age: age,
       nationality: profile.nationality,
       education: education,
@@ -120,12 +122,22 @@ class ApplicantGenerator {
   /// 外国籍の仕組み（2026-12-20）: 一定割合が外国籍になり、日本語レベルが
   /// 付く。決めるのは別の乱数（[seed]・連番だけが元）で、能力の乱数列には
   /// 触れない。外国籍でない人は日本語が母語（Lv5）.
-  ({String name, String nationality, int japaneseLevel, bool isForeign})
-  _pickForeignProfile({required String id, required String fallbackName}) {
+  ({
+    String name,
+    Gender gender,
+    String nationality,
+    int japaneseLevel,
+    bool isForeign,
+  })
+  _pickForeignProfile({
+    required String id,
+    required ({String name, Gender gender}) fallback,
+  }) {
     final rng = Random(seed * 1000003 + _sequence * 7919 + 20261220);
     if (rng.nextDouble() >= foreignApplicantChance) {
       return (
-        name: fallbackName,
+        name: fallback.name,
+        gender: fallback.gender,
         nationality: nativeNationality,
         japaneseLevel: nativeJapaneseLevel,
         isForeign: false,
@@ -136,9 +148,14 @@ class ApplicantGenerator {
     final japaneseLevel = pickWeighted(foreignJapaneseLevelDistribution, rng);
     final names = foreignNamePools[nationality]!;
     final surname = names.surnames[rng.nextInt(names.surnames.length)];
-    final given = names.givenNames[rng.nextInt(names.givenNames.length)];
+    // 性別を先に決めてから名前を選ぶ. 抽選は1回のまま（乱数列を変えない）で、
+    // 引いた位置が性別を決め、名前はその性別のもの.
+    final pick = rng.nextInt(names.givenNames.length);
+    final gender = genderOfPersonName(names.givenNames[pick]);
+    final given = names.givenNames[pick];
     return (
       name: '$surname $given',
+      gender: gender,
       nationality: nationality,
       japaneseLevel: japaneseLevel,
       isForeign: true,
@@ -300,9 +317,13 @@ class ApplicantGenerator {
     return pool.take(count).toList();
   }
 
-  String _pickName() {
+  /// 性別を先に決め、その性別の名前を付ける. 抽選は姓と名の2回のままで
+  /// （同じ種からは以前と同じ名前）、名の抽選の位置が性別を決める.
+  ({String name, Gender gender}) _pickName() {
     final surname = surnamePool[_rng.nextInt(surnamePool.length)];
-    final given = givenNamePool[_rng.nextInt(givenNamePool.length)];
-    return '$surname $given';
+    final pick = _rng.nextInt(givenNamePool.length);
+    final gender = genderOfPersonName(givenNamePool[pick]);
+    final given = givenNamePool[pick];
+    return (name: '$surname $given', gender: gender);
   }
 }

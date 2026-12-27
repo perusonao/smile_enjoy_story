@@ -12,10 +12,9 @@ import 'rng.dart';
 import 'sales_engine.dart';
 
 /// Male- and female-coded given names drawn from [givenNamePool] (Playable
-/// 0.5A §17): purely cosmetic name presentation for the two March Week 2
-/// candidates. No ability ever reads from this split — see [Applicant],
-/// which has no gender field at all, so there is nothing here for a
-/// mechanical bias to attach to.
+/// 0.5A §17): name presentation for the two March Week 2 candidates. The
+/// list a name comes from matches [Applicant.gender] (derived from the
+/// name); no ability ever reads either.
 const List<String> _maleGivenNames = ['翔太', '大輝', '蓮', '悠斗', '大輔', '直樹', '健太', '拓也', '和也', '亮太', '亮', '弘樹'];
 const List<String> _femaleGivenNames = ['陽菜', '結衣', '美咲', '花子', '真由', '智子', '沙織', '愛'];
 

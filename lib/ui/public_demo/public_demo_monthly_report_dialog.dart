@@ -116,7 +116,10 @@ class _PlanTable extends StatelessWidget {
     );
     // [cashSign] is +1 where more is better for the cash (入金・現金).
     TableRow row(String label, int? planned, int done, int cashSign) {
-      final gap = planned == null ? null : done - planned;
+      // 差は、左の2列（万円に丸めた値）の引き算と必ず一致する.
+      final gap = planned == null
+          ? null
+          : PublicDemoNumbers.diffYen(done, planned);
       final hurts = gap != null && gap * cashSign <= -10000;
       return TableRow(
         children: [
@@ -124,7 +127,7 @@ class _PlanTable extends StatelessWidget {
           cell(planned == null ? '—' : publicDemoManYen(planned), value),
           cell(publicDemoManYen(done), value),
           cell(
-            gap == null || gap.abs() < 10000
+            gap == null || gap == 0
                 ? '±0'
                 : publicDemoManYen(gap, signed: true),
             value.copyWith(
@@ -324,7 +327,9 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
                   publicDemoManYen(data.closingCash),
                   scheme.onSurface,
                   const Key('public-demo-monthly-report-cash'),
-                  sub: PublicDemoNumbers.deltaLabel(data.cashDelta),
+                  sub:
+                      '${PublicDemoNumbers.deltaLabel(data.shownCashDelta)}'
+                      '${data.roundingResidualMan == 0 ? '' : '（端数${PublicDemoNumbers.deltaLabel(data.roundingResidualMan * 10000)}）'}',
                   subColor: up
                       ? PublicDemoFacePalette.working
                       : PublicDemoFacePalette.danger,

@@ -1235,11 +1235,13 @@ class PublicDemoSalesDecisions {
 
       percent = percentOf(true);
       alonePercent = percentOf(false);
-      chance = PublicDemoChance.ofPercent(percent);
-      aloneChance = PublicDemoChance.ofPercent(alonePercent);
+      // 1回の面談の合格率（%）は判定どおりに出し、札は未経験なら「中」まで.
+      chance = ratingFor(fit, percent);
+      aloneChance = ratingFor(fit, alonePercent);
       reason = [
         fit.conditionLine,
         ?fit.riskLine,
+        if (!fit.hasLanguageExperience) '未経験の評価は「中」まで',
         if (fit.padded && !atClient) '盛った分を突っ込まれることも',
       ].join('・');
     } else {
@@ -1389,6 +1391,15 @@ class PublicDemoSalesDecisions {
     );
   }
 
+  /// 合格率（%）を高・中・低の札にする. 案件の言語が実務未経験なら「高」に
+  /// しない.
+  static PublicDemoChance ratingFor(PublicDemoOfferFit fit, int percent) {
+    final rating = PublicDemoChance.ofPercent(percent);
+    return !fit.hasLanguageExperience && rating == PublicDemoChance.high
+        ? PublicDemoChance.medium
+        : rating;
+  }
+
   /// 盛って出しているときは、上位会社面談で突っ込まれる分だけ下げた見込み（%）.
   static int chancePercentWithPadding(PublicDemoOfferFit fit, int percent) =>
       fit.padded
@@ -1448,7 +1459,8 @@ class PublicDemoSalesDecisions {
               : '単価帯が${PublicDemoProjectBands.rateBandFor(rate + PublicDemoSkillSheetPadding.rateBump)}に上がる',
           chance: padded == null
               ? null
-              : PublicDemoChance.ofPercent(
+              : ratingFor(
+                  padded,
                   chancePercentWithPadding(padded, padded.chance),
                 ),
           chanceNote: padded == null

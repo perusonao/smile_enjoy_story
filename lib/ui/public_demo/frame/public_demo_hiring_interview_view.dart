@@ -1,3 +1,4 @@
+import '../../../game/public_demo/public_demo_numbers.dart';
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
@@ -1178,31 +1179,32 @@ class _OfferPanel extends StatelessWidget {
   final ValueChanged<int> onChanged;
 
   static String _signedMan(int yen) {
-    final man = (yen / 10000).round();
+    final man = PublicDemoNumbers.man(yen);
     return man >= 0 ? '+$man' : '−${-man}';
   }
 
   /// 粗利の目安. 単価は入社前提案で実際に出せる案件の幅（Owner決定
   /// 2026-12-27）. 出せる案件がなければ、そう書いて人件費だけを出す.
   String _grossLine() {
-    final labor = PublicDemoAnnualIncome.monthlyMan(outlook.monthlyLaborCost);
+    // 単価と同じ万円単位（下の粗利は、この2つの引き算と一致する）.
+    final labor = publicDemoManYen(outlook.monthlyLaborCost);
     final low = outlook.rateLow;
     final high = outlook.rateHigh;
     if (low == null || high == null) {
-      final cost = '人件費の目安 月$labor（年収÷12×1.15）';
+      final cost = '人件費の目安 月$labor（賞与込み: 年収÷12×1.15）';
       return noRateReason == null
           ? cost
           : '入社前提案で狙える単価の目安は出せません（$noRateReason）\n$cost';
     }
     final rate = low == high
         ? publicDemoManYen(low)
-        : '${(low / 10000).round()}〜${publicDemoManYen(high)}';
+        : '${PublicDemoNumbers.man(low)}〜${publicDemoManYen(high)}';
     final grossLow = _signedMan(outlook.grossLow!);
     final gross = low == high
         ? grossLow
         : '$grossLow〜${_signedMan(outlook.grossHigh!)}';
     return '入社前提案で狙える単価の目安 $rate\n'
-        '粗利の目安 月$gross万円（人件費$labor）';
+        '粗利の目安（賞与込み）月$gross万円（人件費$labor）';
   }
 
   @override
@@ -1308,9 +1310,9 @@ class _OfferPanel extends StatelessWidget {
           ),
           if (outlook.billedGrossLow case final low?)
             Text(
-              '　参画中の画面の粗利は月${_signedMan(low)}'
+              '　参画中の画面の粗利（賞与を含まない）は月${_signedMan(low)}'
               '${low == outlook.billedGrossHigh ? '' : '〜${_signedMan(outlook.billedGrossHigh!)}'}'
-              '万円（賞与は含まず別に支払う）',
+              '万円。賞与は別に支払う',
               key: const Key('public-demo-hiring-offer-billed-gross'),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

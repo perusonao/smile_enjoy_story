@@ -304,8 +304,8 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       workflow: billedWorkflow,
     )) {
       final id = billing.engineerId;
-      if (id == null || billing.rate <= 0) continue;
-      shares[id] = (shares[id] ?? 0) + billing.rate;
+      if (id == null || billing.amount <= 0) continue;
+      shares[id] = (shares[id] ?? 0) + billing.amount;
     }
     // BP人材（2026-12-18）: 働いていたBPの請求も、その人の行で残す.
     for (final contract in PublicDemoPartnerStaff.activeIn(

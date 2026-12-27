@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../game/public_demo/public_demo_settlement.dart';
+import '../../../domain/models/settlement_range.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
@@ -31,6 +33,7 @@ class PublicDemoOfferSummary {
     this.gapLabel = '',
     this.rateNote,
     this.preference,
+    this.settlement = SettlementRange.standard,
   });
 
   /// 本人の勤務形態の希望（合否を札の隣に出す）.
@@ -48,6 +51,9 @@ class PublicDemoOfferSummary {
 
   /// 分野（「金融」など）.
   final String fieldLabel;
+
+  /// 精算幅.
+  final SettlementRange settlement;
 
   final String projectId;
   final String clientId;
@@ -124,6 +130,7 @@ class PublicDemoOfferSummary {
       style: PublicDemoWorkStyle.of(project.project.remotePolicy),
       preference: aggregate.workPreferenceFor(engineerId),
       fieldLabel: PublicDemoField.label(project.project.industry),
+      settlement: project.project.settlementRange,
       termMonths: PublicDemoContract.termFor(
         runSeed: aggregate.state.runSeed,
         startMonth: PublicDemoContract.termStartFor(aggregate.state.month),
@@ -349,6 +356,19 @@ class _OfferCard extends StatelessWidget {
                   '万円/月',
                   style: const TextStyle(fontSize: 11, color: Colors.black54),
                 ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '精算${offer.settlement.label}',
+                    key: Key(
+                      'public-demo-join-offer-settlement-${offer.projectId}',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
                 if (offer.rateNote case final note?)
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -430,7 +450,7 @@ class _OfferCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11, color: Colors.black54),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 1),
                 Wrap(
                   spacing: 4,
                   runSpacing: 2,
@@ -478,6 +498,24 @@ class _OfferCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    PublicDemoSettlement.scenarioLine(
+                      offer.rate,
+                      offer.settlement,
+                    ),
+                    key: Key(
+                      'public-demo-join-offer-scenario-${offer.projectId}',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      height: 1.1,
+                      color: Colors.black87,
+                    ),
+                  ),
                 ),
               ],
             ),

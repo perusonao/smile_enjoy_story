@@ -1,4 +1,5 @@
 import '../../game/public_demo/public_demo_age.dart';
+import '../../game/public_demo/public_demo_settlement.dart';
 import '../../game/public_demo/public_demo_exact_man.dart';
 import 'dart:async' show unawaited;
 import 'dart:math' as math;

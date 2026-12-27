@@ -3,6 +3,7 @@ import 'public_demo_client_book.dart';
 import 'public_demo_client_catalog.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_rng.dart';
+import 'public_demo_settlement.dart';
 import 'public_demo_work_style.dart';
 
 /// A [Project] bundled with the [Client] that offers it (CORE-GAMEPLAY
@@ -180,6 +181,10 @@ class PublicDemoSeededProjectGenerator {
       commercialFlow: base.commercialFlow,
       contractTermMonths: base.contractTermMonths,
       paymentTermDays: client.paymentTermDays,
+      settlementRange: PublicDemoSettlement.rangeFor(
+        runSeed: runSeed,
+        caseId: PublicDemoClientBook.idFor(month, clientId, kind),
+      ),
     );
     return PublicDemoProjectCandidate(project: project, client: client);
   }
@@ -307,6 +312,10 @@ class PublicDemoSeededProjectGenerator {
           runSeed: runSeed,
           projectId: id,
         ).policy,
+        settlementRange: PublicDemoSettlement.rangeFor(
+          runSeed: runSeed,
+          caseId: id,
+        ),
       ),
       client: client,
     );
@@ -371,6 +380,7 @@ class PublicDemoSeededProjectGenerator {
     String id, {
     required int paymentTermDays,
     required RemotePolicy remotePolicy,
+    required SettlementRange settlementRange,
   }) => Project(
     id: id,
     clientId: project.clientId,
@@ -402,5 +412,6 @@ class PublicDemoSeededProjectGenerator {
     commercialFlow: project.commercialFlow,
     contractTermMonths: project.contractTermMonths,
     paymentTermDays: paymentTermDays,
+    settlementRange: settlementRange,
   );
 }

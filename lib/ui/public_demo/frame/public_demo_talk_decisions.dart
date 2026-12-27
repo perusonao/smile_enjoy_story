@@ -1,4 +1,5 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_settlement.dart';
 import '../../../game/public_demo/public_demo_contract_talks.dart';
 import '../../../game/public_demo/public_demo_partner_staff.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
@@ -197,6 +198,12 @@ class PublicDemoTalkDecisions {
     final trust = vacancy.clientId == null
         ? null
         : aggregate.management.clientBook.trustOf(vacancy.clientId!);
+    final range = PublicDemoSettlement.suffix(
+      PublicDemoSettlement.rangeFor(
+        runSeed: aggregate.state.runSeed,
+        caseId: vacancy.projectId ?? vacancy.projectName,
+      ),
+    );
     final warning = trust == null
         ? ''
         : trust.index < 2
@@ -206,7 +213,7 @@ class PublicDemoTalkDecisions {
       id: decision.id,
       title: '${vacancy.projectName}の穴をどう埋めるか',
       situation:
-          '${vacancy.quitterName}が急に辞めた。単価${publicDemoManYen(vacancy.rate)}/月$warning',
+          '${vacancy.quitterName}が急に辞めた。単価${publicDemoManYen(vacancy.rate)}/月$range$warning',
       hiyoriOpinion: '取引先はかなりお怒りです。すぐに代わりの人を出しましょう。',
       salesOpinion: '',
       ifNothing: '契約が終わり、取引先の信頼が大きく下がる',
@@ -217,7 +224,8 @@ class PublicDemoTalkDecisions {
               ? '待機中の社員を当てる'
               : '${_nameOf(aggregate, staff)}を当てる',
           cost: '行動1',
-          outcome: '来月から単価${publicDemoManYen(vacancy.rate)}/月で参画。信頼は1段下がる',
+          outcome:
+              '来月から単価${publicDemoManYen(vacancy.rate)}/月$rangeで参画。信頼は1段下がる',
           ifDeclined: '',
           personId: staff,
           disabledReason: block ?? (staff == null ? '待機中の社員がいない' : null),

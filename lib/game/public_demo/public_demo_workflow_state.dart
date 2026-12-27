@@ -684,7 +684,12 @@ class PublicDemoWorkflowState {
     return _copyWith(
       applicants: [
         for (final a in applicants)
-          if (a.id == engineerId) a.copyWith(name: name) else a,
+          // 名前を変えても性別は変えない（前のセーブで記録がない人は、
+          // 変える前の名前で決まった性別を残す）.
+          if (a.id == engineerId)
+            a.copyWith(name: name, gender: a.effectiveGender)
+          else
+            a,
       ],
       engineers: [
         for (final e in engineers)

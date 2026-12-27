@@ -1,3 +1,4 @@
+import 'public_demo_age.dart';
 import 'public_demo_annual_income.dart';
 import '../../domain/domain.dart';
 import 'public_demo_engineer_runtime.dart';
@@ -20,6 +21,7 @@ class PublicDemoCandidateArchetype {
     required this.key,
     required this.label,
     required this.name,
+    required this.gender,
     required this.age,
     required this.resumeSummary,
     required this.skillSheet,
@@ -43,6 +45,9 @@ class PublicDemoCandidateArchetype {
   /// sees the candidate's name and their skill sheet).
   final String label;
   final String name;
+
+  /// 性別（顔の絵と同じ）. 能力には使わない.
+  final Gender gender;
   final int age;
   final String resumeSummary;
 
@@ -85,6 +90,7 @@ class PublicDemoCandidateArchetype {
     key: 'boaster',
     label: '盛り癖の自信家',
     name: '黒田 翔',
+    gender: Gender.male,
     age: 29,
     resumeSummary: 'Java 5年・29歳 / リーダー経験あり（自己申告）',
     skillSheet: [
@@ -112,7 +118,8 @@ class PublicDemoCandidateArchetype {
   static const craftsman = PublicDemoCandidateArchetype(
     key: 'craftsman',
     label: '謙遜型の職人',
-    name: '森下 誠',
+    name: '森下 真琴',
+    gender: Gender.female,
     age: 34,
     resumeSummary: 'C# 4年・34歳 / 製造中心（本人談）',
     skillSheet: [
@@ -141,6 +148,7 @@ class PublicDemoCandidateArchetype {
     key: 'certHunter',
     label: '資格マニア',
     name: '小池 美咲',
+    gender: Gender.female,
     age: 26,
     resumeSummary: 'Java 2年・26歳 / 基本・応用情報、AWS SAA',
     skillSheet: [
@@ -170,6 +178,7 @@ class PublicDemoCandidateArchetype {
     key: 'returner',
     label: 'ブランク明け',
     name: '西村 恵',
+    gender: Gender.female,
     age: 38,
     resumeSummary: 'Java 6年・38歳 / 介護で2年離職、復職希望',
     skillSheet: ['Java 6年、金融系の開発・保守', '家族の介護で2年間離職。現在は落ち着いている', '希望給与は相場より低め'],
@@ -194,6 +203,7 @@ class PublicDemoCandidateArchetype {
     key: 'rateSeeker',
     label: '単価志向の中堅',
     name: '大野 隆之',
+    gender: Gender.male,
     age: 36,
     resumeSummary: 'Java 9年・36歳 / 単価と評価にこだわり',
     skillSheet: ['Java 9年、設計〜リリースまで担当', '直近は単価80万円台の案件と記載', '希望給与38万円'],
@@ -218,6 +228,7 @@ class PublicDemoCandidateArchetype {
     key: 'veteranLead',
     label: 'リーダー候補のベテラン',
     name: '石田 博',
+    gender: Gender.male,
     age: 44,
     resumeSummary: 'Java 14年・44歳 / PL経験3件',
     skillSheet: [
@@ -271,6 +282,7 @@ class PublicDemoCandidateArchetype {
     key: 'jobHopper',
     label: '転職5回',
     name: '高橋 亮',
+    gender: Gender.male,
     age: 37,
     resumeSummary: 'Java / Spring 10年・37歳 / 在籍は各社1〜2年',
     skillSheet: [
@@ -299,6 +311,7 @@ class PublicDemoCandidateArchetype {
     key: 'rookie',
     label: '未経験の若手',
     name: '小西 陽向',
+    gender: Gender.female,
     age: 23,
     resumeSummary: 'IT未経験・23歳 / 独学でJavaScriptを半年',
     skillSheet: [
@@ -328,6 +341,7 @@ class PublicDemoCandidateArchetype {
     key: 'fixedHours',
     label: '残業できない事情持ち',
     name: '岡本 千尋',
+    gender: Gender.female,
     age: 35,
     resumeSummary: 'PHP / Laravel 7年・35歳 / 定時・リモート希望',
     skillSheet: [
@@ -356,6 +370,7 @@ class PublicDemoCandidateArchetype {
     key: 'freelancer',
     label: 'フリーランス帰り',
     name: '吉田 拓海',
+    gender: Gender.male,
     age: 31,
     resumeSummary: 'TypeScript / React 6年・31歳 / 直近3年はフリーランス',
     skillSheet: [
@@ -384,6 +399,7 @@ class PublicDemoCandidateArchetype {
     key: 'infraConvert',
     label: 'インフラからの転向組',
     name: '中川 健太',
+    gender: Gender.male,
     age: 40,
     resumeSummary: 'サーバー運用12年・40歳 / 開発は Python 1年',
     skillSheet: [
@@ -412,6 +428,7 @@ class PublicDemoCandidateArchetype {
     key: 'mentor',
     label: '面倒見のいい教え役',
     name: '松本 由紀',
+    gender: Gender.female,
     age: 42,
     resumeSummary: 'Java / COBOL 15年・42歳 / 新人研修の講師経験',
     skillSheet: [
@@ -578,6 +595,7 @@ class PublicDemoCandidateArchetype {
       key: key,
       label: template.label,
       name: name,
+      gender: genderOfPersonName(name),
       age: template.age,
       resumeSummary: template.resumeSummary,
       skillSheet: template.skillSheet,
@@ -635,9 +653,14 @@ class PublicDemoCandidateArchetype {
     );
   }
 
-  PublicDemoApplicant toApplicant() => PublicDemoApplicant(
+  /// [month] に応募してきた人にする（年齢はその月の時点）.
+  PublicDemoApplicant toApplicant({int? month}) => PublicDemoApplicant(
+    ageInYearOne: month == null
+        ? null
+        : PublicDemoAge.inYearOneFrom(age: age, month: month),
     id: applicantId,
     name: name,
+    gender: gender,
     resumeSummary: resumeSummary,
     interviewScore: interviewScore,
     acceptanceScore: acceptanceScore,

@@ -756,7 +756,11 @@ class PublicDemoStaffRow extends StatelessWidget {
     required this.density,
     this.onTap,
     this.attention = false,
+    this.ageLabel,
   });
+
+  /// 名前の後ろに出す年齢（「24歳」）.
+  final String? ageLabel;
 
   final String personId;
   final String name;
@@ -818,6 +822,10 @@ class PublicDemoStaffRow extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (ageLabel case final age?) ...[
+                              const SizedBox(width: 4),
+                              Text(age, style: const TextStyle(fontSize: 11)),
+                            ],
                             const SizedBox(width: 6),
                             PublicDemoStatusBadge(
                               label: badge,
@@ -847,6 +855,13 @@ class PublicDemoStaffRow extends StatelessWidget {
                                         ),
                                       ),
                                     ),
+                                    if (ageLabel case final age?) ...[
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        age,
+                                        style: const TextStyle(fontSize: 11),
+                                      ),
+                                    ],
                                     const SizedBox(width: 6),
                                     PublicDemoStatusBadge(
                                       label: badge,

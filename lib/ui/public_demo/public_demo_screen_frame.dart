@@ -1517,6 +1517,12 @@ extension _SFrame on _S {
       _game.salesRepPersonId: _game.salesRepName,
       for (final staff in _game.salesStaffNames) staff.id: staff.name,
     });
+    PublicDemoPortraits.rememberGenders({
+      for (final applicant in workflow.applicants)
+        applicant.id: applicant.effectiveGender,
+      for (final engineer in workflow.engineers)
+        engineer.id: _game.genderOfEngineer(engineer.id),
+    });
     PublicDemoPortraits.salesVoicePersonId = _game.salesRepPersonId;
     PublicDemoPortraits.rememberFaces({
       for (final entry in _game.editor.people.entries)
@@ -2058,6 +2064,7 @@ extension _SFrameTabs on _S {
       child: PublicDemoStaffRow(
         personId: 'hiyori',
         name: '佐倉 ひより',
+        ageLabel: '${_game.hiyoriAge}歳',
         badge: _game.hiyoriTitle,
         comment: comment,
         density: density,

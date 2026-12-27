@@ -233,7 +233,11 @@ class PublicDemoSkillSheetSummary {
     this.workPreference = '',
     this.positionLine = '',
     this.fieldLine = '',
+    this.profileLine = '',
   });
+
+  /// 性別・国籍（「男性・日本」）.
+  final String profileLine;
 
   /// 勤務形態の希望.
   final String workPreference;
@@ -289,6 +293,7 @@ class PublicDemoSkillSheetSummary {
         ? null
         : PublicDemoSalesDecisions.projectById(aggregate, projectId)?.title;
     return PublicDemoSkillSheetSummary(
+      profileLine: aggregate.profileLineOfEngineer(engineerId),
       career: careerMonths <= 0
           ? 'なし'
           : PublicDemoClientBook.yearsLabel(careerMonths),
@@ -456,7 +461,15 @@ class PublicDemoResumeData {
     required this.personality,
     required this.interviewed,
     required this.workPreference,
+    required this.profileLine,
+    required this.reading,
   });
+
+  /// 年齢とエンジニア歴の見立て（面接後は伸びしろも）.
+  final String reading;
+
+  /// 性別・国籍（「女性・ベトナム（日本語N3）」）.
+  final String profileLine;
 
   /// 勤務形態の希望（「リモート希望」など）.
   final String workPreference;
@@ -481,6 +494,9 @@ class PublicDemoResumeData {
   ) {
     final resume = aggregate.resumeFor(applicantId);
     if (resume == null) return null;
+    final applicant = aggregate.workflow.applicants.firstWhere(
+      (a) => a.id == applicantId,
+    );
     final careerMonths = resume.careerMonths;
     final skillMonths = resume.languageMonths > 0
         ? resume.languageMonths
@@ -503,6 +519,8 @@ class PublicDemoResumeData {
       personality: resume.impression ?? '自己PR「${resume.selfPr}」',
       interviewed: resume.interviewed,
       workPreference: resume.workPreference.label,
+      profileLine: aggregate.profileLineOfApplicant(applicant),
+      reading: aggregate.careerReadingOf(applicant),
     );
   }
 }

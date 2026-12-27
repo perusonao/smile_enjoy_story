@@ -500,7 +500,7 @@ class PublicDemoNextActionData {
       projectTitle: project?.title,
       rateBand: project == null
           ? null
-          : '${PublicDemoPosition.lineFor(aggregate.quotedRateOf(project.id, project.monthlyRate), position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate))}'
+          : '${PublicDemoPosition.lineFor(aggregate.quotedRateOf(project.id, project.monthlyRate), position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate), range: project.project.settlementRange)}'
                 '${aggregate.rateNewsTagOf(project.id)}'
                 '・${PublicDemoField.label(project.project.industry)}',
       clientName: project?.clientName,
@@ -604,7 +604,6 @@ class PublicDemoNextActionCard extends StatelessWidget {
         : [
             data.projectTitle!,
             if (data.clientName != null) '客先 ${data.clientName}',
-            if (data.rateBand != null) data.rateBand!,
           ].join('・');
     return PublicDemoGuideKeepClear(
       child: ConstrainedBox(
@@ -717,17 +716,37 @@ class PublicDemoNextActionCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              decision.title,
-                              key: const Key('public-demo-next-action-title'),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                height: 1.2,
+                            // 案件の行が2行あるときは、題名を1行に収めて
+                            // カードの高さを増やさない.
+                            if (data.rateBand != null)
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  decision.title,
+                                  key: const Key(
+                                    'public-demo-next-action-title',
+                                  ),
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              )
+                            else
+                              Text(
+                                decision.title,
+                                key: const Key('public-demo-next-action-title'),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.2,
+                                ),
                               ),
-                            ),
                             if (projectLine != null)
                               FittedBox(
                                 fit: BoxFit.scaleDown,
@@ -741,6 +760,24 @@ class PublicDemoNextActionCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
+                                    color: data.clientColor ?? scheme.primary,
+                                  ),
+                                ),
+                              ),
+                            // 単価と精算幅は、縮めずに読める1行にする.
+                            if (data.rateBand case final rate?)
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  rate,
+                                  key: const Key(
+                                    'public-demo-next-action-rate',
+                                  ),
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
                                     color: data.clientColor ?? scheme.primary,
                                   ),
                                 ),

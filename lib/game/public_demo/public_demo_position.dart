@@ -1,4 +1,6 @@
 import '../../domain/models/sales_profile.dart' show Industry;
+import 'public_demo_settlement.dart';
+import '../../domain/models/settlement_range.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_price_tier.dart';
 import 'public_demo_state.dart';
@@ -151,8 +153,14 @@ enum PublicDemoPosition {
 
   /// 「SE／単価70万円」（案件カード・提案・面談・オファー比較の短い表示）.
   /// [position] を渡すと、単価ではなく、その案件のポジションで出す.
-  static String lineFor(int rate, {PublicDemoPosition? position}) =>
-      '${(position ?? forRate(rate)).short}／単価${(rate / 10000).round()}万円/月';
+  /// [range] を渡すと、単価のすぐ横に精算幅を並べる.
+  static String lineFor(
+    int rate, {
+    PublicDemoPosition? position,
+    SettlementRange? range,
+  }) =>
+      '${(position ?? forRate(rate)).short}／単価${(rate / 10000).round()}万円/月'
+      '${range == null ? '' : PublicDemoSettlement.suffix(range)}';
 
   /// セーブに書く名前. 以前の帯の名前（entry／standard／upper／lead／team／
   /// prime）のまま書く: 古いセーブは1バイトも変えずに書き戻せ、前の版でも読める.

@@ -135,12 +135,19 @@ class PublicDemoCashForecast {
       // 再設計 第1段階: the contract rates already on the roster. The one
       // later change (April's close installing May's ordered count) has no
       // priced contracts yet, so it falls back to the unpriced rate.
+      final pricedWorkflow = PublicDemoAssignmentPricing.priceUnpriced(
+        state: state,
+        workflow: workflow,
+      );
+      // 精算幅（2026-12-27）: 今月の締めは稼働時間まで決まっているので精算後、
+      // 先の月は契約の単価のまま.
       var assignedRates = PublicDemoAssignmentPricing.assignedRates(
         state: state,
-        workflow: PublicDemoAssignmentPricing.priceUnpriced(
-          state: state,
-          workflow: workflow,
-        ),
+        workflow: pricedWorkflow,
+      );
+      final unitRates = PublicDemoAssignmentPricing.assignedUnitRates(
+        state: state,
+        workflow: pricedWorkflow,
       );
 
       for (var step = 0; step < steps; step++) {
@@ -248,6 +255,7 @@ class PublicDemoCashForecast {
 
         cash = closingCash;
         pendingRevenue = revenueRecognized;
+        if (step == 0) assignedRates = unitRates;
         // この締めで入社する人（受け入れ済みのオファー）. 人件費は翌月から.
         if (closedMonth >= 5) {
           roster = roster.joinAcceptedForFiscalClose(
@@ -273,7 +281,7 @@ class PublicDemoCashForecast {
             month: 5,
             engineersAssigned: assignedCount,
           );
-          assignedRates = PublicDemoAssignmentPricing.assignedRates(
+          assignedRates = PublicDemoAssignmentPricing.assignedUnitRates(
             state: mayState,
             workflow: PublicDemoAssignmentPricing.priceUnpriced(
               state: mayState,

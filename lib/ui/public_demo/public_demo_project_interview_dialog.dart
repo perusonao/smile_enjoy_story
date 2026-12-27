@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../game/public_demo/public_demo_settlement.dart';
 import '../../game/engine/client_interview_content.dart';
 import '../../game/engine/client_interview_engine.dart';
 import '../../game/models/client_interview.dart';
@@ -581,7 +582,9 @@ class _ResultPhase extends StatelessWidget {
                   ],
                   const SizedBox(height: 6),
                   Text(
-                    '月額 ${formatYen(candidate.monthlyRate)} ・ ${candidate.clientName}',
+                    '月額 ${formatYen(candidate.monthlyRate)}'
+                    '${PublicDemoSettlement.suffix(candidate.project.settlementRange)}'
+                    ' ・ ${candidate.clientName}',
                     style: const TextStyle(
                       fontSize: 12.5,
                       color: Colors.black54,

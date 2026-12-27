@@ -1,4 +1,5 @@
 import '../../../game/public_demo/public_demo_bonus.dart';
+import '../../../game/public_demo/public_demo_settlement.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_foreign.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
@@ -234,7 +235,7 @@ class PublicDemoSalesDecisions {
         : aggregate.clientBook.trustOf(parsed.clientId);
     // 帰社日（2026-12-17）: 勤務形態（出社／ハイブリッド／リモート）も添える.
     return '${project.clientName}${trust == null ? '' : '（${trust.label}）'}'
-        '・${PublicDemoPosition.lineFor(aggregate.quotedRateOf(project.id, project.monthlyRate), position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate))}'
+        '・${PublicDemoPosition.lineFor(aggregate.quotedRateOf(project.id, project.monthlyRate), position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate), range: project.project.settlementRange)}'
         '${aggregate.rateNewsTagOf(project.id)}'
         '・${PublicDemoField.label(project.project.industry)}'
         '・${PublicDemoWorkStyle.of(project.project.remotePolicy).label}';
@@ -521,6 +522,14 @@ class PublicDemoSalesDecisions {
         ),
       ],
     );
+  }
+
+  static String _rangeSuffixOf(
+    PublicDemoAggregate aggregate,
+    String projectId,
+  ) {
+    final range = projectById(aggregate, projectId)?.project.settlementRange;
+    return range == null ? '' : PublicDemoSettlement.suffix(range);
   }
 
   static PublicDemoProjectCandidate? projectById(
@@ -3122,6 +3131,7 @@ class PublicDemoSalesDecisions {
           title: '客先面談も合格！',
           line:
               '提示単価は${publicDemoManYen(offer.offeredRate)}/月'
+              '${_rangeSuffixOf(current, offer.projectId)}'
               '${switch (current.rateBreakdownOf(offer.projectId, engineerId: engineerId)) {
                 final text? => '（$text）',
                 null => '',
@@ -3191,7 +3201,8 @@ class PublicDemoSalesDecisions {
       title: '$nameの単価を決める',
       detail:
           '客先面談に合格${project == null ? '' : '・$project'}。'
-          '提示単価${publicDemoManYen(offer.offeredRate)}/月',
+          '提示単価${publicDemoManYen(offer.offeredRate)}/月'
+          '${_rangeSuffixOf(aggregate, offer.projectId)}',
       costLabel: '交渉は行動1',
       importance: 9,
       engineerId: engineerId,
@@ -3212,13 +3223,19 @@ class PublicDemoSalesDecisions {
     final offer = aggregate.newContractOfferFor(id)!;
     final project = proposedProjectTitle(aggregate, id);
     // ポジションと単価を並べる（2026-12-20）.
+    final range = projectById(
+      aggregate,
+      offer.projectId,
+    )?.project.settlementRange;
     final offered = PublicDemoPosition.lineFor(
       offer.offeredRate,
       position: offer.tier,
+      range: range,
     );
     final raised = PublicDemoPosition.lineFor(
       offer.raisedRate,
       position: offer.tier,
+      range: range,
     );
     final engineerPosition = PublicDemoEngineerPosition.forEngineer(
       state: aggregate.state,
@@ -3239,6 +3256,7 @@ class PublicDemoSalesDecisions {
       situation:
           '客先面談に合格${project == null ? '' : '：$project'}。'
           '提示は$offered$gapNote'
+          '${range == null ? '' : '\n受取の目安: ${PublicDemoSettlement.scenarioLine(offer.offeredRate, range)}'}'
           '${breakdown == null ? '' : '\n内訳：$breakdown'}',
       hiyoriOpinion: switch (chance) {
         PublicDemoChance.high => '話が通りやすい相手です。交渉してみましょう。',

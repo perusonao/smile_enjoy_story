@@ -80,6 +80,12 @@ enum PublicDemoRngNamespace {
   /// 受託案件（2026-12-21）: オファーの有無・内容、月ごとの進みのぶれ、
   /// 納期交渉の成否.
   contractWork,
+
+  /// 精算幅（2026-12-27）: 案件ごとの精算幅.
+  settlementRange,
+
+  /// 精算幅（2026-12-27）: 月ごと・現場ごとの稼働時間.
+  workHours,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

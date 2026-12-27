@@ -7,6 +7,7 @@ import 'public_demo_privacy_cert.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_rate_negotiation.dart';
 import 'public_demo_sales_rep.dart';
+import 'public_demo_settlement.dart';
 import 'public_demo_skill_sheet_padding.dart';
 import 'public_demo_state.dart';
 import 'public_demo_workflow_state.dart';
@@ -233,8 +234,31 @@ class PublicDemoAssignmentPricing {
     return workflow.withAssignmentPricing(pricing);
   }
 
-  /// ¥/month of each engineer the revenue counter
-  /// ([PublicDemoState.engineersAssigned]) bills for this month, reconciled
+  /// 精算幅（2026-12-27）: [assignment] の [month] の精算。単価のない契約は
+  /// 精算しない（null）.
+  static PublicDemoSettlementResult? settlementFor({
+    required int runSeed,
+    required int month,
+    required PublicDemoAssignment assignment,
+  }) {
+    final price = assignment.monthlyRate;
+    if (price == null) return null;
+    final caseId = assignment.projectId ?? assignment.projectName;
+    return PublicDemoSettlementResult(
+      price: price,
+      range: PublicDemoSettlement.rangeFor(runSeed: runSeed, caseId: caseId),
+      hours: PublicDemoSettlement.hoursFor(
+        runSeed: runSeed,
+        month: month,
+        engineerId: assignment.engineerId,
+        caseId: caseId,
+      ),
+    );
+  }
+
+  /// ¥ each engineer the revenue counter
+  /// ([PublicDemoState.engineersAssigned]) bills for this month (the
+  /// contract price plus the month's excess or less its deduction), reconciled
   /// to that counter: the rates of [workflow]'s assigned engineers for
   /// [PublicDemoState.month] first, then the other priced assignment rows,
   /// cut to the counter, then padded with [unpricedAssignmentRate] when the
@@ -242,6 +266,16 @@ class PublicDemoAssignmentPricing {
   /// counter stays the single authority on *how many* engineers bill; the
   /// roster only says *at what price*.
   static List<int> assignedRates({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+  }) => [
+    for (final billing in assignedBillings(state: state, workflow: workflow))
+      billing.amount,
+  ];
+
+  /// [assignedRates] の精算前（契約の単価のまま）。先の月の見込みは稼働時間が
+  /// まだ分からないので、こちらを使う.
+  static List<int> assignedUnitRates({
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
   }) => [
@@ -265,17 +299,26 @@ class PublicDemoAssignmentPricing {
     // the remaining assignment rows' own contract rates come next, before
     // the unpriced fallback: a priced contract is never billed at the
     // fallback just because its next-order answer is still open.
+    PublicDemoBilling billingFor(PublicDemoAssignment assignment) {
+      final settled = settlementFor(
+        runSeed: state.runSeed,
+        month: state.month,
+        assignment: assignment,
+      );
+      return PublicDemoBilling(
+        assignment.engineerId,
+        settled?.price ?? unpricedAssignmentRate,
+        amount: settled?.amount,
+      );
+    }
+
     final billings = <PublicDemoBilling>[
       for (final assignment in workflow.assignments)
-        if (ids.contains(assignment.engineerId))
-          PublicDemoBilling(
-            assignment.engineerId,
-            assignment.monthlyRate ?? unpricedAssignmentRate,
-          ),
+        if (ids.contains(assignment.engineerId)) billingFor(assignment),
       for (final assignment in workflow.assignments)
         if (!ids.contains(assignment.engineerId) &&
             assignment.monthlyRate != null)
-          PublicDemoBilling(assignment.engineerId, assignment.monthlyRate!),
+          billingFor(assignment),
     ];
     if (billings.length > count) return billings.sublist(0, count);
     return [
@@ -289,8 +332,14 @@ class PublicDemoAssignmentPricing {
 /// One engineer's monthly billing ([PublicDemoAssignmentPricing
 /// .assignedBillings]); [engineerId] is `null` for a padding row.
 class PublicDemoBilling {
-  const PublicDemoBilling(this.engineerId, this.rate);
+  const PublicDemoBilling(this.engineerId, this.rate, {int? amount})
+    : amount = amount ?? rate;
 
   final String? engineerId;
+
+  /// 契約の単価（円/月）.
   final int rate;
+
+  /// この月に請求する額（超過・控除の精算後）.
+  final int amount;
 }

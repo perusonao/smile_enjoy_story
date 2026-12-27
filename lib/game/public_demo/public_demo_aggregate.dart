@@ -1518,8 +1518,22 @@ class PublicDemoAggregate {
   PublicDemoAggregate introducePreEntryProject(String applicantId) =>
       _copyWith(workflow: workflow.introducePreEntryProject(applicantId));
 
-  PublicDemoAggregate recordJuneOrder(String applicantId) =>
-      _copyWith(workflow: workflow.recordJuneOrder(applicantId));
+  /// 入社前提案の受注. 出せる案件（[preEntryProjectsFor]）があれば、その中の
+  /// 1件に決める（Owner決定 2026-12-27: 取引先・案件・単価が分かる受注にする）.
+  PublicDemoAggregate recordJuneOrder(String applicantId) {
+    final projects = preEntryProjectsFor(applicantId);
+    final picked = projects.isEmpty
+        ? null
+        : projects[PublicDemoRng.random(
+            runSeed: runSeed,
+            month: state.month,
+            namespace: PublicDemoRngNamespace.clientBook,
+            identifier: 'preEntryOrder:$applicantId',
+          ).nextInt(projects.length)];
+    return _copyWith(
+      workflow: workflow.recordJuneOrder(applicantId, projectId: picked?.id),
+    );
+  }
 
   /// Records a partner or client interview outcome for an engineer's sales
   /// pipeline (WORKFLOW-STATE-1AB FIX5 P1, replacing

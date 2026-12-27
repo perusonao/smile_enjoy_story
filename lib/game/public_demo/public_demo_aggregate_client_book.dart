@@ -137,6 +137,10 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
                     projectId,
           )
           .length +
+      // 入社前提案で決まった人は、入社するまで枠を押さえる.
+      _pendingPreEntryOrders
+          .where((a) => a.preEntryProjectId == projectId)
+          .length +
       // BP人材（2026-12-18）: 受注したBPも枠を使う.
       state.management.partnerContracts
           .where((c) => c.projectId == projectId)
@@ -162,9 +166,55 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
                 holdsOffers(c.engineerId),
           ))
         e.name,
+    for (final a in _pendingPreEntryOrders)
+      if (a.preEntryProjectId == projectId) a.name,
     for (final c in state.management.partnerContracts)
       if (c.projectId == projectId) 'BP${c.name}',
   ];
+
+  /// 入社前提案で案件が決まり、まだ入社していない人.
+  Iterable<PublicDemoApplicant> get _pendingPreEntryOrders =>
+      workflow.applicants.where(
+        (a) =>
+            a.stage == PublicDemoApplicantStage.juneOrdered &&
+            !a.hasJoined &&
+            a.preEntryProjectId != null,
+      );
+
+  /// 入社前提案の受注 [applicantId] の取引先・案件・単価（通知と社員シートで
+  /// 使う）. 受注していなければ null. 案件一覧の外の受注は、取引先が分からない
+  /// ことと単価が入社月に決まることを書く.
+  String? preEntryOrderLine(String applicantId) {
+    final applicant = workflow.applicants
+        .where((a) => a.id == applicantId)
+        .firstOrNull;
+    if (applicant == null ||
+        applicant.stage != PublicDemoApplicantStage.juneOrdered) {
+      return null;
+    }
+    final assignment = workflow.assignments
+        .where((a) => a.engineerId == applicantId)
+        .firstOrNull;
+    final projectId = assignment?.projectId ?? applicant.preEntryProjectId;
+    final project = projectId == null
+        ? null
+        : PublicDemoSeededProjectGenerator.regenerate(
+            runSeed: runSeed,
+            projectId: projectId,
+          );
+    final rate =
+        assignment?.monthlyRate ??
+        (project == null
+            ? null
+            : quotedRateOf(project.id, project.monthlyRate));
+    return '取引先：${project?.clientName ?? PublicDemoOrderDisplay.unknownClientLabel}\n'
+        '案件：${project?.title ?? assignment?.projectName ?? '新規開発支援'}\n'
+        '単価：${rate == null ? '入社月の契約で決まる' : '${_manPerMonth(rate)}/月'}';
+  }
+
+  static String _manPerMonth(int yen) => yen % 10000 == 0
+      ? '${yen ~/ 10000}万円'
+      : '${(yen / 10000).toStringAsFixed(1)}万円';
 
   int seatsLeft(String projectId) {
     final parsed = PublicDemoClientBook.parseId(projectId);
@@ -200,6 +250,14 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       if (inProgress) ids.add(engineer.id);
     }
     ids.addAll(heldOfferEngineerIdsFor(clientId));
+    for (final applicant in _pendingPreEntryOrders) {
+      if (PublicDemoClientBook.parseId(
+            applicant.preEntryProjectId!,
+          )?.clientId ==
+          clientId) {
+        ids.add(applicant.id);
+      }
+    }
     // BP人材（2026-12-18）: 受注してから契約が終わるまで、BPもその会社の
     // 受け入れ人数に数える.
     for (final contract in state.management.partnerContracts) {
@@ -1474,4 +1532,10 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (drop <= 0) return 0;
     return drop ~/ PublicDemoAnnualIncome.totalMonths ~/ 10000 * 10000;
   }
+}
+
+/// 受注の表示で使う文言.
+abstract final class PublicDemoOrderDisplay {
+  /// 取引先がどこか分からない参画・受注の表示（2026-12-27）.
+  static const String unknownClientLabel = '取引先の記録なし';
 }

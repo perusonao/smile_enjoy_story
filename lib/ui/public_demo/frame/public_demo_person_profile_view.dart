@@ -310,7 +310,8 @@ class _CareerHistory extends StatelessWidget {
                           if (row.clientName.isNotEmpty) row.clientName,
                           row.title,
                         ].join('／'),
-                        maxLines: 1,
+                        // 取引先と案件名は切らない（2026-12-27）.
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 13,

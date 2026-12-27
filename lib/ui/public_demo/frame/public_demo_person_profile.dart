@@ -161,12 +161,14 @@ class PublicDemoCareerRow {
           : PublicDemoSalesDecisions.projectById(aggregate, projectId);
       final rate = a.monthlyRate ?? project?.monthlyRate;
       final end = a.contractEndMonth;
+      // 取引先・単価が分からない参画も、欄を欠かさない（2026-12-27）.
       rows.add(
         PublicDemoCareerRow(
           status: billed.contains(engineerId) ? '参画中' : '参画決定',
-          clientName: project?.clientName ?? '',
+          clientName:
+              project?.clientName ?? PublicDemoOrderDisplay.unknownClientLabel,
           title: project?.title ?? a.projectName,
-          rate: rate == null ? '' : _man(rate),
+          rate: rate == null ? '単価の記録なし' : _man(rate),
           period: billed.contains(engineerId)
               ? (a.monthsCredited > 0 ? '${a.monthsCredited}か月〜' : '今月から')
               : '来月から',
@@ -201,9 +203,11 @@ class PublicDemoCareerRow {
         rows.add(
           PublicDemoCareerRow(
             status: '終了',
-            clientName: e.clientNameSnapshot ?? '',
+            clientName:
+                e.clientNameSnapshot ??
+                PublicDemoOrderDisplay.unknownClientLabel,
             title: e.projectName,
-            rate: e.monthlyRate == null ? '' : _man(e.monthlyRate!),
+            rate: e.monthlyRate == null ? '単価の記録なし' : _man(e.monthlyRate!),
             period:
                 '${e.experienceMonths}か月'
                 '${end == null ? '' : '（${publicDemoMonthLabel(end)}まで）'}',

@@ -793,12 +793,20 @@ class PublicDemoWorkflowState {
   /// The only production way an applicant reaches `juneOrdered`. See this
   /// section's class doc above for why that makes it unreachable without a
   /// genuine offer/interview/pre-entry-interview chain.
-  PublicDemoWorkflowState recordJuneOrder(String applicantId) =>
-      _transitionApplicantStage(
-        applicantId,
-        from: const {PublicDemoApplicantStage.preEntryClientPassed},
-        to: PublicDemoApplicantStage.juneOrdered,
-      );
+  PublicDemoWorkflowState recordJuneOrder(
+    String applicantId, {
+    String? projectId,
+  }) => _withApplicant(
+    applicantId,
+    (applicant) =>
+        applicant.stage == PublicDemoApplicantStage.preEntryClientPassed &&
+            !applicant.hasJoined
+        ? applicant.copyWith(
+            stage: PublicDemoApplicantStage.juneOrdered,
+            preEntryProjectId: projectId,
+          )
+        : applicant,
+  );
 
   PublicDemoWorkflowState _transitionApplicantStage(
     String applicantId, {
@@ -1156,6 +1164,7 @@ class PublicDemoWorkflowState {
             engineerId: applicant.id,
             engineerName: applicant.name,
             projectName: '新規開発支援',
+            projectId: applicant.preEntryProjectId,
             deliveryPressure: 50,
             budgetHealth: 70,
             humanity: 70,
@@ -1921,6 +1930,7 @@ class PublicDemoWorkflowState {
                 engineerId: applicant.id,
                 engineerName: applicant.name,
                 projectName: '新規開発支援',
+                projectId: applicant.preEntryProjectId,
                 deliveryPressure: 50,
                 budgetHealth: 70,
                 humanity: 70,

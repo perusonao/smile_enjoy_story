@@ -101,6 +101,7 @@ class PublicDemoApplicant {
     this.raisedMonthlySalary,
     this.raiseEffectiveMonth,
     this.stage = PublicDemoApplicantStage.applied,
+    this.preEntryProjectId,
     this.bindingOffer,
     this.interviewRecord,
     this.joinRecord,
@@ -140,6 +141,11 @@ class PublicDemoApplicant {
   final int? raisedMonthlySalary;
   final int? raiseEffectiveMonth;
   final PublicDemoApplicantStage stage;
+
+  /// 入社前提案で決まった案件（Owner決定 2026-12-27）. 受注したときに出せる
+  /// 案件があれば、その案件の id. 案件一覧の外の受注と、この項目より前の
+  /// セーブは null.
+  final String? preEntryProjectId;
 
   /// 前職年収（円）. [previousAnnualIncome] がなければ希望給与とIDから決める.
   int get previousAnnual =>
@@ -236,6 +242,7 @@ class PublicDemoApplicant {
     PublicDemoInterviewRecord? interviewRecord,
     PublicDemoJoinRecord? joinRecord,
     bool? qaEvaluationApplies,
+    String? preEntryProjectId,
   }) => PublicDemoApplicant(
     id: id,
     name: name ?? this.name,
@@ -263,6 +270,7 @@ class PublicDemoApplicant {
     interviewRecord: interviewRecord ?? this.interviewRecord,
     joinRecord: joinRecord ?? this.joinRecord,
     qaEvaluationApplies: qaEvaluationApplies ?? this.qaEvaluationApplies,
+    preEntryProjectId: preEntryProjectId ?? this.preEntryProjectId,
     nationality: nationality,
     japaneseLevel: japaneseLevel,
     englishLevel: englishLevel,
@@ -299,6 +307,8 @@ class PublicDemoApplicant {
     'interviewRecordApplicantId': interviewRecord?.applicantId,
     'joinRecordApplicantId': joinRecord?.applicantId,
     'qaEvaluationApplies': qaEvaluationApplies,
+    // 無ければ書かない（前のセーブはそのまま）.
+    if (preEntryProjectId != null) 'preEntryProjectId': preEntryProjectId,
     // 外国籍の仕組み（2026-12-20）: 無ければ書かない（前のセーブはそのまま）.
     if (nationality != null) 'nationality': nationality,
     if (japaneseLevel != null) 'japaneseLevel': japaneseLevel,
@@ -383,6 +393,7 @@ class PublicDemoApplicant {
       // to `false`, which is exactly the "grandfathered" state this P1-1
       // fix requires (see this field's own doc).
       qaEvaluationApplies: json['qaEvaluationApplies'] as bool? ?? false,
+      preEntryProjectId: json['preEntryProjectId'] as String?,
       nationality: json['nationality'] as String?,
       japaneseLevel: _levelOrNull(json['japaneseLevel']),
       englishLevel: _levelOrNull(json['englishLevel']),

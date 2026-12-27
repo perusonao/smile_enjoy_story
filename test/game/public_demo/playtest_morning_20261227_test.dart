@@ -7,6 +7,8 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_hiring_offer_outl
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_offer.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_workflow_state.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_person_profile.dart';
 
 /// 5月の頭に、内定を承諾して入社前提案に進める応募者がいる盤面. [seed] は
 /// 応募者の経験を選ぶ.
@@ -115,6 +117,119 @@ void main() {
       expect(outlook.grossHigh, 510000 - outlook.monthlyLaborCost);
       expect(of(null).grossLow, isNull);
       expect(of(null).grossHigh, isNull);
+    });
+  });
+
+  group('2. 入社前提案で決まった取引先・案件・単価が分かる', () {
+    PublicDemoAggregate order(PublicDemoAggregate a, String id) => a
+        .beginPreEntrySkillSheet(id)
+        .beginPreEntrySelling(id)
+        .introducePreEntryProject(id)
+        .recordPreEntryPartnerInterviewResult(id)
+        .recordPreEntryClientInterviewResult(id)
+        .recordJuneOrder(id);
+
+    bool passes(PublicDemoAggregate a, String id) =>
+        a.workflow.applicants.firstWhere((x) => x.id == id).salesSkillFit >=
+        PublicDemoWorkflowState.preEntryPassScore;
+
+    ({PublicDemoAggregate aggregate, String applicantId}) withProject() =>
+        _mayWhere(
+          (a, id) => passes(a, id) && a.preEntryRateRangeFor(id) != null,
+        );
+
+    PublicDemoAggregate join(PublicDemoAggregate a) =>
+        a.closeMay(week: 9, monthlyExpenses: a.monthEndExpenses);
+
+    test('受注で出せる案件の1件に決まり、入社後もその案件・同じ単価で参画する', () {
+      final board = withProject();
+      final id = board.applicantId;
+      final candidates = [
+        for (final c in board.aggregate.preEntryProjectsFor(id)) c.id,
+      ];
+      final ordered = order(board.aggregate, id);
+      final applicant = ordered.workflow.applicants.firstWhere(
+        (x) => x.id == id,
+      );
+      expect(candidates, contains(applicant.preEntryProjectId));
+      final project = ordered
+          .projectCandidatesForMonth(ordered.state.month)
+          .firstWhere((c) => c.id == applicant.preEntryProjectId);
+      final rate = ordered.quotedRateOf(project.id, project.monthlyRate);
+      final line =
+          '取引先：${project.clientName}\n案件：${project.title}\n'
+          '単価：${rate ~/ 10000}万円/月';
+      expect(ordered.preEntryOrderLine(id), line);
+
+      final joined = join(ordered);
+      final assignment = joined.workflow.assignments.firstWhere(
+        (a) => a.engineerId == id,
+      );
+      expect(assignment.projectId, project.id);
+      expect(assignment.monthlyRate, rate);
+      expect(joined.preEntryOrderLine(id), line);
+      // 入社後の盤面も読み込めて、同じ契約のまま次の月も締められる.
+      final reloaded = PublicDemoAggregate.fromJson(joined.toJson());
+      expect(reloaded.preEntryOrderLine(id), line);
+      final nextMonth = reloaded.closeJune(
+        assignedInJuly: reloaded.juneAssignedInJuly,
+        monthlyExpenses: reloaded.monthEndExpenses,
+      );
+      expect(
+        PublicDemoAggregate.fromJson(nextMonth.toJson()).state.month,
+        7,
+      );
+      final row = PublicDemoCareerRow.of(joined, id).single;
+      expect(row.clientName, project.clientName);
+      expect(row.title, project.title);
+      expect(row.rate, '${rate ~/ 10000}万円/月');
+    });
+
+    test('入社を待つあいだ、その案件の受け入れ枠を押さえる（セーブ後も同じ）', () {
+      final board = withProject();
+      final ordered = order(board.aggregate, board.applicantId);
+      final restored = PublicDemoAggregate.fromJson(ordered.toJson());
+      final projectId = restored.workflow.applicants
+          .firstWhere((x) => x.id == board.applicantId)
+          .preEntryProjectId!;
+      final clientId = PublicDemoClientBook.parseId(projectId)!.clientId;
+      expect(restored.clientHeadcount(clientId), contains(board.applicantId));
+      expect(restored.seatsLeft(projectId), 0);
+      expect(
+        restored.proposalBlockReason(
+          PublicDemoClientBook.firstEngineerId,
+          projectId,
+        ),
+        isNotNull,
+      );
+    });
+
+    test('提案できる案件がないときの受注は、取引先の記録なしとして欠かさず表示する', () {
+      final board = withProject();
+      final id = board.applicantId;
+      final ordered = order(_satoTakesTheSeat(board.aggregate), id);
+      final applicant = ordered.workflow.applicants.firstWhere(
+        (x) => x.id == id,
+      );
+      expect(applicant.stage, PublicDemoApplicantStage.juneOrdered);
+      expect(applicant.preEntryProjectId, isNull);
+      expect(
+        ordered.preEntryOrderLine(id),
+        '取引先：取引先の記録なし\n案件：新規開発支援\n単価：入社月の契約で決まる',
+      );
+      final joined = join(ordered);
+      final rate = joined.workflow.assignments
+          .firstWhere((a) => a.engineerId == id)
+          .monthlyRate!;
+      final row = PublicDemoCareerRow.of(joined, id).single;
+      expect(row.clientName, '取引先の記録なし');
+      expect(row.title, '新規開発支援');
+      expect(row.rate, '${(rate / 10000).round()}万円/月');
+    });
+
+    test('受注していない応募者の表示はない', () {
+      final board = withProject();
+      expect(board.aggregate.preEntryOrderLine(board.applicantId), isNull);
     });
   });
 }

@@ -3355,6 +3355,8 @@ class PublicDemoSalesDecisions {
                   '（入社月から売上が立つ）'
             : '入社してから営業します',
         personId: applicantId,
+        // 決まった取引先・案件・単価（Owner決定 2026-12-27）.
+        detail: success ? current.preEntryOrderLine(applicantId) : null,
       ),
     );
   }

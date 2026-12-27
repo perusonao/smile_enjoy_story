@@ -4,7 +4,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-    show PublicDemoCandidateCardData;
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_annual_income.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_hiring_offer_outlook.dart';

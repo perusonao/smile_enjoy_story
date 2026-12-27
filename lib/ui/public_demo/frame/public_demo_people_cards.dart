@@ -1792,23 +1792,24 @@ class PublicDemoProjectCard extends StatelessWidget {
                                           ),
                                         ),
                                       ),
-                                    Row(
+                                    // 文字を大きくしても収まるように、行ごと縮める.
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
                                           if (data.fieldLabel.isNotEmpty) ...[
-                                            Flexible(
-                                              child: Text(
-                                                data.fieldLabel,
-                                                key: Key(
-                                                  'public-demo-project-field-${data.projectId}',
-                                                ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w700,
-                                                  color:
-                                                      scheme.onSurfaceVariant,
-                                                ),
+                                            Text(
+                                              data.fieldLabel,
+                                              key: Key(
+                                                'public-demo-project-field-${data.projectId}',
+                                              ),
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: scheme.onSurfaceVariant,
                                               ),
                                             ),
                                             const SizedBox(width: 6),
@@ -1823,6 +1824,7 @@ class PublicDemoProjectCard extends StatelessWidget {
                                             ),
                                         ],
                                       ),
+                                    ),
                                   ],
                                 ),
                               ),

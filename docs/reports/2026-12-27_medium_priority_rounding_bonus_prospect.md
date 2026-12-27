@@ -57,7 +57,8 @@ PR #368 とは別のPR。PR #280 の内容は取り込んでいない。
 - 追加: `test/game/public_demo/playtest_medium_three_20261227b_test.dart`（10件: PHP未経験・盛り・経験者・BP・1000シード走査、1万円ずれの恒等式1000シード）。
 - 更新: 見込みの上限で結果が変わる戦略ボットの finalCash 固定値7件、採用画面の粗利の期待値2ファイル、オフィス絵の10人盤面のシード（6→7）。
 - 上限を95に戻すと固定値と盤面のテストは元の値で通ることを確認した（差の原因は上限のみ）。
-- `flutter analyze` / `flutter test` の最終結果はPR本文に記載。
+- 最新の `main`（PR #373 まで）を取り込んだ状態で、`flutter analyze` は指摘なし、`flutter test` は3908件すべて成功。1000シードの出力は取り込み前と同一。
+- `flutter test` は `screenshots/ses-core-gameplay-phase2-recruitment-*.png` を上書きするので、実行後に元に戻した。
 
 ## 1000シードシミュレーション
 `dart run tool/simulate_public_demo_economy_redesign.dart 1000`（完走率／平均企業価値、変更前→変更後）

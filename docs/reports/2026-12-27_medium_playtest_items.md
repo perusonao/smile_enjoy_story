@@ -33,4 +33,7 @@
 ## Draft PR #367〜#370 との重なり
 
 - #370: `public_demo_hiring_offer_outlook.dart` と `public_demo_hiring_interview_view.dart` が衝突する。
+  解消は衝突箇所で #370 側を採り、`public_demo_hiring_offer_outlook.dart` に `public_demo_numbers.dart`・`public_demo_salary.dart` の
+  import を残し、`playtest_medium_items_test.dart` の `languageMonths: 36` を `rateRange: (450000, 700000)` に直す。
+  一時的にそうマージして、解析と対象テスト16件（採用画面がスクロールなしに収まるテストを含む）の合格を確認した。
 - #367・#369: 同じファイルを変えているが、自動マージは通る。#368: 重なりなし。

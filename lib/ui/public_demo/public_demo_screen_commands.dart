@@ -747,7 +747,7 @@ extension _SCommands on _S {
     // Opening Context again on the next fresh playthrough.
     await widget.openingMarker.clear();
     final showOpening = await _resolveShowOpening(hasRestoredSave: false);
-    // 1年目のガイド: やり直しは新しい周回（2周目ならガイドはオフで始まる）.
+    // 1年目のガイド: やり直し・次の期は新しいゲーム（ガイドはオンで始まる）.
     await _guideStore.startNewRun();
     final guide = await _guideStore.load();
     if (!mounted) return;

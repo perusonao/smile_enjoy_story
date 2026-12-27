@@ -35,6 +35,16 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-27）— ガイドの重なり・既定オン・入社予定の見せ方（中優先度3件）
+
+実施はDraft PR（ブランチ `claude/charming-hamilton-9lp2ox`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_guide_and_joining.md`。
+
+1. ガイドの吹き出しと札（チップ）の重なりを解消する。
+2. 新しいゲームではガイドを既定オンにする（「2周目はオフ」「製品版はオフ」の以前の既定は置き換える。続きから遊ぶときは選んだ設定のまま）。
+3. 入社前の社員のオフィスでの見せ方と人数の数え方を分かるようにする。
+
+---
+
 ## Owner決定（2026-12-27）— 待機者がいる月は提案が最優先のミッション
 
 実施はDraft PR（ブランチ `claude/sleepy-faraday-r5e3ac`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_idle_mission_priority.md`。

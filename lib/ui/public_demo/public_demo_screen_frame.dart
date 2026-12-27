@@ -802,8 +802,12 @@ extension _SFrame on _S {
     }
     final before = _game;
     final result = PublicDemoDecisions.apply(_game, decision, choice);
-    if (PublicDemoDecisions.dismisses(decision, choice) &&
-        identical(result.aggregate, before)) {
+    // 2026-12-26: 「増やさない」「まだしない」を選んだ月は、同じ案内を
+    // 任意の判断として出し直さない（決定済みの見送り）.
+    if ((PublicDemoDecisions.dismisses(decision, choice) &&
+            identical(result.aggregate, before)) ||
+        choice == 'prospect:none' ||
+        choice == 'recruit:later') {
       _setState(() => _dismissedDecisionKeys.add('${s.month}:${decision.id}'));
     }
     if (decision.kind == PublicDemoDecisionKind.proposeProject &&
@@ -827,7 +831,10 @@ extension _SFrame on _S {
       );
       // 2026-12-20: 面談の合否・見送りは大きく出すが、ただの「受注OK」「開拓OK」
       // のような成功の確認は、OKを押させずに上のトーストで伝える.
+      // 2026-12-27: 入社前提案の受注は、取引先・案件・単価がトーストに
+      // 収まらないのでシートで出す.
       if (outcome.success &&
+          !outcome.needsSheet &&
           choice != 'negotiate' &&
           decision.kind != PublicDemoDecisionKind.attendInterview) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1232,7 +1239,12 @@ extension _SFrame on _S {
                 leading: PublicDemoFace(personId: data.applicantId, size: 32),
                 title: Text(data.interviewed ? '${data.name}（面接済）' : data.name),
                 subtitle: Text(
-                  '希望月給${publicDemoManYen(data.salary)}・見込み単価${data.rateBand}',
+                  '希望月給${publicDemoManYen(data.salary)}・'
+                  '${switch (data.rateRange) {
+                    null => '今は単価の目安なし',
+                    (final low, final high) when low == high => '狙える単価${publicDemoManYen(low)}',
+                    (final low, final high) => '狙える単価${(low / 10000).round()}〜${publicDemoManYen(high)}',
+                  }}',
                 ),
                 onTap: () => Navigator.of(sheetContext).pop(data.applicantId),
               ),
@@ -1517,6 +1529,12 @@ extension _SFrame on _S {
       _game.salesRepPersonId: _game.salesRepName,
       for (final staff in _game.salesStaffNames) staff.id: staff.name,
     });
+    PublicDemoPortraits.rememberGenders({
+      for (final applicant in workflow.applicants)
+        applicant.id: applicant.effectiveGender,
+      for (final engineer in workflow.engineers)
+        engineer.id: _game.genderOfEngineer(engineer.id),
+    });
     PublicDemoPortraits.salesVoicePersonId = _game.salesRepPersonId;
     PublicDemoPortraits.rememberFaces({
       for (final entry in _game.editor.people.entries)
@@ -1559,6 +1577,17 @@ extension _SFrame on _S {
         PublicDemoEarningBand(
           display: display,
           onTap: terminal ? null : () => _switchTab(_S._employeesTabIndex),
+          onEarningTap: terminal
+              ? null
+              : () => unawaited(
+                  showPublicDemoEarningSheet(
+                    c,
+                    PublicDemoEnterpriseValue.earningLinesOf(
+                      state: _game.state,
+                      workflow: _game.workflow,
+                    ),
+                  ),
+                ),
           reputation: PublicDemoReputation.enabled
               ? PublicDemoReputationBadgeData(
                   value: _game.management.reputation,
@@ -1613,17 +1642,17 @@ extension _SFrame on _S {
                     builder: (context, toasts, callout) =>
                         toasts > 0 ? const SizedBox.shrink() : callout!,
                     child: PublicDemoGuideModalGate(
-                    child: PublicDemoGuideCallout(
-                      hint: guideHint,
-                      text: focus.text,
-                      anchors: _guideAnchors,
-                      pointing: focus.spot != _GuideSpot.none,
-                      standalone:
-                          !_guideEnabled ||
-                          PublicDemoGuide.isUnlockKey(guideHint.tipKey),
-                      onClose: () => _closeGuideBubble(guideHint),
+                      child: PublicDemoGuideCallout(
+                        hint: guideHint,
+                        text: focus.text,
+                        anchors: _guideAnchors,
+                        pointing: focus.spot != _GuideSpot.none,
+                        standalone:
+                            !_guideEnabled ||
+                            PublicDemoGuide.isUnlockKey(guideHint.tipKey),
+                        onClose: () => _closeGuideBubble(guideHint),
+                      ),
                     ),
-                  ),
                   ),
                 ),
               if (!terminal && _hiyoriExpanded)
@@ -2058,8 +2087,10 @@ extension _SFrameTabs on _S {
       child: PublicDemoStaffRow(
         personId: 'hiyori',
         name: '佐倉 ひより',
+        ageLabel: '${_game.hiyoriAge}歳',
         badge: _game.hiyoriTitle,
         comment: comment,
+        notice: _game.hiyoriNextMonthNotice,
         density: density,
         attention: pathPending,
         onTap: pathPending

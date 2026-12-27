@@ -1,8 +1,12 @@
 import '../../domain/generation/applicant_distribution.dart';
+import '../../domain/generation/name_pool.dart';
 import '../../domain/models/employee_relationship_event.dart';
 import '../../domain/models/engineer.dart';
+import '../../domain/models/gender.dart';
+import 'public_demo_age.dart';
 import 'public_demo_annual_income.dart';
 import 'public_demo_binding_offer.dart';
+import 'public_demo_candidate_archetype.dart';
 import 'public_demo_fiscal_close_id.dart';
 import 'public_demo_state.dart';
 
@@ -101,6 +105,7 @@ class PublicDemoApplicant {
     this.raisedMonthlySalary,
     this.raiseEffectiveMonth,
     this.stage = PublicDemoApplicantStage.applied,
+    this.preEntryProjectId,
     this.bindingOffer,
     this.interviewRecord,
     this.joinRecord,
@@ -108,6 +113,8 @@ class PublicDemoApplicant {
     this.nationality,
     this.japaneseLevel,
     this.englishLevel,
+    this.gender,
+    this.ageInYearOne,
   }) : assert(experienceMonths >= 0, 'experienceMonths must not be negative');
 
   final String id;
@@ -140,6 +147,11 @@ class PublicDemoApplicant {
   final int? raisedMonthlySalary;
   final int? raiseEffectiveMonth;
   final PublicDemoApplicantStage stage;
+
+  /// 入社前提案で決まった案件（Owner決定 2026-12-27）. 受注したときに出せる
+  /// 案件があれば、その案件の id. 案件一覧の外の受注と、この項目より前の
+  /// セーブは null.
+  final String? preEntryProjectId;
 
   /// 前職年収（円）. [previousAnnualIncome] がなければ希望給与とIDから決める.
   int get previousAnnual =>
@@ -200,6 +212,48 @@ class PublicDemoApplicant {
   final int? japaneseLevel;
   final int? englishLevel;
 
+  /// 性別. 前のセーブや手書きの候補者には無く（null。セーブにも書かない）、
+  /// そのときは [effectiveGender] が決める. 能力・給与・合否には使わない.
+  final Gender? gender;
+
+  /// 1年目の年齢（応募した年から逆算）. 前のセーブや手書きの候補者には無く
+  /// （null。セーブにも書かない）、そのときは履歴書の年齢などから決める.
+  final int? ageInYearOne;
+
+  /// [month] 時点の年齢. [appliedMonth] は応募した月（分からなければ1年目）.
+  int ageAt(int month, {int? appliedMonth}) {
+    var base = ageInYearOne;
+    if (base == null) {
+      final written =
+          PublicDemoCandidateArchetype.forApplicantId(id)?.age ??
+          PublicDemoAge.inSummary(resumeSummary);
+      base = written != null
+          ? PublicDemoAge.inYearOneFrom(
+              age: written,
+              month: appliedMonth ?? PublicDemoCalendar.firstMonth,
+            )
+          : PublicDemoAge.fixedApplicants[id] ??
+                PublicDemoAge.fallback(experienceMonths);
+    }
+    return PublicDemoAge.at(inYearOne: base, month: month);
+  }
+
+  /// この人の性別. 記録があればそれ、名前つき候補者はその人の性別、
+  /// どちらも無ければ名前から決まる.
+  Gender get effectiveGender =>
+      gender ??
+      PublicDemoCandidateArchetype.forApplicantId(id)?.gender ??
+      genderOfPersonName(name);
+
+  /// 国籍. 記録のない人は日本.
+  String get effectiveNationality => nationality ?? nativeNationality;
+
+  /// 履歴書の「性別・国籍」の一行. 例：「男性・日本」
+  /// 「女性・ベトナム（日本語N3）」.
+  String get profileLine =>
+      '${effectiveGender.label}・$effectiveNationality'
+      '${isForeign ? '（日本語${japaneseLevelLabel(effectiveJapaneseLevel)}）' : ''}';
+
   /// 外国籍の人か（国籍が日本以外）.
   bool get isForeign => nationality != null && nationality != '日本';
 
@@ -236,6 +290,8 @@ class PublicDemoApplicant {
     PublicDemoInterviewRecord? interviewRecord,
     PublicDemoJoinRecord? joinRecord,
     bool? qaEvaluationApplies,
+    String? preEntryProjectId,
+    Gender? gender,
   }) => PublicDemoApplicant(
     id: id,
     name: name ?? this.name,
@@ -263,9 +319,12 @@ class PublicDemoApplicant {
     interviewRecord: interviewRecord ?? this.interviewRecord,
     joinRecord: joinRecord ?? this.joinRecord,
     qaEvaluationApplies: qaEvaluationApplies ?? this.qaEvaluationApplies,
+    preEntryProjectId: preEntryProjectId ?? this.preEntryProjectId,
     nationality: nationality,
     japaneseLevel: japaneseLevel,
     englishLevel: englishLevel,
+    gender: gender ?? this.gender,
+    ageInYearOne: ageInYearOne,
   );
 
   /// Complete persistence form for this workflow entity.  The record IDs are
@@ -299,10 +358,15 @@ class PublicDemoApplicant {
     'interviewRecordApplicantId': interviewRecord?.applicantId,
     'joinRecordApplicantId': joinRecord?.applicantId,
     'qaEvaluationApplies': qaEvaluationApplies,
+    // 無ければ書かない（前のセーブはそのまま）.
+    if (preEntryProjectId != null) 'preEntryProjectId': preEntryProjectId,
     // 外国籍の仕組み（2026-12-20）: 無ければ書かない（前のセーブはそのまま）.
     if (nationality != null) 'nationality': nationality,
     if (japaneseLevel != null) 'japaneseLevel': japaneseLevel,
     if (englishLevel != null) 'englishLevel': englishLevel,
+    // 性別（2026-12-26）: 無ければ書かない（前のセーブはそのまま）.
+    if (gender != null) 'gender': gender!.jsonValue,
+    if (ageInYearOne != null) 'ageInYearOne': ageInYearOne,
   };
 
   factory PublicDemoApplicant.fromJson(Map<String, dynamic> json) {
@@ -383,9 +447,12 @@ class PublicDemoApplicant {
       // to `false`, which is exactly the "grandfathered" state this P1-1
       // fix requires (see this field's own doc).
       qaEvaluationApplies: json['qaEvaluationApplies'] as bool? ?? false,
+      preEntryProjectId: json['preEntryProjectId'] as String?,
       nationality: json['nationality'] as String?,
       japaneseLevel: _levelOrNull(json['japaneseLevel']),
       englishLevel: _levelOrNull(json['englishLevel']),
+      gender: Gender.tryParse(json['gender']),
+      ageInYearOne: json['ageInYearOne'] as int?,
     );
   }
 

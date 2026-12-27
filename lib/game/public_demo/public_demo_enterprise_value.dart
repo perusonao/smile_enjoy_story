@@ -132,6 +132,54 @@ class PublicDemoEnterpriseValue {
     return 0.7;
   }
 
+  /// 今月の稼ぐ力の内訳: 請求する人（自社社員・BP）ごとの単価と人件費
+  /// （BPは支払い）。[evaluate] の参画粗利はこの行の合計なので、内訳の合計は
+  /// 上部の「今月の稼ぐ力」と必ず一致する.
+  static List<PublicDemoEarningLine> earningLinesOf({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+  }) {
+    final applicants = workflow.joinedApplicants.toList(growable: false);
+    final billing = workflow.assignedEngineerIds(month: state.month);
+    return [
+      for (final assignment in workflow.assignments)
+        if (billing.contains(assignment.engineerId))
+          PublicDemoEarningLine(
+            name:
+                workflow.engineers
+                    .where((e) => e.id == assignment.engineerId)
+                    .firstOrNull
+                    ?.name ??
+                applicants
+                    .where((a) => a.id == assignment.engineerId)
+                    .firstOrNull
+                    ?.name ??
+                '社員',
+            rate:
+                assignment.monthlyRate ??
+                PublicDemoAssignmentPricing.unpricedAssignmentRate,
+            cost: PublicDemoSalary.laborCostFor(
+              PublicDemoSalary.currentMonthlySalaryFor(
+                    assignment.engineerId,
+                    applicants: applicants,
+                    month: state.month,
+                  ) ??
+                  0,
+            ),
+          ),
+      for (final c in PublicDemoPartnerStaff.activeIn(
+        state.management,
+        state.month,
+      ))
+        PublicDemoEarningLine(
+          name: c.name,
+          rate: c.rate,
+          cost: c.payment,
+          partner: true,
+        ),
+    ];
+  }
+
   static PublicDemoEnterpriseValueBreakdown evaluate({
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
@@ -149,17 +197,10 @@ class PublicDemoEnterpriseValue {
     );
 
     final billing = workflow.assignedEngineerIds(month: state.month);
-    var grossProfit = 0;
-    for (final assignment in workflow.assignments) {
-      if (!billing.contains(assignment.engineerId)) continue;
-      final rate =
-          assignment.monthlyRate ??
-          PublicDemoAssignmentPricing.unpricedAssignmentRate;
-      grossProfit += PublicDemoNumbers.grossYen(
-        rate,
-        laborCostOf(assignment.engineerId),
-      );
-    }
+    final lines = earningLinesOf(state: state, workflow: workflow);
+    final grossProfit = lines
+        .where((l) => !l.partner)
+        .fold<int>(0, (sum, l) => sum + l.gross);
 
     final rosterIds = <String>{
       for (final engineer in workflow.engineers) engineer.id,
@@ -227,15 +268,30 @@ class PublicDemoEnterpriseValue {
       departureCount: departureCount,
       partnerEarningPower: partnerEarningPower,
       inHouseEarningPower: inHouseValue,
-      monthlyPartnerGross:
-          PublicDemoPartnerStaff.activeIn(state.management, state.month).fold(
-            0,
-            (sum, c) => sum + PublicDemoNumbers.grossYen(c.rate, c.payment),
-          ),
+      monthlyPartnerGross: lines
+          .where((l) => l.partner)
+          .fold<int>(0, (sum, l) => sum + l.gross),
       // 製品版3モード 調整5: 称号の線は年数で変わる.
       year: year ?? PublicDemoCalendar.yearOf(state.month),
     );
   }
+}
+
+/// 稼ぐ力の内訳の1行（1人ぶんの「単価 − 人件費」。BPは「単価 − 支払い」）.
+class PublicDemoEarningLine {
+  const PublicDemoEarningLine({
+    required this.name,
+    required this.rate,
+    required this.cost,
+    this.partner = false,
+  });
+
+  final String name;
+  final int rate;
+  final int cost;
+  final bool partner;
+
+  int get gross => PublicDemoNumbers.grossYen(rate, cost);
 }
 
 class PublicDemoEnterpriseValueBreakdown {

@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/generation/name_pool.dart';
+import '../../../domain/models/gender.dart';
+
 import '../../../game/public_demo/public_demo_candidate_archetype.dart';
 import '../../../game/public_demo/public_demo_interview_game.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
@@ -38,20 +41,10 @@ abstract final class PublicDemoPortraits {
     'mentor',
   ];
 
-  /// 生成で使う下の名前のうち女性の名前（`name_pool.dart` の
-  /// `givenNamePool` と、序盤の固定の応募者の名前）. ほかは男性として扱う.
-  static const Set<String> femaleGivenNames = {
-    '陽菜',
-    '結衣',
-    '美咲',
-    '花子',
-    '真由',
-    '智子',
-    '沙織',
-    '愛',
-  };
-
   static final Map<String, String> _namesById = {};
+
+  /// 性別（社員・応募者id → 性別）. 表示専用.
+  static final Map<String, Gender> _gendersById = {};
 
   /// 社員エディット（2026-12-18）: 自分で選んだ顔（社員id → 顔の鍵）. 表示専用.
   static final Map<String, String> _facesById = {};
@@ -76,24 +69,28 @@ abstract final class PublicDemoPortraits {
   static void rememberNames(Map<String, String> namesById) =>
       _namesById.addAll(namesById);
 
+  /// 性別を覚える. 名前を変えても絵の性別が変わらないようにする.
+  static void rememberGenders(Map<String, Gender> gendersById) =>
+      _gendersById.addAll(gendersById);
+
   /// 判断シートの営業の吹き出しの顔（雇った営業担当. 表示専用）.
   static String salesVoicePersonId = _salesRepId;
 
   @visibleForTesting
   static void forgetNamesForTesting() {
     _namesById.clear();
+    _gendersById.clear();
     _facesById.clear();
     salesVoicePersonId = _salesRepId;
   }
 
-  static bool isFemaleName(String name) {
-    final parts = name.trim().split(RegExp('[ \u3000]+'));
-    return femaleGivenNames.contains(parts.last);
-  }
-
-  /// 名前付き12名以外の人の絵. 同じ人（id）にはいつも同じ絵.
+  /// 名前付き12名以外の人の絵. 性別に合う側から選び、同じ人（id）には
+  /// いつも同じ絵. 性別は [rememberGenders] で覚えた値、なければ名前から.
   static String generatedPortraitFor(String personId, String name) {
-    final keys = isFemaleName(name) ? femaleCandidateKeys : maleCandidateKeys;
+    final gender = _gendersById[personId] ?? genderOfPersonName(name);
+    final keys = gender == Gender.female
+        ? femaleCandidateKeys
+        : maleCandidateKeys;
     var hash = 0;
     for (final unit in personId.codeUnits) {
       hash = (hash * 31 + unit) & 0x7fffffff;
@@ -115,10 +112,15 @@ abstract final class PublicDemoPortraits {
       case 'hiyori':
         return AssetPaths.navigatorNormal;
     }
+    // 名前つき候補者は専用の絵. 生成した名前つき枠（`gen-`）には専用の絵が
+    // ないので、下の名前・性別から決める.
     if (personId.startsWith(PublicDemoCandidateArchetype.idPrefix)) {
-      return AssetPaths.candidatePortraits[personId.substring(
-        PublicDemoCandidateArchetype.idPrefix.length,
-      )];
+      if (AssetPaths.candidatePortraits[personId.substring(
+            PublicDemoCandidateArchetype.idPrefix.length,
+          )]
+          case final portrait?) {
+        return portrait;
+      }
     }
     if (AssetPaths.clientPortraits[personId] case final client?) {
       return client;

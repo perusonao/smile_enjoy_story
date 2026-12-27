@@ -491,7 +491,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           .firstOrNull;
       if (archetype != null && !m.metArchetypes.contains(archetype.key)) {
         nextWorkflow = nextWorkflow.withGeneratedApplicants([
-          archetype.toApplicant(),
+          archetype.toApplicant(month: state.month),
         ]);
         m = m.copyWith(metArchetypes: [...m.metArchetypes, archetype.key]);
       }
@@ -816,6 +816,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   String _engineerName(String engineerId) =>
       workflow.engineers
           .where((engineer) => engineer.id == engineerId)
+          .firstOrNull
+          ?.name ??
+      // 入社前提案で枠を押さえている、入社前の人.
+      workflow.applicants
+          .where((applicant) => applicant.id == engineerId)
           .firstOrNull
           ?.name ??
       engineerId;

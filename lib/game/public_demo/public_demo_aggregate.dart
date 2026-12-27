@@ -1,10 +1,14 @@
 import 'dart:math' show max;
 
+import '../../domain/generation/applicant_distribution.dart';
+import '../../domain/generation/name_pool.dart';
 import '../../domain/models/career_history_entry.dart';
+import '../../domain/models/gender.dart';
 import '../../domain/models/project.dart';
-import '../../domain/models/sales_profile.dart' show Industry;
+import '../../domain/models/sales_profile.dart' show EmployeeAbility, Industry;
 import '../models/client_interview.dart';
 import '../models/recruitment_interview.dart';
+import 'public_demo_age.dart';
 import 'public_demo_assignment.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_engineer_runtime.dart';
@@ -1203,7 +1207,7 @@ class PublicDemoAggregate {
     if (archetype != null && generated.isNotEmpty) {
       generated = List.unmodifiable([
         ...generated.take(generated.length - 1),
-        archetype.toApplicant(),
+        archetype.toApplicant(month: state.month),
       ]);
       nextState = nextState.withManagement(
         nextState.management.copyWith(
@@ -1518,8 +1522,22 @@ class PublicDemoAggregate {
   PublicDemoAggregate introducePreEntryProject(String applicantId) =>
       _copyWith(workflow: workflow.introducePreEntryProject(applicantId));
 
-  PublicDemoAggregate recordJuneOrder(String applicantId) =>
-      _copyWith(workflow: workflow.recordJuneOrder(applicantId));
+  /// 入社前提案の受注. 出せる案件（[preEntryProjectsFor]）があれば、その中の
+  /// 1件に決める（Owner決定 2026-12-27: 取引先・案件・単価が分かる受注にする）.
+  PublicDemoAggregate recordJuneOrder(String applicantId) {
+    final projects = preEntryProjectsFor(applicantId);
+    final picked = projects.isEmpty
+        ? null
+        : projects[PublicDemoRng.random(
+            runSeed: runSeed,
+            month: state.month,
+            namespace: PublicDemoRngNamespace.clientBook,
+            identifier: 'preEntryOrder:$applicantId',
+          ).nextInt(projects.length)];
+    return _copyWith(
+      workflow: workflow.recordJuneOrder(applicantId, projectId: picked?.id),
+    );
+  }
 
   /// Records a partner or client interview outcome for an engineer's sales
   /// pipeline (WORKFLOW-STATE-1AB FIX5 P1, replacing

@@ -93,7 +93,10 @@ class PublicDemoRandomEventDecisions {
     return switch (event.kind) {
       PublicDemoRandomEventKind.poachRumor =>
         '$nameに他社から声がかかっているらしい。満足度$sat/100',
-      PublicDemoRandomEventKind.referral => '知り合いから「会ってほしい人がいる」と紹介があった',
+      PublicDemoRandomEventKind.referral =>
+        event.targetId == null
+            ? '知り合いから「会ってほしい人がいる」と紹介があった'
+            : '$nameが「会ってほしい人がいる」と紹介を申し出た',
       PublicDemoRandomEventKind.illness => '$nameが体調を崩している。満足度$sat/100',
       PublicDemoRandomEventKind.certification => '$nameが資格試験を受けたいと言っている',
       PublicDemoRandomEventKind.budgetCut =>
@@ -150,7 +153,9 @@ class PublicDemoRandomEventDecisions {
         '行動は営業に使いたいです。手当で済ませて、案件を取りに行きましょう。',
       ),
       PublicDemoRandomEventKind.referral => (
-        '紹介料はかかりますが、知り合いの紹介なら外れが少ないです。',
+        event.targetId == null
+            ? '紹介料はかかりますが、知り合いの紹介なら外れが少ないです。'
+            : '手当は入社したときと6か月後だけです。社員の紹介は心強いですね。',
         '会うだけならすぐです。良ければ採用の候補が1人増えます。',
       ),
       PublicDemoRandomEventKind.illness => (

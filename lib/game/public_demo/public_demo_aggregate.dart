@@ -11,6 +11,7 @@ import '../models/recruitment_interview.dart';
 import 'public_demo_age.dart';
 import 'public_demo_assignment.dart';
 import 'public_demo_assignment_pricing.dart';
+import 'public_demo_employee_referral.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_enterprise_value.dart';
 import 'public_demo_exact_man.dart';
@@ -105,6 +106,7 @@ part 'public_demo_aggregate_continue.dart';
 part 'public_demo_aggregate_partner.dart';
 part 'public_demo_aggregate_welfare.dart';
 part 'public_demo_aggregate_privacy.dart';
+part 'public_demo_aggregate_referral.dart';
 part 'public_demo_aggregate_in_house.dart';
 part 'public_demo_aggregate_contract_work.dart';
 part 'public_demo_aggregate_contract_talks.dart';
@@ -925,9 +927,9 @@ class PublicDemoAggregate {
     final taken = _copyWith(state: state.takeEmergencyLoan());
     // 月次の見込みは、締めた月の月末直前の値を締めのときに残してある（融資は
     // 「決めたお金」として、結果の見込みに織り込まれる）.
-    return taken
-        ._withValueScenesRefreshed()
-        ._withYearValueRecorded(closedMonth);
+    return taken._withValueScenesRefreshed()._withYearValueRecorded(
+      closedMonth,
+    );
   }
 
   /// 緊急融資を受けず、ゲームオーバーにする. 判断待ちのときだけ.

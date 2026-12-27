@@ -101,6 +101,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_catalog.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_industry_news.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_emergency_loan.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_employee_referral.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_hiyori.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_in_house.dart';
@@ -122,6 +123,28 @@ Future<void> main(List<String> args) async {
   final seedCount = args.isNotEmpty ? int.parse(args[0]) : 1000;
   final seedOffset = args.length > 1 ? int.parse(args[1]) : 0;
   print('seeds $seedOffset..${seedOffset + seedCount - 1} (n=$seedCount)');
+  if (args.length > 2 && args[2] == 'referral') {
+    final lines = await Future.wait([
+      for (final playMode in [
+        PublicDemoPlayMode.trial,
+        PublicDemoPlayMode.fixedYears(2),
+        PublicDemoPlayMode.fixedYears(3),
+      ])
+        for (final base in PublicDemoStrategyPolicy.redesign.take(4))
+          Isolate.run(
+            () => _referralReport(base, seedCount, seedOffset, playMode),
+          ),
+    ]);
+    print('');
+    print(
+      '=== 紹介手当 入社${PublicDemoReferralAllowance.onJoin ~/ 10000}万'
+      '／6か月後${PublicDemoReferralAllowance.afterSixMonths ~/ 10000}万 ===',
+    );
+    for (final line in lines) {
+      print(line);
+    }
+    return;
+  }
   if (args.length > 2 && args[2] == 'modes') {
     _reportModes(seedCount, seedOffset);
     return;
@@ -592,6 +615,74 @@ Future<void> main(List<String> args) async {
       print(line);
     }
   }
+}
+
+/// 社員紹介の紹介手当（2026-12-27）: [base] を回し、紹介・入社・支払い・
+/// 不支給の回数と、支払額、最後の企業価値（未完走=0）を数える.
+String _referralReport(
+  PublicDemoStrategyPolicy base,
+  int count,
+  int offset,
+  PublicDemoPlayMode playMode,
+) {
+  var runsMet = 0;
+  var runsHired = 0;
+  var met = 0;
+  var hired = 0;
+  var first = 0;
+  var second = 0;
+  var forfeited = 0;
+  var paid = 0;
+  var finished = 0;
+  var values = 0;
+  for (var i = 0; i < count; i++) {
+    final a = PublicDemoStrategyBot.run(
+      offset + i,
+      base,
+      playMode: playMode,
+    ).finalAggregate;
+    final m = a.state.management;
+    final terminal = a.state.financialStatus.isTerminal;
+    if (!terminal) finished++;
+    values += terminal ? 0 : a.enterpriseValue.value;
+    paid += m.referralCosts.values.fold(0, (sum, v) => sum + v);
+    if (m.referrals.isNotEmpty) runsMet++;
+    met += m.referrals.length;
+    var any = false;
+    for (final r in m.referrals) {
+      final joined = m.joinMonths[r.applicantId];
+      if (joined == null) continue;
+      any = true;
+      hired++;
+      bool paidIn(int month, String tail) => m.events.any(
+        (e) =>
+            e.kind == PublicDemoManagementEventKind.referralAllowance &&
+            e.month == month &&
+            e.text.endsWith(tail),
+      );
+      final name = a.workflow.engineers
+          .where((x) => x.id == r.applicantId)
+          .firstOrNull
+          ?.name;
+      final due = joined + PublicDemoReferralAllowance.secondPaymentAfterMonths;
+      if (paidIn(joined, 'の入社）')) first++;
+      if (paidIn(due, '入社6か月）')) {
+        second++;
+      } else if (due <= a.state.month &&
+          !terminal &&
+          (name == null ||
+              !a.workflow.engineers.any((x) => x.id == r.referrerId))) {
+        forfeited++;
+      }
+    }
+    if (any) runsHired++;
+  }
+  String pct(int n) => '${(n / count * 100).toStringAsFixed(1)}%';
+  return '${base.name}［${playMode.label}］: '
+      '紹介で会う ${pct(runsMet)}（計$met人） / 入社 ${pct(runsHired)}（計$hired人） / '
+      '1回目 $first / 2回目 $second / 2回目なし(退職) $forfeited / '
+      '手当の平均 ${(paid / count / 10000).toStringAsFixed(1)}万/回 / '
+      '完走 ${pct(finished)} / 平均企業価値 ${(values / count / 10000).round()}万';
 }
 
 /// 私生活エピソード（2026-12-20）: [base] を答え方それぞれで回し、シードごとに

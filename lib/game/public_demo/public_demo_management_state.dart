@@ -1,3 +1,4 @@
+import 'public_demo_employee_referral.dart';
 import 'public_demo_bonus.dart';
 import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
@@ -87,6 +88,9 @@ enum PublicDemoManagementEventKind {
 
   /// 福利厚生パッケージ（2026-12-18）: 福利厚生の段階を変えた.
   welfareChange,
+
+  /// 社員紹介の紹介手当（2026-12-27）: 手当を払った.
+  referralAllowance,
 
   /// 撤退・契約終了・相談（2026-12-18）: 社員からの相談と、その答え.
   consultation,
@@ -403,6 +407,8 @@ class PublicDemoManagementState {
     this.partnerAttempts = const [],
     this.welfareChanges = const {},
     this.welfareCosts = const {},
+    this.referrals = const [],
+    this.referralCosts = const {},
     this.contractTalksValue,
     this.hiringInterviews = const {},
     this.oneOnOneGames = const {},
@@ -519,6 +525,14 @@ class PublicDemoManagementState {
 
   int welfareCostPaidIn(int month) => welfareCosts['$month'] ?? 0;
 
+  /// 社員紹介の紹介手当（2026-12-27）: 社員が紹介した応募者の記録.
+  final List<PublicDemoEmployeeReferral> referrals;
+
+  /// 紹介手当: 締めで払った金額（月 → 円。0の月は残さない）.
+  final Map<String, int> referralCosts;
+
+  int referralCostPaidIn(int month) => referralCosts['$month'] ?? 0;
+
   /// 撤退・契約終了・相談（2026-12-18）: null は何もない（セーブに書かない）.
   final PublicDemoContractTalks? contractTalksValue;
 
@@ -570,7 +584,8 @@ class PublicDemoManagementState {
   /// 自社開発（2026-12-21）: 開発の記録。空なら null（セーブに書かない）.
   final PublicDemoInHouseLog? inHouseValue;
 
-  PublicDemoInHouseLog get inHouse => inHouseValue ?? PublicDemoInHouseLog.empty;
+  PublicDemoInHouseLog get inHouse =>
+      inHouseValue ?? PublicDemoInHouseLog.empty;
 
   PublicDemoNewsLog get industryNews =>
       industryNewsValue ?? PublicDemoNewsLog.empty;
@@ -897,6 +912,8 @@ class PublicDemoManagementState {
     List<PublicDemoPartnerAttempt>? partnerAttempts,
     Map<String, int>? welfareChanges,
     Map<String, int>? welfareCosts,
+    List<PublicDemoEmployeeReferral>? referrals,
+    Map<String, int>? referralCosts,
     PublicDemoContractTalks? contractTalks,
     Map<String, String>? hiringInterviews,
     Map<String, String>? oneOnOneGames,
@@ -975,6 +992,8 @@ class PublicDemoManagementState {
     partnerAttempts: List.unmodifiable(partnerAttempts ?? this.partnerAttempts),
     welfareChanges: Map.unmodifiable(welfareChanges ?? this.welfareChanges),
     welfareCosts: Map.unmodifiable(welfareCosts ?? this.welfareCosts),
+    referrals: List.unmodifiable(referrals ?? this.referrals),
+    referralCosts: Map.unmodifiable(referralCosts ?? this.referralCosts),
     contractTalksValue: contractTalks == null
         ? contractTalksValue
         : (contractTalks.isEmpty ? null : contractTalks),
@@ -1063,6 +1082,8 @@ class PublicDemoManagementState {
       partnerAttempts.isEmpty &&
       welfareChanges.isEmpty &&
       welfareCosts.isEmpty &&
+      referrals.isEmpty &&
+      referralCosts.isEmpty &&
       contractTalksValue == null &&
       hiringInterviews.isEmpty &&
       oneOnOneGames.isEmpty &&
@@ -1151,6 +1172,10 @@ class PublicDemoManagementState {
     // save that never changed the package stays byte-identical.
     if (welfareChanges.isNotEmpty) 'welfareChanges': welfareChanges,
     if (welfareCosts.isNotEmpty) 'welfareCosts': welfareCosts,
+    // 社員紹介の紹介手当（2026-12-27）: same rule — only when present.
+    if (referrals.isNotEmpty)
+      'referrals': [for (final r in referrals) r.toJson()],
+    if (referralCosts.isNotEmpty) 'referralCosts': referralCosts,
     // 撤退・契約終了・相談（2026-12-18）: same rule — only when present.
     if (contractTalksValue != null)
       'contractTalks': contractTalksValue!.toJson(),
@@ -1497,6 +1522,14 @@ class PublicDemoManagementState {
         _validWelfareChanges(intMap(json['welfareChanges'])),
       ),
       welfareCosts: Map.unmodifiable(intMap(json['welfareCosts'])),
+      referrals: switch (json['referrals']) {
+        null => const [],
+        final List raw => List.unmodifiable(
+          raw.map(PublicDemoEmployeeReferral.fromJson),
+        ),
+        _ => throw const FormatException('Invalid referrals'),
+      },
+      referralCosts: Map.unmodifiable(intMap(json['referralCosts'])),
       contractTalksValue: switch (json['contractTalks']) {
         null => null,
         final Map raw => () {

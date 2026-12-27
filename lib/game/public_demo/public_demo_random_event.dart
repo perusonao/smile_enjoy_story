@@ -1,3 +1,4 @@
+import 'public_demo_employee_referral.dart';
 import 'public_demo_assignment.dart';
 import 'public_demo_candidate_archetype.dart';
 import 'public_demo_company_trip.dart';
@@ -431,6 +432,19 @@ class PublicDemoRandomEvent {
       return best;
     }
 
+    String? highestOf(Iterable<String> ids) {
+      String? best;
+      var highest = -1;
+      for (final id in ids) {
+        final value = satisfaction[id] ?? 50;
+        if (value > highest) {
+          highest = value;
+          best = id;
+        }
+      }
+      return best;
+    }
+
     String? pick(List<String> ids) =>
         ids.isEmpty ? null : ids[randomPick % ids.length];
 
@@ -480,7 +494,14 @@ class PublicDemoRandomEvent {
             if (!met.contains(archetype.key)) archetype.key,
         ];
         final key = pick(open);
-        return key == null ? null : make(archetype: key);
+        // 社員紹介（2026-12-27）: 紹介するのは満足度が一番高い社員（同じなら
+        // 名簿の先）. 乱数は使わないので、ほかの出来事の抽選は変わらない.
+        return key == null
+            ? null
+            : make(
+                target: highestOf(workflow.engineers.map((e) => e.id)),
+                archetype: key,
+              );
       case PublicDemoRandomEventKind.illness:
         final target = lowestOf([
           for (final id in working)
@@ -708,16 +729,28 @@ class PublicDemoRandomEvent {
         final archetype = PublicDemoCandidateArchetype.all
             .where((a) => a.key == event.archetypeKey)
             .firstOrNull;
+        final outcome =
+            '${archetype?.name ?? '応募者'}さんが応募者に加わる（希望${_man(archetype?.requestedMonthlySalary ?? 0)}）';
+        // 紹介者がいない出来事（前のセーブに残る、知り合いの紹介）は従来どおり.
         return [
-          PublicDemoRandomEventOption(
-            id: 'meet',
-            label: '紹介料を払って会う',
-            cost: 100000,
-            outcome:
-                '${archetype?.name ?? '応募者'}さんが応募者に加わる（希望${_man(archetype?.requestedMonthlySalary ?? 0)}）',
-            merit: '応募者が1人増える',
-            demerit: '紹介料10万円かかる',
-          ),
+          event.targetId == null
+              ? PublicDemoRandomEventOption(
+                  id: 'meet',
+                  label: '紹介料を払って会う',
+                  cost: 100000,
+                  outcome: outcome,
+                  merit: '応募者が1人増える',
+                  demerit: '紹介料10万円かかる',
+                )
+              : PublicDemoRandomEventOption(
+                  id: 'meet',
+                  label: '紹介してもらう',
+                  outcome: outcome,
+                  merit: '応募者が1人増える',
+                  demerit:
+                      '入社したら紹介手当${_man(PublicDemoReferralAllowance.onJoin)}、'
+                      '6か月後に${_man(PublicDemoReferralAllowance.afterSixMonths)}',
+                ),
         ];
       case PublicDemoRandomEventKind.illness:
         return [
@@ -1266,11 +1299,16 @@ class PublicDemoRandomEvent {
           text: '特別手当10万円を出した',
         );
       case (PublicDemoRandomEventKind.referral, 'meet'):
-        return const PublicDemoRandomEventEffect(
-          cashAtClose: 100000,
-          addsReferral: true,
-          text: '紹介料10万円で応募者に会うことにした',
-        );
+        return event.targetId == null
+            ? const PublicDemoRandomEventEffect(
+                cashAtClose: 100000,
+                addsReferral: true,
+                text: '紹介料10万円で応募者に会うことにした',
+              )
+            : const PublicDemoRandomEventEffect(
+                addsReferral: true,
+                text: '社員の紹介で応募者に会うことにした',
+              );
       case (PublicDemoRandomEventKind.illness, 'rest'):
         return PublicDemoRandomEventEffect(
           satisfaction: {t!: 6},

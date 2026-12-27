@@ -494,6 +494,22 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           archetype.toApplicant(month: state.month),
         ]);
         m = m.copyWith(metArchetypes: [...m.metArchetypes, archetype.key]);
+        // 社員紹介（2026-12-27）: 紹介した社員を残し、入社したら手当を払う.
+        final referrer = workflow.engineers
+            .where((e) => e.id == event.targetId)
+            .firstOrNull;
+        if (referrer != null) {
+          m = m.copyWith(
+            referrals: [
+              ...m.referrals,
+              PublicDemoEmployeeReferral(
+                applicantId: archetype.toApplicant(month: state.month).id,
+                referrerId: referrer.id,
+                referrerName: referrer.name,
+              ),
+            ],
+          );
+        }
       }
     }
     if (effect.loan > 0) {
@@ -772,6 +788,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     );
     // 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
     adjustment += welfareCostFor(month);
+    // 社員紹介の紹介手当（締めで払う）.
+    adjustment += referralCostFor(month);
     // 組織編成（2026-12-20）: リーダー手当（人件費に入る）.
     adjustment += PublicDemoOrgEffects.allowanceCostIn(state, month);
     // Pマーク／ISMS（2026-12-20）: 申請費用・維持費（締めで払う）.
@@ -941,7 +959,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       _afterBookClose(
         closed,
         _withOrgPrune(
-          _afterCloseManagement(_withWelfareCost(_withReturnDayCost(closed))),
+          _afterCloseManagement(
+            _withReferralCost(_withWelfareCost(_withReturnDayCost(closed))),
+          ),
         ),
       );
 

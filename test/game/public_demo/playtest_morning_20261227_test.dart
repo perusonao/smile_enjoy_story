@@ -1,5 +1,6 @@
 // テストプレイ朝の回（2026-12-27）高優先度2件の再現テスト.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_client_book.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_fiscal_close_id.dart';
@@ -169,16 +170,14 @@ void main() {
       expect(assignment.monthlyRate, rate);
       expect(joined.preEntryOrderLine(id), line);
       // 入社後の盤面も読み込めて、同じ契約のまま次の月も締められる.
-      final reloaded = PublicDemoAggregate.fromJson(joined.toJson());
+      const codec = PublicDemoSaveCodec();
+      final reloaded = codec.decode(codec.encode(joined))!;
       expect(reloaded.preEntryOrderLine(id), line);
       final nextMonth = reloaded.closeJune(
         assignedInJuly: reloaded.juneAssignedInJuly,
         monthlyExpenses: reloaded.monthEndExpenses,
       );
-      expect(
-        PublicDemoAggregate.fromJson(nextMonth.toJson()).state.month,
-        7,
-      );
+      expect(codec.decode(codec.encode(nextMonth))?.state.month, 7);
       final row = PublicDemoCareerRow.of(joined, id).single;
       expect(row.clientName, project.clientName);
       expect(row.title, project.title);
@@ -188,7 +187,8 @@ void main() {
     test('入社を待つあいだ、その案件の受け入れ枠を押さえる（セーブ後も同じ）', () {
       final board = withProject();
       final ordered = order(board.aggregate, board.applicantId);
-      final restored = PublicDemoAggregate.fromJson(ordered.toJson());
+      const codec = PublicDemoSaveCodec();
+      final restored = codec.decode(codec.encode(ordered))!;
       final projectId = restored.workflow.applicants
           .firstWhere((x) => x.id == board.applicantId)
           .preEntryProjectId!;

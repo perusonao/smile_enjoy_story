@@ -927,9 +927,9 @@ class PublicDemoAggregate {
     final taken = _copyWith(state: state.takeEmergencyLoan());
     // 月次の見込みは、締めた月の月末直前の値を締めのときに残してある（融資は
     // 「決めたお金」として、結果の見込みに織り込まれる）.
-    return taken._withValueScenesRefreshed()._withYearValueRecorded(
-      closedMonth,
-    );
+    return taken
+        ._withValueScenesRefreshed()
+        ._withYearValueRecorded(closedMonth);
   }
 
   /// 緊急融資を受けず、ゲームオーバーにする. 判断待ちのときだけ.

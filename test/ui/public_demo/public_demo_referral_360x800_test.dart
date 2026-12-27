@@ -72,7 +72,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final textScale in [1.0, 1.3]) {
+  for (final textScale in [1.0, 1.3, 2.0]) {
     testWidgets('入口からシートで額を選ぶ（文字 $textScale 倍）', (tester) async {
       final service = await _openEmployees(
         tester,

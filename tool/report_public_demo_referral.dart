@@ -3,7 +3,7 @@
 // 紹介手当（2026-12-27）のシード検証. 4つの方針を、紹介手当なし／10万円／
 // 30万円で通年プレイさせ、完走率・3月末の現金・紹介と入社の数・払った手当を
 // 出す。あわせて次を毎回確かめる（破れたら終了コード1）:
-// - 手当の支払いは、紹介された人が入社した記録だけ
+// - 手当の支払い月があるのは、紹介された人が入社した（または入社後に退職した）記録だけ
 // - 最後の状態が保存して読み直せる
 //
 // Run with: dart run tool/report_public_demo_referral.dart [seedCount]
@@ -47,7 +47,11 @@ void main(List<String> args) {
           value += last.enterpriseValue.value;
         }
         referrals += last.management.referrals.length;
-        final joinedIds = last.workflow.joinedApplicantIds;
+        // 入社してから辞めた人は応募者の一覧に残らないので、退職の記録も見る.
+        final joinedIds = {
+          ...last.workflow.joinedApplicantIds,
+          for (final d in last.management.departures) d.engineerId,
+        };
         for (final r in last.management.referrals) {
           if (r.payMonth == null) continue;
           joined++;

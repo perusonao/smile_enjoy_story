@@ -2174,23 +2174,34 @@ extension _SFrameTabs on _S {
     // （行を増やさない. 360×800でスクロールさせない）。退職者がいなくても
     // 入口は常に出し、押すと空表示のシートが開く（2026-12-22）.
     final departed = _game.management.departures.length;
+    // 紹介手当（2026-12-27）: 紹介が来る6月から入口を置く。ふだんは募集の
+    // 行に並べ、文字が大きいときは横に入らないので下の行にする.
+    final referral = showReferral
+        ? PublicDemoReferralChip(
+            allowance: _game.referralAllowance,
+            onOpen: _openReferralSheet,
+          )
+        : null;
+    final referralBelow = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final row = Row(
+      children: [
+        Expanded(child: button),
+        const SizedBox(width: 8),
+        if (referral != null && !referralBelow) ...[
+          referral,
+          const SizedBox(width: 6),
+        ],
+        PublicDemoDepartedChip(count: departed, onOpen: _openDepartedSheet),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
-      child: Row(
-        children: [
-          Expanded(child: button),
-          const SizedBox(width: 8),
-          // 紹介手当（2026-12-27）: 紹介が来る6月から、同じ行に入口を置く.
-          if (showReferral) ...[
-            PublicDemoReferralChip(
-              allowance: _game.referralAllowance,
-              onOpen: _openReferralSheet,
-            ),
-            const SizedBox(width: 6),
-          ],
-          PublicDemoDepartedChip(count: departed, onOpen: _openDepartedSheet),
-        ],
-      ),
+      child: referral != null && referralBelow
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [row, const SizedBox(height: 2), referral],
+            )
+          : row,
     );
   }
 

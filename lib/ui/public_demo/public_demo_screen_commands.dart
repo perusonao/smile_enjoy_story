@@ -302,7 +302,8 @@ extension _SCommands on _S {
         duration: const Duration(seconds: 4),
         content: Text(
           '$engineerNameさんに「${candidate.title}」（${candidate.clientName}・'
-          '月額${formatYen(candidate.monthlyRate)}）が紹介されました。',
+          '月額${formatYen(candidate.monthlyRate)}'
+          '${PublicDemoSettlement.suffix(candidate.project.settlementRange)}）が紹介されました。',
         ),
       ),
     );

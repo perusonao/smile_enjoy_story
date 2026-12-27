@@ -17,6 +17,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:smile_enjoy_story/game/public_demo/public_demo_settlement.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
@@ -348,7 +349,10 @@ void main() {
       expect(
         find.descendant(
           of: row,
-          matching: find.text('${publicDemoManYen(first.monthlyRate!)}/月'),
+          matching: find.text(
+            '${publicDemoManYen(first.monthlyRate!)}/月'
+            '${PublicDemoSettlement.suffix(first.range!)}',
+          ),
         ),
         findsOneWidget,
       );

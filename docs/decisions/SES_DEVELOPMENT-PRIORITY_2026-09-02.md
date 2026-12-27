@@ -35,6 +35,12 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-26）— 生成応募者の顔24枚（ART-26）
+
+性別・年齢の帯・国籍の見た目の割り当て表どおりに選ぶ。実施はDraft PR #368（ブランチ `claude/applicant-faces-more`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_applicant_faces_24.md`。
+
+---
+
 ## Owner決定（2026-12-27）— テストプレイの中優先度3件
 
 実施はDraft PR（ブランチ `claude/ecstatic-tesla-62w22o`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_medium_priority_three.md`。

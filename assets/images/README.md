@@ -51,3 +51,5 @@ veteranMaleWest, youngFemaleEastAsia, midFemaleJp, veteranFemaleJp,
 veteranFemaleJp2, veteranFemaleJp3, veteranFemaleSea）。届いたままの
 192×192 WebP（4〜7KB）で、再圧縮していない。割り当て表は
 `docs/reports/SES_ART-26_Applicant_Faces_24_Plan.md`。
+コードでは `AssetPaths.addedApplicantPortraits`（ちびキャラと社員エディットの
+選択肢はまだない）。

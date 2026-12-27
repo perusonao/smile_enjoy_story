@@ -9,25 +9,24 @@ Owner決定（2026-12-26）:
 - 割り当ては性別・年齢（・国籍）と一致させる。進行中の性別・国籍の作業と
   競合しそうなら、素材追加と割り当て表の用意までで止める。
 
-## 状況（2026-12-26 時点）
+## 状況（2026-12-27 時点）
 
 - 追加12枚は Owner がAI生成して提供（2026-12-26）。表の鍵の名前で
-  `assets/images/portraits/candidate_<鍵>.webp` に置いた。届いた時点で
-  192×192 の WebP、1枚4〜7KB（既存の12枚は6〜10KB）と既存より軽いため、
-  再圧縮はしていない（再圧縮すると画質だけが落ちる）。
-- **割り当てへの組み込みは止めている。** 性別・国籍を入れる作業
-  （Draft PR #367）が、同じ `lib/ui/public_demo/frame/public_demo_portraits.dart`
-  の割り当て（`femaleGivenNames` を消して性別の記録から選ぶ形）を変えているため。
-  #367 がmainに入った後、下の表をその性別の値に差し込む。
-- 今のmainでは、追加12枚はまだどの画面にも出ない（素材として置いただけ）。
-  `test/ui/public_demo/applicant_faces_24_assets_test.dart` が、表の24枚が揃い
-  192×192 の WebP で1枚10KB以下であることを確かめる。
+  `assets/images/portraits/candidate_<鍵>.webp` に置いた（192×192 の WebP、
+  1枚4〜7KB。再圧縮はしていない）。
+- **割り当てに組み込んだ**（PR #367 がmainに入った後）。実装と検証は
+  `docs/reports/2026-12-27_applicant_faces_24.md`。下の表が正本で、
+  `test/ui/public_demo/applicant_face_assignment_test.dart` がコードと表の
+  一致を確かめる。
 
 ## 年齢の帯（仕様外の判断）
 
 応募者・社員の `experienceMonths`（エンジニア歴）で分ける。客先の紹介文
-（「経験3〜5年の中堅」）に合わせた。性別・国籍の作業で年齢そのものが
-入った場合は、そちらを優先する。
+（「経験3〜5年の中堅」）に合わせた。
+
+当初は「年齢そのものが入った場合は、そちらを優先する」としていたが、#367 で
+年齢が入った後も、この表には年齢の区切りがない。区切りを推測で決めず、
+エンジニア歴のままにした（未決。Owner が年齢の区切りを決めれば差し替える）。
 
 | 帯 | エンジニア歴 |
 | --- | --- |
@@ -74,6 +73,7 @@ Owner決定（2026-12-26）:
 
 名前付き12名の候補者（`archetype-<鍵>`）は今どおり自分の絵を使う。追加の
 絵は生成応募者（`recruitment-…` など）とその人が入社した社員だけに使う。
+営業担当はエンジニア歴がないので、今どおり性別ごとの6枚から選ぶ。
 
 ホームのオフィスのちびキャラ（`officeChibiByPortrait`）は追加12枚にはまだない。
 ちびキャラがない人は今と同じ扱い（`officeChibiFor` が null）になる。
@@ -104,12 +104,3 @@ Owner決定（2026-12-26）:
 12. `veteranFemaleSea`: Southeast Asian woman, about 50, wavy shoulder-length black hair, floral blouse, friendly smile.
 
 外国籍の人は、肌や顔立ちを自然な幅で描き分け、誇張した描き方はしない。
-
-## 組み込みの手順（#367 がmainに入ったら）
-
-1. （済）届いた絵を `assets/images/portraits/candidate_<鍵>.webp` に置く。
-2. `AssetPaths.candidatePortraits` に追加し、上の表を
-   `PublicDemoPortraits` の割り当て（性別・年齢・国籍）に差し込む。
-   性別・国籍の作業がmainに入っていれば、その性別・国籍の値を使う。
-3. 割り当てのテスト（性別・年齢の枠どおりに選ばれること、同じ id に
-   いつも同じ絵）を足し、`flutter analyze` と `flutter test` 全件を確認する。

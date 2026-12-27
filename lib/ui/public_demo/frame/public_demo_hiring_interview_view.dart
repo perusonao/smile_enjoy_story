@@ -573,7 +573,10 @@ class _PublicDemoHiringInterviewViewState
             requestedMonthlySalary: _subject.requestedMonthlySalary,
             languageMonths: applicant == null
                 ? null
-                : PublicDemoCandidateCardData.languageMonthsOf(_game, applicant),
+                : PublicDemoCandidateCardData.languageMonthsOf(
+                    _game,
+                    applicant,
+                  ),
           );
     // 提示ボタンは画面の下に固定し、内容だけをスクロールにする（2026-12-23:
     // 内容が高さを超えると下のボタンが画面の外へ押し出され、タップ・クリック
@@ -1201,6 +1204,20 @@ class _OfferPanel extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, height: 1.25),
           ),
+          if (outlook.billedGrossLow case final low?)
+            Text(
+              '　参画中の画面の粗利は月${_signedMan(low)}'
+              '${low == outlook.billedGrossHigh ? '' : '〜${_signedMan(outlook.billedGrossHigh!)}'}'
+              '万円（賞与は含まず別に支払う）',
+              key: const Key('public-demo-hiring-offer-billed-gross'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                height: 1.25,
+                color: Colors.black54,
+              ),
+            ),
           Text(
             '・入社時の満足度の見込み ${outlook.joiningSatisfaction}'
             '（${outlook.satisfactionLabel}）。${outlook.retentionLine}',

@@ -171,6 +171,9 @@ class PublicDemoForcedSales {
               chance: fit == null
                   ? null
                   : PublicDemoSalesDecisions.chanceOfOffer(fit),
+              chanceNote: fit == null
+                  ? null
+                  : PublicDemoSalesDecisions.matchPoints(fit),
               chanceReason: fit?.proposalLine,
               ifDeclined: '',
               personId: engineerId,

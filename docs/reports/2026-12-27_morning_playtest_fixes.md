@@ -21,8 +21,8 @@
 
 ## 検証
 
-- `flutter analyze`: ANALYZE_RESULT
-- `flutter test`（全件）: TEST_RESULT
+- `flutter analyze`: 指摘なし（No issues found）
+- `flutter test`（全件）: 3863件すべて合格
 - 1000シード検証: 合格条件を満たす（下表）
 - 360×800 の表示確認（Web ビルド、Playwright）: 下の画像。確認中に見つけた「人件費の目安」の行の欠けは直した
 

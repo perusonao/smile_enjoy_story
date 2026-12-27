@@ -18,6 +18,17 @@ extension PublicDemoHiyoriCommands on PublicDemoAggregate {
   /// 肩書き（「総務リーダー」など）.
   String get hiyoriTitle => PublicDemoHiyoriVoice.titleOf(hiyori, state.month);
 
+  /// 進路を決めた月の予告（「来月からマネージャー補佐・月給23万円」）. 肩書きと
+  /// 給与は次の月から変わるので、決めた月だけ出す（2026-12-26 テストプレイ:
+  /// 決定の直後も総務・20万円のままに見えた）.
+  String? get hiyoriNextMonthNotice {
+    final h = hiyori;
+    if (h.chosenMonth != state.month) return null;
+    final next = state.month + 1;
+    return '来月から${PublicDemoHiyoriVoice.titleOf(h, next)}・月給'
+        '${publicDemoExactManYen(PublicDemoHiyoriRules.salaryIn(h, next))}';
+  }
+
   /// 進路を選ぶ強制イベントを出す時期か（選ぶまで毎月並ぶ）.
   bool get hiyoriOfferOpen =>
       !hiyori.hasChosen &&
@@ -44,8 +55,8 @@ extension PublicDemoHiyoriCommands on PublicDemoAggregate {
     }
     final waiting = workflow.engineers
         .where(
-          (e) =>
-              !workflow.assignedEngineerIds(month: state.month).contains(e.id),
+          // 参画が決まった人は待機に数えない（2026-12-26）.
+          (e) => !hasSecuredPlacement(e.id),
         )
         .length;
     if (waiting >= 2) return PublicDemoHiyoriPath.sales;

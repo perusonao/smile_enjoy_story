@@ -1,3 +1,4 @@
+import '../../game/public_demo/public_demo_age.dart';
 import '../../game/public_demo/public_demo_exact_man.dart';
 import 'dart:async' show unawaited;
 import 'dart:math' as math;
@@ -76,6 +77,7 @@ import 'public_demo_contract_work_card.dart';
 import '../../game/public_demo/public_demo_welfare.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_editor_sheet.dart';
+import 'frame/public_demo_earning_sheet.dart';
 import 'frame/public_demo_org_chart.dart';
 import 'frame/public_demo_nurture_board.dart';
 import 'frame/public_demo_watch_view.dart';
@@ -652,6 +654,13 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       isFiscalYearCompleted: s.fiscalYearCompleted,
       isFinanciallyTerminal: s.isFinanciallyTerminal,
       nextActionHeadline: nextActionHeadline,
+      proposableWaitingCount: snapshot.waitingEngineers
+          .where(
+            (e) =>
+                PublicDemoSalesDecisions.recommendedProjectFor(_game, e.id) !=
+                null,
+          )
+          .length,
       // 製品版3モード: 年度末の結果1行と、遊び方の最後の月.
       runEndMonth: s.runEndMonth,
       yearEndSummary:

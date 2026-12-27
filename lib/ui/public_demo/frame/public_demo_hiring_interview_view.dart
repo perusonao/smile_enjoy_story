@@ -263,15 +263,22 @@ class _PublicDemoHiringInterviewViewState
     final subject = _subject;
     final String line;
     if (_sales) {
+      final sales = _game.management.salesApplicant;
       line =
-          '履歴書：${_game.management.salesApplicant?.background ?? ''}'
+          '履歴書：${sales == null ? '' : '${sales.ageAt(_game.state.month)}歳・${sales.gender.label}・日本・${sales.background}'}'
           '・前職年収${PublicDemoAnnualIncome.man(_game.management.salesApplicant?.previousAnnual ?? 0)}'
           '・希望年収${PublicDemoAnnualIncome.man(PublicDemoAnnualIncome.requestedAnnualOf(subject.requestedMonthlySalary))}';
     } else {
       final resume = _game.resumeFor(_id);
+      final applicant = _game.workflow.applicants
+          .where((a) => a.id == _id)
+          .firstOrNull;
+      final profile = applicant == null
+          ? null
+          : _game.profileLineOfApplicant(applicant);
       line = resume == null
           ? ''
-          : '履歴書：${resume.careerLine}・${resume.skillLine}・${resume.salaryLine}\n希望：${resume.workPreference.label}・${resume.selfPr}';
+          : '履歴書：${profile == null ? '' : '$profile・'}${resume.careerLine}・${resume.skillLine}・${resume.salaryLine}\n希望：${resume.workPreference.label}・${resume.selfPr}';
     }
     return Container(
       key: const Key('public-demo-hiring-resume'),
@@ -486,6 +493,17 @@ class _PublicDemoHiringInterviewViewState
           reply: run.turns.isEmpty ? null : run.turns.last.reply,
         ),
         const SizedBox(height: 12),
+        if (!_sales)
+          if (_game.workflow.applicants.where((a) => a.id == _id).firstOrNull
+              case final applicant?) ...[
+            Text(
+              '年齢と経歴の見立て：${_game.ageOfApplicant(applicant)}歳・'
+              '${_game.careerReadingOf(applicant)}',
+              key: const Key('public-demo-hiring-reading'),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+          ],
         const Text(
           '面接でわかったこと',
           style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
@@ -1229,6 +1247,20 @@ class _OfferPanel extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, height: 1.25),
           ),
+          if (outlook.billedGrossLow case final low?)
+            Text(
+              '　参画中の画面の粗利は月${_signedMan(low)}'
+              '${low == outlook.billedGrossHigh ? '' : '〜${_signedMan(outlook.billedGrossHigh!)}'}'
+              '万円（賞与は含まず別に支払う）',
+              key: const Key('public-demo-hiring-offer-billed-gross'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                height: 1.25,
+                color: Colors.black54,
+              ),
+            ),
           Text(
             '・入社時の満足度の見込み ${outlook.joiningSatisfaction}'
             '（${outlook.satisfactionLabel}）。${outlook.retentionLine}',

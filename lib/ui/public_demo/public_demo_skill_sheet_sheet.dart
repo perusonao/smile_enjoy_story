@@ -34,7 +34,15 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
     required this.runtime,
     required this.currentAssignment,
     this.currentProjectTitle,
+    this.profileLine,
+    this.age,
   });
+
+  /// 今の年齢（経歴・スキル要約の年齢に使う）.
+  final int? age;
+
+  /// 性別・国籍の一行.
+  final String? profileLine;
 
   final PublicDemoEngineerSales engineer;
   final String statusLabel;
@@ -54,6 +62,8 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
     required PublicDemoEngineerRuntime? runtime,
     required PublicDemoAssignment? currentAssignment,
     String? currentProjectTitle,
+    String? profileLine,
+    int? age,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -66,6 +76,8 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
         runtime: runtime,
         currentAssignment: currentAssignment,
         currentProjectTitle: currentProjectTitle,
+        profileLine: profileLine,
+        age: age,
       ),
     );
   }
@@ -78,6 +90,8 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
       runtime: runtime,
       currentAssignment: currentAssignment,
       currentProjectTitle: currentProjectTitle,
+      profileLine: profileLine,
+      age: age,
     );
 
     // Bounded rather than full-screen, so the sheet reads as a document the

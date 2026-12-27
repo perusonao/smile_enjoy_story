@@ -1,5 +1,7 @@
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 import 'public_demo_annual_income.dart';
+import 'public_demo_numbers.dart';
+import 'public_demo_salary.dart';
 import 'public_demo_salary_offer.dart';
 
 /// 採用の提示画面で、スライダーを動かすたびに見せる見込み（Owner決定
@@ -44,11 +46,22 @@ class PublicDemoHiringOfferOutlook {
   int? get grossLow => rateLow == null ? null : rateLow! - monthlyLaborCost;
   int? get grossHigh => rateHigh == null ? null : rateHigh! - monthlyLaborCost;
 
+  /// 参画後の画面（社員カード・稼ぐ力）に出る月の粗利（円）: 単価 − 月給×1.15.
+  /// 上の目安は賞与込みの年収を12で割って引くので、こちらより小さい.
+  int? get billedGrossLow => _billedGross(rateLow);
+  int? get billedGrossHigh => _billedGross(rateHigh);
+
+  int? _billedGross(int? rate) => rate == null
+      ? null
+      : PublicDemoNumbers.grossYen(
+          rate,
+          PublicDemoSalary.laborCostFor(monthly),
+        );
+
   /// 希望の8割未満か（ひよりが止める一言を出す）.
   bool get rude => percent < PublicDemoAnnualIncome.rudeBelowPercent;
 
-  static const String hiyoriLine =
-      '「さすがに失礼です。希望の8割を切る額ですよ…」';
+  static const String hiyoriLine = '「さすがに失礼です。希望の8割を切る額ですよ…」';
 
   String get satisfactionLabel => joiningSatisfaction >= 70
       ? '高め'
@@ -70,8 +83,10 @@ class PublicDemoHiringOfferOutlook {
       requestedAnnual: requestedAnnual,
       requestedMonthlySalary: requestedMonthlySalary,
     );
-    final percent = PublicDemoAnnualIncome.percentOf(annual, requestedAnnual)
-        .round();
+    final percent = PublicDemoAnnualIncome.percentOf(
+      annual,
+      requestedAnnual,
+    ).round();
     final satisfaction =
         (defaultEmployeeMorale +
                 PublicDemoSalaryOfferEvaluator.moraleDeltaOf(

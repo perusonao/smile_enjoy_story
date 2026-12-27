@@ -44,6 +44,12 @@ String _man(int yen) => '${(yen / 10000).round()}万';
 // ---------------------------------------------------------------------------
 
 class PublicDemoEmployeeCardData {
+  /// 参画が決まって稼働を待つ人の居場所の言い方.
+  static const String pendingPlace = '参画決定・来月から稼働';
+
+  /// 参画が決まっている（待機ではない）.
+  bool get pendingStart => place == pendingPlace;
+
   const PublicDemoEmployeeCardData({
     required this.engineerId,
     required this.name,
@@ -136,8 +142,8 @@ class PublicDemoEmployeeCardData {
                       aggregate,
                       assignment,
                     )
-                  : face?.state == PublicDemoFaceState.pending
-                  ? '参画決定・来月から稼働'
+                  : face?.workState == PublicDemoFaceState.pending
+                  ? PublicDemoEmployeeCardData.pendingPlace
                   : aggregate.isInHouseDeveloper(engineer.id)
                   ? '自社開発中（参画に出せない）'
                   : '待機中',
@@ -281,7 +287,7 @@ class PublicDemoEmployeeCard extends StatelessWidget {
                       Text(
                         earning
                             ? '粗利/月'
-                            : data.inSales
+                            : data.inSales || data.pendingStart
                             ? '人件費/月'
                             : '待機/月',
                         style: TextStyle(
@@ -478,7 +484,7 @@ class PublicDemoEmployeeRow extends StatelessWidget {
     if (data.working) {
       return (label: '参画中', color: PublicDemoFacePalette.working);
     }
-    if (data.place == '参画決定・来月から稼働') {
+    if (data.pendingStart) {
       return (label: '参画決定', color: PublicDemoFacePalette.working);
     }
     return (label: '待機', color: PublicDemoStatusBadge.waitingGrey);
@@ -493,7 +499,7 @@ class PublicDemoEmployeeRow extends StatelessWidget {
           ? '営業でがんばっています'
           : data.working
           ? '${data.place}、順調です'
-          : data.place == '参画決定・来月から稼働'
+          : data.pendingStart
           ? data.place
           : '次の案件を待っています',
   };
@@ -694,6 +700,8 @@ class PublicDemoEmployeeRow extends StatelessWidget {
                           ? '粗利'
                           : data.inSales
                           ? '人件費'
+                          : data.pendingStart
+                          ? '参画決定'
                           : '待機',
                       style: TextStyle(
                         fontSize: 10,
@@ -753,9 +761,14 @@ class PublicDemoStaffRow extends StatelessWidget {
     required this.badge,
     required this.comment,
     required this.density,
+    this.notice,
     this.onTap,
     this.attention = false,
+    this.ageLabel,
   });
+
+  /// 名前の後ろに出す年齢（「24歳」）.
+  final String? ageLabel;
 
   final String personId;
   final String name;
@@ -763,6 +776,10 @@ class PublicDemoStaffRow extends StatelessWidget {
   final String comment;
   final PublicDemoPeopleDensity density;
   final VoidCallback? onTap;
+
+  /// 来月から変わる肩書き・月給の予告. あれば一言の代わりに出す（詰めた表示
+  /// では状態バッジの代わり）.
+  final String? notice;
 
   /// 進路を選ぶなど、判断が必要なとき.
   final bool attention;
@@ -817,11 +834,33 @@ class PublicDemoStaffRow extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (ageLabel case final age?) ...[
+                              const SizedBox(width: 4),
+                              Text(age, style: const TextStyle(fontSize: 11)),
+                            ],
                             const SizedBox(width: 6),
-                            PublicDemoStatusBadge(
-                              label: badge,
-                              color: PublicDemoStatusBadge.generalAffairs,
-                            ),
+                            if (notice case final text?)
+                              Expanded(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    text,
+                                    key: const Key(
+                                      'public-demo-staff-row-notice',
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              PublicDemoStatusBadge(
+                                label: badge,
+                                color: PublicDemoStatusBadge.generalAffairs,
+                              ),
                           ],
                         )
                       : FittedBox(
@@ -846,6 +885,13 @@ class PublicDemoStaffRow extends StatelessWidget {
                                         ),
                                       ),
                                     ),
+                                    if (ageLabel case final age?) ...[
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        age,
+                                        style: const TextStyle(fontSize: 11),
+                                      ),
+                                    ],
                                     const SizedBox(width: 6),
                                     PublicDemoStatusBadge(
                                       label: badge,
@@ -856,7 +902,12 @@ class PublicDemoStaffRow extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  comment,
+                                  notice ?? comment,
+                                  key: notice == null
+                                      ? null
+                                      : const Key(
+                                          'public-demo-staff-row-notice',
+                                        ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -953,7 +1004,8 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
           final shown = manById[e.engineerId]!;
           if (e.working && e.rate != null) {
             grossMan += man(e.rate!) - shown;
-          } else {
+          } else if (!e.pendingStart) {
+            // 参画が決まった人は待機の人件費に数えない（2026-12-26）.
             waitingMan += shown;
           }
         }
@@ -1331,7 +1383,11 @@ class PublicDemoProjectCardData {
     this.staffMouths = const {},
     this.workStyle,
     this.fieldLabel = '',
+    this.fitMargin,
   });
+
+  /// [fitSymbol] を決めた人の、経験と案件の条件の差（「余裕1年」など）.
+  final String? fitMargin;
 
   /// 帰社日（2026-12-17）: 案件の勤務形態（出社／ハイブリッド／リモート）.
   final PublicDemoWorkStyle? workStyle;
@@ -1436,16 +1492,21 @@ class PublicDemoProjectCardData {
                   ? candidate.clientName
                   : aggregate.contactNameOf(candidate.client.id),
               // 募集ポジションが単価帯の主軸（2026-12-20）: 「SE／単価70万円」.
-              rateBand: PublicDemoPosition.lineFor(
-                aggregate.quotedRateOf(candidate.id, candidate.monthlyRate),
-                position: PublicDemoClientBook.positionFor(
-                  candidate.id,
-                  candidate.monthlyRate,
-                ),
-              ) + aggregate.rateNewsTagOf(candidate.id),
+              rateBand:
+                  PublicDemoPosition.lineFor(
+                    aggregate.quotedRateOf(candidate.id, candidate.monthlyRate),
+                    position: PublicDemoClientBook.positionFor(
+                      candidate.id,
+                      candidate.monthlyRate,
+                    ),
+                  ) +
+                  aggregate.rateNewsTagOf(candidate.id),
               fieldLabel: PublicDemoField.label(candidate.project.industry),
               workStyle: PublicDemoWorkStyle.of(candidate.project.remotePolicy),
               fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),
+              fitMargin: best == null
+                  ? null
+                  : PublicDemoSalesDecisions.matchMargin(best.$2),
               condition: best == null
                   ? null
                   : _conditionWithNote(best.$2) +
@@ -1778,6 +1839,23 @@ class PublicDemoProjectCard extends StatelessWidget {
                             color: fitColor,
                           ),
                         ),
+                        if (data.fitMargin case final margin?)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              margin,
+                              key: Key(
+                                'public-demo-project-margin-${data.projectId}',
+                              ),
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 1.1,
+                                fontWeight: FontWeight.w700,
+                                color: fitColor,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),

@@ -802,8 +802,12 @@ extension _SFrame on _S {
     }
     final before = _game;
     final result = PublicDemoDecisions.apply(_game, decision, choice);
-    if (PublicDemoDecisions.dismisses(decision, choice) &&
-        identical(result.aggregate, before)) {
+    // 2026-12-26: 「増やさない」「まだしない」を選んだ月は、同じ案内を
+    // 任意の判断として出し直さない（決定済みの見送り）.
+    if ((PublicDemoDecisions.dismisses(decision, choice) &&
+            identical(result.aggregate, before)) ||
+        choice == 'prospect:none' ||
+        choice == 'recruit:later') {
       _setState(() => _dismissedDecisionKeys.add('${s.month}:${decision.id}'));
     }
     if (decision.kind == PublicDemoDecisionKind.proposeProject &&
@@ -1525,6 +1529,12 @@ extension _SFrame on _S {
       _game.salesRepPersonId: _game.salesRepName,
       for (final staff in _game.salesStaffNames) staff.id: staff.name,
     });
+    PublicDemoPortraits.rememberGenders({
+      for (final applicant in workflow.applicants)
+        applicant.id: applicant.effectiveGender,
+      for (final engineer in workflow.engineers)
+        engineer.id: _game.genderOfEngineer(engineer.id),
+    });
     PublicDemoPortraits.salesVoicePersonId = _game.salesRepPersonId;
     PublicDemoPortraits.rememberFaces({
       for (final entry in _game.editor.people.entries)
@@ -1567,6 +1577,17 @@ extension _SFrame on _S {
         PublicDemoEarningBand(
           display: display,
           onTap: terminal ? null : () => _switchTab(_S._employeesTabIndex),
+          onEarningTap: terminal
+              ? null
+              : () => unawaited(
+                  showPublicDemoEarningSheet(
+                    c,
+                    PublicDemoEnterpriseValue.earningLinesOf(
+                      state: _game.state,
+                      workflow: _game.workflow,
+                    ),
+                  ),
+                ),
           reputation: PublicDemoReputation.enabled
               ? PublicDemoReputationBadgeData(
                   value: _game.management.reputation,
@@ -2066,8 +2087,10 @@ extension _SFrameTabs on _S {
       child: PublicDemoStaffRow(
         personId: 'hiyori',
         name: '佐倉 ひより',
+        ageLabel: '${_game.hiyoriAge}歳',
         badge: _game.hiyoriTitle,
         comment: comment,
+        notice: _game.hiyoriNextMonthNotice,
         density: density,
         attention: pathPending,
         onTap: pathPending

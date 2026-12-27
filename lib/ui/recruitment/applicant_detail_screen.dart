@@ -53,6 +53,7 @@ class ApplicantDetailScreen extends StatelessWidget {
               const SizedBox(height: 10),
               _Row('タイプ', applicantTypeLabels[applicant.type] ?? applicant.type.name),
               _Row('年齢', '${applicant.age}歳'),
+              _Row('性別', applicant.gender.label),
               _Row('国籍', applicant.nationality),
               _Row('学歴', educationLabels[applicant.education] ?? applicant.education.name),
               _Row('IT経験', formatExperience(applicant.totalItExperienceMonths)),

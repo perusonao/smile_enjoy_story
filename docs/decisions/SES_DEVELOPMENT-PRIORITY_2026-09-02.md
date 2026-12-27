@@ -35,6 +35,16 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-27）— テストプレイの中優先度3件
+
+実施はDraft PR（ブランチ `claude/ecstatic-tesla-62w22o`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_medium_priority_three.md`。
+
+1. 面談で働きたいと言っていた応募者に提示を断られたとき、「入社を断られた」画面に理由を出す。
+2. 「見送る」で面接が終わることを、押す前と押した後に明示する。
+3. 企業価値の称号（ランク）の基準を画面に出す。
+
+---
+
 ## Owner決定（2026-12-27）— テストプレイ朝の回の高優先度2件
 
 Owner承認済み。(1) 採用画面の単価の目安は、実際に入社前提案できる案件から出し、表示と実態を一致させる。(2) 入社前提案で決まった取引先名・案件名・単価を、通知と社員シートに出す。実施はDraft PR（ブランチ `claude/peaceful-noether-e7321x`、未マージ、PR #280は取り込まない）、結果は `docs/reports/2026-12-27_morning_playtest_fixes.md`。

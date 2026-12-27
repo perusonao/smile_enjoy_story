@@ -371,6 +371,86 @@ void main() {
     expect(find.byKey(const Key('public-demo-hiring-result')), findsOneWidget);
   });
 
+  testWidgets('入社を断られた画面に理由が出て、360×800 に収まる', (tester) async {
+    final board = _applicantBoard();
+    final applicant = board.workflow.applicants.firstWhere(
+      (a) => !a.hasBeenInterviewed && !a.hasJoined,
+    );
+    final subject = board.hiringSubjectFor(applicant.id)!;
+    final save = _MemorySaveService(board);
+    await _pump(tester, save);
+    await _openTitled(tester, '${applicant.name}と面接するか');
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-interview')),
+    );
+    await tester.pumpAndSettle();
+    await _playQuestions(
+      tester,
+      _picks(subject, best: false),
+      onReaction: (_) {},
+    );
+    // 押す前から、見送ると面接が終わることが分かる.
+    expect(find.text('見送る（面接終了）'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('public-demo-hiring-to-offer')));
+    await tester.pumpAndSettle();
+    expect(find.text('見送る（面接終了）'), findsOneWidget);
+    await _setSlider(tester, 0);
+    final view = save.aggregate.hiringOfferViews(applicant.id).first;
+    expect(view.accepts, isFalse, reason: 'この盤面の最安の提示は断られる');
+    await tester.tap(find.byKey(const Key('public-demo-hiring-offer-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('入社を断られた'), findsOneWidget);
+    expect(
+      find.byKey(const Key('public-demo-hiring-decline-reasons')),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        '希望の年収${PublicDemoAnnualIncome.man(view.requestedAnnual)}より',
+      ),
+      findsOneWidget,
+    );
+    _expectFits(tester, '断られた結果');
+  });
+
+  testWidgets('見送ると面接が終わったことが結果に出る', (tester) async {
+    final board = _applicantBoard();
+    final applicant = board.workflow.applicants.firstWhere(
+      (a) => !a.hasBeenInterviewed && !a.hasJoined,
+    );
+    final subject = board.hiringSubjectFor(applicant.id)!;
+    final save = _MemorySaveService(board);
+    await _pump(tester, save);
+    await _openTitled(tester, '${applicant.name}と面接するか');
+    await tester.tap(
+      find.byKey(const Key('public-demo-decision-option-interview')),
+    );
+    await tester.pumpAndSettle();
+    await _playQuestions(
+      tester,
+      _picks(subject, best: true),
+      onReaction: (_) {},
+    );
+    await tester.tap(
+      find.byKey(const Key('public-demo-hiring-summary-decline')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('見送って面接終了'), findsOneWidget);
+    expect(find.textContaining('面接はこれで終了です'), findsOneWidget);
+    expect(
+      find.byKey(const Key('public-demo-hiring-decline-reasons')),
+      findsNothing,
+    );
+    expect(
+      save.aggregate.workflow.applicants
+          .firstWhere((a) => a.id == applicant.id)
+          .stage,
+      PublicDemoApplicantStage.rejected,
+    );
+    _expectFits(tester, '見送りの結果');
+  });
+
   testWidgets('スライダーを動かすと成功率・粗利・満足度が変わり、希望の8割未満はひよりが止める', (tester) async {
     final board = _applicantBoard(withRate: true);
     final applicant = board.workflow.applicants.firstWhere(

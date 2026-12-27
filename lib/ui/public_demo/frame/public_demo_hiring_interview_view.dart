@@ -82,6 +82,9 @@ class _PublicDemoHiringInterviewViewState
   String _resultTitle = '';
   String _resultLine = '';
 
+  /// 入社を断られた理由（断られたときだけ）.
+  List<String> _declineReasons = const [];
+
   String get _id => widget.applicantId;
 
   /// 面接している人（営業の応募者は、採否を決めると記録から消える。結果の
@@ -163,6 +166,14 @@ class _PublicDemoHiringInterviewViewState
       final applicant = _game.management.salesApplicant!;
       final views = _game.salesHiringOfferViews();
       final salesView = views.isEmpty ? null : views[_offerIndexOf(views)];
+      // 理由は提示の前の盤面から作る（提示すると応募者がいなくなる）.
+      final annual = salesView?.annualIncome ?? applicant.requestedAnnual;
+      final reasons = PublicDemoHiringInterview.salesDeclineReasons(
+        annual: annual,
+        requested: applicant.requestedAnnual,
+        chance: _game.salesOfferChanceAt(annual),
+        run: _game.hiringRunFor(applicant.id),
+      );
       final next = _game.offerSalesApplicant(
         annualIncome: salesView?.annualIncome,
       );
@@ -182,6 +193,7 @@ class _PublicDemoHiringInterviewViewState
             ? '${applicant.name}が来月入社します（毎月の行動回数+$gain・'
                   '年収${PublicDemoAnnualIncome.man(salesView?.annualIncome ?? applicant.requestedAnnual)}）'
             : '${applicant.name}は他の会社に決めた';
+        _declineReasons = hired ? const [] : reasons;
       });
       return;
     }
@@ -190,6 +202,7 @@ class _PublicDemoHiringInterviewViewState
     final view = views[_offerIndexOf(views)];
     final offer = _game.hiringOfferFor(_id, view.annualIncome);
     if (offer == null) return;
+    final run = _run;
     final next = _game.acceptOffer(
       applicantId: _id,
       offer: offer,
@@ -206,6 +219,12 @@ class _PublicDemoHiringInterviewViewState
       _resultLine = hired
           ? '来月入社します（${PublicDemoAnnualIncome.breakdownLine(annual: view.annualIncome, monthly: view.monthlySalary)}）'
           : '${applicant.name}さんは、この条件では入社しなかった';
+      _declineReasons = hired
+          ? const []
+          : PublicDemoHiringInterview.engineerDeclineReasons(
+              run,
+              view.annualIncome,
+            );
     });
   }
 
@@ -218,8 +237,8 @@ class _PublicDemoHiringInterviewViewState
     setState(() {
       _stage = _Stage.result;
       _resultGood = null;
-      _resultTitle = '見送りました';
-      _resultLine = '$nameさんの採用は見送りました。人件費は増えません';
+      _resultTitle = '見送って面接終了';
+      _resultLine = '面接はこれで終了です。$nameさんの採用は見送りました。人件費は増えません';
     });
   }
 
@@ -550,9 +569,16 @@ class _PublicDemoHiringInterviewViewState
             Expanded(
               child: OutlinedButton(
                 key: const Key('public-demo-hiring-summary-decline'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 46),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
                 onPressed: _decline,
-                child: const Text('見送る'),
+                // 見送ると面接が終わることを、押す前に示す.
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('見送る（面接終了）'),
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -642,9 +668,16 @@ class _PublicDemoHiringInterviewViewState
             Expanded(
               child: OutlinedButton(
                 key: const Key('public-demo-hiring-offer-decline'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
                 onPressed: _decline,
-                child: const Text('見送る'),
+                // 見送ると面接が終わることを、押す前に示す.
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('見送る（面接終了）'),
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -802,6 +835,32 @@ class _PublicDemoHiringInterviewViewState
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 14.5, height: 1.4),
         ),
+        if (_declineReasons.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            key: const Key('public-demo-hiring-decline-reasons'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.black12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '断られた理由',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                ),
+                for (final reason in _declineReasons)
+                  Text(
+                    '・$reason',
+                    style: const TextStyle(fontSize: 13, height: 1.4),
+                  ),
+              ],
+            ),
+          ),
+        ],
         const Spacer(flex: 2),
         _BigButton(
           key: const Key('public-demo-hiring-close'),

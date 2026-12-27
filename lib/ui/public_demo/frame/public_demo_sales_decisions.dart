@@ -1730,11 +1730,11 @@ class PublicDemoSalesDecisions {
               : (officeWarning ?? _noTurn(aggregate)),
         ),
         if (moveOption != null) moveOption,
-        const PublicDemoDecisionOption(
+        PublicDemoDecisionOption(
           id: 'decline',
           label: 'この人は見送る',
           cost: 'なし',
-          outcome: '人件費は増えない',
+          outcome: pending ? '面接はここで終了。人件費は増えない' : '人件費は増えない',
           ifDeclined: '面接する',
         ),
       ],
@@ -1847,7 +1847,7 @@ class PublicDemoSalesDecisions {
           id: 'decline',
           label: 'この人の採用は見送る',
           cost: 'なし',
-          outcome: '人件費は増えない',
+          outcome: '面接を終了する。人件費は増えない',
           ifDeclined: '採用する',
         ),
       ],
@@ -2148,7 +2148,9 @@ class PublicDemoSalesDecisions {
             id: 'decline',
             label: 'この人は見送る',
             cost: 'なし',
-            outcome: '人件費は増えない。行動は月$base回のまま',
+            outcome: pending
+                ? '面接はここで終了。行動は月$base回のまま'
+                : '人件費は増えない。行動は月$base回のまま',
             ifDeclined: '面接する',
           ),
         ],
@@ -2186,7 +2188,7 @@ class PublicDemoSalesDecisions {
           id: 'decline',
           label: 'この人の採用は見送る',
           cost: 'なし',
-          outcome: '人件費は増えない。行動は月$base回のまま',
+          outcome: '面接を終了する。行動は月$base回のまま',
           ifDeclined: '採用を提示する',
         ),
       ],
@@ -2745,6 +2747,12 @@ class PublicDemoSalesDecisions {
             ),
           );
         }
+        final reasons = PublicDemoHiringInterview.salesDeclineReasons(
+          annual: applicant.requestedAnnual,
+          requested: applicant.requestedAnnual,
+          chance: aggregate.salesOfferChanceAt(applicant.requestedAnnual),
+          run: aggregate.hiringRunFor(applicant.id),
+        );
         final next = aggregate.offerSalesApplicant();
         if (identical(next, aggregate)) {
           return PublicDemoDecisionResult(aggregate);
@@ -2760,7 +2768,8 @@ class PublicDemoSalesDecisions {
             title: hired ? '採用決定' : '入社を断られた',
             line: hired
                 ? '${applicant.name}が来月入社します（毎月の行動回数+${PublicDemoSalesRep.capacityGainFor(aggregate.state, applicant.abilities)}）'
-                : '${applicant.name}は他の会社に決めた',
+                : '${applicant.name}は他の会社に決めた\n'
+                      '理由：${reasons.join('。')}',
             personId: applicant.personId,
           ),
         );

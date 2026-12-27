@@ -90,7 +90,7 @@ class _PublicDemoRecruitmentInterviewDialogState
       final confirmed = await confirmIrreversibleAction(
         context,
         title: '見送りますか？',
-        message: '${_applicant.name}さんを見送ります。この判断は取り消せません。',
+        message: '${_applicant.name}さんを見送ります。面談はここで終了し、この判断は取り消せません。',
         confirmLabel: '見送る',
       );
       if (!confirmed || !mounted) return;

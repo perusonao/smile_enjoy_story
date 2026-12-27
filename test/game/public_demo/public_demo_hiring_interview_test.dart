@@ -116,6 +116,55 @@ PublicDemoAggregate _answerAll(
 }
 
 void main() {
+  group('断られた理由', () {
+    PublicDemoHiringRun run(PublicDemoHiringSubject subject, bool best) =>
+        PublicDemoHiringInterview.play(subject, _picks(subject, best: best));
+
+    test('下限に届かない提示は、下限の年収と希望との差を示す', () {
+      final r = run(_subject(baseScore: 62), true);
+      final lowest = PublicDemoHiringInterview.lowestAcceptingAnnual(
+        r.subject,
+        r.rapportStep,
+      )!;
+      final offer = PublicDemoHiringInterview.engineerOffers(r).first;
+      expect(offer.accepts, isFalse);
+      final reasons = PublicDemoHiringInterview.engineerDeclineReasons(
+        r,
+        offer.annualIncome,
+      );
+      expect(
+        reasons.first,
+        contains('下限の年収${PublicDemoAnnualIncome.man(lowest)}に届かなかった'),
+      );
+      expect(reasons[1], contains('低い提示'));
+    });
+
+    test('希望どおりでも断る人は、迷いと手応えの悪さを示す', () {
+      final r = run(_subject(baseScore: 40), false);
+      final requested = PublicDemoAnnualIncome.requestedAnnualOf(320000);
+      final reasons = PublicDemoHiringInterview.engineerDeclineReasons(
+        r,
+        requested,
+      );
+      expect(reasons.join(), contains('でも足りなかった'));
+      expect(reasons.join(), contains('他社とも迷っていて'));
+      expect(
+        reasons.any((t) => t.contains('手応えが悪く')),
+        r.rapportStep < 0,
+      );
+    });
+
+    test('営業の応募者は、提示の差と確率を示す', () {
+      final reasons = PublicDemoHiringInterview.salesDeclineReasons(
+        annual: 4000000,
+        requested: 4500000,
+        chance: 40,
+      );
+      expect(reasons.first, contains('低い提示'));
+      expect(reasons.last, contains('40%'));
+    });
+  });
+
   group('聞き方と応募者の相性', () {
     test('人見知りは具体的に聞くと話し、自由に話してと言うと戸惑い、詰めると嫌がる', () {
       final shy = _subject(sociability: PublicDemoTraitBand.low);

@@ -919,6 +919,61 @@ class PublicDemoHiringInterview {
   }
 
   // ---------------------------------------------------------------------
+  // 断られた理由（2026-12-27 テストプレイ:「面接で働きたいと言っていたのに
+  // 辞退される理由が分からない」）. 表示だけで、合否の判定は変えない.
+  // ---------------------------------------------------------------------
+
+  /// 技術者の応募者が提示年収 [annual] を断った理由（大事な順）.
+  static List<String> engineerDeclineReasons(
+    PublicDemoHiringRun run,
+    int annual,
+  ) {
+    final subject = run.subject;
+    final step = run.rapportStep;
+    final requested = PublicDemoAnnualIncome.requestedAnnualOf(
+      subject.requestedMonthlySalary,
+    );
+    final lowest = lowestAcceptingAnnual(subject, step);
+    String man(int yen) => PublicDemoAnnualIncome.man(yen);
+    return [
+      if (lowest == null)
+        'どの提示額でも、入社を決めきれない状態だった'
+      else if (annual < lowest)
+        '提示の年収${man(annual)}が、本人の下限の年収${man(lowest)}に届かなかった',
+      if (annual < requested)
+        '希望の年収${man(requested)}より${man(requested - annual)}低い提示だった'
+      else if (lowest == null || lowest > requested)
+        '希望どおりの年収${man(requested)}でも足りなかった',
+      if (subject.baseAcceptanceScore < acceptScore)
+        '他社とも迷っていて、条件がよくないと決めない人だった',
+      if (step < 0) '面接の手応えが悪く、入社の気持ちが下がっていた',
+      if (step > 0) '面接の手応えはよかったが、条件が届かなかった',
+    ];
+  }
+
+  /// 営業の応募者が提示年収 [annual] を断った理由。[chance] は提示したときの
+  /// 入社の確率（%）. 合否はこの確率の抽選で決まる.
+  static List<String> salesDeclineReasons({
+    required int annual,
+    required int requested,
+    required int chance,
+    PublicDemoHiringRun? run,
+  }) {
+    String man(int yen) => PublicDemoAnnualIncome.man(yen);
+    final subject = run?.subject;
+    final step = run?.rapportStep ?? 0;
+    return [
+      if (annual < requested)
+        '希望の年収${man(requested)}より${man(requested - annual)}低い提示だった',
+      if (subject?.expectation == PublicDemoHiringSalaryExpectation.above)
+        '希望どおりの年収では物足りないと感じていた',
+      if (step < 0) '面接の手応えが悪く、入社の気持ちが下がっていた',
+      ?subject?.reputationNote,
+      'この提示で入社する確率は$chance%で、今回は他社を選んだ',
+    ];
+  }
+
+  // ---------------------------------------------------------------------
   // 一言
   // ---------------------------------------------------------------------
 

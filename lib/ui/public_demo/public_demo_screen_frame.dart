@@ -1524,6 +1524,14 @@ extension _SFrame on _S {
     onOpen: _openDepartedSheet,
   );
 
+  void _openReferralSheet() => unawaited(
+    showPublicDemoReferralSheet(
+      context,
+      game: _game,
+      onSelect: (to) => _commitAggregate(_game.changeReferralAllowance(to)),
+    ),
+  );
+
   void _openDepartedSheet() => unawaited(
     showPublicDemoDepartedSheet(
       context,
@@ -2133,6 +2141,8 @@ extension _SFrameTabs on _S {
           (d) => d.kind == PublicDemoDecisionKind.recruit && d.id == 'recruit',
         )
         .firstOrNull;
+    // 紹介手当の入口が並ぶ月は、幅が足りないのでアイコンを外す.
+    final showReferral = s.month >= PublicDemoReferralRules.firstMonth;
     final button = FilledButton.icon(
       key: const Key('public-demo-people-recruit-button'),
       onPressed: pending == null
@@ -2143,12 +2153,18 @@ extension _SFrameTabs on _S {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      icon: const Icon(Icons.person_add_alt_1, size: 20),
+      icon: showReferral
+          ? null
+          : const Icon(Icons.person_add_alt_1, size: 20),
       // 2行に折り返すとボタンが高くなり、360×800でスクロールが出る.
       label: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
-          pending == null ? '募集する（今は出せない）' : '募集する',
+          pending != null
+              ? '募集する'
+              : showReferral
+              ? '募集不可'
+              : '募集する（今は出せない）',
           maxLines: 1,
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
         ),
@@ -2164,6 +2180,14 @@ extension _SFrameTabs on _S {
         children: [
           Expanded(child: button),
           const SizedBox(width: 8),
+          // 紹介手当（2026-12-27）: 紹介が来る6月から、同じ行に入口を置く.
+          if (showReferral) ...[
+            PublicDemoReferralChip(
+              allowance: _game.referralAllowance,
+              onOpen: _openReferralSheet,
+            ),
+            const SizedBox(width: 6),
+          ],
           PublicDemoDepartedChip(count: departed, onOpen: _openDepartedSheet),
         ],
       ),

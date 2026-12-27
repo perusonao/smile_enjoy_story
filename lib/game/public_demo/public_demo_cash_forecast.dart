@@ -11,6 +11,7 @@ import 'public_demo_salary.dart';
 import 'public_demo_salary_finance.dart';
 import 'public_demo_state.dart';
 import 'public_demo_summer_bonus_payment.dart';
+import 'public_demo_referral.dart';
 import 'public_demo_welfare.dart';
 import 'public_demo_workflow_state.dart';
 
@@ -177,6 +178,13 @@ class PublicDemoCashForecast {
                   workflow.engineers.length +
                   roster.joinedApplicants.length -
                   workflow.joinedApplicants.length,
+            ) +
+            // 紹介手当（2026-12-27）: 紹介で入社した人の手当.
+            PublicDemoReferralCost.of(
+              state.management,
+              workflow,
+              closedMonth,
+              currentMonth: state.month,
             ) +
             // Pマーク／ISMS（2026-12-20）: 申請費用・維持費.
             PublicDemoPrivacy.costIn(state.management, closedMonth) +

@@ -13,6 +13,11 @@ That document currently sets the top-level goal — a developer-played,
 enjoyable full April-to-March "First Fun Year" — that should be used to
 judge priority among the phases below.
 
+## Owner-requested additions outside the phase order
+
+- 2026-12-27: 紹介手当（社員紹介制度）を Public Demo に実装。
+  [`decisions/SES_REFERRAL-ALLOWANCE_2026-12-27.md`](decisions/SES_REFERRAL-ALLOWANCE_2026-12-27.md)
+
 ## Mandatory startup rule for development agents
 
 Before starting any implementation, debugging, refactoring, UI work, or test work in this repository:

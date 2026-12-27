@@ -80,6 +80,9 @@ enum PublicDemoRngNamespace {
   /// 受託案件（2026-12-21）: オファーの有無・内容、月ごとの進みのぶれ、
   /// 納期交渉の成否.
   contractWork,
+
+  /// 紹介手当（2026-12-27）: 紹介が来るか、だれが紹介するか.
+  referral,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

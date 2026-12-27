@@ -488,16 +488,19 @@ void main() {
     // real player does (seed 13 now goes bankrupt too). The economy check
     // for the new rules is the strategy bot (4 pass conditions, 1000
     // seeds); see docs/reports/SES_EARLY-CHOICES_Result.md.
+    // 年齢でエンジニア歴を打ち切らない（Owner指示 2026-12-27）: 生成される応募者の
+    // 経験・給与（と求人媒体で選ばれる人）が変わり、測り直した.
+    // seed 0 は5月に入る人が変わり、資金ショートせず3月に届く.
     const bankrupt = PublicDemoFinancialStatus.bankruptcy;
     // オフィス4段階: 家賃8万円（月3万円増）で再計測.
     // ランダムイベント残り8件（2026-12-17）: 抽選の顔ぶれが変わり、
     // 放置したときの効果（夏の暑さ・取引先の倒産など）で再計測した.
     const expected = {
       0: (
-        reachedMarch: false,
-        terminal: bankrupt,
+        reachedMarch: true,
+        terminal: null,
         joinedInMay: 1,
-        finalCash: -164500,
+        finalCash: 45000,
       ),
       1: (
         reachedMarch: false,
@@ -509,13 +512,13 @@ void main() {
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -498500,
+        finalCash: -613500,
       ),
       13: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -12000,
+        finalCash: -60500,
       ),
       666: (
         reachedMarch: false,
@@ -527,7 +530,7 @@ void main() {
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -667500,
+        finalCash: -725000,
       ),
       2147483000: (
         reachedMarch: false,
@@ -566,12 +569,24 @@ void main() {
       }
     });
 
-    test('Sato (eng-01) never has a no-order month in any required seed — '
-        'the generic-path partner+client interview always passes '
-        'immediately in April given the fixed founding profile', () {
+    // seed 0 は3月まで届くようになり、契約終了後の3月（内部15月）だけ受注が
+    // ない. 4月はどのシードも受注する.
+    test('Sato (eng-01) is ordered in April in every required seed — the '
+        'generic-path partner+client interview always passes immediately '
+        'given the fixed founding profile; the only no-order month is March '
+        'on seed 0, the one run that survives that long', () {
       for (final seed in requiredSeeds) {
         final result = PublicDemoSeededPlaythroughBot.run(seed);
-        expect(result.longestNoOrderStreak('eng-01'), 0, reason: 'seed $seed');
+        final byMonth = result.engagementByEngineerMonth['eng-01']!;
+        expect(byMonth[4], isTrue, reason: 'seed $seed');
+        expect(
+          [
+            for (final e in byMonth.entries)
+              if (!e.value) e.key,
+          ],
+          seed == 0 ? [15] : isEmpty,
+          reason: 'seed $seed',
+        );
       }
     });
 
@@ -586,7 +601,7 @@ void main() {
       // 月末の資金ショート（Owner決定 2026-12-20）: ボットは融資を受けて
       // 続けるため、倒産で打ち切られていた分だけ記録が延びた.
       const expectedStreak = {
-        0: 8,
+        0: 9,
         1: 7,
         42: 7,
         13: 8,

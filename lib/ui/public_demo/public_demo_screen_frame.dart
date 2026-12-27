@@ -827,7 +827,10 @@ extension _SFrame on _S {
       );
       // 2026-12-20: 面談の合否・見送りは大きく出すが、ただの「受注OK」「開拓OK」
       // のような成功の確認は、OKを押させずに上のトーストで伝える.
+      // 2026-12-27: 入社前提案の受注は、取引先・案件・単価がトーストに
+      // 収まらないのでシートで出す.
       if (outcome.success &&
+          !outcome.needsSheet &&
           choice != 'negotiate' &&
           decision.kind != PublicDemoDecisionKind.attendInterview) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1618,17 +1621,17 @@ extension _SFrame on _S {
                     builder: (context, toasts, callout) =>
                         toasts > 0 ? const SizedBox.shrink() : callout!,
                     child: PublicDemoGuideModalGate(
-                    child: PublicDemoGuideCallout(
-                      hint: guideHint,
-                      text: focus.text,
-                      anchors: _guideAnchors,
-                      pointing: focus.spot != _GuideSpot.none,
-                      standalone:
-                          !_guideEnabled ||
-                          PublicDemoGuide.isUnlockKey(guideHint.tipKey),
-                      onClose: () => _closeGuideBubble(guideHint),
+                      child: PublicDemoGuideCallout(
+                        hint: guideHint,
+                        text: focus.text,
+                        anchors: _guideAnchors,
+                        pointing: focus.spot != _GuideSpot.none,
+                        standalone:
+                            !_guideEnabled ||
+                            PublicDemoGuide.isUnlockKey(guideHint.tipKey),
+                        onClose: () => _closeGuideBubble(guideHint),
+                      ),
                     ),
-                  ),
                   ),
                 ),
               if (!terminal && _hiyoriExpanded)

@@ -1527,7 +1527,10 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '入社前の${applicant?.name ?? ''}を案件に提案するか',
-      situation: ['入社と同時に稼働させる', ?_preEntryRateLine(aggregate, decision.applicantId)].join('\n'),
+      situation: [
+        '入社と同時に稼働させる',
+        ?_preEntryRateLine(aggregate, decision.applicantId),
+      ].join('\n'),
       hiyoriOpinion: '入社前の面談は少し厳しめです。',
       salesOpinion: '待機なしで入れば一番得です。',
       salesVoiceName: _voice(aggregate),
@@ -3357,6 +3360,7 @@ class PublicDemoSalesDecisions {
         personId: applicantId,
         // 決まった取引先・案件・単価（Owner決定 2026-12-27）.
         detail: success ? current.preEntryOrderLine(applicantId) : null,
+        needsSheet: success,
       ),
     );
   }

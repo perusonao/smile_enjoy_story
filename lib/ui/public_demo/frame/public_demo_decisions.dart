@@ -280,6 +280,7 @@ class PublicDemoDecisionOutcome {
     this.personId,
     this.detail,
     this.basis = const [],
+    this.needsSheet = false,
   });
 
   final bool success;
@@ -292,6 +293,9 @@ class PublicDemoDecisionOutcome {
 
   /// 判定の理由（2026-12-21）: 客先判定に効いたこと（短い文を最大3つ）.
   final List<String> basis;
+
+  /// 成功でもトースト（2行まで）にせず、結果シートで出す（2026-12-27）.
+  final bool needsSheet;
 }
 
 class PublicDemoDecisionResult {

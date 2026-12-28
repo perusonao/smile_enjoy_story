@@ -3,6 +3,7 @@ import 'project_rank.dart';
 import 'project_type.dart';
 import 'remote_policy.dart';
 import 'selection_flow.dart';
+import 'settlement_range.dart';
 import 'sales_profile.dart';
 
 enum WorkCategory { development, maintenance, infrastructure, testing, support }
@@ -54,6 +55,10 @@ class Project {
   final int contractTermMonths;
   final int paymentTermDays;
 
+  /// 精算幅（稼働時間の下限・上限）。[monthlyRate] はこの幅の中で働いた月の
+  /// 請求額.
+  final SettlementRange settlementRange;
+
   const Project({
     required this.id,
     required this.clientId,
@@ -85,6 +90,7 @@ class Project {
     this.commercialFlow = CommercialFlow.secondTier,
     this.contractTermMonths = 3,
     this.paymentTermDays = 30,
+    this.settlementRange = SettlementRange.standard,
   }) : assert(monthlyRate > 0),
        assert(durationWeeks > 0),
        assert(requiredDatabase >= 0 && requiredDatabase <= 5),
@@ -130,6 +136,7 @@ class Project {
     'commercialFlow': commercialFlow.name,
     'contractTermMonths': contractTermMonths,
     'paymentTermDays': paymentTermDays,
+    'settlementRange': settlementRange.toJson(),
   };
 
   factory Project.fromJson(Map<String, dynamic> json) {
@@ -170,6 +177,11 @@ class Project {
       commercialFlow: CommercialFlow.values.byName(json['commercialFlow'] as String? ?? 'secondTier'),
       contractTermMonths: json['contractTermMonths'] as int? ?? 3,
       paymentTermDays: json['paymentTermDays'] as int? ?? 30,
+      settlementRange: json['settlementRange'] == null
+          ? SettlementRange.standard
+          : SettlementRange.fromJson(
+              json['settlementRange'] as Map<String, dynamic>,
+            ),
     );
   }
 

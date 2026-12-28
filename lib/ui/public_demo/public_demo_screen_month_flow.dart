@@ -520,6 +520,7 @@ extension _SMonthFlow on _S {
       PublicDemoPortraits.rememberGenders({
         first.first.id: first.first.effectiveGender,
       });
+      PublicDemoPortraits.rememberApplicants([first.first]);
       final joinImage =
           PublicDemoPortraits.forPersonId(first.first.id) ??
           AssetPaths.eventFirstAssignment;

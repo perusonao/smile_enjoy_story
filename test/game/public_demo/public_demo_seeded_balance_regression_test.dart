@@ -495,12 +495,17 @@ void main() {
     // オフィス4段階: 家賃8万円（月3万円増）で再計測.
     // ランダムイベント残り8件（2026-12-17）: 抽選の顔ぶれが変わり、
     // 放置したときの効果（夏の暑さ・取引先の倒産など）で再計測した.
+    // 精算幅（Owner指示 2026-12-27）: 超過・控除で現金が変わり、測り直した。
+    // どのシードも破綻のまま。シード13だけ鈴木の受注なしが8→9か月.
+    // #376（年齢の影響をなくす）と精算幅・紹介手当を合わせた状態で、現金を
+    // 測り直した。完走・破綻は #376 の結果のまま。上の「8→9か月」は年齢の変更
+    // 前の値で、合わせた状態のシード13は8か月.
     const expected = {
       0: (
         reachedMarch: true,
         terminal: null,
         joinedInMay: 1,
-        finalCash: 45000,
+        finalCash: 2716,
       ),
       1: (
         reachedMarch: false,
@@ -512,19 +517,19 @@ void main() {
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -613500,
+        finalCash: -568167,
       ),
       13: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -60500,
+        finalCash: -10500,
       ),
       666: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 1,
-        finalCash: -403000,
+        finalCash: -326334,
       ),
       315: (
         reachedMarch: false,
@@ -536,7 +541,7 @@ void main() {
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -922000,
+        finalCash: -927167,
       ),
     };
 

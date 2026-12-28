@@ -395,7 +395,11 @@ void main() {
       isNotEmpty,
     );
     expect(
-      _seen.intersection(AssetPaths.candidatePortraits.values.toSet()),
+      // ART-26: 生成応募者は追加の12枚も含む24枚から選ぶ.
+      _seen.intersection({
+        ...AssetPaths.candidatePortraits.values,
+        ...AssetPaths.addedApplicantPortraits.values,
+      }),
       isNotEmpty,
     );
     expect(

@@ -153,6 +153,24 @@ class AssetPaths {
     'mentor': '$_portraitsDir/candidate_mentor.webp',
   };
 
+  /// ART-26: 生成応募者とその人が入社した社員だけに使う追加の12枚. 鍵は
+  /// 割り当て表の鍵. ちびキャラも社員エディットの選択肢もないので、
+  /// [candidatePortraits] には混ぜない.
+  static const Map<String, String> addedApplicantPortraits = {
+    'youngMaleJp': '$_portraitsDir/candidate_youngMaleJp.webp',
+    'youngMaleSea': '$_portraitsDir/candidate_youngMaleSea.webp',
+    'midMaleSouthAsia': '$_portraitsDir/candidate_midMaleSouthAsia.webp',
+    'veteranMaleJp': '$_portraitsDir/candidate_veteranMaleJp.webp',
+    'veteranMaleJp2': '$_portraitsDir/candidate_veteranMaleJp2.webp',
+    'veteranMaleWest': '$_portraitsDir/candidate_veteranMaleWest.webp',
+    'youngFemaleEastAsia': '$_portraitsDir/candidate_youngFemaleEastAsia.webp',
+    'midFemaleJp': '$_portraitsDir/candidate_midFemaleJp.webp',
+    'veteranFemaleJp': '$_portraitsDir/candidate_veteranFemaleJp.webp',
+    'veteranFemaleJp2': '$_portraitsDir/candidate_veteranFemaleJp2.webp',
+    'veteranFemaleJp3': '$_portraitsDir/candidate_veteranFemaleJp3.webp',
+    'veteranFemaleSea': '$_portraitsDir/candidate_veteranFemaleSea.webp',
+  };
+
   /// The 4 client contacts, by `PublicDemoClientPersona.clientId`.
   static const Map<String, String> clientPortraits = {
     'client-bright-solutions': '$_portraitsDir/client_window.webp',
@@ -241,6 +259,7 @@ class AssetPaths {
     portraitSuzukiAoi,
     portraitHayakawaMakoto,
     ...candidatePortraits.values,
+    ...addedApplicantPortraits.values,
     ...clientPortraits.values,
     ...storyScenes.values,
     officeChibiSatoKen,

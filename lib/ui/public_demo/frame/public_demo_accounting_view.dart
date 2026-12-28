@@ -122,6 +122,7 @@ class PublicDemoAccountingDisplay {
       office: PublicDemoAccountingOffice(
         stage: aggregate.officeStage,
         headcount: aggregate.officeHeadcount,
+        joining: aggregate.officeBreakdown.joining,
         nextMoveCost: switch (aggregate.officeStage.next) {
           final next? => aggregate.officeMoveCostTo(next),
           null => null,
@@ -144,18 +145,21 @@ class PublicDemoAccountingOffice {
   const PublicDemoAccountingOffice({
     required this.stage,
     required this.headcount,
+    this.joining = 0,
     this.nextMoveCost,
   });
 
   final PublicDemoOfficeStage stage;
   final int headcount;
+  final int joining;
 
   /// 次の段階へ移るときに払うお金（今の敷金を引いた額）.
   final int? nextMoveCost;
 
   /// 「ワンルーム 3/5人・家賃8万円/月」.
   String get currentLine =>
-      '${stage.label} $headcount/${stage.capacity}人・'
+      '${stage.label} $headcount/${stage.capacity}人'
+      '${joining > 0 ? '（入社予定$joining含む）' : ''}・'
       '家賃${publicDemoManYen(stage.monthlyRent)}/月';
 
   /// 「次は小さなオフィス：8人まで・家賃18万円・移転44万円」.

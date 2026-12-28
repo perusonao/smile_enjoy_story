@@ -116,6 +116,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
           billedShares: closed._sharesOf(closed.management.receivableShares),
           returnDayCash: closed.management.returnDayCostFor(flow.month),
           welfareCost: closed.management.welfareCostPaidIn(flow.month),
+          referralCost: referralCostFor(flow.month),
         ),
       );
     } finally {
@@ -150,6 +151,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
         withReceivedShares: false,
         returnDayCash: management.returnDayCostFor(flow.month),
         welfareCost: management.welfareCostPaidIn(flow.month),
+        referralCost: referralCostFor(flow.month),
       ),
     );
   }
@@ -215,6 +217,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     bool withReceivedShares = true,
     int returnDayCash = 0,
     int welfareCost = 0,
+    int referralCost = 0,
   }) {
     final month = flow.month;
     var departureLabor = 0;
@@ -232,6 +235,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       returnDayCash: returnDayCash,
       partnerPaid: PublicDemoPartnerStaff.paymentIn(before, month),
       welfareCost: welfareCost,
+      referralCost: referralCost,
       // Pマーク／ISMS（2026-12-20）: 申請費用と維持費（月と申請の記録だけで決まる）.
       certificationCost: PublicDemoPrivacy.costIn(before, month),
       inHouseCost: before.inHouse.costIn(month),
@@ -300,8 +304,8 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       workflow: billedWorkflow,
     )) {
       final id = billing.engineerId;
-      if (id == null || billing.rate <= 0) continue;
-      shares[id] = (shares[id] ?? 0) + billing.rate;
+      if (id == null || billing.amount <= 0) continue;
+      shares[id] = (shares[id] ?? 0) + billing.amount;
     }
     // BP人材（2026-12-18）: 働いていたBPの請求も、その人の行で残す.
     for (final contract in PublicDemoPartnerStaff.activeIn(

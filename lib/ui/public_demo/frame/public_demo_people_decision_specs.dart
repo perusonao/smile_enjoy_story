@@ -1,3 +1,4 @@
+import '../../../game/public_demo/public_demo_exact_man.dart';
 import '../../../game/public_demo/public_demo_founder_follow_up.dart';
 import '../../../game/public_demo/public_demo_raise.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
@@ -23,23 +24,24 @@ class PublicDemoRaiseSheet {
     String? salesVoiceName,
   }) {
     final request = PublicDemoRaiseRequest.forApplicant(applicant);
-    final current = request.currentMonthlySalary ~/ 10000;
-    final requested = request.requestedMonthlySalary ~/ 10000;
+    // 月給は千円単位がある。切り捨てず、実際の金額を出す（社員カードと同じ）.
+    final current = publicDemoExactManYen(request.currentMonthlySalary);
+    final requested = publicDemoExactManYen(request.requestedMonthlySalary);
     PublicDemoDecisionOption option(
       PublicDemoRaiseDecision decision,
       String label,
     ) {
-      final salary = request.salaryFor(decision) ~/ 10000;
-      final up = salary - current;
+      final salary = request.salaryFor(decision);
+      final up = salary - request.currentMonthlySalary;
       return PublicDemoDecisionOption(
         id: optionId(decision),
         label: label,
         personId: applicant.id,
-        cost: up == 0 ? '月給そのまま' : '月給+$up万円',
+        cost: up == 0 ? '月給そのまま' : '月給${publicDemoExactManYen(up, signed: true)}',
         outcome:
             '満足度${_signed(request.moraleDeltaFor(decision))}・'
             '会社への信頼${_signed(request.trustDeltaFor(decision))}'
-            '${up == 0 ? '' : '（翌月から月給$salary万円）'}',
+            '${up == 0 ? '' : '（翌月から月給${publicDemoExactManYen(salary)}）'}',
         ifDeclined: '',
         pass: decision == PublicDemoRaiseDecision.hold,
       );
@@ -48,7 +50,7 @@ class PublicDemoRaiseSheet {
     return PublicDemoDecisionSpec(
       id: 'raise-${applicant.id}',
       title: '${applicant.name}の昇給相談',
-      situation: '今の月給$current万円、希望は$requested万円。決めた額は翌月から',
+      situation: '今の月給$current、希望は$requested。決めた額は翌月から',
       hiyoriOpinion: '据え置くと信頼が下がります。小幅でも応えると安心です。',
       salesOpinion: '希望どおり上げれば、長く働いてくれます。',
       salesVoiceName: salesVoiceName,

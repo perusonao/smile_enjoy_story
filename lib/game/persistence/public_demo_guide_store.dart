@@ -8,10 +8,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// ここには持たない（だからオンに戻すと続きから案内でき、既存のセーブも
 /// そのまま読める）.
 ///
-/// 既定:
-/// - 初めてのプレイはオン.
-/// - 1年をやり終えたあとの2周目はオフ（[startNewRun] でオフに戻す）.
-/// - 製品版（`--dart-define=SES_PRODUCT_BUILD=true`）はオフ.
+/// 既定（Owner決定 2026-12-27）:
+/// - 新しいゲームは、いつもオンで始まる（初回・最初からやり直し・次の期。
+///   [startNewRun]）.
+/// - 続きから遊ぶときは、プレイヤーが選んだオン/オフのまま.
 ///
 /// 引数なしのコンストラクタは何も保存しない（テストが画面を直接組む既定。
 /// [enabledByDefault] で初期値を決める）。`main.dart` だけが
@@ -21,23 +21,20 @@ class PublicDemoGuideStore {
 
   PublicDemoGuideStore.persistent()
     : _persistent = true,
-      enabledByDefault = !productBuild;
+      enabledByDefault = true;
 
   final bool _persistent;
 
   /// 保存がないときのオン/オフ.
   final bool enabledByDefault;
 
-  /// 製品版の印（製品版ではガイドの既定がオフ）。今のところ製品版の
-  /// 区別はほかにないので、ビルド時の定義で切り替える（仕様外・PR本文に記載）.
+  /// 製品版の印（遊び方の選択画面を出す）. ビルド時の定義で切り替える.
   static const bool productBuild = bool.fromEnvironment('SES_PRODUCT_BUILD');
 
   static const enabledKey = 'ses_public_demo_01_guide_enabled_v1';
-  static const firstYearDoneKey = 'ses_public_demo_01_guide_first_year_done_v1';
   static const seenTipsKey = 'ses_public_demo_01_guide_seen_tips_v1';
 
   bool? _memoryEnabled;
-  bool _memoryFirstYearDone = false;
   Set<String> _memorySeen = <String>{};
 
   static const _timeout = Duration(milliseconds: 300);
@@ -65,10 +62,8 @@ class PublicDemoGuideStore {
         seenTips: const {},
       );
     }
-    final firstYearDone = prefs.getBool(firstYearDoneKey) ?? false;
     return PublicDemoGuideSettings(
-      enabled:
-          prefs.getBool(enabledKey) ?? (enabledByDefault && !firstYearDone),
+      enabled: prefs.getBool(enabledKey) ?? enabledByDefault,
       seenTips: {...?prefs.getStringList(seenTipsKey)},
     );
   }
@@ -99,33 +94,19 @@ class PublicDemoGuideStore {
     } catch (_) {}
   }
 
-  /// 1年（第1期）をやり終えた印。次に最初からやり直すとガイドはオフで始まる.
-  Future<void> markFirstYearDone() async {
-    if (!_persistent) {
-      _memoryFirstYearDone = true;
-      return;
-    }
-    final prefs = await _prefs();
-    try {
-      await prefs?.setBool(firstYearDoneKey, true).timeout(_timeout);
-    } catch (_) {}
-  }
-
-  /// 最初からやり直すとき: 初めての判断の案内を消し、1年をやり終えた
-  /// あと（2周目）ならガイドをオフに戻す.
+  /// 新しいゲームを始めるとき: 初めての判断の案内を消し、ガイドを既定
+  /// （本番はオン）に戻す.
   Future<void> startNewRun() async {
     if (!_persistent) {
       _memorySeen = <String>{};
-      if (_memoryFirstYearDone) _memoryEnabled = false;
+      _memoryEnabled = null;
       return;
     }
     final prefs = await _prefs();
     if (prefs == null) return;
     try {
       await prefs.remove(seenTipsKey).timeout(_timeout);
-      if (prefs.getBool(firstYearDoneKey) ?? false) {
-        await prefs.setBool(enabledKey, false).timeout(_timeout);
-      }
+      await prefs.remove(enabledKey).timeout(_timeout);
     } catch (_) {}
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../game/public_demo/public_demo_settlement.dart';
 import '../../domain/domain.dart';
 import '../../game/models/fit_result.dart';
 import '../../game/public_demo/public_demo_engineer_runtime.dart';
@@ -134,7 +135,8 @@ class _ProjectCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '月額 ${formatYen(candidate.monthlyRate)}',
+                '月額 ${formatYen(candidate.monthlyRate)}'
+                '${PublicDemoSettlement.suffix(project.settlementRange)}',
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   color: SesTheme.primaryBlue,

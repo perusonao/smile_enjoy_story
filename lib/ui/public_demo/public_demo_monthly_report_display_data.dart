@@ -1,3 +1,4 @@
+import '../../game/public_demo/public_demo_numbers.dart';
 import '../../game/public_demo/public_demo_money_outlook.dart';
 import '../../game/public_demo/public_demo_monthly_report_snapshot.dart';
 import '../../game/public_demo/public_demo_recruitment.dart';
@@ -102,7 +103,13 @@ class PublicDemoMonthlyReportDisplayData {
   int get receivedThisMonth => money?.actual.received ?? cashReceived;
 
   /// The cash that went out this month at the close and during it.
-  int get paidOutThisMonth => money?.actual.paidOut ?? totalExpenses;
+  int get paidOutThisMonth => money?.actual.shownPaidOut ?? totalExpenses;
+
+  /// 画面に出す現金の増減: 月初と月末の現金をそれぞれ万円に丸めた差.
+  int get shownCashDelta => PublicDemoNumbers.diffYen(closingCash, openingCash);
+
+  /// 入金・出金と現金の増減の、丸めによる食い違い（万円）.
+  int get roundingResidualMan => money?.actual.roundingResidualMan ?? 0;
 
   /// The internal month number (4-15) this report describes — always the
   /// same value the caller passed as
@@ -308,9 +315,9 @@ String publicDemoMonthlyReportHiyoriComment(
   // assertion (`test/ui/public_demo/public_demo_monthly_report_display_data_test.dart`
   // group 3) named that exact wording.
   if (data.cashDelta < 0) {
-    sentences.add('今月は資金が${publicDemoManYen(-data.cashDelta)}減りました。');
+    sentences.add('今月は資金が${publicDemoManYen(-data.shownCashDelta)}減りました。');
   } else if (data.cashDelta > 0) {
-    sentences.add('今月は資金が${publicDemoManYen(data.cashDelta)}増えました。');
+    sentences.add('今月は資金が${publicDemoManYen(data.shownCashDelta)}増えました。');
   } else {
     sentences.add('今月は資金の増減がありませんでした。');
   }

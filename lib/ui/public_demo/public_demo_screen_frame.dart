@@ -1524,6 +1524,14 @@ extension _SFrame on _S {
     onOpen: _openDepartedSheet,
   );
 
+  void _openReferralSheet() => unawaited(
+    showPublicDemoReferralSheet(
+      context,
+      game: _game,
+      onSelect: (to) => _commitAggregate(_game.changeReferralAllowance(to)),
+    ),
+  );
+
   void _openDepartedSheet() => unawaited(
     showPublicDemoDepartedSheet(
       context,
@@ -1555,6 +1563,7 @@ extension _SFrame on _S {
       for (final engineer in workflow.engineers)
         engineer.id: _game.genderOfEngineer(engineer.id),
     });
+    PublicDemoPortraits.rememberApplicants(workflow.applicants);
     PublicDemoPortraits.salesVoicePersonId = _game.salesRepPersonId;
     PublicDemoPortraits.rememberFaces({
       for (final entry in _game.editor.people.entries)
@@ -2133,6 +2142,8 @@ extension _SFrameTabs on _S {
           (d) => d.kind == PublicDemoDecisionKind.recruit && d.id == 'recruit',
         )
         .firstOrNull;
+    // 紹介手当の入口が並ぶ月は、幅が足りないのでアイコンを外す.
+    final showReferral = s.month >= PublicDemoReferralRules.firstMonth;
     final button = FilledButton.icon(
       key: const Key('public-demo-people-recruit-button'),
       onPressed: pending == null
@@ -2143,12 +2154,18 @@ extension _SFrameTabs on _S {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      icon: const Icon(Icons.person_add_alt_1, size: 20),
+      icon: showReferral
+          ? null
+          : const Icon(Icons.person_add_alt_1, size: 20),
       // 2行に折り返すとボタンが高くなり、360×800でスクロールが出る.
       label: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
-          pending == null ? '募集する（今は出せない）' : '募集する',
+          pending != null
+              ? '募集する'
+              : showReferral
+              ? '募集不可'
+              : '募集する（今は出せない）',
           maxLines: 1,
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
         ),
@@ -2158,15 +2175,34 @@ extension _SFrameTabs on _S {
     // （行を増やさない. 360×800でスクロールさせない）。退職者がいなくても
     // 入口は常に出し、押すと空表示のシートが開く（2026-12-22）.
     final departed = _game.management.departures.length;
+    // 紹介手当（2026-12-27）: 紹介が来る6月から入口を置く。ふだんは募集の
+    // 行に並べ、文字が大きいときは横に入らないので下の行にする.
+    final referral = showReferral
+        ? PublicDemoReferralChip(
+            allowance: _game.referralAllowance,
+            onOpen: _openReferralSheet,
+          )
+        : null;
+    final referralBelow = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final row = Row(
+      children: [
+        Expanded(child: button),
+        const SizedBox(width: 8),
+        if (referral != null && !referralBelow) ...[
+          referral,
+          const SizedBox(width: 6),
+        ],
+        PublicDemoDepartedChip(count: departed, onOpen: _openDepartedSheet),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
-      child: Row(
-        children: [
-          Expanded(child: button),
-          const SizedBox(width: 8),
-          PublicDemoDepartedChip(count: departed, onOpen: _openDepartedSheet),
-        ],
-      ),
+      child: referral != null && referralBelow
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [row, const SizedBox(height: 2), referral],
+            )
+          : row,
     );
   }
 
@@ -2234,7 +2270,8 @@ extension _SFrameTabs on _S {
           '社員',
           trailing:
               '社員${_game.employeeCount}名・${office.label} '
-              '${_game.officeHeadcount}/${office.capacity}人',
+              '${_game.officeHeadcount}/${office.capacity}人'
+              '${_game.officeBreakdown.joining > 0 ? '（入社予定${_game.officeBreakdown.joining}含む）' : ''}',
           action: _nurtureAction(),
         ),
         for (final data in shownEmployees) ...[

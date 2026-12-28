@@ -38,7 +38,7 @@ Draft PR（ブランチ `claude/vigilant-goodall-82vgjr`）。PR #280 は取り�
 
 ## 検証
 - `flutter analyze`: 指摘なし.
-- `flutter test`: 実行中（変更前は3989件すべて合格）.
+- `flutter test`: 3998件すべて合格（変更前は3989件すべて合格）。途中の1回は1件失敗（trouble_flow_test）。テストの補助関数が一覧の種類見出しを押していたためで、補助関数を直して解消した.
 - 経済検証 `simulate_public_demo_economy_redesign.dart 1000 0 stage4`: 完走。ゲーム側（`lib/game`）の変更は保存用クラスの読み取りプロパティ1つだけで、経済の判定には影響しない。変更前の同じ実行との比較はしていない。
 - 360×800: ホーム・必須のカード・任意・繰越の一覧（見送り後を含む）で、はみ出し・例外なし。画像は `docs/reports/screenshots/decision-agenda/`。
 

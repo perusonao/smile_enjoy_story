@@ -66,9 +66,6 @@ class PublicDemoOfferSummary {
   final PublicDemoWorkStyle style;
   final int termMonths;
 
-  /// 粗利がマイナスになるときの赤字の1行（黒字なら null）.
-  final String? deficit;
-
   /// [engineerId] が保持している合格オファーを、比べやすい形で.
   static List<PublicDemoOfferSummary> heldOf(
     PublicDemoAggregate aggregate,

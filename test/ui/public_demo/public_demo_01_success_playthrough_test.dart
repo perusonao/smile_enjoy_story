@@ -259,6 +259,16 @@ void main() {
     // proposal before joining, so this stays the pre-Phase-6 generic dialog
     // — unchanged by this fix, and deliberately not widened here.
     await tapAndSettle(tester, '案件紹介');
+    // 案件・単価・粗利を見て、出す案件を選ぶ（自動では決めない）.
+    expect(find.textContaining('粗利'), findsWidgets);
+    await tester.tap(
+      find
+          .byWidgetPredicate(
+            (w) => '${w.key}'.contains('public-demo-decision-option-project:'),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
     await tapAndSettle(tester, '上位会社面談');
     // 行動を1回使う面談は、確認なしに実行しない（2026-12-25）.
     expect(find.text('行動を1回使います。結果はすぐ出ます。'), findsOneWidget);

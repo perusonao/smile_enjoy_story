@@ -674,7 +674,22 @@ class PublicDemoSaveCodec {
       // projectId つき）は面談の記録がなく、行だけが案件を持つ。記録があるときだけ
       // 突き合わせる（以前は記録なしの行まで不一致にして、セーブを壊れたものと
       // 見なしていた）。面談の記録のある人（一般の面談の経路を含む）は、これまでどおり突き合わせる.
+      // 入社前の提案で選んだ案件の行（2026-12-28）も面談の記録がない。本人が
+      // 入社前に受注し（juneOrdered・入社済み）、選んだ案件と同じときだけ認める.
+      final applicantsRaw = workflow['applicants'];
+      final fromPreEntry =
+          assignmentProjectId != null &&
+          applicantsRaw is List &&
+          applicantsRaw.any(
+            (a) =>
+                a is Map &&
+                a['id'] == id &&
+                a['stage'] == 'juneOrdered' &&
+                a['joinRecordApplicantId'] == id &&
+                a['preEntryProjectId'] == assignmentProjectId,
+          );
       if (!orderedByContract &&
+          !fromPreEntry &&
           assignmentProjectId != null &&
           assignmentProjectId != recordProjectId) {
         return false;

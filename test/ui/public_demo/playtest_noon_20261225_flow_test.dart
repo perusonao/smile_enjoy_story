@@ -77,14 +77,17 @@ void main() {
     expect(decision, isNotNull);
     expect(decision!.costLabel, '行動1');
     final spec = PublicDemoDecisions.specFor(aggregate, decision);
-    final attend = spec.options.firstWhere((o) => o.id == 'attend');
-    expect(attend.cost, '行動を1回使います');
-    final score = aggregate.workflow.applicants.first.salesSkillFit;
-    expect(
-      attend.chanceReason,
-      '入社前のスキルシート $score点'
-      '（合格${PublicDemoWorkflowState.preEntryPassScore}点）',
-    );
+    final projects = spec.options
+        .where((o) => o.id.startsWith('project:'))
+        .toList();
+    expect(projects, isNotEmpty);
+    for (final option in projects) {
+      expect(option.cost, '行動を1回使います');
+      expect(
+        option.chanceReason,
+        contains('合格${PublicDemoWorkflowState.preEntryPassScore}点'),
+      );
+    }
     // 見送った月は、判断待ち（ミッションの元）に出ない.
     expect(preEntryDecision(aggregate, dismissed: {decision.id}), isNull);
     // 見送っても行動は使わない.

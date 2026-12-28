@@ -1649,7 +1649,7 @@ class PublicDemoSalesDecisions {
           PublicDemoDecisionOption(
             id: '$preEntryOptionPrefix${project.id}',
             label: project.title,
-            cost: free ? '行動は使わない' : '行動1',
+            cost: free ? '行動は使わない' : '行動を1回使います',
             outcome: preEntryMoneyLine(offer),
             chance: preEntryChance(offer),
             chanceNote: '${offer.score}点',

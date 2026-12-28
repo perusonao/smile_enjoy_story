@@ -164,6 +164,8 @@ void main() {
     // 同じ案件の単価・勤務形態を月で変えない（定期テストプレイ夜の回
     // 2026-12-24）ため、抽選が変わり測り直した（1000シードの合格4件は維持.
     // docs/reports/SES_PLAYTEST-NIGHT-20261224_Result.md）.
+    // 未経験の技術の案件は合格率の上限を69%にした（Owner決定 2026-12-28）
+    // ため、7件を測り直した（1000シードの比較はPR本文に記録）.
     const expected = {
       PublicDemoStrategyKind.conservative: {
         0: (
@@ -221,7 +223,7 @@ void main() {
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1144500,
+          finalCash: 1914500,
         ),
         666: (
           reachedMarch: true,
@@ -236,7 +238,7 @@ void main() {
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3910000,
+          finalCash: 2830000,
         ),
       },
       PublicDemoStrategyKind.growthWithLoan: {
@@ -258,7 +260,7 @@ void main() {
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1639500,
+          finalCash: 1429500,
         ),
         666: (
           reachedMarch: true,
@@ -268,7 +270,7 @@ void main() {
         315: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 820000,
+          finalCash: 1060000,
         ),
         2147483000: (
           reachedMarch: true,
@@ -280,7 +282,7 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5486000,
+          finalCash: 5926000,
         ),
         1: (
           reachedMarch: false,
@@ -290,7 +292,7 @@ void main() {
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1930000,
+          finalCash: 1475000,
         ),
         13: (
           reachedMarch: false,
@@ -317,7 +319,7 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5956000,
+          finalCash: 6136000,
         ),
         1: (
           reachedMarch: false,

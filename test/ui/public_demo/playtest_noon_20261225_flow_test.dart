@@ -174,13 +174,21 @@ void main() {
       title: preEntryDecision(save.aggregate)!.title,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('面談に同席して案件に提案する'));
+    await tester.tap(
+      find
+          .byWidgetPredicate(
+            (w) => '${w.key}'.contains('public-demo-decision-option-project:'),
+          )
+          .first,
+    );
     await tester.pumpAndSettle();
 
+    // 取引先・案件・単価（2026-12-27）に、粗利（2026-12-28）が続く.
     final line = save.aggregate.preEntryOrderLine(applicant.id);
     expect(line, isNotNull);
     final detail = find.byKey(const Key('public-demo-outcome-detail'));
-    expect(tester.widget<Text>(detail).data, line);
+    expect(tester.widget<Text>(detail).data, startsWith('$line\n'));
+    expect(tester.widget<Text>(detail).data, contains('粗利'));
     expect(tester.takeException(), isNull);
   });
 

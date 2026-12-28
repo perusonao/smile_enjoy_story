@@ -62,7 +62,11 @@ class PublicDemoDecisionOption {
     this.demerit,
     this.destructive = false,
     this.payment,
+    this.warning,
   });
+
+  /// 赤字など、確定の前に必ず読んでほしい注意（赤い帯）.
+  final String? warning;
 
   /// 出費があるときの支払いのタイミング（出費がない・給与のような毎月の
   /// 費用は null）.
@@ -137,6 +141,7 @@ class PublicDemoDecisionOption {
     demerit: demerit,
     destructive: destructive,
     payment: payment,
+    warning: warning,
   );
 }
 
@@ -641,6 +646,13 @@ class _OptionButton extends StatelessWidget {
                           ),
                         ],
                       ),
+                      if (option.warning case final warning?)
+                        PublicDemoDeficitBanner(
+                          warning,
+                          key: Key(
+                            'public-demo-decision-warning-${option.id}',
+                          ),
+                        ),
                       if (option.merit case final merit?)
                         _ProsConsLine(
                           textKey: Key(
@@ -897,3 +909,31 @@ Future<void> showPublicDemoOutcomeSheet(
     ),
   ),
 );
+
+/// 赤字警告の見た目（判断シート・参画先の比較・入社前のカード）.
+class PublicDemoDeficitBanner extends StatelessWidget {
+  const PublicDemoDeficitBanner(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(top: 3),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFEBEE),
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: PublicDemoFacePalette.danger),
+    ),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 11.5,
+        height: 1.25,
+        fontWeight: FontWeight.w800,
+        color: PublicDemoFacePalette.danger,
+      ),
+    ),
+  );
+}

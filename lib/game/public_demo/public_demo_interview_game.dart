@@ -162,6 +162,7 @@ class PublicDemoInterviewPlan {
     required this.questions,
     required this.strong,
     required this.baseRate,
+    this.rateCap = 99,
     required this.roll,
     required this.probed,
     required this.prefersAlone,
@@ -285,6 +286,9 @@ class PublicDemoInterviewPlan {
   /// 振る舞いを入れる前の合格率（%）.
   final int baseRate;
 
+  /// 振る舞いを反映した合格率の上限（未経験の技術の案件は低い）.
+  final int rateCap;
+
   /// 運（0〜99）。合格率がこれより大きければ合格.
   final int roll;
 
@@ -401,6 +405,7 @@ class PublicDemoInterviewPlan {
     questions: questions,
     strong: strong,
     baseRate: baseRate,
+    rateCap: rateCap,
     roll: roll,
     probed: probed,
     prefersAlone: prefersAlone,
@@ -527,7 +532,8 @@ class PublicDemoInterviewPlan {
       attended: withPresident,
       questions: List.unmodifiable(picked),
       strong: List.unmodifiable(strong),
-      baseRate: base.clamp(1, 99),
+      baseRate: base.clamp(1, _rateCapOf(fit)),
+      rateCap: _rateCapOf(fit),
       roll: roll,
       probed: partner && probed,
       prefersAlone: aloneSuited,
@@ -541,6 +547,9 @@ class PublicDemoInterviewPlan {
           : clientInterviewerId,
     );
   }
+
+  static int _rateCapOf(PublicDemoOfferFit fit) =>
+      fit.hasLanguageExperience ? 99 : PublicDemoOfferFit.unexperiencedStepCap;
 
   /// 同席しないときの流れ（本人がそのまま答える）.
   List<PublicDemoInterviewMove> get autoMoves => [
@@ -628,6 +637,10 @@ class PublicDemoInterviewPlan {
         }
       }
       choiceTotal += choice;
+      // 上限で合格率を切る分は、最後の手応えからも引く（手応えと合否を一致）.
+      final over = i == n - 1
+          ? (baseRate + choiceTotal - rateCap).clamp(0, 200)
+          : 0;
       final before = gauge;
       final isProbe = probed && i == 0;
       // 社員がよい答えを返せたか（答えられる質問を任せた、詰まる質問を
@@ -644,7 +657,7 @@ class PublicDemoInterviewPlan {
               : isStrong);
       final share = i == n - 1 ? luck - luckUsed : luck / n + (good ? 4 : -4);
       luckUsed += share;
-      gauge += share + choice / 2 - (isProbe ? probeDrop : 0);
+      gauge += share + choice / 2 - over / 2 - (isProbe ? probeDrop : 0);
       final shownBefore = before.clamp(0, 100).floor();
       final shownAfter = gauge.clamp(0, 100).floor();
       final delta = gauge - before;
@@ -685,7 +698,7 @@ class PublicDemoInterviewPlan {
       plan: this,
       turns: List.unmodifiable(turns),
       gauge: gauge.clamp(0, 100).floor(),
-      effectiveRate: (baseRate + choiceTotal).clamp(0, 99),
+      effectiveRate: (baseRate + choiceTotal).clamp(0, rateCap),
       rateLowered: rateLowered,
     );
   }

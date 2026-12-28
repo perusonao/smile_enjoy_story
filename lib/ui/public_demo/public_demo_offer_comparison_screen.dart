@@ -1,3 +1,4 @@
+import 'frame/public_demo_decision_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../game/public_demo/public_demo_settlement.dart';
@@ -30,6 +31,7 @@ class PublicDemoOfferComparisonScreen extends StatefulWidget {
     super.key,
     required this.engineerId,
     required this.engineerName,
+    this.deficitWarningFor,
     required this.runSeed,
     required this.candidatesFor,
     required this.canProposeAdditional,
@@ -42,6 +44,9 @@ class PublicDemoOfferComparisonScreen extends StatefulWidget {
 
   final String engineerId;
   final String engineerName;
+
+  /// その案件に参画すると赤字になるときの警告.
+  final String? Function(String projectId)? deficitWarningFor;
   final int runSeed;
 
   /// Live getter (not a snapshot) — re-read after every action so the
@@ -214,6 +219,9 @@ class _PublicDemoOfferComparisonScreenState
               '単価：月額${formatYen(project.monthlyRate)}'
               '${PublicDemoSettlement.suffix(project.project.settlementRange)}',
             ),
+            if (widget.deficitWarningFor?.call(candidate.projectId)
+                case final warning?)
+              PublicDemoDeficitBanner(warning),
             const SizedBox(height: 10),
             const Text(
               '受注すると、この技術者の他の候補案件は自動的に見送りになります。',

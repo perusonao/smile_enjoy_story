@@ -28,6 +28,7 @@ import 'public_demo_contract_work.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_offer_candidate.dart';
 import 'public_demo_position.dart';
+import 'public_demo_pre_entry_offer.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_project_interview.dart';
 import 'public_demo_raise_transaction.dart';
@@ -91,6 +92,8 @@ import 'public_demo_organization.dart';
 import 'public_demo_organization_effects.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 import 'public_demo_numbers.dart';
+
+export 'public_demo_pre_entry_offer.dart';
 
 part 'public_demo_aggregate_organization.dart';
 part 'public_demo_aggregate_management.dart';
@@ -1529,22 +1532,11 @@ class PublicDemoAggregate {
   PublicDemoAggregate introducePreEntryProject(String applicantId) =>
       _copyWith(workflow: workflow.introducePreEntryProject(applicantId));
 
-  /// 入社前提案の受注. 出せる案件（[preEntryProjectsFor]）があれば、その中の
-  /// 1件に決める（Owner決定 2026-12-27: 取引先・案件・単価が分かる受注にする）.
-  PublicDemoAggregate recordJuneOrder(String applicantId) {
-    final projects = preEntryProjectsFor(applicantId);
-    final picked = projects.isEmpty
-        ? null
-        : projects[PublicDemoRng.random(
-            runSeed: runSeed,
-            month: state.month,
-            namespace: PublicDemoRngNamespace.clientBook,
-            identifier: 'preEntryOrder:$applicantId',
-          ).nextInt(projects.length)];
-    return _copyWith(
-      workflow: workflow.recordJuneOrder(applicantId, projectId: picked?.id),
-    );
-  }
+  /// 入社前提案の受注. 案件はプレイヤーが [selectPreEntryProject] で選んだもの
+  /// （Owner決定 2026-12-28: 自動で決めない）. 選ぶ前から進んでいた前のセーブ
+  /// だけは、案件のない汎用の受注になる.
+  PublicDemoAggregate recordJuneOrder(String applicantId) =>
+      _copyWith(workflow: workflow.recordJuneOrder(applicantId));
 
   /// Records a partner or client interview outcome for an engineer's sales
   /// pipeline (WORKFLOW-STATE-1AB FIX5 P1, replacing

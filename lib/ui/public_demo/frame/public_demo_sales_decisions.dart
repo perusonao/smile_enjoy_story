@@ -1,3 +1,5 @@
+import '../../../game/public_demo/public_demo_exact_man.dart';
+import '../../../game/public_demo/public_demo_assignment_pricing.dart';
 import '../../../game/public_demo/public_demo_bonus.dart';
 import '../../../game/public_demo/public_demo_settlement.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
@@ -494,6 +496,9 @@ class PublicDemoSalesDecisions {
         chanceReason: fit?.proposalLine,
         ifDeclined: cost > 0 ? '待機のまま（月−${publicDemoManYen(cost)}）' : '待機のまま',
         disabledReason: blockedReason,
+        warning: blockedReason != null
+            ? null
+            : deficitWarningFor(aggregate, engineerId, candidate.id),
       );
     }
 
@@ -1189,6 +1194,12 @@ class PublicDemoSalesDecisions {
                   ? '今月の案件ではありません'
                   : aggregate.proposalBlockReason(engineer.id, projectId),
               personId: engineer.id,
+              warning:
+                  project == null ||
+                      aggregate.proposalBlockReason(engineer.id, projectId) !=
+                          null
+                  ? null
+                  : deficitWarningFor(aggregate, engineer.id, projectId),
             );
           }(),
         PublicDemoDecisionOption(
@@ -1325,6 +1336,7 @@ class PublicDemoSalesDecisions {
             chanceNote: percent == null ? null : '$percent%',
             chanceReason: reason,
             ifDeclined: '提案中のまま',
+            warning: _proposedDeficit(aggregate, id),
           ),
         ],
       );
@@ -1414,6 +1426,7 @@ class PublicDemoSalesDecisions {
           chanceReason: reason,
           ifDeclined: '同席なしで受けるか、取り下げる',
           disabledReason: noTurn,
+          warning: _proposedDeficit(aggregate, id),
         ),
         PublicDemoDecisionOption(
           id: 'alone',
@@ -1432,6 +1445,7 @@ class PublicDemoSalesDecisions {
           chanceNote: alonePercent == null ? null : '$alonePercent%',
           chanceReason: reason,
           ifDeclined: '行動を使わない',
+          warning: _proposedDeficit(aggregate, id),
         ),
         const PublicDemoDecisionOption(
           id: 'withdraw',
@@ -1443,6 +1457,35 @@ class PublicDemoSalesDecisions {
         ),
       ],
     );
+  }
+
+  /// [engineerId] が [projectId] に参画すると赤字になるなら、その警告.
+  static String? deficitWarningFor(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+    String projectId,
+  ) {
+    final price = PublicDemoAssignmentPricing.bookContractPrice(
+      state: aggregate.state,
+      engineerId: engineerId,
+      projectId: projectId,
+    );
+    final labor = PublicDemoFrameDisplay.laborCostOf(aggregate, engineerId);
+    if (price == null || labor <= 0) return null;
+    return publicDemoDeficitWarning(monthlyRate: price.$2, laborCost: labor);
+  }
+
+  /// 提案中の案件の赤字警告.
+  static String? _proposedDeficit(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+  ) {
+    final projectId = aggregate.workflow
+        .matchingProposalFor(engineerId)
+        ?.projectId;
+    return projectId == null
+        ? null
+        : deficitWarningFor(aggregate, engineerId, projectId);
   }
 
   /// 合格率（%）を高・中・低の札にする. 案件の言語が実務未経験なら「高」に
@@ -1597,6 +1640,56 @@ class PublicDemoSalesDecisions {
     );
   }
 
+  /// 入社前の提案の選択肢の id（`project:<案件id>`）.
+  static const String preEntryOptionPrefix = 'project:';
+
+  /// 入社前の提案で、一度に見せる案件の数.
+  static const int preEntryChoices = 3;
+
+  /// 入社前の提案の案件（見込みの高い順、同じなら単価の高い順）。面談まで
+  /// 進んでいて案件が決まっている人は、その案件だけ.
+  static List<(PublicDemoProjectCandidate, PublicDemoPreEntryOffer)>
+  preEntryCandidates(PublicDemoAggregate aggregate, String applicantId) {
+    final applicant = aggregate.workflow.applicants
+        .where((a) => a.id == applicantId)
+        .firstOrNull;
+    if (applicant == null) return const [];
+    final decided = switch (applicant.stage) {
+      PublicDemoApplicantStage.preEntryIntroduced ||
+      PublicDemoApplicantStage.preEntryPartnerPassed ||
+      PublicDemoApplicantStage.preEntryClientPassed =>
+        applicant.preEntryProjectId,
+      _ => null,
+    };
+    if (decided != null) {
+      final project = projectById(aggregate, decided);
+      final offer = aggregate.preEntryOfferFor(applicantId, decided);
+      return project == null || offer == null ? const [] : [(project, offer)];
+    }
+    final open = [
+      for (final project in aggregate.preEntryProjectsFor(applicantId))
+        if (aggregate.preEntryOfferFor(applicantId, project.id)
+            case final offer?)
+          (project, offer),
+    ];
+    int rank(PublicDemoPreEntryOffer offer) =>
+        (offer.passes ? 1 : 0) * 100000000 + offer.margin;
+    open.sort((a, b) => rank(b.$2).compareTo(rank(a.$2)));
+    return open.take(preEntryChoices).toList();
+  }
+
+  /// 「見込み粗利+9万円/月（単価50万円−人件費41万円）」.
+  static String preEntryMoneyLine(PublicDemoPreEntryOffer offer) =>
+      '単価${publicDemoExactManYen(offer.monthlyRate)}・'
+      '粗利${publicDemoExactManYen(offer.margin, signed: true)}/月';
+
+  static PublicDemoChance preEntryChance(PublicDemoPreEntryOffer offer) =>
+      !offer.passes
+      ? PublicDemoChance.low
+      : offer.score >= 70 && !offer.unexperienced
+      ? PublicDemoChance.high
+      : PublicDemoChance.medium;
+
   static PublicDemoDecisionSpec _preEntrySpec(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
@@ -1604,46 +1697,59 @@ class PublicDemoSalesDecisions {
     final applicant = aggregate.workflow.applicants
         .where((a) => a.id == decision.applicantId)
         .firstOrNull;
-    final score = applicant?.salesSkillFit ?? 0;
     final free =
         applicant?.stage == PublicDemoApplicantStage.preEntryPartnerPassed ||
         applicant?.stage == PublicDemoApplicantStage.preEntryClientPassed;
+    final candidates = preEntryCandidates(
+      aggregate,
+      decision.applicantId ?? '',
+    );
+    final labor = candidates.firstOrNull?.$2.laborCost;
+    final joinMonth = publicDemoMonthLabel(aggregate.state.month + 1);
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '入社前の${applicant?.name ?? ''}を案件に提案するか',
-      situation: [
-        '入社と同時に稼働させる',
-        ?_preEntryRateLine(aggregate, decision.applicantId),
-      ].join('\n'),
-      hiyoriOpinion: '入社前の面談は少し厳しめです。',
+      situation: candidates.isEmpty
+          ? (aggregate.preEntryUnavailableReason(decision.applicantId ?? '') ??
+                '今月は入社前に出せる案件がない')
+          : '受かれば$joinMonthから稼働。'
+                '${labor == null ? '' : '人件費は月${publicDemoExactManYen(labor)}'}',
+      hiyoriOpinion: '入社前の面談は少し厳しめです。粗利も確かめましょう。',
       salesOpinion: '待機なしで入れば一番得です。',
       salesVoiceName: _voice(aggregate),
+      tall: true,
       options: [
-        PublicDemoDecisionOption(
-          id: 'attend',
-          label: '面談に同席して案件に提案する',
-          cost: free ? '行動は使わない' : '行動を1回使います',
-          outcome:
-              '入社前スキルシート〜案件紹介〜上位会社面談〜客先面談まで続けて進める。'
-              '受かれば${publicDemoMonthLabel(aggregate.state.month + 1)}の入社月から稼働',
-          chance: score >= 70
-              ? PublicDemoChance.high
-              : score >= PublicDemoWorkflowState.preEntryPassScore
-              ? PublicDemoChance.medium
-              : PublicDemoChance.low,
-          chanceNote: '$score点',
-          chanceReason:
-              '入社前のスキルシート $score点'
-              '（合格${PublicDemoWorkflowState.preEntryPassScore}点）',
-          ifDeclined: '入社してから営業する',
-          disabledReason: free ? null : _noTurn(aggregate),
-        ),
+        for (final (project, offer) in candidates)
+          PublicDemoDecisionOption(
+            id: '$preEntryOptionPrefix${project.id}',
+            label: project.title,
+            cost: free ? '行動は使わない' : '行動を1回使います',
+            outcome: preEntryMoneyLine(offer),
+            chance: preEntryChance(offer),
+            chanceNote: '${offer.score}点',
+            chanceReason: [
+              project.clientName,
+              offer.languageMonths > 0
+                  ? '${PublicDemoClientBook.languageLabel(offer.language)} '
+                        '${PublicDemoClientBook.yearsLabel(offer.languageMonths)}'
+                        '（求める経験${offer.requiredYears}年）'
+                  : '${PublicDemoClientBook.languageLabel(offer.language)}は未経験'
+                        '（点数−${PublicDemoApplicant.preEntryUnexperiencedPenalty}）',
+              '合格${PublicDemoWorkflowState.preEntryPassScore}点',
+            ].join('・'),
+            warning: publicDemoDeficitWarning(
+              monthlyRate: offer.monthlyRate,
+              laborCost: offer.laborCost,
+            ),
+            ifDeclined: '入社してから営業する',
+            disabledReason: free ? null : _noTurn(aggregate),
+          ),
         const PublicDemoDecisionOption(
           id: _skip,
-          label: 'この案件は今月見送る',
+          label: '入社前の提案は見送る',
           cost: 'なし',
           outcome: '今月は提案しない。行動もお金もかかりません',
-          ifDeclined: '面談に同席する',
+          ifDeclined: '案件を選んで提案する',
         ),
       ],
     );
@@ -2663,7 +2769,15 @@ class PublicDemoSalesDecisions {
           aggregate.recoverAssignment(decision.engineerId!),
         );
       case PublicDemoDecisionKind.preEntrySales:
-        return _preEntry(aggregate, decision.applicantId!);
+        // 案件を選んだときだけ進める（自動では決めない）.
+        if (!optionId.startsWith(preEntryOptionPrefix)) {
+          return PublicDemoDecisionResult(aggregate);
+        }
+        return _preEntry(
+          aggregate,
+          decision.applicantId!,
+          optionId.substring(preEntryOptionPrefix.length),
+        );
       case PublicDemoDecisionKind.continuation:
         return _continue(aggregate, decision.engineerId!);
       case PublicDemoDecisionKind.replacement:
@@ -3284,6 +3398,10 @@ class PublicDemoSalesDecisions {
           cost: 'なし',
           outcome: '$offeredで受注。客先との関係はそのまま',
           ifDeclined: '単価を交渉する',
+          warning: publicDemoDeficitWarning(
+            monthlyRate: offer.offeredRate,
+            laborCost: PublicDemoFrameDisplay.laborCostOf(aggregate, id),
+          ),
         ),
         PublicDemoDecisionOption(
           id: 'negotiate',
@@ -3297,6 +3415,10 @@ class PublicDemoSalesDecisions {
           chanceReason: offer.reason,
           ifDeclined: '単価は上がらないが、関係は下がらない',
           disabledReason: offer.blockReason,
+          warning: publicDemoDeficitWarning(
+            monthlyRate: offer.raisedRate,
+            laborCost: PublicDemoFrameDisplay.laborCostOf(aggregate, id),
+          ),
         ),
       ],
     );
@@ -3418,8 +3540,15 @@ class PublicDemoSalesDecisions {
   static PublicDemoDecisionResult _preEntry(
     PublicDemoAggregate aggregate,
     String applicantId,
+    String projectId,
   ) {
-    var current = aggregate;
+    var current = aggregate.selectPreEntryProject(applicantId, projectId);
+    final chosen = current.workflow.applicants
+        .where((a) => a.id == applicantId)
+        .firstOrNull;
+    if (chosen?.preEntryProjectId != projectId) {
+      return PublicDemoDecisionResult(aggregate);
+    }
     PublicDemoApplicantStage? stageOf() => current.workflow.applicants
         .where((a) => a.id == applicantId)
         .firstOrNull
@@ -3449,6 +3578,9 @@ class PublicDemoSalesDecisions {
       return PublicDemoDecisionResult(aggregate);
     }
     final success = stage == PublicDemoApplicantStage.juneOrdered;
+    final offer = current.preEntryOfferFor(applicantId, projectId);
+    final orderLine = current.preEntryOrderLine(applicantId);
+    final title = projectById(current, projectId)?.title ?? '案件';
     return PublicDemoDecisionResult(
       current,
       PublicDemoDecisionFollowUp.none,
@@ -3456,12 +3588,21 @@ class PublicDemoSalesDecisions {
         success: success,
         title: success ? '受注！' : '面談で見送り',
         line: success
-            ? '${publicDemoMonthLabel(current.state.month + 1)}の入社月から稼働します'
-                  '（入社月から売上が立つ）'
-            : '入社してから営業します',
+            ? '${publicDemoMonthLabel(current.state.month + 1)}の入社月から'
+                  '「$title」で稼働します'
+            : '「$title」は見送り。入社してから営業します',
         personId: applicantId,
-        // 決まった取引先・案件・単価（Owner決定 2026-12-27）.
-        detail: success ? current.preEntryOrderLine(applicantId) : null,
+        // 決まった取引先・案件・単価（Owner決定 2026-12-27）と、粗利・赤字.
+        detail: success && offer != null
+            ? [
+                ?orderLine,
+                preEntryMoneyLine(offer),
+                ?publicDemoDeficitWarning(
+                  monthlyRate: offer.monthlyRate,
+                  laborCost: offer.laborCost,
+                ),
+              ].join('\n')
+            : null,
         needsSheet: success,
       ),
     );

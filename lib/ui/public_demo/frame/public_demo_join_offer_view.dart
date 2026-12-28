@@ -6,9 +6,11 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_contract.dart';
+import '../../../game/public_demo/public_demo_exact_man.dart';
 import '../../../game/public_demo/public_demo_project_generator.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import 'public_demo_face.dart';
+import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_return_day_view.dart' show PublicDemoWorkStyleBadge;
 import 'public_demo_sales_decisions.dart';
@@ -33,8 +35,12 @@ class PublicDemoOfferSummary {
     this.gapLabel = '',
     this.rateNote,
     this.preference,
+    this.deficit,
     this.settlement = SettlementRange.standard,
   });
+
+  /// 粗利がマイナスになるときの赤字の1行（黒字なら null）.
+  final String? deficit;
 
   /// 本人の勤務形態の希望（合否を札の隣に出す）.
   final PublicDemoWorkPreference? preference;
@@ -105,7 +111,13 @@ class PublicDemoOfferSummary {
       workflow: aggregate.workflow,
       engineerId: engineerId,
     );
+    final labor = PublicDemoFrameDisplay.laborCostOf(aggregate, engineerId);
+    final rate =
+        aggregate.offeredRateOf(engineerId, projectId) ?? project.monthlyRate;
     return PublicDemoOfferSummary(
+      deficit: labor > 0 && rate < labor
+          ? '赤字：粗利${publicDemoExactManYen(rate - labor)}/月'
+          : null,
       position: position,
       gapLabel: engineerPosition == null
           ? ''
@@ -117,8 +129,7 @@ class PublicDemoOfferSummary {
       clientName: project.clientName,
       trustLabel: trust?.label,
       title: project.title,
-      rate:
-          aggregate.offeredRateOf(engineerId, projectId) ?? project.monthlyRate,
+      rate: rate,
       rateNote: switch ((aggregate.offeredRateOf(engineerId, projectId) ??
               project.monthlyRate) -
           project.monthlyRate) {
@@ -420,6 +431,21 @@ class _OfferCard extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
+                if (offer.deficit case final deficit?)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      deficit,
+                      key: Key(
+                        'public-demo-join-offer-deficit-${offer.projectId}',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: PublicDemoFrameColors.danger,
+                      ),
+                    ),
+                  ),
                 Text.rich(
                   TextSpan(
                     children: [

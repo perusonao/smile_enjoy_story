@@ -1,3 +1,4 @@
+import '../../../game/public_demo/public_demo_exact_man.dart';
 import '../../../game/public_demo/public_demo_numbers.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
@@ -341,3 +342,13 @@ String publicDemoCostChipText(String raw) {
   if (raw == '行動1') return '行動1回使う';
   return raw.replaceAll(RegExp(r'行動1(?![0-9回])'), '行動1回');
 }
+
+/// 粗利がマイナスになる参画の赤字警告（黒字なら null）.
+String? publicDemoDeficitWarning({
+  required int monthlyRate,
+  required int laborCost,
+}) => monthlyRate >= laborCost
+    ? null
+    : '赤字：粗利${publicDemoExactManYen(monthlyRate - laborCost)}/月'
+          '（単価${publicDemoExactManYen(monthlyRate)}＜'
+          '人件費${publicDemoExactManYen(laborCost)}）';

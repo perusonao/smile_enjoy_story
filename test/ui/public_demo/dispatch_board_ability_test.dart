@@ -148,21 +148,23 @@ PublicDemoAggregate _botMonth(
 /// 参画中・待機の両方がいる月（9月）.
 PublicDemoAggregate _mixedMonth() {
   PublicDemoAggregate? found;
-  PublicDemoStrategyBot.run(
-    0,
-    PublicDemoStrategyPolicy.growthWithLoan,
-    onMonthStart: (a) {
-      if (found != null) return;
-      final board = PublicDemoDispatchBoard.of(a);
-      final faces = PublicDemoFrameDisplay.facesOf(a);
-      final waiting = faces
-          .where((f) => f.workState == PublicDemoFaceState.waiting)
-          .length;
-      if (a.state.month >= 7 && board.workingCount >= 2 && waiting >= 1) {
-        found = a;
-      }
-    },
-  );
+  for (var seed = 0; seed < 50 && found == null; seed++) {
+    PublicDemoStrategyBot.run(
+      seed,
+      PublicDemoStrategyPolicy.growthWithLoan,
+      onMonthStart: (a) {
+        if (found != null) return;
+        final board = PublicDemoDispatchBoard.of(a);
+        final faces = PublicDemoFrameDisplay.facesOf(a);
+        final waiting = faces
+            .where((f) => f.workState == PublicDemoFaceState.waiting)
+            .length;
+        if (a.state.month >= 7 && board.workingCount >= 2 && waiting >= 1) {
+          found = a;
+        }
+      },
+    );
+  }
   return found!;
 }
 

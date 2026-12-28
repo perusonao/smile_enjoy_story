@@ -37,7 +37,18 @@ PublicDemoAggregate _scene(
 
 PublicDemoAggregate _withOffer() => _scene((a) {
   final offer = a.contractOffer;
-  return offer != null && a.contractEligibleEngineers.length >= offer.headcount;
+  if (offer == null || a.contractEligibleEngineers.length < offer.headcount) {
+    return false;
+  }
+  // 納期と入金の月まで、締めの見通しが出せる盤面（判断待ちで締められない
+  // 月に当たらないもの）.
+  var game = a.acceptContractWork([
+    for (final e in a.contractEligibleByCapability.take(offer.headcount)) e.id,
+  ]);
+  while (game.contractWork.active != null && game.moneyOutlook != null) {
+    game = game.closeMonthAsPlayed();
+  }
+  return game.contractWork.active == null && game.moneyOutlook != null;
 });
 
 PublicDemoAggregate _accepted() {

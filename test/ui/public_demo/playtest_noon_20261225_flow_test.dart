@@ -96,14 +96,17 @@ void main() {
     expect(decision, isNotNull);
     expect(decision!.costLabel, '行動1');
     final spec = PublicDemoDecisions.specFor(aggregate, decision);
-    final attend = spec.options.firstWhere((o) => o.id == 'attend');
-    expect(attend.cost, '行動を1回使います');
-    final score = aggregate.workflow.applicants.first.salesSkillFit;
-    expect(
-      attend.chanceReason,
-      '入社前のスキルシート $score点'
-      '（合格${PublicDemoWorkflowState.preEntryPassScore}点）',
-    );
+    final projects = spec.options
+        .where((o) => o.id.startsWith('project:'))
+        .toList();
+    expect(projects, isNotEmpty);
+    for (final option in projects) {
+      expect(option.cost, '行動を1回使います');
+      expect(
+        option.chanceReason,
+        contains('合格${PublicDemoWorkflowState.preEntryPassScore}点'),
+      );
+    }
     // 見送った月は、判断待ち（ミッションの元）に出ない.
     expect(preEntryDecision(aggregate, dismissed: {decision.id}), isNull);
     // 見送っても行動は使わない.
@@ -171,13 +174,21 @@ void main() {
       title: preEntryDecision(save.aggregate)!.title,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('面談に同席して案件に提案する'));
+    await tester.tap(
+      find
+          .byWidgetPredicate(
+            (w) => '${w.key}'.contains('public-demo-decision-option-project:'),
+          )
+          .first,
+    );
     await tester.pumpAndSettle();
 
+    // 取引先・案件・単価（2026-12-27）に、粗利（2026-12-28）が続く.
     final line = save.aggregate.preEntryOrderLine(applicant.id);
     expect(line, isNotNull);
     final detail = find.byKey(const Key('public-demo-outcome-detail'));
-    expect(tester.widget<Text>(detail).data, line);
+    expect(tester.widget<Text>(detail).data, startsWith('$line\n'));
+    expect(tester.widget<Text>(detail).data, contains('粗利'));
     expect(tester.takeException(), isNull);
   });
 

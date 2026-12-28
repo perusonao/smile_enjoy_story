@@ -177,6 +177,11 @@ class PublicDemoForcedSales {
               chanceReason: fit?.proposalLine,
               ifDeclined: '',
               personId: engineerId,
+              warning: PublicDemoSalesDecisions.deficitWarningFor(
+                aggregate,
+                engineerId,
+                project.id,
+              ),
             );
           }(),
       ],

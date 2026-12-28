@@ -2017,7 +2017,13 @@ enum PublicDemoSalesPhase {
           personId: applicant.id,
           name: applicant.name,
           phase: phase,
-          projectTitle: '入社前の営業',
+          projectTitle: applicant.preEntryProjectId == null
+              ? '入社前の営業'
+              : PublicDemoSalesDecisions.projectById(
+                      aggregate,
+                      applicant.preEntryProjectId!,
+                    )?.title ??
+                    '入社前の営業',
         ),
       );
     }

@@ -144,7 +144,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       // BP人材（2026-12-18）: 受注したBPも枠を使う.
       state.management.partnerContracts
           .where((c) => c.projectId == projectId)
-          .length;
+          .length ;
 
   /// [projectId] の枠に今入っている人の名前（提案中〜参画・合格オファーを保持）.
   List<String> projectSeatNames(String projectId) => [
@@ -204,6 +204,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
           );
     final rate =
         assignment?.monthlyRate ??
+        applicant.preEntryMonthlyRate ??
         (project == null
             ? null
             : quotedRateOf(project.id, project.monthlyRate));
@@ -421,6 +422,83 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     return null;
   }
 
+  /// 入社前の提案で [applicantId] を [projectId] に出したときの単価・人件費・
+  /// 見込み粗利。帳簿の案件でなければ null. ここで返す単価が、そのまま
+  /// 入社後の契約単価になる.
+  PublicDemoPreEntryOffer? preEntryOfferFor(
+    String applicantId,
+    String projectId,
+  ) {
+    final applicant = workflow.applicants
+        .where((a) => a.id == applicantId)
+        .firstOrNull;
+    final parsed = PublicDemoClientBook.parseId(projectId);
+    if (applicant == null || parsed == null) return null;
+    final price = PublicDemoAssignmentPricing.bookContractPrice(
+      state: state,
+      engineerId: applicantId,
+      projectId: projectId,
+      withNegotiation: false,
+    );
+    final salary = applicant.acceptedMonthlySalary;
+    if (price == null || salary == null) return null;
+    final runtime = _runtimeForJoined(applicant, state.runSeed);
+    final skill =
+        runtime.languageSkills[PublicDemoClientBook.languageFor(
+          parsed.clientId,
+          parsed.kind,
+        )];
+    return PublicDemoPreEntryOffer(
+      projectId: projectId,
+      language: PublicDemoClientBook.languageFor(parsed.clientId, parsed.kind),
+      requiredYears: parsed.kind.requiredYears,
+      languageMonths: skill?.actualExperienceMonths ?? 0,
+      monthlyRate: price.$2,
+      laborCost: PublicDemoSalary.laborCostFor(salary),
+      rawScore: applicant.salesSkillFit,
+    );
+  }
+
+  /// 入社前の提案で出せない理由（出せるなら null）.
+  ///
+  /// 取引先の人数枠（[clientCapacity]）は見ない（Owner決定 2026-12-28）:
+  /// 最初の取引先は創業メンバー2人で埋まるため、枠を見ると入社前に選べる
+  /// 案件がほとんど出ない。案件の募集枠は守る。入社前に決めた人は取引先の
+  /// 人数には数えるので、その会社の参画が上限を超えることがある.
+  String? preEntryBlockReason(String applicantId, String projectId) {
+    final parsed = PublicDemoClientBook.parseId(projectId);
+    if (parsed == null) return '取引先の案件ではありません';
+    if (parsed.kind == PublicDemoOfferKind.directPrime) {
+      return '直契約はLv4の人だけ出せる';
+    }
+    if (seatsLeft(projectId) <= 0) return 'この案件の枠は埋まった';
+    return null;
+  }
+
+  /// 入社前の提案の案件を決める（今月の出せる案件だけ）。単価はここで求めた
+  /// 値を保存する. 出せないときは何も変えない.
+  PublicDemoAggregate selectPreEntryProject(
+    String applicantId,
+    String projectId,
+  ) {
+    final offered = projectCandidatesForMonth(
+      state.month,
+    ).any((c) => c.id == projectId);
+    final offer = preEntryOfferFor(applicantId, projectId);
+    if (!offered ||
+        offer == null ||
+        preEntryBlockReason(applicantId, projectId) != null) {
+      return this;
+    }
+    final next = workflow.choosePreEntryProject(
+      applicantId,
+      projectId: projectId,
+      monthlyRate: offer.monthlyRate,
+      unexperienced: offer.unexperienced,
+    );
+    return identical(next, workflow) ? this : _copyWith(workflow: next);
+  }
+
   /// 帳簿の案件に対する [engineerId] の見込み（帳簿の案件でなければ null）.
   /// [padded] を渡すと、盛る／盛らないで出したときの見込み（省くと、今の
   /// 提案のとおり）.
@@ -519,39 +597,17 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     );
   }
 
-  /// 入社前提案で見る、応募者の主な技術の経験月数（履歴書の値。なければ
-  /// IT経験の1/3）.
-  int preEntryExperienceMonthsOf(PublicDemoApplicant applicant) {
-    final months = resumeFor(applicant.id)?.languageMonths ?? 0;
-    return months > 0 ? months : applicant.experienceMonths ~/ 3;
-  }
-
-  /// 今月の案件のうち、取引先の受け入れ枠と募集の枠が空いているもの（直契約は
-  /// Lv4の社員だけなので除く）. 営業タブの一覧と同じ案件・同じ枠の数え方.
-  List<PublicDemoProjectCandidate> get _openProjectsForNewHire => [
-    for (final candidate in projectCandidatesForMonth(state.month))
-      if (PublicDemoClientBook.parseId(candidate.id) case final parsed?
-          when parsed.kind != PublicDemoOfferKind.directPrime &&
-              seatsLeft(candidate.id) > 0 &&
-              clientHeadcount(parsed.clientId).length <
-                  clientCapacity(parsed.clientId))
-        candidate,
-  ];
-
-  /// 入社前提案で [applicantId] を今月出せる案件: 枠が空いていて、求める経験が
-  /// 本人の経験に届くもの（Owner決定 2026-12-27）. 未経験の人は空.
+  /// 入社前提案で [applicantId] を今月出せる案件（[preEntryBlockReason] が
+  /// ないもの）. 取引先の人数枠と求める経験年数は見ない（Owner決定
+  /// 2026-12-28）. 案件の技術が未経験なら面談の点が下がる.
   List<PublicDemoProjectCandidate> preEntryProjectsFor(String applicantId) {
     final applicant = workflow.applicants
         .where((a) => a.id == applicantId)
         .firstOrNull;
     if (applicant == null || !applicant.canEnterPreJoinSales) return const [];
-    final months = preEntryExperienceMonthsOf(applicant);
     return [
-      for (final candidate in _openProjectsForNewHire)
-        if (PublicDemoClientBook.parseId(candidate.id)!.kind.requiredYears *
-                12 <=
-            months)
-          candidate,
+      for (final candidate in projectCandidatesForMonth(state.month))
+        if (preEntryBlockReason(applicantId, candidate.id) == null) candidate,
     ];
   }
 
@@ -574,9 +630,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       return null;
     }
     if (!applicant.canEnterPreJoinSales) return '未経験の人は入社前提案の対象外';
-    return _openProjectsForNewHire.isEmpty
-        ? '今月の案件は受け入れ枠が埋まっている'
-        : '枠のある案件は、本人の経験が足りない';
+    return '今月の案件は受け入れ枠が埋まっている';
   }
 
   /// 市場の常駐化（2026-12-24）: 社員・応募者の勤務形態の希望.

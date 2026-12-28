@@ -8,7 +8,6 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_hiring_offer_outl
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_salary_offer.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_workflow_state.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_person_profile.dart';
 
 /// 5月の頭に、内定を承諾して入社前提案に進める応募者がいる盤面. [seed] は
@@ -67,17 +66,15 @@ PublicDemoAggregate _satoTakesTheSeat(PublicDemoAggregate aggregate) {
 
 void main() {
   group('1. 採用画面の単価の目安は、実際に提案できる案件から出す', () {
-    test('幅は、枠が空いていて経験が届く案件の単価（案件一覧と同じ値）', () {
+    // 2026-12-28 のOwner決定: 取引先の人数枠と求める経験年数は見ない.
+    test('幅は、募集の枠がある案件の単価（案件一覧と同じ値）', () {
       final board = _mayWhere((a, id) => a.preEntryRateRangeFor(id) != null);
       final a = board.aggregate;
-      final months = a.preEntryExperienceMonthsOf(
-        a.workflow.applicants.firstWhere((x) => x.id == board.applicantId),
-      );
       final listed = [
         for (final c in a.projectCandidatesForMonth(a.state.month))
           if (a.seatsLeft(c.id) > 0 &&
-              PublicDemoClientBook.parseId(c.id)!.kind.requiredYears * 12 <=
-                  months)
+              PublicDemoClientBook.parseId(c.id)!.kind !=
+                  PublicDemoOfferKind.directPrime)
             a.quotedRateOf(c.id, c.monthlyRate),
       ]..sort();
       expect(a.preEntryRateRangeFor(board.applicantId), (
@@ -86,23 +83,11 @@ void main() {
       ));
     });
 
-    test('案件がすべて提案不可の月は、幅を出さず理由を返す', () {
+    test('取引先の人数枠が埋まっていても、幅は出る', () {
       final board = _mayWhere((a, id) => a.preEntryRateRangeFor(id) != null);
       final full = _satoTakesTheSeat(board.aggregate);
-      expect(full.preEntryProjectsFor(board.applicantId), isEmpty);
-      expect(full.preEntryRateRangeFor(board.applicantId), isNull);
-      expect(
-        full.preEntryUnavailableReason(board.applicantId),
-        '今月の案件は受け入れ枠が埋まっている',
-      );
-    });
-
-    test('枠はあるが経験が届かないときも、幅を出さない', () {
-      final board = _mayWhere((a, id) => a.preEntryRateRangeFor(id) == null);
-      expect(
-        board.aggregate.preEntryUnavailableReason(board.applicantId),
-        '枠のある案件は、本人の経験が足りない',
-      );
+      expect(full.preEntryProjectsFor(board.applicantId), isNotEmpty);
+      expect(full.preEntryUnavailableReason(board.applicantId), isNull);
     });
 
     test('粗利の目安は幅の両端から人件費を引く。幅がなければ出さない', () {
@@ -131,25 +116,28 @@ void main() {
         .recordPreEntryClientInterviewResult(id)
         .recordJuneOrder(id);
 
-    bool passes(PublicDemoAggregate a, String id) =>
-        a.workflow.applicants.firstWhere((x) => x.id == id).salesSkillFit >=
-        PublicDemoWorkflowState.preEntryPassScore;
+    PublicDemoAggregate choose(PublicDemoAggregate a, String id) =>
+        a.selectPreEntryProject(id, a.preEntryProjectsFor(id).first.id);
 
     ({PublicDemoAggregate aggregate, String applicantId}) withProject() =>
         _mayWhere(
-          (a, id) => passes(a, id) && a.preEntryRateRangeFor(id) != null,
+          (a, id) =>
+              a.preEntryRateRangeFor(id) != null &&
+              a
+                  .preEntryOfferFor(id, a.preEntryProjectsFor(id).first.id)!
+                  .passes,
         );
 
     PublicDemoAggregate join(PublicDemoAggregate a) =>
         a.closeMay(week: 9, monthlyExpenses: a.monthEndExpenses);
 
-    test('受注で出せる案件の1件に決まり、入社後もその案件・同じ単価で参画する', () {
+    test('選んだ案件で受注し、入社後もその案件・同じ単価で参画する', () {
       final board = withProject();
       final id = board.applicantId;
       final candidates = [
         for (final c in board.aggregate.preEntryProjectsFor(id)) c.id,
       ];
-      final ordered = order(board.aggregate, id);
+      final ordered = order(choose(board.aggregate, id), id);
       final applicant = ordered.workflow.applicants.firstWhere(
         (x) => x.id == id,
       );
@@ -187,7 +175,10 @@ void main() {
 
     test('入社を待つあいだ、その案件の受け入れ枠を押さえる（セーブ後も同じ）', () {
       final board = withProject();
-      final ordered = order(board.aggregate, board.applicantId);
+      final ordered = order(
+        choose(board.aggregate, board.applicantId),
+        board.applicantId,
+      );
       const codec = PublicDemoSaveCodec();
       final restored = codec.decode(codec.encode(ordered))!;
       final projectId = restored.workflow.applicants
@@ -205,10 +196,10 @@ void main() {
       );
     });
 
-    test('提案できる案件がないときの受注は、取引先の記録なしとして欠かさず表示する', () {
+    test('案件を選ぶ前から進んでいた受注は、取引先の記録なしとして欠かさず表示する', () {
       final board = withProject();
       final id = board.applicantId;
-      final ordered = order(_satoTakesTheSeat(board.aggregate), id);
+      final ordered = order(board.aggregate, id);
       final applicant = ordered.workflow.applicants.firstWhere(
         (x) => x.id == id,
       );

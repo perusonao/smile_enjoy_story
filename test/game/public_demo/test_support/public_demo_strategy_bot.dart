@@ -1043,7 +1043,26 @@ class PublicDemoStrategyBot {
           case PublicDemoApplicantStage.preEntrySkillSheet:
             current = current.beginPreEntrySelling(applicant.id);
           case PublicDemoApplicantStage.preEntrySelling:
-            current = current.introducePreEntryProject(applicant.id);
+            // 入社前の案件はプレイヤーが選ぶ（2026-12-28）: 受かる案件のうち
+            // 単価のいちばん高いもの. 受かる案件がなければ見送る.
+            if (current.state.salesRemaining <= 0) break;
+            final offers = [
+              for (final project in current.preEntryProjectsFor(applicant.id))
+                if (current.preEntryOfferFor(applicant.id, project.id)
+                    case final offer?)
+                  if (offer.passes) offer,
+            ]..sort((a, b) => b.monthlyRate.compareTo(a.monthlyRate));
+            if (offers.isEmpty) break;
+            final introduced = current
+                .selectPreEntryProject(applicant.id, offers.first.projectId)
+                .introducePreEntryProject(applicant.id);
+            // 提案が実際に進んだときだけ反映する.
+            if (introduced.workflow.applicants
+                    .firstWhere((c) => c.id == applicant.id)
+                    .stage !=
+                PublicDemoApplicantStage.preEntrySelling) {
+              current = introduced;
+            }
           case PublicDemoApplicantStage.preEntryPartnerPassed:
             current = current.recordPreEntryClientInterviewResult(applicant.id);
             final clientStage = current.workflow.applicants

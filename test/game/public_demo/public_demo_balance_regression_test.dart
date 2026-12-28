@@ -78,7 +78,16 @@ void main() {
             ),
           )
           .beginPreEntrySkillSheet(applicantId)
-          .beginPreEntrySelling(applicantId)
+          .beginPreEntrySelling(applicantId);
+      // 入社前の案件はプレイヤーが選ぶ（2026-12-28）: 受かる案件のうち単価の
+      // いちばん高いもの.
+      final offers = [
+        for (final c in aggregate.preEntryProjectsFor(applicantId))
+          if (aggregate.preEntryOfferFor(applicantId, c.id) case final o?)
+            if (o.passes) o,
+      ]..sort((x, y) => y.monthlyRate.compareTo(x.monthlyRate));
+      aggregate = aggregate
+          .selectPreEntryProject(applicantId, offers.first.projectId)
           .introducePreEntryProject(applicantId)
           .recordPreEntryPartnerInterviewResult(applicantId)
           .recordPreEntryClientInterviewResult(applicantId)

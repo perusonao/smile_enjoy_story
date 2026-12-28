@@ -113,6 +113,8 @@ class PublicDemoApplicant {
     this.nationality,
     this.japaneseLevel,
     this.englishLevel,
+    this.preEntryMonthlyRate,
+    this.preEntryUnexperienced = false,
     this.gender,
     this.ageInYearOne,
   }) : assert(experienceMonths >= 0, 'experienceMonths must not be negative');
@@ -212,6 +214,20 @@ class PublicDemoApplicant {
   final int? japaneseLevel;
   final int? englishLevel;
 
+  /// 選んだときに画面に出した単価。受注して入社したら、この単価で契約する.
+  final int? preEntryMonthlyRate;
+
+  /// 選んだ案件の技術が未経験か（入社前の面談の点を下げる）.
+  final bool preEntryUnexperienced;
+
+  /// 未経験の技術の案件に出すときに、面談の点から引く分.
+  static const int preEntryUnexperiencedPenalty = 10;
+
+  /// 入社前の面談（上位会社・客先）で判定する点.
+  int get preEntryScore =>
+      salesSkillFit -
+      (preEntryUnexperienced ? preEntryUnexperiencedPenalty : 0);
+
   /// 性別. 前のセーブや手書きの候補者には無く（null。セーブにも書かない）、
   /// そのときは [effectiveGender] が決める. 能力・給与・合否には使わない.
   final Gender? gender;
@@ -291,6 +307,8 @@ class PublicDemoApplicant {
     PublicDemoJoinRecord? joinRecord,
     bool? qaEvaluationApplies,
     String? preEntryProjectId,
+    int? preEntryMonthlyRate,
+    bool? preEntryUnexperienced,
     Gender? gender,
   }) => PublicDemoApplicant(
     id: id,
@@ -323,6 +341,8 @@ class PublicDemoApplicant {
     nationality: nationality,
     japaneseLevel: japaneseLevel,
     englishLevel: englishLevel,
+    preEntryMonthlyRate: preEntryMonthlyRate ?? this.preEntryMonthlyRate,
+    preEntryUnexperienced: preEntryUnexperienced ?? this.preEntryUnexperienced,
     gender: gender ?? this.gender,
     ageInYearOne: ageInYearOne,
   );
@@ -364,6 +384,9 @@ class PublicDemoApplicant {
     if (nationality != null) 'nationality': nationality,
     if (japaneseLevel != null) 'japaneseLevel': japaneseLevel,
     if (englishLevel != null) 'englishLevel': englishLevel,
+    // 入社前の案件の選択: 選んでいなければ書かない（前のセーブはそのまま）.
+    if (preEntryMonthlyRate != null) 'preEntryMonthlyRate': preEntryMonthlyRate,
+    if (preEntryUnexperienced) 'preEntryUnexperienced': true,
     // 性別（2026-12-26）: 無ければ書かない（前のセーブはそのまま）.
     if (gender != null) 'gender': gender!.jsonValue,
     if (ageInYearOne != null) 'ageInYearOne': ageInYearOne,
@@ -451,6 +474,8 @@ class PublicDemoApplicant {
       nationality: json['nationality'] as String?,
       japaneseLevel: _levelOrNull(json['japaneseLevel']),
       englishLevel: _levelOrNull(json['englishLevel']),
+      preEntryMonthlyRate: json['preEntryMonthlyRate'] as int?,
+      preEntryUnexperienced: json['preEntryUnexperienced'] as bool? ?? false,
       gender: Gender.tryParse(json['gender']),
       ageInYearOne: json['ageInYearOne'] as int?,
     );

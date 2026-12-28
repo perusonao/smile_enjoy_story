@@ -275,6 +275,10 @@ class PublicDemoOfferFit {
   /// スキルシートの「盛り」（2026-12-17）: 経験を1年盛って出しているか.
   final bool padded;
 
+  /// [noExperienceChanceCap] に対応する、面談1回あたりの合格率の上限
+  /// （二つ続けて69%）.
+  static const int unexperiencedStepCap = 83;
+
   /// 分野（2026-12-20）: 案件の分野の表示名（「金融」など。分からなければ空）.
   final String fieldLabel;
 

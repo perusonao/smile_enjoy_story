@@ -174,6 +174,8 @@ void main() {
     // 現金が変わり、測り直した。完走・破綻の結果はどのシードも変わらない
     // （docs/reports/SES_SETTLEMENT-RANGE_Result.md）.
     // 上の2つ（年齢・精算幅）と紹介手当を合わせた状態で、現金を測り直した.
+    // #379（増員が通った人は参画決定として扱う）を合わせ、成長＋融資の
+    // seed 2147483000 を測り直した.
     const expected = {
       PublicDemoStrategyKind.conservative: {
         0: (
@@ -283,7 +285,7 @@ void main() {
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5371552,
+          finalCash: 6937552,
         ),
       },
       PublicDemoStrategyKind.poorDecisions: {

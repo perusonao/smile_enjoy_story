@@ -2234,7 +2234,8 @@ extension _SFrameTabs on _S {
           '社員',
           trailing:
               '社員${_game.employeeCount}名・${office.label} '
-              '${_game.officeHeadcount}/${office.capacity}人',
+              '${_game.officeHeadcount}/${office.capacity}人'
+              '${_game.officeBreakdown.joining > 0 ? '（入社予定${_game.officeBreakdown.joining}含む）' : ''}',
           action: _nurtureAction(),
         ),
         for (final data in shownEmployees) ...[

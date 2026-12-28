@@ -495,6 +495,8 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     final showOpening = await _resolveShowOpening(
       hasRestoredSave: restored != null,
     );
+    // 保存データがない＝新しいゲーム. ガイドは既定（オン）から始める.
+    if (restored == null) await _guideStore.startNewRun();
     final guide = await _guideStore.load();
     if (!mounted) return;
     setState(() {
@@ -583,10 +585,6 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     setState(() => _game = next);
     if (waitTip != null && PublicDemoGuide.waitKeys.contains(waitTip)) {
       _markGuideTipSeen(waitTip);
-    }
-    // 1年目のガイド: 1年をやり終えたら、次の周回はガイドをオフで始める.
-    if (next.state.fiscalYearCompleted) {
-      unawaited(_guideStore.markFirstYearDone());
     }
     final captured = next;
     unawaited(

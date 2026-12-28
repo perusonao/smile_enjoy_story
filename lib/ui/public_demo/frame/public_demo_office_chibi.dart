@@ -7,7 +7,7 @@ import 'public_demo_frame_display.dart';
 import 'public_demo_images.dart';
 
 /// ホームのオフィスにいる人の種類（社員以外は総務・営業担当・入社前）.
-enum PublicDemoOfficeMemberKind { engineer, generalAffairs, salesRep, joining }
+enum PublicDemoOfficeMemberKind { engineer, generalAffairs, salesRep, newcomer, joining }
 
 /// ホームのオフィスの机に座る1人（Owner決定 2026-12-17: ちびキャラ）.
 ///

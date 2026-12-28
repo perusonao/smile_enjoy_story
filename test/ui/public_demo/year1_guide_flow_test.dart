@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_guide_store.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_opening_marker.dart';
@@ -671,17 +672,24 @@ void main() {
       expect((await store.load()).enabled, isFalse);
     });
 
-    test('1年をやり終えたあとの2周目はオフで始まる', () async {
+    test('新しいゲームは、前にオフにしていてもオンで始まる', () async {
       final store = PublicDemoGuideStore(enabledByDefault: true);
       await store.markTipSeen('tip-renewal');
+      await store.setEnabled(false);
       await store.startNewRun();
-      var settings = await store.load();
-      expect(settings.enabled, isTrue, reason: '1年の途中のやり直しは初回のまま');
+      final settings = await store.load();
+      expect(settings.enabled, isTrue);
       expect(settings.seenTips, isEmpty);
-      await store.markFirstYearDone();
+    });
+
+    test('保存するストア: 前の周回のオフは、新しいゲームに持ち越さない', () async {
+      SharedPreferences.setMockInitialValues({
+        PublicDemoGuideStore.enabledKey: false,
+      });
+      final store = PublicDemoGuideStore.persistent();
+      expect((await store.load()).enabled, isFalse, reason: '続きからはそのまま');
       await store.startNewRun();
-      settings = await store.load();
-      expect(settings.enabled, isFalse);
+      expect((await store.load()).enabled, isTrue);
     });
 
     test('製品版の印がなければ、保存するストアの既定はオン', () {

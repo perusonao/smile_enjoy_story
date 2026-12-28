@@ -5,9 +5,25 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_work_style.dart';
 
 /// 市場の常駐化（Owner承認 2026-12-24）.
 void main() {
+  // 根拠: フリーランスボード掲載632,244件のうち一部リモート47.9%.
+  test('一部リモート（週3出社＋ハイブリッド）が48%で最大', () {
+    const onsite = PublicDemoWorkStyle.onsite;
+    const weeklyThree = PublicDemoWorkStyle.weeklyThree;
+    const hybrid = PublicDemoWorkStyle.hybrid;
+    const remote = PublicDemoWorkStyle.remote;
+    final partial = weeklyThree.weight + hybrid.weight;
+    expect(partial, 48);
+    expect(partial, greaterThan(onsite.weight));
+    expect(partial, greaterThan(remote.weight));
+    expect(
+      [onsite.weight, weeklyThree.weight, hybrid.weight, remote.weight],
+      [43, 27, 21, 9],
+    );
+  });
+
   test('案件の生成比率は完全常駐が多く、フルリモートは少ない', () {
     final counts = {for (final s in PublicDemoWorkStyle.values) s: 0};
-    for (var seed = 0; seed < 4000; seed++) {
+    for (var seed = 0; seed < 40000; seed++) {
       final style = PublicDemoWorkStyle.draw(
         runSeed: seed,
         projectId: 'project-4-11',
@@ -15,7 +31,7 @@ void main() {
       counts[style] = counts[style]! + 1;
     }
     for (final style in PublicDemoWorkStyle.values) {
-      expect(counts[style]! / 40, closeTo(style.weight, 3), reason: style.name);
+      expect(counts[style]! / 400, closeTo(style.weight, 1), reason: style.name);
     }
     expect(PublicDemoWorkStyle.values.map((s) => s.weight).reduce((a, b) => a + b), 100);
   });

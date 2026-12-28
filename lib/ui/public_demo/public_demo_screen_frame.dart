@@ -1555,6 +1555,7 @@ extension _SFrame on _S {
       for (final engineer in workflow.engineers)
         engineer.id: _game.genderOfEngineer(engineer.id),
     });
+    PublicDemoPortraits.rememberApplicants(workflow.applicants);
     PublicDemoPortraits.salesVoicePersonId = _game.salesRepPersonId;
     PublicDemoPortraits.rememberFaces({
       for (final entry in _game.editor.people.entries)

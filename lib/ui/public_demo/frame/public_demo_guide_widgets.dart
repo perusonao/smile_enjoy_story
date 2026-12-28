@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'public_demo_frame_widgets.dart';
@@ -20,8 +21,18 @@ class PublicDemoGuideAnchors {
   final List<BuildContext> _keepClear = [];
 
   /// 吹き出しが覆ってはいけない場所の描画（いま画面にあるものだけ）.
-  List<RenderBox> get keepClear => [
-    for (final context in _keepClear)
+  List<RenderBox> get keepClear => _boxesOf(_keepClear);
+
+  // 吹き出しが上にかぶせてはいけない小さな札（オフィスの段階・帰社日の札、
+  // 業界ニュース）. [_keepClear] と違い、指す場所とまとめて避けるのではなく、
+  // 吹き出しを低い形にしてその下に収める.
+  final List<BuildContext> _avoid = [];
+
+  /// 吹き出しが上にかぶせてはいけない札の描画（いま画面にあるものだけ）.
+  List<RenderBox> get avoid => _boxesOf(_avoid);
+
+  static List<RenderBox> _boxesOf(List<BuildContext> contexts) => [
+    for (final context in contexts)
       if (context.mounted)
         if (context.findRenderObject() case final RenderBox box
             when box.attached && box.hasSize)
@@ -134,9 +145,16 @@ class _PublicDemoGuideGlowState extends State<PublicDemoGuideGlow> {
 /// 2026-12-20 公開版通し検証: 吹き出しがミッションの題名と進み具合を覆い、
 /// 案内の対象とミッションが同時に見えなかった。吹き出しはここを避けて出る.
 class PublicDemoGuideKeepClear extends StatefulWidget {
-  const PublicDemoGuideKeepClear({super.key, required this.child});
+  const PublicDemoGuideKeepClear({super.key, required this.child})
+    : avoidOnly = false;
+
+  /// 小さな札用（[PublicDemoGuideAnchors.avoid]）. 吹き出しは低い形になって
+  /// 札の下に収まる.
+  const PublicDemoGuideKeepClear.chip({super.key, required this.child})
+    : avoidOnly = true;
 
   final Widget child;
+  final bool avoidOnly;
 
   @override
   State<PublicDemoGuideKeepClear> createState() =>
@@ -146,22 +164,24 @@ class PublicDemoGuideKeepClear extends StatefulWidget {
 class _PublicDemoGuideKeepClearState extends State<PublicDemoGuideKeepClear> {
   PublicDemoGuideAnchors? _anchors;
 
+  List<BuildContext>? _listOf(PublicDemoGuideAnchors? anchors) =>
+      widget.avoidOnly ? anchors?._avoid : anchors?._keepClear;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final anchors = PublicDemoGuideAnchorScope.maybeOf(context);
     if (anchors != _anchors) {
-      _anchors?._keepClear.remove(context);
+      _listOf(_anchors)?.remove(context);
       _anchors = anchors;
-      if (anchors != null && !anchors._keepClear.contains(context)) {
-        anchors._keepClear.add(context);
-      }
+      final list = _listOf(anchors);
+      if (list != null && !list.contains(context)) list.add(context);
     }
   }
 
   @override
   void dispose() {
-    _anchors?._keepClear.remove(context);
+    _listOf(_anchors)?.remove(context);
     super.dispose();
   }
 
@@ -225,6 +245,9 @@ class PublicDemoGuideCallout extends StatefulWidget {
   /// 吹き出しの高さの見積もり（上下どちらに出すかの判断用）.
   static const double bubbleHeight = 104;
 
+  /// 低い形の吹き出しと、指す場所のあいだ（矢印は指す場所の縁に少し重なる）.
+  static const double compactGap = 8;
+
   @override
   State<PublicDemoGuideCallout> createState() => _PublicDemoGuideCalloutState();
 }
@@ -239,11 +262,15 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
   /// 指す場所を含む「覆ってはいけない場所」（ミッションのカードなど）.
   Rect? _holder;
 
+  /// 上にかぶせてはいけない札（[PublicDemoGuideAnchors.avoid]）の位置.
+  List<Rect> _chips = const [];
+
   void _measure() {
     if (!mounted) return;
     Rect? rect;
     Rect? clear;
     Rect? holder;
+    final chips = <Rect>[];
     final self = context.findRenderObject();
     final target = widget.pointing ? widget.anchors.target : null;
     if (self is RenderBox && self.hasSize) {
@@ -259,12 +286,20 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
         clear = clear == null ? r : clear.expandToInclude(r);
         if (rect != null && r.contains(rect.center)) holder = r;
       }
+      for (final box in widget.anchors.avoid) {
+        final r = (box.localToGlobal(Offset.zero) - origin) & box.size;
+        if ((Offset.zero & self.size).overlaps(r)) chips.add(r);
+      }
     }
-    if (rect != _target || clear != _clear || holder != _holder) {
+    if (rect != _target ||
+        clear != _clear ||
+        holder != _holder ||
+        !listEquals(chips, _chips)) {
       setState(() {
         _target = rect;
         _clear = clear;
         _holder = holder;
+        _chips = chips;
       });
     }
   }
@@ -280,11 +315,19 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
         const m = PublicDemoGuideCallout.margin;
         const arrowH = PublicDemoGuideCallout.arrowHeight;
         const arrowW = PublicDemoGuideCallout.arrowWidth;
-        final bubble = _Bubble(
+        Widget bubbleOf({required bool compact}) => _Bubble(
           hint: widget.hint,
           text: widget.text,
           onClose: widget.onClose,
           standalone: widget.standalone,
+          compact: compact,
+        );
+        // 吹き出しの下端が [bottomEdge] のとき、ふつうの高さだと札（オフィスの
+        // 段階・帰社日・ニュース）にかかるか. かかるなら低い形にする.
+        bool coversChip(double bottomEdge) => _chips.any(
+          (chip) =>
+              chip.top < bottomEdge &&
+              chip.bottom > bottomEdge - PublicDemoGuideCallout.bubbleHeight,
         );
         if (target == null) {
           // 指す場所がないときは画面の下に出すが、覆ってはいけない場所
@@ -302,7 +345,12 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
           }
           return Stack(
             children: [
-              Positioned(left: m, right: m, bottom: bottom, child: bubble),
+              Positioned(
+                left: m,
+                right: m,
+                bottom: bottom,
+                child: bubbleOf(compact: coversChip(area.height - bottom)),
+              ),
             ],
           );
         }
@@ -336,19 +384,21 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
           m + 12,
           area.width - m - 12 - arrowW,
         );
+        final compact = above && coversChip(edge - arrowH - 2);
+        final gap = compact ? PublicDemoGuideCallout.compactGap : arrowH + 2;
         return Stack(
           children: [
             if (above) ...[
               Positioned(
                 left: m,
                 right: m,
-                bottom: (area.height - edge + arrowH + 2).clamp(0, area.height),
-                child: bubble,
+                bottom: (area.height - edge + gap).clamp(0, area.height),
+                child: bubbleOf(compact: compact),
               ),
               if (!far)
                 Positioned(
                   left: arrowLeft,
-                  top: edge - arrowH - 3,
+                  top: edge - gap - 1,
                   child: const _Arrow(down: true),
                 ),
             ] else ...[
@@ -356,7 +406,7 @@ class _PublicDemoGuideCalloutState extends State<PublicDemoGuideCallout> {
                 left: m,
                 right: m,
                 top: edge + arrowH + 2,
-                child: bubble,
+                child: bubbleOf(compact: false),
               ),
               if (!far)
                 Positioned(
@@ -424,12 +474,79 @@ class _Bubble extends StatelessWidget {
     required this.text,
     required this.onClose,
     this.standalone = false,
+    this.compact = false,
   });
 
   final PublicDemoGuideHint hint;
   final String text;
   final VoidCallback onClose;
   final bool standalone;
+
+  /// 低い形（顔の下に進み具合、文の右に×）. 場所が狭いときに使う.
+  final bool compact;
+
+  Widget _progress() => Container(
+    key: const Key('public-demo-guide-progress'),
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    decoration: BoxDecoration(
+      color: PublicDemoGuideCallout.accent,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      hint.progressLabel,
+      style: const TextStyle(
+        fontSize: 11,
+        height: 1.35,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
+    ),
+  );
+
+  Widget _message() => Text(
+    text,
+    key: const Key('public-demo-guide-text'),
+    maxLines: 3,
+    overflow: TextOverflow.ellipsis,
+    style: TextStyle(
+      fontSize: compact ? 12.5 : 14,
+      height: compact ? 1.25 : 1.35,
+      fontWeight: FontWeight.w700,
+      color: Colors.black87,
+    ),
+  );
+
+  Widget _compactBody() => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 2, 2, 2),
+    child: Row(
+      children: [
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const PublicDemoHiyoriFace(
+              mood: PublicDemoHiyoriMood.normal,
+              size: 26,
+            ),
+            if (!standalone) _progress(),
+          ],
+        ),
+        const SizedBox(width: 6),
+        Expanded(child: _message()),
+        IconButton(
+          key: const Key('public-demo-guide-close'),
+          onPressed: onClose,
+          tooltip: standalone ? '閉じる' : '案内を閉じる',
+          icon: const Icon(Icons.close, size: 18),
+          color: Colors.black54,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+          style: IconButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Material(
@@ -441,91 +558,67 @@ class _Bubble extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       side: const BorderSide(color: PublicDemoGuideCallout.accent, width: 2.5),
     ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(10, 2, 2, 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 6),
-            child: PublicDemoHiyoriFace(
-              mood: PublicDemoHiyoriMood.normal,
-              size: 38,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+    child: compact
+        ? _compactBody()
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(10, 2, 2, 8),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    const Text(
-                      'ひより',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black54,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    if (!standalone)
-                      Container(
-                        key: const Key('public-demo-guide-progress'),
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        decoration: BoxDecoration(
-                          color: PublicDemoGuideCallout.accent,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          hint.progressLabel,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            height: 1.35,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    const Spacer(),
-                    TextButton.icon(
-                      key: const Key('public-demo-guide-close'),
-                      onPressed: onClose,
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        minimumSize: const Size(0, 36),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        foregroundColor: Colors.black54,
-                      ),
-                      icon: const Icon(Icons.close, size: 16),
-                      label: Text(
-                        standalone ? '閉じる' : '案内を閉じる',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ],
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: PublicDemoHiyoriFace(
+                    mood: PublicDemoHiyoriMood.normal,
+                    size: 38,
+                  ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Text(
-                    text,
-                    key: const Key('public-demo-guide-text'),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.35,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.black87,
-                    ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Text(
+                            'ひより',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black54,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          if (!standalone) _progress(),
+                          const Spacer(),
+                          TextButton.icon(
+                            key: const Key('public-demo-guide-close'),
+                            onPressed: onClose,
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              minimumSize: const Size(0, 36),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              foregroundColor: Colors.black54,
+                            ),
+                            icon: const Icon(Icons.close, size: 16),
+                            label: Text(
+                              standalone ? '閉じる' : '案内を閉じる',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: _message(),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    ),
   );
 }

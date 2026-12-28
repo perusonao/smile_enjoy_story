@@ -51,6 +51,9 @@ enum PublicDemoMoneyItemKind {
   /// 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
   welfare('福利厚生'),
 
+  /// 紹介手当（2026-12-27）: 紹介で入社した人の手当（締めで払う）.
+  referral('紹介手当'),
+
   /// Pマーク／ISMS（2026-12-20）: 申請費用と維持費（締めで払う）.
   certification('認証'),
 
@@ -84,6 +87,7 @@ enum PublicDemoMoneyItemKind {
     returnDay ||
     partner ||
     welfare ||
+    referral ||
     certification ||
     inHouse ||
     contractWork ||
@@ -133,6 +137,7 @@ class PublicDemoMoneyMonth {
     int returnDayCash = 0,
     int partnerPaid = 0,
     int welfareCost = 0,
+    int referralCost = 0,
     int certificationCost = 0,
     int inHouseCost = 0,
     int contractCash = 0,
@@ -149,6 +154,7 @@ class PublicDemoMoneyMonth {
         returnDayCash -
         partnerPaid -
         welfareCost -
+        referralCost -
         certificationCost -
         inHouseCost -
         contractCash;
@@ -175,6 +181,8 @@ class PublicDemoMoneyMonth {
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.partner, partnerPaid),
       if (welfareCost != 0)
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.welfare, welfareCost),
+      if (referralCost != 0)
+        PublicDemoMoneyItem(PublicDemoMoneyItemKind.referral, referralCost),
       if (certificationCost != 0)
         PublicDemoMoneyItem(
           PublicDemoMoneyItemKind.certification,
@@ -508,6 +516,7 @@ class PublicDemoMoneyResult {
     PublicDemoMoneyItemKind.loanRepaid,
     PublicDemoMoneyItemKind.office,
     PublicDemoMoneyItemKind.welfare,
+    PublicDemoMoneyItemKind.referral,
     PublicDemoMoneyItemKind.partner,
   };
 

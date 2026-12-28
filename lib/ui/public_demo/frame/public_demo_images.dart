@@ -60,6 +60,7 @@ abstract final class PublicDemoImages {
     AssetPaths.portraitSuzukiAoi,
     AssetPaths.portraitHayakawaMakoto,
     ...AssetPaths.candidatePortraits.values,
+    ...AssetPaths.addedApplicantPortraits.values,
   ];
 
   /// 先読みするちびキャラ（オフィスに座る全員分）.

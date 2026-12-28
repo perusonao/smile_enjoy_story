@@ -11,6 +11,7 @@ import 'public_demo_salary.dart';
 import 'public_demo_salary_finance.dart';
 import 'public_demo_state.dart';
 import 'public_demo_summer_bonus_payment.dart';
+import 'public_demo_referral.dart';
 import 'public_demo_welfare.dart';
 import 'public_demo_workflow_state.dart';
 
@@ -135,18 +136,24 @@ class PublicDemoCashForecast {
       // 再設計 第1段階: the contract rates already on the roster. The one
       // later change (April's close installing May's ordered count) has no
       // priced contracts yet, so it falls back to the unpriced rate.
-      var assignedRates = PublicDemoAssignmentPricing.assignedRates(
+      final pricedWorkflow = PublicDemoAssignmentPricing.priceUnpriced(
         state: state,
-        workflow: PublicDemoAssignmentPricing.priceUnpriced(
-          state: state,
-          workflow: workflow,
-        ),
+        workflow: workflow,
       );
-
+      // 精算幅（2026-12-27）: 稼働時間は月ごとに決まっているので、先の月も
+      // その月の締めと同じ精算後の額で見込む.
+      var billedWorkflow = pricedWorkflow;
       for (var step = 0; step < steps; step++) {
         final closedMonth = state.month + step;
         final applicants = roster.joinedApplicants.toList(growable: false);
         final openingCash = cash;
+        final assignedRates = PublicDemoAssignmentPricing.assignedRates(
+          state: state.copyWith(
+            month: closedMonth,
+            engineersAssigned: assignedCount,
+          ),
+          workflow: billedWorkflow,
+        );
         final cashReceived = pendingRevenue;
         final revenueRecognized =
             PublicDemoRevenue.monthlyRevenue(
@@ -177,6 +184,13 @@ class PublicDemoCashForecast {
                   workflow.engineers.length +
                   roster.joinedApplicants.length -
                   workflow.joinedApplicants.length,
+            ) +
+            // 紹介手当（2026-12-27）: 紹介で入社した人の手当.
+            PublicDemoReferralCost.of(
+              state.management,
+              workflow,
+              closedMonth,
+              currentMonth: state.month,
             ) +
             // Pマーク／ISMS（2026-12-20）: 申請費用・維持費.
             PublicDemoPrivacy.costIn(state.management, closedMonth) +
@@ -273,12 +287,9 @@ class PublicDemoCashForecast {
             month: 5,
             engineersAssigned: assignedCount,
           );
-          assignedRates = PublicDemoAssignmentPricing.assignedRates(
+          billedWorkflow = PublicDemoAssignmentPricing.priceUnpriced(
             state: mayState,
-            workflow: PublicDemoAssignmentPricing.priceUnpriced(
-              state: mayState,
-              workflow: workflow.assignOrderedForMay(),
-            ),
+            workflow: workflow.assignOrderedForMay(),
           );
         }
       }

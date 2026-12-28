@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../game/public_demo/public_demo_settlement.dart';
 import '../../game/public_demo/public_demo_offer_candidate.dart';
 import '../../game/public_demo/public_demo_project_generator.dart';
 import '../theme.dart';
@@ -209,7 +210,10 @@ class _PublicDemoOfferComparisonScreenState
             const SizedBox(height: 4),
             Text('案件：${project.title}'),
             const SizedBox(height: 4),
-            Text('単価：月額${formatYen(project.monthlyRate)}'),
+            Text(
+              '単価：月額${formatYen(project.monthlyRate)}'
+              '${PublicDemoSettlement.suffix(project.project.settlementRange)}',
+            ),
             const SizedBox(height: 10),
             const Text(
               '受注すると、この技術者の他の候補案件は自動的に見送りになります。',
@@ -349,11 +353,22 @@ class _OfferCandidateCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               '${projectTypeLabels[p.project.type] ?? p.project.type.name}｜'
-              '月額${formatYen(p.monthlyRate)}',
+              '月額${formatYen(p.monthlyRate)}'
+              '${PublicDemoSettlement.suffix(p.project.settlementRange)}',
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 color: SesTheme.primaryBlue,
               ),
+            ),
+            Text(
+              PublicDemoSettlement.scenarioLine(
+                p.monthlyRate,
+                p.project.settlementRange,
+              ),
+              key: Key(
+                'public-demo-offer-comparison-settlement-${candidate.projectId}',
+              ),
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
             ),
             const SizedBox(height: 2),
             Text(
@@ -516,7 +531,10 @@ class _AdditionalProjectPicker extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(formatYen(project.monthlyRate)),
+                      Text(
+                        '${formatYen(project.monthlyRate)}'
+                        '${PublicDemoSettlement.suffix(project.project.settlementRange)}',
+                      ),
                     ],
                   ),
                 ),

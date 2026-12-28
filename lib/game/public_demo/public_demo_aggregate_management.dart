@@ -772,6 +772,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     );
     // 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
     adjustment += welfareCostFor(month);
+    // 紹介手当（2026-12-27）: 紹介で入社した人が働き始めた月の締めで払う.
+    adjustment += referralCostFor(month);
     // 組織編成（2026-12-20）: リーダー手当（人件費に入る）.
     adjustment += PublicDemoOrgEffects.allowanceCostIn(state, month);
     // Pマーク／ISMS（2026-12-20）: 申請費用・維持費（締めで払う）.
@@ -902,6 +904,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ._afterInHouseClose(closedMonth: state.month)
         ._afterContractClose(closedMonth: state.month)
         ._afterForeignClose(closedMonth: state.month)
+        ._afterReferralClose(closedMonth: state.month)
         ._withMilestonesIfClosed(before: this)
         ._withMonthPlan(before: this);
   }

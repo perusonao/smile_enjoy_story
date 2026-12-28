@@ -42,6 +42,7 @@ class PublicDemoWatchActor {
     required this.index,
     this.clientName,
     this.monthlyRate,
+    this.billedAmount,
     this.remainingMonths,
     this.chance,
     this.personality,
@@ -60,6 +61,9 @@ class PublicDemoWatchActor {
   final int index;
   final String? clientName;
   final int? monthlyRate;
+
+  /// 今月の精算後の請求額（円）.
+  final int? billedAmount;
   final int? remainingMonths;
 
   /// 面談の見込み（%）.
@@ -198,7 +202,7 @@ class PublicDemoWatchScene {
       }
       if (role == PublicDemoWatchRole.worker) {
         working++;
-        sales += entry?.monthlyRate ?? 0;
+        sales += entry?.billedAmount ?? 0;
       }
       int? chance;
       String? clientName = entry?.clientName;
@@ -226,6 +230,7 @@ class PublicDemoWatchScene {
           index: actors.length,
           clientName: clientName,
           monthlyRate: entry?.monthlyRate,
+          billedAmount: entry?.billedAmount,
           remainingMonths: entry?.remainingMonths,
           chance: chance,
           personality: aggregate.personalityOf(id),
@@ -268,7 +273,7 @@ class PublicDemoWatchScene {
     var sum = 0;
     final list = workers;
     for (var i = 0; i < list.length; i++) {
-      if (u >= deliveryTime(i)) sum += list[i].monthlyRate ?? 0;
+      if (u >= deliveryTime(i)) sum += list[i].billedAmount ?? 0;
     }
     return sum;
   }
@@ -288,7 +293,7 @@ class PublicDemoWatchScene {
         final popup =
             delivered >= deliveryTime(order) &&
                 delivered < deliveryTime(order) + 1.6
-            ? actor.monthlyRate
+            ? actor.billedAmount
             : null;
         // 月の頭に入口から客先の席へ歩く.
         if (delivered < 1.4) {

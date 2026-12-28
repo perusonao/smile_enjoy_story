@@ -344,12 +344,76 @@ extension _SCommands on _S {
   void _beginPreEntrySelling(String applicantId) =>
       _commitAggregate(_game.beginPreEntrySelling(applicantId));
 
-  void _introducePreEntryProject(String applicantId) =>
-      _commitAggregate(_game.introducePreEntryProject(applicantId));
+  /// 「案件紹介」: 案件・単価・見込み粗利を見せて選んでもらう（自動では
+  /// 決めない）。閉じる・見送るなら何も変えない.
+  Future<void> _introducePreEntryProject(String applicantId) async {
+    final applicant = workflow.applicants
+        .where((a) => a.id == applicantId)
+        .firstOrNull;
+    if (applicant == null) return;
+    final choice = await showPublicDemoDecisionSheet(
+      context,
+      PublicDemoSalesDecisions.specFor(
+        _game,
+        PublicDemoPendingDecision(
+          id: 'preentry-$applicantId',
+          kind: PublicDemoDecisionKind.preEntrySales,
+          title: '入社前の${applicant.name}を案件に提案する',
+          detail: '入社と同時に稼働できれば待機がない',
+          costLabel: '行動1',
+          importance: 16,
+          applicantId: applicantId,
+          personId: applicantId,
+          buttonLabel: '案件に提案するか決める',
+        ),
+      )!,
+    );
+    const prefix = PublicDemoSalesDecisions.preEntryOptionPrefix;
+    if (!mounted || choice == null || !choice.startsWith(prefix)) return;
+    final selected = _game.selectPreEntryProject(
+      applicantId,
+      choice.substring(prefix.length),
+    );
+    if (identical(selected, _game)) return;
+    _commitAggregate(selected.introducePreEntryProject(applicantId));
+  }
+
+  /// 赤字の参画を確定する前の確認（[warning] が null なら聞かずに true）.
+  Future<bool> _confirmDeficit(String? warning) async {
+    if (warning == null) return true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('public-demo-deficit-confirm'),
+        title: const Text('赤字ですが受注しますか？'),
+        content: PublicDemoDeficitBanner(warning),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('やめる'),
+          ),
+          FilledButton(
+            key: const Key('public-demo-deficit-confirm-yes'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('受注する'),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
 
   /// Records the engineer's order, then shows the order event. Extracted
   /// verbatim from the `受注` button's own closure.
   Future<void> _recordEngineerOrder(PublicDemoEngineerSales e) async {
+    final projectId = workflow.matchingProposalFor(e.id)?.projectId;
+    if (projectId != null &&
+        !await _confirmDeficit(
+          PublicDemoSalesDecisions.deficitWarningFor(_game, e.id, projectId),
+        )) {
+      return;
+    }
+    if (!mounted) return;
     _commitAggregate(_game.recordOrder(e.id));
     if (!mounted) return;
     await _precacheEventImage(AssetPaths.eventOrderDecision);
@@ -384,6 +448,12 @@ extension _SCommands on _S {
         builder: (_) => PublicDemoOfferComparisonScreen(
           engineerId: engineer.id,
           engineerName: engineer.name,
+          deficitWarningFor: (projectId) =>
+              PublicDemoSalesDecisions.deficitWarningFor(
+                _game,
+                engineer.id,
+                projectId,
+              ),
           runSeed: s.runSeed,
           candidatesFor: () => _game.offerCandidatesForEngineer(engineer.id),
           canProposeAdditional: () =>

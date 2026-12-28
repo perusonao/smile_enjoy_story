@@ -4,6 +4,7 @@ import '../models/client_interview.dart';
 import '../models/recruitment_interview.dart';
 import 'public_demo_assignment.dart';
 import 'public_demo_binding_offer.dart';
+import 'public_demo_client_book.dart';
 import 'public_demo_engineer_runtime.dart';
 import 'public_demo_fiscal_close_id.dart';
 import 'public_demo_founder_follow_up.dart';
@@ -783,6 +784,36 @@ class PublicDemoWorkflowState {
         to: PublicDemoApplicantStage.preEntrySelling,
       );
 
+  /// 入社前の提案で、出す案件・単価を決める。受注（`juneOrdered`）や見送りの
+  /// あとは変えられない。値は [PublicDemoAggregate.selectPreEntryProject] が
+  /// 案件から求める（呼び出し側の言い値は通さない）.
+  PublicDemoWorkflowState choosePreEntryProject(
+    String applicantId, {
+    required String projectId,
+    required int monthlyRate,
+    required bool unexperienced,
+  }) => _withApplicant(
+    applicantId,
+    (applicant) =>
+        preEntryChoosableStages.contains(applicant.stage) &&
+            !applicant.hasJoined
+        ? applicant.copyWith(
+            preEntryProjectId: projectId,
+            preEntryMonthlyRate: monthlyRate,
+            preEntryUnexperienced: unexperienced,
+          )
+        : applicant,
+  );
+
+  static const Set<PublicDemoApplicantStage> preEntryChoosableStages = {
+    PublicDemoApplicantStage.offerAccepted,
+    PublicDemoApplicantStage.preEntrySkillSheet,
+    PublicDemoApplicantStage.preEntrySelling,
+    PublicDemoApplicantStage.preEntryIntroduced,
+    PublicDemoApplicantStage.preEntryPartnerPassed,
+    PublicDemoApplicantStage.preEntryClientPassed,
+  };
+
   PublicDemoWorkflowState introducePreEntryProject(String applicantId) =>
       _transitionApplicantStage(
         applicantId,
@@ -934,7 +965,7 @@ class PublicDemoWorkflowState {
         applicant.hasJoined) {
       return this;
     }
-    final nextStage = applicant.salesSkillFit >= preEntryPassScore
+    final nextStage = applicant.preEntryScore >= preEntryPassScore
         ? PublicDemoApplicantStage.preEntryPartnerPassed
         : PublicDemoApplicantStage.preEntryPartnerFailed;
     return _withApplicant(
@@ -968,7 +999,7 @@ class PublicDemoWorkflowState {
         applicant.hasJoined) {
       return this;
     }
-    final nextStage = applicant.salesSkillFit >= preEntryPassScore
+    final nextStage = applicant.preEntryScore >= preEntryPassScore
         ? PublicDemoApplicantStage.preEntryClientPassed
         : PublicDemoApplicantStage.preEntryClientFailed;
     return _withApplicant(
@@ -1152,13 +1183,8 @@ class PublicDemoWorkflowState {
           // （ordered）行」だけが数えられる。入社前に受注した契約は、入社した
           // その月から稼働中なので、この2つを最初から立てておく（立てないと
           // 契約の行はあっても待機のまま、入社月の売上と成長が付かない）.
-          PublicDemoAssignment(
-            engineerId: applicant.id,
-            engineerName: applicant.name,
-            projectName: '新規開発支援',
-            deliveryPressure: 50,
-            budgetHealth: 70,
-            humanity: 70,
+          _preEntryOrderRow(
+            applicant,
             nextOrderStatus: PublicDemoNextOrderStatus.accepted,
             replacementStage: PublicDemoReplacementStage.ordered,
           ),
@@ -1916,17 +1942,39 @@ class PublicDemoWorkflowState {
       for (final applicant in applicants)
         if (applicant.stage == PublicDemoApplicantStage.juneOrdered &&
             applicant.hasJoined)
-          existingAssignmentFor(applicant.id) ??
-              PublicDemoAssignment(
-                engineerId: applicant.id,
-                engineerName: applicant.name,
-                projectName: '新規開発支援',
-                deliveryPressure: 50,
-                budgetHealth: 70,
-                humanity: 70,
-              ),
+          existingAssignmentFor(applicant.id) ?? _preEntryOrderRow(applicant),
     ];
     return _withAssignments(nextAssignments);
+  }
+
+  /// 入社前に受注した人の契約の行。提案で案件を選んでいれば、その案件と
+  /// 画面に出した単価で契約する（[PublicDemoAssignmentPricing] は単価の
+  /// ある行を付け直さない）。選んでいなければ、従来どおりの仮の行.
+  static PublicDemoAssignment _preEntryOrderRow(
+    PublicDemoApplicant applicant, {
+    PublicDemoNextOrderStatus nextOrderStatus =
+        PublicDemoNextOrderStatus.undecided,
+    PublicDemoReplacementStage replacementStage = PublicDemoReplacementStage.none,
+  }) {
+    final projectId = applicant.preEntryProjectId;
+    final kind = projectId == null
+        ? null
+        : PublicDemoClientBook.parseId(projectId)?.kind;
+    final rate = applicant.preEntryMonthlyRate;
+    final chosen = kind != null && rate != null;
+    return PublicDemoAssignment(
+      engineerId: applicant.id,
+      engineerName: applicant.name,
+      projectName: chosen ? kind.title : '新規開発支援',
+      projectId: chosen ? projectId : null,
+      priceTier: chosen ? kind.position : null,
+      monthlyRate: chosen ? rate : null,
+      deliveryPressure: 50,
+      budgetHealth: 70,
+      humanity: 70,
+      nextOrderStatus: nextOrderStatus,
+      replacementStage: replacementStage,
+    );
   }
 
   /// Builds a brand new [PublicDemoAssignment] for [engineer] from this

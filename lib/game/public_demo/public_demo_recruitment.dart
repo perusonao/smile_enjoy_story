@@ -108,6 +108,9 @@ class PublicDemoApplicant {
     this.nationality,
     this.japaneseLevel,
     this.englishLevel,
+    this.preEntryProjectId,
+    this.preEntryMonthlyRate,
+    this.preEntryUnexperienced = false,
   }) : assert(experienceMonths >= 0, 'experienceMonths must not be negative');
 
   final String id;
@@ -200,6 +203,24 @@ class PublicDemoApplicant {
   final int? japaneseLevel;
   final int? englishLevel;
 
+  /// 入社前の提案でプレイヤーが選んだ案件（帳簿の案件 id）。選んでいなければ
+  /// null（以前のセーブ・画面を通らない経路）.
+  final String? preEntryProjectId;
+
+  /// 選んだときに画面に出した単価。受注して入社したら、この単価で契約する.
+  final int? preEntryMonthlyRate;
+
+  /// 選んだ案件の技術が未経験か（入社前の面談の点を下げる）.
+  final bool preEntryUnexperienced;
+
+  /// 未経験の技術の案件に出すときに、面談の点から引く分.
+  static const int preEntryUnexperiencedPenalty = 10;
+
+  /// 入社前の面談（上位会社・客先）で判定する点.
+  int get preEntryScore =>
+      salesSkillFit -
+      (preEntryUnexperienced ? preEntryUnexperiencedPenalty : 0);
+
   /// 外国籍の人か（国籍が日本以外）.
   bool get isForeign => nationality != null && nationality != '日本';
 
@@ -236,6 +257,9 @@ class PublicDemoApplicant {
     PublicDemoInterviewRecord? interviewRecord,
     PublicDemoJoinRecord? joinRecord,
     bool? qaEvaluationApplies,
+    String? preEntryProjectId,
+    int? preEntryMonthlyRate,
+    bool? preEntryUnexperienced,
   }) => PublicDemoApplicant(
     id: id,
     name: name ?? this.name,
@@ -266,6 +290,9 @@ class PublicDemoApplicant {
     nationality: nationality,
     japaneseLevel: japaneseLevel,
     englishLevel: englishLevel,
+    preEntryProjectId: preEntryProjectId ?? this.preEntryProjectId,
+    preEntryMonthlyRate: preEntryMonthlyRate ?? this.preEntryMonthlyRate,
+    preEntryUnexperienced: preEntryUnexperienced ?? this.preEntryUnexperienced,
   );
 
   /// Complete persistence form for this workflow entity.  The record IDs are
@@ -303,6 +330,10 @@ class PublicDemoApplicant {
     if (nationality != null) 'nationality': nationality,
     if (japaneseLevel != null) 'japaneseLevel': japaneseLevel,
     if (englishLevel != null) 'englishLevel': englishLevel,
+    // 入社前の案件の選択: 選んでいなければ書かない（前のセーブはそのまま）.
+    if (preEntryProjectId != null) 'preEntryProjectId': preEntryProjectId,
+    if (preEntryMonthlyRate != null) 'preEntryMonthlyRate': preEntryMonthlyRate,
+    if (preEntryUnexperienced) 'preEntryUnexperienced': true,
   };
 
   factory PublicDemoApplicant.fromJson(Map<String, dynamic> json) {
@@ -386,6 +417,9 @@ class PublicDemoApplicant {
       nationality: json['nationality'] as String?,
       japaneseLevel: _levelOrNull(json['japaneseLevel']),
       englishLevel: _levelOrNull(json['englishLevel']),
+      preEntryProjectId: json['preEntryProjectId'] as String?,
+      preEntryMonthlyRate: json['preEntryMonthlyRate'] as int?,
+      preEntryUnexperienced: json['preEntryUnexperienced'] as bool? ?? false,
     );
   }
 

@@ -140,6 +140,9 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       // BP人材（2026-12-18）: 受注したBPも枠を使う.
       state.management.partnerContracts
           .where((c) => c.projectId == projectId)
+          .length +
+      _preEntryReservations
+          .where((a) => a.preEntryProjectId == projectId)
           .length;
 
   /// [projectId] の枠に今入っている人の名前（提案中〜参画・合格オファーを保持）.
@@ -164,7 +167,19 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         e.name,
     for (final c in state.management.partnerContracts)
       if (c.projectId == projectId) 'BP${c.name}',
+    // 入社前に受注した人（入社したら契約の行になる）の枠.
+    for (final a in _preEntryReservations)
+      if (a.preEntryProjectId == projectId) a.name,
   ];
+
+  /// 入社前の受注で案件が決まっていて、まだ入社していない人.
+  Iterable<PublicDemoApplicant> get _preEntryReservations =>
+      workflow.applicants.where(
+        (a) =>
+            !a.hasJoined &&
+            a.preEntryProjectId != null &&
+            a.stage == PublicDemoApplicantStage.juneOrdered,
+      );
 
   int seatsLeft(String projectId) {
     final parsed = PublicDemoClientBook.parseId(projectId);
@@ -176,7 +191,12 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   /// [clientId] に今いる（参画中か、提案して面談中の）人。[excluding] は
   /// 数えない.
   Set<String> clientHeadcount(String clientId, {String? excluding}) {
-    final ids = <String>{};
+    final ids = <String>{
+      for (final a in _preEntryReservations)
+        if (PublicDemoClientBook.parseId(a.preEntryProjectId!)?.clientId ==
+            clientId)
+          a.id,
+    };
     for (final assignment in workflow.assignments) {
       final projectId = assignment.projectId;
       if (projectId == null) continue;
@@ -360,6 +380,83 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       }
     }
     return null;
+  }
+
+  /// 入社前の提案で [applicantId] を [projectId] に出したときの単価・人件費・
+  /// 見込み粗利。帳簿の案件でなければ null. ここで返す単価が、そのまま
+  /// 入社後の契約単価になる.
+  PublicDemoPreEntryOffer? preEntryOfferFor(
+    String applicantId,
+    String projectId,
+  ) {
+    final applicant = workflow.applicants
+        .where((a) => a.id == applicantId)
+        .firstOrNull;
+    final parsed = PublicDemoClientBook.parseId(projectId);
+    if (applicant == null || parsed == null) return null;
+    final price = PublicDemoAssignmentPricing.bookContractPrice(
+      state: state,
+      engineerId: applicantId,
+      projectId: projectId,
+      withNegotiation: false,
+    );
+    final salary = applicant.acceptedMonthlySalary;
+    if (price == null || salary == null) return null;
+    final runtime = _runtimeForJoined(applicant, state.runSeed);
+    final skill =
+        runtime.languageSkills[PublicDemoClientBook.languageFor(
+          parsed.clientId,
+          parsed.kind,
+        )];
+    return PublicDemoPreEntryOffer(
+      projectId: projectId,
+      language: PublicDemoClientBook.languageFor(parsed.clientId, parsed.kind),
+      requiredYears: parsed.kind.requiredYears,
+      languageMonths: skill?.actualExperienceMonths ?? 0,
+      monthlyRate: price.$2,
+      laborCost: PublicDemoSalary.laborCostFor(salary),
+      rawScore: applicant.salesSkillFit,
+    );
+  }
+
+  /// 入社前の提案で出せない理由（出せるなら null）.
+  String? preEntryBlockReason(String applicantId, String projectId) {
+    final parsed = PublicDemoClientBook.parseId(projectId);
+    if (parsed == null) return '取引先の案件ではありません';
+    if (parsed.kind == PublicDemoOfferKind.directPrime) {
+      return '直契約はLv4の人だけ出せる';
+    }
+    if (seatsLeft(projectId) <= 0) return 'この案件の枠は埋まった';
+    if (clientHeadcount(parsed.clientId, excluding: applicantId).length >=
+        clientCapacity(parsed.clientId)) {
+      return clientFullReason(parsed.clientId, excluding: applicantId) ??
+          'この会社は今手いっぱい';
+    }
+    return null;
+  }
+
+  /// 入社前の提案の案件を決める（今月の出せる案件だけ）。単価はここで求めた
+  /// 値を保存する. 出せないときは何も変えない.
+  PublicDemoAggregate selectPreEntryProject(
+    String applicantId,
+    String projectId,
+  ) {
+    final offered = projectCandidatesForMonth(
+      state.month,
+    ).any((c) => c.id == projectId);
+    final offer = preEntryOfferFor(applicantId, projectId);
+    if (!offered ||
+        offer == null ||
+        preEntryBlockReason(applicantId, projectId) != null) {
+      return this;
+    }
+    final next = workflow.choosePreEntryProject(
+      applicantId,
+      projectId: projectId,
+      monthlyRate: offer.monthlyRate,
+      unexperienced: offer.unexperienced,
+    );
+    return identical(next, workflow) ? this : _copyWith(workflow: next);
   }
 
   /// 帳簿の案件に対する [engineerId] の見込み（帳簿の案件でなければ null）.

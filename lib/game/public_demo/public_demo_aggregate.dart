@@ -24,6 +24,7 @@ import 'public_demo_contract_work.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_offer_candidate.dart';
 import 'public_demo_position.dart';
+import 'public_demo_pre_entry_offer.dart';
 import 'public_demo_project_generator.dart';
 import 'public_demo_project_interview.dart';
 import 'public_demo_raise_transaction.dart';
@@ -86,6 +87,8 @@ import 'public_demo_organization.dart';
 import 'public_demo_organization_effects.dart';
 import '../../domain/models/engineer.dart' show defaultEmployeeMorale;
 import 'public_demo_numbers.dart';
+
+export 'public_demo_pre_entry_offer.dart';
 
 part 'public_demo_aggregate_organization.dart';
 part 'public_demo_aggregate_management.dart';

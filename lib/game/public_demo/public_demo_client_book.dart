@@ -249,6 +249,7 @@ class PublicDemoOfferFit {
     this.helped = const [],
     this.hurt = const [],
     this.padded = false,
+    this.unexperienced = false,
     this.fieldLabel = '',
     this.projectPosition,
     this.engineerPosition,
@@ -264,6 +265,15 @@ class PublicDemoOfferFit {
 
   /// スキルシートの「盛り」（2026-12-17）: 経験を1年盛って出しているか.
   final bool padded;
+
+  /// 案件の技術の実際の経験がない（盛った分は数えない）.
+  final bool unexperienced;
+
+  /// 未経験の技術の案件の見込みの上限（「高」＝70%には届かない）.
+  static const int unexperiencedChanceCap = 69;
+
+  /// 上の上限に対応する、面談1回あたりの合格率の上限（二つ続けて69%）.
+  static const int unexperiencedStepCap = 83;
 
   /// 分野（2026-12-20）: 案件の分野の表示名（「金融」など。分からなければ空）.
   final String fieldLabel;
@@ -1424,8 +1434,12 @@ class PublicDemoClientBook {
         hurt.add((PublicDemoInterviewKeyFactor.attendanceIssue, penalty + 0.0));
       }
     }
-    final partnerChance = partner.round().clamp(5, 95);
-    final clientChance = client.round().clamp(5, 95);
+    // 未経験の技術は、加点が乗っても見込み「高」にしない.
+    final cap = actuallyHolds
+        ? 95
+        : PublicDemoOfferFit.unexperiencedChanceCap;
+    final partnerChance = partner.round().clamp(5, cap);
+    final clientChance = client.round().clamp(5, cap);
     List<PublicDemoInterviewKeyFactor> ordered(
       List<(PublicDemoInterviewKeyFactor, double)> list,
     ) {
@@ -1439,6 +1453,7 @@ class PublicDemoClientBook {
       holdsLanguage: holds,
       requiredYears: kind.requiredYears,
       padded: padded,
+      unexperienced: !actuallyHolds,
       chance: sqrt(partnerChance * clientChance).round().clamp(5, 95),
       partnerChance: partnerChance,
       clientChance: clientChance,

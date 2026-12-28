@@ -593,6 +593,15 @@ extension _SPipelineCards on _S {
                 ),
               ),
           ],
+          if (_preEntryChoiceLines(a) case final lines?) ...[
+            Text(
+              lines.summary,
+              key: ValueKey('public-demo-pre-entry-choice-${a.id}'),
+              style: const TextStyle(fontSize: 12),
+            ),
+            if (lines.warning case final warning?)
+              PublicDemoDeficitBanner(warning),
+          ],
           if (a.stage == PublicDemoApplicantStage.offerAccepted &&
               a.canEnterPreJoinSales)
             FilledButton(
@@ -609,7 +618,7 @@ extension _SPipelineCards on _S {
             ),
           if (a.stage == PublicDemoApplicantStage.preEntrySelling)
             FilledButton(
-              onPressed: () => _introducePreEntryProject(a.id),
+              onPressed: () => unawaited(_introducePreEntryProject(a.id)),
               child: const Text('案件紹介'),
             ),
           if (a.stage == PublicDemoApplicantStage.preEntryIntroduced)
@@ -627,6 +636,33 @@ extension _SPipelineCards on _S {
               child: const Text('6月受注'),
             ),
         ],
+      ),
+    );
+  }
+
+  /// 入社前の提案で選んだ案件の1行と赤字警告（選んでいない・見送られたら null）.
+  ({String summary, String? warning})? _preEntryChoiceLines(
+    PublicDemoApplicant a,
+  ) {
+    final projectId = a.preEntryProjectId;
+    if (projectId == null ||
+        a.hasJoined ||
+        !PublicDemoWorkflowState.preEntryChoosableStages
+            .followedBy(const [PublicDemoApplicantStage.juneOrdered])
+            .contains(a.stage)) {
+      return null;
+    }
+    final offer = _game.preEntryOfferFor(a.id, projectId);
+    if (offer == null) return null;
+    final title =
+        PublicDemoSalesDecisions.projectById(_game, projectId)?.title ?? '案件';
+    return (
+      summary:
+          '入社前の案件：$title\n'
+          '${PublicDemoSalesDecisions.preEntryMoneyLine(offer)}',
+      warning: publicDemoDeficitWarning(
+        monthlyRate: offer.monthlyRate,
+        laborCost: offer.laborCost,
       ),
     );
   }

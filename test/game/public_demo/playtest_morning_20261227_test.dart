@@ -114,8 +114,9 @@ void main() {
             rateRange: range,
           );
       final outlook = of((450000, 510000));
-      expect(outlook.grossLow, 450000 - outlook.monthlyLaborCost);
-      expect(outlook.grossHigh, 510000 - outlook.monthlyLaborCost);
+      // 単価と人件費（402500）を万円に丸めてから引く（45−40、51−40）.
+      expect(outlook.grossLow, 50000);
+      expect(outlook.grossHigh, 110000);
       expect(of(null).grossLow, isNull);
       expect(of(null).grossHigh, isNull);
     });

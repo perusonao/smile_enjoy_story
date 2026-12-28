@@ -36,6 +36,17 @@ abstract final class PublicDemoNumbers {
     return result;
   }
 
+  /// 2つの金額の「画面に出る差」（円）. それぞれを万円に四捨五入してから引く
+  /// ので、画面の2つの数字を引いた値と必ず一致する（差を円のまま丸めると
+  /// 1万円ずれた）. 増減・見込みとの差はこれで出す.
+  static int diffYen(int afterYen, int beforeYen) =>
+      (man(afterYen) - man(beforeYen)) * 10000;
+
+  /// 内訳を足した合計（円）. 1つずつ万円に四捨五入してから足すので、画面の
+  /// 内訳を足した値と必ず一致する.
+  static int sumYen(Iterable<int> parts) =>
+      parts.fold<int>(0, (sum, v) => sum + man(v)) * 10000;
+
   /// 粗利（円）＝ 単価 − 人件費（または協力会社への支払い）. 画面に出る
   /// 「単価〇万円」「人件費〇万円」の差と必ず一致するよう、それぞれを万円に
   /// 四捨五入してから引く（43万円−37万円＝6万円。端数の引き算で7万円に

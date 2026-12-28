@@ -264,6 +264,9 @@ class PublicDemoSatisfaction {
         final fit = PublicDemoWorkPreference.of(
           runSeed: state.runSeed,
           personId: engineerId,
+          stored: workflow.applicants
+              .where((a) => a.id == engineerId)
+              .firstOrNull,
         ).fitFor(style);
         if (fit != PublicDemoWorkFit.ok) {
           delta += fit.satisfactionDelta;

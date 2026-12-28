@@ -1,3 +1,4 @@
+import '../../../game/public_demo/public_demo_exact_man.dart';
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
@@ -175,7 +176,7 @@ class PublicDemoNurtureCard {
     );
     final salaryLines = <String>[
       if (salary != null) ...[
-        '給与（固定）：${publicDemoManYen(salary)}/月',
+        '給与（固定）：${publicDemoExactManYen(salary)}/月',
         '会社の負担：${publicDemoManYen((salary * 1.15).round())}/月（社会保険など+15%）',
         if (quality != null)
           '売上：${publicDemoManYen(quality.rate)}/月'

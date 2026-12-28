@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../../game/public_demo/public_demo_contract_period.dart';
+import '../../../domain/models/settlement_range.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
+import '../../../game/public_demo/public_demo_assignment_pricing.dart';
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
+import '../../../game/public_demo/public_demo_project_generator.dart';
 import '../../../game/public_demo/public_demo_random_event.dart';
+import '../../../game/public_demo/public_demo_settlement.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_sales_decisions.dart';
@@ -27,7 +31,18 @@ class PublicDemoDispatchEntry {
     this.remainingMonths,
     this.mood = PublicDemoMoodLevel.stable,
     this.needsDecision = false,
+    this.range,
+    this.settlement,
   });
+
+  /// 精算幅（分からなければ null）.
+  final SettlementRange? range;
+
+  /// 今月の精算（稼働していて、単価があるときだけ）.
+  final PublicDemoSettlementResult? settlement;
+
+  /// 今月この人に請求する額（円）.
+  int? get billedAmount => settlement?.amount ?? monthlyRate;
 
   final String engineerId;
   final String name;
@@ -138,6 +153,14 @@ class PublicDemoDispatchBoard {
       clientName: _clientNameOf(aggregate, assignment),
       pending: false,
       monthlyRate: assignment?.monthlyRate,
+      range: _rangeOf(aggregate, assignment, null),
+      settlement: assignment == null
+          ? null
+          : PublicDemoAssignmentPricing.settlementFor(
+              runSeed: aggregate.state.runSeed,
+              month: month,
+              assignment: assignment,
+            ),
       startLabel: start == null ? '—' : '${publicDemoMonthLabel(start)}から',
       remainingMonths: remaining,
       remainingLabel: remaining == null
@@ -188,11 +211,26 @@ class PublicDemoDispatchBoard {
       clientName: project?.clientName ?? _clientNameOf(aggregate, assignment),
       pending: true,
       monthlyRate: assignment?.monthlyRate ?? project?.monthlyRate,
+      range: _rangeOf(aggregate, assignment, project),
       // 参画決定の人は来月から稼働する（ホームの「参画決定・来月から稼働」と同じ）.
       startLabel: '来月（${publicDemoMonthLabel(month + 1)}）から',
       remainingLabel: 'これから決まる',
       mood: face.mood,
     );
+  }
+
+  static SettlementRange? _rangeOf(
+    PublicDemoAggregate aggregate,
+    PublicDemoAssignment? assignment,
+    PublicDemoProjectCandidate? project,
+  ) {
+    final caseId = assignment?.projectId ?? assignment?.projectName;
+    return caseId == null
+        ? project?.project.settlementRange
+        : PublicDemoSettlement.rangeFor(
+            runSeed: aggregate.state.runSeed,
+            caseId: caseId,
+          );
   }
 
   /// 客先名. 案件の候補から引き、引けない古い契約は案件名を出す.
@@ -224,6 +262,8 @@ extension on PublicDemoDispatchEntry {
           startLabel: startLabel,
           remainingLabel: remainingLabel,
           monthlyRate: monthlyRate,
+          range: range,
+          settlement: settlement,
           remainingMonths: remainingMonths,
           mood: mood,
           needsDecision: true,
@@ -650,8 +690,21 @@ class _Row extends StatelessWidget {
                     _Line(label: '客先', value: entry.clientName),
                     _Line(
                       label: '単価',
-                      value: rate == null ? '—' : '${publicDemoManYen(rate)}/月',
+                      value: rate == null
+                          ? '—'
+                          : '${publicDemoManYen(rate)}/月'
+                                '${switch (entry.range) {
+                                  final range? => PublicDemoSettlement.suffix(range),
+                                  null => '',
+                                }}',
                     ),
+                    if (entry.settlement case final s?)
+                      _Line(
+                        label: '今月',
+                        value:
+                            '${s.hours}h → ${PublicDemoSettlement.amountLabel(s.amount)}'
+                            '${s.adjustment == 0 ? '' : '（${s.adjustment > 0 ? '超過+' : '控除−'}${PublicDemoSettlement.amountLabel(s.adjustment.abs())}）'}',
+                      ),
                     _Line(label: '開始', value: entry.startLabel),
                     _Line(
                       label: '残り',

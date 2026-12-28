@@ -1,4 +1,5 @@
 import '../../game/public_demo/public_demo_age.dart';
+import '../../game/public_demo/public_demo_settlement.dart';
 import '../../game/public_demo/public_demo_exact_man.dart';
 import 'dart:async' show unawaited;
 import 'dart:math' as math;
@@ -55,6 +56,7 @@ import '../widgets/labels.dart';
 import 'frame/public_demo_value_breakdown.dart';
 import 'frame/public_demo_decision_sheet.dart';
 import 'frame/public_demo_departed.dart';
+import 'frame/public_demo_referral.dart';
 import 'frame/public_demo_face.dart';
 import 'frame/public_demo_glossary.dart';
 import 'frame/public_demo_decisions.dart';
@@ -74,6 +76,7 @@ import 'public_demo_in_house_card.dart';
 import 'public_demo_in_house_sheet.dart';
 import 'public_demo_privacy_card.dart';
 import 'public_demo_contract_work_card.dart';
+import '../../game/public_demo/public_demo_referral.dart';
 import '../../game/public_demo/public_demo_welfare.dart';
 import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_editor_sheet.dart';
@@ -494,6 +497,8 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     final showOpening = await _resolveShowOpening(
       hasRestoredSave: restored != null,
     );
+    // 保存データがない＝新しいゲーム. ガイドは既定（オン）から始める.
+    if (restored == null) await _guideStore.startNewRun();
     final guide = await _guideStore.load();
     if (!mounted) return;
     setState(() {
@@ -582,10 +587,6 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     setState(() => _game = next);
     if (waitTip != null && PublicDemoGuide.waitKeys.contains(waitTip)) {
       _markGuideTipSeen(waitTip);
-    }
-    // 1年目のガイド: 1年をやり終えたら、次の周回はガイドをオフで始める.
-    if (next.state.fiscalYearCompleted) {
-      unawaited(_guideStore.markFirstYearDone());
     }
     final captured = next;
     unawaited(

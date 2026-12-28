@@ -150,8 +150,10 @@ class PublicDemoMoneyBreakdown extends StatelessWidget {
         ),
       ),
     );
-    final changeText = Text(
-      '今より${PublicDemoNumbers.deltaLabel(change)}',
+    final residual = outlook.roundingResidualMan;
+    final changeLabel = Text(
+      '今より${PublicDemoNumbers.deltaLabel(change)}'
+      '${residual == 0 ? '' : '（端数${PublicDemoNumbers.deltaLabel(residual * 10000)}）'}',
       key: const Key('public-demo-money-change'),
       maxLines: 1,
       style: TextStyle(
@@ -161,6 +163,12 @@ class PublicDemoMoneyBreakdown extends StatelessWidget {
             ? PublicDemoFacePalette.working
             : PublicDemoFacePalette.danger,
       ),
+    );
+    // 端数の注記が付くと長い。切らさず、入らない幅では縮めて1行で出す.
+    final changeText = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: changeLabel,
     );
     final totals = Column(
       key: const Key('public-demo-money-income-totals'),
@@ -218,11 +226,13 @@ class PublicDemoMoneyBreakdown extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Flexible(child: closingText),
+              closingText,
               const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: changeText,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: changeText,
+                ),
               ),
             ],
           ),
@@ -249,7 +259,7 @@ class PublicDemoMoneyBreakdown extends StatelessWidget {
             ),
             figure(
               'その他',
-              outlook.otherAtCloseTotal,
+              outlook.shownOtherAtClose,
               PublicDemoMoneyColors.other,
               const Key('public-demo-money-other'),
             ),
@@ -406,6 +416,11 @@ class _IncomeList extends StatelessWidget {
     final restAmount = shares
         .skip(shown.length)
         .fold<int>(0, (a, s) => a + s.amount);
+    // 名前ごとの金額は、足すと見出しの合計になるように丸める.
+    final shownMan = PublicDemoNumbers.apportionMan([
+      for (final share in shown) share.amount,
+      if (rest > 0) restAmount,
+    ], PublicDemoNumbers.man(total));
     Widget line(String name, int yen) => Padding(
       padding: const EdgeInsets.only(top: 1),
       child: Row(
@@ -452,8 +467,9 @@ class _IncomeList extends StatelessWidget {
             'なし',
             style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
           ),
-        for (final share in shown) line(share.name, share.amount),
-        if (rest > 0) line('ほか$rest人', restAmount),
+        for (var i = 0; i < shown.length; i++)
+          line(shown[i].name, shownMan[i] * 10000),
+        if (rest > 0) line('ほか$rest人', shownMan.last * 10000),
       ],
     );
   }

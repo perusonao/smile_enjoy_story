@@ -167,7 +167,7 @@ class PublicDemoUpperClientEntry {
             projects: [
               for (final c in candidates)
                 if (c.client.id == id)
-                  '${c.title}・${PublicDemoPosition.lineFor(game.quotedRateOf(c.id, c.project.monthlyRate), position: PublicDemoClientBook.positionFor(c.id, c.project.monthlyRate))}'
+                  '${c.title}・${PublicDemoPosition.lineFor(game.quotedRateOf(c.id, c.project.monthlyRate), position: PublicDemoClientBook.positionFor(c.id, c.project.monthlyRate), range: c.project.settlementRange)}'
                   '${game.rateNewsTagOf(c.id)}'
                       '・${PublicDemoField.label(c.project.industry)}',
             ],

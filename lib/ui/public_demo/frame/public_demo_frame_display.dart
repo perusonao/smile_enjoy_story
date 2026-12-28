@@ -1,3 +1,4 @@
+import '../../../game/public_demo/public_demo_numbers.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
@@ -137,7 +138,10 @@ class PublicDemoFrameDisplay {
   final int earningPower;
   final List<PublicDemoFaceDisplay> faces;
 
-  int? get monthEndDelta => monthEndCash == null ? null : monthEndCash! - cash;
+  /// 画面の現金と月末の現金の差（それぞれ万円に丸めてから引く）.
+  int? get monthEndDelta => monthEndCash == null
+      ? null
+      : PublicDemoNumbers.diffYen(monthEndCash!, cash);
 
   List<PublicDemoFaceDisplay> get visibleFaces =>
       faces.length <= maxFaces ? faces : faces.sublist(0, maxFaces);

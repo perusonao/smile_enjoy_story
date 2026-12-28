@@ -16,6 +16,7 @@ import 'public_demo_in_house.dart';
 import 'public_demo_contract_work.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_random_event.dart';
+import 'public_demo_referral.dart';
 import 'public_demo_reputation.dart';
 import 'public_demo_return_day.dart';
 import 'public_demo_sales_applicant.dart';
@@ -87,6 +88,9 @@ enum PublicDemoManagementEventKind {
 
   /// 福利厚生パッケージ（2026-12-18）: 福利厚生の段階を変えた.
   welfareChange,
+
+  /// 紹介手当（2026-12-27）: 手当の変更・紹介・支払い.
+  referral,
 
   /// 撤退・契約終了・相談（2026-12-18）: 社員からの相談と、その答え.
   consultation,
@@ -403,6 +407,8 @@ class PublicDemoManagementState {
     this.partnerAttempts = const [],
     this.welfareChanges = const {},
     this.welfareCosts = const {},
+    this.referralAllowanceAmount = 0,
+    this.referrals = const [],
     this.contractTalksValue,
     this.hiringInterviews = const {},
     this.oneOnOneGames = const {},
@@ -518,6 +524,10 @@ class PublicDemoManagementState {
   final Map<String, int> welfareCosts;
 
   int welfareCostPaidIn(int month) => welfareCosts['$month'] ?? 0;
+
+  /// 紹介手当（2026-12-27）: 今の額（円。0は制度なし）と、紹介の記録.
+  final int referralAllowanceAmount;
+  final List<PublicDemoReferral> referrals;
 
   /// 撤退・契約終了・相談（2026-12-18）: null は何もない（セーブに書かない）.
   final PublicDemoContractTalks? contractTalksValue;
@@ -907,6 +917,8 @@ class PublicDemoManagementState {
     List<PublicDemoPartnerAttempt>? partnerAttempts,
     Map<String, int>? welfareChanges,
     Map<String, int>? welfareCosts,
+    int? referralAllowanceAmount,
+    List<PublicDemoReferral>? referrals,
     PublicDemoContractTalks? contractTalks,
     Map<String, String>? hiringInterviews,
     Map<String, String>? oneOnOneGames,
@@ -985,6 +997,9 @@ class PublicDemoManagementState {
     partnerAttempts: List.unmodifiable(partnerAttempts ?? this.partnerAttempts),
     welfareChanges: Map.unmodifiable(welfareChanges ?? this.welfareChanges),
     welfareCosts: Map.unmodifiable(welfareCosts ?? this.welfareCosts),
+    referralAllowanceAmount:
+        referralAllowanceAmount ?? this.referralAllowanceAmount,
+    referrals: List.unmodifiable(referrals ?? this.referrals),
     contractTalksValue: contractTalks == null
         ? contractTalksValue
         : (contractTalks.isEmpty ? null : contractTalks),
@@ -1073,6 +1088,8 @@ class PublicDemoManagementState {
       partnerAttempts.isEmpty &&
       welfareChanges.isEmpty &&
       welfareCosts.isEmpty &&
+      referralAllowanceAmount == 0 &&
+      referrals.isEmpty &&
       contractTalksValue == null &&
       hiringInterviews.isEmpty &&
       oneOnOneGames.isEmpty &&
@@ -1161,6 +1178,11 @@ class PublicDemoManagementState {
     // save that never changed the package stays byte-identical.
     if (welfareChanges.isNotEmpty) 'welfareChanges': welfareChanges,
     if (welfareCosts.isNotEmpty) 'welfareCosts': welfareCosts,
+    // 紹介手当（2026-12-27）: same rule — only when present.
+    if (referralAllowanceAmount != 0)
+      'referralAllowance': referralAllowanceAmount,
+    if (referrals.isNotEmpty)
+      'referrals': [for (final r in referrals) r.toJson()],
     // 撤退・契約終了・相談（2026-12-18）: same rule — only when present.
     if (contractTalksValue != null)
       'contractTalks': contractTalksValue!.toJson(),
@@ -1507,6 +1529,20 @@ class PublicDemoManagementState {
         _validWelfareChanges(intMap(json['welfareChanges'])),
       ),
       welfareCosts: Map.unmodifiable(intMap(json['welfareCosts'])),
+      referralAllowanceAmount: switch (json['referralAllowance']) {
+        null => 0,
+        final int amount
+            when PublicDemoReferralAllowance.fromAmount(amount) != null =>
+          amount,
+        _ => throw const FormatException('Invalid referral allowance'),
+      },
+      referrals: switch (json['referrals']) {
+        null => const [],
+        final List raw => List.unmodifiable(
+          raw.map(PublicDemoReferral.fromJson),
+        ),
+        _ => throw const FormatException('Invalid referrals'),
+      },
       contractTalksValue: switch (json['contractTalks']) {
         null => null,
         final Map raw => () {

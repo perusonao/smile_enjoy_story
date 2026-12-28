@@ -1,3 +1,4 @@
+import 'public_demo_numbers.dart';
 import 'public_demo_monthly_cash_flow.dart';
 
 /// お金の見込み統一（2026-12-17）: one month's money in the four groups the
@@ -50,6 +51,9 @@ enum PublicDemoMoneyItemKind {
   /// 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
   welfare('福利厚生'),
 
+  /// 紹介手当（2026-12-27）: 紹介で入社した人の手当（締めで払う）.
+  referral('紹介手当'),
+
   /// Pマーク／ISMS（2026-12-20）: 申請費用と維持費（締めで払う）.
   certification('認証'),
 
@@ -83,6 +87,7 @@ enum PublicDemoMoneyItemKind {
     returnDay ||
     partner ||
     welfare ||
+    referral ||
     certification ||
     inHouse ||
     contractWork ||
@@ -132,6 +137,7 @@ class PublicDemoMoneyMonth {
     int returnDayCash = 0,
     int partnerPaid = 0,
     int welfareCost = 0,
+    int referralCost = 0,
     int certificationCost = 0,
     int inHouseCost = 0,
     int contractCash = 0,
@@ -148,6 +154,7 @@ class PublicDemoMoneyMonth {
         returnDayCash -
         partnerPaid -
         welfareCost -
+        referralCost -
         certificationCost -
         inHouseCost -
         contractCash;
@@ -174,6 +181,8 @@ class PublicDemoMoneyMonth {
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.partner, partnerPaid),
       if (welfareCost != 0)
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.welfare, welfareCost),
+      if (referralCost != 0)
+        PublicDemoMoneyItem(PublicDemoMoneyItemKind.referral, referralCost),
       if (certificationCost != 0)
         PublicDemoMoneyItem(
           PublicDemoMoneyItemKind.certification,
@@ -290,6 +299,28 @@ class PublicDemoMoneyMonth {
   /// borrowed money as a negative payment.
   int get paidOut => labor + rent + otherSpent;
 
+  /// 画面に出す出金（円. 万円の単位）: 人件費・家賃・その他の各項目を、
+  /// それぞれ万円に四捨五入してから足す（月末の経営結果の表の行を足した値と
+  /// 一致する）.
+  int get shownPaidOut => PublicDemoNumbers.sumYen([
+    labor,
+    rent,
+    for (final item in otherItems)
+      if (item.kind != PublicDemoMoneyItemKind.foundingLoan &&
+          item.kind != PublicDemoMoneyItemKind.extraLoan)
+        item.amount,
+  ]);
+
+  /// 画面の「入金−出金+借入」と、現金の増減（画面の2つの現金の差）の食い違い
+  /// （万円）。現金も各項目もそれぞれ円の端数を四捨五入するので、±1〜2万円
+  /// ずれることがある。画面はこの値を「端数」として出す.
+  int get roundingResidualMan =>
+      PublicDemoNumbers.man(closingCash) -
+      PublicDemoNumbers.man(openingCash) -
+      (PublicDemoNumbers.man(received) +
+          PublicDemoNumbers.man(borrowed) -
+          PublicDemoNumbers.man(shownPaidOut));
+
   /// 現金の増減（月初→月末）, borrowed money included.
   int get cashChange => closingCash - openingCash;
 
@@ -329,8 +360,21 @@ class PublicDemoMoneyOutlook {
   /// 月末の現金の見込み.
   int get closingCash => month.closingCash;
 
-  /// 今から月末までの増減.
-  int get changeFromNow => closingCash - cashNow;
+  /// 今から月末までの増減（画面の「今の現金」と「月末の現金」の差と一致）.
+  int get changeFromNow => PublicDemoNumbers.diffYen(closingCash, cashNow);
+
+  /// 画面に出す、月末に締めで動く「その他」（項目ごとに丸めて足す）.
+  int get shownOtherAtClose =>
+      PublicDemoNumbers.sumYen(otherAtClose.map((item) => item.amount));
+
+  /// 画面の「今の現金＋入金−人件費−家賃−その他」と月末の現金の食い違い
+  /// （万円。丸めによる端数）.
+  int get roundingResidualMan =>
+      PublicDemoNumbers.man(changeFromNow) -
+      (PublicDemoNumbers.man(incomeThisMonth) -
+          PublicDemoNumbers.man(labor) -
+          PublicDemoNumbers.man(rent) -
+          PublicDemoNumbers.man(shownOtherAtClose));
 
   /// 今月入るお金（月末の締めで入る、先月分の売上）.
   int get incomeThisMonth => month.received;
@@ -459,9 +503,6 @@ class PublicDemoMoneyResult {
   final PublicDemoMoneyPlan? plan;
   final PublicDemoMoneyMonth actual;
 
-  /// Below this, a gap is called 見込みどおり (端数).
-  static const int noiseYen = 10000;
-
   /// 自分で決めたお金（2026-12-20 テストプレイ）: 賞与・研修・求人・融資・返済・
   /// 移転・福利厚生・BP. 月末直前の見込みには入っている（2026-12-23）が、
   /// 締めのあとに決めた分（緊急融資など）は、決めた時点で見込みの一部になる.
@@ -475,6 +516,7 @@ class PublicDemoMoneyResult {
     PublicDemoMoneyItemKind.loanRepaid,
     PublicDemoMoneyItemKind.office,
     PublicDemoMoneyItemKind.welfare,
+    PublicDemoMoneyItemKind.referral,
     PublicDemoMoneyItemKind.partner,
   };
 
@@ -522,18 +564,20 @@ class PublicDemoMoneyResult {
   String get reasonLine {
     final p = expected;
     if (p == null) return '見込みの記録がない月です';
-    final gap = actual.closingCash - p.closingCash;
-    if (gap.abs() < noiseYen) return '見込みどおりでした';
+    // 表の「差」と同じ、万円に丸めた値どうしの差.
+    int diff(int after, int before) => PublicDemoNumbers.diffYen(after, before);
+    if (diff(actual.closingCash, p.closingCash) == 0) return '見込みどおりでした';
     // Each cause and its effect on month-end cash (+ = more cash).
     final causes = <(int, String)>[
-      (actual.received - p.received, '入金'),
-      (-(actual.labor - p.labor), '人件費'),
-      (-(actual.rent - p.rent), '家賃'),
+      (diff(actual.received, p.received), '入金'),
+      (-diff(actual.labor, p.labor), '人件費'),
+      (-diff(actual.rent, p.rent), '家賃'),
       for (final kind in PublicDemoMoneyItemKind.values)
-        (-(actual.amountOf(kind) - p.itemOf(kind)), kind.label),
+        (-diff(actual.amountOf(kind), p.itemOf(kind)), kind.label),
     ]..sort((a, b) => b.$1.abs().compareTo(a.$1.abs()));
     final top = causes.first;
     final effect = top.$1;
+    if (effect == 0) return 'ずれの主な理由：万円未満の端数の積み重ね';
     final amount = publicDemoMoneyManYen(effect.abs());
     final cause = switch (top.$2) {
       '入金' => '入金が見込みより$amount${effect > 0 ? '多かった' : '少なかった'}',

@@ -1,3 +1,4 @@
+import '../../game/public_demo/public_demo_numbers.dart';
 import '../../game/public_demo/public_demo_engineer_runtime.dart';
 import '../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../game/public_demo/public_demo_sales.dart';
@@ -79,7 +80,7 @@ class PublicDemoYearEndDisplayData {
   /// Net change in cash across the fiscal year, computed for display only —
   /// [finalCash] minus [startingCash]. Never itself stored or reused as a
   /// finance authority.
-  int get cashDelta => finalCash - startingCash;
+  int get cashDelta => PublicDemoNumbers.diffYen(finalCash, startingCash);
 
   /// 年度末の社員（技術者）数 — 社員タブの「社員 N名」および
   /// 参画＋待機の合計と一致させる（[PublicDemoState.engineerCount]）.

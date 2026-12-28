@@ -1,4 +1,5 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_settlement.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
@@ -452,7 +453,7 @@ class PublicDemoDecisions {
           kind: PublicDemoDecisionKind.renewal,
           title: '${assignment.engineerName}の契約更新',
           detail:
-              '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}/月。今月末で期限',
+              '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}/月${PublicDemoSettlement.suffix(PublicDemoSettlement.rangeFor(runSeed: aggregate.state.runSeed, caseId: assignment.projectId ?? assignment.projectName))}。今月末で期限',
           costLabel: '交渉は行動1',
           importance: 30,
           engineerId: assignment.engineerId,
@@ -789,8 +790,20 @@ class PublicDemoDecisions {
     final position =
         assignment.priceTier ??
         PublicDemoClientBook.positionFor(assignment.projectId, rate);
-    final line = PublicDemoPosition.lineFor(rate, position: position);
-    final raisedLine = PublicDemoPosition.lineFor(raised, position: position);
+    final range = PublicDemoSettlement.rangeFor(
+      runSeed: aggregate.state.runSeed,
+      caseId: assignment.projectId ?? assignment.projectName,
+    );
+    final line = PublicDemoPosition.lineFor(
+      rate,
+      position: position,
+      range: range,
+    );
+    final raisedLine = PublicDemoPosition.lineFor(
+      raised,
+      position: position,
+      range: range,
+    );
     final engineerPosition = PublicDemoEngineerPosition.forEngineer(
       state: aggregate.state,
       workflow: aggregate.workflow,
@@ -873,7 +886,7 @@ class PublicDemoDecisions {
       id: decision.id,
       title: '${kind.label}に提案するか',
       situation:
-          '${tier.short}／1人${publicDemoManYen(tier.minRate)}〜・${tier.headcount}名で半年。${members == null ? '体制がそろっていない' : '${members.map((id) => _nameOf(aggregate, id)).join('・')}で組める'}',
+          '${tier.short}／1人${publicDemoManYen(tier.minRate)}〜${PublicDemoSettlement.suffix(PublicDemoSettlement.rangeFor(runSeed: state.runSeed, caseId: PublicDemoTeamProject.projectNameFor(kind)))}・${tier.headcount}名で半年。${members == null ? '体制がそろっていない' : '${members.map((id) => _nameOf(aggregate, id)).join('・')}で組める'}',
       hiyoriOpinion: '${tier.headcount}名を半年まとめて出すので、外れると待機が一気に増えます。',
       salesOpinion: 'ここを取れば稼ぐ力が一段上がります。来期の顔ぶれが変わる案件です。',
       salesVoiceName: salesVoiceNameFor(aggregate),

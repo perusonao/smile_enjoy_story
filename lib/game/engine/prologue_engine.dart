@@ -236,7 +236,7 @@ class PrologueEngine {
 
   /// (skill multiplier, salary multiplier, extra IT-experience months) per
   /// recruitment medium (Playable 0.5A.1 §3) — reuses
-  /// [recruitmentMediaConfigs]'s existing "若手中心 / 経験者中心 / 高スキル
+  /// [recruitmentMediaConfigs]'s existing "経験浅め中心 / 経験者中心 / 高スキル
   /// 寄り" tendencies (already real, cost-differentiated media in the
   /// general recruitment system) to flavor the two scripted March Week 2
   /// candidates, instead of inventing a parallel tuning table. `null`

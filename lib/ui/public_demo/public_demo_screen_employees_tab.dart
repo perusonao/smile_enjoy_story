@@ -541,7 +541,8 @@ extension _SEmployeesTab on _S {
       projectId: projectId,
     );
     if (candidate == null) return null;
-    return '${candidate.monthlyRate ~/ 10000}万円';
+    return '${candidate.monthlyRate ~/ 10000}万円'
+        '${PublicDemoSettlement.suffix(candidate.project.settlementRange)}';
   }
 
   /// SES FIRST-FUN-YEAR P1 (Project/Order/Assignment Continuous Visibility):

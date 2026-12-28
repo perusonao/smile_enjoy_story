@@ -10,6 +10,7 @@ import '../models/personality_traits.dart';
 import '../models/programming_language.dart';
 import '../models/tech_skill_levels.dart';
 import 'applicant_distribution.dart';
+import 'int_range.dart';
 import 'name_pool.dart';
 import 'weighted_pick.dart';
 
@@ -24,7 +25,20 @@ class ApplicantGenerator {
   final Random _rng;
   int _sequence = 0;
 
-  ApplicantGenerator({required this.seed}) : _rng = Random(seed);
+  ApplicantGenerator({
+    required this.seed,
+    this.ageRanges = ageRangeByType,
+    this.legacyAgeCappedExperience = false,
+  }) : _rng = Random(seed);
+
+  /// 年齢の抽選の幅。能力・給与に影響しないことをテストで確かめるために
+  /// 差し替えられる.
+  final Map<ApplicantType, IntRange> ageRanges;
+
+  /// 以前の規則（エンジニア歴を「年齢−20年」で打ち切る）。その規則で作られて
+  /// セーブに残っている応募者を、同じ人として作り直すときだけ使う。新しい
+  /// 応募者には使わない.
+  final bool legacyAgeCappedExperience;
 
   /// Generates [count] applicants in sequence.
   List<Applicant> generate(int count) {
@@ -36,8 +50,21 @@ class ApplicantGenerator {
     final id = 'applicant-$seed-$_sequence';
 
     final type = pickWeighted(applicantTypeWeights, _rng);
-    final age = ageRangeByType[type]!.pick(_rng);
-    final totalItExperienceMonths = _pickTotalItExperienceMonths(type, age);
+    final drawnAge = ageRanges[type]!.pick(_rng);
+    // 年齢はエンジニア歴・能力・給与を決めない（Owner指示）。経歴が先に
+    // 決まり、表示する年齢のほうを経歴と矛盾しないように合わせる.
+    final totalItExperienceMonths = _pickTotalItExperienceMonths(
+      type,
+      capMonths: legacyAgeCappedExperience
+          ? (drawnAge - itExperienceStartAge) * 12
+          : null,
+    );
+    final age = legacyAgeCappedExperience
+        ? drawnAge
+        : max(
+            drawnAge,
+            itExperienceStartAge + (totalItExperienceMonths / 12).ceil(),
+          );
 
     final mainLanguage = pickWeighted(languageWeightsByType[type]!, _rng);
     final subLanguageCount = pickWeighted(subLanguageCountWeights, _rng);
@@ -162,11 +189,10 @@ class ApplicantGenerator {
     );
   }
 
-  int _pickTotalItExperienceMonths(ApplicantType type, int age) {
+  int _pickTotalItExperienceMonths(ApplicantType type, {int? capMonths}) {
     final typeRange = itExperienceYearsRangeByType[type]!;
-    final maxAllowedMonths = (age - itExperienceStartAge) * 12;
     final minMonths = typeRange.min * 12;
-    final maxMonths = min(typeRange.max * 12, maxAllowedMonths);
+    final maxMonths = min(typeRange.max * 12, capMonths ?? typeRange.max * 12);
     final clampedMinMonths = min(minMonths, maxMonths);
     if (clampedMinMonths >= maxMonths) return maxMonths;
     return clampedMinMonths + _rng.nextInt(maxMonths - clampedMinMonths + 1);

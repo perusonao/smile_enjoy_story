@@ -42,6 +42,11 @@ class PublicDemoRecruitmentInterview {
         PublicDemoSeededRecruitmentGenerator.regenerateDomainApplicant(
           runSeed: runSeed,
           applicantId: applicant.id,
+          legacyAgeCappedExperience:
+              PublicDemoSeededRecruitmentGenerator.usesLegacyAgeCap(
+                runSeed: runSeed,
+                stored: applicant,
+              ),
         );
     final base = generated ?? _legacyFixtureApplicant(applicant.id);
     return _reidentified(base, applicant.id);

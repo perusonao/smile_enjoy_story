@@ -110,6 +110,7 @@ class PublicDemoSeededRecruitmentGenerator {
   static Applicant? regenerateDomainApplicant({
     required int runSeed,
     required String applicantId,
+    bool legacyAgeCappedExperience = false,
   }) {
     final parsed = _parseId(applicantId);
     if (parsed == null) return null;
@@ -125,6 +126,7 @@ class PublicDemoSeededRecruitmentGenerator {
         runSeed: runSeed,
         month: month,
         identifier: '$identifier:flavor',
+        legacyAgeCappedExperience: legacyAgeCappedExperience,
       );
     }
     return _pickApplicant(
@@ -132,6 +134,7 @@ class PublicDemoSeededRecruitmentGenerator {
       month: month,
       medium: medium,
       identifier: identifier,
+      legacyAgeCappedExperience: legacyAgeCappedExperience,
     );
   }
 
@@ -145,6 +148,7 @@ class PublicDemoSeededRecruitmentGenerator {
   static PublicDemoApplicant? regenerateProjectedApplicant({
     required int runSeed,
     required String applicantId,
+    bool legacyAgeCappedExperience = false,
   }) {
     final parsed = _parseId(applicantId);
     if (parsed == null) return null;
@@ -161,6 +165,7 @@ class PublicDemoSeededRecruitmentGenerator {
         month: month,
         identifier: identifier,
         id: applicantId,
+        legacyAgeCappedExperience: legacyAgeCappedExperience,
       );
     }
     final applicant = _pickApplicant(
@@ -168,6 +173,7 @@ class PublicDemoSeededRecruitmentGenerator {
       month: month,
       medium: medium,
       identifier: identifier,
+      legacyAgeCappedExperience: legacyAgeCappedExperience,
     );
     return _project(applicant, id: applicantId, medium: medium, month: month);
   }
@@ -201,9 +207,11 @@ class PublicDemoSeededRecruitmentGenerator {
     required PublicDemoApplicant applicant,
     int salaryPremium = 0,
   }) {
+    final legacy = usesLegacyAgeCap(runSeed: runSeed, stored: applicant);
     final projected = regenerateProjectedApplicant(
       runSeed: runSeed,
       applicantId: applicant.id,
+      legacyAgeCappedExperience: legacy,
     );
     if (projected == null ||
         // 外国籍の仕組み（2026-12-20）: 前のセーブの応募者（国籍の記録なし）は、
@@ -216,6 +224,7 @@ class PublicDemoSeededRecruitmentGenerator {
           applicantId: applicant.id,
           projected: projected,
           stored: applicant,
+          legacyAgeCappedExperience: legacy,
         ) ||
         projected.experienceMonths != applicant.experienceMonths ||
         projected.salesSkillFit != applicant.salesSkillFit ||
@@ -231,7 +240,32 @@ class PublicDemoSeededRecruitmentGenerator {
     return regenerateDomainApplicant(
       runSeed: runSeed,
       applicantId: applicant.id,
+      legacyAgeCappedExperience: legacy,
     );
+  }
+
+  /// [stored] が以前の規則（エンジニア歴を年齢で打ち切る）で作られた人か。
+  /// 今の規則では別の経歴（求人媒体では別の人）になり、以前の規則でだけ
+  /// 一致するときに true。セーブ済みの応募者を同じ人のまま扱うための判定.
+  static bool usesLegacyAgeCap({
+    required int runSeed,
+    required PublicDemoApplicant stored,
+  }) {
+    bool matches({required bool legacy}) {
+      final p = regenerateProjectedApplicant(
+        runSeed: runSeed,
+        applicantId: stored.id,
+        legacyAgeCappedExperience: legacy,
+      );
+      return p != null &&
+          (p.name == stored.name ||
+              (stored.nationality == null && p.isForeign)) &&
+          p.experienceMonths == stored.experienceMonths &&
+          PublicDemoAge.inSummary(p.resumeSummary) ==
+              PublicDemoAge.inSummary(stored.resumeSummary);
+    }
+
+    return !matches(legacy: false) && matches(legacy: true);
   }
 
   /// 履歴書の1行が同じか。以前のセーブには、盛った履歴書の年数（表示用の
@@ -241,11 +275,13 @@ class PublicDemoSeededRecruitmentGenerator {
     required String applicantId,
     required PublicDemoApplicant projected,
     required PublicDemoApplicant stored,
+    required bool legacyAgeCappedExperience,
   }) {
     if (projected.resumeSummary == stored.resumeSummary) return true;
     final source = regenerateDomainApplicant(
       runSeed: runSeed,
       applicantId: applicantId,
+      legacyAgeCappedExperience: legacyAgeCappedExperience,
     );
     if (source == null) return false;
     final legacy = _resumeSummaryOf(
@@ -315,12 +351,14 @@ class PublicDemoSeededRecruitmentGenerator {
     required int month,
     required PublicDemoRecruitmentMedium medium,
     required String identifier,
+    bool legacyAgeCappedExperience = false,
   }) {
     if (medium != PublicDemoRecruitmentMedium.engineer) {
       return _generateOne(
         runSeed: runSeed,
         month: month,
         identifier: '$identifier:candidate-0',
+        legacyAgeCappedExperience: legacyAgeCappedExperience,
       );
     }
     // 再設計 第2段階: 1〜2月（13・14）は即戦力が多い季節 — the job board
@@ -332,6 +370,7 @@ class PublicDemoSeededRecruitmentGenerator {
         runSeed: runSeed,
         month: month,
         identifier: '$identifier:candidate-$n',
+        legacyAgeCappedExperience: legacyAgeCappedExperience,
       ),
     );
     batch.sort(
@@ -344,6 +383,7 @@ class PublicDemoSeededRecruitmentGenerator {
     required int runSeed,
     required int month,
     required String identifier,
+    bool legacyAgeCappedExperience = false,
   }) {
     final seed = PublicDemoRng.derivedSeed(
       runSeed: runSeed,
@@ -351,7 +391,10 @@ class PublicDemoSeededRecruitmentGenerator {
       namespace: PublicDemoRngNamespace.recruitmentCandidate,
       identifier: identifier,
     );
-    return ApplicantGenerator(seed: seed).generate(1).single;
+    return ApplicantGenerator(
+      seed: seed,
+      legacyAgeCappedExperience: legacyAgeCappedExperience,
+    ).generate(1).single;
   }
 
   // ---------------------------------------------------------------------
@@ -407,6 +450,7 @@ class PublicDemoSeededRecruitmentGenerator {
     required int month,
     required String identifier,
     required String id,
+    bool legacyAgeCappedExperience = false,
   }) {
     // ApplicantGenerator's minimum experience floor (itExperienceYearsRangeByType,
     // 1+ year for every ApplicantType) cannot express a genuine
@@ -422,6 +466,7 @@ class PublicDemoSeededRecruitmentGenerator {
       runSeed: runSeed,
       month: month,
       identifier: '$identifier:flavor',
+      legacyAgeCappedExperience: legacyAgeCappedExperience,
     );
     return PublicDemoApplicant(
       id: id,

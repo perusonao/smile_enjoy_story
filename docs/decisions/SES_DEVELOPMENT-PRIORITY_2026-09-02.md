@@ -35,6 +35,10 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-27）— 年齢は合否・能力・給与に直接影響させない
+
+年齢は伸びしろを読む材料としてだけ扱い、合否は技術者経験と能力で決める。年齢だけで直接不合格になる式は使わない。履歴書・面接の伸びしろ表示は残す。実施はDraft PR（ブランチ `claude/bold-bell-gj7b6j`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_age_no_direct_effect.md`。
+
 ## Owner決定（2026-12-27）— ガイドの重なり・既定オン・入社予定の見せ方（中優先度3件）
 
 実施はDraft PR（ブランチ `claude/charming-hamilton-9lp2ox`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_guide_and_joining.md`。

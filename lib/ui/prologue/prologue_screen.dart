@@ -362,7 +362,7 @@ class _RecruitmentMediaSelect extends StatelessWidget {
   final GameState state;
 
   static const _tendencyLabels = {
-    RecruitmentMediaType.freeWork: '若手中心の応募が多い傾向',
+    RecruitmentMediaType.freeWork: '経験の浅い応募が多い傾向',
     RecruitmentMediaType.engineerCareer: '経験者中心の応募が多い傾向',
     RecruitmentMediaType.directScout: '高スキル人材寄りの候補者を紹介',
   };

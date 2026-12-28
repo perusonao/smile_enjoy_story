@@ -346,7 +346,8 @@ class _CareerHistory extends StatelessWidget {
                     if (row.workStyle.isNotEmpty) row.workStyle,
                     row.ending,
                   ].join('・'),
-                  maxLines: 1,
+                  // 末尾の契約の終わりを「…」で切らない.
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12, color: Colors.black87),
                 ),

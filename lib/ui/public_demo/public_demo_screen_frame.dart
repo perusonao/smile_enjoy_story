@@ -2582,6 +2582,11 @@ extension _SFrameTabs on _S {
           trailing: '${all.length}件',
           // 公開版4〜9月検証: 相性の記号の凡例.
           legend: projects.isEmpty ? null : const PublicDemoFitLegend(),
+          // 案件単価が月で変わる理由は、押すと出る.
+          action: const PublicDemoTerm(
+            term: '単価の変動',
+            child: Text('単価の変動', style: TextStyle(fontSize: 11)),
+          ),
         ),
         for (final (index, data) in projects.indexed) ...[
           // 案件どうしの間だけ空ける（最後の下は空けない）.

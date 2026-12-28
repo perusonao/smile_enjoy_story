@@ -287,7 +287,9 @@ class PublicDemoAggregate {
               state.month,
             ) &&
             // 自社開発（2026-12-21）: 開発のあいだも参画に出せない.
-            !isInHouseDeveloper(engineer.id))
+            !isInHouseDeveloper(engineer.id) &&
+            // 増員の要請に出すと決まった人は、ほかに提案しない.
+            staffRequestCommittedId != engineer.id)
           engineer,
     ];
   }
@@ -317,7 +319,10 @@ class PublicDemoAggregate {
     bool padded = false,
   }) {
     final assignedIds = workflow.assignedEngineerIds(month: state.month);
-    if (assignedIds.contains(engineerId)) return this;
+    if (assignedIds.contains(engineerId) ||
+        staffRequestCommittedId == engineerId) {
+      return this;
+    }
     if (workflow.engineers.every((engineer) => engineer.id != engineerId)) {
       return this;
     }

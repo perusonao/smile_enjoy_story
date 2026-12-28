@@ -382,6 +382,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       return '営業として働いている';
     }
     if (isInHouseDeveloper(engineerId)) return '自社開発に取り組んでいる';
+    if (staffRequestCommittedId == engineerId) return '増員で来月から参画が決まった';
     if (!canProposeEngineer(engineerId)) {
       return '佐藤健が参画すると提案できる';
     }

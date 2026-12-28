@@ -830,6 +830,16 @@ class PublicDemoManagementState {
 
   String? randomEventChoiceFor(int month) => randomEventChoices['$month'];
 
+  /// [month] の増員の要請で、出すことが決まった社員（いなければ null）.
+  /// 契約はその月の締めでできるが、決めた時点から「参画決定」として扱う.
+  String? staffRequestCommittedIdIn(int month) {
+    final event = randomEventFor(month);
+    return event?.kind == PublicDemoRandomEventKind.staffRequest &&
+            randomEventChoiceFor(month) == 'send'
+        ? event!.targetId
+        : null;
+  }
+
   int eventCashFor(int month) => eventCash['$month'] ?? 0;
 
   String? storyChoiceFor(String eventKey) => storyChoices[eventKey];

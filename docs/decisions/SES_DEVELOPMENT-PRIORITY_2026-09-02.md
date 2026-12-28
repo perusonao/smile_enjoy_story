@@ -35,6 +35,14 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner依頼（2026-12-27）— テストプレイ中優先度3件（単価の振れ・契約期間・増員の要請）
+
+実施はDraft PR（ブランチ `claude/hopeful-keller-r0qfzn`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_rate_term_staff_request.md`。
+
+1. 案件単価が月で変わる理由を画面で説明する。
+2. 契約期間は、どの画面も同じ数え方で出す。
+3. 増員の要請は、表示と社員の状態を一致させる。
+
 ## Owner決定（2026-12-27）— 年齢は合否・能力・給与に直接影響させない
 
 年齢は伸びしろを読む材料としてだけ扱い、合否は技術者経験と能力で決める。年齢だけで直接不合格になる式は使わない。履歴書・面接の伸びしろ表示は残す。実施はDraft PR（ブランチ `claude/bold-bell-gj7b6j`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-27_age_no_direct_effect.md`。

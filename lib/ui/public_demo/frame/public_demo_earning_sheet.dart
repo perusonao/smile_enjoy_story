@@ -55,7 +55,7 @@ class PublicDemoEarningSheet extends StatelessWidget {
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
           ),
           const Text(
-            '参画中の人の「単価−人件費（BPは支払い）」の合計です。待機の人の人件費と賞与は引いていません。',
+            '参画中の人の「単価−人件費（BPは支払い）」の合計です。人件費に賞与は含みません。待機の人の人件費も引いていません。',
             style: TextStyle(fontSize: 12, color: Colors.black54),
           ),
           const SizedBox(height: 8),

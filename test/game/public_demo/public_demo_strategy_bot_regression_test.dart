@@ -38,6 +38,10 @@ import 'test_support/public_demo_strategy_bot.dart';
 /// スキルシートの「盛り」（2026-12-17）: 面談しなかった提案は月末に取り下げる
 /// （来月へ持ち越さない）ため、成長＋融資の seed 0 と 42 を測り直した.
 /// 1000シードの確認は docs/reports/SES_SKILL-SHEET-PADDING_Result.md.
+///
+/// 案件の言語が未経験の人の見込みを69%までにした（2026-12-27）ため、固定値の
+/// 一部を測り直した. 1000シードの確認は
+/// docs/reports/2026-12-27_medium_priority_rounding_bonus_prospect.md.
 void main() {
   const requiredSeeds = [0, 1, 42, 13, 666, 315, 2147483000];
 
@@ -224,7 +228,7 @@ void main() {
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1187166,
+          finalCash: 1937566,
         ),
         666: (
           reachedMarch: true,
@@ -239,7 +243,7 @@ void main() {
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3974442,
+          finalCash: 2894442,
         ),
       },
       PublicDemoStrategyKind.growthWithLoan: {
@@ -261,7 +265,7 @@ void main() {
         13: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1990061,
+          finalCash: 1455966,
         ),
         666: (
           reachedMarch: true,
@@ -271,7 +275,7 @@ void main() {
         315: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 803163,
+          finalCash: 1043163,
         ),
         2147483000: (
           reachedMarch: true,
@@ -283,7 +287,7 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5543777,
+          finalCash: 5983777,
         ),
         1: (
           reachedMarch: false,
@@ -293,7 +297,7 @@ void main() {
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 1945332,
+          finalCash: 1481904,
         ),
         13: (
           reachedMarch: false,
@@ -320,7 +324,7 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5987492,
+          finalCash: 6167492,
         ),
         1: (
           reachedMarch: false,

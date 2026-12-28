@@ -43,8 +43,12 @@ class PublicDemoHiringOfferOutlook {
   final int percent;
 
   /// 参画時の粗利目安（円/月）: 単価の幅 − 月あたりの人件費. 単価がなければ null.
-  int? get grossLow => rateLow == null ? null : rateLow! - monthlyLaborCost;
-  int? get grossHigh => rateHigh == null ? null : rateHigh! - monthlyLaborCost;
+  /// 単価と人件費をそれぞれ万円に丸めてから引く（ほかの画面の粗利と同じ）.
+  int? get grossLow => _gross(rateLow);
+  int? get grossHigh => _gross(rateHigh);
+
+  int? _gross(int? rate) =>
+      rate == null ? null : PublicDemoNumbers.grossYen(rate, monthlyLaborCost);
 
   /// 参画後の画面（社員カード・稼ぐ力）に出る月の粗利（円）: 単価 − 月給×1.15.
   /// 上の目安は賞与込みの年収を12で割って引くので、こちらより小さい.

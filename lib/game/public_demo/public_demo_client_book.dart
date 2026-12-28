@@ -242,6 +242,7 @@ class PublicDemoOfferFit {
     required this.language,
     required this.relevantMonths,
     required this.holdsLanguage,
+    bool? hasLanguageExperience,
     required this.requiredYears,
     required this.chance,
     int? partnerChance,
@@ -259,8 +260,17 @@ class PublicDemoOfferFit {
     this.englishNote = '',
     this.workStyle,
     this.workPreference,
-  }) : partnerChance = partnerChance ?? chance,
+  }) : hasLanguageExperience = hasLanguageExperience ?? holdsLanguage,
+       partnerChance = partnerChance ?? chance,
        clientChance = clientChance ?? chance;
+
+  /// 案件の言語の実務経験が本当にあるか（スキルシートの「盛り」は数えない）.
+  final bool hasLanguageExperience;
+
+  /// 案件の言語が実務未経験の人の見込みの上限（%）。[PublicDemoOfferOutlook]
+  /// の「高」（70以上）には届かない（2026-12-27: PHP未経験でも見込み「高」に
+  /// なっていた。IT経験の長さ・信頼度・営業などの加点が積み上がるため）.
+  static const int noExperienceChanceCap = 69;
 
   /// スキルシートの「盛り」（2026-12-17）: 経験を1年盛って出しているか.
   final bool padded;
@@ -1424,8 +1434,10 @@ class PublicDemoClientBook {
         hurt.add((PublicDemoInterviewKeyFactor.attendanceIssue, penalty + 0.0));
       }
     }
-    final partnerChance = partner.round().clamp(5, 95);
-    final clientChance = client.round().clamp(5, 95);
+    // 案件の言語が未経験なら、加点がいくら積み上がっても「高」にしない.
+    final cap = actuallyHolds ? 95 : PublicDemoOfferFit.noExperienceChanceCap;
+    final partnerChance = partner.round().clamp(5, cap);
+    final clientChance = client.round().clamp(5, cap);
     List<PublicDemoInterviewKeyFactor> ordered(
       List<(PublicDemoInterviewKeyFactor, double)> list,
     ) {
@@ -1437,9 +1449,10 @@ class PublicDemoClientBook {
       language: language,
       relevantMonths: relevant,
       holdsLanguage: holds,
+      hasLanguageExperience: actuallyHolds,
       requiredYears: kind.requiredYears,
       padded: padded,
-      chance: sqrt(partnerChance * clientChance).round().clamp(5, 95),
+      chance: sqrt(partnerChance * clientChance).round().clamp(5, cap),
       partnerChance: partnerChance,
       clientChance: clientChance,
       helped: ordered(helped),

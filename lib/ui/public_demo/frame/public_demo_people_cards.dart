@@ -1,3 +1,4 @@
+import '../../../game/public_demo/public_demo_exact_man.dart';
 import 'dart:math' as math;
 
 import '../../../game/public_demo/public_demo_settlement.dart';
@@ -38,8 +39,6 @@ class PublicDemoCardMetrics {
   /// 社員タブに並べる候補者カードの上限（残りは「ほかN名」）.
   static const int candidateLimit = 2;
 }
-
-String _man(int yen) => '${(yen / 10000).round()}万';
 
 // ---------------------------------------------------------------------------
 // 社員カード
@@ -288,7 +287,7 @@ class PublicDemoEmployeeCard extends StatelessWidget {
                       moneyText,
                       Text(
                         earning
-                            ? '粗利/月'
+                            ? '粗利/月(賞与別)'
                             : data.inSales || data.pendingStart
                             ? '人件費/月'
                             : '待機/月',
@@ -699,7 +698,7 @@ class PublicDemoEmployeeRow extends StatelessWidget {
                   else
                     Text(
                       earning
-                          ? '粗利'
+                          ? '粗利(賞与別)'
                           : data.inSales
                           ? '人件費'
                           : data.pendingStart
@@ -1141,7 +1140,7 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
                         const Key('public-demo-people-cost-total'),
                       ),
                       figure(
-                        '稼働の粗利',
+                        '稼働の粗利(賞与別)',
                         publicDemoManYen(gross, signed: true),
                         gross >= 0
                             ? PublicDemoFacePalette.working
@@ -1324,7 +1323,7 @@ class PublicDemoCandidateCard extends StatelessWidget {
                                 ),
                               ),
                               TextSpan(
-                                text: '${_man(data.salary)}円',
+                                text: publicDemoExactManYen(data.salary),
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,

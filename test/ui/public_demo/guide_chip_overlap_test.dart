@@ -1,5 +1,6 @@
-// ガイドの吹き出しが、オフィスの段階の札・帰社日の札・業界ニュースに重ならない
-// （360×800）. ホームが詰まる月は、吹き出しが低い形になって札の下に収まる.
+// Owner決定 2026-12-28: ガイドの案内は操作対象に重ねない（360×800）.
+// 案内は下のひより1行の場所に出るので、中央の画面（カード・オフィス・札・
+// ボタンのすべて）にも下のタブにも重ならない. 10月から先は案内を出さない.
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_guide_store.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_guide.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
@@ -42,7 +45,7 @@ Map<String, PublicDemoAggregate> _scenes() {
 }
 
 void main() {
-  testWidgets('吹き出しは札とニュースに重ならず、案内文は切れない（360×800）', (tester) async {
+  testWidgets('案内は中央の画面と下のタブに重ならず、文は切れず、10月からは出ない（360×800）', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -62,33 +65,66 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: scene.key);
-      final bubble = find.byKey(const Key('public-demo-guide-bubble'));
-      if (bubble.evaluate().isEmpty) continue;
-      checked++;
-      final rect = tester.getRect(bubble);
-      for (final key in const [
-        'public-demo-office-stage',
-        'public-demo-return-day-chip',
-        'public-demo-news-strip',
-        'public-demo-next-action-card-tap',
-      ]) {
-        final found = find.byKey(Key(key));
-        if (found.evaluate().isEmpty) continue;
-        final other = tester.getRect(found);
-        if (rect.overlaps(other.deflate(0.5))) {
-          problems.add('${scene.key}: $key $other / 吹き出し $rect');
+      for (final tab in const ['home', 'sales', 'employees']) {
+        if (tab != 'home') {
+          await tester.tap(find.byKey(Key('public-demo-nav-$tab')));
+          await tester.pumpAndSettle();
         }
+        final at = '${scene.key} $tab';
+        expect(tester.takeException(), isNull, reason: at);
+        final bubble = find.byKey(const Key('public-demo-guide-bubble'));
+        if (bubble.evaluate().isEmpty) continue;
+        checked++;
+        if (scene.value.state.month >= PublicDemoGuide.endMonth &&
+            find
+                .byKey(const Key('public-demo-guide-progress'))
+                .evaluate()
+                .isNotEmpty) {
+          problems.add('$at: 後半に案内が出ている');
+        }
+        final rect = tester.getRect(bubble);
+        for (final key in const [
+          'public-demo-frame-center',
+          'public-demo-bottom-nav',
+          'public-demo-top-bar',
+          'public-demo-earning-band',
+        ]) {
+          final other = tester.getRect(find.byKey(Key(key)));
+          if (rect.overlaps(other.deflate(0.5))) {
+            problems.add('$at: $key $other / 案内 $rect');
+          }
+        }
+        final text = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byKey(const Key('public-demo-guide-text')),
+            matching: find.byType(RichText),
+          ),
+        );
+        if (text.didExceedMaxLines) problems.add('$at: 案内文が切れている');
       }
-      final text = tester.renderObject<RenderParagraph>(
-        find.descendant(
-          of: find.byKey(const Key('public-demo-guide-text')),
-          matching: find.byType(RichText),
-        ),
-      );
-      if (text.didExceedMaxLines) problems.add('${scene.key}: 案内文が切れている');
     }
     expect(checked, greaterThan(50));
     expect(problems, isEmpty);
+  });
+
+  test('10月から先は、ガイドの案内（番号つき）を返さない', () {
+    var late = 0;
+    for (final scene in _scenes().values) {
+      if (scene.state.month < PublicDemoGuide.endMonth) continue;
+      late++;
+      final listed = [
+        for (final d in PublicDemoDecisions.of(scene))
+          if (d.listed) d,
+      ];
+      final hint = PublicDemoGuide.hintFor(
+        scene,
+        listed: listed,
+        mission: PublicDemoMonthMission.of(scene, listed),
+      );
+      if (hint == null) continue;
+      expect(PublicDemoGuide.isUnlockKey(hint.tipKey), isTrue,
+          reason: hint.text);
+    }
+    expect(late, greaterThan(0));
   });
 }

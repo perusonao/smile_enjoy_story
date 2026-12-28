@@ -67,6 +67,15 @@ abstract final class PublicDemoNumbers {
   }
 }
 
+/// お金の言葉の定義と丸めの注記（Owner決定 2026-12-28: 1万円単位の食い違い）.
+/// 内訳シートと月末の経営結果が同じ文を出す.
+abstract final class PublicDemoMoneyDefinitions {
+  static const String rounding = '各金額は万円に四捨五入。足し引きの1万円差は「端数」';
+  static const String income = '入金＝先月の売上（単価の合計）が今月末に入るお金';
+  static const String labor = '人件費＝給与+社会保険など15%、総務・営業などの分も含む';
+  static const String paidOut = '出金＝人件費+家賃+その他（借入れは含まない）';
+}
+
 /// 判断の件数の定義（2026-12-22 テストプレイ指摘3）.
 ///
 /// 「件」は束ねる前の判断1つずつの数に統一する（ホームの「判断N件」・

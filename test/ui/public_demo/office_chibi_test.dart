@@ -322,7 +322,8 @@ void main() {
       // 給与が変わり、seed 7 に移した.
       // 市場の常駐化（2026-12-24）で抽選が変わり、seed 6 に移した.
       // 未経験の言語の見込みの上限（2026-12-27）で、seed 7 に移した.
-      final game = _botMonth(7, _hireEveryMonth, 11);
+      // 年齢でエンジニア歴を打ち切らない変更と合わせた状態では seed 57.
+      final game = _botMonth(57, _hireEveryMonth, 11);
       expect(game.officeHeadcount, 10);
       expect(game.officeStage, PublicDemoOfficeStage.stationOffice);
       expect(game.management.salesRepHiredMonth, isNotNull);

@@ -1198,6 +1198,7 @@ class PublicDemoCandidateCardData {
     required this.salary,
     required this.rateRange,
     required this.stage,
+    this.referrerName,
   });
 
   final String applicantId;
@@ -1207,6 +1208,9 @@ class PublicDemoCandidateCardData {
   /// 入社前提案で狙える単価の幅（円/月）. 出せる案件がなければ null.
   final (int, int)? rateRange;
   final PublicDemoApplicantStage stage;
+
+  /// 社員の紹介で来た人なら、紹介した社員の名前.
+  final String? referrerName;
 
   static const stages = {
     PublicDemoApplicantStage.applied,
@@ -1229,6 +1233,7 @@ class PublicDemoCandidateCardData {
             salary: applicant.requestedMonthlySalary,
             rateRange: aggregate.preEntryRateRangeFor(applicant.id),
             stage: applicant.stage,
+            referrerName: aggregate.referrerNameOf(applicant.id),
           ),
     ];
   }
@@ -1325,6 +1330,14 @@ class PublicDemoCandidateCard extends StatelessWidget {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
+                              if (data.referrerName case final referrer?)
+                                TextSpan(
+                                  text: '　$referrerさんの紹介',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: scheme.primary,
+                                  ),
+                                ),
                             ],
                           ),
                           maxLines: 1,

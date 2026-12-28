@@ -25,7 +25,7 @@ main（`774485a`、#379まで）を取り込み済み。PR #280 は取り込ん�
 | 項目 | 結果 |
 |---|---|
 | `flutter analyze` | 問題なし |
-| `flutter test`（全件） | FULL_TEST_RESULT |
+| `flutter test`（全件） | 3989件すべて成功 |
 | 1000シード経済検証 | 下の表 |
 | 360×800 | はみ出し例外なし。画像は `docs/reports/screenshots/pre-entry-choice/` |
 | セーブ往復（main 取り込み前の一時確認） | 方針ボットで案件を選んで入社させ（238人）、2年分。全コマンド後の保存と読み込みで失敗0 |

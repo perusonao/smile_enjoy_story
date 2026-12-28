@@ -1,12 +1,62 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// ホームの「判断がN件あります」から1件ずつ進め、題名が [title]（または
-/// 判断の id が [id]）の判断のカードで「判断する」を押す（Owner決定
-/// 2026-12-20: 判断は一覧ではなく1件ずつのイベントで出る）。見つかれば true.
+/// ホームの「今月の必須」から1件ずつ進め、題名が [title]（または判断の id が
+/// [id]）の判断を開く。なければ「任意・繰越」の一覧から開く。見つかれば true.
 /// 目的の判断でないカードは「あとで」で次へ送る。必須の判断のカード
-/// （「あとで」がない）は、その場で決めずに閉じて false.
+/// （「あとで」がない）は、その場で決めずに閉じる.
 Future<bool> openQueuedDecision(
+  WidgetTester tester, {
+  String? title,
+  String? id,
+}) async {
+  assert(title != null || id != null);
+  if (await _openFromRequiredQueue(tester, title: title, id: id)) return true;
+  return _openFromCarryList(tester, title: title, id: id);
+}
+
+/// 「任意・繰越」の一覧から開く（2026-12-28）.
+Future<bool> _openFromCarryList(
+  WidgetTester tester, {
+  String? title,
+  String? id,
+}) async {
+  final close = find.byKey(const Key('public-demo-queue-close'));
+  if (close.evaluate().isNotEmpty) {
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+  }
+  final carry = find.byKey(const Key('public-demo-carry-decisions'));
+  if (carry.evaluate().isEmpty) return false;
+  await tester.tap(carry);
+  await tester.pumpAndSettle();
+  final list = find.byKey(const Key('public-demo-carry-list'));
+  if (list.evaluate().isEmpty) return false;
+  final row = id != null
+      ? find.byKey(Key('public-demo-decision-row-$id'))
+      : find.descendant(of: list, matching: find.textContaining(title!));
+  if (row.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      row,
+      120,
+      scrollable: find
+          .descendant(of: list, matching: find.byType(Scrollable))
+          .first,
+      maxScrolls: 40,
+    ).catchError((_) {});
+  }
+  if (row.evaluate().isEmpty) {
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    return false;
+  }
+  await tester.ensureVisible(row.first);
+  await tester.tap(row.first);
+  await tester.pumpAndSettle();
+  return true;
+}
+
+Future<bool> _openFromRequiredQueue(
   WidgetTester tester, {
   String? title,
   String? id,

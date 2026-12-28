@@ -29,7 +29,6 @@ import 'public_demo_guide_widgets.dart';
 import 'public_demo_office_chibi.dart';
 import 'public_demo_portraits.dart';
 import 'public_demo_return_day_view.dart';
-import '../../../game/public_demo/public_demo_numbers.dart';
 
 /// ホーム＝オフィスの絵＋今月のミッション1件＋ほかの判断の入口＋
 /// 月を進めるボタン（序盤の選択肢を絞る、Owner決定 2026-12-16）.
@@ -1090,7 +1089,10 @@ class PublicDemoHomeView extends StatelessWidget {
     this.glowNext = false,
     this.glowMonth = false,
     this.terminal = false,
-    this.decisionCounts,
+    this.requiredCount = 0,
+    this.requiredUrgent = false,
+    this.carryCount = 0,
+    this.onOpenCarry,
     this.business = const [],
     this.cardUnlisted = false,
   });
@@ -1109,10 +1111,15 @@ class PublicDemoHomeView extends StatelessWidget {
   /// 案件ミッション・判断・ニュース・オフィスなどの他導線を一切出さない.
   final bool terminal;
 
-  /// 判断の件数（[PublicDemoDecisionCounts]。束ねる前の判断1つずつの数）.
-  final PublicDemoDecisionCounts? decisionCounts;
+  /// 今月の必須（カードの枚数. 同じ区分は1件）.
+  final int requiredCount;
 
-  int get urgentCount => decisionCounts?.urgent ?? 0;
+  /// 必須の中に、月を進める前に決める判断か期限の契約更新がある.
+  final bool requiredUrgent;
+
+  /// 任意・繰越の件数（判断1つずつの数）.
+  final int carryCount;
+  final VoidCallback? onOpenCarry;
 
   /// 1年目のガイド: 今月のミッション（題と進み具合）.
   final PublicDemoMonthMission? mission;
@@ -1299,7 +1306,8 @@ class PublicDemoHomeView extends StatelessWidget {
               child: PublicDemoBusinessRow(entries: business),
             ),
           ],
-          if (otherCount > (cardUnlisted ? 0 : 1)) ...[
+          if (carryCount > 0 ||
+              (requiredCount > 0 && otherCount > (cardUnlisted ? 0 : 1))) ...[
             const SizedBox(height: 6),
             ConstrainedBox(
               constraints: BoxConstraints(
@@ -1308,67 +1316,105 @@ class PublicDemoHomeView extends StatelessWidget {
                   PublicDemoHomeMetrics.decisionRowMaxHeight,
                 ),
               ),
-              child: Material(
-                color: scheme.surface,
-                borderRadius: BorderRadius.circular(10),
-                child: InkWell(
-                  key: const Key('public-demo-more-decisions'),
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: onOpenOthers,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+              // 2026-12-28: 「今月の必須」と「任意・繰越」を並べて、どちらも
+              // 埋もれないようにする.
+              child: Row(
+                children: [
+                  if (requiredCount > 0)
+                    Expanded(
+                      child: _decisionButton(
+                        context,
+                        key: 'public-demo-more-decisions',
+                        labelKey: 'public-demo-decisions-label',
+                        countKey: 'public-demo-decisions-count',
+                        count: requiredCount,
+                        label: '今月の必須',
+                        color: requiredUrgent
+                            ? PublicDemoFacePalette.danger
+                            : scheme.primary,
+                        onTap: onOpenOthers,
+                      ),
                     ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: scheme.outlineVariant),
+                  if (requiredCount > 0 && carryCount > 0)
+                    const SizedBox(width: 6),
+                  if (carryCount > 0)
+                    Expanded(
+                      child: _decisionButton(
+                        context,
+                        key: 'public-demo-carry-decisions',
+                        labelKey: 'public-demo-carry-label',
+                        countKey: 'public-demo-carry-count',
+                        count: carryCount,
+                        label: '任意・繰越',
+                        color: Colors.black54,
+                        onTap: onOpenCarry,
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: urgentCount > 0
-                                ? PublicDemoFacePalette.danger
-                                : scheme.primary,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '${decisionCounts?.total ?? otherCount}',
-                            key: const Key('public-demo-decisions-count'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            decisionCounts == null
-                                ? '判断$otherCount件・見る'
-                                : '${decisionCounts!.homeLabel}'
-                                      '${urgentCount > 0 ? '・進める' : '・見る'}',
-                            key: const Key('public-demo-decisions-label'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                        ),
-                        const Icon(Icons.chevron_right, size: 20),
-                      ],
-                    ),
-                  ),
-                ),
+                ],
               ),
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _decisionButton(
+    BuildContext context, {
+    required String key,
+    required String labelKey,
+    required String countKey,
+    required int count,
+    required String label,
+    required Color color,
+    required VoidCallback? onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        key: Key(key),
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$count',
+                  key: Key(countKey),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  key: Key(labelKey),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+              const Icon(Icons.chevron_right, size: 20),
+            ],
+          ),
+        ),
       ),
     );
   }

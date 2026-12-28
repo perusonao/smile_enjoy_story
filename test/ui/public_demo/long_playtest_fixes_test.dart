@@ -351,7 +351,7 @@ void main() {
       final labelWidget = tester.widget<Text>(
         find.byKey(const Key('public-demo-decisions-label')),
       );
-      expect(labelWidget.data, contains('件'));
+      expect(labelWidget.data, '今月の必須');
       final warningFinder = find.byKey(
         const Key('public-demo-undecided-warning'),
       );

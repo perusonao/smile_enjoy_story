@@ -1275,10 +1275,63 @@ extension _SFrame on _S {
     await _openResume(picked);
   }
 
-  /// ホームの「判断N件」・キューが数える、キューに1件として出る判断の束
-  /// （同じ区分の判断は1件に束ねる。2026-12-21 判断キューの圧縮）.
-  List<PublicDemoDecisionGroup> get _decisionGroups =>
-      publicDemoDecisionGroups(_listedDecisions, head: _headDecision);
+  /// 今月の必須と任意・繰越の振り分け（[PublicDemoAgendaLedger]）.
+  PublicDemoAgendaPlan get _agendaPlan {
+    final listed = _listedDecisions;
+    final dismissedIds = _dismissedThisMonth;
+    final plan = _agendaLedger.plan(
+      runSeed: _game.state.runSeed,
+      month: s.month,
+      // 見送りにした判断も一覧に残すので、ここには含めて渡す.
+      listed: s.isCloseBlocked
+          ? const []
+          : [
+              ...listed,
+              for (final d in PublicDemoDecisions.of(_game))
+                if (d.listed &&
+                    dismissedIds.contains(d.id) &&
+                    !listed.any((l) => l.id == d.id))
+                  d,
+            ],
+      dismissed: dismissedIds,
+      head: _headDecision,
+    );
+    if (_agendaLedger.dirty) {
+      _agendaLedger.dirty = false;
+      unawaited(_agendaStore.save(_agendaLedger.encode()));
+    }
+    return plan;
+  }
+
+  /// ホームの「今月の必須N件」・キューが数える、必須のカード.
+  List<PublicDemoDecisionGroup> get _requiredGroups =>
+      publicDemoRequiredGroups(_agendaPlan.required, head: _headDecision);
+
+  /// 「任意・繰越」の一覧を開き、選んだ1件を決める（または同じ種類を見送る）.
+  Future<void> _openCarryList() async {
+    final plan = _agendaPlan;
+    final answer = await showPublicDemoCarryListSheet(
+      context,
+      carry: plan.carry,
+      dismissed: plan.dismissed,
+      carriedSince: _agendaLedger.carriedSince,
+    );
+    if (!mounted || answer == null) return;
+    switch (answer) {
+      case PublicDemoCarryDismiss(:final decisions):
+        _setState(() {
+          for (final d in decisions) {
+            _dismissedDecisionKeys.add('${s.month}:${d.id}');
+          }
+        });
+      case PublicDemoCarryOpen(:final decision):
+        // 見送りにしたものを開き直すときは、見送りを取り消す.
+        _setState(
+          () => _dismissedDecisionKeys.remove('${s.month}:${decision.id}'),
+        );
+        await _openDecision(decision);
+    }
+  }
 
   /// 判断を1件ずつイベントとして順に処理する（Owner決定 2026-12-20）.
   ///
@@ -1290,14 +1343,22 @@ extension _SFrame on _S {
   /// 処理したら `true`（判断が1件もなければ `false`）.
   Future<bool> _runDecisionQueue({bool mustOnly = false}) async {
     final deferred = <String>{};
+    // 「今月の必須」があるあいだは必須だけを順に出す. なければ任意・繰越を出す.
+    final fromRequired = !mustOnly && _requiredGroups.isNotEmpty;
     List<PublicDemoDecisionGroup> queue() => mustOnly
         // 月を進める前の確認は、判断の重要度の順（ホームの先頭とは別）.
         ? publicDemoDecisionGroups(
             PublicDemoDecisions.forcedOf(_game, dismissed: _dismissedThisMonth),
             mustOnly: true,
           )
+        : fromRequired
+        ? publicDemoRequiredGroups(
+            _agendaPlan.required,
+            head: _headDecision,
+            deferred: deferred,
+          )
         : publicDemoDecisionGroups(
-            _listedDecisions,
+            _agendaPlan.carry,
             head: _headDecision,
             deferred: deferred,
           );
@@ -1319,7 +1380,8 @@ extension _SFrame on _S {
               position: done + 1,
               total: total,
               canDefer: !mustOnly,
-              canPickFromList: !mustOnly && _listedDecisions.length >= 2,
+              canPickFromList:
+                  !mustOnly && rest.fold<int>(0, (n, g) => n + g.count) >= 2,
             );
       if (!mounted || answer == null) break;
       // 束の中身がすべて片づいた（または送った）数だけ進める. 束が1件に
@@ -1363,10 +1425,14 @@ extension _SFrame on _S {
         continue;
       }
       if (answer == PublicDemoQueueAnswer.batchConfirm) {
-        // 同じ区分の継続の確認を、すべて客先に確かめる（1件ずつ「客先に確かめる」
-        // を選ぶのと同じ操作。行動もお金もかからない）.
+        // 同じ種類の確認・参画の開始を、まとめて実行する（1件ずつ選ぶのと同じ
+        // 操作。行動もお金もかからない）.
         for (final member in group.members) {
-          final result = PublicDemoDecisions.apply(_game, member, 'confirm');
+          final result = PublicDemoDecisions.apply(
+            _game,
+            member,
+            publicDemoBatchApplyOptions[member.kind]!,
+          );
           if (!identical(result.aggregate, _game)) {
             _commitAggregate(result.aggregate);
           }
@@ -1411,13 +1477,18 @@ extension _SFrame on _S {
     // 山場の判断も「ほかの判断」に入れる.
     final monthly = _monthlyPrimaryAction;
     final terminal = s.isFinanciallyTerminal;
-    // 判断キューの圧縮（2026-12-21）: 「判断N件」は、同じ区分を1件に束ねた数.
-    final groups = _decisionGroups;
-    // 件数の定義は [PublicDemoDecisionCounts]（束ねる前の判断1つずつの数）.
-    final counts = publicDemoDecisionCountsOf(groups);
+    // 「今月の必須」はカードの枚数、「任意・繰越」は判断1つずつの数.
+    final agenda = _agendaPlan;
+    final requiredGroups = _requiredGroups;
+    final carryCount = agenda.carry.length + agenda.dismissed.length;
     return PublicDemoHomeView(
       terminal: terminal,
-      decisionCounts: terminal ? null : counts,
+      requiredCount: terminal ? 0 : requiredGroups.length,
+      requiredUrgent: requiredGroups.any(
+        (g) => g.isRenewalBundle || g.hasMust,
+      ),
+      carryCount: terminal ? 0 : carryCount,
+      onOpenCarry: () => unawaited(_openCarryList()),
       business: terminal ? const [] : _businessEntries(_guideFocus(hint)),
       next: terminal || next == null
           ? null
@@ -1426,7 +1497,7 @@ extension _SFrame on _S {
       monthReady: mission.buttonReady,
       glowNext: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeNext,
       glowMonth: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
-      otherCount: terminal ? 0 : groups.length,
+      otherCount: terminal ? 0 : requiredGroups.length,
       cardUnlisted: next != null && !next.listed,
       onNext: () => unawaited(_openDecision(next!)),
       onOpenOthers: () => unawaited(_runDecisionQueue()),

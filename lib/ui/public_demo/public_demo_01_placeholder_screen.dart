@@ -62,6 +62,8 @@ import 'frame/public_demo_glossary.dart';
 import 'frame/public_demo_decisions.dart';
 import '../../game/public_demo/public_demo_management_state.dart';
 import '../../game/public_demo/public_demo_story_event.dart';
+import 'frame/public_demo_carry_list.dart';
+import 'frame/public_demo_decision_agenda.dart';
 import 'frame/public_demo_decision_groups.dart';
 import 'frame/public_demo_return_day_decisions.dart';
 import 'frame/public_demo_decision_queue.dart';
@@ -458,6 +460,12 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   /// 1年目のガイドの吹き出しが指す、光っているボタン.
   final PublicDemoGuideAnchors _guideAnchors = PublicDemoGuideAnchors();
   Set<String> _guideSeenTips = {};
+
+  /// 判断の「今月の必須／任意・繰越」の記録（画面だけの状態）.
+  final PublicDemoAgendaLedger _agendaLedger = PublicDemoAgendaLedger();
+  late final PublicDemoAgendaStore _agendaStore = PublicDemoAgendaStore(
+    persistent: _guideStore.persistent,
+  );
   String? _guideFailureLine;
 
   /// 解放の告知で、設定タブを入口のカードまで送り終えた鍵（1回だけ送る）.
@@ -498,8 +506,12 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       hasRestoredSave: restored != null,
     );
     // 保存データがない＝新しいゲーム. ガイドは既定（オン）から始める.
-    if (restored == null) await _guideStore.startNewRun();
+    if (restored == null) {
+      await _guideStore.startNewRun();
+      await _agendaStore.save(null);
+    }
     final guide = await _guideStore.load();
+    final agenda = await _agendaStore.load();
     if (!mounted) return;
     setState(() {
       _game =
@@ -509,6 +521,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       _showModeSelect = restored == null && _modeSelectEnabled;
       _guideEnabled = guide.enabled;
       _guideSeenTips = guide.seenTips;
+      _agendaLedger.decode(agenda);
     });
   }
 
@@ -1010,9 +1023,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       _menuTabIndex => _buildMenuTab(c),
       _ => _buildNewHomeTab(c),
     };
-    // 件数の数え方（2026-12-22 統一）: ホームのバー・一覧の題名と同じ、
-    // 「キューに1件として出る判断の束」の数.
-    final pendingBadge = _decisionGroups.length;
+    // 件数の数え方: ホームの「今月の必須」と同じ、必須のカードの数
+    // （2026-12-28: 任意・繰越はホームの別の入口に出す）.
+    final pendingBadge = _requiredGroups.length;
     return PublicDemoToastScope(
       visible: _toastsVisible,
       child: Theme(

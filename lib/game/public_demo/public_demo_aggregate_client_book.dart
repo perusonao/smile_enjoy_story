@@ -420,6 +420,11 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   }
 
   /// 入社前の提案で出せない理由（出せるなら null）.
+  ///
+  /// 取引先の人数枠（[clientCapacity]）は見ない（Owner決定 2026-12-28）:
+  /// 最初の取引先は創業メンバー2人で埋まるため、枠を見ると入社前に選べる
+  /// 案件がほとんど出ない。案件の募集枠は守る。入社前に決めた人は取引先の
+  /// 人数には数えるので、その会社の参画が上限を超えることがある.
   String? preEntryBlockReason(String applicantId, String projectId) {
     final parsed = PublicDemoClientBook.parseId(projectId);
     if (parsed == null) return '取引先の案件ではありません';
@@ -427,11 +432,6 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       return '直契約はLv4の人だけ出せる';
     }
     if (seatsLeft(projectId) <= 0) return 'この案件の枠は埋まった';
-    if (clientHeadcount(parsed.clientId, excluding: applicantId).length >=
-        clientCapacity(parsed.clientId)) {
-      return clientFullReason(parsed.clientId, excluding: applicantId) ??
-          'この会社は今手いっぱい';
-    }
     return null;
   }
 

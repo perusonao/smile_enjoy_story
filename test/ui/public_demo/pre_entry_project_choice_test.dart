@@ -15,6 +15,8 @@ import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_frame_display
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
+import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
+
 /// 5月に内定承諾した人がいる盤面（その月に入社前の提案ができる）。[raise] は
 /// 希望より高く提示する分（採用の給与スライダー）.
 PublicDemoAggregate? _accepted(int seed, {int raise = 0}) {
@@ -150,6 +152,39 @@ void main() {
       final offer = game.preEntryOfferFor(id, option.id.substring(8))!;
       expect(option.warning != null, offer.margin < 0, reason: option.label);
     }
+  });
+
+  test('取引先の人数枠が埋まっていても、入社前は案件を選べる', () {
+    var checked = 0;
+    for (var seed = 0; seed < 10; seed++) {
+      PublicDemoStrategyBot.run(
+        seed,
+        PublicDemoStrategyPolicy.growth,
+        onStep: (game) {
+          final waiting = game.workflow.applicants
+              .where((a) => a.stage == PublicDemoApplicantStage.offerAccepted)
+              .firstOrNull;
+          if (waiting == null) return;
+          for (final project in game.projectCandidatesForMonth(
+            game.state.month,
+          )) {
+            final parsed = PublicDemoClientBook.parseId(project.id);
+            if (parsed == null ||
+                parsed.kind == PublicDemoOfferKind.directPrime ||
+                game.seatsLeft(project.id) <= 0 ||
+                game
+                        .clientHeadcount(parsed.clientId, excluding: waiting.id)
+                        .length <
+                    game.clientCapacity(parsed.clientId)) {
+              continue;
+            }
+            checked++;
+            expect(game.preEntryBlockReason(waiting.id, project.id), isNull);
+          }
+        },
+      );
+    }
+    expect(checked, greaterThan(0));
   });
 
   test('案件の技術が未経験なら、見込みは「高」にならない', () {

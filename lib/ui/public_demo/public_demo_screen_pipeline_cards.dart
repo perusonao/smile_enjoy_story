@@ -601,6 +601,7 @@ extension _SPipelineCards on _S {
             ),
             if (lines.warning case final warning?)
               PublicDemoDeficitBanner(warning),
+            const SizedBox(height: 8),
           ],
           if (a.stage == PublicDemoApplicantStage.offerAccepted &&
               a.canEnterPreJoinSales)

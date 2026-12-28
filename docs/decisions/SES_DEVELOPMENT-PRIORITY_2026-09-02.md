@@ -35,6 +35,16 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-28）— 入社前提案の案件選択と赤字警告の高優先度2件
+
+結果と仕様にない判断は `docs/reports/2026-12-28_pre_entry_project_choice.md`（PR #280は取り込まない）。
+
+1. 入社前提案は、案件・単価・見込み粗利を見て選ぶ／見送る。自動で決めない。
+2. 粗利がマイナスの参画は、確定前に赤字の金額つきで警告する。
+3. 案件の技術が未経験なら見込みは「中」まで。社員の営業は合格率を上限69%にし、入社前は点数を下げて判定する（表示と結果を一致させる）。
+
+---
+
 ## Owner決定（2026-12-25 21:43 JST）— テストプレイ夜の回の高優先度4件
 
 実施はDraft PR #366（ブランチ `claude/sweet-feynman-qe7o1n`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-25_night_playtest_fixes.md`。中・低優先度は範囲外。

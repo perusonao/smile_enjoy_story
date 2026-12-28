@@ -1,8 +1,10 @@
+import '../../../game/public_demo/public_demo_exact_man.dart';
 import 'dart:math' as math;
 
+import '../../../game/public_demo/public_demo_settlement.dart';
+import '../../../domain/models/settlement_range.dart';
 import 'package:flutter/material.dart';
 
-import '../../../game/public_demo/public_demo_hiring_offer_outlook.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_offer_candidate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
@@ -38,13 +40,17 @@ class PublicDemoCardMetrics {
   static const int candidateLimit = 2;
 }
 
-String _man(int yen) => '${(yen / 10000).round()}万';
-
 // ---------------------------------------------------------------------------
 // 社員カード
 // ---------------------------------------------------------------------------
 
 class PublicDemoEmployeeCardData {
+  /// 参画が決まって稼働を待つ人の居場所の言い方.
+  static const String pendingPlace = '参画決定・来月から稼働';
+
+  /// 参画が決まっている（待機ではない）.
+  bool get pendingStart => place == pendingPlace;
+
   const PublicDemoEmployeeCardData({
     required this.engineerId,
     required this.name,
@@ -137,8 +143,8 @@ class PublicDemoEmployeeCardData {
                       aggregate,
                       assignment,
                     )
-                  : face?.state == PublicDemoFaceState.pending
-                  ? '参画決定・来月から稼働'
+                  : face?.workState == PublicDemoFaceState.pending
+                  ? PublicDemoEmployeeCardData.pendingPlace
                   : aggregate.isInHouseDeveloper(engineer.id)
                   ? '自社開発中（参画に出せない）'
                   : '待機中',
@@ -281,8 +287,8 @@ class PublicDemoEmployeeCard extends StatelessWidget {
                       moneyText,
                       Text(
                         earning
-                            ? '粗利/月'
-                            : data.inSales
+                            ? '粗利/月(賞与別)'
+                            : data.inSales || data.pendingStart
                             ? '人件費/月'
                             : '待機/月',
                         style: TextStyle(
@@ -479,7 +485,7 @@ class PublicDemoEmployeeRow extends StatelessWidget {
     if (data.working) {
       return (label: '参画中', color: PublicDemoFacePalette.working);
     }
-    if (data.place == '参画決定・来月から稼働') {
+    if (data.pendingStart) {
       return (label: '参画決定', color: PublicDemoFacePalette.working);
     }
     return (label: '待機', color: PublicDemoStatusBadge.waitingGrey);
@@ -494,7 +500,7 @@ class PublicDemoEmployeeRow extends StatelessWidget {
           ? '営業でがんばっています'
           : data.working
           ? '${data.place}、順調です'
-          : data.place == '参画決定・来月から稼働'
+          : data.pendingStart
           ? data.place
           : '次の案件を待っています',
   };
@@ -692,9 +698,11 @@ class PublicDemoEmployeeRow extends StatelessWidget {
                   else
                     Text(
                       earning
-                          ? '粗利'
+                          ? '粗利(賞与別)'
                           : data.inSales
                           ? '人件費'
+                          : data.pendingStart
+                          ? '参画決定'
                           : '待機',
                       style: TextStyle(
                         fontSize: 10,
@@ -754,9 +762,14 @@ class PublicDemoStaffRow extends StatelessWidget {
     required this.badge,
     required this.comment,
     required this.density,
+    this.notice,
     this.onTap,
     this.attention = false,
+    this.ageLabel,
   });
+
+  /// 名前の後ろに出す年齢（「24歳」）.
+  final String? ageLabel;
 
   final String personId;
   final String name;
@@ -764,6 +777,10 @@ class PublicDemoStaffRow extends StatelessWidget {
   final String comment;
   final PublicDemoPeopleDensity density;
   final VoidCallback? onTap;
+
+  /// 来月から変わる肩書き・月給の予告. あれば一言の代わりに出す（詰めた表示
+  /// では状態バッジの代わり）.
+  final String? notice;
 
   /// 進路を選ぶなど、判断が必要なとき.
   final bool attention;
@@ -818,11 +835,33 @@ class PublicDemoStaffRow extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (ageLabel case final age?) ...[
+                              const SizedBox(width: 4),
+                              Text(age, style: const TextStyle(fontSize: 11)),
+                            ],
                             const SizedBox(width: 6),
-                            PublicDemoStatusBadge(
-                              label: badge,
-                              color: PublicDemoStatusBadge.generalAffairs,
-                            ),
+                            if (notice case final text?)
+                              Expanded(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    text,
+                                    key: const Key(
+                                      'public-demo-staff-row-notice',
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              PublicDemoStatusBadge(
+                                label: badge,
+                                color: PublicDemoStatusBadge.generalAffairs,
+                              ),
                           ],
                         )
                       : FittedBox(
@@ -847,6 +886,13 @@ class PublicDemoStaffRow extends StatelessWidget {
                                         ),
                                       ),
                                     ),
+                                    if (ageLabel case final age?) ...[
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        age,
+                                        style: const TextStyle(fontSize: 11),
+                                      ),
+                                    ],
                                     const SizedBox(width: 6),
                                     PublicDemoStatusBadge(
                                       label: badge,
@@ -857,7 +903,12 @@ class PublicDemoStaffRow extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  comment,
+                                  notice ?? comment,
+                                  key: notice == null
+                                      ? null
+                                      : const Key(
+                                          'public-demo-staff-row-notice',
+                                        ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -954,7 +1005,8 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
           final shown = manById[e.engineerId]!;
           if (e.working && e.rate != null) {
             grossMan += man(e.rate!) - shown;
-          } else {
+          } else if (!e.pendingStart) {
+            // 参画が決まった人は待機の人件費に数えない（2026-12-26）.
             waitingMan += shown;
           }
         }
@@ -1088,7 +1140,7 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
                         const Key('public-demo-people-cost-total'),
                       ),
                       figure(
-                        '稼働の粗利',
+                        '稼働の粗利(賞与別)',
                         publicDemoManYen(gross, signed: true),
                         gross >= 0
                             ? PublicDemoFacePalette.working
@@ -1143,15 +1195,21 @@ class PublicDemoCandidateCardData {
     required this.applicantId,
     required this.name,
     required this.salary,
-    required this.rateBand,
+    required this.rateRange,
     required this.stage,
+    this.referrerName,
   });
 
   final String applicantId;
   final String name;
   final int salary;
-  final String rateBand;
+
+  /// 入社前提案で狙える単価の幅（円/月）. 出せる案件がなければ null.
+  final (int, int)? rateRange;
   final PublicDemoApplicantStage stage;
+
+  /// 社員の紹介で来た人なら、紹介した社員の名前.
+  final String? referrerName;
 
   static const stages = {
     PublicDemoApplicantStage.applied,
@@ -1160,22 +1218,6 @@ class PublicDemoCandidateCardData {
   };
 
   bool get interviewed => stage == PublicDemoApplicantStage.interviewed;
-
-  /// その人の主な技術の経験（月）。履歴書に出ている値。技術の経験が書かれて
-  /// いなければ、IT経験の1/3（案件の見込みが見る経験と同じ）.
-  static int languageMonthsOf(
-    PublicDemoAggregate aggregate,
-    PublicDemoApplicant applicant,
-  ) {
-    final months = aggregate.resumeFor(applicant.id)?.languageMonths ?? 0;
-    return months > 0 ? months : applicant.experienceMonths ~/ 3;
-  }
-
-  /// 今出せる案件の単価帯（見込み）。年齢・性別・学歴は使わない.
-  static String rateBandFor(int languageMonths) {
-    final band = PublicDemoHiringOfferOutlook.rateBandOf(languageMonths);
-    return '${band.$1 ~/ 10000}〜${band.$2 ~/ 10000}万円';
-  }
 
   static List<PublicDemoCandidateCardData> ofAll(
     PublicDemoAggregate aggregate,
@@ -1188,8 +1230,9 @@ class PublicDemoCandidateCardData {
             applicantId: applicant.id,
             name: applicant.name,
             salary: applicant.requestedMonthlySalary,
-            rateBand: rateBandFor(languageMonthsOf(aggregate, applicant)),
+            rateRange: aggregate.preEntryRateRangeFor(applicant.id),
             stage: applicant.stage,
+            referrerName: aggregate.referrerNameOf(applicant.id),
           ),
     ];
   }
@@ -1280,12 +1323,20 @@ class PublicDemoCandidateCard extends StatelessWidget {
                                 ),
                               ),
                               TextSpan(
-                                text: '${_man(data.salary)}円',
+                                text: publicDemoExactManYen(data.salary),
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
+                              if (data.referrerName case final referrer?)
+                                TextSpan(
+                                  text: '　$referrerさんの紹介',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: scheme.primary,
+                                  ),
+                                ),
                             ],
                           ),
                           maxLines: 1,
@@ -1346,7 +1397,15 @@ class PublicDemoProjectCardData {
     this.staffMouths = const {},
     this.workStyle,
     this.fieldLabel = '',
+    this.fitMargin,
+    this.settlement,
   });
+
+  /// 精算幅（単価の横に出す）.
+  final SettlementRange? settlement;
+
+  /// [fitSymbol] を決めた人の、経験と案件の条件の差（「余裕1年」など）.
+  final String? fitMargin;
 
   /// 帰社日（2026-12-17）: 案件の勤務形態（出社／ハイブリッド／リモート）.
   final PublicDemoWorkStyle? workStyle;
@@ -1451,16 +1510,22 @@ class PublicDemoProjectCardData {
                   ? candidate.clientName
                   : aggregate.contactNameOf(candidate.client.id),
               // 募集ポジションが単価帯の主軸（2026-12-20）: 「SE／単価70万円」.
-              rateBand: PublicDemoPosition.lineFor(
-                aggregate.quotedRateOf(candidate.id, candidate.monthlyRate),
-                position: PublicDemoClientBook.positionFor(
-                  candidate.id,
-                  candidate.monthlyRate,
-                ),
-              ) + aggregate.rateNewsTagOf(candidate.id),
+              rateBand:
+                  PublicDemoPosition.lineFor(
+                    aggregate.quotedRateOf(candidate.id, candidate.monthlyRate),
+                    position: PublicDemoClientBook.positionFor(
+                      candidate.id,
+                      candidate.monthlyRate,
+                    ),
+                  ) +
+                  aggregate.rateNewsTagOf(candidate.id),
+              settlement: candidate.project.settlementRange,
               fieldLabel: PublicDemoField.label(candidate.project.industry),
               workStyle: PublicDemoWorkStyle.of(candidate.project.remotePolicy),
               fitSymbol: best == null ? '－' : _outlookSymbol(best.$2.outlook),
+              fitMargin: best == null
+                  ? null
+                  : PublicDemoSalesDecisions.matchMargin(best.$2),
               condition: best == null
                   ? null
                   : _conditionWithNote(best.$2) +
@@ -1655,55 +1720,35 @@ class PublicDemoProjectCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          Row(
-                            children: [
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    data.rateBand,
-                                    key: Key(
-                                      'public-demo-project-rate-${data.projectId}',
+                          // 単価の横に精算幅。行の幅を全部使い、読める大きさを保つ.
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text.rich(
+                              TextSpan(
+                                text: data.rateBand,
+                                children: [
+                                  if (data.settlement case final range?)
+                                    TextSpan(
+                                      text: PublicDemoSettlement.suffix(range),
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.black87,
+                                      ),
                                     ),
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w800,
-                                      color: data.clientColor,
-                                      height: 1.2,
-                                    ),
-                                  ),
-                                ),
+                                ],
                               ),
-                              if (data.fieldLabel.isNotEmpty) ...[
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    data.fieldLabel,
-                                    key: Key(
-                                      'public-demo-project-field-${data.projectId}',
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              // 帰社日（2026-12-17）: 勤務形態を色の札で出す.
-                              if (data.workStyle case final style?) ...[
-                                const SizedBox(width: 6),
-                                PublicDemoWorkStyleBadge(
-                                  key: Key(
-                                    'public-demo-project-style-${data.projectId}',
-                                  ),
-                                  style: style,
-                                ),
-                              ],
-                            ],
+                              key: Key(
+                                'public-demo-project-rate-${data.projectId}',
+                              ),
+                              style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                                color: data.clientColor,
+                                height: 1.2,
+                              ),
+                            ),
                           ),
                           Row(
                             children: [
@@ -1727,7 +1772,10 @@ class PublicDemoProjectCard extends StatelessWidget {
                                   )
                               else
                                 // 出せない理由を1つの赤いバッジにまとめる.
-                                Flexible(
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 110,
+                                  ),
                                   child: chip(
                                     data.gap ?? '今月は提案不可',
                                     color: PublicDemoFacePalette.danger,
@@ -1736,21 +1784,62 @@ class PublicDemoProjectCard extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              if (data.staffable) ...[
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: chip(
-                                      data.condition ?? '担当：${data.contact}',
-                                      key: Key(
-                                        'public-demo-project-contact-${data.projectId}',
+                              // 条件の札の下に、分野と勤務形態を重ねる（単価の
+                              // 行は精算幅に譲る）.
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (data.staffable)
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: chip(
+                                          data.condition ??
+                                              '担当：${data.contact}',
+                                          key: Key(
+                                            'public-demo-project-contact-${data.projectId}',
+                                          ),
+                                        ),
+                                      ),
+                                    // 文字を大きくしても収まるように、行ごと縮める.
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (data.fieldLabel.isNotEmpty) ...[
+                                            Text(
+                                              data.fieldLabel,
+                                              key: Key(
+                                                'public-demo-project-field-${data.projectId}',
+                                              ),
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                          ],
+                                          // 帰社日（2026-12-17）: 勤務形態を色の札で出す.
+                                          if (data.workStyle case final style?)
+                                            PublicDemoWorkStyleBadge(
+                                              key: Key(
+                                                'public-demo-project-style-${data.projectId}',
+                                              ),
+                                              style: style,
+                                            ),
+                                        ],
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ],
                           ),
                         ],
@@ -1793,6 +1882,23 @@ class PublicDemoProjectCard extends StatelessWidget {
                             color: fitColor,
                           ),
                         ),
+                        if (data.fitMargin case final margin?)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              margin,
+                              key: Key(
+                                'public-demo-project-margin-${data.projectId}',
+                              ),
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 1.1,
+                                fontWeight: FontWeight.w700,
+                                color: fitColor,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),

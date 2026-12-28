@@ -7,6 +7,7 @@ import 'package:smile_enjoy_story/game/persistence/public_demo_guide_store.dart'
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
@@ -42,7 +43,10 @@ PublicDemoAggregate _juneScene() {
       },
     );
     final scene = found;
+    // 待機の人がいる月は、その提案が先（2026-12-27）なので、いない盤面で確かめる.
     if (scene != null &&
+        PublicDemoSalesDecisions.idleEngineers(scene).isEmpty &&
+        PublicDemoSalesDecisions.untrainedIdleEngineers(scene).isEmpty &&
         scene.workflow.applicants
                 .where((x) => x.stage == PublicDemoApplicantStage.applied)
                 .length ==

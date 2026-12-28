@@ -1,3 +1,4 @@
+import '../../game/public_demo/public_demo_exact_man.dart';
 import 'package:flutter/material.dart';
 
 import '../../game/public_demo/public_demo_recruitment.dart';
@@ -25,7 +26,7 @@ class PublicDemoSalaryOfferDialog extends StatelessWidget {
         Text('${applicant.name}さんの希望給与'),
         const SizedBox(height: 4),
         Text(
-          '月給 ¥${applicant.requestedMonthlySalary ~/ 10000}万',
+          '月給 ¥${publicDemoExactManYen(applicant.requestedMonthlySalary).replaceFirst('円', '')}',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 12),
@@ -42,7 +43,7 @@ class PublicDemoSalaryOfferDialog extends StatelessWidget {
               offeredMonthlySalary: salary,
             ),
           ),
-          child: Text('${salary ~/ 10000}万円'),
+          child: Text(publicDemoExactManYen(salary)),
         ),
       TextButton(
         onPressed: () => Navigator.of(context).pop(),

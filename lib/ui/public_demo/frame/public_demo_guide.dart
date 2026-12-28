@@ -1,5 +1,6 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
+import '../../../game/public_demo/public_demo_first_ask.dart';
 import '../../../game/public_demo/public_demo_hiring_aim.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
@@ -71,6 +72,7 @@ class PublicDemoGuide {
     PublicDemoDecisionKind.replacement: '交代の相談です。答えを選ぶなら、$pressThis',
     PublicDemoDecisionKind.teamProposal: 'そろった人でチーム案件に提案するなら、$pressThis',
     PublicDemoDecisionKind.story: '今月の山場です。判断するなら、$pressThis',
+    PublicDemoDecisionKind.idleBlocked: '提案できない理由を見るなら、$pressThis',
   };
 
   /// 初めての判断の案内を出し始める月（6月）.
@@ -292,7 +294,7 @@ class PublicDemoGuide {
       4,
       find((d) => d.id == 'place-$suzukiId'),
       progress.isDone(3)
-          ? '$satoNameさんの参画が決まりました。$suzukiNameさんも提案するなら、$pressThis'
+          ? '$satoNameさん参画決定！$suzukiNameさんも提案するなら、$pressThis'
           : aggregate.satoExhaustedThisMonth
           ? '$satoNameさんは今月の案件すべてで見送りでした。$suzukiNameさんを提案するなら、$pressThis'
           : '$suzukiNameさんも案件に提案するなら、$pressThis',
@@ -367,6 +369,31 @@ class PublicDemoGuide {
       return _forMission(aggregate, progress, mission) ?? candidates.first;
     }
 
+    // 待機者のミッションがあるときは、吹き出しもそのカードを指す（2026-12-27）.
+    if (mission.waiting && !mission.buttonReady) {
+      final hint =
+          _yearlyHint(aggregate, listed, mission, progress) ??
+          _forMission(aggregate, progress, mission);
+      if (hint != null) return hint;
+    }
+
+    // 月を止めている判断があるのに、月送りや予告を案内しない（2026-12-26）.
+    // 年度末の案内（8）は下で扱う.
+    if (state.month != PublicDemoStoryEventKind.yearEnd.month) {
+      final blocker = listed
+          .where((d) => d.mustDecide && isActionable(aggregate, d))
+          .firstOrNull;
+      if (blocker != null) {
+        return PublicDemoGuideHint(
+          step: 0,
+          doneCount: progress.doneCount,
+          text: '「${blocker.title}」を決めるまで月を進められません。決めるなら、$pressThis',
+          target: PublicDemoGuideTarget.mission,
+          decisionId: blocker.id,
+        );
+      }
+    }
+
     // 2年目以降（Owner決定 2026-12-21）: ひよりの案内を「今年の採用目安」として
     // 続ける. 判断の先頭は「待機中の人を提案」に固定する.
     final yearly = _yearlyHint(aggregate, listed, mission, progress);
@@ -431,7 +458,16 @@ class PublicDemoGuide {
       return PublicDemoGuideHint(
         step: 0,
         doneCount: progress.doneCount,
-        text: '今月は提案できる案件がありません。来月の案件を待ちましょう。次の月へ進むなら、$pressThis',
+        // 社員カードに「提案できる案件」が出る人（見込みの低い案件だけ）が
+        // いる月は、ないとは言わない（2026-12-26）.
+        text:
+            PublicDemoSalesDecisions.idleEngineers(aggregate).any(
+              (e) =>
+                  PublicDemoSalesDecisions.bestProjectFor(aggregate, e.id) !=
+                  null,
+            )
+            ? '今月は見込みのある案件がありません。来月の案件を待つなら、$pressThis'
+            : '今月は提案できる案件がありません。来月の案件を待ちましょう。次の月へ進むなら、$pressThis',
         target: PublicDemoGuideTarget.month,
       );
     }
@@ -553,7 +589,10 @@ class PublicDemoGuide {
   static String? tipTextFor(PublicDemoPendingDecision decision) {
     final tip = tips[decision.kind];
     if (tip == null) return null;
-    final personal = decision.personId != null || decision.engineerId != null;
+    // 提案できない理由は、カードに題が出ているので短く言う.
+    final personal =
+        decision.kind != PublicDemoDecisionKind.idleBlocked &&
+        (decision.personId != null || decision.engineerId != null);
     return personal ? '${decision.title}。$tip' : tip;
   }
 
@@ -639,7 +678,11 @@ class PublicDemoGuideProgress {
       if (book.hasOrdered(PublicDemoGuide.suzukiId) ||
           gone(PublicDemoGuide.suzukiId))
         4,
-      if (book.prospect != null || book.trust.length > 1) 5,
+      // 「増やさない」と決めた人にも、開拓を案内し続けない（2026-12-26）.
+      if (book.prospect != null ||
+          book.trust.length > 1 ||
+          aggregate.firstAskAnswered(PublicDemoFirstAsk.clients))
+        5,
       if (state.foundingLoanTaken ||
           aggregate.management.storyChoices.containsKey(
             PublicDemoStoryEventKind.foundingLoan.key,
@@ -711,6 +754,8 @@ class PublicDemoMonthMission {
     this.decision,
     this.steps = const [],
     this.stepIndex = 0,
+    this.waiting = false,
+    this.monthReadyWhileWaiting,
   });
 
   /// 「4月：佐藤を案件に入れる」（決まった題がない月は null）.
@@ -724,8 +769,27 @@ class PublicDemoMonthMission {
   final List<String> steps;
   final int stepIndex;
 
+  /// 待機中の社員の提案（または提案できない理由）のミッション. 期限の契約
+  /// 更新より先にホームのカードに出す（2026-12-27）.
+  final bool waiting;
+
+  /// 理由だけを出す月に、月を進めるボタンを青くしてよいか（ほかに決めることが
+  /// ないか）.
+  final bool? monthReadyWhileWaiting;
+
+  bool get blocked => decision?.kind == PublicDemoDecisionKind.idleBlocked;
+
   /// 月を進めるボタンを青くしてよいか（済んだか、今月できることがない）.
-  bool get buttonReady => done || decision == null;
+  bool get buttonReady => monthReadyWhileWaiting ?? (done || decision == null);
+
+  /// 待機者の提案そのもの（面談・参画の決定まで含む）の判断.
+  static const Set<PublicDemoDecisionKind> _proposalKinds = {
+    PublicDemoDecisionKind.startWork,
+    PublicDemoDecisionKind.joinOffer,
+    PublicDemoDecisionKind.rateOffer,
+    PublicDemoDecisionKind.attendInterview,
+    PublicDemoDecisionKind.placeIdle,
+  };
 
   /// ミッションに数えない判断（いつでもできる・急がない）.
   static const Set<PublicDemoDecisionKind> optionalKinds = {
@@ -745,7 +809,54 @@ class PublicDemoMonthMission {
     PublicDemoDecisionKind.teamProposal,
   };
 
+  /// 待機者がいる月は、提案（進行中の面談・参画を含む）か、提案できない理由を
+  /// 最優先のミッションにする（Owner決定 2026-12-27）. どちらもなければ
+  /// ふだんの月のミッション.
   static PublicDemoMonthMission of(
+    PublicDemoAggregate aggregate,
+    List<PublicDemoPendingDecision> listed,
+  ) {
+    final base = _baseOf(aggregate, listed);
+    if (aggregate.state.isCloseBlocked) return base;
+    final proposal = listed
+        .where(
+          (d) =>
+              _proposalKinds.contains(d.kind) &&
+              PublicDemoGuide.isActionable(aggregate, d),
+        )
+        .firstOrNull;
+    // 4月の一本道は、佐藤の提案・面談・参画の進み具合を出す.
+    if (base.steps.isNotEmpty && base.decision != null) {
+      return PublicDemoMonthMission(
+        title: base.title,
+        done: base.done,
+        decision: base.decision,
+        steps: base.steps,
+        stepIndex: base.stepIndex,
+        waiting: true,
+      );
+    }
+    if (proposal != null) {
+      return PublicDemoMonthMission(
+        title: null,
+        done: false,
+        decision: proposal,
+        waiting: true,
+      );
+    }
+    final blocked = PublicDemoSalesDecisions.blockedIdleDecision(aggregate);
+    if (blocked == null) return base;
+    return PublicDemoMonthMission(
+      title: '${publicDemoMonthLabel(aggregate.state.month)}：待機中の人の提案',
+      done: false,
+      decision: blocked,
+      waiting: true,
+      monthReadyWhileWaiting:
+          base.buttonReady && !listed.any((d) => d.mustDecide),
+    );
+  }
+
+  static PublicDemoMonthMission _baseOf(
     PublicDemoAggregate aggregate,
     List<PublicDemoPendingDecision> listed,
   ) {

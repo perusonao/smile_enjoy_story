@@ -61,6 +61,7 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
             !management.isTransferredToSales(engineer.id) &&
             !state.trainingSelections.containsKey(engineer.id) &&
             !contractWork.isStaffed(engineer.id, state.month) &&
+            management.staffRequestCommittedIdIn(state.month) != engineer.id &&
             state.runtimeForOrNull(engineer.id) != null &&
             !hasSecuredPlacement(engineer.id))
           engineer,

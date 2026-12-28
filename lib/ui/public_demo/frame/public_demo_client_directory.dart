@@ -5,6 +5,7 @@ import '../../../game/public_demo/public_demo_assignment_pricing.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_client_catalog.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_partner_staff.dart';
 import '../../../game/public_demo/public_demo_position.dart';
@@ -154,11 +155,11 @@ class PublicDemoUpperClientEntry {
               for (final a in mine)
                 '${a.engineerName}・${game.assignmentTitleOf(a)}'
                     '${a.monthlyRate == null ? '' : '・${(a.monthlyRate! / 10000).round()}万円'}'
-                    '${a.contractEndMonth == null ? '' : '・${publicDemoMonthLabel(a.contractEndMonth!)}まで'}',
+                    '${a.contractEndMonth == null ? '' : '・${PublicDemoContractPeriod.endLabel(a.contractEndMonth!)}'}',
               for (final c in game.state.management.partnerContracts)
                 if (c.clientId == id && c.worksIn(month))
                   'BP ${c.name}・${c.projectName}・${(c.rate / 10000).round()}万円'
-                      '・${publicDemoMonthLabel(c.endMonth)}まで',
+                      '・${PublicDemoContractPeriod.endLabel(c.endMonth)}',
             ],
             past: past,
             recentDeclines: book.recentDeclines(id, month),
@@ -166,7 +167,7 @@ class PublicDemoUpperClientEntry {
             projects: [
               for (final c in candidates)
                 if (c.client.id == id)
-                  '${c.title}・${PublicDemoPosition.lineFor(game.quotedRateOf(c.id, c.project.monthlyRate), position: PublicDemoClientBook.positionFor(c.id, c.project.monthlyRate))}'
+                  '${c.title}・${PublicDemoPosition.lineFor(game.quotedRateOf(c.id, c.project.monthlyRate), position: PublicDemoClientBook.positionFor(c.id, c.project.monthlyRate), range: c.project.settlementRange)}'
                   '${game.rateNewsTagOf(c.id)}'
                       '・${PublicDemoField.label(c.project.industry)}',
             ],
@@ -294,7 +295,7 @@ class PublicDemoPartnerCompanyEntry {
               for (final c in myContracts)
                 if (c.worksIn(month))
                   '${c.name}・${c.projectName}・${(c.rate / 10000).round()}万円'
-                      '・${publicDemoMonthLabel(c.endMonth)}まで',
+                      '・${PublicDemoContractPeriod.endLabel(c.endMonth)}',
             ],
             past: [
               for (final c in myContracts.reversed)

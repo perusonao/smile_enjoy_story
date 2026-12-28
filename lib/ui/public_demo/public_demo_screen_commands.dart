@@ -64,6 +64,8 @@ extension _SCommands on _S {
       runtime: s.runtimeForOrNull(engineer.id),
       currentAssignment: _assignmentForOrNull(engineer.id),
       currentProjectTitle: _projectTitleOrNull(engineer.id),
+      profileLine: _game.profileLineOfEngineer(engineer.id),
+      age: _game.ageOfEngineer(engineer.id),
     );
     if (!mounted || confirmed != true) return;
     _startSkillSheetReview(engineer.id);
@@ -132,6 +134,8 @@ extension _SCommands on _S {
       runtime: s.runtimeForOrNull(engineer.id),
       currentAssignment: _assignmentForOrNull(engineer.id),
       currentProjectTitle: _projectTitleOrNull(engineer.id),
+      profileLine: _game.profileLineOfEngineer(engineer.id),
+      age: _game.ageOfEngineer(engineer.id),
     );
   }
 
@@ -298,7 +302,8 @@ extension _SCommands on _S {
         duration: const Duration(seconds: 4),
         content: Text(
           '$engineerNameさんに「${candidate.title}」（${candidate.clientName}・'
-          '月額${formatYen(candidate.monthlyRate)}）が紹介されました。',
+          '月額${formatYen(candidate.monthlyRate)}'
+          '${PublicDemoSettlement.suffix(candidate.project.settlementRange)}）が紹介されました。',
         ),
       ),
     );
@@ -330,7 +335,12 @@ extension _SCommands on _S {
   Future<void> _reviewResumeAndOpenSkillSheet(PublicDemoApplicant a) async {
     _reviewResume(a.id);
     if (!mounted) return;
-    await PublicDemoCandidateSkillSheetSheet.show(context, applicant: a);
+    await PublicDemoCandidateSkillSheetSheet.show(
+      context,
+      applicant: a,
+      age: _game.ageOfApplicant(a),
+      reading: _game.careerReadingOf(a),
+    );
   }
 
   /// Same reasoning as [_reviewResumeAndOpenSkillSheet], for the
@@ -338,7 +348,12 @@ extension _SCommands on _S {
   Future<void> _beginPreEntrySkillSheetAndOpen(PublicDemoApplicant a) async {
     _beginPreEntrySkillSheet(a.id);
     if (!mounted) return;
-    await PublicDemoCandidateSkillSheetSheet.show(context, applicant: a);
+    await PublicDemoCandidateSkillSheetSheet.show(
+      context,
+      applicant: a,
+      age: _game.ageOfApplicant(a),
+      reading: _game.careerReadingOf(a),
+    );
   }
 
   void _beginPreEntrySelling(String applicantId) =>
@@ -543,7 +558,9 @@ extension _SCommands on _S {
         title: '案件を受注しました',
         imageAsset: AssetPaths.eventOrderDecision,
         imageKey: const Key('public-demo-order-decision-image'),
-        message: '${a.name}さんの6月分案件を受注しました。',
+        message:
+            '${a.name}さんの6月分案件を受注しました。'
+            '\n${_game.preEntryOrderLine(a.id) ?? ''}',
         nextAction: '入社と初参画に向けて6月へ進みましょう。',
       ),
     );
@@ -801,7 +818,7 @@ extension _SCommands on _S {
     // Opening Context again on the next fresh playthrough.
     await widget.openingMarker.clear();
     final showOpening = await _resolveShowOpening(hasRestoredSave: false);
-    // 1年目のガイド: やり直しは新しい周回（2周目ならガイドはオフで始まる）.
+    // 1年目のガイド: やり直し・次の期は新しいゲーム（ガイドはオンで始まる）.
     await _guideStore.startNewRun();
     final guide = await _guideStore.load();
     if (!mounted) return;

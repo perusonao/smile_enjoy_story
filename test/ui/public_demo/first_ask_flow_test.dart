@@ -127,6 +127,9 @@ void main() {
       );
 
       // 5月は創業融資の強制判断も残るので、残りの強制判断には補助関数で答えて進む.
+      // 見送った判断は一覧から外れるので、次の必須判断のカードが続けて開く
+      // （2026-12-26）.
+      await answerForcedDecisionIfOpen(tester);
       await tapMonthCloseCta(tester, find.byKey(_cta));
       await tester.pumpAndSettle();
       await _proceedPastRecommendedGuard(tester);
@@ -192,6 +195,9 @@ void main() {
       final month = game.state.month;
       final service = await _pump(tester, game);
       // 5月は創業融資の強制判断も残るので、残りの強制判断には補助関数で答えて進む.
+      // 見送った判断は一覧から外れるので、次の必須判断のカードが続けて開く
+      // （2026-12-26）.
+      await answerForcedDecisionIfOpen(tester);
       await tapMonthCloseCta(tester, find.byKey(_cta));
       await tester.pumpAndSettle();
       await _proceedPastRecommendedGuard(tester);
@@ -237,6 +243,9 @@ void main() {
       expect(service.aggregate.state.month, month);
 
       // 5月は創業融資の強制判断も残るので、残りの強制判断には補助関数で答えて進む.
+      // 見送った判断は一覧から外れるので、次の必須判断のカードが続けて開く
+      // （2026-12-26）.
+      await answerForcedDecisionIfOpen(tester);
       await tapMonthCloseCta(tester, find.byKey(_cta));
       await tester.pumpAndSettle();
       await _proceedPastRecommendedGuard(tester);

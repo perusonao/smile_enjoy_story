@@ -27,8 +27,9 @@ class PublicDemoAccountingMetrics {
   /// 360×800 でスクロールしない高さ）. 私生活エピソードの見舞金・接待費が
   /// 「その他：出来事」に出て、「今月すでに動いた分」と2行になっても収まるよう、
   /// 88 から 74 に詰めた（2026-12-20）. 社員10人以上の盤面の
-  /// 19px のはみ出しを直すため 66 に詰めた（2026-12-24）.
-  static const double chartMinFillHeight = 66;
+  /// 19px のはみ出しを直すため 66 に詰めた（2026-12-24）. 称号の基準の1行を
+  /// 足した分、同じ盤面が収まるよう 51 に詰めた（2026-12-27）.
+  static const double chartMinFillHeight = 51;
 }
 
 class PublicDemoCashPoint {
@@ -121,6 +122,7 @@ class PublicDemoAccountingDisplay {
       office: PublicDemoAccountingOffice(
         stage: aggregate.officeStage,
         headcount: aggregate.officeHeadcount,
+        joining: aggregate.officeBreakdown.joining,
         nextMoveCost: switch (aggregate.officeStage.next) {
           final next? => aggregate.officeMoveCostTo(next),
           null => null,
@@ -143,18 +145,21 @@ class PublicDemoAccountingOffice {
   const PublicDemoAccountingOffice({
     required this.stage,
     required this.headcount,
+    this.joining = 0,
     this.nextMoveCost,
   });
 
   final PublicDemoOfficeStage stage;
   final int headcount;
+  final int joining;
 
   /// 次の段階へ移るときに払うお金（今の敷金を引いた額）.
   final int? nextMoveCost;
 
   /// 「ワンルーム 3/5人・家賃8万円/月」.
   String get currentLine =>
-      '${stage.label} $headcount/${stage.capacity}人・'
+      '${stage.label} $headcount/${stage.capacity}人'
+      '${joining > 0 ? '（入社予定$joining含む）' : ''}・'
       '家賃${publicDemoManYen(stage.monthlyRent)}/月';
 
   /// 「次は小さなオフィス：8人まで・家賃18万円・移転44万円」.
@@ -340,6 +345,31 @@ class PublicDemoAccountingSummary extends StatelessWidget {
   static const Color _waitingColor = Color(0xFF9E9E9E);
   static const Color _discountColor = Color(0xFFBCAAA4);
   static const Color _departureColor = PublicDemoFacePalette.danger;
+
+  /// 「ランク（万円） S1500〜 A1200〜 B900〜 C600〜 D600未満」. 線は年度結果と
+  /// 同じ [PublicDemoCompanyTitle.linesForYear]（年で変わる）。今の段階は太字.
+  /// 360幅で縮まずに読めるよう、単位は先頭に1回だけ出す.
+  static TextSpan _titleLines(
+    PublicDemoEnterpriseValueBreakdown value,
+    ColorScheme scheme,
+  ) {
+    final lines = PublicDemoCompanyTitle.linesForYear(value.year);
+    String man(int yen) => '${yen ~/ 10000}';
+    TextSpan item(PublicDemoCompanyTitle title, String text) => TextSpan(
+      text: ' ${title.label}$text',
+      style: title == value.title
+          ? TextStyle(fontWeight: FontWeight.w900, color: scheme.primary)
+          : null,
+    );
+    return TextSpan(
+      children: [
+        const TextSpan(text: 'ランク（万円）'),
+        for (final (title, line) in lines.reversed)
+          item(title, '${man(line)}〜'),
+        item(PublicDemoCompanyTitle.d, '${man(lines.first.$2)}未満'),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -635,6 +665,21 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            // 称号（ランク）の線。丸の1文字だけでは、何で決まるか分からない.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text.rich(
+                key: const Key('public-demo-accounting-title-lines'),
+                _titleLines(value, scheme),
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.2,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ),
             if (display.modeLine case final line?)
               FittedBox(

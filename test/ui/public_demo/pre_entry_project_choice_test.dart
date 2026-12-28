@@ -210,7 +210,7 @@ void main() {
         for (final project in game.projectCandidatesForMonth(month)) {
           for (final engineer in engineers) {
             final fit = game.offerFitFor(engineer.id, project.id);
-            if (fit == null || !fit.unexperienced) continue;
+            if (fit == null || fit.hasLanguageExperience) continue;
             checked++;
             expect(fit.chance, lessThan(70));
             expect(fit.outlook, isNot(PublicDemoOfferOutlook.high));

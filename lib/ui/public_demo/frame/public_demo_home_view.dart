@@ -500,7 +500,7 @@ class PublicDemoNextActionData {
       projectTitle: project?.title,
       rateBand: project == null
           ? null
-          : '${PublicDemoPosition.lineFor(aggregate.quotedRateOf(project.id, project.monthlyRate), position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate))}'
+          : '${PublicDemoPosition.lineFor(aggregate.quotedRateOf(project.id, project.monthlyRate), position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate), range: project.project.settlementRange)}'
                 '${aggregate.rateNewsTagOf(project.id)}'
                 '・${PublicDemoField.label(project.project.industry)}',
       clientName: project?.clientName,
@@ -604,7 +604,6 @@ class PublicDemoNextActionCard extends StatelessWidget {
         : [
             data.projectTitle!,
             if (data.clientName != null) '客先 ${data.clientName}',
-            if (data.rateBand != null) data.rateBand!,
           ].join('・');
     return PublicDemoGuideKeepClear(
       child: ConstrainedBox(
@@ -717,17 +716,37 @@ class PublicDemoNextActionCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              decision.title,
-                              key: const Key('public-demo-next-action-title'),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                height: 1.2,
+                            // 案件の行が2行あるときは、題名を1行に収めて
+                            // カードの高さを増やさない.
+                            if (data.rateBand != null)
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  decision.title,
+                                  key: const Key(
+                                    'public-demo-next-action-title',
+                                  ),
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              )
+                            else
+                              Text(
+                                decision.title,
+                                key: const Key('public-demo-next-action-title'),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.2,
+                                ),
                               ),
-                            ),
                             if (projectLine != null)
                               FittedBox(
                                 fit: BoxFit.scaleDown,
@@ -745,10 +764,33 @@ class PublicDemoNextActionCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                            // 単価と精算幅は、縮めずに読める1行にする.
+                            if (data.rateBand case final rate?)
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  rate,
+                                  key: const Key(
+                                    'public-demo-next-action-rate',
+                                  ),
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: data.clientColor ?? scheme.primary,
+                                  ),
+                                ),
+                              ),
                             Text(
                               decision.detail,
                               key: const Key('public-demo-next-action-reason'),
-                              maxLines: 1,
+                              // 提案できない理由は切らさない（2026-12-27）.
+                              maxLines:
+                                  decision.kind ==
+                                      PublicDemoDecisionKind.idleBlocked
+                                  ? 2
+                                  : 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12,
@@ -863,6 +905,7 @@ class PublicDemoHomeRoster {
     this.staff = const [],
     this.stage = PublicDemoOfficeStage.oneRoom,
     this.headcount = 0,
+    this.joiningCount = 0,
     this.waitingIds = const {},
     this.returnDay,
     this.board = PublicDemoDispatchBoard.empty,
@@ -892,6 +935,9 @@ class PublicDemoHomeRoster {
   /// オフィス4段階: 今のオフィスと人数.
   final PublicDemoOfficeStage stage;
   final int headcount;
+
+  /// [headcount] のうち、まだ入社していない人（入社予定）.
+  final int joiningCount;
 
   /// 判断待ちの人（吹き出しと「！」）.
   final Set<String> waitingIds;
@@ -924,6 +970,7 @@ class PublicDemoHomeRoster {
       ),
       stage: aggregate.officeStage,
       headcount: aggregate.officeHeadcount,
+      joiningCount: aggregate.officeBreakdown.joining,
       returnDay: PublicDemoReturnDayStatus.of(aggregate),
       waitingIds: waiting,
       cert: PublicDemoCertWall.of(aggregate),
@@ -1007,7 +1054,9 @@ class PublicDemoHomeRoster {
           PublicDemoOfficeMember(
             id: applicant.id,
             name: applicant.name,
-            kind: PublicDemoOfficeMemberKind.joining,
+            kind: applicant.hasJoined
+                ? PublicDemoOfficeMemberKind.newcomer
+                : PublicDemoOfficeMemberKind.joining,
           ),
     ];
   }
@@ -1043,7 +1092,12 @@ class PublicDemoHomeView extends StatelessWidget {
     this.terminal = false,
     this.decisionCounts,
     this.business = const [],
+    this.cardUnlisted = false,
   });
+
+  /// ミッションのカードが判断の一覧にないもの（提案できない理由）を出している.
+  /// そのときは、1件でも判断があれば「ほかの判断」の行を出す.
+  final bool cardUnlisted;
 
   /// 事業の入口（受託案件・自社開発。2026-12-22 指摘5）: 条件に届く前から
   /// ホームに出し、開く条件と今の到達度を見せる.
@@ -1163,7 +1217,7 @@ class PublicDemoHomeView extends StatelessWidget {
         children: [
           ...alerts,
           if (newsStrip case final strip?) ...[
-            strip,
+            PublicDemoGuideKeepClear.chip(child: strip),
             const SizedBox(height: 6),
           ],
           Expanded(
@@ -1172,6 +1226,7 @@ class PublicDemoHomeView extends StatelessWidget {
               staff: roster?.staff ?? const [],
               stage: roster?.stage ?? PublicDemoOfficeStage.oneRoom,
               headcount: roster?.headcount ?? 0,
+              joiningCount: roster?.joiningCount ?? 0,
               waitingIds: roster?.waitingIds ?? const {},
               onTap: onOpenPeople,
               onOpenPerson: onOpenPerson,
@@ -1244,7 +1299,7 @@ class PublicDemoHomeView extends StatelessWidget {
               child: PublicDemoBusinessRow(entries: business),
             ),
           ],
-          if (otherCount > 1) ...[
+          if (otherCount > (cardUnlisted ? 0 : 1)) ...[
             const SizedBox(height: 6),
             ConstrainedBox(
               constraints: BoxConstraints(
@@ -1607,6 +1662,7 @@ class PublicDemoOfficePicture extends StatelessWidget {
     this.staff = const [],
     this.stage = PublicDemoOfficeStage.oneRoom,
     this.headcount = 0,
+    this.joiningCount = 0,
     this.waitingIds = const {},
     this.onTap,
     this.onOpenPerson,
@@ -1640,8 +1696,11 @@ class PublicDemoOfficePicture extends StatelessWidget {
   /// オフィス4段階: 今のオフィス（部屋の広さと机の数）.
   final PublicDemoOfficeStage stage;
 
-  /// オフィスにいる人数（社員・総務・営業担当）.
+  /// オフィスの席を使う人数（社員・総務・営業担当・入社予定）.
   final int headcount;
+
+  /// [headcount] のうち入社予定（まだ入社していない人）. 札に内数として出す.
+  final int joiningCount;
 
   /// 判断待ちの人（吹き出しと「！」を出す）.
   final Set<String> waitingIds;
@@ -1905,17 +1964,38 @@ class PublicDemoOfficePicture extends StatelessWidget {
         for (final seat in seats) seat.child,
         // 名札と吹き出しは絵の上にまとめて描く（手前の人に隠れない）.
         ...overlays,
-        Positioned(left: roomLeft + 6, top: 5, child: _stageChip(full)),
-        // 帰社日の札は建物の右上に重ねる（絵の高さは変えない）.
-        if (returnDay case final status?)
-          Positioned(
-            right: 6,
-            top: 5,
-            child: PublicDemoReturnDayChip(
-              status: status,
-              onTap: onOpenReturnDay,
-            ),
+        // 段階の札は左上、帰社日の札は建物の右上（絵の高さは変えない）. 1つの
+        // 行にして、札どうしが重ならないようにする（狭いときは段階の札を縮める）.
+        Positioned(
+          // 入社予定の内数があると長くなるので、建物の左端まで使う.
+          left: joiningCount > 0 ? 6 : roomLeft + 6,
+          right: 6,
+          top: 5,
+          child: Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: PublicDemoGuideKeepClear.chip(
+                      child: _stageChip(full),
+                    ),
+                  ),
+                ),
+              ),
+              if (returnDay case final status?) ...[
+                const SizedBox(width: 4),
+                PublicDemoGuideKeepClear.chip(
+                  child: PublicDemoReturnDayChip(
+                    status: status,
+                    onTap: onOpenReturnDay,
+                  ),
+                ),
+              ],
+            ],
           ),
+        ),
       ],
     );
   }
@@ -1957,7 +2037,8 @@ class PublicDemoOfficePicture extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         child: Text(
-          '${stage.label} $headcount/${stage.capacity}人',
+          '${stage.label} $headcount/${stage.capacity}人'
+          '${joiningCount > 0 ? '（入社予定$joiningCount含む）' : ''}',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
@@ -2006,7 +2087,8 @@ class PublicDemoOfficePicture extends StatelessWidget {
           '${member.name}・${stateLabel(member.face!)}',
         PublicDemoOfficeMemberKind.generalAffairs => '${member.name}・総務',
         PublicDemoOfficeMemberKind.salesRep => '${member.name}・営業担当',
-        PublicDemoOfficeMemberKind.joining => '${member.name}・入社前',
+        PublicDemoOfficeMemberKind.newcomer => '${member.name}・社員',
+        PublicDemoOfficeMemberKind.joining => '${member.name}・入社予定',
       };
 
   /// [member] の名札（机の前）と、判断待ちなら吹き出し（頭の左上）.
@@ -2027,7 +2109,9 @@ class PublicDemoOfficePicture extends StatelessWidget {
         child: IgnorePointer(
           child: ExcludeSemantics(
             child: Center(
-              child: _plate(member.plate ?? surnameOf(member.name), plateSize),
+              child: member.kind == PublicDemoOfficeMemberKind.joining
+                  ? _joiningPlate(member, plateSize)
+                  : _plate(member.plate ?? surnameOf(member.name), plateSize),
             ),
           ),
         ),
@@ -2041,6 +2125,17 @@ class PublicDemoOfficePicture extends StatelessWidget {
         ),
     ];
   }
+
+  /// 入社予定の人の名札: 姓の下に「入社予定」（まだ会社にいないと分かる）.
+  Widget _joiningPlate(PublicDemoOfficeMember member, double fontSize) =>
+      Column(
+        key: Key('public-demo-office-joining-${member.id}'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _plate(surnameOf(member.name), fontSize),
+          _plate('入社予定', math.max(8.0, fontSize - 1.5)),
+        ],
+      );
 
   Widget _seat(PublicDemoOfficeMember member, double size) {
     final asset = PublicDemoPortraits.officeChibiFor(member.id);
@@ -2078,6 +2173,10 @@ class PublicDemoOfficePicture extends StatelessWidget {
               ),
             ),
     );
+    // 入社予定の人は薄く描き、社員と見分けられるようにする.
+    if (member.kind == PublicDemoOfficeMemberKind.joining) {
+      return Opacity(opacity: 0.5, child: child);
+    }
     if (member.kind != PublicDemoOfficeMemberKind.engineer) return child;
     return GestureDetector(
       key: Key('public-demo-office-face-${member.id}'),

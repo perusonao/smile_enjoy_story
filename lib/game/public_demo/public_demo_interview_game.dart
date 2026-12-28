@@ -549,7 +549,7 @@ class PublicDemoInterviewPlan {
   }
 
   static int _rateCapOf(PublicDemoOfferFit fit) =>
-      fit.unexperienced ? PublicDemoOfferFit.unexperiencedStepCap : 99;
+      fit.hasLanguageExperience ? 99 : PublicDemoOfferFit.unexperiencedStepCap;
 
   /// 同席しないときの流れ（本人がそのまま答える）.
   List<PublicDemoInterviewMove> get autoMoves => [

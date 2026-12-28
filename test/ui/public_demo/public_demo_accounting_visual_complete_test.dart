@@ -82,6 +82,39 @@ PublicDemoAggregate shortageAtMonth9() =>
     publicDemoAggregateAtMonth(9, monthlyExpenses: 1000000);
 
 void main() {
+  testWidgets('企業価値の称号（ランク）の基準が会計タブに出る', (tester) async {
+    for (final size in _targetSizes) {
+      // 製品の会計タブ（「詳しい操作」の切り替えを通さない）.
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      PublicDemo01PlaceholderScreen.legacyTabDetailsForTesting = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SesTheme.build(),
+          home: PublicDemo01PlaceholderScreen(
+            key: UniqueKey(),
+            saveService: _FixedSaveService(PublicDemoAggregate.initial()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(PublicDemoTab.accounting.navKey));
+      await tester.pumpAndSettle();
+      final line = find.byKey(const Key('public-demo-accounting-title-lines'));
+      expect(line, findsOneWidget);
+      final text = tester
+          .widget<RichText>(
+            find.descendant(of: line, matching: find.byType(RichText)),
+          )
+          .text
+          .toPlainText();
+      expect(text, 'ランク（万円） S1500〜 A1200〜 B900〜 C600〜 D600未満');
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(line).right, lessThanOrEqualTo(size.width));
+    }
+  });
+
   // 判断待ち（資金ショート）の盤面そのものを画面で確かめるので、判断シートは
   // 自動で開かない.
   PublicDemo01PlaceholderScreen.rescueEventForTesting = false;

@@ -4,6 +4,7 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_employee_traits.dart';
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_skill_sheet_padding.dart';
@@ -161,12 +162,14 @@ class PublicDemoCareerRow {
           : PublicDemoSalesDecisions.projectById(aggregate, projectId);
       final rate = a.monthlyRate ?? project?.monthlyRate;
       final end = a.contractEndMonth;
+      // 取引先・単価が分からない参画も、欄を欠かさない（2026-12-27）.
       rows.add(
         PublicDemoCareerRow(
           status: billed.contains(engineerId) ? '参画中' : '参画決定',
-          clientName: project?.clientName ?? '',
+          clientName:
+              project?.clientName ?? PublicDemoOrderDisplay.unknownClientLabel,
           title: project?.title ?? a.projectName,
-          rate: rate == null ? '' : _man(rate),
+          rate: rate == null ? '単価の記録なし' : _man(rate),
           period: billed.contains(engineerId)
               ? (a.monthsCredited > 0 ? '${a.monthsCredited}か月〜' : '今月から')
               : '来月から',
@@ -178,7 +181,9 @@ class PublicDemoCareerRow {
                     projectId: projectId,
                   )?.name,
                 ),
-          ending: end == null ? '契約中' : '${publicDemoMonthLabel(end)}まで',
+          ending: end == null
+              ? '契約中'
+              : PublicDemoContractPeriod.endLabel(end),
           padded:
               projectId != null &&
               aggregate.clientBook.isPadded(engineerId, projectId),
@@ -201,9 +206,11 @@ class PublicDemoCareerRow {
         rows.add(
           PublicDemoCareerRow(
             status: '終了',
-            clientName: e.clientNameSnapshot ?? '',
+            clientName:
+                e.clientNameSnapshot ??
+                PublicDemoOrderDisplay.unknownClientLabel,
             title: e.projectName,
-            rate: e.monthlyRate == null ? '' : _man(e.monthlyRate!),
+            rate: e.monthlyRate == null ? '単価の記録なし' : _man(e.monthlyRate!),
             period:
                 '${e.experienceMonths}か月'
                 '${end == null ? '' : '（${publicDemoMonthLabel(end)}まで）'}',
@@ -233,7 +240,11 @@ class PublicDemoSkillSheetSummary {
     this.workPreference = '',
     this.positionLine = '',
     this.fieldLine = '',
+    this.profileLine = '',
   });
+
+  /// 性別・国籍（「男性・日本」）.
+  final String profileLine;
 
   /// 勤務形態の希望.
   final String workPreference;
@@ -289,6 +300,7 @@ class PublicDemoSkillSheetSummary {
         ? null
         : PublicDemoSalesDecisions.projectById(aggregate, projectId)?.title;
     return PublicDemoSkillSheetSummary(
+      profileLine: aggregate.profileLineOfEngineer(engineerId),
       career: careerMonths <= 0
           ? 'なし'
           : PublicDemoClientBook.yearsLabel(careerMonths),
@@ -456,7 +468,15 @@ class PublicDemoResumeData {
     required this.personality,
     required this.interviewed,
     required this.workPreference,
+    required this.profileLine,
+    required this.reading,
   });
+
+  /// 年齢とエンジニア歴の見立て（面接後は伸びしろも）.
+  final String reading;
+
+  /// 性別・国籍（「女性・ベトナム（日本語N3）」）.
+  final String profileLine;
 
   /// 勤務形態の希望（「リモート希望」など）.
   final String workPreference;
@@ -481,6 +501,9 @@ class PublicDemoResumeData {
   ) {
     final resume = aggregate.resumeFor(applicantId);
     if (resume == null) return null;
+    final applicant = aggregate.workflow.applicants.firstWhere(
+      (a) => a.id == applicantId,
+    );
     final careerMonths = resume.careerMonths;
     final skillMonths = resume.languageMonths > 0
         ? resume.languageMonths
@@ -503,6 +526,8 @@ class PublicDemoResumeData {
       personality: resume.impression ?? '自己PR「${resume.selfPr}」',
       interviewed: resume.interviewed,
       workPreference: resume.workPreference.label,
+      profileLine: aggregate.profileLineOfApplicant(applicant),
+      reading: aggregate.careerReadingOf(applicant),
     );
   }
 }

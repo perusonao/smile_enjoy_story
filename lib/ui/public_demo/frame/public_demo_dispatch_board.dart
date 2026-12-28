@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../domain/models/settlement_range.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
+import '../../../game/public_demo/public_demo_assignment_pricing.dart';
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
+import '../../../game/public_demo/public_demo_project_generator.dart';
+import '../../../game/public_demo/public_demo_random_event.dart';
+import '../../../game/public_demo/public_demo_settlement.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_sales_decisions.dart';
@@ -25,7 +31,18 @@ class PublicDemoDispatchEntry {
     this.remainingMonths,
     this.mood = PublicDemoMoodLevel.stable,
     this.needsDecision = false,
+    this.range,
+    this.settlement,
   });
+
+  /// 精算幅（分からなければ null）.
+  final SettlementRange? range;
+
+  /// 今月の精算（稼働していて、単価があるときだけ）.
+  final PublicDemoSettlementResult? settlement;
+
+  /// 今月この人に請求する額（円）.
+  int? get billedAmount => settlement?.amount ?? monthlyRate;
 
   final String engineerId;
   final String name;
@@ -120,28 +137,35 @@ class PublicDemoDispatchBoard {
     int month,
   ) {
     final end = assignment?.contractEndMonth;
-    final term = assignment?.contractTermMonths;
     final hasTerm = assignment != null && assignment.hasContractTerm;
-    // 契約の最初の月: 期限の月から、今までの期（更新の回数＋今の期）を引く.
+    // 開始は、この現場で実際に働いた月数から（社員シートの「2か月〜」と同じ
+    // 数え方）。契約の期限と期間からの逆算は、途中で契約し直した人や欠員に
+    // 入った人で、実際とずれる.
     final start = hasTerm
-        ? (end! - term! * (assignment.renewalCount + 1) + 1)
-              .clamp(1, month)
-              .toInt()
+        ? (month - assignment.monthsCredited).clamp(1, month).toInt()
         : null;
-    final remaining = hasTerm ? (end! - month + 1).clamp(1, 99).toInt() : null;
+    final remaining = hasTerm
+        ? PublicDemoContractPeriod.remainingMonths(month, end!)
+        : null;
     return PublicDemoDispatchEntry(
       engineerId: face.engineerId,
       name: face.name,
       clientName: _clientNameOf(aggregate, assignment),
       pending: false,
       monthlyRate: assignment?.monthlyRate,
+      range: _rangeOf(aggregate, assignment, null),
+      settlement: assignment == null
+          ? null
+          : PublicDemoAssignmentPricing.settlementFor(
+              runSeed: aggregate.state.runSeed,
+              month: month,
+              assignment: assignment,
+            ),
       startLabel: start == null ? '—' : '${publicDemoMonthLabel(start)}から',
       remainingMonths: remaining,
       remainingLabel: remaining == null
           ? '—'
-          : remaining == 1
-          ? '今月末まで'
-          : 'あと$remainingか月（${publicDemoMonthLabel(end!)}末まで）',
+          : PublicDemoContractPeriod.remainingLabel(month, end!),
       mood: face.mood,
     );
   }
@@ -152,6 +176,31 @@ class PublicDemoDispatchBoard {
     PublicDemoAssignment? assignment,
     int month,
   ) {
+    if (aggregate.staffRequestCommittedId == face.engineerId) {
+      // 増員の要請で決まった人: 客先・単価・期間はもう決まっている.
+      final site = aggregate.workflow.assignments
+          .where(
+            (a) =>
+                a.engineerId == aggregate.currentRandomEvent!.clientEngineerId,
+          )
+          .firstOrNull;
+      return PublicDemoDispatchEntry(
+        engineerId: face.engineerId,
+        name: face.name,
+        clientName: _clientNameOf(aggregate, site),
+        pending: true,
+        monthlyRate: PublicDemoRandomEvent.staffRequestRate(
+          runSeed: aggregate.state.runSeed,
+          startMonth: month + 1,
+          engineerId: face.engineerId,
+        ),
+        startLabel: '来月（${publicDemoMonthLabel(month + 1)}）から',
+        remainingLabel:
+            '${PublicDemoRandomEvent.staffRequestTermMonths}か月'
+            '（${PublicDemoContractPeriod.endLabel(month + PublicDemoRandomEvent.staffRequestTermMonths)}）',
+        mood: face.mood,
+      );
+    }
     final proposal = aggregate.matchingProposalFor(face.engineerId);
     final project = proposal == null
         ? null
@@ -162,11 +211,26 @@ class PublicDemoDispatchBoard {
       clientName: project?.clientName ?? _clientNameOf(aggregate, assignment),
       pending: true,
       monthlyRate: assignment?.monthlyRate ?? project?.monthlyRate,
+      range: _rangeOf(aggregate, assignment, project),
       // 参画決定の人は来月から稼働する（ホームの「参画決定・来月から稼働」と同じ）.
       startLabel: '来月（${publicDemoMonthLabel(month + 1)}）から',
       remainingLabel: 'これから決まる',
       mood: face.mood,
     );
+  }
+
+  static SettlementRange? _rangeOf(
+    PublicDemoAggregate aggregate,
+    PublicDemoAssignment? assignment,
+    PublicDemoProjectCandidate? project,
+  ) {
+    final caseId = assignment?.projectId ?? assignment?.projectName;
+    return caseId == null
+        ? project?.project.settlementRange
+        : PublicDemoSettlement.rangeFor(
+            runSeed: aggregate.state.runSeed,
+            caseId: caseId,
+          );
   }
 
   /// 客先名. 案件の候補から引き、引けない古い契約は案件名を出す.
@@ -198,6 +262,8 @@ extension on PublicDemoDispatchEntry {
           startLabel: startLabel,
           remainingLabel: remainingLabel,
           monthlyRate: monthlyRate,
+          range: range,
+          settlement: settlement,
           remainingMonths: remainingMonths,
           mood: mood,
           needsDecision: true,
@@ -624,8 +690,21 @@ class _Row extends StatelessWidget {
                     _Line(label: '客先', value: entry.clientName),
                     _Line(
                       label: '単価',
-                      value: rate == null ? '—' : '${publicDemoManYen(rate)}/月',
+                      value: rate == null
+                          ? '—'
+                          : '${publicDemoManYen(rate)}/月'
+                                '${switch (entry.range) {
+                                  final range? => PublicDemoSettlement.suffix(range),
+                                  null => '',
+                                }}',
                     ),
+                    if (entry.settlement case final s?)
+                      _Line(
+                        label: '今月',
+                        value:
+                            '${s.hours}h → ${PublicDemoSettlement.amountLabel(s.amount)}'
+                            '${s.adjustment == 0 ? '' : '（${s.adjustment > 0 ? '超過+' : '控除−'}${PublicDemoSettlement.amountLabel(s.adjustment.abs())}）'}',
+                      ),
                     _Line(label: '開始', value: entry.startLabel),
                     _Line(
                       label: '残り',

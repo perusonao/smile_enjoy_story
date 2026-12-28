@@ -32,6 +32,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_hiyori.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_organization.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_contract_work.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_privacy_cert.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_referral.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_welfare.dart';
 
 /// Issue #223 (FIRST-FUN-YEAR Seeded Balance Fix) Fresh Audit harness: a
@@ -321,6 +322,10 @@ class PublicDemoStrategyBot {
   /// 受託案件: 進捗が遅れたときの対応（検証用）.
   static PublicDemoContractDelayStyle contractDelayStyle =
       PublicDemoContractDelayStyle.smart;
+
+  /// 紹介手当（2026-12-27）: 通年の額（検証用. 初期値はなし）.
+  static PublicDemoReferralAllowance referralStyle =
+      PublicDemoReferralAllowance.none;
 
   static PublicDemoAggregate _applyContractWork(PublicDemoAggregate aggregate) {
     if (contractStyle == PublicDemoContractStyle.none) return aggregate;
@@ -1038,7 +1043,26 @@ class PublicDemoStrategyBot {
           case PublicDemoApplicantStage.preEntrySkillSheet:
             current = current.beginPreEntrySelling(applicant.id);
           case PublicDemoApplicantStage.preEntrySelling:
-            current = current.introducePreEntryProject(applicant.id);
+            // 入社前の案件はプレイヤーが選ぶ（2026-12-28）: 受かる案件のうち
+            // 単価のいちばん高いもの. 受かる案件がなければ見送る.
+            if (current.state.salesRemaining <= 0) break;
+            final offers = [
+              for (final project in current.preEntryProjectsFor(applicant.id))
+                if (current.preEntryOfferFor(applicant.id, project.id)
+                    case final offer?)
+                  if (offer.passes) offer,
+            ]..sort((a, b) => b.monthlyRate.compareTo(a.monthlyRate));
+            if (offers.isEmpty) break;
+            final introduced = current
+                .selectPreEntryProject(applicant.id, offers.first.projectId)
+                .introducePreEntryProject(applicant.id);
+            // 提案が実際に進んだときだけ反映する.
+            if (introduced.workflow.applicants
+                    .firstWhere((c) => c.id == applicant.id)
+                    .stage !=
+                PublicDemoApplicantStage.preEntrySelling) {
+              current = introduced;
+            }
           case PublicDemoApplicantStage.preEntryPartnerPassed:
             current = current.recordPreEntryClientInterviewResult(applicant.id);
             final clientStage = current.workflow.applicants
@@ -1376,6 +1400,9 @@ class PublicDemoStrategyBot {
     var current = aggregate;
     final month = current.state.month;
     if (current.state.isCloseBlocked) return current;
+
+    // 紹介手当（2026-12-27）: 決めた額にする（資金不足で上げられなければ次の月）.
+    current = current.changeReferralAllowance(referralStyle);
 
     // 自社開発（2026-12-21）: 担当は、営業より先に決める.
     current = _manageInHouse(current, policy);

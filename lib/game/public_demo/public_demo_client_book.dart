@@ -242,6 +242,7 @@ class PublicDemoOfferFit {
     required this.language,
     required this.relevantMonths,
     required this.holdsLanguage,
+    bool? hasLanguageExperience,
     required this.requiredYears,
     required this.chance,
     int? partnerChance,
@@ -249,7 +250,6 @@ class PublicDemoOfferFit {
     this.helped = const [],
     this.hurt = const [],
     this.padded = false,
-    this.unexperienced = false,
     this.fieldLabel = '',
     this.projectPosition,
     this.engineerPosition,
@@ -260,19 +260,23 @@ class PublicDemoOfferFit {
     this.englishNote = '',
     this.workStyle,
     this.workPreference,
-  }) : partnerChance = partnerChance ?? chance,
+  }) : hasLanguageExperience = hasLanguageExperience ?? holdsLanguage,
+       partnerChance = partnerChance ?? chance,
        clientChance = clientChance ?? chance;
+
+  /// 案件の言語の実務経験が本当にあるか（スキルシートの「盛り」は数えない）.
+  final bool hasLanguageExperience;
+
+  /// 案件の言語が実務未経験の人の見込みの上限（%）。[PublicDemoOfferOutlook]
+  /// の「高」（70以上）には届かない（2026-12-27: PHP未経験でも見込み「高」に
+  /// なっていた。IT経験の長さ・信頼度・営業などの加点が積み上がるため）.
+  static const int noExperienceChanceCap = 69;
 
   /// スキルシートの「盛り」（2026-12-17）: 経験を1年盛って出しているか.
   final bool padded;
 
-  /// 案件の技術の実際の経験がない（盛った分は数えない）.
-  final bool unexperienced;
-
-  /// 未経験の技術の案件の見込みの上限（「高」＝70%には届かない）.
-  static const int unexperiencedChanceCap = 69;
-
-  /// 上の上限に対応する、面談1回あたりの合格率の上限（二つ続けて69%）.
+  /// [noExperienceChanceCap] に対応する、面談1回あたりの合格率の上限
+  /// （二つ続けて69%）.
   static const int unexperiencedStepCap = 83;
 
   /// 分野（2026-12-20）: 案件の分野の表示名（「金融」など。分からなければ空）.
@@ -1434,10 +1438,8 @@ class PublicDemoClientBook {
         hurt.add((PublicDemoInterviewKeyFactor.attendanceIssue, penalty + 0.0));
       }
     }
-    // 未経験の技術は、加点が乗っても見込み「高」にしない.
-    final cap = actuallyHolds
-        ? 95
-        : PublicDemoOfferFit.unexperiencedChanceCap;
+    // 案件の言語が未経験なら、加点がいくら積み上がっても「高」にしない.
+    final cap = actuallyHolds ? 95 : PublicDemoOfferFit.noExperienceChanceCap;
     final partnerChance = partner.round().clamp(5, cap);
     final clientChance = client.round().clamp(5, cap);
     List<PublicDemoInterviewKeyFactor> ordered(
@@ -1451,10 +1453,10 @@ class PublicDemoClientBook {
       language: language,
       relevantMonths: relevant,
       holdsLanguage: holds,
+      hasLanguageExperience: actuallyHolds,
       requiredYears: kind.requiredYears,
       padded: padded,
-      unexperienced: !actuallyHolds,
-      chance: sqrt(partnerChance * clientChance).round().clamp(5, 95),
+      chance: sqrt(partnerChance * clientChance).round().clamp(5, cap),
       partnerChance: partnerChance,
       clientChance: clientChance,
       helped: ordered(helped),

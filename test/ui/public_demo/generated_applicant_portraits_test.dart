@@ -17,6 +17,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/domain/generation/name_pool.dart';
+import 'package:smile_enjoy_story/domain/models/gender.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
@@ -117,7 +119,7 @@ const _tabs = [
         if (a.id.startsWith('recruitment-') &&
             !a.hasJoined &&
             a.stage == PublicDemoApplicantStage.applied &&
-            !PublicDemoPortraits.isFemaleName(a.name)) {
+            genderOfPersonName(a.name) == Gender.male) {
           applied[a.id] = a.name;
         }
       }
@@ -294,10 +296,10 @@ void main() {
       contains(PublicDemoPortraits.forPersonId('free-template-experienced-01')),
     );
     for (final given in ['翔太', '大輝', '蓮', '悠斗', '大輔', '直樹', '健太', '拓也']) {
-      expect(PublicDemoPortraits.isFemaleName('佐藤 $given'), isFalse);
+      expect(genderOfPersonName('佐藤 $given'), Gender.male);
     }
-    for (final given in PublicDemoPortraits.femaleGivenNames) {
-      expect(PublicDemoPortraits.isFemaleName('佐藤　$given'), isTrue);
+    for (final given in femaleGivenNamesAll) {
+      expect(genderOfPersonName('佐藤　$given'), Gender.female);
     }
     // 名前付き・社員・客先の絵は名前を覚えても変わらない.
     PublicDemoPortraits.rememberNames({'eng-01': '小林 花子'});
@@ -332,9 +334,13 @@ void main() {
       tester,
       find.descendant(of: card, matching: find.byType(PublicDemoFace)),
     );
+    // ART-26: 生成応募者は男性の枠（若手・中堅・ベテラン、24枚の表）から選ぶ.
     expect([
-      for (final k in PublicDemoPortraits.maleCandidateKeys)
-        AssetPaths.candidatePortraits[k],
+      for (final slot
+          in PublicDemoPortraits.applicantFaces[Gender.male]!.values)
+        for (final k in [...slot.japanese, ...slot.foreign])
+          AssetPaths.candidatePortraits[k] ??
+              AssetPaths.addedApplicantPortraits[k],
     ], contains(art));
     // 面接のシート（判断シート）でも同じ絵.
     await tester.tap(

@@ -1,5 +1,8 @@
+import '../../../game/public_demo/public_demo_numbers.dart';
+import '../../../game/public_demo/public_demo_exact_man.dart';
 import 'package:flutter/material.dart';
 
+import '../../../game/public_demo/public_demo_age.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_employee_traits.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
@@ -69,15 +72,21 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
           key: Key('public-demo-board-tab-${value.name}'),
           label: SizedBox(
             width: double.infinity,
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12),
-              maxLines: 1,
+            // 幅に入らない文字は縮める（右端を欠けさせない）.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 12),
+                maxLines: 1,
+                softWrap: false,
+              ),
             ),
           ),
           labelPadding: EdgeInsets.zero,
           selected: _tab == value,
+          // 印を出すと、360幅で「契約と給与」が欠ける（選択は色で分かる）.
+          showCheckmark: false,
           onSelected: (_) => setState(() => _tab = value),
         ),
       ),
@@ -207,7 +216,12 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
         ),
         if (applicants.isEmpty) _note('いまスカウトできる応募者はいない。'),
         for (final p in applicants)
-          _scoutRow(a, p.id, p.name, p.resumeSummary),
+          _scoutRow(
+            a,
+            p.id,
+            p.name,
+            PublicDemoAge.summaryAt(p.resumeSummary, a.ageOfApplicant(p)),
+          ),
       ],
     );
   }
@@ -364,7 +378,10 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
         engineerId: e.id,
         month: month,
       );
-      if (salary != null) salaryTotal += (salary * 1.15).round();
+      // 1人ずつの表示を足した値と合うように、丸めてから足す.
+      if (salary != null) {
+        salaryTotal += PublicDemoNumbers.sumYen([(salary * 1.15).round()]);
+      }
       if (quality != null) revenueTotal += quality.rate;
       final left = quality?.monthsLeft;
       rows.add((
@@ -415,7 +432,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
                 const Text('待機中・参画決定（契約の質はまだない）', style: TextStyle(fontSize: 11)),
               if (salary != null)
                 Text(
-                  '給与${publicDemoManYen(salary)}→会社の負担${publicDemoManYen((salary * 1.15).round())}'
+                  '給与${publicDemoExactManYen(salary)}→会社の負担${publicDemoManYen((salary * 1.15).round())}'
                   '${quality == null ? '' : '／売上${publicDemoManYen(quality.rate)}'}',
                   style: const TextStyle(fontSize: 11),
                 ),
@@ -429,7 +446,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _note(
-          '契約が終わる${PublicDemoExtensionTiming.talkWindowMonths}か月前から「延長の話し合いの時期」。'
+          '契約が終わる月の${PublicDemoExtensionTiming.talkWindowMonths}か月前から「延長の話し合いの時期」。'
           '契約の質は、専門適性・単価・取引先との関係・本人の気持ちで決まる。',
         ),
         Container(

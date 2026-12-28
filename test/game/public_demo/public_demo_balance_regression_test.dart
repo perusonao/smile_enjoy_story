@@ -141,8 +141,8 @@ void main() {
       // Economy redesign stage 1 (Owner decision 2026-12-15): revenue is the
       // sum of contract rates instead of a flat 600,000 per engineer, and
       // labor cost is salary x 1.15. Both engineers here price into the
-      // standard band (670,000 and 730,000 = 1,400,000/month) against
-      // 1,280,500/month of expenses, so the route keeps a positive buffer.
+      // standard band (670,000 and 640,000 = 1,310,000/month) against
+      // 1,310,500/month of expenses, so the route keeps only a thin buffer.
       //
       // 再設計 第2段階「判断の密度」: this route makes no management decision
       // at all — no 1on1, no renewal choice. 鈴木 waits all year, gets a
@@ -160,21 +160,27 @@ void main() {
       // 8万円に置き換わり、月3万円（年36万円）重くなった. 経営判断を何も
       // しないこの道筋は、3月末に4.5万円足りず年度の資金不足で終わる.
       // 契約更新や1on1をする戦略ボットの完走は1000シード検証で確かめる.
+      //
+      // 入社前提案の受注を案件に紐づけた（Owner決定 2026-12-27）: この人の
+      // 単価は、案件一覧にない抽選の73万円ではなく、受注した案件の64万円に
+      // なる。月9万円の差で、3月末の不足は4.5万円から67.5万円に広がる.
+      // 精算幅（Owner指示 2026-12-27）: 稼働時間が下限を割った月は控除される
+      // （9月・12月）。3月末の不足は67.5万円から75.65万円になる.
       expect(monthlyCashCheckpoints, {
         'April': 3100000,
         'May': 2015000,
         'June': 1374500,
-        'July': 1464000,
-        'August': 1553500,
-        'September': 1643000,
-        'October': 1732500,
-        'November': 1822000,
-        'December': 1911500,
-        'January': 2001000,
-        'February': 978000,
-        'March': -45000,
+        'July': 1374000,
+        'August': 1373500,
+        'September': 1325000,
+        'October': 1324500,
+        'November': 1324000,
+        'December': 1290000,
+        'January': 1289500,
+        'February': 266500,
+        'March': -756500,
       });
-      expect(aggregate.state.cash, -45000);
+      expect(aggregate.state.cash, -756500);
       // 月末の資金ショート（Owner決定 2026-12-20）: 3月末のマイナスも、まず
       // 緊急融資かゲームオーバーかの判断を待つ. 受けなければ3月の資金不足.
       expect(

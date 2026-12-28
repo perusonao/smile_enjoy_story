@@ -131,6 +131,8 @@ extension _SFrame on _S {
     PublicDemoMonthMission mission,
     PublicDemoGuideHint? hint,
   ) {
+    // 待機者の提案（か提案できない理由）は、何より先（2026-12-27）.
+    if (mission.waiting && mission.decision != null) return mission.decision;
     // 期限のある契約更新は、ガイドの序盤の案内中でなければ先頭に出す（2026-12-20）.
     if (hint == null || hint.step == 0) {
       final renewal = listed.where(publicDemoIsDeadlineDecision).firstOrNull;
@@ -149,9 +151,11 @@ extension _SFrame on _S {
   /// 別のタブへ戻らせる文は使わない）.
   _GuideFocus? _guideFocus(PublicDemoGuideHint? hint) {
     if (hint == null || _hiyoriExpanded || _tabDetails) return null;
+    final missionDecision = _monthMission.decision;
     final decision = hint.decisionId == null
         ? null
-        : _pendingDecisions.where((d) => d.id == hint.decisionId).firstOrNull;
+        : _pendingDecisions.where((d) => d.id == hint.decisionId).firstOrNull ??
+              (missionDecision?.id == hint.decisionId ? missionDecision : null);
     String nameOf(String? id) =>
         id == null ? '' : PublicDemoGuide.surnameOf(_game, id);
     switch (_selectedTabIndex) {
@@ -654,6 +658,21 @@ extension _SFrame on _S {
       await _runForcedSales();
       return;
     }
+    // 待機の人を提案できない理由: 案件と理由の一覧（研修が必要な人は社員詳細）.
+    if (decision.kind == PublicDemoDecisionKind.idleBlocked) {
+      final engineerId = decision.engineerId!;
+      final untrained = PublicDemoSalesDecisions.untrainedIdleEngineers(
+        _game,
+      ).any((e) => e.id == engineerId);
+      if (untrained) {
+        await _openDecision(
+          PublicDemoSalesDecisions.employeeDecision(_game, engineerId),
+        );
+      } else {
+        await _proposeFromEmployee(engineerId);
+      }
+      return;
+    }
     // 合格オファーの比較（月を進める前の強制の選択もここ）.
     if (decision.kind == PublicDemoDecisionKind.joinOffer &&
         decision.engineerId != null) {
@@ -802,8 +821,12 @@ extension _SFrame on _S {
     }
     final before = _game;
     final result = PublicDemoDecisions.apply(_game, decision, choice);
-    if (PublicDemoDecisions.dismisses(decision, choice) &&
-        identical(result.aggregate, before)) {
+    // 2026-12-26: 「増やさない」「まだしない」を選んだ月は、同じ案内を
+    // 任意の判断として出し直さない（決定済みの見送り）.
+    if ((PublicDemoDecisions.dismisses(decision, choice) &&
+            identical(result.aggregate, before)) ||
+        choice == 'prospect:none' ||
+        choice == 'recruit:later') {
       _setState(() => _dismissedDecisionKeys.add('${s.month}:${decision.id}'));
     }
     if (decision.kind == PublicDemoDecisionKind.proposeProject &&
@@ -827,7 +850,10 @@ extension _SFrame on _S {
       );
       // 2026-12-20: 面談の合否・見送りは大きく出すが、ただの「受注OK」「開拓OK」
       // のような成功の確認は、OKを押させずに上のトーストで伝える.
+      // 2026-12-27: 入社前提案の受注は、取引先・案件・単価がトーストに
+      // 収まらないのでシートで出す.
       if (outcome.success &&
+          !outcome.needsSheet &&
           choice != 'negotiate' &&
           decision.kind != PublicDemoDecisionKind.attendInterview) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1232,7 +1258,12 @@ extension _SFrame on _S {
                 leading: PublicDemoFace(personId: data.applicantId, size: 32),
                 title: Text(data.interviewed ? '${data.name}（面接済）' : data.name),
                 subtitle: Text(
-                  '希望月給${publicDemoManYen(data.salary)}・見込み単価${data.rateBand}',
+                  '希望月給${publicDemoManYen(data.salary)}・'
+                  '${switch (data.rateRange) {
+                    null => '今は単価の目安なし',
+                    (final low, final high) when low == high => '狙える単価${publicDemoManYen(low)}',
+                    (final low, final high) => '狙える単価${(low / 10000).round()}〜${publicDemoManYen(high)}',
+                  }}',
                 ),
                 onTap: () => Navigator.of(sheetContext).pop(data.applicantId),
               ),
@@ -1396,6 +1427,7 @@ extension _SFrame on _S {
       glowNext: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeNext,
       glowMonth: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
       otherCount: terminal ? 0 : groups.length,
+      cardUnlisted: next != null && !next.listed,
       onNext: () => unawaited(_openDecision(next!)),
       onOpenOthers: () => unawaited(_runDecisionQueue()),
       roster: terminal
@@ -1492,6 +1524,14 @@ extension _SFrame on _S {
     onOpen: _openDepartedSheet,
   );
 
+  void _openReferralSheet() => unawaited(
+    showPublicDemoReferralSheet(
+      context,
+      game: _game,
+      onSelect: (to) => _commitAggregate(_game.changeReferralAllowance(to)),
+    ),
+  );
+
   void _openDepartedSheet() => unawaited(
     showPublicDemoDepartedSheet(
       context,
@@ -1517,6 +1557,13 @@ extension _SFrame on _S {
       _game.salesRepPersonId: _game.salesRepName,
       for (final staff in _game.salesStaffNames) staff.id: staff.name,
     });
+    PublicDemoPortraits.rememberGenders({
+      for (final applicant in workflow.applicants)
+        applicant.id: applicant.effectiveGender,
+      for (final engineer in workflow.engineers)
+        engineer.id: _game.genderOfEngineer(engineer.id),
+    });
+    PublicDemoPortraits.rememberApplicants(workflow.applicants);
     PublicDemoPortraits.salesVoicePersonId = _game.salesRepPersonId;
     PublicDemoPortraits.rememberFaces({
       for (final entry in _game.editor.people.entries)
@@ -1559,6 +1606,17 @@ extension _SFrame on _S {
         PublicDemoEarningBand(
           display: display,
           onTap: terminal ? null : () => _switchTab(_S._employeesTabIndex),
+          onEarningTap: terminal
+              ? null
+              : () => unawaited(
+                  showPublicDemoEarningSheet(
+                    c,
+                    PublicDemoEnterpriseValue.earningLinesOf(
+                      state: _game.state,
+                      workflow: _game.workflow,
+                    ),
+                  ),
+                ),
           reputation: PublicDemoReputation.enabled
               ? PublicDemoReputationBadgeData(
                   value: _game.management.reputation,
@@ -1613,17 +1671,17 @@ extension _SFrame on _S {
                     builder: (context, toasts, callout) =>
                         toasts > 0 ? const SizedBox.shrink() : callout!,
                     child: PublicDemoGuideModalGate(
-                    child: PublicDemoGuideCallout(
-                      hint: guideHint,
-                      text: focus.text,
-                      anchors: _guideAnchors,
-                      pointing: focus.spot != _GuideSpot.none,
-                      standalone:
-                          !_guideEnabled ||
-                          PublicDemoGuide.isUnlockKey(guideHint.tipKey),
-                      onClose: () => _closeGuideBubble(guideHint),
+                      child: PublicDemoGuideCallout(
+                        hint: guideHint,
+                        text: focus.text,
+                        anchors: _guideAnchors,
+                        pointing: focus.spot != _GuideSpot.none,
+                        standalone:
+                            !_guideEnabled ||
+                            PublicDemoGuide.isUnlockKey(guideHint.tipKey),
+                        onClose: () => _closeGuideBubble(guideHint),
+                      ),
                     ),
-                  ),
                   ),
                 ),
               if (!terminal && _hiyoriExpanded)
@@ -2058,8 +2116,10 @@ extension _SFrameTabs on _S {
       child: PublicDemoStaffRow(
         personId: 'hiyori',
         name: '佐倉 ひより',
+        ageLabel: '${_game.hiyoriAge}歳',
         badge: _game.hiyoriTitle,
         comment: comment,
+        notice: _game.hiyoriNextMonthNotice,
         density: density,
         attention: pathPending,
         onTap: pathPending
@@ -2082,6 +2142,8 @@ extension _SFrameTabs on _S {
           (d) => d.kind == PublicDemoDecisionKind.recruit && d.id == 'recruit',
         )
         .firstOrNull;
+    // 紹介手当の入口が並ぶ月は、幅が足りないのでアイコンを外す.
+    final showReferral = s.month >= PublicDemoReferralRules.firstMonth;
     final button = FilledButton.icon(
       key: const Key('public-demo-people-recruit-button'),
       onPressed: pending == null
@@ -2092,12 +2154,18 @@ extension _SFrameTabs on _S {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      icon: const Icon(Icons.person_add_alt_1, size: 20),
+      icon: showReferral
+          ? null
+          : const Icon(Icons.person_add_alt_1, size: 20),
       // 2行に折り返すとボタンが高くなり、360×800でスクロールが出る.
       label: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
-          pending == null ? '募集する（今は出せない）' : '募集する',
+          pending != null
+              ? '募集する'
+              : showReferral
+              ? '募集不可'
+              : '募集する（今は出せない）',
           maxLines: 1,
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
         ),
@@ -2107,15 +2175,34 @@ extension _SFrameTabs on _S {
     // （行を増やさない. 360×800でスクロールさせない）。退職者がいなくても
     // 入口は常に出し、押すと空表示のシートが開く（2026-12-22）.
     final departed = _game.management.departures.length;
+    // 紹介手当（2026-12-27）: 紹介が来る6月から入口を置く。ふだんは募集の
+    // 行に並べ、文字が大きいときは横に入らないので下の行にする.
+    final referral = showReferral
+        ? PublicDemoReferralChip(
+            allowance: _game.referralAllowance,
+            onOpen: _openReferralSheet,
+          )
+        : null;
+    final referralBelow = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final row = Row(
+      children: [
+        Expanded(child: button),
+        const SizedBox(width: 8),
+        if (referral != null && !referralBelow) ...[
+          referral,
+          const SizedBox(width: 6),
+        ],
+        PublicDemoDepartedChip(count: departed, onOpen: _openDepartedSheet),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
-      child: Row(
-        children: [
-          Expanded(child: button),
-          const SizedBox(width: 8),
-          PublicDemoDepartedChip(count: departed, onOpen: _openDepartedSheet),
-        ],
-      ),
+      child: referral != null && referralBelow
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [row, const SizedBox(height: 2), referral],
+            )
+          : row,
     );
   }
 
@@ -2183,7 +2270,8 @@ extension _SFrameTabs on _S {
           '社員',
           trailing:
               '社員${_game.employeeCount}名・${office.label} '
-              '${_game.officeHeadcount}/${office.capacity}人',
+              '${_game.officeHeadcount}/${office.capacity}人'
+              '${_game.officeBreakdown.joining > 0 ? '（入社予定${_game.officeBreakdown.joining}含む）' : ''}',
           action: _nurtureAction(),
         ),
         for (final data in shownEmployees) ...[
@@ -2494,6 +2582,11 @@ extension _SFrameTabs on _S {
           trailing: '${all.length}件',
           // 公開版4〜9月検証: 相性の記号の凡例.
           legend: projects.isEmpty ? null : const PublicDemoFitLegend(),
+          // 案件単価が月で変わる理由は、押すと出る.
+          action: const PublicDemoTerm(
+            term: '単価の変動',
+            child: Text('単価の変動', style: TextStyle(fontSize: 11)),
+          ),
         ),
         for (final (index, data) in projects.indexed) ...[
           // 案件どうしの間だけ空ける（最後の下は空けない）.

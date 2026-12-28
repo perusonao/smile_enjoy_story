@@ -156,10 +156,16 @@ void main() {
 
       await _pump(tester, board);
       // HOME のオフィス札と breakdown の人数が一致している.
+      expect(board.officeBreakdown.joining, greaterThan(0));
       expect(
-        find.text('ワンルーム ${board.officeHeadcount}/5人'),
+        find.text(
+          'ワンルーム ${board.officeHeadcount}/5人'
+          '（入社予定${board.officeBreakdown.joining}含む）',
+        ),
         findsOneWidget,
       );
+      // 入社予定の人は、絵の名札でも分かる.
+      expect(find.text('入社予定'), findsNWidgets(board.officeBreakdown.joining));
 
       // 社員タブでも同じ人数表示＋応募者欄に「移転先を選ぶ」が出る（360×800 スクロールなし）.
       await tester.tap(find.byKey(const Key('public-demo-nav-employees')));

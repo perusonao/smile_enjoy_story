@@ -1,10 +1,14 @@
 import 'dart:math' show max;
 
+import '../../domain/generation/applicant_distribution.dart';
+import '../../domain/generation/name_pool.dart';
 import '../../domain/models/career_history_entry.dart';
+import '../../domain/models/gender.dart';
 import '../../domain/models/project.dart';
-import '../../domain/models/sales_profile.dart' show Industry;
+import '../../domain/models/sales_profile.dart' show EmployeeAbility, Industry;
 import '../models/client_interview.dart';
 import '../models/recruitment_interview.dart';
+import 'public_demo_age.dart';
 import 'public_demo_assignment.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_engineer_runtime.dart';
@@ -62,6 +66,7 @@ import 'public_demo_nurture.dart';
 import 'public_demo_first_ask.dart';
 import 'public_demo_hiring_interview.dart';
 import 'public_demo_one_on_one_game.dart';
+import 'public_demo_referral.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_price_tier.dart';
@@ -103,6 +108,7 @@ part 'public_demo_aggregate_sales_review.dart';
 part 'public_demo_aggregate_continue.dart';
 part 'public_demo_aggregate_partner.dart';
 part 'public_demo_aggregate_welfare.dart';
+part 'public_demo_aggregate_referral.dart';
 part 'public_demo_aggregate_privacy.dart';
 part 'public_demo_aggregate_in_house.dart';
 part 'public_demo_aggregate_contract_work.dart';
@@ -284,7 +290,9 @@ class PublicDemoAggregate {
               state.month,
             ) &&
             // 自社開発（2026-12-21）: 開発のあいだも参画に出せない.
-            !isInHouseDeveloper(engineer.id))
+            !isInHouseDeveloper(engineer.id) &&
+            // 増員の要請に出すと決まった人は、ほかに提案しない.
+            staffRequestCommittedId != engineer.id)
           engineer,
     ];
   }
@@ -314,7 +322,10 @@ class PublicDemoAggregate {
     bool padded = false,
   }) {
     final assignedIds = workflow.assignedEngineerIds(month: state.month);
-    if (assignedIds.contains(engineerId)) return this;
+    if (assignedIds.contains(engineerId) ||
+        staffRequestCommittedId == engineerId) {
+      return this;
+    }
     if (workflow.engineers.every((engineer) => engineer.id != engineerId)) {
       return this;
     }
@@ -1206,7 +1217,7 @@ class PublicDemoAggregate {
     if (archetype != null && generated.isNotEmpty) {
       generated = List.unmodifiable([
         ...generated.take(generated.length - 1),
-        archetype.toApplicant(),
+        archetype.toApplicant(month: state.month),
       ]);
       nextState = nextState.withManagement(
         nextState.management.copyWith(
@@ -1521,6 +1532,9 @@ class PublicDemoAggregate {
   PublicDemoAggregate introducePreEntryProject(String applicantId) =>
       _copyWith(workflow: workflow.introducePreEntryProject(applicantId));
 
+  /// 入社前提案の受注. 案件はプレイヤーが [selectPreEntryProject] で選んだもの
+  /// （Owner決定 2026-12-28: 自動で決めない）. 選ぶ前から進んでいた前のセーブ
+  /// だけは、案件のない汎用の受注になる.
   PublicDemoAggregate recordJuneOrder(String applicantId) =>
       _copyWith(workflow: workflow.recordJuneOrder(applicantId));
 

@@ -72,14 +72,25 @@ enum PublicDemoRngNamespace {
 
   /// 外国籍の仕組み（2026-12-20）: 在留期間・帰国の予兆.
   foreign,
+
   /// 業界ニュース（2026-12-20）: 月の始まりに出るニュースの並び（良い・悪い・種類）.
   industryNews,
 
   /// 自社開発（2026-12-21）: 開発の結果の乱数と、毎月の手応えの種.
   inHouse,
+
   /// 受託案件（2026-12-21）: オファーの有無・内容、月ごとの進みのぶれ、
   /// 納期交渉の成否.
   contractWork,
+
+  /// 精算幅（2026-12-27）: 案件ごとの精算幅.
+  settlementRange,
+
+  /// 精算幅（2026-12-27）: 月ごと・現場ごとの稼働時間.
+  workHours,
+
+  /// 紹介手当（2026-12-27）: 紹介が来るか、だれが紹介するか.
+  referral,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

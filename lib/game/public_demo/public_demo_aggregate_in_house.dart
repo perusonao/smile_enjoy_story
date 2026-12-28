@@ -39,6 +39,9 @@ extension PublicDemoInHouseCommands on PublicDemoAggregate {
     if (engineer == null) return 'もう会社にいない';
     if (management.isTransferredToSales(engineerId)) return '営業として働いている';
     if (isInHouseDeveloper(engineerId)) return '自社開発中';
+    if (management.staffRequestCommittedIdIn(state.month) == engineerId) {
+      return '増員で来月から参画が決まっている';
+    }
     if (workflow.assignedEngineerIds(month: state.month).contains(engineerId)) {
       return '参画中（待機の人だけ回せる）';
     }

@@ -3,12 +3,14 @@ import 'dart:math';
 import '../models/applicant.dart';
 import '../models/applicant_type.dart';
 import '../models/education.dart';
+import '../models/gender.dart';
 import '../models/hidden_parameters.dart';
 import '../models/language_skill.dart';
 import '../models/personality_traits.dart';
 import '../models/programming_language.dart';
 import '../models/tech_skill_levels.dart';
 import 'applicant_distribution.dart';
+import 'int_range.dart';
 import 'name_pool.dart';
 import 'weighted_pick.dart';
 
@@ -23,7 +25,20 @@ class ApplicantGenerator {
   final Random _rng;
   int _sequence = 0;
 
-  ApplicantGenerator({required this.seed}) : _rng = Random(seed);
+  ApplicantGenerator({
+    required this.seed,
+    this.ageRanges = ageRangeByType,
+    this.legacyAgeCappedExperience = false,
+  }) : _rng = Random(seed);
+
+  /// 年齢の抽選の幅。能力・給与に影響しないことをテストで確かめるために
+  /// 差し替えられる.
+  final Map<ApplicantType, IntRange> ageRanges;
+
+  /// 以前の規則（エンジニア歴を「年齢−20年」で打ち切る）。その規則で作られて
+  /// セーブに残っている応募者を、同じ人として作り直すときだけ使う。新しい
+  /// 応募者には使わない.
+  final bool legacyAgeCappedExperience;
 
   /// Generates [count] applicants in sequence.
   List<Applicant> generate(int count) {
@@ -35,8 +50,21 @@ class ApplicantGenerator {
     final id = 'applicant-$seed-$_sequence';
 
     final type = pickWeighted(applicantTypeWeights, _rng);
-    final age = ageRangeByType[type]!.pick(_rng);
-    final totalItExperienceMonths = _pickTotalItExperienceMonths(type, age);
+    final drawnAge = ageRanges[type]!.pick(_rng);
+    // 年齢はエンジニア歴・能力・給与を決めない（Owner指示）。経歴が先に
+    // 決まり、表示する年齢のほうを経歴と矛盾しないように合わせる.
+    final totalItExperienceMonths = _pickTotalItExperienceMonths(
+      type,
+      capMonths: legacyAgeCappedExperience
+          ? (drawnAge - itExperienceStartAge) * 12
+          : null,
+    );
+    final age = legacyAgeCappedExperience
+        ? drawnAge
+        : max(
+            drawnAge,
+            itExperienceStartAge + (totalItExperienceMonths / 12).ceil(),
+          );
 
     final mainLanguage = pickWeighted(languageWeightsByType[type]!, _rng);
     final subLanguageCount = pickWeighted(subLanguageCountWeights, _rng);
@@ -81,7 +109,7 @@ class ApplicantGenerator {
     // 能力（経験・スキル・性格）は国籍で決まらない.
     // 引く順番は以前のコンストラクタ呼び出しと同じ（名前→国籍→転職回数→
     // 働き方→日本語→英語→資格）.
-    final name = _pickName();
+    final native = _pickName();
     _rng.nextInt(nationalityPool.length); // 以前の国籍の抽選（値は使わない）
     final jobChangeCount = jobChangeCountRange.pick(_rng);
     final desiredWorkStyle = pickWeighted(workStyleWeights, _rng);
@@ -89,12 +117,13 @@ class ApplicantGenerator {
     final englishLevel = pickWeighted(englishLevelDistribution, _rng);
     final qualifications = _pickQualifications();
 
-    final profile = _pickForeignProfile(id: id, fallbackName: name);
+    final profile = _pickForeignProfile(id: id, fallback: native);
 
     return Applicant(
       id: id,
       type: type,
       name: profile.name,
+      gender: profile.gender,
       age: age,
       nationality: profile.nationality,
       education: education,
@@ -120,12 +149,22 @@ class ApplicantGenerator {
   /// 外国籍の仕組み（2026-12-20）: 一定割合が外国籍になり、日本語レベルが
   /// 付く。決めるのは別の乱数（[seed]・連番だけが元）で、能力の乱数列には
   /// 触れない。外国籍でない人は日本語が母語（Lv5）.
-  ({String name, String nationality, int japaneseLevel, bool isForeign})
-  _pickForeignProfile({required String id, required String fallbackName}) {
+  ({
+    String name,
+    Gender gender,
+    String nationality,
+    int japaneseLevel,
+    bool isForeign,
+  })
+  _pickForeignProfile({
+    required String id,
+    required ({String name, Gender gender}) fallback,
+  }) {
     final rng = Random(seed * 1000003 + _sequence * 7919 + 20261220);
     if (rng.nextDouble() >= foreignApplicantChance) {
       return (
-        name: fallbackName,
+        name: fallback.name,
+        gender: fallback.gender,
         nationality: nativeNationality,
         japaneseLevel: nativeJapaneseLevel,
         isForeign: false,
@@ -136,20 +175,24 @@ class ApplicantGenerator {
     final japaneseLevel = pickWeighted(foreignJapaneseLevelDistribution, rng);
     final names = foreignNamePools[nationality]!;
     final surname = names.surnames[rng.nextInt(names.surnames.length)];
-    final given = names.givenNames[rng.nextInt(names.givenNames.length)];
+    // 性別を先に決めてから名前を選ぶ. 抽選は1回のまま（乱数列を変えない）で、
+    // 引いた位置が性別を決め、名前はその性別のもの.
+    final pick = rng.nextInt(names.givenNames.length);
+    final gender = genderOfPersonName(names.givenNames[pick]);
+    final given = names.givenNames[pick];
     return (
       name: '$surname $given',
+      gender: gender,
       nationality: nationality,
       japaneseLevel: japaneseLevel,
       isForeign: true,
     );
   }
 
-  int _pickTotalItExperienceMonths(ApplicantType type, int age) {
+  int _pickTotalItExperienceMonths(ApplicantType type, {int? capMonths}) {
     final typeRange = itExperienceYearsRangeByType[type]!;
-    final maxAllowedMonths = (age - itExperienceStartAge) * 12;
     final minMonths = typeRange.min * 12;
-    final maxMonths = min(typeRange.max * 12, maxAllowedMonths);
+    final maxMonths = min(typeRange.max * 12, capMonths ?? typeRange.max * 12);
     final clampedMinMonths = min(minMonths, maxMonths);
     if (clampedMinMonths >= maxMonths) return maxMonths;
     return clampedMinMonths + _rng.nextInt(maxMonths - clampedMinMonths + 1);
@@ -300,9 +343,13 @@ class ApplicantGenerator {
     return pool.take(count).toList();
   }
 
-  String _pickName() {
+  /// 性別を先に決め、その性別の名前を付ける. 抽選は姓と名の2回のままで
+  /// （同じ種からは以前と同じ名前）、名の抽選の位置が性別を決める.
+  ({String name, Gender gender}) _pickName() {
     final surname = surnamePool[_rng.nextInt(surnamePool.length)];
-    final given = givenNamePool[_rng.nextInt(givenNamePool.length)];
-    return '$surname $given';
+    final pick = _rng.nextInt(givenNamePool.length);
+    final gender = genderOfPersonName(givenNamePool[pick]);
+    final given = givenNamePool[pick];
+    return (name: '$surname $given', gender: gender);
   }
 }

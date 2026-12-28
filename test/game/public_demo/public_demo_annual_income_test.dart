@@ -106,11 +106,11 @@ void main() {
         annual: 4200000,
         requestedAnnual: 4200000,
         requestedMonthlySalary: 300000,
-        languageMonths: 40,
+        rateRange: (450000, 550000),
       );
-      // 技術の経験3年3か月: 求める経験が届く案件（2年・3年）の単価帯 45〜55万円.
-      expect(outlook.grossLow, 450000 - 402500);
-      expect(outlook.grossHigh, 550000 - 402500);
+      // 単価と人件費を万円に丸めてから引く（45−40、55−40）.
+      expect(outlook.grossLow, 50000);
+      expect(outlook.grossHigh, 150000);
       expect(outlook.rude, isFalse);
     });
 

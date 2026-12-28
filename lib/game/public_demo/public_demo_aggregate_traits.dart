@@ -341,7 +341,8 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
           PublicDemoSalesStage.ordered => true,
           _ => false,
         } ||
-        management.pendingTeamContract?.memberIds.contains(engineerId) == true;
+        management.pendingTeamContract?.memberIds.contains(engineerId) == true ||
+        management.staffRequestCommittedIdIn(state.month) == engineerId;
     if (busy) return '案件に参画中は配置転換できない';
     if (state.trainingSelections.containsKey(engineerId)) {
       return '研修中は配置転換できない';

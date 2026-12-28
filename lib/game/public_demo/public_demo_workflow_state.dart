@@ -257,6 +257,9 @@ class PublicDemoWorkflowState {
     final assignments = List<PublicDemoAssignment>.unmodifiable(
       decodeList(requiredList('assignments'), PublicDemoAssignment.fromJson),
     );
+    final applicants = List<PublicDemoApplicant>.unmodifiable(
+      decodeList(requiredList('applicants'), PublicDemoApplicant.fromJson),
+    );
     final matchingProposals = List<PublicDemoMatchingProposal>.unmodifiable(
       matchingProposalsRaw == null
           ? const <PublicDemoMatchingProposal>[]
@@ -293,6 +296,11 @@ class PublicDemoWorkflowState {
       engineers: engineers,
       matchingProposals: matchingProposals,
       assignments: assignments,
+      preEntryProjectIds: {
+        for (final applicant in applicants)
+          if (applicant.preEntryProjectId case final projectId?)
+            applicant.id: projectId,
+      },
     );
     // Defense in depth: reconciliation is trusted domain code, but the
     // invariant is cheap enough to re-verify on its output too, exactly
@@ -301,9 +309,7 @@ class PublicDemoWorkflowState {
     checkOfferCandidateInvariants(offerCandidates);
 
     return PublicDemoWorkflowState._(
-      applicants: List.unmodifiable(
-        decodeList(requiredList('applicants'), PublicDemoApplicant.fromJson),
-      ),
+      applicants: applicants,
       engineers: engineers,
       assignments: assignments,
       interviewSessions: List.unmodifiable(
@@ -429,6 +435,7 @@ class PublicDemoWorkflowState {
     required List<PublicDemoEngineerSales> engineers,
     required List<PublicDemoMatchingProposal> matchingProposals,
     required List<PublicDemoAssignment> assignments,
+    required Map<String, String> preEntryProjectIds,
   }) {
     final result = <PublicDemoOfferCandidate>[...existing];
 
@@ -447,6 +454,11 @@ class PublicDemoWorkflowState {
                     ?.projectId
               : null);
       if (projectId == null) continue;
+      // 入社前提案で決まった案件（2026-12-27）は、客先面談のオファーではない.
+      // 読み込みのたびに、していない面談の記録を作らない.
+      if (proposal == null && preEntryProjectIds[engineer.id] == projectId) {
+        continue;
+      }
 
       final index = result.indexWhere(
         (candidate) =>
@@ -685,7 +697,12 @@ class PublicDemoWorkflowState {
     return _copyWith(
       applicants: [
         for (final a in applicants)
-          if (a.id == engineerId) a.copyWith(name: name) else a,
+          // 名前を変えても性別は変えない（前のセーブで記録がない人は、
+          // 変える前の名前で決まった性別を残す）.
+          if (a.id == engineerId)
+            a.copyWith(name: name, gender: a.effectiveGender)
+          else
+            a,
       ],
       engineers: [
         for (final e in engineers)
@@ -824,12 +841,16 @@ class PublicDemoWorkflowState {
   /// The only production way an applicant reaches `juneOrdered`. See this
   /// section's class doc above for why that makes it unreachable without a
   /// genuine offer/interview/pre-entry-interview chain.
-  PublicDemoWorkflowState recordJuneOrder(String applicantId) =>
-      _transitionApplicantStage(
-        applicantId,
-        from: const {PublicDemoApplicantStage.preEntryClientPassed},
-        to: PublicDemoApplicantStage.juneOrdered,
-      );
+  PublicDemoWorkflowState recordJuneOrder(String applicantId) => _withApplicant(
+    applicantId,
+    (applicant) =>
+        applicant.stage == PublicDemoApplicantStage.preEntryClientPassed &&
+            !applicant.hasJoined
+        ? applicant.copyWith(
+            stage: PublicDemoApplicantStage.juneOrdered,
+          )
+        : applicant,
+  );
 
   PublicDemoWorkflowState _transitionApplicantStage(
     String applicantId, {

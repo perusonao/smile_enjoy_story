@@ -148,13 +148,16 @@ void main() {
     final mission = PublicDemoMonthMission.of(g, listed);
     final hint = PublicDemoGuide.hintFor(g, listed: listed, mission: mission);
     expect(hint, isNotNull);
-    // 新規開拓ができるときは、そちらの案内が先に出る（再営業は出ない）.
-    expect(
-      hint!.text,
-      g.prospectBlockReason() == null
-          ? contains('開拓')
-          : contains('提案できる案件がありません'),
-    );
-    expect(hint.text, isNot(contains('再営業')));
+    // 待機の人を提案できない理由が、最優先のミッション（2026-12-27）.
+    // 開拓は判断の一覧に残る.
+    expect(mission.blocked, isTrue);
+    expect(mission.decision!.detail, startsWith('理由：'));
+    if (g.prospectBlockReason() == null) {
+      expect(
+        listed.any((d) => d.kind == PublicDemoDecisionKind.prospect),
+        isTrue,
+      );
+    }
+    expect(hint!.text, isNot(contains('再営業')));
   });
 }

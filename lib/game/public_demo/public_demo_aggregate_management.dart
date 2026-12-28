@@ -301,6 +301,40 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     return management.randomEventFor(state.month);
   }
 
+  /// 増員の要請に出すことが決まった社員（今月の締めで契約ができ、来月から
+  /// 参画）. それまでの間も、どの画面でも「参画決定」として扱う.
+  String? get staffRequestCommittedId => currentRandomEvent == null
+      ? null
+      : management.staffRequestCommittedIdIn(state.month);
+
+  /// 増員の要請の相手 [engineerId] を、今は出せない理由（出せるなら null）.
+  /// 出来事は前の月の締めで引くので、当月の営業で状況が変わっていることがある.
+  String? staffRequestUnavailableReason(String engineerId) {
+    final engineer = workflow.engineers
+        .where((e) => e.id == engineerId)
+        .firstOrNull;
+    if (engineer == null) return '在籍していない';
+    if (workflow
+            .assignedEngineerIds(month: state.month)
+            .contains(engineerId) ||
+        engineer.stage == PublicDemoSalesStage.clientInterviewPassed ||
+        engineer.stage == PublicDemoSalesStage.ordered ||
+        _isPendingTeamMember(engineerId)) {
+      return '参画先が決まっている';
+    }
+    if (heldOffersFor(engineerId).isNotEmpty) return '合格オファーを持っている';
+    if (engineer.stage == PublicDemoSalesStage.introduced ||
+        engineer.stage == PublicDemoSalesStage.partnerInterviewPassed) {
+      return '別の案件を提案中';
+    }
+    if (state.management.isTransferredToSales(engineerId)) return '営業に移った';
+    if (management.contractWork.isStaffed(engineerId, state.month)) {
+      return '受託案件を担当中';
+    }
+    if (isInHouseDeveloper(engineerId)) return '自社開発中';
+    return null;
+  }
+
   /// Whether this month's random event still waits for a decision.
   bool get randomEventIsOpen =>
       currentRandomEvent != null &&
@@ -330,7 +364,15 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             sociabilityOf: (id) =>
                 traitsOf(id).bandOf(PublicDemoTrait.sociability),
           ))
-            event.kind == PublicDemoRandomEventKind.companyTrip &&
+            if (event.kind == PublicDemoRandomEventKind.staffRequest &&
+                option.id == 'send' &&
+                staffRequestUnavailableReason(event.targetId!) != null)
+              option.disabled(
+                '${_engineerName(event.targetId!)}は'
+                '${staffRequestUnavailableReason(event.targetId!)}',
+              )
+            else
+              event.kind == PublicDemoRandomEventKind.companyTrip &&
                     !_canSpend(option.cost)
                 ? PublicDemoRandomEventOption(
                     id: option.id,
@@ -491,7 +533,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           .firstOrNull;
       if (archetype != null && !m.metArchetypes.contains(archetype.key)) {
         nextWorkflow = nextWorkflow.withGeneratedApplicants([
-          archetype.toApplicant(),
+          archetype.toApplicant(month: state.month),
         ]);
         m = m.copyWith(metArchetypes: [...m.metArchetypes, archetype.key]);
       }
@@ -772,6 +814,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     );
     // 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
     adjustment += welfareCostFor(month);
+    // 紹介手当（2026-12-27）: 紹介で入社した人が働き始めた月の締めで払う.
+    adjustment += referralCostFor(month);
     // 組織編成（2026-12-20）: リーダー手当（人件費に入る）.
     adjustment += PublicDemoOrgEffects.allowanceCostIn(state, month);
     // Pマーク／ISMS（2026-12-20）: 申請費用・維持費（締めで払う）.
@@ -816,6 +860,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   String _engineerName(String engineerId) =>
       workflow.engineers
           .where((engineer) => engineer.id == engineerId)
+          .firstOrNull
+          ?.name ??
+      // 入社前提案で枠を押さえている、入社前の人.
+      workflow.applicants
+          .where((applicant) => applicant.id == engineerId)
           .firstOrNull
           ?.name ??
       engineerId;
@@ -897,6 +946,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ._afterInHouseClose(closedMonth: state.month)
         ._afterContractClose(closedMonth: state.month)
         ._afterForeignClose(closedMonth: state.month)
+        ._afterReferralClose(closedMonth: state.month)
         ._withMilestonesIfClosed(before: this)
         ._withMonthPlan(before: this);
   }
@@ -2233,15 +2283,14 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           projectName: client?.projectName ?? '増員案件',
           tier: tier,
           rates: {
-            id: PublicDemoPriceTierRate.draw(
-              tier: tier,
+            id: PublicDemoRandomEvent.staffRequestRate(
               runSeed: state.runSeed,
-              month: start,
-              contractIdentity: 'staffRequest:$id',
+              startMonth: start,
+              engineerId: id,
             ),
           },
-          endMonth: start + 2,
-          termMonths: 3,
+          endMonth: start + PublicDemoRandomEvent.staffRequestTermMonths - 1,
+          termMonths: PublicDemoRandomEvent.staffRequestTermMonths,
           clientRelation: client?.clientRelation ?? 60,
         );
         nextState = nextState.copyWith(

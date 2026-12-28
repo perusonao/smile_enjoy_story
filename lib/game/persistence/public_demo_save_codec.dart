@@ -478,6 +478,24 @@ class PublicDemoSaveCodec {
       assignmentProjectIdByEngineer[engineerId] =
           assignmentProjectId as String?;
     }
+    // 入社前提案で決まった案件（2026-12-27）: 面談の記録を持たない契約の行が
+    // 案件を持つ、もう1つの正しい経路. 受注して入社した応募者の記録と一致する
+    // ときだけ認める.
+    final preEntryProjectIdByApplicant = <String, String>{};
+    final applicantsRaw = workflow['applicants'];
+    if (applicantsRaw is List) {
+      for (final entry in applicantsRaw) {
+        if (entry is! Map) return false;
+        final id = entry['id'];
+        final projectId = entry['preEntryProjectId'];
+        if (id is String &&
+            projectId is String &&
+            entry['stage'] == 'juneOrdered' &&
+            entry['joinRecordApplicantId'] == id) {
+          preEntryProjectIdByApplicant[id] = projectId;
+        }
+      }
+    }
     final engineerIds = <String>{};
 
     // Codex P2 fix (PR #214): "Validate restored passes against their
@@ -674,24 +692,10 @@ class PublicDemoSaveCodec {
       // projectId つき）は面談の記録がなく、行だけが案件を持つ。記録があるときだけ
       // 突き合わせる（以前は記録なしの行まで不一致にして、セーブを壊れたものと
       // 見なしていた）。面談の記録のある人（一般の面談の経路を含む）は、これまでどおり突き合わせる.
-      // 入社前の提案で選んだ案件の行（2026-12-28）も面談の記録がない。本人が
-      // 入社前に受注し（juneOrdered・入社済み）、選んだ案件と同じときだけ認める.
-      final applicantsRaw = workflow['applicants'];
-      final fromPreEntry =
-          assignmentProjectId != null &&
-          applicantsRaw is List &&
-          applicantsRaw.any(
-            (a) =>
-                a is Map &&
-                a['id'] == id &&
-                a['stage'] == 'juneOrdered' &&
-                a['joinRecordApplicantId'] == id &&
-                a['preEntryProjectId'] == assignmentProjectId,
-          );
       if (!orderedByContract &&
-          !fromPreEntry &&
           assignmentProjectId != null &&
-          assignmentProjectId != recordProjectId) {
+          assignmentProjectId != recordProjectId &&
+          assignmentProjectId != preEntryProjectIdByApplicant[id]) {
         return false;
       }
     }

@@ -1,4 +1,5 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_settlement.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
@@ -139,6 +140,10 @@ enum PublicDemoDecisionKind {
   /// 案件カード・社員カードから開くシート（ホームには並ばない）.
   proposeProject,
   employee,
+
+  /// 待機中の社員を今月提案できない理由（2026-12-27）. ホームのミッションの
+  /// カードだけに出す（判断の一覧・件数には入れない）.
+  idleBlocked,
 }
 
 /// Owner実プレイ指摘: 「未決定N件」が何なのかを短い名前で示す.
@@ -187,6 +192,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.founderFollowUp => 'フォロー面談',
     PublicDemoDecisionKind.monthTask => '未対応のタスク',
     PublicDemoDecisionKind.employee => '社員の判断',
+    PublicDemoDecisionKind.idleBlocked => '待機者の提案',
   };
 }
 
@@ -268,7 +274,8 @@ class PublicDemoPendingDecision {
   /// Rows the home and guard list (sheets opened from cards are not).
   bool get listed =>
       kind != PublicDemoDecisionKind.proposeProject &&
-      kind != PublicDemoDecisionKind.employee;
+      kind != PublicDemoDecisionKind.employee &&
+      kind != PublicDemoDecisionKind.idleBlocked;
 }
 
 /// 判断のあとに出す結果（面談の結果など）.
@@ -280,6 +287,7 @@ class PublicDemoDecisionOutcome {
     this.personId,
     this.detail,
     this.basis = const [],
+    this.needsSheet = false,
   });
 
   final bool success;
@@ -292,6 +300,9 @@ class PublicDemoDecisionOutcome {
 
   /// 判定の理由（2026-12-21）: 客先判定に効いたこと（短い文を最大3つ）.
   final List<String> basis;
+
+  /// 成功でもトースト（2行まで）にせず、結果シートで出す（2026-12-27）.
+  final bool needsSheet;
 }
 
 class PublicDemoDecisionResult {
@@ -442,7 +453,7 @@ class PublicDemoDecisions {
           kind: PublicDemoDecisionKind.renewal,
           title: '${assignment.engineerName}の契約更新',
           detail:
-              '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}/月。今月末で期限',
+              '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}/月${PublicDemoSettlement.suffix(PublicDemoSettlement.rangeFor(runSeed: aggregate.state.runSeed, caseId: assignment.projectId ?? assignment.projectName))}。今月末で期限',
           costLabel: '交渉は行動1',
           importance: 30,
           engineerId: assignment.engineerId,
@@ -779,8 +790,20 @@ class PublicDemoDecisions {
     final position =
         assignment.priceTier ??
         PublicDemoClientBook.positionFor(assignment.projectId, rate);
-    final line = PublicDemoPosition.lineFor(rate, position: position);
-    final raisedLine = PublicDemoPosition.lineFor(raised, position: position);
+    final range = PublicDemoSettlement.rangeFor(
+      runSeed: aggregate.state.runSeed,
+      caseId: assignment.projectId ?? assignment.projectName,
+    );
+    final line = PublicDemoPosition.lineFor(
+      rate,
+      position: position,
+      range: range,
+    );
+    final raisedLine = PublicDemoPosition.lineFor(
+      raised,
+      position: position,
+      range: range,
+    );
     final engineerPosition = PublicDemoEngineerPosition.forEngineer(
       state: aggregate.state,
       workflow: aggregate.workflow,
@@ -863,7 +886,7 @@ class PublicDemoDecisions {
       id: decision.id,
       title: '${kind.label}に提案するか',
       situation:
-          '${tier.short}／1人${publicDemoManYen(tier.minRate)}〜・${tier.headcount}名で半年。${members == null ? '体制がそろっていない' : '${members.map((id) => _nameOf(aggregate, id)).join('・')}で組める'}',
+          '${tier.short}／1人${publicDemoManYen(tier.minRate)}〜${PublicDemoSettlement.suffix(PublicDemoSettlement.rangeFor(runSeed: state.runSeed, caseId: PublicDemoTeamProject.projectNameFor(kind)))}・${tier.headcount}名で半年。${members == null ? '体制がそろっていない' : '${members.map((id) => _nameOf(aggregate, id)).join('・')}で組める'}',
       hiyoriOpinion: '${tier.headcount}名を半年まとめて出すので、外れると待機が一気に増えます。',
       salesOpinion: 'ここを取れば稼ぐ力が一段上がります。来期の顔ぶれが変わる案件です。',
       salesVoiceName: salesVoiceNameFor(aggregate),

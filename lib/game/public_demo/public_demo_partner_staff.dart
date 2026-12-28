@@ -224,7 +224,13 @@ class PublicDemoPartnerStaff {
     chance += certTrustBonus + (kind.isUpperBand ? certUpperBandBonus : 0);
     chance += newsChanceBonus;
     chance -= interviewPenalty;
-    return chance.round().clamp(5, 95);
+    // 案件の言語が未経験なら「高」にしない（自社社員と同じ上限）.
+    return chance.round().clamp(
+      5,
+      candidate.language == language
+          ? 95
+          : PublicDemoOfferFit.noExperienceChanceCap,
+    );
   }
 
   /// 上位会社面談・客先面談それぞれの合格率（二つ続けて通る確率が [chance]）.

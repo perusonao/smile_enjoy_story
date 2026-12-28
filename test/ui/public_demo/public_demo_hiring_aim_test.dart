@@ -94,6 +94,13 @@ void main() {
       game,
       listed: listed,
       mission: mission,
+      // 解放の告知（1回だけ）は見たあとの案内を確かめる.
+      seenTips: const {
+        PublicDemoGuide.contractUnlockKey,
+        PublicDemoGuide.contractWaitKey,
+        PublicDemoGuide.inHouseUnlockKey,
+        PublicDemoGuide.inHouseWaitKey,
+      },
     );
     final head = mission.decision;
     if (head != null && head.kind == PublicDemoDecisionKind.placeIdle) {

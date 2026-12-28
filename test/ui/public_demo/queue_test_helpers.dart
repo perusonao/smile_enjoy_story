@@ -34,7 +34,15 @@ Future<bool> _openFromCarryList(
   if (list.evaluate().isEmpty) return false;
   final row = id != null
       ? find.byKey(Key('public-demo-decision-row-$id'))
-      : find.descendant(of: list, matching: find.textContaining(title!));
+      // 種類の見出しにも同じ言葉があるので、行の中の題名だけを探す.
+      : find.descendant(
+          of: find.byWidgetPredicate((w) {
+            final k = w.key;
+            return k is ValueKey<String> &&
+                k.value.startsWith('public-demo-decision-row-');
+          }),
+          matching: find.textContaining(title!),
+        );
   if (row.evaluate().isEmpty) {
     await tester.scrollUntilVisible(
       row,

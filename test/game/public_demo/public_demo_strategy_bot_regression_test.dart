@@ -108,6 +108,10 @@ void main() {
   });
 
   group('required-seed exact outcomes per policy (characterization lock)', () {
+    // 出来事の重なりを避ける（2026-12-29）: ランダム出来事の主役が、その月に
+    // ほかの出来事がある社員と重なると引き直すようになり、conservative
+    // seed 2147483000 と poorDecisions seed 0 を測り直した（1000シードの確認は
+    // docs/reports/2026-12-29_low_priority_text_slider_overflow.md）.
     // 第4段階: re-locked after the random events, reputation and the six
     // remaining named candidates joined the economy.
     //
@@ -214,7 +218,7 @@ void main() {
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3714442,
+          finalCash: 3864442,
         ),
       },
       PublicDemoStrategyKind.standard: {
@@ -295,7 +299,7 @@ void main() {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5193777,
+          finalCash: 5133777,
         ),
         1: (
           reachedMarch: false,

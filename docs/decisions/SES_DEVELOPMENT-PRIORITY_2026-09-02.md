@@ -35,6 +35,12 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2026-12-29）— 中・低優先度の改善を前倒し
+
+逆文・開拓先説明の矛盾・進路給与文・出来事の集中・スライダー操作・文字はみ出し。
+面談・判定の表示改善は別セッション。結果は
+`docs/reports/2026-12-29_low_priority_text_slider_overflow.md`（Draft PR、未マージ、PR #280は取り込まない）。
+
 ## Owner決定（2026-12-29）— 定年・再雇用
 
 60歳で定年の判断を出し、再雇用（給与70%、65歳まで）か退職（退職金）を選ぶ。

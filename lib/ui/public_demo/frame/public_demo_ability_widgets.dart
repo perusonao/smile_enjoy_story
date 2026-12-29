@@ -24,7 +24,7 @@ class PublicDemoAbilityHeader extends StatelessWidget {
     return Container(
       key: const Key('public-demo-ability-header'),
       height: height,
-      padding: const EdgeInsets.fromLTRB(5, 3, 8, 3),
+      padding: const EdgeInsets.fromLTRB(5, 2, 8, 2),
       decoration: BoxDecoration(
         color: tone.background,
         borderRadius: BorderRadius.circular(12),
@@ -79,16 +79,19 @@ class PublicDemoAbilityHeader extends StatelessWidget {
                     ],
                   ],
                 ),
-                Text(
-                  summary.selling,
-                  key: const Key('public-demo-ability-selling'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.25,
-                    fontWeight: FontWeight.w700,
-                    color: summary.sellingTone.color,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    summary.selling,
+                    key: const Key('public-demo-ability-selling'),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.25,
+                      fontWeight: FontWeight.w700,
+                      color: summary.sellingTone.color,
+                    ),
                   ),
                 ),
               ],

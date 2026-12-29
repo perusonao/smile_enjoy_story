@@ -299,11 +299,47 @@ class PublicDemoRandomEvent {
   /// Draws the event of [state]'s month (the state right after the
   /// previous month's close), or `null` when the month has none or no
   /// event fits the company.
+  ///
+  /// [busyIds] はその月にすでに出来事（トラブル・社員の物語・私生活）がある
+  /// 人。引いた出来事の主役がその人と重なったときだけ、その人を除いて引き直す
+  /// （重ならない月の結果は変わらない）.
   static PublicDemoRandomEventInstance? draw({
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
     required Iterable<PublicDemoRandomEventKind> alreadyHappened,
     required int reputation,
+    Set<String> busyIds = const {},
+  }) {
+    PublicDemoRandomEventInstance? drawWith(Set<String> excluded) => _draw(
+      state: state,
+      workflow: workflow,
+      alreadyHappened: alreadyHappened,
+      reputation: reputation,
+      busyIds: excluded,
+    );
+    final drawn = drawWith(const {});
+    return drawn != null &&
+            _starsOnePerson.contains(drawn.kind) &&
+            busyIds.contains(drawn.targetId)
+        ? drawWith(busyIds)
+        : drawn;
+  }
+
+  /// 社員1人が主役になる出来事.
+  static const Set<PublicDemoRandomEventKind> _starsOnePerson = {
+    PublicDemoRandomEventKind.poachRumor,
+    PublicDemoRandomEventKind.illness,
+    PublicDemoRandomEventKind.certification,
+    PublicDemoRandomEventKind.lifeEvent,
+    PublicDemoRandomEventKind.certPassed,
+  };
+
+  static PublicDemoRandomEventInstance? _draw({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+    required Iterable<PublicDemoRandomEventKind> alreadyHappened,
+    required int reputation,
+    required Set<String> busyIds,
   }) {
     final month = state.month;
     // 製品版3モード: 出来事のある月は暦の月で読む（2年目以降も同じ季節に）.
@@ -340,6 +376,7 @@ class PublicDemoRandomEvent {
         workflow: workflow,
         reputation: reputation,
         randomPick: random.nextInt(1 << 20),
+        busyIds: busyIds,
       );
       if (instance != null) candidates.add(instance);
     }
@@ -413,6 +450,7 @@ class PublicDemoRandomEvent {
     required PublicDemoWorkflowState workflow,
     required int reputation,
     required int randomPick,
+    Set<String> busyIds = const {},
   }) {
     final month = state.month;
     final billing = workflow.assignedEngineerIds(month: month);
@@ -486,6 +524,7 @@ class PublicDemoRandomEvent {
         final target = lowestOf([
           for (final id in working)
             if (!PublicDemoSatisfaction.isFounder(id) &&
+                !busyIds.contains(id) &&
                 (satisfaction[id] ?? 50) < 65)
               id,
         ]);
@@ -504,13 +543,18 @@ class PublicDemoRandomEvent {
       case PublicDemoRandomEventKind.illness:
         final target = lowestOf([
           for (final id in working)
-            if ((satisfaction[id] ?? 50) < 60 && assignmentOf(id) != null) id,
+            if (!busyIds.contains(id) &&
+                (satisfaction[id] ?? 50) < 60 &&
+                assignmentOf(id) != null)
+              id,
         ]);
         return target == null ? null : make(target: target, client: target);
       case PublicDemoRandomEventKind.certification:
         final target = pick([
           for (final engineer in workflow.engineers)
-            if ((satisfaction[engineer.id] ?? 50) >= 35) engineer.id,
+            if (!busyIds.contains(engineer.id) &&
+                (satisfaction[engineer.id] ?? 50) >= 35)
+              engineer.id,
         ]);
         return target == null ? null : make(target: target);
       case PublicDemoRandomEventKind.budgetCut:
@@ -597,6 +641,7 @@ class PublicDemoRandomEvent {
           for (final engineer in workflow.engineers)
             if (!PublicDemoSatisfaction.isFounder(engineer.id) &&
                 !state.management.isTransferredToSales(engineer.id) &&
+                !busyIds.contains(engineer.id) &&
                 (satisfaction[engineer.id] ?? 50) >= 30)
               engineer.id,
         ]);
@@ -609,6 +654,7 @@ class PublicDemoRandomEvent {
         final target = pick([
           for (final engineer in workflow.engineers)
             if (!state.management.isTransferredToSales(engineer.id) &&
+                !busyIds.contains(engineer.id) &&
                 (satisfaction[engineer.id] ?? 50) >= 35)
               engineer.id,
         ]);
@@ -1107,7 +1153,7 @@ class PublicDemoRandomEvent {
             outcome: '倒れても30万円は保険で戻る',
             merit: '必ず損を防げる（倒産しても30万円は戻る）',
             demerit: '5万円かかる。倒れたら契約は終わり、担当の人は待機に',
-            resultDetail: '保険に入った。倒れても売上は守られる',
+            resultDetail: '保険に入った。倒れても30万円は戻る（契約は終わる）',
           ),
           PublicDemoRandomEventOption(
             id: 'prepay',

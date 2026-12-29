@@ -168,7 +168,7 @@ class PublicDemoUpperClientEntry {
               for (final c in candidates)
                 if (c.client.id == id)
                   '${c.title}・${PublicDemoPosition.lineFor(game.quotedRateOf(c.id, c.project.monthlyRate), position: PublicDemoClientBook.positionFor(c.id, c.project.monthlyRate), range: c.project.settlementRange)}'
-                  '${game.rateNewsTagOf(c.id)}'
+                      '${game.rateNewsTagOf(c.id)}'
                       '・${PublicDemoField.label(c.project.industry)}',
             ],
             isProspecting: book.prospect?.clientId == id,
@@ -276,8 +276,11 @@ class PublicDemoPartnerCompanyEntry {
                 '${_families[h % _families.length]} '
                 '${_givens[(h ~/ 8) % _givens.length]}',
             positions: positions.map((p) => p.short).join('・'),
+            // 得意分野は会社のカタログ（特徴の欄と同じ）。カタログにない
+            // 会社だけ名前から決める.
             fieldLabel: PublicDemoField.label(
-              Industry.values[(h ~/ 64) % Industry.values.length],
+              PublicDemoCompanyCatalog.partnerByName(company)?.field ??
+                  Industry.values[(h ~/ 64) % Industry.values.length],
             ),
             rateBand:
                 '${positions.first.minRate ~/ 10000}〜'

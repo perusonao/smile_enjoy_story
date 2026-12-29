@@ -72,31 +72,43 @@ class PublicDemoNewsStrip extends StatelessWidget {
                   child: Text(
                     text,
                     key: const Key('public-demo-news-strip-text'),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 11,
+                      height: 1.15,
                       color: item == null ? scheme.outline : null,
                     ),
                   ),
                 ),
                 if (item != null) ...[
                   const SizedBox(width: 6),
-                  Text(
-                    _leftLabel(item, month),
-                    key: const Key('public-demo-news-strip-left'),
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '全$count件',
-                    key: const Key('public-demo-news-strip-count'),
-                    maxLines: 1,
-                    style: TextStyle(fontSize: 12, color: scheme.outline),
+                  // 期限と件数は縦に積み、ニュース本文の幅を広く取る.
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        _leftLabel(item, month),
+                        key: const Key('public-demo-news-strip-left'),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          height: 1.15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        '全$count件',
+                        key: const Key('public-demo-news-strip-count'),
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.15,
+                          color: scheme.outline,
+                        ),
+                      ),
+                    ],
                   ),
                   const Icon(Icons.chevron_right, size: 18),
                 ],

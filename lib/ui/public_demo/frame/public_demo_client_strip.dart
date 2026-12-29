@@ -100,13 +100,16 @@ class PublicDemoClientStrip extends StatelessWidget {
             children: [
               Flexible(
                 flex: 3,
-                child: Text(
-                  '開拓中 ${PublicDemoCompanyCatalog.nameOf(prospect.clientId)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '開拓中 ${PublicDemoCompanyCatalog.nameOf(prospect.clientId)}',
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -164,9 +167,14 @@ class PublicDemoClientStrip extends StatelessWidget {
           icon: const Icon(Icons.add_business, size: 18),
           label: Text(
             block == null ? '新しい会社を開拓する' : '新しい会社を開拓する（$block）',
-            maxLines: 1,
+            maxLines: 2,
+            textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.15,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ],
@@ -207,39 +215,43 @@ class _CompanyTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                PublicDemoFace(
-                  personId: clientId,
-                  size: 20,
-                  ringColor: PublicDemoClientColors.of(clientId),
+            // 社名と分野は切らさず、幅いっぱいを使って縮める（2026-12-29）.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                PublicDemoCompanyCatalog.nameOf(clientId),
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
                 ),
-                const SizedBox(width: 3),
-                Expanded(
-                  child: Text(
-                    PublicDemoCompanyCatalog.nameOf(clientId),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-            Text(
-              company == null
-                  ? ''
-                  : '${PublicDemoCompanyCatalog.fieldLabel(company.field)}'
-                        '・${company.scale.label}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 9.5, color: scheme.onSurfaceVariant),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                company == null
+                    ? ''
+                    : '${PublicDemoCompanyCatalog.fieldLabel(company.field)}'
+                          '・${company.scale.label}',
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ),
             const SizedBox(height: 2),
             Row(
               children: [
+                PublicDemoFace(
+                  personId: clientId,
+                  size: 18,
+                  ringColor: PublicDemoClientColors.of(clientId),
+                ),
+                const SizedBox(width: 3),
                 Expanded(child: PublicDemoTrustBar(points: points, height: 6)),
                 const SizedBox(width: 3),
                 Text(

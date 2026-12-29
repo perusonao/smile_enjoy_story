@@ -59,7 +59,7 @@ class PublicDemoHiyoriDecisions {
       PublicDemoHiyoriPath.general => '会社は落ち着いていて、制度を整えたいと考えています',
     };
     return 'ひよりは「${hope.label}」を希望しています（$why）。'
-        '決めると来月から効き、段階が上がるたびに給与も上がります。'
+        '決めると来月から効き、段階や2月の評価で給与が上がります。'
         '希望どおりが得とは限りません';
   }
 
@@ -98,12 +98,12 @@ class PublicDemoHiyoriDecisions {
         option(
           path: PublicDemoHiyoriPath.sales,
           merit: '営業として行動が増え、開拓と関係構築に効く（営業成績3軸の対象）',
-          demerit: '総務の下支えがなくなる。評価で据え置くと効きが弱まる',
+          demerit: '総務の下支えがなくなる。給与（人件費）の伸びは最大。据え置くと効きが弱まる',
         ),
         option(
           path: PublicDemoHiyoriPath.manager,
           merit: '満足度の低下と退職の予兆を早く察知。1on1・相談が楽になる',
-          demerit: '給与の伸びが最も大きい。売上に直接は効かない',
+          demerit: '総務より給与の伸びが大きい。売上に直接は効かない',
         ),
       ],
     );

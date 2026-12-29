@@ -3168,6 +3168,13 @@ class PublicDemoSalesDecisions {
     final projectId = aggregate.matchingProposalFor(engineerId)?.projectId;
     final probed =
         projectId != null && aggregate.paddingProbedFor(engineerId, projectId);
+    // 記録と同じ計算の進行（見送りの理由をここから出す）.
+    final run = aggregate.bookInterviewRunFor(
+      engineerId,
+      partner: true,
+      attended: attended,
+      moves: moves,
+    );
     var current = aggregate.recordEngineerInterviewResult(
       engineerId: engineerId,
       type: PublicDemoInterviewType.partner,
@@ -3190,7 +3197,9 @@ class PublicDemoSalesDecisions {
             current,
             engineerId,
             fit,
-            reason: probed ? '経験年数を細かく聞かれて答えに詰まり、見送られた' : null,
+            reason: probed
+                ? '経験年数を細かく聞かれて答えに詰まり、見送られた'
+                : run?.playFailureReason,
           ),
           personId: engineerId,
         ),

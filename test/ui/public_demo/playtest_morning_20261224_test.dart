@@ -230,7 +230,7 @@ void main() {
             partner: false,
             chance: chance,
           );
-          for (final f in plan.reasonFactors) {
+          for (final f in plan.play(plan.autoMoves).reasonFactors) {
             expect(f.text, isNot(contains('本人だけ')));
             expect(f.text, isNot(contains('補足')));
             expect(f.text, isNot(contains('同席')));

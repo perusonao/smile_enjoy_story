@@ -27,6 +27,9 @@ enum PublicDemoChance {
   const PublicDemoChance(this.label);
   final String label;
 
+  /// 成功率（％）と高・中・低の境目（[ofPercent] と同じ区切り）.
+  static const String percentLegend = '高=70%以上・中=40〜69%・低=39%以下';
+
   static PublicDemoChance ofPercent(int percent) {
     if (percent >= 70) return high;
     if (percent >= 40) return medium;
@@ -63,7 +66,11 @@ class PublicDemoDecisionOption {
     this.destructive = false,
     this.payment,
     this.warning,
+    this.lowerNote,
   });
+
+  /// 同席などで成功率が下がるときの理由（赤の−の1行）.
+  final String? lowerNote;
 
   /// 赤字など、確定の前に必ず読んでほしい注意（赤い帯）.
   final String? warning;
@@ -142,6 +149,7 @@ class PublicDemoDecisionOption {
     destructive: destructive,
     payment: payment,
     warning: warning,
+    lowerNote: lowerNote,
   );
 }
 
@@ -163,6 +171,7 @@ class PublicDemoDecisionSpec {
     this.tall = false,
     this.profileActionsLabel = '研修・1on1',
     this.profileAggregate,
+    this.chanceLegend,
   }) : assert(options.length >= 1 && options.length <= absoluteMaxOptions);
 
   /// 社員パラメータ（2026-12-16）: 分かったことを短い札で並べる
@@ -206,6 +215,7 @@ class PublicDemoDecisionSpec {
         profile: profile,
         profileActionsLabel: profileActionsLabel,
         profileAggregate: profileAggregate,
+        chanceLegend: chanceLegend,
       );
 
   PublicDemoDecisionSpec withScene(String? asset) => PublicDemoDecisionSpec(
@@ -224,7 +234,17 @@ class PublicDemoDecisionSpec {
     profile: profile,
     profileActionsLabel: profileActionsLabel,
     profileAggregate: profileAggregate,
+    chanceLegend: chanceLegend,
   );
+
+  /// 成功率の円の高・中・低が何の境目かの1行. null なら ％ の目安を出す
+  /// （円のない判断では出さない）.
+  final String? chanceLegend;
+
+  /// 画面に出す境目の1行.
+  String? get chanceLegendLine => options.any((o) => o.chance != null)
+      ? chanceLegend ?? '成功率の目安：${PublicDemoChance.percentLegend}'
+      : null;
 
   /// 再設計 第4段階: どれも選ばなかった場合（ランダムイベント）。null なら
   /// 出さない.
@@ -352,7 +372,16 @@ class PublicDemoDecisionSheet extends StatelessWidget {
         ),
       ),
     ],
-    const SizedBox(height: 10),
+    SizedBox(height: spec.chanceLegendLine == null ? 10 : 2),
+    if (spec.chanceLegendLine case final legend?)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 2),
+        child: Text(
+          legend,
+          key: const Key('public-demo-decision-chance-legend'),
+          style: const TextStyle(fontSize: 10.5, color: Colors.black54),
+        ),
+      ),
     for (final option in spec.options)
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -668,6 +697,14 @@ class _OptionButton extends StatelessWidget {
                           ),
                           good: false,
                           text: demerit,
+                        ),
+                      if (option.lowerNote case final lower?)
+                        _ProsConsLine(
+                          textKey: Key(
+                            'public-demo-decision-lower-${option.id}',
+                          ),
+                          good: false,
+                          text: lower,
                         ),
                       if (third.isNotEmpty &&
                           option.merit == null &&

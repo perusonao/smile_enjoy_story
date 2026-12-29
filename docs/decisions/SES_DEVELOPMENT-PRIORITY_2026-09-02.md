@@ -35,6 +35,15 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2026-12-29）— 面談・判定の分かりにくさ（前倒し最優先）
+
+成功率とバー、同席で下がる理由、「もったいない（格が上）」、表情ラベル、
+高・中・低の境目を分かるようにする。実施はDraft PR（ブランチ
+`claude/lucid-fermat-6waka7`、未マージ、PR #280は取り込まない）、結果は
+`docs/reports/2026-12-29_interview_clarity.md`。
+
+---
+
 ## Owner決定（2026-12-29）— 定年・再雇用
 
 60歳で定年の判断を出し、再雇用（給与70%、65歳まで）か退職（退職金）を選ぶ。

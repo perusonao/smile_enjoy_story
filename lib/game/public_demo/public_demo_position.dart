@@ -281,9 +281,19 @@ class PublicDemoPositionRules {
       ? '格どおり'
       : 'もったいない（格が上）';
 
+  /// 「もったいない」の意味（格が上でないなら null）: 合否には影響せず、
+  /// 参画中の満足度が毎月下がる（[underusedDeltaFor]）.
+  static String? underusedEffectLine(int gap) => gap <= 0
+      ? null
+      : '面談の合否は不利にならない・参画中は満足度が毎月−${-underusedDeltaFor(gap)}';
+
   /// 「格SE → PG：もったいない（格が上）」（交渉・更新の判断に添える一行）.
-  static String noteFor(PublicDemoPosition engineer, PublicDemoPosition project) =>
-      '格${engineer.short} → ${project.short}：${gapLabel(gap(engineer, project))}';
+  static String noteFor(PublicDemoPosition engineer, PublicDemoPosition project) {
+    final difference = gap(engineer, project);
+    final effect = underusedEffectLine(difference);
+    return '格${engineer.short} → ${project.short}：${gapLabel(difference)}'
+        '${effect == null ? '' : '。$effect'}';
+  }
 
   /// 社員が相談に来る（「力を持て余している」）段数の下限.
   static const int underusedConsultGap = 2;

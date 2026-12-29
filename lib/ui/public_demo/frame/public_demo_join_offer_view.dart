@@ -245,6 +245,22 @@ class PublicDemoJoinOfferView extends StatelessWidget {
                         color: Colors.black54,
                       ),
                     ),
+                    // 「もったいない」の意味は、高さに余裕のある見出しに1行で
+                    // （カードは360×800に収まる高さがない）.
+                    if (offers.any((o) => o.gapLabel.startsWith('もったいない')))
+                      const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'もったいない＝合否は不利にならないが、満足度が毎月下がる',
+                          key: Key('public-demo-join-offer-gap-legend'),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFFE65100),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

@@ -1259,6 +1259,13 @@ class PublicDemoSalesDecisions {
         '見込みは高くて「${chanceOfOffer(best).label}」です。';
   }
 
+  static const String _overallLegend =
+      '％＝上位会社と客先の2回とも通る見込み。${PublicDemoChance.percentLegend}';
+
+  /// 面談の点数の境目（[chanceOfScore] と同じ）.
+  static const String interviewScoreLegend =
+      '面談の点数：高=70点以上・中=60〜69点・低=59点以下（60点で合格）';
+
   static PublicDemoDecisionSpec _attendSpec(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
@@ -1324,6 +1331,9 @@ class PublicDemoSalesDecisions {
       return PublicDemoDecisionSpec(
         id: decision.id,
         title: '$nameの客先面談',
+        chanceLegend: fit == null
+            ? interviewScoreLegend
+            : '％＝客先面談に通る見込み。${PublicDemoChance.percentLegend}',
         situation: '上位会社面談は合格。次は客先面談（合格で受注）',
         hiyoriOpinion: '客先面談は本人だけで受けます。',
         salesOpinion: '今月決めれば早く稼げます。',
@@ -1378,8 +1388,33 @@ class PublicDemoSalesDecisions {
                 )
                 .length >=
             2;
+    // 同席の方が成功率が低いときは、下げている材料を画面に出す（カードの
+    // 「どちらでも同じ」でも、数字の差の理由は分かるようにする）.
+    final lowers =
+        advice != null &&
+        percent != null &&
+        alonePercent != null &&
+        percent < alonePercent;
+    final lowerFactors = [
+      if (lowers)
+        for (final factor in advice.attendFactors)
+          if (!factor.good) factor.text,
+    ];
+    // 「本人だけ向き」は、一番の理由を赤の−の行に出しているので、重ねずに
+    // 「成功率が下がる」ことと残りの理由だけを足す.
+    final aloneFit = advice?.fit == PublicDemoAttendFit.alone;
+    final otherLowers = aloneFit && lowerFactors.isNotEmpty
+        ? lowerFactors.skip(1).toList()
+        : lowerFactors;
+    final String? lowerNote = !lowers
+        ? null
+        : aloneFit
+        ? '同席すると成功率が下がる'
+              '${otherLowers.isEmpty ? '' : '：${otherLowers.first}'}'
+        : '同席で下がる理由：${otherLowers.take(2).join('／')}';
     return PublicDemoDecisionSpec(
       id: decision.id,
+      chanceLegend: fit == null ? interviewScoreLegend : _overallLegend,
       title: '$nameの上位会社面談に同席するか',
       situation:
           '提案中${project == null ? '' : '：$project'}'
@@ -1423,6 +1458,7 @@ class PublicDemoSalesDecisions {
             PublicDemoAttendFit.either => '行動を1回使う',
             null => '行動を1回使う。補足しすぎると本人が答えられないと見られる',
           },
+          lowerNote: lowerNote,
           chance: chance,
           chanceNote: percent == null ? null : '$percent%',
           chanceReason: reason,
@@ -1709,6 +1745,10 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '入社前の${applicant?.name ?? ''}を案件に提案するか',
+      chanceLegend:
+          '面談の点数：高=70点以上・中=${PublicDemoWorkflowState.preEntryPassScore}〜69点'
+          '・低=${PublicDemoWorkflowState.preEntryPassScore - 1}点以下'
+          '（未経験の技術は中まで）',
       situation: candidates.isEmpty
           ? (aggregate.preEntryUnavailableReason(decision.applicantId ?? '') ??
                 '今月は入社前に出せる案件がない')
@@ -1811,6 +1851,7 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${_nameOf(aggregate, id)}の次の案件',
+      chanceLegend: interviewScoreLegend,
       situation: '今の契約は6月で終わる',
       hiyoriOpinion: '7月に待機が出ないようにしましょう。',
       salesOpinion: '別の案件ならすぐ当てられます。',

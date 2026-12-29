@@ -174,13 +174,21 @@ class _PublicDemoInterviewGameViewState
           PublicDemoInterviewGauge(value: turn?.gaugeAfter ?? run.gauge),
           const SizedBox(height: 4),
           // 合格ラインの開示（2026-12-21）: 線の意味と、相手・案件の傾向.
+          // バーは成功率（％）ではないことと、下がった理由も同じ場所に出す.
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              '合格ライン${PublicDemoInterviewPlan.passLine}｜${plan.advice.contextLine}',
+              '${turn?.penaltyNote == null ? '手応え（成功率とは別）：3問後に黒線の合格ライン${PublicDemoInterviewPlan.passLine}以上で合格' : '同席の振る舞いで減点：${turn!.penaltyNote}'}'
+              '\n${plan.advice.contextLine}',
               key: const Key('public-demo-interview-pass-line-note'),
-              maxLines: 1,
-              style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: turn?.penaltyNote == null
+                    ? Colors.black54
+                    : PublicDemoInterviewGameView.belowColor,
+              ),
             ),
           ),
           const Spacer(),
@@ -239,14 +247,26 @@ class _PublicDemoInterviewGameViewState
             key: const Key('public-demo-interview-answerer'),
             personId: widget.engineerId,
             name: plan.engineerName,
-            mouth: turn == null
-                ? (strong ? PublicDemoMouth.smile : PublicDemoMouth.flat)
-                : turn.delta >= 0
-                ? PublicDemoMouth.smile
-                : PublicDemoMouth.frown,
+            // 本人の顔は、担当の反応と同じ向きにする（手応えの増減には運の
+            // 分が混じり、減点された答えでも増えることがある）.
+            mouth: switch (turn?.mood) {
+              null => strong ? PublicDemoMouth.smile : PublicDemoMouth.flat,
+              PublicDemoInterviewMood.pleased => PublicDemoMouth.smile,
+              PublicDemoInterviewMood.neutral => PublicDemoMouth.flat,
+              PublicDemoInterviewMood.doubtful => PublicDemoMouth.frown,
+            },
             bubbleColor: Colors.white,
             text: turn?.answer,
             textKey: const Key('public-demo-interview-answer'),
+            // 本人の顔の下は、担当の反応（好感触など）とは別の言葉にする:
+            // 答える前は自信の有無、答えた後は出来.
+            caption:
+                '様子：${switch (turn?.mood) {
+                  null => strong ? '自信あり' : '不安そう',
+                  PublicDemoInterviewMood.pleased => '手応えあり',
+                  PublicDemoInterviewMood.neutral => '落ち着いている',
+                  PublicDemoInterviewMood.doubtful => '苦しそう',
+                }}',
             hint: turn == null && _interactive ? strong : null,
             // 本人重視型の相手は補足を嫌がる。助言は相手のタイプと食い違わせない.
             supportHint:
@@ -604,7 +624,11 @@ class _Speaker extends StatefulWidget {
     this.hint,
     this.supportHint = true,
     this.rightSide = false,
+    this.caption,
   });
+
+  /// 顔の下の言葉（null なら口の形から「反応：…」）.
+  final String? caption;
 
   /// 「詰まりそう」の説明に「同席すると補足できる」を添えるか（補足を嫌がる
   /// 相手では添えない）.
@@ -703,9 +727,10 @@ class _SpeakerState extends State<_Speaker> {
             style: const TextStyle(fontSize: 11, color: Colors.black54),
           ),
         ),
-        // 顔の下の色帯が何かを言葉で添える（緑＝好感触／灰＝ふつう／赤＝いまいち）.
+        // 顔の下の色帯が何かを言葉で添える（緑＝よい／黄＝ふつう・不安／赤＝悪い）.
+        // 顔の絵は1枚なので、絵の「表情」とは言わない.
         Text(
-          '表情：$_moodWord',
+          widget.caption ?? '反応：$_moodWord',
           key: const Key('public-demo-interview-mood-caption'),
           style: const TextStyle(fontSize: 11, color: Colors.black45),
         ),

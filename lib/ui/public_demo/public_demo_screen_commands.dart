@@ -820,6 +820,7 @@ extension _SCommands on _S {
     final showOpening = await _resolveShowOpening(hasRestoredSave: false);
     // 1年目のガイド: やり直し・次の期は新しいゲーム（ガイドはオンで始まる）.
     await _guideStore.startNewRun();
+    await _agendaStore.save(null);
     final guide = await _guideStore.load();
     if (!mounted) return;
     _setState(() {
@@ -847,6 +848,7 @@ extension _SCommands on _S {
       _hiyoriExpanded = false;
       _tabDetails = false;
       _dismissedDecisionKeys.clear();
+      _agendaLedger.reset();
       _gameOverPending = false;
     });
     _resetMonthScroll();

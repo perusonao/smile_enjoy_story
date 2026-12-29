@@ -330,27 +330,21 @@ void main() {
     );
   });
 
-  testWidgets('判断が10件以上積み上がった盤面でも、束ねて7件以下になり、月を進めるボタンは固定され、1件ずつ進める（360×800）', (tester) async {
+  testWidgets('判断が10件以上積み上がった盤面でも、今月の必須は4件以下で、残りは任意・繰越に出る（360×800）', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     // ランダムイベント残り8件の追加で抽選が変わり、seed 3 から seed 1 に移した.
     final board = _botMonth(1, 11);
-    // 圧縮の前は10件を超えていた盤面（2026-12-21 同じ区分を1件に束ねる）.
-    expect(
-      PublicDemoDecisions.of(board).where((d) => d.listed).length,
-      greaterThan(10),
-    );
+    final listed = PublicDemoDecisions.of(board).where((d) => d.listed).length;
+    expect(listed, greaterThan(10));
     await _pump(tester, board);
-    // 2026-12-22 指摘3: 「件」は束ねる前の判断1つずつの数（束の題名の「（N件）」
-    // と同じ数え方）。束ねた数は、判断キューの先頭から1束ずつ進める.
-    final count = int.parse(_textOf(tester, 'public-demo-decisions-count')!);
-    expect(count, greaterThan(10));
-    final label = _textOf(tester, 'public-demo-decisions-label')!;
-    expect(label, contains('$count件'));
-    expect(
-      label.contains('必須・期限') || label.contains('見送り可'),
-      isTrue,
-      reason: '件数の内訳がひと目で分かる表示になる: $label',
-    );
+    // 2026-12-28: 必須は同じ区分を1件にまとめて4枠まで。ほかは消さずに
+    // 「任意・繰越」に件数を出す.
+    final required = int.parse(_textOf(tester, 'public-demo-decisions-count')!);
+    expect(required, inInclusiveRange(1, 4));
+    expect(_textOf(tester, 'public-demo-decisions-label'), '今月の必須');
+    expect(_textOf(tester, 'public-demo-carry-label'), '任意・繰越');
+    final carry = int.parse(_textOf(tester, 'public-demo-carry-count')!);
+    expect(carry, greaterThan(0));
     // 月を進めるボタンは画面内に固定され、ホームはスクロールしない.
     final cta = find.byKey(const Key('public-demo-monthly-primary-cta'));
     expect(tester.getBottomLeft(cta).dy, lessThanOrEqualTo(_size.height));
@@ -364,10 +358,10 @@ void main() {
     }
     await tester.tap(find.byKey(const Key('public-demo-more-decisions')));
     await tester.pumpAndSettle();
-    // 順番待ちは束ねた単位（3束なら 1/3件目）で進める.
+    // 順番待ちはカードの単位（3枚なら 1/3件目）で進める.
     final progress = _textOf(tester, 'public-demo-queue-progress')!;
     final bundles = int.parse(RegExp(r'^1/(\d+)件目$').firstMatch(progress)![1]!);
-    expect(bundles, inInclusiveRange(2, 7), reason: '束ねて7件以下: $progress');
+    expect(bundles, required, reason: '順番待ちは必須のカードだけ: $progress');
     // カードは360×800に収まる.
     final card = find.byKey(const Key('public-demo-queue-decide'));
     expect(tester.getBottomLeft(card).dy, lessThanOrEqualTo(_size.height));

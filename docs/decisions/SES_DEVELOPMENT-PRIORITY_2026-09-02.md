@@ -35,6 +35,18 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-28）— 夜テストプレイ高優先度1件目: 判断キュー圧縮
+
+実施はDraft PR（ブランチ `claude/vigilant-goodall-82vgjr`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-28_decision_queue_compression.md`。
+
+1. 必須判断は月3〜4件に絞る。
+2. 同種の判断は一括で扱える。
+3. 任意判断は繰越表示し、消えたり埋もれたりしない。
+
+同じ夜の高優先度の残り（ガイド吹き出し・数字の食い違い）は別セッションの担当。
+
+---
+
 ## Owner決定（2026-12-28）— 入社前提案の案件選択と赤字警告の高優先度2件
 
 結果と仕様にない判断は `docs/reports/2026-12-28_pre_entry_project_choice.md`（PR #280は取り込まない）。

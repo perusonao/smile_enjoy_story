@@ -88,6 +88,7 @@ String _labelOf(PublicDemoMoneyItemKind kind) => switch (kind) {
   PublicDemoMoneyItemKind.office => '移転・戻り',
   PublicDemoMoneyItemKind.welfare => '福利厚生',
   PublicDemoMoneyItemKind.referral => '紹介手当',
+  PublicDemoMoneyItemKind.certification => 'Pマーク・ISMS',
   PublicDemoMoneyItemKind.partner => '協力会社',
   PublicDemoMoneyItemKind.returnDay => '帰社日',
   PublicDemoMoneyItemKind.event => '出来事',

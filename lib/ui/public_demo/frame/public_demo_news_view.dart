@@ -28,6 +28,8 @@ class PublicDemoNewsStrip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final item = aggregate.newsThisMonth;
     final month = aggregate.state.month;
+    // 影響が続いているニュースの件数（押すと出る一覧の件数と同じ）.
+    final count = aggregate.activeNews.length;
     final bad = item?.kind.isBad ?? false;
     final tone = item == null
         ? scheme.outline
@@ -43,7 +45,7 @@ class PublicDemoNewsStrip extends StatelessWidget {
       label: item == null
           ? '業界ニュース。${PublicDemoIndustryNews.notYetLine}'
           : '業界ニュース。${item.kind.title}。${item.kind.effectLine}。'
-                '${item.remainingLabel(month)}',
+                '${item.remainingLabel(month)}。ニュースは全$count件',
       child: Material(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(10),
@@ -88,6 +90,13 @@ class PublicDemoNewsStrip extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '全$count件',
+                    key: const Key('public-demo-news-strip-count'),
+                    maxLines: 1,
+                    style: TextStyle(fontSize: 12, color: scheme.outline),
                   ),
                   const Icon(Icons.chevron_right, size: 18),
                 ],

@@ -903,6 +903,11 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   List<String> clientJudgementLinesFor(String engineerId) {
     final plan = interviewPlanFor(engineerId, partner: false, attended: false);
     if (plan == null) return const [];
+    // 結果を受けるときの判定（[bookInterviewRunFor]）と同じ進行から合否を
+    // 出し、手応えの文も理由もその合否にそろえる.
+    final run = bookInterviewRunFor(engineerId, partner: false);
+    if (run == null) return const [];
+    final passed = run.passed!;
     final lines = <String>[];
     final score = _partnerScoreOf(engineerId);
     final projectId = workflow.matchingProposalFor(engineerId)?.projectId;
@@ -919,16 +924,42 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       final bonus = PublicDemoInterviewPlan.clientBonusFor(gauge);
       lines.add(
         bonus >= 2
-            ? '上位面談の手応え$gaugeがよく、客先の印象を押し上げた'
+            ? (passed
+                  ? '上位面談の手応え$gaugeがよく、客先の印象を押し上げた'
+                  : '上位面談の手応え$gaugeはよかったが、客先の判定には届かなかった')
             : bonus <= -2
-            ? '上位面談の手応え$gaugeがぎりぎりで、客先は慎重だった'
+            ? (passed
+                  ? '上位面談の手応え$gaugeはぎりぎりだったが、客先は通した'
+                  : '上位面談の手応え$gaugeがぎりぎりで、客先は慎重だった')
             : '上位面談の手応え$gaugeは並。客先の印象は動かず',
       );
     }
-    for (final f in plan.reasonFactors) {
+    for (final f in run.reasonFactors) {
       lines.add(f.text);
     }
     return lines;
+  }
+
+  /// 帳簿の案件の面談の進行（合否を決める唯一の計算）. 記録
+  /// （[_recordBookInterview]）も、画面に出す理由も、これを使う. [moves] が
+  /// 足りない分は一番よい振る舞い. 帳簿の案件でなければ null.
+  PublicDemoInterviewRun? bookInterviewRunFor(
+    String engineerId, {
+    required bool partner,
+    bool attended = true,
+    List<PublicDemoInterviewMove>? moves,
+  }) {
+    final plan = interviewPlanFor(
+      engineerId,
+      partner: partner,
+      attended: partner && attended,
+    );
+    if (plan == null) return null;
+    final best = plan.bestMoves;
+    return plan.play([
+      ...?moves?.take(plan.questions.length),
+      for (var i = moves?.length ?? 0; i < plan.questions.length; i++) best[i],
+    ]);
   }
 
   int? _partnerScoreOf(String engineerId) {
@@ -955,17 +986,12 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   }) {
     final partner = type == PublicDemoInterviewType.partner;
     final withPresident = partner && attended;
-    final plan = interviewPlanFor(
+    final run = bookInterviewRunFor(
       engineer.id,
       partner: partner,
       attended: withPresident,
+      moves: moves,
     )!;
-    final best = plan.bestMoves;
-    final chosen = [
-      ...?moves?.take(plan.questions.length),
-      for (var i = moves?.length ?? 0; i < plan.questions.length; i++) best[i],
-    ];
-    final run = plan.play(chosen);
     final passed = run.passed!;
     var next = _copyWith(
       state: withPresident ? state.useSalesSlot() : state,

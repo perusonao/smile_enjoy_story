@@ -184,7 +184,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
           ],
         ),
         const Text(
-          'ひよりが次にやることを案内します。あとで設定から変えられます',
+          'ひよりが9月まで次にやることを案内します。設定で変えられます',
           style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.2),
         ),
       ],

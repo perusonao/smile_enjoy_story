@@ -605,8 +605,7 @@ class PublicDemoNextActionCard extends StatelessWidget {
             data.projectTitle!,
             if (data.clientName != null) '客先 ${data.clientName}',
           ].join('・');
-    return PublicDemoGuideKeepClear(
-      child: ConstrainedBox(
+    return ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: publicDemoScaledMaxHeight(
             context,
@@ -836,8 +835,7 @@ class PublicDemoNextActionCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 
   static const Color orange = Color(0xFFEF6C00);
@@ -1217,7 +1215,7 @@ class PublicDemoHomeView extends StatelessWidget {
         children: [
           ...alerts,
           if (newsStrip case final strip?) ...[
-            PublicDemoGuideKeepClear.chip(child: strip),
+            strip,
             const SizedBox(height: 6),
           ],
           Expanded(
@@ -1288,16 +1286,14 @@ class PublicDemoHomeView extends StatelessWidget {
           // ミッションのカードの下に置き、吹き出しが上から指しても覆わない.
           if (cashRoad case final road?) ...[
             const SizedBox(height: 6),
-            PublicDemoGuideKeepClear(child: road),
+            road,
           ],
           // 解放カード（受託案件・自社開発の札）は、吹き出しが覆ってはいけない
           // 場所（2026-12-25 テストプレイ夜の回）。吹き出しはミッションの上に
           // 出るので、札はミッションより下に置く.
           if (business.isNotEmpty) ...[
             const SizedBox(height: 6),
-            PublicDemoGuideKeepClear(
-              child: PublicDemoBusinessRow(entries: business),
-            ),
+            PublicDemoBusinessRow(entries: business),
           ],
           if (otherCount > (cardUnlisted ? 0 : 1)) ...[
             const SizedBox(height: 6),
@@ -1415,7 +1411,7 @@ class PublicDemoHomeView extends StatelessWidget {
                 ),
               ),
             ),
-          PublicDemoGuideKeepClear(child: PublicDemoGuideGlow(
+          PublicDemoGuideGlow(
             active: glowMonth,
             radius: 28,
             child: SizedBox(
@@ -1454,7 +1450,7 @@ class PublicDemoHomeView extends StatelessWidget {
                 ),
               ),
             ),
-          )),
+          ),
         ],
       ),
     );
@@ -1978,20 +1974,16 @@ class PublicDemoOfficePicture extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: PublicDemoGuideKeepClear.chip(
-                      child: _stageChip(full),
-                    ),
+                    child: _stageChip(full),
                   ),
                 ),
               ),
               if (returnDay case final status?) ...[
                 const SizedBox(width: 4),
-                PublicDemoGuideKeepClear.chip(
-                  child: PublicDemoReturnDayChip(
+                PublicDemoReturnDayChip(
                     status: status,
                     onTap: onOpenReturnDay,
                   ),
-                ),
               ],
             ],
           ),

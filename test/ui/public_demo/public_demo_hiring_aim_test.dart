@@ -83,7 +83,7 @@ void main() {
     expect(PublicDemoSalesDecisions.placeIdleImportance, lessThan(8));
   });
 
-  test('2年目以降のガイドは、待機中の人の提案を先に案内する', () {
+  test('2年目以降はガイドを出さない（Owner決定 2026-12-28）', () {
     final game = load();
     final listed = [
       for (final d in PublicDemoDecisions.of(game))
@@ -102,11 +102,8 @@ void main() {
         PublicDemoGuide.inHouseWaitKey,
       },
     );
-    final head = mission.decision;
-    if (head != null && head.kind == PublicDemoDecisionKind.placeIdle) {
-      expect(hint, isNotNull);
-      expect(hint!.text, contains('待機中の'));
-      expect(hint.decisionId, head.id);
-    }
+    expect(game.state.month, greaterThanOrEqualTo(PublicDemoGuide.endMonth));
+    expect(hint, isNull);
   });
+
 }

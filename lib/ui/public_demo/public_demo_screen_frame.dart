@@ -221,7 +221,7 @@ extension _SFrame on _S {
               ? '${hint.text.split('。').first}。'
               : '';
           return _GuideFocus(
-            '$lead$nameさんをこの案件に提案するなら、この案件を押してください',
+            '$lead$nameさんをこの案件に提案するなら、光っている案件を押してください',
             _GuideSpot.salesProject,
             projectId,
           );
@@ -245,7 +245,7 @@ extension _SFrame on _S {
                 .firstOrNull;
             if (target == null) return null;
             return _GuideFocus(
-              '${nameOf(target.applicantId)}さんの面接に進むなら、ここを押してください',
+              '${nameOf(target.applicantId)}さんの面接に進むなら、光っているところを押してください',
               _GuideSpot.candidate,
               target.applicantId,
             );
@@ -258,10 +258,10 @@ extension _SFrame on _S {
             return _GuideFocus(
               switch (decision.kind) {
                 PublicDemoDecisionKind.trainIdle =>
-                  '$nameさんを研修に出すなら、ここを押してください',
+                  '$nameさんを研修に出すなら、光っているところを押してください',
                 PublicDemoDecisionKind.consultation =>
-                  '$nameさんの相談を聞くなら、ここを押してください',
-                _ => '$nameさんと1on1で話すなら、ここを押してください',
+                  '$nameさんの相談を聞くなら、光っているところを押してください',
+                _ => '$nameさんと1on1で話すなら、光っているところを押してください',
               },
               _GuideSpot.employee,
               id,
@@ -1654,36 +1654,7 @@ extension _SFrame on _S {
           child: Stack(
             key: const Key('public-demo-frame-center'),
             children: [
-              Positioned.fill(
-                child: PublicDemoGuideAnchorScope(
-                  anchors: _guideAnchors,
-                  child: tabBody,
-                ),
-              ),
-              // 1年目のガイド（2026-12-18 作り直し）: 押すボタンのそばに
-              // ひよりの大きな吹き出しと矢印.
-              if (!terminal && guideHint != null && focus != null)
-                Positioned.fill(
-                  // トーストが出ている間は吹き出しを出さない（順番に出す。
-                  // 2026-12-25 テストプレイ夜の回: 画面を覆った）.
-                  child: ValueListenableBuilder<int>(
-                    valueListenable: _toastsVisible,
-                    builder: (context, toasts, callout) =>
-                        toasts > 0 ? const SizedBox.shrink() : callout!,
-                    child: PublicDemoGuideModalGate(
-                      child: PublicDemoGuideCallout(
-                        hint: guideHint,
-                        text: focus.text,
-                        anchors: _guideAnchors,
-                        pointing: focus.spot != _GuideSpot.none,
-                        standalone:
-                            !_guideEnabled ||
-                            PublicDemoGuide.isUnlockKey(guideHint.tipKey),
-                        onClose: () => _closeGuideBubble(guideHint),
-                      ),
-                    ),
-                  ),
-                ),
+              Positioned.fill(child: tabBody),
               if (!terminal && _hiyoriExpanded)
                 Positioned(
                   left: 0,
@@ -1701,30 +1672,58 @@ extension _SFrame on _S {
             ],
           ),
         ),
-        if (!terminal)
-          PublicDemoHiyoriLine(
-            message: lines.first,
-            expanded: _hiyoriExpanded,
-            onToggle: _toggleHiyori,
-            // 1行が「次は「〇〇」」なら、押すとその判断へ.
-            onGo: switch (_headDecision) {
-              final next? => () {
-                if (_hiyoriExpanded) _toggleHiyori();
-                _goToDecision(next);
-              },
-              null => null,
-            },
-            caution: caution,
-            // ART-25: 今月やることが済んだら喜び（困り顔の条件が優先）.
-            mood: caution
-                ? null
-                : _pendingDecisions.any((d) => d.listed)
-                ? null
-                : PublicDemoHiyoriMood.joy,
-          ),
+        if (!terminal) _buildHiyoriSlot(lines.first, caution, guideHint, focus),
         // トーストはガイドバーの下に出す（重ならない）.
         PublicDemoToastSlot(visible: _toastsVisible),
       ],
+    );
+  }
+
+  /// 下の1行: ガイドの案内があればそれ、なければひより1行. 画面の上には
+  /// 何も浮かせないので、操作対象に重ならない（Owner決定 2026-12-28）.
+  Widget _buildHiyoriSlot(
+    String message,
+    bool caution,
+    PublicDemoGuideHint? guideHint,
+    _GuideFocus? focus,
+  ) {
+    // 1行が「次は「〇〇」」なら、押すとその判断へ.
+    final VoidCallback? onGo = switch (_headDecision) {
+      final next? => () {
+        if (_hiyoriExpanded) _toggleHiyori();
+        _goToDecision(next);
+      },
+      null => null,
+    };
+    final line = PublicDemoHiyoriLine(
+      message: message,
+      expanded: _hiyoriExpanded,
+      onToggle: _toggleHiyori,
+      onGo: onGo,
+      caution: caution,
+      // ART-25: 今月やることが済んだら喜び（困り顔の条件が優先）.
+      mood: caution
+          ? null
+          : _pendingDecisions.any((d) => d.listed)
+          ? null
+          : PublicDemoHiyoriMood.joy,
+    );
+    if (guideHint == null || focus == null) return line;
+    // トーストが出ている間は案内を出さない（順番に出す。2026-12-25）.
+    return ValueListenableBuilder<int>(
+      valueListenable: _toastsVisible,
+      builder: (context, toasts, guide) => toasts > 0 ? line : guide!,
+      child: PublicDemoGuideModalGate(
+        fallback: line,
+        child: PublicDemoGuideBar(
+          hint: guideHint,
+          text: focus.text,
+          standalone:
+              !_guideEnabled || PublicDemoGuide.isUnlockKey(guideHint.tipKey),
+          onClose: () => _closeGuideBubble(guideHint),
+          onTap: onGo ?? _toggleHiyori,
+        ),
+      ),
     );
   }
 }

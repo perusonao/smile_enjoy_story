@@ -145,8 +145,10 @@ void _expectFrame(WidgetTester tester, String name) {
     if (pos.axis != Axis.vertical || !pos.hasContentDimensions) continue;
     scroll.add(pos.maxScrollExtent);
   }
-  // 2026-12-18: 吹き出しは中央の枠の中に出し、下のひより1行はそのまま.
-  final bottom = _height(tester, 'public-demo-hiyori-line');
+  // 2026-12-28: 案内は下のひより1行の場所に、同じ高さで出る.
+  final bottom =
+      _height(tester, 'public-demo-hiyori-line') ??
+      _height(tester, 'public-demo-guide-bubble');
   final values = {
     'top': _height(tester, 'public-demo-top-bar'),
     'band': _height(tester, 'public-demo-earning-band'),
@@ -172,8 +174,7 @@ void _expectFrame(WidgetTester tester, String name) {
   _expectCallout(tester, name);
 }
 
-/// ガイドの吹き出し（2026-12-18 作り直し）: 中央の枠の中に収まり、
-/// 矢印が光っているボタンを指し、そのボタンには重ならない.
+/// ガイドの案内（Owner決定 2026-12-28）: 中央の枠（カード・ボタン）に重ならない.
 void _expectCallout(WidgetTester tester, String name) {
   final bubble = find.byKey(const Key('public-demo-guide-bubble'));
   if (bubble.evaluate().isEmpty) return;
@@ -181,40 +182,11 @@ void _expectCallout(WidgetTester tester, String name) {
     find.byKey(const Key('public-demo-frame-center')),
   );
   final rect = tester.getRect(bubble);
-  expect(center.contains(rect.topLeft), isTrue, reason: '$name bubble=$rect');
   expect(
-    center.contains(rect.bottomRight - const Offset(0.5, 0.5)),
-    isTrue,
-    reason: '$name bubble=$rect',
+    rect.top,
+    greaterThanOrEqualTo(center.bottom - 0.5),
+    reason: '$name: 案内 $rect が中央の枠 $center に重なる',
   );
-  final arrow = find.byKey(const Key('public-demo-guide-arrow'));
-  final glow = find.byKey(const Key('public-demo-guide-glow'));
-  if (arrow.evaluate().isEmpty) return;
-  expect(glow, findsOneWidget, reason: '$name: 矢印は光るボタンを1つだけ指す');
-  final target = tester.getRect(glow);
-  expect(rect.overlaps(target), isFalse, reason: '$name: 吹き出しがボタンに重なる');
-  final tip = tester.getRect(arrow);
-  expect(
-    (tip.center.dx - target.center.dx).abs() < target.width / 2 + 1,
-    isTrue,
-    reason: '$name: 矢印がボタンの上か下にない',
-  );
-  // 2026-12-20: 光るボタンが今月のミッションのカードの中にあるときは、
-  // 吹き出しはカード（ミッション）を覆わないよう外に出て、カードを指す.
-  final card = find.byKey(const Key('public-demo-next-action'));
-  final pointed =
-      card.evaluate().isNotEmpty && tester.getRect(card).contains(target.center)
-      ? tester.getRect(card)
-      : target;
-  expect(
-    (tip.bottom - pointed.top).abs() < 6 ||
-        (tip.top - pointed.bottom).abs() < 6,
-    isTrue,
-    reason: '$name: 矢印が指す場所に接していない',
-  );
-  if (identical(pointed, target) == false) {
-    expect(rect.overlaps(pointed), isFalse, reason: '$name: 吹き出しがミッションに重なる');
-  }
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
@@ -428,21 +400,20 @@ void main() {
     expect(tile.value, isFalse);
   });
 
-  testWidgets('4月: 吹き出し「案内 1/8」とミッションのボタンの発光、月ボタンは控えめ', (tester) async {
+  testWidgets('4月: 吹き出し「案内 1/7」とミッションのボタンの発光、月ボタンは控えめ', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     await _pump(tester, PublicDemoAggregate.initial(runSeed: 7));
     expect(find.byKey(const Key('public-demo-guide-bubble')), findsOneWidget);
-    expect(find.byKey(const Key('public-demo-guide-arrow')), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const Key('public-demo-guide-progress')),
-        matching: find.text('案内 1/8'),
+        matching: find.text('案内 1/7'),
       ),
       findsOneWidget,
     );
     final text = _text(tester, 'public-demo-guide-text');
     // 文は今の画面で押すものを具体的に書く（2026-12-18）.
-    expect(text, '佐藤さんを案件に提案するなら、このボタンを押してください');
+    expect(text, '佐藤さんを案件に提案するなら、光っているボタンを押してください');
     expect(text, isNot(contains('ホームに戻る')));
     expect(_text(tester, 'public-demo-mission-title'), '佐藤を案件に提案する');
     expect(
@@ -461,9 +432,8 @@ void main() {
     // 営業タブでは、そのタブの案件カードを光らせて指す（ホームへ戻らせない）.
     expect(
       _text(tester, 'public-demo-guide-text'),
-      contains('佐藤さんをこの案件に提案するなら、この案件を押してください'),
+      contains('佐藤さんをこの案件に提案するなら、光っている案件を押してください'),
     );
-    expect(find.byKey(const Key('public-demo-guide-arrow')), findsOneWidget);
     expect(
       find.ancestor(
         of: find.byType(PublicDemoProjectCard),
@@ -497,11 +467,11 @@ void main() {
     expect((await store.load()).enabled, isTrue);
     await tester.tap(find.byKey(const Key('public-demo-settings')));
     await tester.pumpAndSettle();
-    expect(find.text('案内 1/8'), findsOneWidget);
+    expect(find.text('案内 1/7'), findsOneWidget);
     expect(_glows(tester, 'public-demo-next-action-button'), isTrue);
   });
 
-  testWidgets('佐藤の参画後: 待機中の鈴木の提案がミッション、案内は鈴木へ（4/8）', (tester) async {
+  testWidgets('佐藤の参画後: 待機中の鈴木の提案がミッション、案内は鈴木へ（4/7）', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     final scene = _sceneWhere(
       (a) =>
@@ -514,10 +484,10 @@ void main() {
     // 待機者がいる月は、その提案が最優先のミッション（2026-12-27）.
     expect(_monthReady(tester), isFalse);
     expect(find.text('今月のミッション'), findsOneWidget);
-    expect(find.text('案内 4/8'), findsOneWidget);
+    expect(find.text('案内 4/7'), findsOneWidget);
     expect(
       _text(tester, 'public-demo-guide-text'),
-      contains('鈴木さんも提案するなら、このボタンを押してください'),
+      contains('鈴木さんも提案するなら、光っているボタンを押してください'),
     );
     expect(_glows(tester, 'public-demo-next-action-button'), isTrue);
     _expectFrame(tester, 'april_after_sato');
@@ -535,7 +505,7 @@ void main() {
     expect(_text(tester, 'public-demo-mission-title'), '創業融資を決める');
     expect(
       _text(tester, 'public-demo-guide-text'),
-      '創業融資の300万円を借りるか決めるなら、このボタンを押してください',
+      '創業融資の300万円を借りるか決めるなら、光っているボタンを押してください',
     );
     expect(_monthReady(tester), isFalse);
     _expectFrame(tester, 'may_loan');
@@ -554,7 +524,7 @@ void main() {
     expect(_glows(tester, 'public-demo-monthly-primary-cta'), isTrue);
     expect(
       _text(tester, 'public-demo-guide-text'),
-      contains('次の月へ進むなら、このボタンを押してください'),
+      contains('次の月へ進むなら、光っているボタンを押してください'),
     );
     _expectFrame(tester, 'april_done');
   });
@@ -571,7 +541,7 @@ void main() {
     expect(_text(tester, 'public-demo-mission-title'), '創業融資を決める');
   });
 
-  testWidgets('採用: 社員タブで候補者の「面接する」を光らせて矢印で指す', (tester) async {
+  testWidgets('採用: 社員タブで候補者の「面接する」を光らせる', (tester) async {
     if (_shots) await tester.runAsync(_loadFont);
     // ガイドが候補者の面接を案内している場面を探す.
     PublicDemoAggregate? scene;
@@ -588,8 +558,7 @@ void main() {
     await _pump(tester, scene!);
     await _tab(tester, PublicDemoTab.employees);
     final text = _text(tester, 'public-demo-guide-text');
-    expect(text, matches(RegExp(r'^.+さんの面接をするなら、このボタンを押してください$')));
-    expect(find.byKey(const Key('public-demo-guide-arrow')), findsOneWidget);
+    expect(text, matches(RegExp(r'^.+さんの面接をするなら、光っているボタンを押してください$')));
     final candidate = find.ancestor(
       of: find.byKey(const Key('public-demo-guide-glow')),
       matching: find.byType(PublicDemoCandidateCard),

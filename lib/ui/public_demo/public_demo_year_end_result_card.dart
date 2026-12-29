@@ -416,7 +416,7 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
     return _pageShell(heading: '資金と人員', [
       Container(
         key: const Key('public-demo-year-end-cash'),
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: deltaColor.withValues(alpha: .08),
           borderRadius: BorderRadius.circular(16),
@@ -448,7 +448,7 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
           ],
         ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 8),
       Row(
         children: [
           Expanded(
@@ -492,7 +492,7 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
         PublicDemoYearDepartedBlock(list: d.departed),
       ],
       if (value != null) ...[
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Text(
           '企業価値の内訳  '
           '${PublicDemoValueBreakdownText.line(value, publicDemoYearEndMan)}',

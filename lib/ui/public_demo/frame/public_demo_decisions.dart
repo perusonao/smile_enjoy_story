@@ -772,18 +772,20 @@ class PublicDemoDecisions {
     final repActive = aggregate.management.salesRepActiveIn(
       aggregate.state.month,
     );
-    final same =
-        (PublicDemoContract.renewSameChance(
-                  clientRelation: relation,
-                  satisfaction: sat,
-                ) +
-                (repActive ? PublicDemoContract.salesRepRenewalBonus : 0) +
-                aggregate.renewalNewsPointsFor(assignment))
-            .clamp(15, 97);
+    final same = PublicDemoContract.sameTermsChance(
+      clientRelation: relation,
+      satisfaction: sat,
+      salesRepActive: repActive,
+      newsPoints: aggregate.renewalNewsPointsFor(assignment),
+    );
     // 単価交渉（Owner決定 2026-12-18）: 交渉の見込みは、営業担当・取引先との
     // 関係（初取引・顔なじみ・信頼）・盛りでも変わる.
     final outlook = aggregate.renewalNegotiationOutlookFor(assignment);
     final negotiate = outlook.chance;
+    // 単価交渉が通らなければ同条件の更新にフォールバックするので、終了の
+    // 見込みは同条件の更新より高くならない.
+    final negotiateEnds = 100 - (negotiate > same ? negotiate : same);
+    final sameAfterFail = 100 - negotiate - negotiateEnds;
     final rate = assignment.monthlyRate ?? 0;
     final raised = aggregate.renewalRaisedRateFor(assignment);
     // ポジションと単価を並べる（2026-12-20）.
@@ -819,7 +821,7 @@ class PublicDemoDecisions {
       title: '${assignment.engineerName}の契約をどうするか',
       situation:
           '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}（$line）が今月末で期限$gapNote。決めなければ同条件で更新を申し込む',
-      hiyoriOpinion: '同条件なら通りやすいです。交渉で関係を崩すと、更新そのものが危うくなります。',
+      hiyoriOpinion: '交渉が通らなくても同条件で申し込めます。ただ、客先との関係は下がります。',
       salesOpinion: '+5万円は半年で30万円の差です。関係が良いうちに単価を上げましょう。',
       salesVoiceName: salesVoiceNameFor(aggregate),
       options: [
@@ -827,7 +829,7 @@ class PublicDemoDecisions {
           id: PublicDemoRenewalChoice.renewSame.name,
           label: '同条件で更新',
           cost: 'なし',
-          outcome: '$lineのまま続ける',
+          outcome: '$lineのまま続ける（終了${100 - same}%）',
           chance: PublicDemoChance.ofPercent(same),
           chanceNote: '$same%',
           chanceReason: reason,
@@ -838,7 +840,8 @@ class PublicDemoDecisions {
           label: '単価交渉して更新',
           cost: '行動1',
           outcome:
-              '通れば$raisedLineで更新。だめなら同条件で更新か終了で、客先との関係が下がる（−${PublicDemoContract.failedNegotiationRelationPenalty}）',
+              '通れば$raisedLineで更新。だめでも同条件の更新を申し込む（同条件で更新$sameAfterFail%・'
+              '終了$negotiateEnds%）。通らないと客先との関係が下がる（−${PublicDemoContract.failedNegotiationRelationPenalty}）',
           chance: PublicDemoChance.ofPercent(negotiate),
           chanceNote: '$negotiate%',
           chanceReason: outlook.reason,

@@ -344,6 +344,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
   static const Color _earningColor = PublicDemoFacePalette.working;
   static const Color _waitingColor = Color(0xFF9E9E9E);
   static const Color _discountColor = Color(0xFFBCAAA4);
+  static const Color _fixedCostColor = Color(0xFF8D6E63);
   static const Color _departureColor = PublicDemoFacePalette.danger;
 
   /// 「ランク（万円） S1500〜 A1200〜 B900〜 C600〜 D600未満」. 線は年度結果と
@@ -468,9 +469,14 @@ class PublicDemoAccountingSummary extends StatelessWidget {
           : PublicDemoTerm(term: term, showIcon: false, child: row);
     }
 
-    final earningDiscount = value.retentionDiscount + value.partnerShortfall;
+    final earningDiscount =
+        value.unprovenDiscount +
+        value.retentionDiscount +
+        value.partnerShortfall;
+    final runningCost = value.fixedCost + value.bonusReserve;
     final extras = [
       if (earningDiscount > 0) '稼ぐ力の割引 −${publicDemoManYen(earningDiscount)}',
+      if (runningCost > 0) '固定費・賞与 −${publicDemoManYen(runningCost)}',
       if (value.inHouseValue > 0)
         '自社開発 +${publicDemoManYen(value.inHouseValue)}',
     ];
@@ -483,6 +489,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
       (math.max(0, -value.netCash), _departureColor),
       (earningDiscount, _discountColor),
       (value.waitingCost, _waitingColor),
+      (runningCost, _fixedCostColor),
       (value.departureLoss, _departureColor),
       (value.creditPenalty, _departureColor),
     ];
@@ -594,7 +601,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                     children: [
                       PublicDemoTerm(
                         term: '企業価値',
-                        child: label('企業価値（稼ぐ力・待機は6か月分）'),
+                        child: label('企業価値（稼ぐ力・費用は6か月分）'),
                       ),
                       // 純資金の内訳（2026-12-24 定期テストプレイ）は、大きな
                       // 数字の横に置いて高さを増やさない（360×800）.

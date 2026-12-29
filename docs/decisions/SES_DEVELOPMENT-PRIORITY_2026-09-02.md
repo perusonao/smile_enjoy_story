@@ -35,6 +35,16 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-29）— 終盤バランス高優先度のうち2件（企業価値・単価交渉）
+
+結果と仕様にない判断は `docs/reports/2026-12-29_endgame_balance_value_and_negotiation.md`（Draft PR、PR #280は取り込まない）。
+
+1. 企業価値の稼ぐ力に、管理費・家賃・賞与積立・待機コストを反映する。採用直後・参画直後の収益を過大に評価しない。
+2. 単価交渉の失敗は、同条件更新へのフォールバックなどで理不尽にならないようにする。
+3. 称号ラインの調整は未決。
+
+---
+
 ## Owner決定（2026-12-28）— 夜テストプレイ高優先度1件目: 判断キュー圧縮
 
 実施はDraft PR（ブランチ `claude/vigilant-goodall-82vgjr`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-28_decision_queue_compression.md`。

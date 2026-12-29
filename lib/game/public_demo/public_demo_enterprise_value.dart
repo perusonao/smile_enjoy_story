@@ -1,6 +1,8 @@
 import 'public_demo_emergency_loan.dart';
+import 'public_demo_hiyori.dart';
 import 'public_demo_numbers.dart';
 import 'public_demo_office.dart';
+import 'public_demo_organization_effects.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_reputation.dart';
 import 'public_demo_assignment.dart';
@@ -11,13 +13,24 @@ import 'public_demo_salary.dart';
 import 'public_demo_sales_rep.dart';
 import 'public_demo_satisfaction.dart';
 import 'public_demo_state.dart';
+import 'public_demo_welfare.dart';
 import 'public_demo_workflow_state.dart';
 
 /// 再設計 第1段階（2026-12-15 Owner決定 1）: 年度末評価 = 企業価値.
 ///
-/// 企業価値 = 純資金 + 稼ぐ力（月の参画粗利 × 6）− 定着の割引 − 待機コスト
-/// （＝ 純資金 + 参画粗利 × 6 × 定着係数 − 待機コスト。BPの契約の残り・
-/// 自社開発の収益は別に調整する）
+/// 企業価値 = 純資金 + 稼ぐ力（月の参画粗利 × 6）− 実績の浅い分 − 定着の割引
+/// − 待機コスト − 固定費（管理費・家賃）− 賞与の積立
+/// （BPの契約の残り・自社開発の収益は別に調整する）
+///
+/// 終盤バランス（Owner承認 2026-12-29）: 稼ぐ力は将来6か月の見込みなので、
+/// 同じ6か月に出ていく費用も引く。
+/// * 固定費 = （管理費 + 家賃）× 6. 管理費は総務・営業の人の人件費、福利厚生、
+///   リーダー手当. 移転費用や認証の申請などの一度きりの費用は含めない.
+/// * 賞与の積立 = 社員の標準の賞与（年2回・各1か月分）の6か月分 =
+///   月給1か月分.
+/// * 実績の浅い分: 自社社員の黒字の粗利は、今の契約で請求した月数
+///   （最大6）までしか数えない（[provenMonthsFor]）. 2月に採用して3月に参画
+///   させた人は、6か月分ではなく1か月分になる. 赤字の粗利はそのまま数える.
 ///
 /// * 純資金 = 現金 + 売掛金 − 借入残 ([PublicDemoState.totalLoanBalance]、創業融資と
 ///   緊急融資の合計)
@@ -100,6 +113,62 @@ class PublicDemoEnterpriseValue {
 
   /// Months of earning power the value counts.
   static const int earningPowerMonths = 6;
+
+  /// 標準の賞与は年2回・各1か月分（[PublicDemoBonus]）なので、6か月では
+  /// 月給の1か月分.
+  static const int bonusReserveSalaryMonths = 2 * earningPowerMonths ~/ 12;
+
+  /// 稼ぐ力に数える月数: 今の契約で請求した月数（今月の請求分を含む）、
+  /// 最大 [earningPowerMonths].
+  static int provenMonthsFor(int monthsCredited, {required bool monthClosed}) =>
+      (monthsCredited + (monthClosed ? 0 : 1)).clamp(0, earningPowerMonths);
+
+  /// 月々の管理費（家賃を除く）: 総務・営業の人の人件費、福利厚生、
+  /// リーダー手当. 月末の締めで実際に払う額と同じ元の値を使う.
+  static int monthlyIndirectCostOf({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+  }) {
+    final management = state.management;
+    final month = state.month;
+    final applicants = workflow.joinedApplicants.toList(growable: false);
+    final generalAffairs =
+        PublicDemoSalary.laborCostFor(
+          PublicDemoHiyoriRules.baseSalary +
+              PublicDemoHiyoriRules.extraSalaryIn(
+                management.journey.hiyori,
+                month,
+              ),
+        ) -
+        PublicDemoHiyoriRules.generalSavingIn(management.journey.hiyori, month);
+    // 営業へ配置転換した社員は待機に数えないので、人件費はここで数える.
+    var transferred = 0;
+    for (final engineer in workflow.engineers) {
+      if (!management.isTransferredToSales(engineer.id)) continue;
+      transferred += PublicDemoSalary.laborCostFor(
+        PublicDemoSalary.currentMonthlySalaryFor(
+              engineer.id,
+              applicants: applicants,
+              month: month,
+            ) ??
+            0,
+      );
+    }
+    return roundToMan(generalAffairs) +
+        roundToMan(
+          PublicDemoSalesRep.hiredLaborIn(management, month: month) +
+              PublicDemoSecondStaff.laborCostIn(state, month) +
+              transferred,
+        ) +
+        roundToMan(
+          PublicDemoWelfare.costFor(
+            management,
+            month,
+            headcount: workflow.engineers.length,
+          ),
+        ) +
+        roundToMan(PublicDemoOrgEffects.allowanceCostIn(state, month));
+  }
 
   /// 求人費（エンジニア向け求人媒体の掲載料、10万円）.
   static int get departureRecruitmentCost =>
@@ -201,6 +270,35 @@ class PublicDemoEnterpriseValue {
     final grossProfit = lines
         .where((l) => !l.partner)
         .fold<int>(0, (sum, l) => sum + l.gross);
+    // [earningLinesOf] の自社社員の行は、請求する契約と同じ順.
+    final billedAssignments = [
+      for (final a in workflow.assignments)
+        if (billing.contains(a.engineerId)) a,
+    ];
+    var provenGross = 0;
+    for (var i = 0; i < billedAssignments.length; i++) {
+      final gross = lines[i].gross;
+      provenGross +=
+          gross *
+          (gross < 0
+              ? earningPowerMonths
+              : provenMonthsFor(
+                  billedAssignments[i].monthsCredited,
+                  monthClosed: state.fiscalYearCompleted,
+                ));
+    }
+    var bonusReserve = 0;
+    for (final engineer in workflow.engineers) {
+      bonusReserve += roundToMan(
+        (PublicDemoSalary.currentMonthlySalaryFor(
+                  engineer.id,
+                  applicants: applicants,
+                  month: state.month,
+                ) ??
+                0) *
+            bonusReserveSalaryMonths,
+      );
+    }
 
     final rosterIds = <String>{
       for (final engineer in workflow.engineers) engineer.id,
@@ -263,6 +361,15 @@ class PublicDemoEnterpriseValue {
       officeDeposit: deposit,
       monthlyGrossProfit: grossProfit,
       monthlyWaitingCost: waitingMonthlyCost,
+      provenGrossProfit: provenGross,
+      monthlyIndirectCost: monthlyIndirectCostOf(
+        state: state,
+        workflow: workflow,
+      ),
+      monthlyRent: roundToMan(
+        PublicDemoOffice.rentFor(state.management, state.month),
+      ),
+      bonusReserve: bonusReserve,
       averageSatisfaction: averageSatisfaction,
       retentionCoefficient: coefficient,
       departureCount: departureCount,
@@ -310,7 +417,24 @@ class PublicDemoEnterpriseValueBreakdown {
     this.inHouseEarningPower = 0,
     this.monthlyPartnerGross = 0,
     this.year = 1,
+    this.provenGrossProfit,
+    this.monthlyIndirectCost = 0,
+    this.monthlyRent = 0,
+    this.bonusReserve = 0,
   });
+
+  /// 自社社員の粗利を、請求した月数（最大6）ずつ足した合計. null なら全員が
+  /// 6か月分の実績あり（[monthlyGrossProfit] × 6）.
+  final int? provenGrossProfit;
+
+  /// 月々の管理費（総務・営業の人件費、福利厚生、手当）.
+  final int monthlyIndirectCost;
+
+  /// 月々の家賃.
+  final int monthlyRent;
+
+  /// 社員の賞与の積立（6か月分）.
+  final int bonusReserve;
 
   /// 何年目の評価か（称号の線を決める）.
   final int year;
@@ -352,12 +476,29 @@ class PublicDemoEnterpriseValueBreakdown {
   int get value =>
       netCash +
       earningPower -
+      unprovenDiscount -
       retentionDiscount -
       partnerShortfall +
       inHouseValue -
       waitingCost -
+      fixedCost -
+      bonusReserve -
       departureLoss -
       creditPenalty;
+
+  int get _provenGross =>
+      provenGrossProfit ??
+      monthlyGrossProfit * PublicDemoEnterpriseValue.earningPowerMonths;
+
+  /// 参画の実績が浅く、まだ数えない分.
+  int get unprovenDiscount =>
+      monthlyGrossProfit * PublicDemoEnterpriseValue.earningPowerMonths -
+      _provenGross;
+
+  /// 固定費（管理費＋家賃の6か月分）.
+  int get fixedCost =>
+      (monthlyIndirectCost + monthlyRent) *
+      PublicDemoEnterpriseValue.earningPowerMonths;
 
   /// 純資金: 現金 + 売掛金 − 借入残 + 敷金.
   int get netCash =>
@@ -366,12 +507,9 @@ class PublicDemoEnterpriseValueBreakdown {
       PublicDemoEnterpriseValue.roundToMan(loanBalance) +
       PublicDemoEnterpriseValue.roundToMan(officeDeposit);
 
-  /// 参画粗利 × 6 × 定着係数（自社社員の分）.
+  /// 実績のある参画粗利 × 定着係数（自社社員の分）.
   int get ownEarningPower => PublicDemoEnterpriseValue.roundToMan(
-    (monthlyGrossProfit *
-            PublicDemoEnterpriseValue.earningPowerMonths *
-            retentionCoefficient)
-        .round(),
+    (_provenGross * retentionCoefficient).round(),
   );
 
   /// 今月の稼ぐ力（月額）: 参画粗利（自社社員 ＋ BP）。上部の帯も会計・節目も
@@ -384,9 +522,7 @@ class PublicDemoEnterpriseValueBreakdown {
       monthlyEarningPower * PublicDemoEnterpriseValue.earningPowerMonths;
 
   /// 定着の割引: 自社社員の稼ぐ力のうち、定着係数で数えない分.
-  int get retentionDiscount =>
-      monthlyGrossProfit * PublicDemoEnterpriseValue.earningPowerMonths -
-      ownEarningPower;
+  int get retentionDiscount => _provenGross - ownEarningPower;
 
   /// BPの契約の残りが6か月に満たず、数えない分.
   int get partnerShortfall =>

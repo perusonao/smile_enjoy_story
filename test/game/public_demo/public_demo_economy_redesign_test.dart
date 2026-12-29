@@ -332,7 +332,7 @@ void main() {
       );
     });
 
-    test('value = net cash + gross profit×6×coefficient − waiting cost', () {
+    test('value = net cash + proven gross profit×coefficient − waiting − fixed cost − bonus reserve', () {
       final r = PublicDemoStrategyBot.run(
         0,
         PublicDemoStrategyPolicy.conservative,
@@ -347,8 +347,14 @@ void main() {
       expect(
         ev.value,
         ev.netCash +
-            man((ev.monthlyGrossProfit * 6 * ev.retentionCoefficient).round()) -
+            man(
+              ((ev.monthlyGrossProfit * 6 - ev.unprovenDiscount) *
+                      ev.retentionCoefficient)
+                  .round(),
+            ) -
             ev.monthlyWaitingCost * 6 -
+            (ev.monthlyIndirectCost + ev.monthlyRent) * 6 -
+            ev.bonusReserve -
             ev.departureLoss,
       );
     });

@@ -1458,7 +1458,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             engineerId: assignment.engineerId,
             text:
                 '${assignment.engineerName}（${assignmentTitleOf(assignment)}）: '
-                '盛った経歴がばれて、契約は今月で終了',
+                '盛った経歴がばれて、契約は今月末で終了',
           ),
         );
         continue;
@@ -1600,7 +1600,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       }
 
       // 取引先の信頼が底を割ったとき: その取引先に参画している全員（社員・BP）
-      // の契約が今月で終わる. 終わった人数を返す.
+      // の契約が今月末で終わる. 終わった人数を返す.
       int endClientContracts(String clientId) {
         final members = [
           for (final a in nextWorkflow.assignments)
@@ -1679,7 +1679,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               kind: PublicDemoManagementEventKind.vacancy,
               text:
                   '${vacancy.projectName}に代わりを当てられず、取引先の信頼が底を割った。'
-                  '${count == 0 ? '契約は終わった' : 'ほかの$count人の契約も今月で終わる'}',
+                  '${count == 0 ? '契約は終わった' : 'ほかの$count人の契約も今月末で終わる'}',
             ),
           );
         } else {
@@ -1717,7 +1717,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               engineerId: hit.engineerId,
               text:
                   '${hit.text}。取引先の信頼が底を割った。'
-                  '${count == 0 ? '契約は終わった' : '参画中の$count人の契約が今月で終わる'}',
+                  '${count == 0 ? '契約は終わった' : '参画中の$count人の契約が今月末で終わる'}',
             ),
           );
         } else if (after != before) {

@@ -35,6 +35,19 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2026-12-29）— 経営判断の損得表示の改善（前倒し最優先）
+
+実施はDraft PR（ブランチ `claude/practical-knuth-5pvlb0`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-29_decision_gain_loss_display.md`。
+
+1. 「現場を変える」に売上喪失を表示する。
+2. まとめて見送りで面接を閉じる。
+3. 取引先枠の説明を統一し、「今○人／上限」を表示する。
+4. 契約期間の表示を統一する。
+5. お金の道に決定済み売上を反映する。
+6. ひよりのコメントを理由ごとに分ける。
+
+---
+
 ## Owner決定（2026-12-28）— 夜テストプレイ高優先度1件目: 判断キュー圧縮
 
 実施はDraft PR（ブランチ `claude/vigilant-goodall-82vgjr`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-28_decision_queue_compression.md`。

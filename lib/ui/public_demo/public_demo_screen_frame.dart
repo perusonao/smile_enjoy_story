@@ -1319,11 +1319,7 @@ extension _SFrame on _S {
     if (!mounted || answer == null) return;
     switch (answer) {
       case PublicDemoCarryDismiss(:final decisions):
-        _setState(() {
-          for (final d in decisions) {
-            _dismissedDecisionKeys.add('${s.month}:${d.id}');
-          }
-        });
+        await _dismissTogether(decisions);
       case PublicDemoCarryOpen(:final decision):
         // 見送りにしたものを開き直すときは、見送りを取り消す.
         _setState(
@@ -1331,6 +1327,59 @@ extension _SFrame on _S {
         );
         await _openDecision(decision);
     }
+  }
+
+  /// まとめて見送る. 面接が始まっている人（面接の途中・採否の判断待ち）は、
+  /// 今月だけの見送りにせず、面接を終える（1件ずつの「見送る」と同じ）。
+  /// 取り消せないので名前を出して確かめる. やめたら何もせず `false`.
+  Future<bool> _dismissTogether(
+    List<PublicDemoPendingDecision> decisions,
+  ) async {
+    final interviews = {
+      for (final d in decisions)
+        if (PublicDemoDecisions.openInterviewName(_game, d) case final name?)
+          d: name,
+    };
+    if (interviews.isNotEmpty) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('面接を終えて見送りますか？'),
+          content: Text(
+            '${interviews.values.join('・')}さんの採用は見送り、面接はこれで終了です。'
+            '取り消せません。',
+            key: const Key('public-demo-dismiss-interviews-message'),
+          ),
+          actions: [
+            TextButton(
+              key: const Key('public-demo-dismiss-interviews-cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('やめる'),
+            ),
+            FilledButton(
+              key: const Key('public-demo-dismiss-interviews-ok'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('見送る（面接終了）'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return false;
+      for (final d in interviews.keys) {
+        final result = PublicDemoDecisions.apply(_game, d, 'decline');
+        if (!identical(result.aggregate, _game)) {
+          _commitAggregate(result.aggregate);
+        }
+      }
+    }
+    _setState(() {
+      for (final d in decisions) {
+        if (!interviews.containsKey(d)) {
+          _dismissedDecisionKeys.add('${s.month}:${d.id}');
+        }
+      }
+    });
+    return true;
   }
 
   /// 判断を1件ずつイベントとして順に処理する（Owner決定 2026-12-20）.
@@ -1416,11 +1465,12 @@ extension _SFrame on _S {
       if (answer == PublicDemoQueueAnswer.batchDismiss) {
         // 束の中身をまとめて今月見送りにする（必須・期限つき契約更新は束ねて
         // いないので、見送れるものだけ）.
-        _setState(() {
-          for (final d in group.members) {
-            if (!d.mustDecide) _dismissedDecisionKeys.add('${s.month}:${d.id}');
-          }
-        });
+        if (!await _dismissTogether([
+          for (final d in group.members)
+            if (!d.mustDecide) d,
+        ])) {
+          continue;
+        }
         advance();
         continue;
       }

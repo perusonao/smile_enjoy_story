@@ -412,7 +412,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
                   style: const TextStyle(fontSize: 11),
                 ),
                 Text(
-                  '契約更新：${PublicDemoExtensionTiming.label(quality.monthsLeft ?? 99)}',
+                  '契約更新：${PublicDemoExtensionTiming.label(quality.monthsLeft ?? 99, month: a.state.month)}',
                   key: Key('public-demo-extension-${e.id}'),
                   style: TextStyle(
                     fontSize: 11,

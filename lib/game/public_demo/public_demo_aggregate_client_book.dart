@@ -288,20 +288,23 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         _engineerName(id),
   ];
 
-  /// 取引先の受け入れ枠の1行（「枠2/3人（顔なじみ）」）.
+  /// 取引先枠の人数の言い方（どの画面も同じ）.
+  static String seatCount(int taken, int capacity) =>
+      '今$taken人／上限$capacity人';
+
+  /// 取引先枠の1行（「今2人／上限3人（顔なじみ）」）.
   String clientSeatLine(String clientId, {String? excluding}) {
     final taken = clientHeadcount(clientId, excluding: excluding).length;
     final capacity = clientCapacity(clientId);
     final level = clientId == PublicDemoClientBook.directClientId
         ? null
         : clientBook.trustOf(clientId);
-    return '枠$taken/$capacity人'
-        '${level == null ? '' : '（${level.label}${taken >= capacity ? '・満員' : ''}）'}'
-        '${level == null && taken >= capacity ? '（満員）' : ''}';
+    final notes = [?level?.label, if (taken >= capacity) '満員'].join('・');
+    return '${seatCount(taken, capacity)}${notes.isEmpty ? '' : '（$notes）'}';
   }
 
-  /// 取引先の受け入れ枠が埋まっている理由（取引先枠が満員の説明。空いていれば
-  /// null）. 誰で埋まっているか・枠の決まり方・空く条件まで1文にまとめる.
+  /// 取引先枠が満員の説明（空いていれば null）. 人数・誰で埋まっているか・
+  /// 増え方・空く条件をまとめる. [short] は前の2つだけ.
   String? clientFullReason(
     String clientId, {
     String? excluding,
@@ -312,15 +315,11 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (here.length < capacity) return null;
     final name = PublicDemoCompanyCatalog.nameOf(clientId);
     final who = clientSeatNames(clientId, excluding: excluding).join('・');
-    final head = '$nameは今${here.length}人（$who）で枠が埋まっている';
-    if (short) {
-      final level0 = clientId == PublicDemoClientBook.directClientId
-          ? null
-          : clientBook.trustOf(clientId);
-      return '$head${level0 == null ? '' : '（${level0.label}は同時$capacity人まで）'}';
-    }
+    final head =
+        '$nameの取引先枠は満員：${seatCount(here.length, capacity)}（$who）';
+    if (short) return head;
     if (clientId == PublicDemoClientBook.directClientId) {
-      return '$head。直契約先はLv4の人数（今$capacity人）までしか受け入れない';
+      return '$head。直契約先の上限はLv4の人数';
     }
     final level = clientBook.trustOf(clientId) ?? PublicDemoClientTrust.firstDeal;
     final nextAt = level.nextAt;
@@ -328,11 +327,10 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         .where((t) => t.minPoints == nextAt)
         .firstOrNull;
     final grow = next == null || nextAt == null
-        ? '（${level.label}は同時$capacity人まで。これ以上は増えない）'
-        : '（${level.label}は同時$capacity人まで。信頼度が$nextAtになると'
-              '${next.headcountFor(clientBook.clientTypes[clientId])}人に増える。'
-              '今${clientBook.pointsOf(clientId)}）';
-    return '$head$grow。参画中の契約が終わるか、面談の結果が出ると空く';
+        ? '上限はこれ以上増えない'
+        : '信頼度が$nextAt（今${clientBook.pointsOf(clientId)}）で'
+              '上限${next.headcountFor(clientBook.clientTypes[clientId])}人';
+    return '$head。$grow。参画中の契約が終わるか、面談の結果が出ると空く';
   }
 
   /// 製品版 調整1: Lv4のエンジニアの数.
@@ -377,6 +375,16 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         satoExhaustedThisMonth);
   }
 
+  /// 案件の募集が埋まっている理由（取引先枠と同じ「今○人／上限」の言い方）.
+  String projectFullReason(String projectId) {
+    final seats = PublicDemoClientBook.parseId(projectId)?.kind.seats;
+    if (seats == null) return 'この案件の募集は満員';
+    final names = projectSeatNames(projectId);
+    return 'この案件の募集は満員：'
+        '${seatCount(seatsTaken(projectId), seats)}'
+        '${names.isEmpty ? '' : '（${names.join('・')}）'}';
+  }
+
   /// [engineerId] を [projectId] に出せない理由（出せるなら null）.
   String? proposalBlockReason(String engineerId, String projectId) {
     if (state.management.isTransferredToSales(engineerId)) {
@@ -404,19 +412,14 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     }
     final current = workflow.matchingProposalFor(engineerId)?.projectId;
     if (current != projectId && seatsLeft(projectId) <= 0) {
-      final parsedKind = PublicDemoClientBook.parseId(projectId)?.kind;
-      final names = projectSeatNames(projectId);
-      return 'この案件の枠は埋まった'
-          '${parsedKind == null ? '' : '（募集${parsedKind.seats}人'
-                '${names.isEmpty ? '' : '：${names.join('・')}'}）'}';
+      return projectFullReason(projectId);
     }
     final parsed = PublicDemoClientBook.parseId(projectId);
     if (parsed != null && current != projectId) {
       final here = clientHeadcount(parsed.clientId, excluding: engineerId);
       if (here.length >= clientCapacity(parsed.clientId)) {
         // 取引先枠が満員の理由をその場で明示する（Owner決定 2026-12-21）.
-        return clientFullReason(parsed.clientId, excluding: engineerId) ??
-            'この会社は今${here.length}人で手いっぱい';
+        return clientFullReason(parsed.clientId, excluding: engineerId);
       }
     }
     return null;
@@ -471,7 +474,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (parsed.kind == PublicDemoOfferKind.directPrime) {
       return '直契約はLv4の人だけ出せる';
     }
-    if (seatsLeft(projectId) <= 0) return 'この案件の枠は埋まった';
+    if (seatsLeft(projectId) <= 0) return projectFullReason(projectId);
     return null;
   }
 
@@ -630,7 +633,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       return null;
     }
     if (!applicant.canEnterPreJoinSales) return '未経験の人は入社前提案の対象外';
-    return '今月の案件は受け入れ枠が埋まっている';
+    return '今月の案件は募集がすべて満員';
   }
 
   /// 市場の常駐化（2026-12-24）: 社員・応募者の勤務形態の希望.

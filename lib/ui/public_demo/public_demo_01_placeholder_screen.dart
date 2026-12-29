@@ -768,7 +768,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   PublicDemoWorkflowState get workflow => _game.workflow;
 
   /// FIRST-FUN-YEAR P0 (cash-shortage truth): the next monthly close's
-  /// forecast entry — [PublicDemoCashForecast.forecast]'s own first
+  /// forecast entry — [PublicDemoMoneyCommands.cashForecast]'s own first
   /// projected month, read-only. This is the single fact
   /// [PublicDemoCashShortageCard] and the "資金不足を確認" dialog
   /// ([_showCashShortageExplanation]) both read to state whether the next
@@ -781,10 +781,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   /// close-blocked, so this is always non-null while the shortage card and
   /// dialog can actually render.
   PublicDemoCashForecastMonth? get _nextCloseForecastEntry =>
-      PublicDemoCashForecast.forecast(
-        state: s,
-        workflow: workflow,
-      ).months.firstOrNull;
+      _game.cashForecast().months.firstOrNull;
 
   /// Shared by [_officeStageStatusFor] (HOME) and [_employeeStatusDisplayFor]
   /// (社員タブ/SkillSheet) — see the P1-2 Fresh Audit fix note on

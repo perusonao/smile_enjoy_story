@@ -49,7 +49,8 @@ PublicDemoDecisionTopic publicDemoDecisionTopicOf(
   PublicDemoDecisionKind.trouble ||
   PublicDemoDecisionKind.vacancy ||
   PublicDemoDecisionKind.raise ||
-  PublicDemoDecisionKind.visaRenewal => PublicDemoDecisionTopic.staff,
+  PublicDemoDecisionKind.visaRenewal ||
+  PublicDemoDecisionKind.retirement => PublicDemoDecisionTopic.staff,
   PublicDemoDecisionKind.story ||
   PublicDemoDecisionKind.randomEvent ||
   PublicDemoDecisionKind.hiyoriPath => PublicDemoDecisionTopic.event,

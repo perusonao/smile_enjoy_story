@@ -146,12 +146,16 @@ class PublicDemoEnterpriseValue {
     for (final engineer in workflow.engineers) {
       if (!management.isTransferredToSales(engineer.id)) continue;
       transferred += PublicDemoSalary.laborCostFor(
-        PublicDemoSalary.currentMonthlySalaryFor(
-              engineer.id,
-              applicants: applicants,
-              month: month,
-            ) ??
-            0,
+        management.salaryAfterRetirement(
+          engineer.id,
+          PublicDemoSalary.currentMonthlySalaryFor(
+                engineer.id,
+                applicants: applicants,
+                month: month,
+              ) ??
+              0,
+          month,
+        ),
       );
     }
     return roundToMan(generalAffairs) +
@@ -228,12 +232,16 @@ class PublicDemoEnterpriseValue {
                 assignment.monthlyRate ??
                 PublicDemoAssignmentPricing.unpricedAssignmentRate,
             cost: PublicDemoSalary.laborCostFor(
-              PublicDemoSalary.currentMonthlySalaryFor(
-                    assignment.engineerId,
-                    applicants: applicants,
-                    month: state.month,
-                  ) ??
-                  0,
+              state.management.salaryAfterRetirement(
+                assignment.engineerId,
+                PublicDemoSalary.currentMonthlySalaryFor(
+                      assignment.engineerId,
+                      applicants: applicants,
+                      month: state.month,
+                    ) ??
+                    0,
+                state.month,
+              ),
             ),
           ),
       for (final c in PublicDemoPartnerStaff.activeIn(
@@ -257,12 +265,16 @@ class PublicDemoEnterpriseValue {
   }) {
     final applicants = workflow.joinedApplicants.toList(growable: false);
     int laborCostOf(String engineerId) => PublicDemoSalary.laborCostFor(
-      PublicDemoSalary.currentMonthlySalaryFor(
-            engineerId,
-            applicants: applicants,
-            month: state.month,
-          ) ??
-          0,
+      state.management.salaryAfterRetirement(
+        engineerId,
+        PublicDemoSalary.currentMonthlySalaryFor(
+              engineerId,
+              applicants: applicants,
+              month: state.month,
+            ) ??
+            0,
+        state.month,
+      ),
     );
 
     final billing = workflow.assignedEngineerIds(month: state.month);
@@ -290,12 +302,16 @@ class PublicDemoEnterpriseValue {
     var bonusReserve = 0;
     for (final engineer in workflow.engineers) {
       bonusReserve += roundToMan(
-        (PublicDemoSalary.currentMonthlySalaryFor(
-                  engineer.id,
-                  applicants: applicants,
-                  month: state.month,
-                ) ??
-                0) *
+        state.management.salaryAfterRetirement(
+              engineer.id,
+              PublicDemoSalary.currentMonthlySalaryFor(
+                    engineer.id,
+                    applicants: applicants,
+                    month: state.month,
+                  ) ??
+                  0,
+              state.month,
+            ) *
             bonusReserveSalaryMonths,
       );
     }

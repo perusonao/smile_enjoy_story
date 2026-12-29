@@ -306,12 +306,16 @@ class PublicDemoFrameDisplay {
   /// Monthly labour cost of [engineerId] at [month] (給与 × 1.15).
   static int laborCostOf(PublicDemoAggregate aggregate, String engineerId) =>
       PublicDemoSalary.laborCostFor(
-        PublicDemoSalary.currentMonthlySalaryFor(
-              engineerId,
-              applicants: aggregate.workflow.joinedApplicants.toList(),
-              month: aggregate.state.month,
-            ) ??
-            0,
+        aggregate.management.salaryAfterRetirement(
+          engineerId,
+          PublicDemoSalary.currentMonthlySalaryFor(
+                engineerId,
+                applicants: aggregate.workflow.joinedApplicants.toList(),
+                month: aggregate.state.month,
+              ) ??
+              0,
+          aggregate.state.month,
+        ),
       );
 }
 

@@ -5,6 +5,7 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_employee_traits.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_nurture.dart';
+import '../../../game/public_demo/public_demo_salary.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import 'public_demo_ability_rank.dart';
 import 'public_demo_frame_display.dart';
@@ -180,7 +181,7 @@ class PublicDemoNurtureCard {
         '会社の負担：${publicDemoManYen((salary * 1.15).round())}/月（社会保険など+15%）',
         if (quality != null)
           '売上：${publicDemoManYen(quality.rate)}/月'
-              '（粗利 ${publicDemoManYen(PublicDemoNumbers.grossYen(quality.rate, (salary * 1.15).round()))}/月）'
+              '（粗利 ${publicDemoManYen(PublicDemoNumbers.grossYen(quality.rate, PublicDemoSalary.laborCostFor(salary)))}/月）'
         else
           '売上：なし（待機中）',
       ] else

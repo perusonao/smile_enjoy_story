@@ -92,6 +92,7 @@ extension PublicDemoHiyoriCommands on PublicDemoAggregate {
       satisfactionByEngineerId,
     ),
     departuresThisYear: management.departures
+        .where((d) => !d.isRetirement)
         .where(
           (d) =>
               PublicDemoCalendar.yearOf(d.month) ==

@@ -19,6 +19,8 @@ judge priority among the phases below.
   [`decisions/SES_REFERRAL-ALLOWANCE_2026-12-27.md`](decisions/SES_REFERRAL-ALLOWANCE_2026-12-27.md)
 - 2026-12-27: SES 精算幅（超過・控除精算）を Public Demo に実装。
   [`decisions/SES_SETTLEMENT-RANGE_2026-12-27.md`](decisions/SES_SETTLEMENT-RANGE_2026-12-27.md)
+- 2026-12-29: 定年・再雇用を Public Demo に実装。
+  [`decisions/SES_RETIREMENT-REEMPLOYMENT_2026-12-29.md`](decisions/SES_RETIREMENT-REEMPLOYMENT_2026-12-29.md)
 
 ## Mandatory startup rule for development agents
 

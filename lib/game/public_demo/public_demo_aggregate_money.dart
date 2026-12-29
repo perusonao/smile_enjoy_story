@@ -273,6 +273,10 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       partnerPaid: PublicDemoPartnerStaff.paymentIn(before, month),
       welfareCost: welfareCost,
       referralCost: referralCost,
+      retirementCost: PublicDemoRetirementCost.severanceIn(
+        before.retirements,
+        month,
+      ),
       // Pマーク／ISMS（2026-12-20）: 申請費用と維持費（月と申請の記録だけで決まる）.
       certificationCost: PublicDemoPrivacy.costIn(before, month),
       inHouseCost: before.inHouse.costIn(month),

@@ -314,9 +314,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         .where((e) => e.id == engineerId)
         .firstOrNull;
     if (engineer == null) return '在籍していない';
-    if (workflow
-            .assignedEngineerIds(month: state.month)
-            .contains(engineerId) ||
+    if (workflow.assignedEngineerIds(month: state.month).contains(engineerId) ||
         engineer.stage == PublicDemoSalesStage.clientInterviewPassed ||
         engineer.stage == PublicDemoSalesStage.ordered ||
         _isPendingTeamMember(engineerId)) {
@@ -373,26 +371,26 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               )
             else
               event.kind == PublicDemoRandomEventKind.companyTrip &&
-                    !_canSpend(option.cost)
-                ? PublicDemoRandomEventOption(
-                    id: option.id,
-                    label: option.label,
-                    outcome: option.outcome,
-                    cost: option.cost,
-                    merit: option.merit,
-                    demerit: option.demerit,
-                    resultDetail: option.resultDetail,
-                    disabledReason: publicDemoShortCashReason(option.cost),
-                  )
-                : option.id == 'borrow' && state.isFinanciallyRestricted
-                ? PublicDemoRandomEventOption(
-                    id: option.id,
-                    label: option.label,
-                    outcome: option.outcome,
-                    cost: option.cost,
-                    disabledReason: '資金不足の月は借りられない',
-                  )
-                : option,
+                      !_canSpend(option.cost)
+                  ? PublicDemoRandomEventOption(
+                      id: option.id,
+                      label: option.label,
+                      outcome: option.outcome,
+                      cost: option.cost,
+                      merit: option.merit,
+                      demerit: option.demerit,
+                      resultDetail: option.resultDetail,
+                      disabledReason: publicDemoShortCashReason(option.cost),
+                    )
+                  : option.id == 'borrow' && state.isFinanciallyRestricted
+                  ? PublicDemoRandomEventOption(
+                      id: option.id,
+                      label: option.label,
+                      outcome: option.outcome,
+                      cost: option.cost,
+                      disabledReason: '資金不足の月は借りられない',
+                    )
+                  : option,
         ]
         .map(
           (o) => PublicDemoRandomEvent.scaledOption(
@@ -784,6 +782,15 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     return _copyWith(state: slotted.withManagement(next));
   }
 
+  /// 定年・再雇用: この締めで払う退職金から、再雇用の給与の下がり分を引いた額.
+  int retirementExpenseAdjustmentFor(int month) =>
+      PublicDemoRetirementCost.severanceIn(management.retirements, month) -
+      PublicDemoRetirementCost.salarySavingIn(
+        management.retirements,
+        workflow,
+        month,
+      );
+
   /// Extra monthly expense stage 2 adds to a close of [month]: the sales
   /// rep's labor cost once they work here, minus the labor cost of a
   /// founder who already left (their salary sits in the baseline).
@@ -816,6 +823,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     adjustment += welfareCostFor(month);
     // 紹介手当（2026-12-27）: 紹介で入社した人が働き始めた月の締めで払う.
     adjustment += referralCostFor(month);
+    // 定年・再雇用: 再雇用の給与の下がり分と、この締めで払う退職金.
+    adjustment += retirementExpenseAdjustmentFor(month);
     // 組織編成（2026-12-20）: リーダー手当（人件費に入る）.
     adjustment += PublicDemoOrgEffects.allowanceCostIn(state, month);
     // Pマーク／ISMS（2026-12-20）: 申請費用・維持費（締めで払う）.
@@ -837,7 +846,15 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     for (final departure in management.departures) {
       final labor = PublicDemoSalary.laborCostFor(departure.monthlySalary);
       if (departure.wasFounder && departure.month < month) {
-        adjustment -= labor;
+        // 創業メンバーの給与は固定の支出に入っているので、その元の額を戻す
+        // （再雇用で下がった月給で辞めても、二重に下げない）.
+        adjustment -= PublicDemoSalary.laborCostFor(
+          PublicDemoSalary.currentMonthlySalaryFor(
+                departure.engineerId,
+                applicants: const [],
+              ) ??
+              departure.monthlySalary,
+        );
       }
       // 退職に伴う費用: the month after leaving still costs one month of
       // labor (有給消化と引き継ぎ), so losing someone is never free.
@@ -952,12 +969,68 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   }
 
   PublicDemoAggregate _afterAprilCloseManagement(PublicDemoAggregate closed) {
-    final m = closed.state.management;
-    if (identical(closed, this) ||
-        closed.state.financialStatus.isTerminal ||
-        !_salesRepJoinsAfter(m, state.month)) {
+    if (identical(closed, this) || closed.state.financialStatus.isTerminal) {
       return closed;
     }
+    return _withAprilSalesRep(_withAprilRetirement(closed));
+  }
+
+  /// 定年・再雇用: 4月の締めは退職の処理を通らないので、定年退職を
+  /// ここで行う（ほかの締めと同じく、評判や同僚の満足度には数えない）.
+  PublicDemoAggregate _withAprilRetirement(PublicDemoAggregate closed) {
+    var m = closed.state.management;
+    var nextState = closed.state;
+    var nextWorkflow = closed.workflow;
+    for (final engineer in [...closed.workflow.engineers]) {
+      final record = m.retirements[engineer.id];
+      if (record == null || state.month < record.endMonth) continue;
+      final reason = record.reemployed
+          ? PublicDemoDepartureReason.reemploymentEnd
+          : PublicDemoDepartureReason.retirement;
+      nextWorkflow = nextWorkflow.removeDepartedEngineer(engineer.id);
+      nextState = nextState.recordDeparture(
+        engineerId: engineer.id,
+        assignedCount: nextWorkflow
+            .assignedEngineerIds(month: nextState.month)
+            .length,
+      );
+      m = m.copyWith(
+        satisfactionDeltas: {...m.satisfactionDeltas}..remove(engineer.id),
+        departures: [
+          ...m.departures,
+          PublicDemoDeparture(
+            engineerId: engineer.id,
+            name: engineer.name,
+            month: state.month,
+            monthlySalary: record.salaryBefore,
+            wasFounder: PublicDemoSatisfaction.isFounder(engineer.id),
+            reason: reason,
+            joinedMonth: m.joinMonths[engineer.id],
+          ),
+        ],
+        events: [
+          ...m.events,
+          PublicDemoManagementEvent(
+            month: state.month,
+            kind: PublicDemoManagementEventKind.retirement,
+            engineerId: engineer.id,
+            text:
+                '${engineer.name}が${reason.label}で退職した'
+                '（退職金${record.severance ~/ 10000}万円）',
+          ),
+        ],
+      );
+    }
+    if (identical(m, closed.state.management)) return closed;
+    return PublicDemoAggregate._(
+      state: nextState.withManagement(m),
+      workflow: nextWorkflow,
+    );
+  }
+
+  PublicDemoAggregate _withAprilSalesRep(PublicDemoAggregate closed) {
+    final m = closed.state.management;
+    if (!_salesRepJoinsAfter(m, state.month)) return closed;
     final added = PublicDemoSalesRep.memberCapacityIn(
       closed.state,
       month: state.month + 1,
@@ -1850,6 +1923,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     final warnings = {...m.warningMonths};
     final departures = [...m.departures];
     final departedIds = <String>{};
+    // 定年・再雇用: この締めで定年退職・再雇用が満了する人（下の退職と違い、
+    // 評判・同僚の満足度・退職の上限には数えない）.
+    final retiredIds = <String>{};
     final newVacancies = <PublicDemoVacancy>[];
     final colleagueShakes = <String, int>{};
     void depart(
@@ -1865,13 +1941,16 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           engineerId: id,
           name: engineer.name,
           month: month,
-          monthlySalary:
-              PublicDemoSalary.currentMonthlySalaryFor(
-                id,
-                applicants: nextWorkflow.joinedApplicants,
-                month: month,
-              ) ??
-              0,
+          monthlySalary: m.salaryAfterRetirement(
+            id,
+            PublicDemoSalary.currentMonthlySalaryFor(
+                  id,
+                  applicants: nextWorkflow.joinedApplicants,
+                  month: month,
+                ) ??
+                0,
+            month,
+          ),
           wasFounder: PublicDemoSatisfaction.isFounder(id),
           reason: reason,
           joinedMonth: m.joinMonths[id],
@@ -1889,10 +1968,31 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       );
     }
 
+    // 定年・再雇用: 定年退職（断った人）と、65歳になる前の年度末を迎えた
+    // 再雇用の人。年度の終わりで続けられるプレイでは、3月の締めでも行う.
+    if (!yearEnd || state.playMode.canContinueAfterYearEnd) {
+      for (final engineer in [...nextWorkflow.engineers]) {
+        final record = m.retirements[engineer.id];
+        if (record == null || month < record.endMonth) continue;
+        final reason = record.reemployed
+            ? PublicDemoDepartureReason.reemploymentEnd
+            : PublicDemoDepartureReason.retirement;
+        depart(
+          engineer,
+          '${engineer.name}が${reason.label}で退職した'
+          '（退職金${record.severance ~/ 10000}万円）',
+          reason: reason,
+          kind: PublicDemoManagementEventKind.retirement,
+        );
+        retiredIds.add(engineer.id);
+      }
+    }
+
     if (!yearEnd) {
       // 撤退・契約終了・相談（2026-12-18）: 退職を受け入れた人（1年の上限に
       // かかわらず、本人の希望どおり辞める）.
       for (final engineer in [...nextWorkflow.engineers]) {
+        if (departedIds.contains(engineer.id)) continue;
         if (!acceptedResignations.contains(engineer.id)) continue;
         depart(
           engineer,
@@ -2191,7 +2291,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       );
       deltas.remove(id);
       // A colleague leaving shakes everyone who stays.
-      for (final engineer in nextWorkflow.engineers) {
+      for (final engineer in [
+        if (!retiredIds.contains(id)) ...nextWorkflow.engineers,
+      ]) {
         deltas[engineer.id] =
             (deltas[engineer.id] ?? 0) +
             PublicDemoSatisfaction.colleagueDepartureDelta;
@@ -2207,6 +2309,14 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             if (!departedIds.contains(entry.key)) entry.key: entry.value,
         },
       );
+    }
+
+    // 定年・再雇用: 再雇用の途中で辞めた人の退職金は、次の締めで払う.
+    var retirements = m.retirements;
+    for (final id in departedIds.difference(retiredIds)) {
+      final record = retirements[id];
+      if (record == null || !record.reemployed) continue;
+      retirements = {...retirements, id: record.payingAt(month + 1)};
     }
 
     // 4. An accepted lead/team project starts next month.
@@ -2422,7 +2532,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     //    sales this month). 社員パラメータ（2026-12-16）: 営業へ配置転換した
     //    社員が辞めたら、行動+2もなくなる.
     final afterDepartures = m.copyWith(departures: departures);
-    if (!yearEnd) {
+    if (!yearEnd || retiredIds.isNotEmpty) {
       // 営業の複数採用（2026-12-20）: 動く人の顔ぶれと能力で、行動の増えが
       // 変わる（入社・退職で差分だけ動かす）.
       final capNow = PublicDemoSalesRep.memberCapacityIn(
@@ -2534,7 +2644,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       );
       final breakdown = PublicDemoReputation.breakdownFor(
         month: month,
-        departures: departedIds.length,
+        departures: departedIds.length - retiredIds.length,
         satisfaction: settled.values,
         renewals: renewals.length,
         welfare: PublicDemoWelfare.packageIn(m, month),
@@ -2567,6 +2677,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       satisfactionDeltas: deltas,
       warningMonths: warnings,
       departures: departures,
+      retirements: retirements,
       renewalChoices: const {},
       contractTalks: talks,
       troubles: troubles,

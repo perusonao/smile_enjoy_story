@@ -366,19 +366,16 @@ extension _SStatusCards on _S {
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              '社員の満足度',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
+            const Text('社員の満足度', style: TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             Text('満足度：${PublicDemoEmployeeCondition.label(morale)}'),
             Text('会社への信頼：${PublicDemoEmployeeCondition.label(trust)}'),
             const SizedBox(height: 4),
             Text(reason, style: Theme.of(context).textTheme.bodySmall),
-            if (!s.isCloseBlocked && a.canRequestRaiseIn(s.month)) ...const [
+            if (!s.isCloseBlocked && _game.canRequestRaise(a)) ...const [
               SizedBox(height: 8),
             ],
-            if (!s.isCloseBlocked && a.canRequestRaiseIn(s.month))
+            if (!s.isCloseBlocked && _game.canRequestRaise(a))
               FilledButton(
                 key: Key('public-demo-raise-request-${a.id}'),
                 onPressed: () =>

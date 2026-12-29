@@ -67,7 +67,9 @@ import 'public_demo_nurture.dart';
 import 'public_demo_first_ask.dart';
 import 'public_demo_hiring_interview.dart';
 import 'public_demo_one_on_one_game.dart';
+import 'public_demo_raise.dart';
 import 'public_demo_referral.dart';
+import 'public_demo_retirement.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_management_state.dart';
 import 'public_demo_price_tier.dart';
@@ -110,6 +112,7 @@ part 'public_demo_aggregate_continue.dart';
 part 'public_demo_aggregate_partner.dart';
 part 'public_demo_aggregate_welfare.dart';
 part 'public_demo_aggregate_referral.dart';
+part 'public_demo_aggregate_retirement.dart';
 part 'public_demo_aggregate_privacy.dart';
 part 'public_demo_aggregate_in_house.dart';
 part 'public_demo_aggregate_contract_work.dart';
@@ -936,9 +939,9 @@ class PublicDemoAggregate {
     final taken = _copyWith(state: state.takeEmergencyLoan());
     // 月次の見込みは、締めた月の月末直前の値を締めのときに残してある（融資は
     // 「決めたお金」として、結果の見込みに織り込まれる）.
-    return taken
-        ._withValueScenesRefreshed()
-        ._withYearValueRecorded(closedMonth);
+    return taken._withValueScenesRefreshed()._withYearValueRecorded(
+      closedMonth,
+    );
   }
 
   /// 緊急融資を受けず、ゲームオーバーにする. 判断待ちのときだけ.
@@ -2330,7 +2333,8 @@ class PublicDemoAggregate {
               monthlyExpenses:
                   monthlyExpenses +
                   officeExpenseAdjustmentFor(4) +
-                  welfareCostFor(4),
+                  welfareCostFor(4) +
+                  retirementExpenseAdjustmentFor(4),
               assignedRates: billingRates,
               orderedEngineers: workflow.orderedEngineerCount,
             ).state,

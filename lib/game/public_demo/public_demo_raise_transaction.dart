@@ -29,7 +29,9 @@ class PublicDemoRaiseTransaction {
         status: PublicDemoRaiseTransactionStatus.fiscalYearCompleted,
       );
     }
-    if (!applicant.canRequestRaiseIn(decisionMonth)) {
+    if (!applicant.canRequestRaiseIn(decisionMonth) ||
+        // 定年・再雇用: 再雇用の条件は決まっているので、昇給の相談はない.
+        state.management.isReemployed(applicant.id)) {
       return PublicDemoRaiseTransactionResult._(
         applicant: applicant,
         status: PublicDemoRaiseTransactionStatus.notEligible,

@@ -1,4 +1,5 @@
-import 'package:smile_enjoy_story/domain/domain.dart' show Industry, RemotePolicy;
+import 'package:smile_enjoy_story/domain/domain.dart'
+    show Industry, RemotePolicy;
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_bonus.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_in_house.dart';
@@ -326,6 +327,26 @@ class PublicDemoStrategyBot {
   /// 紹介手当（2026-12-27）: 通年の額（検証用. 初期値はなし）.
   static PublicDemoReferralAllowance referralStyle =
       PublicDemoReferralAllowance.none;
+
+  /// 定年・再雇用（検証用. 60歳以上の社員がいないプレイでは何もしない）.
+  static PublicDemoRetirementStyle retirementStyle =
+      PublicDemoRetirementStyle.reemploy;
+
+  static PublicDemoAggregate _applyRetirement(PublicDemoAggregate aggregate) {
+    var current = aggregate;
+    for (final id in current.retirementDueIds) {
+      final terms = current.retirementTermsOf(id)!;
+      final reemploy =
+          terms.canReemploy &&
+          switch (retirementStyle) {
+            PublicDemoRetirementStyle.reemploy => true,
+            PublicDemoRetirementStyle.retire => false,
+            PublicDemoRetirementStyle.whenAssigned => terms.monthlyRate != null,
+          };
+      current = current.decideRetirement(id, reemploy: reemploy);
+    }
+    return current;
+  }
 
   static PublicDemoAggregate _applyContractWork(PublicDemoAggregate aggregate) {
     if (contractStyle == PublicDemoContractStyle.none) return aggregate;
@@ -1147,20 +1168,24 @@ class PublicDemoStrategyBot {
       // 市場の常駐化（2026-12-24・検証用）: 勤務形態の狙い.
       value += switch (PublicDemoWorkStyleFocus.current) {
         null => 0,
-        PublicDemoWorkStyleChoice.onsite => switch (project.project.remotePolicy) {
-          RemotePolicy.onsite => 2e12,
-          RemotePolicy.weeklyThree => 1e12,
-          _ => 0,
-        },
-        PublicDemoWorkStyleChoice.remote => switch (project.project.remotePolicy) {
-          RemotePolicy.remote => 2e12,
-          RemotePolicy.hybrid => 1e12,
-          _ => 0,
-        },
+        PublicDemoWorkStyleChoice.onsite =>
+          switch (project.project.remotePolicy) {
+            RemotePolicy.onsite => 2e12,
+            RemotePolicy.weeklyThree => 1e12,
+            _ => 0,
+          },
+        PublicDemoWorkStyleChoice.remote =>
+          switch (project.project.remotePolicy) {
+            RemotePolicy.remote => 2e12,
+            RemotePolicy.hybrid => 1e12,
+            _ => 0,
+          },
         PublicDemoWorkStyleChoice.fit =>
-          aggregate.workPreferenceFor(engineerId).fitFor(
-                    PublicDemoWorkStyle.of(project.project.remotePolicy),
-                  ) ==
+          aggregate
+                      .workPreferenceFor(engineerId)
+                      .fitFor(
+                        PublicDemoWorkStyle.of(project.project.remotePolicy),
+                      ) ==
                   PublicDemoWorkFit.ok
               ? 1e12
               : 0,
@@ -1401,6 +1426,9 @@ class PublicDemoStrategyBot {
     final month = current.state.month;
     if (current.state.isCloseBlocked) return current;
 
+    // 定年・再雇用は、ほかの判断より先に決める.
+    current = _applyRetirement(current);
+
     // 紹介手当（2026-12-27）: 決めた額にする（資金不足で上げられなければ次の月）.
     current = current.changeReferralAllowance(referralStyle);
 
@@ -1555,10 +1583,12 @@ class PublicDemoStrategyBot {
     );
     if (current.management.salesStaffCount < style.target &&
         style.accepts(gain: gain, salary: met.requestedSalary)) {
-      return _makeRoom(current, PublicDemoStrategyPolicy.standard)
-          .offerSalesApplicant(
-            annualIncome: policy.offerStyle.annualFor(met.requestedAnnual),
-          );
+      return _makeRoom(
+        current,
+        PublicDemoStrategyPolicy.standard,
+      ).offerSalesApplicant(
+        annualIncome: policy.offerStyle.annualFor(met.requestedAnnual),
+      );
     }
     return current.declineSalesApplicant();
   }
@@ -2284,7 +2314,9 @@ class PublicDemoStrategyPolicy {
   /// This policy with a different 自社開発の方針 (検証用).
   PublicDemoStrategyPolicy withInHouse(PublicDemoInHouseStyle style) => _copy(
     inHouseStyle: style,
-    label: style == PublicDemoInHouseStyle.skip ? name : '$name(${style.label})',
+    label: style == PublicDemoInHouseStyle.skip
+        ? name
+        : '$name(${style.label})',
   );
 
   /// 賞与の査定の付け方（初期値は判断なし＝これまでと同じ）.
@@ -2315,7 +2347,9 @@ class PublicDemoStrategyPolicy {
   /// This policy with a different [offerStyle] (検証用).
   PublicDemoStrategyPolicy withOffer(PublicDemoOfferStyle style) => _copy(
     offerStyle: style,
-    label: style == PublicDemoOfferStyle.requested ? name : '$name(${style.label})',
+    label: style == PublicDemoOfferStyle.requested
+        ? name
+        : '$name(${style.label})',
   );
 
   /// This policy with a different [tripStyle] (検証用).
@@ -3187,3 +3221,6 @@ class PublicDemoWorkStyleFocus {
     }
   }
 }
+
+/// 定年の答え方（検証用）.
+enum PublicDemoRetirementStyle { reemploy, retire, whenAssigned }

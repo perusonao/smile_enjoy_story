@@ -504,7 +504,7 @@ extension _SRecommendedActions on _S {
   /// Mirrors `employeeConditionCard`'s raise button. `isCloseBlocked` is
   /// already excluded upstream; `canRequestRaiseIn` stays the authority.
   void _addRaiseCandidate(_AddCandidate add, PublicDemoApplicant a) {
-    if (!a.canRequestRaiseIn(s.month)) return;
+    if (!_game.canRequestRaise(a)) return;
     add(
       HomeRecommendedActionKind.raiseRequest,
       () =>

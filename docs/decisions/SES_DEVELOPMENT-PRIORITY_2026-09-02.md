@@ -46,6 +46,13 @@ Report: `docs/reports/2026-12-29_client_slots_bonus_proration.md` / Draft PR: br
 
 ---
 
+## Owner決定（2026-12-29）— 定年・再雇用
+
+60歳で定年の判断を出し、再雇用（給与70%、65歳まで）か退職（退職金）を選ぶ。
+年齢を採用の合否に使わない方針は変えない。仕様と仕様にない判断は
+`docs/decisions/SES_RETIREMENT-REEMPLOYMENT_2026-12-29.md`、結果は
+`docs/reports/2026-12-29_retirement_reemployment.md`（Draft PR、PR #280は取り込まない）。
+
 ## Owner決定（2026-12-28）— 夜テストプレイ高優先度1件目: 判断キュー圧縮
 
 実施はDraft PR（ブランチ `claude/vigilant-goodall-82vgjr`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-28_decision_queue_compression.md`。

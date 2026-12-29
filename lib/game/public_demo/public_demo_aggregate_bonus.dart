@@ -56,13 +56,16 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
   int get bonusMonthlyExpenses =>
       monthEndExpenses + managementExpenseAdjustmentFor(state.month);
 
-  int _bonusSalaryOf(String engineerId) =>
-      PublicDemoSalary.currentMonthlySalaryFor(
-        engineerId,
-        applicants: workflow.joinedApplicants,
-        month: state.month,
-      ) ??
-      0;
+  int _bonusSalaryOf(String engineerId) => management.salaryAfterRetirement(
+    engineerId,
+    PublicDemoSalary.currentMonthlySalaryFor(
+          engineerId,
+          applicants: workflow.joinedApplicants,
+          month: state.month,
+        ) ??
+        0,
+    state.month,
+  );
 
   /// [engineerId] の、[bonusMonth] の賞与に対する在籍.
   PublicDemoBonusTenure bonusTenureOf(String engineerId, {int? bonusMonth}) =>
@@ -184,7 +187,10 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
     // 在籍している人と、今月の締めで入社する人（内定を受けた人）.
     final members = <({int salary, int? joinClose})>[
       for (final engineer in workflow.engineers)
-        if (_bonusSalaryOf(engineer.id) > 0)
+        // 定年・再雇用: 支払う月より前に雇用が終わる人には払わない.
+        if (_bonusSalaryOf(engineer.id) > 0 &&
+            (management.retirements[engineer.id]?.endMonth ?? payMonth) >=
+                payMonth)
           (
             salary: _bonusSalaryOf(engineer.id),
             joinClose: PublicDemoSalary.joinCloseMonthFor(

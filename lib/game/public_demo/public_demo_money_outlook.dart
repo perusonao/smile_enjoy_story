@@ -55,11 +55,15 @@ enum PublicDemoMoneyItemKind {
   /// 紹介手当（2026-12-27）: 紹介で入社した人の手当（締めで払う）.
   referral('紹介手当'),
 
+  /// 定年・再雇用: 退職金（締めで払う）.
+  retirement('退職金'),
+
   /// Pマーク／ISMS（2026-12-20）: 申請費用と維持費（締めで払う）.
   certification('認証'),
 
   /// 自社開発（2026-12-21）: 開発費（締めで払う）.
   inHouse('自社開発'),
+
   /// 受託案件（2026-12-21）: 残業代・違約金・納品の報酬（締めで動く）.
   contractWork('受託'),
 
@@ -89,6 +93,7 @@ enum PublicDemoMoneyItemKind {
     partner ||
     welfare ||
     referral ||
+    retirement ||
     certification ||
     inHouse ||
     contractWork ||
@@ -139,6 +144,7 @@ class PublicDemoMoneyMonth {
     int partnerPaid = 0,
     int welfareCost = 0,
     int referralCost = 0,
+    int retirementCost = 0,
     int certificationCost = 0,
     int inHouseCost = 0,
     int contractCash = 0,
@@ -156,6 +162,7 @@ class PublicDemoMoneyMonth {
         partnerPaid -
         welfareCost -
         referralCost -
+        retirementCost -
         certificationCost -
         inHouseCost -
         contractCash;
@@ -184,6 +191,8 @@ class PublicDemoMoneyMonth {
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.welfare, welfareCost),
       if (referralCost != 0)
         PublicDemoMoneyItem(PublicDemoMoneyItemKind.referral, referralCost),
+      if (retirementCost != 0)
+        PublicDemoMoneyItem(PublicDemoMoneyItemKind.retirement, retirementCost),
       if (certificationCost != 0)
         PublicDemoMoneyItem(
           PublicDemoMoneyItemKind.certification,

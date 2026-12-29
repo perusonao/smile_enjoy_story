@@ -24,6 +24,7 @@ import 'public_demo_return_day_decisions.dart';
 import 'public_demo_sales_review_decisions.dart';
 import 'public_demo_welfare_decisions.dart';
 import 'public_demo_random_event_decisions.dart';
+import 'public_demo_retirement_decisions.dart';
 import 'public_demo_sales_decisions.dart';
 import 'public_demo_talk_decisions.dart';
 import 'public_demo_contact_decisions.dart';
@@ -108,6 +109,9 @@ enum PublicDemoDecisionKind {
   /// ひよりの進路（Owner決定 2026-12-20）: 1年目の途中に出る強制イベント.
   hiyoriPath,
 
+  /// 定年・再雇用: 60歳になった社員の強制判断.
+  retirement,
+
   /// 撤退・契約終了・相談（Owner決定 2026-12-18）: 社員からの「現場を
   /// 抜けたい」「会社を辞めたい」相談.
   consultation,
@@ -181,6 +185,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
     PublicDemoDecisionKind.contractDelay => '受託の遅れ',
     PublicDemoDecisionKind.visaRenewal => '在留資格',
     PublicDemoDecisionKind.hiyoriPath => 'ひよりの進路',
+    PublicDemoDecisionKind.retirement => '定年',
     PublicDemoDecisionKind.consultation => '社員の相談',
     PublicDemoDecisionKind.vacancy => '代わりの人',
     PublicDemoDecisionKind.trouble => '社員のトラブル',
@@ -261,6 +266,8 @@ class PublicDemoPendingDecision {
   bool get mustDecide =>
       kind == PublicDemoDecisionKind.joinOffer ||
       kind == PublicDemoDecisionKind.returnDay ||
+      // 定年・再雇用は、選ばないと月を進められない.
+      kind == PublicDemoDecisionKind.retirement ||
       // 賞与の査定は決めるまで月を締められない（2026-12-23: 「今月見送り」と
       // 食い違わないよう、ほかの強制判断と同じく扱う）.
       kind == PublicDemoDecisionKind.summerBonus ||
@@ -525,9 +532,14 @@ class PublicDemoDecisions {
 
     // 外国籍エンジニアの在留資格の更新（2026-12-20）.
     items.addAll(PublicDemoForeignDecisions.pending(aggregate));
+    // 定年・再雇用（60歳になった社員）.
+    items.addAll(PublicDemoRetirementDecisions.pending(aggregate));
 
     final departedIds = {
       for (final d in management.departures) d.engineerId,
+      // 定年退職を決めた人は今月で辞めるので、ほかの判断は出さない.
+      for (final r in management.retirements.values)
+        if (!r.reemployed) r.engineerId,
     };
     final activeEngineerIds = {
       for (final e in aggregate.workflow.engineers)
@@ -662,6 +674,8 @@ class PublicDemoDecisions {
       ? PublicDemoForeignDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.hiyoriPath
       ? PublicDemoHiyoriDecisions.specFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.retirement
+      ? PublicDemoRetirementDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.consultation ||
             decision.kind == PublicDemoDecisionKind.vacancy
       ? PublicDemoTalkDecisions.specFor(aggregate, decision)
@@ -1140,6 +1154,9 @@ class PublicDemoDecisions {
     }
     if (decision.kind == PublicDemoDecisionKind.hiyoriPath) {
       return PublicDemoHiyoriDecisions.apply(aggregate, optionId);
+    }
+    if (decision.kind == PublicDemoDecisionKind.retirement) {
+      return PublicDemoRetirementDecisions.apply(aggregate, decision, optionId);
     }
     if (decision.kind == PublicDemoDecisionKind.consultation ||
         decision.kind == PublicDemoDecisionKind.vacancy) {

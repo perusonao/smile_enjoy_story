@@ -638,7 +638,9 @@ class PublicDemoDecisions {
     return switch (kind) {
       PublicDemoStoryEventKind.foundingLoan => '公庫が300万円を利息なしで貸してくれる。借りるのは今月だけ',
       PublicDemoStoryEventKind.firstHire => '応募者と面接して「この人に賭ける」か決める',
-      PublicDemoStoryEventKind.teamProject => '1人85万円/月以上・3名+Lv4のリーダーが条件',
+      PublicDemoStoryEventKind.teamProject =>
+        '1人${publicDemoManYen(PublicDemoPosition.pl.minRate)}/月以上・'
+            '${PublicDemoPosition.pl.headcount}名+Lv${PublicDemoPosition.pl.requiredLevel}のリーダーが条件',
       PublicDemoStoryEventKind.poaching =>
         '${target == null ? '' : _nameOf(aggregate, target)}に他社から声がかかった',
       PublicDemoStoryEventKind.founderBranch => '佐藤 健が「独立したい」と打ち明けた',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../game/public_demo/public_demo_money_outlook.dart';
 import '../../game/public_demo/public_demo_monthly_cash_flow.dart';
 import '../../game/public_demo/public_demo_month_label.dart';
 import '../theme.dart';
@@ -14,13 +15,33 @@ import '../theme.dart';
 /// receivable explanation live behind an [ExpansionTile] so the card stays
 /// short on a phone screen.
 class PublicDemoMonthlyCashFlowCard extends StatelessWidget {
-  const PublicDemoMonthlyCashFlowCard({super.key, required this.flow});
+  const PublicDemoMonthlyCashFlowCard({
+    super.key,
+    required this.flow,
+    this.money,
+  });
 
   final PublicDemoMonthlyCashFlow flow;
+
+  /// 同じ月の内訳（[PublicDemoMoneyCommands.latestMoneyResult] の実績）.
+  /// 認証・移転・福利厚生などの出金は記録の給与の中にあるので、ここから
+  /// 行に分ける. null なら [flow] の項目だけで作る.
+  final PublicDemoMoneyMonth? money;
 
   @override
   Widget build(BuildContext context) {
     final monthLabel = publicDemoMonthLabel(flow.month);
+    final money =
+        this.money ?? PublicDemoMoneyMonth.fromFlow(flow, eventCash: 0);
+    // 出金の行: 足すと必ず「支出合計」（[PublicDemoMoneyMonth.paidOut]）になる.
+    final paidRows = <(String, int)>[
+      ('給与', money.labor),
+      ('固定費', money.rent),
+      for (final item in money.otherItems)
+        if (item.kind != PublicDemoMoneyItemKind.foundingLoan &&
+            item.kind != PublicDemoMoneyItemKind.extraLoan)
+          (_labelOf(item.kind), item.amount),
+    ];
     return Card(
       key: const Key('public-demo-monthly-cash-flow-card'),
       child: Padding(
@@ -35,7 +56,9 @@ class PublicDemoMonthlyCashFlowCard extends StatelessWidget {
             const SizedBox(height: 8),
             _Row('月初現金', formatYen(flow.openingCash)),
             _Row('入金', '+${formatYen(flow.cashReceived)}'),
-            _Row('支出合計', '-${formatYen(flow.totalOutflow)}'),
+            if (money.borrowed != 0)
+              _Row('借入れ（入金）', _signed(money.borrowed)),
+            _Row('支出合計', _signed(-money.paidOut)),
             const Divider(height: 16),
             _Row(
               '月末現金',
@@ -71,20 +94,8 @@ class PublicDemoMonthlyCashFlowCard extends StatelessWidget {
                   title: const Text('支出の内訳を見る', style: TextStyle(fontSize: 13)),
                   childrenPadding: const EdgeInsets.only(bottom: 4),
                   children: [
-                    _Row('給与', '-${formatYen(flow.salaryPaid)}'),
-                    _Row('固定費', '-${formatYen(flow.fixedCostsPaid)}'),
-                    if (flow.bonusPaid > 0)
-                      _Row('賞与', '-${formatYen(flow.bonusPaid)}'),
-                    if (flow.trainingCost > 0)
-                      _Row('研修費', '-${formatYen(flow.trainingCost)}'),
-                    if (flow.recruitmentCost > 0)
-                      _Row('採用費', '-${formatYen(flow.recruitmentCost)}'),
-                    if (flow.loanReceived > 0)
-                      _Row('融資（入金）', '+${formatYen(flow.loanReceived)}'),
-                    if (flow.loanRepaid > 0)
-                      _Row('融資返済', '-${formatYen(flow.loanRepaid)}'),
-                    if (flow.interestPaid > 0)
-                      _Row('利息', '-${formatYen(flow.interestPaid)}'),
+                    for (final (label, amount) in paidRows)
+                      _Row(label, _signed(-amount)),
                   ],
                 ),
               ),
@@ -95,6 +106,19 @@ class PublicDemoMonthlyCashFlowCard extends StatelessWidget {
     );
   }
 }
+
+/// 「-¥300,000」「+¥500,000」. 出金は負で渡す.
+String _signed(int yen) => '${yen <= 0 ? '-' : '+'}${formatYen(yen.abs())}';
+
+String _labelOf(PublicDemoMoneyItemKind kind) => switch (kind) {
+  PublicDemoMoneyItemKind.training => '研修費',
+  PublicDemoMoneyItemKind.recruitment => '採用費',
+  PublicDemoMoneyItemKind.loanRepaid => '融資返済',
+  PublicDemoMoneyItemKind.office => '移転・戻り',
+  PublicDemoMoneyItemKind.certification => 'Pマーク・ISMS',
+  PublicDemoMoneyItemKind.partner => '協力会社',
+  _ => kind.label,
+};
 
 class _Row extends StatelessWidget {
   const _Row(this.label, this.value, {this.emphasis = false, this.color});

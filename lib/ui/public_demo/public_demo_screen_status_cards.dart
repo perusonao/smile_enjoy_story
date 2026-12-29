@@ -290,6 +290,7 @@ extension _SStatusCards on _S {
             key: _monthlyCashFlowKey,
             child: PublicDemoMonthlyCashFlowCard(
               flow: s.latestMonthlyCashFlow!,
+              money: _game.latestMoneyResult?.actual,
             ),
           ),
         );

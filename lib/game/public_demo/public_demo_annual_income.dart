@@ -1,3 +1,4 @@
+import 'public_demo_exact_man.dart';
 import 'public_demo_salary.dart';
 
 /// 入社時の給与を「年収（賞与込み）」で決めるための計算（Owner決定 2026-12-21）.
@@ -38,6 +39,16 @@ class PublicDemoAnnualIncome {
   /// 希望月給から求める希望年収.
   static int requestedAnnualOf(int requestedMonthlySalary) =>
       requestedMonthlySalary * totalMonths;
+
+  /// 希望額の表示（どの画面も同じ単位・同じ順）: 「年収420万円（月給30万円）」.
+  /// 見出し（「希望」「希望年収」）は画面側で付ける.
+  static String requestedAmount(int requestedMonthlySalary) =>
+      '${man(requestedAnnualOf(requestedMonthlySalary))}'
+      '（月給${publicDemoExactManYen(requestedMonthlySalary)}）';
+
+  /// 「希望年収420万円（月給30万円）」.
+  static String requestedLabel(int requestedMonthlySalary) =>
+      '希望年収${requestedAmount(requestedMonthlySalary)}';
 
   /// スライダーで選べる提示年収（昇順）。希望年収そのものは必ず含む.
   static List<int> choices(int requestedAnnual) {

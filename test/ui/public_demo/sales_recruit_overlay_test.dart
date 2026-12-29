@@ -72,7 +72,7 @@ Future<void> _pump(WidgetTester tester, PublicDemoAggregate a) async {
 Future<void> _expectClean(WidgetTester tester, String reason) async {
   for (var i = 0; i < 12; i++) {
     final later = find.text('あとで');
-    final queue = find.textContaining('件目');
+    final queue = find.textContaining('枚目');
     if (queue.evaluate().isEmpty || later.evaluate().isEmpty) break;
     await tester.tap(later.first);
     await tester.pumpAndSettle();

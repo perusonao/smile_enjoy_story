@@ -1719,7 +1719,7 @@ class PublicDemoApplicantResume {
 
   String get salaryLine =>
       '前職年収${PublicDemoAnnualIncome.man(previousAnnualIncome)}'
-      '・希望年収${PublicDemoAnnualIncome.man(requestedAnnualIncome)}';
+      '・${PublicDemoAnnualIncome.requestedLabel(requestedMonthlySalary)}';
 
   /// 採用面談ミニゲーム: 給与の本音がうっすらしか分からなかったときの一言.
   final String? salaryHint;

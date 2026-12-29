@@ -134,6 +134,71 @@ class PublicDemoInterviewRun {
   bool? get passed =>
       finished ? !plan.probed && effectiveRate > plan.roll : null;
 
+  /// 合否の理由（夜テストプレイ中優先度: 合否と理由が食い違わない）. 合否を
+  /// 決めたこの進行だけから作るので、[PublicDemoInterviewFactor.good] は必ず
+  /// [passed] と同じ. 先頭が主な理由. 途中なら空.
+  List<PublicDemoInterviewFactor> get reasonFactors {
+    final passed = this.passed;
+    if (passed == null) return const [];
+    final strongCount = plan.strong.where((s) => s).length;
+    final weakCount = plan.strong.length - strongCount;
+    final advice = plan.partner ? plan.advice : null;
+    final followed =
+        advice != null &&
+        advice.fit != PublicDemoAttendFit.either &&
+        (advice.fit == PublicDemoAttendFit.attend) == plan.attended;
+    final place = plan.partner ? '' : '客先の現場は';
+    final texts = <String>[];
+    if (passed) {
+      if (followed) texts.add(advice.headline);
+      if (strongCount >= 2) {
+        texts.add('${plan.strong.length}問中$strongCount問を本人がしっかり答えた');
+      }
+      if (plan.strictness == PublicDemoInterviewStrictness.easy) {
+        texts.add('$place易しい案件で、受け答えが通りやすかった');
+      }
+      if (texts.isEmpty) texts.add('詰まる場面はあったが、全体の見込みが上回った');
+    } else {
+      if (plan.probed) texts.add('盛った経歴を突っ込まれた');
+      if (playFailureReason case final reason?) texts.add(reason);
+      if (advice != null &&
+          advice.fit != PublicDemoAttendFit.either &&
+          !followed) {
+        texts.add(advice.headline);
+      }
+      if (weakCount > 0) texts.add('詰まる質問が$weakCount問あった');
+      if (plan.strictness == PublicDemoInterviewStrictness.strict) {
+        texts.add('$place厳しい案件で、見込みに届かなかった');
+      }
+      if (texts.isEmpty) texts.add('あと一歩、合格の見込みに届かなかった');
+    }
+    return [
+      for (final text in texts)
+        PublicDemoInterviewFactor(text, good: passed),
+    ];
+  }
+
+  /// 選び方が合否を分けた見送りの理由（選び方を変えても結果が同じなら null.
+  /// そのときは経験などの見込みが理由）.
+  String? get playFailureReason {
+    if (passed != false || plan.probed || !plan.partner) return null;
+    // 振る舞いの減点がなければ通っていた.
+    if (plan.baseRate > plan.roll && effectiveRate < plan.baseRate) {
+      return '面談の受け答えで減点され、合格ラインに届かなかった';
+    }
+    // 同席の判断が勧めと逆で、勧め通りなら通っていた.
+    final advice = plan.advice;
+    final against = plan.attended
+        ? advice.fit == PublicDemoAttendFit.alone
+        : advice.fit == PublicDemoAttendFit.attend;
+    if (against && effectiveRate + plan.attendTilt.abs() > plan.roll) {
+      return plan.attended
+          ? '本人だけ向きの面談に同席したことが響いた'
+          : '同席向きの面談を本人だけで受けたことが響いた';
+    }
+    return null;
+  }
+
   /// 同席していれば補足できた場面（同席なしのとき、本人が詰まった最初の質問）.
   ///
   /// 本人重視型の相手は補足を嫌がるので、不合格のときも同席を勧めない
@@ -213,30 +278,6 @@ class PublicDemoInterviewPlan {
     weakCount: weakCount,
     formatAloneAdjust: formatAloneAdjust,
   );
-
-  /// 合否の理由（結果で開示）: 勧めた理由と同じ1行. 勧め（同席／本人だけ）に
-  /// 沿った受け方なら有利、逆なら不利として出す.
-  List<PublicDemoInterviewFactor> get reasonFactors {
-    if (!partner) {
-      return [
-        if (strictness != PublicDemoInterviewStrictness.normal)
-          PublicDemoInterviewFactor(
-            // 客先面談は本人だけで受けるので、同席の話は書かない.
-            '客先の現場は${strictness.label}',
-            good: strictness == PublicDemoInterviewStrictness.easy,
-          ),
-      ];
-    }
-    final advice = this.advice;
-    return [
-      PublicDemoInterviewFactor(
-        advice.headline,
-        good:
-            advice.fit == PublicDemoAttendFit.either ||
-            (advice.fit == PublicDemoAttendFit.attend) == attended,
-      ),
-    ];
-  }
 
   String get interviewerLabel => partner ? '上位会社の担当' : '客先の現場リーダー';
 

@@ -1,6 +1,6 @@
 # 取引先枠の待機見通しと、賞与の在籍按分・積立表示
 
-Date: 2026-12-29 / Branch: `claude/loving-volta-vmm9b8` / Base: `main`（8a1fb16）。PR #280 は取り込んでいない。
+Date: 2026-12-29 / Branch: `claude/loving-volta-vmm9b8` / Base: `main`（8a1fb16 で作業を始め、4879cb7 を取り込み済み。前後比較と感度分析は 4879cb7 を基準に取り直した）。PR #280 は取り込んでいない。
 
 ## 1. 変更内容
 
@@ -128,7 +128,7 @@ dart run tool/simulate_public_demo_slot_bonus.dart 1000
 
 ## 5. 確認結果
 - `flutter analyze`：No issues found
-- `flutter test`：4015件すべて成功（変更前の `main` は4003件すべて成功）
+- `flutter test`：4024件すべて成功（`main` の 4879cb7 を取り込んだ状態）
 - 追加テスト：`public_demo_bonus_proration_test.dart`、`public_demo_client_slots_test.dart`
 - 更新テスト：`public_demo_summer_bonus_payment_test.dart` の3件は、5月締め入社が2/4か月分、4月締めが3/4か月分になったので期待値を直した
 

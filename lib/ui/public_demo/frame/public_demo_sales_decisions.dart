@@ -3,6 +3,7 @@ import '../../../game/public_demo/public_demo_assignment_pricing.dart';
 import '../../../game/public_demo/public_demo_bonus.dart';
 import '../../../game/public_demo/public_demo_settlement.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_annual_income.dart';
 import '../../../game/public_demo/public_demo_foreign.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
@@ -825,7 +826,7 @@ class PublicDemoSalesDecisions {
               title: '${applicant.name}を採用するか',
               detail:
                   aggregate.resumeFor(applicant.id)?.impression ??
-                  '希望月給${publicDemoManYen(applicant.requestedMonthlySalary)}',
+                  PublicDemoAnnualIncome.requestedLabel(applicant.requestedMonthlySalary),
               costLabel: '人件費',
               importance: 22,
               applicantId: applicant.id,
@@ -844,7 +845,9 @@ class PublicDemoSalesDecisions {
               detail: () {
                 final resume = aggregate.resumeFor(applicant.id);
                 return resume == null
-                    ? '希望月給${publicDemoManYen(applicant.requestedMonthlySalary)}'
+                    ? PublicDemoAnnualIncome.requestedLabel(
+                        applicant.requestedMonthlySalary,
+                      )
                     : '${resume.skillLine}・${resume.salaryLine}';
               }(),
               costLabel: '行動1',
@@ -933,7 +936,7 @@ class PublicDemoSalesDecisions {
               kind: PublicDemoDecisionKind.salesRep,
               title: '営業の${salesApplicant.name}と面接するか',
               detail:
-                  '${salesApplicant.background}・希望月給${publicDemoManYen(salesApplicant.requestedSalary)}',
+                  '${salesApplicant.background}・${PublicDemoAnnualIncome.requestedLabel(salesApplicant.requestedSalary)}',
               costLabel: '行動1',
               importance: 50,
               buttonLabel: '面接するか決める',
@@ -2313,7 +2316,7 @@ class PublicDemoSalesDecisions {
     final moveOption = _moveOfficeOption(aggregate);
     final situation = [
       if (full != null && !pending) '⚠ $full',
-      '履歴書：${applicant == null ? '' : '${applicant.ageAt(aggregate.state.month)}歳・${applicant.gender.label}・日本・${applicant.background}'}・希望月給$salary',
+      '履歴書：${applicant == null ? '' : '${applicant.ageAt(aggregate.state.month)}歳・${applicant.gender.label}・日本・${applicant.background}'}・${PublicDemoAnnualIncome.requestedLabel(requested)}',
       if (applicant != null && applicant.interviewed)
         '面接でわかった能力：${applicant.abilities.summary}'
       else

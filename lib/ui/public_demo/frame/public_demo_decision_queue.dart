@@ -262,7 +262,7 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        '$position/$total件目',
+                        '$position/$total枚目',
                         key: const Key('public-demo-queue-progress'),
                         style: const TextStyle(
                           fontSize: 13,

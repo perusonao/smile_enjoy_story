@@ -232,7 +232,7 @@ void main() {
     expect(find.text('評価：採用基準を満たしています'), findsOneWidget);
     await tapAndSettle(tester, '合格・給与提示');
     expect(find.text('給与を提示'), findsOneWidget);
-    expect(find.text('月給 ¥37万'), findsWidgets);
+    expect(find.text('希望年収518万円（月給37万円）'), findsWidgets);
     await tester.tap(find.byKey(const Key('public-demo-salary-offer-370000')));
     await tester.pumpAndSettle();
     // SES First Fun Quarter AI Replay Audit #2 P1-3: accepting/declining a

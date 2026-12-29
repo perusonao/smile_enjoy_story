@@ -22,7 +22,7 @@ void main() {
       ),
     );
 
-    expect(find.text('月給 ¥32万'), findsOneWidget);
+    expect(find.text('希望年収448万円（月給32万円）'), findsOneWidget);
     expect(find.text('28万円'), findsOneWidget);
     expect(find.text('32万円'), findsOneWidget);
     expect(find.text('36万円'), findsOneWidget);

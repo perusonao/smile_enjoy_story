@@ -50,7 +50,7 @@ class PublicDemoRaiseSheet {
     return PublicDemoDecisionSpec(
       id: 'raise-${applicant.id}',
       title: '${applicant.name}の昇給相談',
-      situation: '今の月給$current、希望は$requested。決めた額は翌月から',
+      situation: '今の月給$current、希望の月給は$requested。決めた額は翌月から',
       hiyoriOpinion: '据え置くと信頼が下がります。小幅でも応えると安心です。',
       salesOpinion: '希望どおり上げれば、長く働いてくれます。',
       salesVoiceName: salesVoiceName,

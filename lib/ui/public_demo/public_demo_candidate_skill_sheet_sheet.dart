@@ -113,7 +113,7 @@ class PublicDemoCandidateSkillSheetSheet extends StatelessWidget {
                   SkillSheetMetricRow('経験', data.experienceLabel),
                   if (data.languageLabel != null)
                     SkillSheetMetricRow('国籍・語学', data.languageLabel!),
-                  SkillSheetMetricRow('希望給与', data.requestedMonthlySalaryLabel),
+                  SkillSheetMetricRow('希望年収', data.requestedMonthlySalaryLabel),
                 ],
               ),
             ),

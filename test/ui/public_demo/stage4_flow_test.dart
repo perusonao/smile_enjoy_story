@@ -360,7 +360,7 @@ void main() {
     await tester.pumpAndSettle();
     // 順番待ちはカードの単位（3枚なら 1/3件目）で進める.
     final progress = _textOf(tester, 'public-demo-queue-progress')!;
-    final bundles = int.parse(RegExp(r'^1/(\d+)件目$').firstMatch(progress)![1]!);
+    final bundles = int.parse(RegExp(r'^1/(\d+)枚目$').firstMatch(progress)![1]!);
     expect(bundles, required, reason: '順番待ちは必須のカードだけ: $progress');
     // カードは360×800に収まる.
     final card = find.byKey(const Key('public-demo-queue-decide'));
@@ -371,7 +371,7 @@ void main() {
     if (later.evaluate().isNotEmpty) {
       await tester.tap(later);
       await tester.pumpAndSettle();
-      expect(_textOf(tester, 'public-demo-queue-progress'), '2/$bundles件目');
+      expect(_textOf(tester, 'public-demo-queue-progress'), '2/$bundles枚目');
     }
     await tester.tap(find.byKey(const Key('public-demo-queue-close')));
     await tester.pumpAndSettle();

@@ -288,7 +288,7 @@ class _PublicDemoHiringInterviewViewState
       line =
           '履歴書：${sales == null ? '' : '${sales.ageAt(_game.state.month)}歳・${sales.gender.label}・日本・${sales.background}'}'
           '・前職年収${PublicDemoAnnualIncome.man(_game.management.salesApplicant?.previousAnnual ?? 0)}'
-          '・希望年収${PublicDemoAnnualIncome.man(PublicDemoAnnualIncome.requestedAnnualOf(subject.requestedMonthlySalary))}';
+          '・${PublicDemoAnnualIncome.requestedLabel(subject.requestedMonthlySalary)}';
     } else {
       final resume = _game.resumeFor(_id);
       final applicant = _game.workflow.applicants
@@ -734,7 +734,8 @@ class _PublicDemoHiringInterviewViewState
       if (view != null && outlook != null) ...[
         Text(
           '前職の年収 ${PublicDemoAnnualIncome.man(previous)}'
-          '　希望年収 ${PublicDemoAnnualIncome.man(view.requestedAnnual)}',
+          '　希望年収 ${PublicDemoAnnualIncome.man(view.requestedAnnual)}'
+          '（月給${PublicDemoAnnualIncome.monthlyMan(view.requestedAnnual ~/ PublicDemoAnnualIncome.totalMonths)}）',
           key: const Key('public-demo-hiring-offer-previous'),
           style: const TextStyle(fontSize: 12.5, color: Colors.black54),
         ),

@@ -37,6 +37,39 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
     for (final id in clientBook.trust.keys) id,
   ];
 
+  /// 取引先の会社名（担当者が勤める会社）.
+  String contactCompanyNameOf(String clientId) =>
+      PublicDemoCompanyCatalog.byId(clientId)?.name ?? clientId;
+
+  /// 接待1回で実際に増える分（関係値は上限まで。合格見込み・単価交渉は
+  /// 段階が上がったときだけ増える）.
+  ({int relation, int proposal, int negotiation}) entertainEffectOf(
+    String clientId,
+  ) {
+    final before = contacts.tierOf(clientId);
+    final relation = contacts.relationOf(clientId);
+    final next = (relation + entertainGainNow).clamp(
+      0,
+      PublicDemoContacts.maxRelation,
+    );
+    final after = PublicDemoContactTier.of(next);
+    return (
+      relation: next - relation,
+      proposal: after.proposalBonus - before.proposalBonus,
+      negotiation: after.negotiationBonus - before.negotiationBonus,
+    );
+  }
+
+  /// 「担当者との関係+15・面談の合格見込み+2%」. 増えない（+0の）効果は書かない.
+  String entertainEffectLine(String clientId) {
+    final e = entertainEffectOf(clientId);
+    return [
+      if (e.relation > 0) '担当者との関係+${e.relation}',
+      if (e.proposal > 0) '面談の合格見込み+${e.proposal}%',
+      if (e.negotiation > 0) '単価交渉+${e.negotiation}%',
+    ].join('・');
+  }
+
   /// 接待の費用（円）.
   int get entertainCost =>
       (PublicDemoContacts.entertainCost * _troubleScalePercent / 100).round();
@@ -84,6 +117,7 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
       ),
     );
     final after = next.tierOf(clientId);
+    final effect = entertainEffectLine(clientId);
     return _withContacts(
       next,
       base: state.useSalesSlot(),
@@ -94,8 +128,9 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
               month: state.month,
               kind: PublicDemoManagementEventKind.journey,
               text:
+                  '${contactCompanyNameOf(clientId)}の'
                   '${contactNameOf(clientId)}さんを接待した（${_manYen(cost)}）。'
-                  '担当者との関係 ${before.label}${after == before ? '' : '→${after.label}'}',
+                  '$effect（${before.label}${after == before ? '' : '→${after.label}'}）',
             ),
           ),
     );

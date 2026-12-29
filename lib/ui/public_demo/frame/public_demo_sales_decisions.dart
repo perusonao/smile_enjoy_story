@@ -24,7 +24,6 @@ import '../../../game/public_demo/public_demo_interview_game.dart';
 import '../../../game/public_demo/public_demo_interview_judgement.dart';
 import '../../../game/public_demo/public_demo_internal_training_transaction.dart';
 import '../../../game/public_demo/public_demo_project_generator.dart';
-import '../../../game/public_demo/public_demo_raise.dart';
 import '../../../game/public_demo/public_demo_rate_negotiation.dart';
 import '../../../game/public_demo/public_demo_recovery.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
@@ -981,7 +980,7 @@ class PublicDemoSalesDecisions {
 
     // 昇給の相談と、創業メンバーとの話（会話の窓）.
     for (final applicant in workflow.joinedApplicants) {
-      if (!applicant.canRequestRaiseIn(month)) continue;
+      if (!aggregate.canRequestRaise(applicant)) continue;
       items.add(
         PublicDemoPendingDecision(
           id: 'raise-${applicant.id}',
@@ -1563,9 +1562,7 @@ class PublicDemoSalesDecisions {
                   padded,
                   chancePercentWithPadding(padded, padded.chance),
                 ),
-          chanceNote: padded == null
-              ? null
-              : matchMargin(padded),
+          chanceNote: padded == null ? null : matchMargin(padded),
           chanceReason: padded == null
               ? null
               : '${padded.conditionLine}・突っ込まれることも',

@@ -471,6 +471,7 @@ class PublicDemoNextActionData {
     PublicDemoDecisionKind.securityTraining => Icons.security,
     PublicDemoDecisionKind.continuation => Icons.event_repeat,
     PublicDemoDecisionKind.trainIdle => Icons.school,
+    PublicDemoDecisionKind.retirement => Icons.elderly,
     _ => Icons.work,
   };
 

@@ -12,6 +12,7 @@ import 'public_demo_salary_finance.dart';
 import 'public_demo_state.dart';
 import 'public_demo_summer_bonus_payment.dart';
 import 'public_demo_referral.dart';
+import 'public_demo_retirement.dart';
 import 'public_demo_welfare.dart';
 import 'public_demo_workflow_state.dart';
 
@@ -192,6 +193,16 @@ class PublicDemoCashForecast {
               closedMonth,
               currentMonth: state.month,
             ) +
+            // 定年・再雇用: この締めで払う退職金と、再雇用の給与の下がり分.
+            PublicDemoRetirementCost.severanceIn(
+              state.management.retirements,
+              closedMonth,
+            ) -
+            PublicDemoRetirementCost.salarySavingIn(
+              state.management.retirements,
+              workflow,
+              closedMonth,
+            ) +
             // Pマーク／ISMS（2026-12-20）: 申請費用・維持費.
             PublicDemoPrivacy.costIn(state.management, closedMonth) +
             // 自社開発（2026-12-21）: 開発費.
@@ -206,13 +217,16 @@ class PublicDemoCashForecast {
         final bonusPaid = decidedBonus != null
             ? PublicDemoBonus.amountFor(
                 decision: decidedBonus,
-                monthlySalaryOf: (id) =>
-                    PublicDemoSalary.currentMonthlySalaryFor(
-                      id,
-                      applicants: applicants,
-                      month: closedMonth,
-                    ) ??
-                    0,
+                monthlySalaryOf: (id) => state.management.salaryAfterRetirement(
+                  id,
+                  PublicDemoSalary.currentMonthlySalaryFor(
+                        id,
+                        applicants: applicants,
+                        month: closedMonth,
+                      ) ??
+                      0,
+                  closedMonth,
+                ),
               )
             : closedMonth == 7 && !bonusSettled
             ? PublicDemoSummerBonusPayment.calculateSummerBonus(
@@ -266,9 +280,7 @@ class PublicDemoCashForecast {
         if (closedMonth >= 5) {
           roster = roster.joinAcceptedForFiscalClose(
             week: closedMonth * 4,
-            currentFiscalCloseId: PublicDemoFiscalCloseId.forMonth(
-              closedMonth,
-            ),
+            currentFiscalCloseId: PublicDemoFiscalCloseId.forMonth(closedMonth),
           );
         }
         if (closedMonth == 7) bonusSettled = true;

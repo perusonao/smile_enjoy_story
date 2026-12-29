@@ -47,6 +47,7 @@ const Set<PublicDemoDecisionKind> publicDemoUngroupedKinds = {
   PublicDemoDecisionKind.story,
   PublicDemoDecisionKind.summerBonus,
   PublicDemoDecisionKind.visaRenewal,
+  PublicDemoDecisionKind.retirement,
   PublicDemoDecisionKind.hiyoriPath,
   PublicDemoDecisionKind.joinOffer,
   PublicDemoDecisionKind.rateOffer,

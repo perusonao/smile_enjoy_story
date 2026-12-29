@@ -72,7 +72,7 @@ enum PublicDemoPlayModeKind {
 enum PublicDemoGoalLevel {
   entry('入門', 22000000),
   main('本命', 27000000),
-  challenge('挑戦', 40000000);
+  challenge('挑戦', 37000000);
 
   const PublicDemoGoalLevel(this.label, this.targetValue);
 

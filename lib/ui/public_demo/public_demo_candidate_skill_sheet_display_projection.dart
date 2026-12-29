@@ -1,6 +1,6 @@
 import '../../game/public_demo/public_demo_play_mode.dart';
+import '../../game/public_demo/public_demo_annual_income.dart';
 import '../../game/public_demo/public_demo_age.dart';
-import '../../game/public_demo/public_demo_exact_man.dart';
 import '../../game/public_demo/public_demo_recruitment.dart';
 import '../widgets/labels.dart';
 
@@ -79,7 +79,7 @@ class PublicDemoCandidateSkillSheetDisplayFactory {
     profileLine: '$current歳・${applicant.profileLine}',
     summaryText: PublicDemoAge.summaryAt(applicant.resumeSummary, current),
     experienceLabel: formatExperience(applicant.experienceMonths),
-    requestedMonthlySalaryLabel: publicDemoExactManYen(
+    requestedMonthlySalaryLabel: PublicDemoAnnualIncome.requestedAmount(
       applicant.requestedMonthlySalary,
     ),
     languageLabel: applicant.languageLine,

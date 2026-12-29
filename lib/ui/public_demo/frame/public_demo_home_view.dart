@@ -1509,8 +1509,9 @@ class PublicDemoHomeView extends StatelessWidget {
 /// 引き出せなかった. 件数に合わせた高さで開き、上に引けば画面の9割まで
 /// 広がる（それでも入らない分は中でスクロール）.
 ///
-/// 件数の数え方（2026-12-22 統一）: ホームのバー・下部ナビのバッジ・この一覧の
-/// 題名は、どれも「キューに1件として出る判断の束」の数（[groups] の数）。
+/// 件数の数え方（2026-12-29）: 「件」は判断1つずつの数、カード（束）は「枚」。
+/// ホームの「今月の必須」と下部ナビのバッジはカードの数、「任意・繰越」は判断の
+/// 数。この一覧の題名は両方を出す。
 /// [groups] を渡すと、束ねた区分は1行（「継続の確認（2件）」）で出し、押すと
 /// その束の先頭の判断を開く。渡さなければ [decisions] を1件ずつ出す.
 Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
@@ -1546,6 +1547,10 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
             ),
         ];
   final memberRows = rows.fold<int>(0, (n, r) => n + r.members.length);
+  final decisionCount = rows.fold<int>(
+    0,
+    (n, r) => n + (r.members.isEmpty ? 1 : r.members.length),
+  );
   final height = MediaQuery.sizeOf(context).height;
   const rowHeight = 58.0;
   const chrome = 24.0 + 30.0 + 14.0; // つまみ・見出し・下の余白.
@@ -1581,7 +1586,9 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                'ほかの判断待ち ${rows.length}件',
+                decisionCount == rows.length
+                    ? '判断待ち $decisionCount件'
+                    : '判断待ち ${rows.length}枚（$decisionCount件）',
                 key: const Key('public-demo-pending-list-title'),
                 style: const TextStyle(
                   fontSize: 15,

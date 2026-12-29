@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_annual_income.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_recruitment_medium.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
@@ -102,7 +103,7 @@ void main() {
                   'an interview action first',
             );
             final rowText = tester.widget<Text>(row).data ?? '';
-            expect(rowText, contains('希望給与'));
+            expect(rowText, contains('希望年収'));
             expect(rowText, contains('経験'));
 
             final rect = tester.getRect(row);
@@ -132,7 +133,9 @@ void main() {
           textScale: 1.0,
         );
 
-        final salaryText = '希望給与 ${applicant.requestedMonthlySalary ~/ 10000}万円';
+        final salaryText = PublicDemoAnnualIncome.requestedLabel(
+          applicant.requestedMonthlySalary,
+        );
         expect(
           find.textContaining(salaryText),
           findsOneWidget,

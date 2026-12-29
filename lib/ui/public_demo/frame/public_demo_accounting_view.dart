@@ -464,8 +464,12 @@ class PublicDemoAccountingSummary extends StatelessWidget {
     }
 
     final earningDiscount = value.retentionDiscount + value.partnerShortfall;
+    // 割引の名前は内訳の文（[PublicDemoValueBreakdownText]）と同じ.
     final extras = [
-      if (earningDiscount > 0) '稼ぐ力の割引 −${publicDemoManYen(earningDiscount)}',
+      if (value.retentionDiscount > 0)
+        '定着の割引 −${publicDemoManYen(value.retentionDiscount)}',
+      if (value.partnerShortfall > 0)
+        'BP契約の残り分 −${publicDemoManYen(value.partnerShortfall)}',
       if (value.inHouseValue > 0)
         '自社開発 +${publicDemoManYen(value.inHouseValue)}',
     ];

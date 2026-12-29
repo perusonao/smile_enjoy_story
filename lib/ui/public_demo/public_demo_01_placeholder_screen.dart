@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import '../../game/public_demo/public_demo_aggregate.dart';
+import '../../game/public_demo/public_demo_annual_income.dart';
 import '../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../game/public_demo/public_demo_founding_loan.dart';
 import '../../game/public_demo/public_demo_hiyori.dart';

@@ -1258,7 +1258,7 @@ extension _SFrame on _S {
                 leading: PublicDemoFace(personId: data.applicantId, size: 32),
                 title: Text(data.interviewed ? '${data.name}（面接済）' : data.name),
                 subtitle: Text(
-                  '希望月給${publicDemoManYen(data.salary)}・'
+                  '${PublicDemoAnnualIncome.requestedLabel(data.salary)}・'
                   '${switch (data.rateRange) {
                     null => '今は単価の目安なし',
                     (final low, final high) when low == high => '狙える単価${publicDemoManYen(low)}',

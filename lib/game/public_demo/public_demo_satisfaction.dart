@@ -51,7 +51,10 @@ class PublicDemoSatisfaction {
     final year = PublicDemoCalendar.yearOf(month);
     if (state.playMode.isUntilBankruptcy && year >= 2) return false;
     return departures
-            .where((d) => PublicDemoCalendar.yearOf(d.month) == year)
+            .where(
+              (d) =>
+                  !d.isRetirement && PublicDemoCalendar.yearOf(d.month) == year,
+            )
             .length >=
         maxDeparturesPerYear;
   }
@@ -308,7 +311,9 @@ class PublicDemoSatisfaction {
       engineerId: engineerId,
       month: month,
     );
+    // 再雇用の月給は本人が了承した条件なので、相場より低くても下げない.
     if (salary != null &&
+        !state.management.isReemployed(engineerId) &&
         salary <
             marketSalaryFor(
               level,
@@ -403,7 +408,8 @@ class PublicDemoSatisfaction {
   }) {
     final base = _salaryOf(engineerId, workflow, month);
     if (base == null) return null;
-    return base + state.management.contractTalks.raiseIn(engineerId, month);
+    return state.management.salaryAfterRetirement(engineerId, base, month) +
+        state.management.contractTalks.raiseIn(engineerId, month);
   }
 
   static int? _salaryOf(

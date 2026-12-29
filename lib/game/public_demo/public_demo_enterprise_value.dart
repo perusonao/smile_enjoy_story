@@ -159,12 +159,16 @@ class PublicDemoEnterpriseValue {
                 assignment.monthlyRate ??
                 PublicDemoAssignmentPricing.unpricedAssignmentRate,
             cost: PublicDemoSalary.laborCostFor(
-              PublicDemoSalary.currentMonthlySalaryFor(
-                    assignment.engineerId,
-                    applicants: applicants,
-                    month: state.month,
-                  ) ??
-                  0,
+              state.management.salaryAfterRetirement(
+                assignment.engineerId,
+                PublicDemoSalary.currentMonthlySalaryFor(
+                      assignment.engineerId,
+                      applicants: applicants,
+                      month: state.month,
+                    ) ??
+                    0,
+                state.month,
+              ),
             ),
           ),
       for (final c in PublicDemoPartnerStaff.activeIn(
@@ -188,12 +192,16 @@ class PublicDemoEnterpriseValue {
   }) {
     final applicants = workflow.joinedApplicants.toList(growable: false);
     int laborCostOf(String engineerId) => PublicDemoSalary.laborCostFor(
-      PublicDemoSalary.currentMonthlySalaryFor(
-            engineerId,
-            applicants: applicants,
-            month: state.month,
-          ) ??
-          0,
+      state.management.salaryAfterRetirement(
+        engineerId,
+        PublicDemoSalary.currentMonthlySalaryFor(
+              engineerId,
+              applicants: applicants,
+              month: state.month,
+            ) ??
+            0,
+        state.month,
+      ),
     );
 
     final billing = workflow.assignedEngineerIds(month: state.month);

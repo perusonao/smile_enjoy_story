@@ -17,6 +17,7 @@ import 'public_demo_contract_work.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_random_event.dart';
 import 'public_demo_referral.dart';
+import 'public_demo_retirement.dart';
 import 'public_demo_reputation.dart';
 import 'public_demo_return_day.dart';
 import 'public_demo_sales_applicant.dart';
@@ -103,6 +104,9 @@ enum PublicDemoManagementEventKind {
 
   /// 撤退・契約終了・相談: 代わりの人を当てたか、契約が終わったか.
   vacancy,
+
+  /// 定年・再雇用: 判断と、定年・再雇用の満了による退職.
+  retirement,
 
   /// トラブルイベント（2026-12-18）: 社員のトラブルと、その対応の結果.
   trouble,
@@ -217,7 +221,13 @@ enum PublicDemoDepartureReason {
   suddenQuit('即日退職（相談を放置・無理が続いた）'),
 
   /// 上と同じ理由で、退職代行から連絡が来た.
-  agency('退職代行（相談を放置・無理が続いた）');
+  agency('退職代行（相談を放置・無理が続いた）'),
+
+  /// 定年退職（60歳で再雇用しなかった）.
+  retirement('定年退職'),
+
+  /// 再雇用の期間が終わった（65歳）.
+  reemploymentEnd('再雇用の満了（65歳）');
 
   const PublicDemoDepartureReason(this.label);
 
@@ -263,6 +273,12 @@ class PublicDemoDeparture {
   /// 記録には無い（null）。創業メンバーは [PublicDemoCalendar.firstMonth]
   /// から数える（[tenureStartMonth]）.
   final int? joinedMonth;
+
+  /// 定年・再雇用の満了による退職か。会社の都合・不満の退職ではないので、
+  /// 評判・同僚の満足度・退職の上限・企業価値の退職の損失に数えない.
+  bool get isRetirement =>
+      reason == PublicDemoDepartureReason.retirement ||
+      reason == PublicDemoDepartureReason.reemploymentEnd;
 
   /// 在籍期間の数え始めの月. 分からない人は null.
   int? get tenureStartMonth =>
@@ -409,6 +425,7 @@ class PublicDemoManagementState {
     this.welfareCosts = const {},
     this.referralAllowanceAmount = 0,
     this.referrals = const [],
+    this.retirements = const {},
     this.contractTalksValue,
     this.hiringInterviews = const {},
     this.oneOnOneGames = const {},
@@ -440,6 +457,9 @@ class PublicDemoManagementState {
   /// This month's renewal choice per engineer whose contract ends this
   /// month. Cleared at every close.
   final Map<String, PublicDemoRenewalChoice> renewalChoices;
+
+  /// 定年・再雇用の判断（社員id → 記録. 1人1回）.
+  final Map<String, PublicDemoRetirement> retirements;
 
   final List<PublicDemoDeparture> departures;
 
@@ -490,7 +510,9 @@ class PublicDemoManagementState {
   int departuresInYearOf(int month) {
     final year = PublicDemoCalendar.yearOf(month);
     return departures
-        .where((d) => PublicDemoCalendar.yearOf(d.month) == year)
+        .where(
+          (d) => !d.isRetirement && PublicDemoCalendar.yearOf(d.month) == year,
+        )
         .length;
   }
 
@@ -580,7 +602,8 @@ class PublicDemoManagementState {
   /// 自社開発（2026-12-21）: 開発の記録。空なら null（セーブに書かない）.
   final PublicDemoInHouseLog? inHouseValue;
 
-  PublicDemoInHouseLog get inHouse => inHouseValue ?? PublicDemoInHouseLog.empty;
+  PublicDemoInHouseLog get inHouse =>
+      inHouseValue ?? PublicDemoInHouseLog.empty;
 
   PublicDemoNewsLog get industryNews =>
       industryNewsValue ?? PublicDemoNewsLog.empty;
@@ -852,6 +875,18 @@ class PublicDemoManagementState {
 
   bool isWarned(String engineerId) => warningMonths.containsKey(engineerId);
 
+  /// 再雇用中（定年のあと給与を下げて雇っている）か.
+  bool isReemployed(String engineerId) =>
+      retirements[engineerId]?.reemployed ?? false;
+
+  /// [base]（定年前の決まりの月給）を、再雇用なら再雇用の月給に置き換える.
+  int salaryAfterRetirement(String engineerId, int base, int month) {
+    final r = retirements[engineerId];
+    return r != null && r.reemployed && month >= r.decidedMonth
+        ? r.salaryAfter
+        : base;
+  }
+
   /// 営業担当（雇った人か、配置転換した社員）が [month] に動いているか.
   /// 行動+2・面談・単価交渉の効きに使う。給与の計算は
   /// [hiredSalesRepActiveIn]（配置転換した社員の給与はもとのまま）.
@@ -919,6 +954,7 @@ class PublicDemoManagementState {
     Map<String, int>? welfareCosts,
     int? referralAllowanceAmount,
     List<PublicDemoReferral>? referrals,
+    Map<String, PublicDemoRetirement>? retirements,
     PublicDemoContractTalks? contractTalks,
     Map<String, String>? hiringInterviews,
     Map<String, String>? oneOnOneGames,
@@ -1000,6 +1036,7 @@ class PublicDemoManagementState {
     referralAllowanceAmount:
         referralAllowanceAmount ?? this.referralAllowanceAmount,
     referrals: List.unmodifiable(referrals ?? this.referrals),
+    retirements: Map.unmodifiable(retirements ?? this.retirements),
     contractTalksValue: contractTalks == null
         ? contractTalksValue
         : (contractTalks.isEmpty ? null : contractTalks),
@@ -1090,6 +1127,7 @@ class PublicDemoManagementState {
       welfareCosts.isEmpty &&
       referralAllowanceAmount == 0 &&
       referrals.isEmpty &&
+      retirements.isEmpty &&
       contractTalksValue == null &&
       hiringInterviews.isEmpty &&
       oneOnOneGames.isEmpty &&
@@ -1183,6 +1221,12 @@ class PublicDemoManagementState {
       'referralAllowance': referralAllowanceAmount,
     if (referrals.isNotEmpty)
       'referrals': [for (final r in referrals) r.toJson()],
+    // 定年・再雇用: same rule — only when present.
+    if (retirements.isNotEmpty)
+      'retirements': {
+        for (final entry in retirements.entries)
+          entry.key: entry.value.toJson(),
+      },
     // 撤退・契約終了・相談（2026-12-18）: same rule — only when present.
     if (contractTalksValue != null)
       'contractTalks': contractTalksValue!.toJson(),
@@ -1535,6 +1579,18 @@ class PublicDemoManagementState {
             when PublicDemoReferralAllowance.fromAmount(amount) != null =>
           amount,
         _ => throw const FormatException('Invalid referral allowance'),
+      },
+      // 定年・再雇用: 以前のセーブには無い（＝だれも判断していない）.
+      retirements: switch (json['retirements']) {
+        null => const {},
+        final Map raw => Map.unmodifiable({
+          for (final entry in raw.entries)
+            (entry.key is String
+                    ? entry.key as String
+                    : throw const FormatException('Invalid retirement id')):
+                PublicDemoRetirement.fromJson(entry.value),
+        }),
+        _ => throw const FormatException('Invalid retirements'),
       },
       referrals: switch (json['referrals']) {
         null => const [],

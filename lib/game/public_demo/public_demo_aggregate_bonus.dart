@@ -52,13 +52,16 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
   int get bonusMonthlyExpenses =>
       monthEndExpenses + managementExpenseAdjustmentFor(state.month);
 
-  int _bonusSalaryOf(String engineerId) =>
-      PublicDemoSalary.currentMonthlySalaryFor(
-        engineerId,
-        applicants: workflow.joinedApplicants,
-        month: state.month,
-      ) ??
-      0;
+  int _bonusSalaryOf(String engineerId) => management.salaryAfterRetirement(
+    engineerId,
+    PublicDemoSalary.currentMonthlySalaryFor(
+          engineerId,
+          applicants: workflow.joinedApplicants,
+          month: state.month,
+        ) ??
+        0,
+    state.month,
+  );
 
   /// 期内の営業利益（賞与を引く前の合計）と、その見立て.
   int get bonusPeriodProfit => management.bonus.periodProfit;

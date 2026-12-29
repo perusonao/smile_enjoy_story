@@ -22,14 +22,16 @@ Draft PR（未マージ）。PR #280 は取り込んでいない。
 
 ## 検証
 
+以下は `main`（#386 まで）を取り込んだ状態で実行した。
+
 - `flutter analyze`: 指摘なし。
-- `flutter test`: 全件合格（4017件）。その後に追加した画面テスト1件は単独で合格。
+- `flutter test`: 全件合格（4027件）。
 - 追加テスト: `public_demo_retirement_test.dart`（14件）、
   `public_demo_retirement_decision_test.dart`（画面 360×800）。
 - 定年の1000シード: `dart run tool/simulate_public_demo_retirement.dart 1000`
   （40通り × 1000シード）。例外・収支の不整合・答えられていない判断・満了後の在籍・
   二重退職・セーブ往復の崩れは **0件**。
-- 既存の1000シード: `simulate_public_demo_economy_redesign.dart 1000` の出力は、変更前（HEAD）と完全に一致。
+- 既存の1000シード: `simulate_public_demo_economy_redesign.dart 1000` の出力は、`main` の出力と完全に一致。
 
 定年の検証で除いたのは次の2つ（どちらも定年と関係ない既存の仕組み）。
 追加融資（200万円）は月の途中で現金に入り、月次の収支表に載らない。

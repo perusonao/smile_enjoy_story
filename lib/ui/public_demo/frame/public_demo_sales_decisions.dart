@@ -1994,6 +1994,17 @@ class PublicDemoSalesDecisions {
         ? PublicDemoOfficeDecisions.fullWarning(aggregate)
         : null;
     final moveOption = _moveOfficeOption(aggregate);
+    // 取引先枠（2026-12-29）: 採用して待機になる見込みを、確定の前に出す.
+    final slot = applicant == null
+        ? null
+        : aggregate.hireSlotForecast(
+            inexperienced: !applicant.canEnterPreJoinSales,
+            monthlySalary: salary,
+          );
+    // 判断シートは360×800に収めるので1行だけ（内訳は営業タブの「枠」）.
+    final slotWarning = slot != null && slot.warns
+        ? '⚠ 取引先の枠が満員。採用すると待機の見込み'
+        : null;
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${applicant?.name ?? ''}を採用するか',
@@ -2019,6 +2030,7 @@ class PublicDemoSalesDecisions {
               '人件費 月${publicDemoManYen(PublicDemoSalary.laborCostFor(salary))}',
           // PR #275再検証: 成功率の円は成否のある判断だけに出す.
           outcome: '来月入社。営業に出せる',
+          warning: slotWarning,
           ifDeclined: '人件費は増えない',
           // 採用面談ミニゲーム: 本音を聞けていない人は、断られるかどうかを
           // 先に教えない（提示して初めて分かる）.

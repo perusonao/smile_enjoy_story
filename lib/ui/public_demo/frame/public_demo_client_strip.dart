@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
@@ -8,6 +10,7 @@ import 'public_demo_client_directory.dart' show PublicDemoTrustBar;
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart' show PublicDemoFrameColors;
 import 'public_demo_home_view.dart' show PublicDemoClientColors;
+import 'public_demo_slot_sheet.dart';
 
 /// 営業タブの取引先（Owner決定 2026-12-20）: 会社ごとのカード（会社名・
 /// 得意分野・信頼度バーと数値・紹介の一言）、開拓中の会社の進捗バー（月単位）、
@@ -44,6 +47,7 @@ class PublicDemoClientStrip extends StatelessWidget {
     final orders = aggregate.workflow.assignments.length;
     final prospect = book.prospect;
     final block = aggregate.prospectBlockReason();
+    final slots = aggregate.slotOverview;
     return Column(
       key: const Key('public-demo-client-strip'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -69,6 +73,23 @@ class PublicDemoClientStrip extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                InkWell(
+                  key: const Key('public-demo-client-strip-slots'),
+                  onTap: () => unawaited(
+                    showPublicDemoSlotSheet(context, aggregate.slotOverview),
+                  ),
+                  child: Text(
+                    '枠${slots.used}/${slots.capacity}（空き${slots.free}）',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      decoration: TextDecoration.underline,
+                      color: slots.free == 0
+                          ? PublicDemoFrameColors.danger
+                          : scheme.primary,
                     ),
                   ),
                 ),

@@ -213,6 +213,13 @@ class PublicDemoCashForecast {
                       month: closedMonth,
                     ) ??
                     0,
+                tenureOf: (id) => PublicDemoBonus.tenureFor(
+                  bonusMonth: closedMonth,
+                  joinCloseMonth: PublicDemoSalary.joinCloseMonthFor(
+                    id,
+                    applicants,
+                  ),
+                ),
               )
             : closedMonth == 7 && !bonusSettled
             ? PublicDemoSummerBonusPayment.calculateSummerBonus(

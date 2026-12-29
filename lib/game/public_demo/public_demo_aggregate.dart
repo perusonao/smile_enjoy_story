@@ -42,6 +42,8 @@ import 'public_demo_sales_review.dart';
 import 'public_demo_salary_offer.dart';
 import 'public_demo_state.dart';
 import 'public_demo_bonus.dart';
+import 'public_demo_bonus_reserve.dart';
+import 'public_demo_cash_forecast.dart';
 import 'public_demo_summer_bonus_payment.dart';
 import 'public_demo_annual_income.dart';
 import 'public_demo_summer_bonus_plan.dart';
@@ -49,6 +51,7 @@ import 'public_demo_workflow_state.dart';
 import 'public_demo_candidate_archetype.dart';
 import 'public_demo_client_book.dart';
 import 'public_demo_client_catalog.dart';
+import 'public_demo_client_slots.dart';
 import 'public_demo_company_trip.dart';
 import '../../domain/models/programming_language.dart';
 import 'public_demo_contract.dart';
@@ -124,6 +127,7 @@ part 'public_demo_aggregate_nurture.dart';
 part 'public_demo_aggregate_hiring.dart';
 part 'public_demo_aggregate_one_on_one.dart';
 part 'public_demo_aggregate_bonus.dart';
+part 'public_demo_aggregate_slots.dart';
 part 'public_demo_aggregate_foreign.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB

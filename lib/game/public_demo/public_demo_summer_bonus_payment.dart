@@ -1,3 +1,4 @@
+import 'public_demo_bonus.dart';
 import 'public_demo_financial_status.dart';
 import 'public_demo_recruitment.dart';
 import 'public_demo_salary.dart';
@@ -12,13 +13,33 @@ class PublicDemoSummerBonusPayment {
     required PublicDemoSummerBonusPlan plan,
     required Iterable<PublicDemoApplicant> applicants,
     required int month,
-  }) =>
-      (PublicDemoSalary.bonusEligibleMonthlySalaryTotal(
-                applicants: applicants,
-                month: month,
-              ) *
-              plan.months)
-          .round();
+  }) {
+    // 在籍期間の按分（2026-12-29）: 創業メンバーは満額、途中入社は月数ぶん.
+    var total = 0;
+    final founderTenure = PublicDemoBonus.tenureFor(
+      bonusMonth: month,
+      joinCloseMonth: null,
+    );
+    total += founderTenure.amountOf(
+      PublicDemoSalary.initialEngineerMonthlySalaryTotal,
+      plan,
+    );
+    for (final applicant in applicants) {
+      final salary = PublicDemoSalary.currentMonthlySalaryFor(
+        applicant.id,
+        applicants: [applicant],
+        month: month,
+      );
+      if (salary == null) continue;
+      total += PublicDemoBonus.tenureFor(
+        bonusMonth: month,
+        joinCloseMonth: PublicDemoSalary.joinCloseMonthFor(applicant.id, [
+          applicant,
+        ]),
+      ).amountOf(salary, plan);
+    }
+    return total;
+  }
 
   /// Domain-owned preview used by both the July close and its decision UI.
   ///

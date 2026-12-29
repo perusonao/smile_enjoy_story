@@ -67,6 +67,20 @@ class PublicDemoSalary {
     return null;
   }
 
+  /// [employeeId] が入社した月末の締め（内定の締め月と同じ）. 創業メンバーと、
+  /// まだ入社していない応募者は null.
+  static int? joinCloseMonthFor(
+    String employeeId,
+    Iterable<PublicDemoApplicant> applicants,
+  ) {
+    for (final applicant in applicants) {
+      if (applicant.id == employeeId && applicant.hasJoined) {
+        return applicant.bindingOffer?.fiscalCloseId.internalMonth;
+      }
+    }
+    return null;
+  }
+
   /// Salary total used by the future engineer-only bonus calculation.
   /// General affairs is deliberately excluded.
   static int bonusEligibleMonthlySalaryTotal({

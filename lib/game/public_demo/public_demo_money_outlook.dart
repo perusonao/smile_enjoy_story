@@ -1,3 +1,4 @@
+import 'public_demo_bonus_reserve.dart';
 import 'public_demo_numbers.dart';
 import 'public_demo_monthly_cash_flow.dart';
 
@@ -350,7 +351,14 @@ class PublicDemoMoneyMonth {
 /// month's close will record if nothing else is done, split into what has
 /// already moved this month and what the close still moves.
 class PublicDemoMoneyOutlook {
-  const PublicDemoMoneyOutlook({required this.cashNow, required this.month});
+  const PublicDemoMoneyOutlook({
+    required this.cashNow,
+    required this.month,
+    this.bonusReserve,
+  });
+
+  /// 次の賞与の積立（表示用。合計の計算には含めない）.
+  final PublicDemoBonusReserve? bonusReserve;
 
   final int cashNow;
   final PublicDemoMoneyMonth month;

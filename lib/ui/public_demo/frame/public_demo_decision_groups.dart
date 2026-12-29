@@ -1,6 +1,6 @@
+import 'public_demo_decision_agenda.dart';
 import 'public_demo_decision_queue.dart';
 import 'public_demo_decisions.dart';
-import '../../../game/public_demo/public_demo_numbers.dart';
 
 /// 判断キューの圧縮（5年・10年テストプレイ 2026-12-21 改善案2）.
 ///
@@ -32,6 +32,9 @@ enum PublicDemoDecisionBundle {
   /// 重要だが、月を締められない・期限のない判断.
   important('ほかの判断'),
 
+  /// 今月の必須の、同じ区分（[PublicDemoDecisionTopic]）の束.
+  topic('同じ区分'),
+
   /// 今月見送っても進められる任意の判断（見送り可）.
   optional('任意の判断');
 
@@ -54,6 +57,13 @@ const Set<PublicDemoDecisionKind> publicDemoUngroupedKinds = {
 /// 同じ区分が2件以上あれば束ねて一括で処理できる区分（確かめるだけの確認）.
 const Set<PublicDemoDecisionKind> publicDemoBatchConfirmKinds = {
   PublicDemoDecisionKind.continuation,
+};
+
+/// 束の中身が全部同じ種類なら、まとめて実行できる区分（選ぶ余地がなく、
+/// 行動もお金もかからないもの）と、そのときの選択肢の id.
+const Map<PublicDemoDecisionKind, String> publicDemoBatchApplyOptions = {
+  PublicDemoDecisionKind.continuation: 'confirm',
+  PublicDemoDecisionKind.startWork: 'start',
 };
 
 /// キューに1件として出る判断（1件だけの判断か、同じ区分の判断の束）.
@@ -98,9 +108,12 @@ class PublicDemoDecisionGroup {
   /// 束の中身を、客先に確かめるだけの継続の確認をまとめて処理できるか
   /// （選ぶ余地がなく、行動もお金もかからない判断だけ）.
   bool get canConfirmAll =>
-      isSameKindBundle &&
+      !isSingle &&
+      (bundle == PublicDemoDecisionBundle.sameKind ||
+          bundle == PublicDemoDecisionBundle.topic) &&
       !hasMust &&
-      publicDemoBatchConfirmKinds.contains(focus.kind);
+      publicDemoBatchApplyOptions.containsKey(focus.kind) &&
+      members.every((d) => d.kind == focus.kind);
 
   /// 必須の判断を含むか（必須は束ねないので、1件の必須の判断だけ）.
   bool get hasMust => members.any((d) => d.mustDecide);
@@ -111,7 +124,8 @@ class PublicDemoDecisionGroup {
       !hasMust &&
       bundle != PublicDemoDecisionBundle.renewal &&
       // 区分の束は、まとめて見送らず1件ずつ決める（継続の確認は一括で確かめる）.
-      !isSameKindBundle;
+      !isSameKindBundle &&
+      !canConfirmAll;
 
   /// カードの題名.
   String get title {
@@ -120,6 +134,8 @@ class PublicDemoDecisionGroup {
       PublicDemoDecisionBundle.renewal => '契約更新（$count件）',
       PublicDemoDecisionBundle.sameKind => '${focus.kind.shortLabel}（$count件）',
       PublicDemoDecisionBundle.optional => '任意の判断（$count件・見送り可）',
+      PublicDemoDecisionBundle.topic =>
+        '${publicDemoDecisionTopicOf(focus.kind).label}（$count件）',
       _ => 'ほかの判断（$count件）',
     };
   }
@@ -128,7 +144,7 @@ class PublicDemoDecisionGroup {
   String get detail {
     if (isSingle) return focus.detail;
     if (isRenewalBundle) return '今月末で期限。まとめて同条件で更新するか、1件ずつ決める';
-    if (isSameKindBundle) {
+    if (isSameKindBundle || canConfirmAll) {
       final names = members.map((d) => d.title).join('・');
       return canConfirmAll ? '$names。まとめて確かめるか、1件ずつ決める' : names;
     }
@@ -206,24 +222,38 @@ List<PublicDemoDecisionGroup> publicDemoDecisionGroups(
   ];
 }
 
-/// 判断の件数の定義（[PublicDemoDecisionCounts]）: 「件」は束ねる前の判断
-/// 1つずつの数. ホームの「判断N件」と、束の題名の「（N件）」が同じ数え方に
-/// なる. 必須・期限は、期限つき契約更新の束か必須・期限の区分の判断.
-PublicDemoDecisionCounts publicDemoDecisionCountsOf(
-  List<PublicDemoDecisionGroup> groups,
-) {
-  var total = 0, urgent = 0, optional = 0;
-  for (final g in groups) {
-    total += g.count;
-    if (g.isRenewalBundle || publicDemoIsUrgentDecision(g.focus)) {
-      urgent += g.count;
-    } else if (g.tier == PublicDemoDecisionTier.optional) {
-      optional += g.count;
+/// 今月の必須（[PublicDemoAgendaPlan.required]）をカードにまとめる.
+/// 期限の契約更新は更新どうしで1枚、ほかは区分ごとに1枚（月を進める前に決める
+/// 判断も同じ区分のカードに入り、そのカードの先頭になる）. 月を進める前の
+/// 確認は [publicDemoDecisionGroups] で今までどおり1件ずつ出す.
+List<PublicDemoDecisionGroup> publicDemoRequiredGroups(
+  List<PublicDemoPendingDecision> required, {
+  PublicDemoPendingDecision? head,
+  Set<String> deferred = const {},
+}) {
+  final byKey = <String, List<PublicDemoPendingDecision>>{};
+  final bundleOfKey = <String, PublicDemoDecisionBundle>{};
+  for (final d in publicDemoDecisionQueue(
+    required,
+    head: head,
+    deferred: deferred,
+  )) {
+    final String key;
+    if (publicDemoIsDeadlineDecision(d)) {
+      key = 'group:renewal';
+      bundleOfKey[key] = PublicDemoDecisionBundle.renewal;
+    } else {
+      key = 'group:topic:${publicDemoDecisionTopicOf(d.kind).name}';
+      bundleOfKey[key] = PublicDemoDecisionBundle.topic;
     }
+    byKey.putIfAbsent(key, () => []).add(d);
   }
-  return PublicDemoDecisionCounts(
-    total: total,
-    urgent: urgent,
-    optional: optional,
-  );
+  return [
+    for (final MapEntry(:key, :value) in byKey.entries)
+      PublicDemoDecisionGroup(
+        id: value.length == 1 ? value.first.id : key,
+        bundle: bundleOfKey[key],
+        members: value,
+      ),
+  ];
 }

@@ -25,6 +25,9 @@ class PublicDemoGuideStore {
 
   final bool _persistent;
 
+  /// SharedPreferences に保存する（本番）か.
+  bool get persistent => _persistent;
+
   /// 保存がないときのオン/オフ.
   final bool enabledByDefault;
 

@@ -319,15 +319,15 @@ void main() {
       expect(PublicDemoEnterpriseValue.retentionCoefficientFor(49.9), 0.7);
     });
 
-    test('titles: S 1500万 / A 1200万 / B 900万 / C 600万 / D below', () {
+    test('titles: S 1200万 / A 900万 / B 600万 / C 300万 / D below', () {
       expect(
-        [15000000, 14999999, 12000000, 9000000, 6000000, 5999999].map(
+        [12000000, 11999999, 9000000, 6000000, 3000000, 2999999].map(
           (v) => PublicDemoCompanyTitle.forValue(v).label,
         ),
         ['S', 'A', 'A', 'B', 'C', 'D'],
       );
       expect(
-        PublicDemoCompanyTitle.forValue(16000000, sThreshold: 17000000).label,
+        PublicDemoCompanyTitle.forValue(13000000, sThreshold: 14000000).label,
         'A',
       );
     });

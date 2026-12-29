@@ -559,40 +559,48 @@ enum PublicDemoCompanyTitle {
   final String label;
   final String description;
 
-  /// S の下限（円）. Owner決定は 1,500万円; the seed sweep reports both
-  /// 1,500万 and 1,700万 — see the PR body for the adopted value.
-  static const int sThreshold = 15000000;
-  static const int aThreshold = 12000000;
-  static const int bThreshold = 9000000;
-  static const int cThreshold = 6000000;
+  /// 1年目の下限（円）. Owner決定 2026-12-29: 企業価値が固定費・賞与と実績の
+  /// 浅い分を引くようになったので、全ての線を一律 [lineEasing] 下げた
+  /// （S1200 / A900 / B600 / C300万円）.
+  static const int sThreshold = 15000000 - lineEasing;
+  static const int aThreshold = 12000000 - lineEasing;
+  static const int bThreshold = 9000000 - lineEasing;
+  static const int cThreshold = 6000000 - lineEasing;
 
-  /// 製品版3モード 調整5（Owner決定 2026-12-18）: 年数別の S の下限.
-  /// 1年目 1,500万円 / 2年目 3,500万円 / 3年目 6,500万円. A・B・C は1年目と
-  /// 同じ割合（S の8割・6割・4割）. 4年目より先（破産までモード）は1年ごとに
-  /// S を3,000万円ずつ上げる（仕様外の決定）.
+  /// Owner決定 2026-12-29: 全ての年の線と目的達成の目標を下げた額（円）.
+  static const int lineEasing = 3000000;
+
+  /// [lineEasing] を引く前の S の下限（円）. A・B・C の割合の元.
+  ///
+  /// 製品版3モード 調整5（Owner決定 2026-12-18）: 年数別の S.
+  /// 1年目 1,500万円 / 2年目 3,500万円 / 3年目 6,500万円. 4年目より先
+  /// （破産までモード）は1年ごとに上げる（仕様外の決定）.
   ///
   /// 後半の緩和（Owner決定 2026-12-21）: 5・10年のテストプレイで、Sの余裕が
   /// 3年目 +1,246万円から10年目 +793万円へ縮んだ. 3〜5年目は今まで通り
   /// 3,000万円ずつ（5年目 1億2,500万円）、6年目からは2,500万円ずつ上げる
   /// （10年目 2億5,000万円）.
-  static int sThresholdForYear(int year) {
-    if (year <= 1) return sThreshold;
+  static int _baseForYear(int year) {
+    if (year <= 1) return 15000000;
     if (year == 2) return 35000000;
     if (year <= 5) return 65000000 + (year - 3) * 30000000;
     return 125000000 + (year - 5) * 25000000;
   }
 
+  /// [year] 年目の S の下限（円）.
+  static int sThresholdForYear(int year) => _baseForYear(year) - lineEasing;
+
   /// [year] 年目の称号の線（C・B・A・S の下限. 円. 小さい順）.
   /// 年度結果に「あと何万円で次の称号か」を出すために使う（Owner決定
-  /// 2026-12-21）. 判定（[forYearValue]）と同じ割合: C は S の4割・B は6割・
-  /// A は8割.
+  /// 2026-12-21）. 判定（[forYearValue]）もこの線を使う: 緩和前の S の
+  /// 4割・6割・8割・10割から、それぞれ [lineEasing] を引いた額.
   static List<(PublicDemoCompanyTitle, int)> linesForYear(int year) {
-    final top = year <= 1 ? sThreshold : sThresholdForYear(year);
+    final base = _baseForYear(year);
     return [
-      (c, top * 4 ~/ 10),
-      (b, top * 6 ~/ 10),
-      (a, top * 8 ~/ 10),
-      (s, top),
+      (c, base * 4 ~/ 10 - lineEasing),
+      (b, base * 6 ~/ 10 - lineEasing),
+      (a, base * 8 ~/ 10 - lineEasing),
+      (s, base - lineEasing),
     ];
   }
 
@@ -609,11 +617,9 @@ enum PublicDemoCompanyTitle {
 
   static PublicDemoCompanyTitle forYearValue(int value, {required int year}) {
     if (year <= 1) return forValue(value);
-    final top = sThresholdForYear(year);
-    if (value >= top) return s;
-    if (value >= top * 8 ~/ 10) return a;
-    if (value >= top * 6 ~/ 10) return b;
-    if (value >= top * 4 ~/ 10) return c;
+    for (final (title, line) in linesForYear(year).reversed) {
+      if (value >= line) return title;
+    }
     return d;
   }
 

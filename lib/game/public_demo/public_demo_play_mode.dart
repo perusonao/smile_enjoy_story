@@ -67,10 +67,11 @@ enum PublicDemoPlayModeKind {
   untilBankruptcy,
 }
 
-/// 目的達成モードの目標（Owner決定 2026-12-18）.
+/// 目的達成モードの目標（Owner決定 2026-12-18. 2026-12-29 に称号の線と同じく
+/// 一律300万円下げた）.
 enum PublicDemoGoalLevel {
-  entry('入門', 25000000),
-  main('本命', 30000000),
+  entry('入門', 22000000),
+  main('本命', 27000000),
   challenge('挑戦', 40000000);
 
   const PublicDemoGoalLevel(this.label, this.targetValue);

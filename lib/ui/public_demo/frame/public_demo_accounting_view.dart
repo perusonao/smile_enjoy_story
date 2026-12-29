@@ -347,7 +347,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
   static const Color _fixedCostColor = Color(0xFF8D6E63);
   static const Color _departureColor = PublicDemoFacePalette.danger;
 
-  /// 「ランク（万円） S1500〜 A1200〜 B900〜 C600〜 D600未満」. 線は年度結果と
+  /// 「ランク（万円） S1200〜 A900〜 B600〜 C300〜 D300未満」. 線は年度結果と
   /// 同じ [PublicDemoCompanyTitle.linesForYear]（年で変わる）。今の段階は太字.
   /// 360幅で縮まずに読めるよう、単位は先頭に1回だけ出す.
   static TextSpan _titleLines(

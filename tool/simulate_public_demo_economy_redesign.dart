@@ -116,7 +116,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_welfare.dart';
 
 import '../test/game/public_demo/test_support/public_demo_strategy_bot.dart';
 
-const sThresholds = [15000000, 17000000];
+const sThresholds = [12000000, 15000000];
 
 Future<void> main(List<String> args) async {
   final seedCount = args.isNotEmpty ? int.parse(args[0]) : 1000;

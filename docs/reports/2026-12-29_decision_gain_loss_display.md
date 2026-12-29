@@ -42,10 +42,10 @@
 
 ## 検証
 
-作業環境は Flutter 3.44.8（Dart 3.12.2）。
+作業環境は Flutter 3.44.8（Dart 3.12.2）。main の #386 を取り込んだ状態で実施。
 
 - `flutter analyze`: 指摘なし
-- `flutter test`（全件）: 4015件すべて合格
+- `flutter test`（全件）: 4018件すべて合格
 - 1000シード経済検証
   （`dart run tool/simulate_public_demo_economy_redesign.dart 1000 0 stage4`）:
   main と本ブランチの出力が完全一致
@@ -53,7 +53,8 @@
   test/ui/public_demo/decision_gain_loss_display_test.dart` が合格。
   11,956か月で今月末の現金の見込みは変わらず、1,029か月で来月の売上の
   見込みが決定済みの内容に合わせて変わった。
-  `night_playtest_four_20261229_test.dart` も1000シードで合格
+  `night_playtest_four_20261229_test.dart` と
+  `number_consistency_20261229_test.dart` も1000シードで合格
 - replay-unit: 112件合格
 - Web ビルドと Playwright スモーク（`e2e.yml` の一覧、mobile-chromium）:
   53件合格（導入済み Chromium を使う一時設定で実行）

@@ -42,7 +42,7 @@ class _MemorySaveService extends PublicDemoSaveService {
 }
 
 /// 通しプレイの盤面を順に見て、[test] を満たす最初のもの.
-T _search<T>(T? Function(PublicDemoAggregate) test) {
+T _search<T extends Object>(T? Function(PublicDemoAggregate) test) {
   for (var seed = 0; seed < 100; seed++) {
     T? found;
     PublicDemoStrategyBot.run(
@@ -50,7 +50,7 @@ T _search<T>(T? Function(PublicDemoAggregate) test) {
       PublicDemoStrategyPolicy.standard,
       onMonthStart: (a) => found ??= test(a),
     );
-    if (found != null) return found!;
+    if (found case final result?) return result;
   }
   fail('該当する盤面がない');
 }
@@ -58,14 +58,15 @@ T _search<T>(T? Function(PublicDemoAggregate) test) {
 /// 面接を終えて採否を待つ応募者が2人以上いる盤面.
 PublicDemoAggregate _twoWaitingForDecision() => _search((a) {
   if (!a.recruitmentUnlocked || a.officeIsFull) return null;
-  var next = a.recruit(PublicDemoRecruitmentMedium.engineer).aggregate;
-  if (next == null) return null;
-  for (final applicant in next.workflow.applicants.toList()) {
-    final result = next!.completeInterview(applicant.id);
-    if (result.isCompleted) next = result.aggregate!;
+  final recruited = a.recruit(PublicDemoRecruitmentMedium.engineer).aggregate;
+  if (recruited == null) return null;
+  var next = recruited;
+  for (final applicant in recruited.workflow.applicants) {
+    final result = next.completeInterview(applicant.id);
+    if (result.isCompleted) next = result.aggregate;
   }
   final waiting = PublicDemoDecisions.of(
-    next!,
+    next,
   ).where((d) => d.kind == PublicDemoDecisionKind.hireDecision);
   return waiting.length >= 2 ? next : null;
 });
@@ -84,7 +85,7 @@ PublicDemoAggregate _preOrderedMay() {
         applicant: applicant,
         offeredMonthlySalary: applicant.requestedMonthlySalary,
       );
-      final accepted = result.aggregate!.acceptOffer(
+      final accepted = result.aggregate.acceptOffer(
         applicantId: applicant.id,
         offer: offer,
         fiscalCloseId: PublicDemoFiscalCloseId.forMonth(game.state.month),

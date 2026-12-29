@@ -150,8 +150,8 @@ void main() {
     );
     expect(sheet, findsOneWidget);
     _expectFits(tester, sheet, 'sales hire');
-    // 履歴書の月給と、面接でわかった能力が出る.
-    expect(find.textContaining('希望月給'), findsWidgets);
+    // 履歴書の希望額と、面接でわかった能力が出る.
+    expect(find.textContaining('希望年収'), findsWidgets);
     expect(find.textContaining('交渉力'), findsWidgets);
     expect(PublicDemoSalesApplicant.names, contains(applicant.name));
   });

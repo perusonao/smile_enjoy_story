@@ -510,8 +510,7 @@ extension _SPipelineCards on _S {
           // and salary before spending an interview action on any of them.
           Text(
             '経験 ${formatExperience(a.experienceMonths)} ｜ '
-            '${a.acceptedMonthlySalary != null ? '確定給与' : '希望給与'} '
-            '${publicDemoExactManYen(a.acceptedMonthlySalary ?? a.requestedMonthlySalary)}',
+            '${a.acceptedMonthlySalary != null ? '確定月給${publicDemoExactManYen(a.acceptedMonthlySalary!)}' : PublicDemoAnnualIncome.requestedLabel(a.requestedMonthlySalary)}',
             key: Key('public-demo-applicant-card-compensation-${a.id}'),
             style: TextStyle(
               fontSize: 11,

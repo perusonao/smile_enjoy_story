@@ -1002,12 +1002,13 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
         };
         var waitingMan = 0, grossMan = 0;
         for (final e in employees) {
-          final shown = manById[e.engineerId]!;
           if (e.working && e.rate != null) {
-            grossMan += man(e.rate!) - shown;
+            // 粗利は社員カード・上部の稼ぐ力と同じ値（単価と人件費を万円に
+            // してから引く）。下の棒の丸め合わせを持ち込むと1万円ずれた.
+            grossMan += PublicDemoNumbers.man(e.grossProfit);
           } else if (!e.pendingStart) {
             // 参画が決まった人は待機の人件費に数えない（2026-12-26）.
-            waitingMan += shown;
+            waitingMan += manById[e.engineerId]!;
           }
         }
         final note = totalMan == laborMan && accountingLaborParts.isEmpty
@@ -1063,6 +1064,16 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
             .clamp(0, employees.length);
         final sorted = [...employees]
           ..sort((a, b) => b.laborCost.compareTo(a.laborCost));
+        // 入りきらないときは、最後の行を「ほかN人」の合計にする（棒が黙って
+        // 消えると、見える行を足しても合計にならなかった）.
+        final shownRows = rows < sorted.length
+            ? math.max(0, rows - 1)
+            : sorted.length;
+        final hidden = sorted.sublist(shownRows);
+        final hiddenMan = hidden.fold<int>(
+          0,
+          (a, e) => a + manById[e.engineerId]!,
+        );
         final maxCost = sorted.isEmpty
             ? 1
             : math.max(1, sorted.first.laborCost);
@@ -1174,7 +1185,30 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
                     ),
                   if (rows > 0) ...[
                     const SizedBox(height: 4),
-                    for (final e in sorted.take(rows)) personBar(e),
+                    for (final e in sorted.take(shownRows)) personBar(e),
+                    if (hidden.isNotEmpty)
+                      SizedBox(
+                        height: rowHeight,
+                        child: Row(
+                          key: const Key('public-demo-people-cost-rest'),
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'ほか${hidden.length}人',
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '$hiddenMan万円',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ],
               ),

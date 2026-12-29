@@ -206,7 +206,7 @@ class PublicDemoCandidateArchetype {
     gender: Gender.male,
     age: 36,
     resumeSummary: 'Java 9年・36歳 / 単価と評価にこだわり',
-    skillSheet: ['Java 9年、設計〜リリースまで担当', '直近は単価80万円台の案件と記載', '希望給与38万円'],
+    skillSheet: ['Java 9年、設計〜リリースまで担当', '直近は単価80万円台の案件と記載', '希望月給38万円'],
     interviewNotes: [
       '「私をいくらの単価で出してもらえますか」と逆質問',
       '技術の説明は的確。実力は確か',
@@ -234,7 +234,7 @@ class PublicDemoCandidateArchetype {
     skillSheet: [
       'Java 14年、PLとして5〜8名体制を3件',
       '顧客折衝・見積もり・進捗管理の記載が具体的',
-      '希望給与46万円（リーダー給与帯42〜50万円）',
+      '希望月給46万円（リーダー給与帯42〜50万円）',
     ],
     interviewNotes: [
       'ホワイトボードに体制図を書いて説明できる',

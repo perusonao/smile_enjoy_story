@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../game/public_demo/public_demo_sales_review.dart';
 
 import '../../game/public_demo/public_demo_aggregate.dart';
+import '../../game/public_demo/public_demo_annual_income.dart';
 import '../../game/public_demo/public_demo_hiyori.dart';
 import '../../game/public_demo/public_demo_candidate_archetype.dart';
 import '../../game/public_demo/public_demo_contract.dart';
@@ -12,6 +13,7 @@ import '../../game/public_demo/public_demo_sales_rep.dart';
 import '../../game/public_demo/public_demo_satisfaction.dart';
 import '../../game/public_demo/public_demo_team_project.dart';
 import '../theme.dart';
+import 'frame/public_demo_frame_display.dart';
 import 'frame/public_demo_one_on_one_view.dart';
 
 /// 再設計 第2段階「判断の密度」: a compact panel for the month's management
@@ -222,7 +224,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${kind.label}（${publicDemoMonthLabel(tier.availableFromMonth)}から・'
-                  '${tier.short}／${formatYen(tier.minRate)}〜/人）：$status',
+                  '${tier.short}／${publicDemoManYen(tier.minRate)}〜/人）：$status',
                   style: const TextStyle(fontSize: 12),
                 ),
               ),
@@ -325,7 +327,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
             style: const TextStyle(fontSize: 13),
           ),
           subtitle: Text(
-            '${archetype.resumeSummary}　希望月給${formatYen(archetype.requestedMonthlySalary)}',
+            '${archetype.resumeSummary}　${PublicDemoAnnualIncome.requestedLabel(archetype.requestedMonthlySalary)}',
             style: const TextStyle(fontSize: 12),
           ),
           children: [

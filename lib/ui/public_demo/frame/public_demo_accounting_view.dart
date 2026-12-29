@@ -474,11 +474,22 @@ class PublicDemoAccountingSummary extends StatelessWidget {
         value.retentionDiscount +
         value.partnerShortfall;
     final runningCost = value.fixedCost + value.bonusReserve;
+    // 割引の名前は内訳の文（[PublicDemoValueBreakdownText]）と同じ.
     final extras = [
-      if (earningDiscount > 0) '稼ぐ力の割引 −${publicDemoManYen(earningDiscount)}',
+      if (value.unprovenDiscount > 0)
+        '実績の浅い分 −${publicDemoManYen(value.unprovenDiscount)}',
+      if (value.retentionDiscount > 0)
+        '定着の割引 −${publicDemoManYen(value.retentionDiscount)}',
+      if (value.partnerShortfall > 0)
+        'BP契約の残り分 −${publicDemoManYen(value.partnerShortfall)}',
       if (runningCost > 0) '固定費・賞与 −${publicDemoManYen(runningCost)}',
       if (value.inHouseValue > 0)
         '自社開発 +${publicDemoManYen(value.inHouseValue)}',
+    ];
+    // 1行に並べると縮んで読めないので、2項目ずつ折り返す.
+    final extraLines = [
+      for (var i = 0; i < extras.length; i += 2)
+        extras.sublist(i, math.min(i + 2, extras.length)).join('・'),
     ];
     final positives = [
       (math.max(0, value.netCash), _netCashColor),
@@ -632,12 +643,12 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                                 '${value.officeDeposit > 0 ? '+敷金${publicDemoManYen(value.officeDeposit)}' : ''}'
                                 // 稼ぐ力（月額×6）から引く分（定着係数・BP）と
                                 // 自社開発の分. 凡例を増やすと行が増えるのでここに書く.
-                                '${extras.isEmpty ? '' : '\n${extras.join('・')}'}',
+                                '${extraLines.isEmpty ? '' : '\n${extraLines.join('\n')}'}',
                                 key: const Key(
                                   'public-demo-accounting-net-cash',
                                 ),
                                 textAlign: TextAlign.right,
-                                maxLines: 3,
+                                maxLines: 4,
                                 softWrap: false,
                                 style: TextStyle(
                                   fontSize: 11,

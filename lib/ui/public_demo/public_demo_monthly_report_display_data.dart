@@ -55,6 +55,7 @@ class PublicDemoMonthlyReportDisplayData {
     required this.isFinanciallyTerminal,
     required this.nextActionHeadline,
     this.money,
+    this.incomeShares = const [],
     this.runEndMonth = 15,
     this.yearEndSummary,
     this.renewalLines = const [],
@@ -85,6 +86,10 @@ class PublicDemoMonthlyReportDisplayData {
   /// the month just closed ([PublicDemoMoneyCommands.latestMoneyResult]),
   /// or null where the caller has none (hand-built fixtures).
   final PublicDemoMoneyResult? money;
+
+  /// 入金の内訳（誰の分か）. 締めたあとの記録には名前が残らないので、締める
+  /// 直前の見込み（[PublicDemoMoneyOutlook.incomeThisMonthShares]）を画面が渡す.
+  final List<PublicDemoMoneyShare> incomeShares;
 
   /// 黒字／赤字 follows the cash: 黒字 when the business's own cash grew
   /// (or stayed) this month — [cashDelta] without borrowed money, which the
@@ -211,6 +216,7 @@ class PublicDemoMonthlyReportDisplayData {
     required bool isFinanciallyTerminal,
     required String? nextActionHeadline,
     PublicDemoMoneyResult? money,
+    List<PublicDemoMoneyShare> incomeShares = const [],
     int runEndMonth = 15,
     String? yearEndSummary,
     List<String> renewalLines = const [],
@@ -248,6 +254,7 @@ class PublicDemoMonthlyReportDisplayData {
       isFinanciallyTerminal: isFinanciallyTerminal,
       nextActionHeadline: nextActionHeadline,
       money: money,
+      incomeShares: incomeShares,
       runEndMonth: runEndMonth,
       yearEndSummary: yearEndSummary,
       renewalLines: renewalLines,

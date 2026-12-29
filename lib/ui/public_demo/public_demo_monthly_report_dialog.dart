@@ -63,7 +63,7 @@ class _HiyoriPortrait extends StatelessWidget {
 }
 
 /// 「その他」の内訳の行（借入れは別の行）と、その名前.
-const _namedKinds = [
+const publicDemoMonthlyReportOtherKinds = [
   PublicDemoMoneyItemKind.recruitment,
   PublicDemoMoneyItemKind.bonus,
   PublicDemoMoneyItemKind.training,
@@ -76,6 +76,8 @@ const _namedKinds = [
   PublicDemoMoneyItemKind.inHouse,
   PublicDemoMoneyItemKind.returnDay,
   PublicDemoMoneyItemKind.event,
+  PublicDemoMoneyItemKind.certification,
+  PublicDemoMoneyItemKind.contractWork,
 ];
 
 String _labelOf(PublicDemoMoneyItemKind kind) => switch (kind) {
@@ -162,7 +164,7 @@ class _PlanTable extends StatelessWidget {
         row('人件費', plan?.labor, actual.labor, -1),
         row('家賃', plan?.rent, actual.rent, -1),
         // 「その他」は1行にまとめず、何のお金かを名前で分ける.
-        for (final kind in _namedKinds)
+        for (final kind in publicDemoMonthlyReportOtherKinds)
           if ((plan?.itemOf(kind) ?? 0) != 0 || actual.amountOf(kind) != 0)
             row(_labelOf(kind), plan?.itemOf(kind), actual.amountOf(kind), -1),
         if ((plan?.borrowed ?? 0) != 0 || actual.borrowed != 0)
@@ -185,6 +187,17 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
   final PublicDemoMonthlyReportDisplayData data;
 
   bool get _isYearEndClose => data.closedMonth == data.runEndMonth;
+
+  /// 入金の内訳（誰の分がいくらか）. 名前ごとの金額は、足すと見出しの
+  /// 入金になるように丸める（内訳シートと同じ）.
+  String _incomeBreakdown(int received) {
+    final shares = data.incomeShares;
+    final man = PublicDemoNumbers.apportionMan([
+      for (final share in shares) share.amount,
+    ], PublicDemoNumbers.man(received));
+    return '入金の内訳：'
+        '${[for (var i = 0; i < shares.length; i++) '${shares[i].name}${man[i]}万'].join('・')}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -264,233 +277,253 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
         ],
       ),
     );
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        key: const Key('public-demo-monthly-report-dialog'),
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${publicDemoMonthLabel(data.closedMonth)}の経営結果',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                    ),
+    // 「翌月へ進む」は本文の外に固定する（内訳と定義の行で本文が長くなっても、
+    // 閉じるボタンが画面の外へ出ない）.
+    final body = SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${publicDemoMonthLabel(data.closedMonth)}の経営結果',
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                // お金の見込み統一: 黒字／赤字 follows the cash.
-                Container(
-                  key: const Key('public-demo-monthly-report-result-label'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 2,
+              ),
+              // お金の見込み統一: 黒字／赤字 follows the cash.
+              Container(
+                key: const Key('public-demo-monthly-report-result-label'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: data.isSurplus
+                      ? PublicDemoFacePalette.working
+                      : PublicDemoFacePalette.danger,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  data.isSurplus ? '黒字' : '赤字',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
                   ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              figure(
+                '入金',
+                publicDemoManYen(received),
+                PublicDemoFacePalette.working,
+                const Key('public-demo-monthly-report-revenue'),
+              ),
+              figure(
+                '出金',
+                publicDemoManYen(paidOut),
+                PublicDemoFacePalette.danger,
+                const Key('public-demo-monthly-report-expenses'),
+              ),
+              figure(
+                '月末の現金',
+                publicDemoManYen(data.closingCash),
+                scheme.onSurface,
+                const Key('public-demo-monthly-report-cash'),
+                sub:
+                    '${PublicDemoNumbers.deltaLabel(data.shownCashDelta)}'
+                    '${data.roundingResidualMan == 0 ? '' : '（端数${PublicDemoNumbers.deltaLabel(data.roundingResidualMan * 10000)}）'}',
+                subColor: up
+                    ? PublicDemoFacePalette.working
+                    : PublicDemoFacePalette.danger,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          bar(
+            '入金',
+            received,
+            PublicDemoFacePalette.working,
+            const Key('public-demo-monthly-report-revenue-bar'),
+          ),
+          bar(
+            '出金',
+            paidOut,
+            PublicDemoFacePalette.danger,
+            const Key('public-demo-monthly-report-expenses-bar'),
+          ),
+          if (data.incomeShares.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              _incomeBreakdown(received),
+              key: const Key('public-demo-monthly-report-income-parts'),
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ],
+          if (data.revenue > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              '今月の売上${publicDemoManYen(data.revenue)}は来月入金されます',
+              key: const Key('public-demo-monthly-report-billed'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ],
+          if (data.money case final money?) ...[
+            const SizedBox(height: 8),
+            _PlanTable(money: money),
+            const SizedBox(height: 4),
+            Text(
+              money.reasonLine,
+              key: const Key('public-demo-monthly-report-reason'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
+          ],
+          const SizedBox(height: 4),
+          Text(
+            '${PublicDemoMoneyDefinitions.income}。'
+            '${PublicDemoMoneyDefinitions.paidOut}。'
+            '${PublicDemoMoneyDefinitions.rounding}',
+            key: const Key('public-demo-monthly-report-definitions'),
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.3,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (data.renewalLines.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              key: const Key('public-demo-monthly-report-renewals'),
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '契約更新の結果',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  ),
+                  for (final line in data.renewalLines)
+                    Text(line, style: const TextStyle(fontSize: 13)),
+                ],
+              ),
+            ),
+          ],
+          // 評判が動いた月の内訳（2026-12-22）: 何が何点動いたかを1〜2行で.
+          // 月次レポートの高さを増やしすぎないよう、見出しも枠も付けない.
+          if (data.reputationLines.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              data.reputationLines.join('\n'),
+              key: const Key('public-demo-monthly-report-reputation'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          // 応募者が他社に決まった月の通知（2026-12-22 再テストプレイ）:
+          // 1人1行。月次レポートの高さを増やしすぎないよう、見出しも枠も
+          // 付けない。5人以上の月だけ、4人目以降を「ほかN人」にまとめる.
+          if (data.lostApplicantLines.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Builder(
+              builder: (context) {
+                final lines = data.lostApplicantLines;
+                final shown = lines.length <= 4
+                    ? lines
+                    : [...lines.take(3), 'ほか${lines.length - 3}人も他社に決まりました'];
+                return Text(
+                  shown.join('\n'),
+                  key: const Key('public-demo-monthly-report-lost-applicants'),
+                  maxLines: shown.length,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                );
+              },
+            ),
+          ],
+          if (data.yearEndSummary case final summary?) ...[
+            const SizedBox(height: 8),
+            Container(
+              key: const Key('public-demo-monthly-report-year-end-summary'),
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                summary,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const _HiyoriPortrait(),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
                   decoration: BoxDecoration(
-                    color: data.isSurplus
-                        ? PublicDemoFacePalette.working
-                        : PublicDemoFacePalette.danger,
+                    color: const Color(0xFFFFF8E1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    data.isSurplus ? '黒字' : '赤字',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                figure(
-                  '入金',
-                  publicDemoManYen(received),
-                  PublicDemoFacePalette.working,
-                  const Key('public-demo-monthly-report-revenue'),
-                ),
-                figure(
-                  '出金',
-                  publicDemoManYen(paidOut),
-                  PublicDemoFacePalette.danger,
-                  const Key('public-demo-monthly-report-expenses'),
-                ),
-                figure(
-                  '月末の現金',
-                  publicDemoManYen(data.closingCash),
-                  scheme.onSurface,
-                  const Key('public-demo-monthly-report-cash'),
-                  sub:
-                      '${PublicDemoNumbers.deltaLabel(data.shownCashDelta)}'
-                      '${data.roundingResidualMan == 0 ? '' : '（端数${PublicDemoNumbers.deltaLabel(data.roundingResidualMan * 10000)}）'}',
-                  subColor: up
-                      ? PublicDemoFacePalette.working
-                      : PublicDemoFacePalette.danger,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            bar(
-              '入金',
-              received,
-              PublicDemoFacePalette.working,
-              const Key('public-demo-monthly-report-revenue-bar'),
-            ),
-            bar(
-              '出金',
-              paidOut,
-              PublicDemoFacePalette.danger,
-              const Key('public-demo-monthly-report-expenses-bar'),
-            ),
-            if (data.revenue > 0) ...[
-              const SizedBox(height: 4),
-              Text(
-                '今月の売上${publicDemoManYen(data.revenue)}は来月入金されます',
-                key: const Key('public-demo-monthly-report-billed'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
-            ],
-            if (data.money case final money?) ...[
-              const SizedBox(height: 8),
-              _PlanTable(money: money),
-              const SizedBox(height: 4),
-              Text(
-                money.reasonLine,
-                key: const Key('public-demo-monthly-report-reason'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-            if (data.renewalLines.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Container(
-                key: const Key('public-demo-monthly-report-renewals'),
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '契約更新の結果',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    for (final line in data.renewalLines)
-                      Text(line, style: const TextStyle(fontSize: 13)),
-                  ],
-                ),
-              ),
-            ],
-            // 評判が動いた月の内訳（2026-12-22）: 何が何点動いたかを1〜2行で.
-            // 月次レポートの高さを増やしすぎないよう、見出しも枠も付けない.
-            if (data.reputationLines.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                data.reputationLines.join('\n'),
-                key: const Key('public-demo-monthly-report-reputation'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-            // 応募者が他社に決まった月の通知（2026-12-22 再テストプレイ）:
-            // 1人1行。月次レポートの高さを増やしすぎないよう、見出しも枠も
-            // 付けない。5人以上の月だけ、4人目以降を「ほかN人」にまとめる.
-            if (data.lostApplicantLines.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Builder(
-                builder: (context) {
-                  final lines = data.lostApplicantLines;
-                  final shown = lines.length <= 4
-                      ? lines
-                      : [...lines.take(3), 'ほか${lines.length - 3}人も他社に決まりました'];
-                  return Text(
-                    shown.join('\n'),
-                    key: const Key(
-                      'public-demo-monthly-report-lost-applicants',
-                    ),
-                    maxLines: shown.length,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  );
-                },
-              ),
-            ],
-            if (data.yearEndSummary case final summary?) ...[
-              const SizedBox(height: 8),
-              Container(
-                key: const Key('public-demo-monthly-report-year-end-summary'),
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  summary,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onPrimaryContainer,
+                    publicDemoMonthlyReportHiyoriLine(data),
+                    key: const Key('public-demo-monthly-report-hiyori-comment'),
+                    style: const TextStyle(fontSize: 13),
                   ),
                 ),
               ),
             ],
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const _HiyoriPortrait(),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF8E1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      publicDemoMonthlyReportHiyoriLine(data),
-                      key: const Key(
-                        'public-demo-monthly-report-hiyori-comment',
-                      ),
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
+          ),
+        ],
+      ),
+    );
+    return SafeArea(
+      top: false,
+      child: Column(
+        key: const Key('public-demo-monthly-report-dialog'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: body),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+            child: FilledButton(
               key: const Key('public-demo-monthly-report-dismiss'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
@@ -501,8 +534,8 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
                 style: const TextStyle(fontSize: 16),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

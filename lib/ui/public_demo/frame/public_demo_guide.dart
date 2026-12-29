@@ -1,7 +1,6 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_first_ask.dart';
-import '../../../game/public_demo/public_demo_hiring_aim.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_sales.dart';
@@ -20,7 +19,7 @@ import 'public_demo_home_view.dart';
 /// 状態から毎回読み直す（セーブに何も足さないので、オフにしてもオンに
 /// 戻せば続きから案内でき、前のセーブもそのまま読める）.
 ///
-/// 8つの案内:
+/// 案内は9月まで（[PublicDemoGuide.endMonth]）. 7つの案内:
 /// 1. 佐藤を案件に提案する
 /// 2. 面談に同席する
 /// 3. 結果（落ちたら理由1行と、提案し直し）
@@ -28,17 +27,21 @@ import 'public_demo_home_view.dart';
 /// 5. 新しい取引先を開拓する
 /// 6. 5月: 創業融資300万円を決める
 /// 7. 2人の参画後: 募集・履歴書・面接・採用（1回だけ）
-/// 8. 年度末: 企業価値の内訳
 ///
 /// 6月以降は、契約更新・研修・1on1 など「初めての判断」だけ1行添える
 /// （[tipFor]）。山場は前の月に1行で予告する.
 class PublicDemoGuide {
   const PublicDemoGuide._();
 
-  static const int stepCount = 8;
+  static const int stepCount = 7;
+
+  /// ガイドを終える月（Owner決定 2026-12-28: 後半まで残さない）. 10月から
+  /// 先は、2年目以降も含めて案内を出さない. 解放の告知（[unlockHintFor]）は
+  /// ガイドではないので、これまでどおり出す.
+  static const int endMonth = 10;
 
   /// 光っているボタンを指す決まり文句.
-  static const String pressThis = 'このボタンを押してください';
+  static const String pressThis = '光っているボタンを押してください';
 
   /// 案内2の文（ホームでも営業タブでも同じ）.
   static String attendTextFor(String name) => '$nameさんの面談に同席するなら、$pressThis';
@@ -220,8 +223,8 @@ class PublicDemoGuide {
 
   /// 設定タブで入口のカードを指すときの文.
   static String unlockCardText(String? tipKey) => tipKey == inHouseUnlockKey
-      ? '自社開発が解放されました。待機の人を開発に回すなら、このカードを押してください'
-      : '受託案件が解放されました。オファーを見るなら、このカードを押してください';
+      ? '自社開発が解放されました。待機の人を開発に回すなら、光っているカードを押してください'
+      : '受託案件が解放されました。オファーを見るなら、光っているカードを押してください';
 
   /// 今の案内（なければ null: ふだんのひより1行に戻る）.
   ///
@@ -238,6 +241,10 @@ class PublicDemoGuide {
     final state = aggregate.state;
     if (state.isFinanciallyTerminal) return null;
     final progress = PublicDemoGuideProgress.of(aggregate);
+    // 後半はガイドを終える（解放の告知だけは残す）.
+    if (state.month >= endMonth) {
+      return unlockHintFor(aggregate, progress: progress, seenTips: seenTips);
+    }
     PublicDemoPendingDecision? find(
       bool Function(PublicDemoPendingDecision) t,
     ) => listed.where((d) => t(d) && isActionable(aggregate, d)).firstOrNull;
@@ -371,51 +378,21 @@ class PublicDemoGuide {
 
     // 待機者のミッションがあるときは、吹き出しもそのカードを指す（2026-12-27）.
     if (mission.waiting && !mission.buttonReady) {
-      final hint =
-          _yearlyHint(aggregate, listed, mission, progress) ??
-          _forMission(aggregate, progress, mission);
+      final hint = _forMission(aggregate, progress, mission);
       if (hint != null) return hint;
     }
 
     // 月を止めている判断があるのに、月送りや予告を案内しない（2026-12-26）.
-    // 年度末の案内（8）は下で扱う.
-    if (state.month != PublicDemoStoryEventKind.yearEnd.month) {
-      final blocker = listed
-          .where((d) => d.mustDecide && isActionable(aggregate, d))
-          .firstOrNull;
-      if (blocker != null) {
-        return PublicDemoGuideHint(
-          step: 0,
-          doneCount: progress.doneCount,
-          text: '「${blocker.title}」を決めるまで月を進められません。決めるなら、$pressThis',
-          target: PublicDemoGuideTarget.mission,
-          decisionId: blocker.id,
-        );
-      }
-    }
-
-    // 2年目以降（Owner決定 2026-12-21）: ひよりの案内を「今年の採用目安」として
-    // 続ける. 判断の先頭は「待機中の人を提案」に固定する.
-    final yearly = _yearlyHint(aggregate, listed, mission, progress);
-    if (yearly != null) return yearly;
-
-    // 8: 年度末.
-    if (!progress.isDone(8) &&
-        state.month == PublicDemoStoryEventKind.yearEnd.month) {
-      final missionActionable =
-          mission.decision != null &&
-          isActionable(aggregate, mission.decision!);
-      final ready = mission.buttonReady || !missionActionable;
+    final blocker = listed
+        .where((d) => d.mustDecide && isActionable(aggregate, d))
+        .firstOrNull;
+    if (blocker != null) {
       return PublicDemoGuideHint(
-        step: 8,
+        step: 0,
         doneCount: progress.doneCount,
-        text: ready
-            ? '3月を終えて1年の企業価値の内訳を見るなら、$pressThis'
-            : '3月を終えると、1年の企業価値の内訳が見られます。先に今月の判断をするなら、$pressThis',
-        target: ready
-            ? PublicDemoGuideTarget.month
-            : PublicDemoGuideTarget.mission,
-        decisionId: ready ? null : mission.decision?.id,
+        text: '「${blocker.title}」を決めるまで月を進められません。決めるなら、$pressThis',
+        target: PublicDemoGuideTarget.mission,
+        decisionId: blocker.id,
       );
     }
 
@@ -501,70 +478,9 @@ class PublicDemoGuide {
       );
     }
 
-    // 今月の案内が済んだら、月を進めるボタンを光らせる.
-    if (mission.buttonReady && progress.doneCount < stepCount) {
-      return PublicDemoGuideHint(
-        step: 0,
-        doneCount: progress.doneCount,
-        text: '今月の案内は済みました。次の月へ進むなら、$pressThis',
-        target: PublicDemoGuideTarget.month,
-      );
-    }
+    // 案内することがなければ、何も出さない（Owner決定 2026-12-28: 済んだら
+    // すぐ消す。「今月の案内は済みました」も出さない）.
     return null;
-  }
-
-  /// 2年目以降の案内: ①待機中の人を提案（常に先頭）②今年の採用目安.
-  static PublicDemoGuideHint? _yearlyHint(
-    PublicDemoAggregate aggregate,
-    List<PublicDemoPendingDecision> listed,
-    PublicDemoMonthMission mission,
-    PublicDemoGuideProgress progress,
-  ) {
-    if (!PublicDemoHiringAim.appliesTo(aggregate)) return null;
-    final head = mission.decision;
-    if (head != null &&
-        head.kind == PublicDemoDecisionKind.placeIdle &&
-        isActionable(aggregate, head)) {
-      return PublicDemoGuideHint(
-        step: 0,
-        doneCount: progress.doneCount,
-        text:
-            '待機中の${_surname(aggregate, head.engineerId ?? '')}さんを案件に提案するなら、$pressThis',
-        target: PublicDemoGuideTarget.mission,
-        decisionId: head.id,
-      );
-    }
-    if (!mission.buttonReady) return null;
-    final aim = PublicDemoHiringAim.of(aggregate);
-    if (aim.remaining <= 0) return null;
-    PublicDemoPendingDecision? find(PublicDemoDecisionKind kind) => listed
-        .where((d) => d.kind == kind && isActionable(aggregate, d))
-        .firstOrNull;
-    final hire = find(PublicDemoDecisionKind.hireDecision);
-    final interview = find(PublicDemoDecisionKind.candidateInterview);
-    final recruit = find(PublicDemoDecisionKind.recruit);
-    final lead = '今年の採用目安：あと${aim.remaining}人。';
-    final (decision, text) = hire != null
-        ? (
-            hire,
-            '$lead${_applicantName(aggregate, hire)}さんを採用するか決めるなら、$pressThis',
-          )
-        : interview != null
-        ? (
-            interview,
-            '$lead${_applicantName(aggregate, interview)}さんの面接をするなら、$pressThis',
-          )
-        : recruit != null
-        ? (recruit, '$lead社員の募集を出すなら、$pressThis')
-        : (null, '');
-    if (decision == null) return null;
-    return PublicDemoGuideHint(
-      step: 0,
-      doneCount: progress.doneCount,
-      text: text,
-      target: PublicDemoGuideTarget.mission,
-      decisionId: decision.id,
-    );
   }
 
   static PublicDemoGuideHint? _forMission(
@@ -690,7 +606,6 @@ class PublicDemoGuideProgress {
           state.month > PublicDemoStoryEventKind.foundingLoan.month)
         6,
       if (hired) 7,
-      if (state.isCloseBlocked) 8,
     };
     return PublicDemoGuideProgress._(done, failed);
   }
@@ -720,7 +635,7 @@ class PublicDemoGuideHint {
     this.tipKey,
   });
 
-  /// 1〜8（初めての判断・予告・月送りは 0）.
+  /// 1〜7（初めての判断・予告・月送りは 0）.
   final int step;
 
   /// 済んだ案内の数.

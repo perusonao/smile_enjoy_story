@@ -150,6 +150,17 @@ Owner承認済み。(1) 採用画面の単価の目安は、実際に入社前�
 
 ---
 
+## Owner決定（2026-12-28）— 案件の働き方比率（一部リモートを約48%）
+
+実施はDraft PR（ブランチ `claude/admiring-mayer-ndusj1`、未マージ、PR #280は取り込まない）、測定結果は `docs/reports/SES_WORKSTYLE-RATIO_Result.md`。下の2026-12-24の決定1のうち、生成比率だけを更新する。
+
+1. 一部リモートを約48%で最大にする。根拠はフリーランスボード掲載632,244件のうち一部リモートが47.9%であること。
+2. 一部リモートは週3出社とハイブリッドの合計とする（Owner回答）。内訳は従来の25:20を保つ。
+3. 残りは完全常駐とフルリモートで、従来の相対比率45:10を保つ（掲載データに配分の根拠がないための前提）。
+4. 生成比率: 完全常駐43%・週3出社27%・ハイブリッド21%・フルリモート9%。単価連動・合否表・満足度の値は変えない。
+
+---
+
 ## Owner決定（2026-12-24）— 市場の常駐化（勤務形態4段階）
 
 Owner承認済みの設計。実施はDraft PR（ブランチ `claude/focused-galileo-avt1wt`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/SES_ONSITE-SHIFT_Result.md`。
@@ -659,6 +670,14 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Fresh-Audit.md` / `docs/design/SES_FIRST-FUN-QUARTER_MISSION-ONBOARDING_Implementation-Plan.md` / `docs/reports/SES_FIRST-FUN-QUARTER_MISSION-PHASE1_Result.md` — Public Demo Mission System（初心者オンボーディング）系列の監査・設計・各Phaseの実施結果。上記AI Replay Audit系列と同様、本文書の「Current execution order」「Prioritized backlog」には含めず、各Phase完了時にUpdate historyへ記録する。
 
 ## Update history
+
+### 2026-12-28（Owner承認 — 夜テストプレイの高優先度: ガイドの重なりと1万円の食い違い）
+
+- ガイドの案内は操作対象に重ねない。済んだらすぐ消す。後半（10月から先、2年目以降を含む）は出さない。
+  2026-12-18「ボタンのそばの吹き出し＋矢印」と2026-12-21「2年目以降も今年の採用目安として案内を続ける」は、
+  この決定で置き換える（ひより1行の「今年の採用目安」は残る）。解放の告知はガイドと別扱いで残す。
+- 1万円単位の数字は、丸めの注記・入金の内訳・言葉の定義を画面に出して揃える。計算・経済・セーブ形式は変えない。
+- 結果は `docs/reports/2026-12-28_night_guide_money.md`。Draft PR（PR #280は取り込まない）。判断キュー圧縮は別セッション。
 
 ### 2026-12-24（Owner決定 — 定期テストプレイ朝の回の高優先度3件）
 

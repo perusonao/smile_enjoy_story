@@ -91,10 +91,9 @@ void main() {
       ),
       findsWidgets,
     );
-    expect(find.byKey(const Key('public-demo-guide-arrow')), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const Key('public-demo-guide-text'))).data,
-      contains('面接に進むなら、ここを押してください'),
+      contains('面接に進むなら、光っているところを押してください'),
     );
     // カードは画面の中に見えている.
     final rect = tester.getRect(card);

@@ -45,6 +45,20 @@ Future<void> showPublicDemoMoneySheet(
             PublicDemoMoneyBreakdown(outlook: outlook),
             const SizedBox(height: 10),
             PublicDemoMoneyIncomeLists(outlook: outlook),
+            const SizedBox(height: 8),
+            Text(
+              [
+                PublicDemoMoneyDefinitions.income,
+                PublicDemoMoneyDefinitions.labor,
+                PublicDemoMoneyDefinitions.rounding,
+              ].join('\n'),
+              key: const Key('public-demo-money-definitions'),
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.35,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 10),
             FilledButton(
               key: const Key('public-demo-money-sheet-close'),
@@ -207,7 +221,7 @@ class PublicDemoMoneyBreakdown extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        small('$month末の現金（見込み）'),
+        small('$month末の現金（見込み・万円は四捨五入）'),
         if (incomeTotals)
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,

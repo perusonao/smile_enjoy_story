@@ -44,6 +44,7 @@ import '../../game/public_demo/public_demo_bonus.dart';
 import '../../game/public_demo/public_demo_summer_bonus_plan.dart';
 import '../../game/public_demo/public_demo_workflow_state.dart';
 import '../../game/persistence/public_demo_guide_store.dart';
+import '../../game/public_demo/public_demo_money_outlook.dart';
 import '../../game/persistence/public_demo_opening_marker.dart';
 import '../../game/persistence/public_demo_save_service.dart';
 import '../../presentation/home/models/home_office_stage_display.dart';
@@ -457,8 +458,6 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       widget.guideStore ?? PublicDemoGuideStore();
   bool _guideEnabled = false;
 
-  /// 1年目のガイドの吹き出しが指す、光っているボタン.
-  final PublicDemoGuideAnchors _guideAnchors = PublicDemoGuideAnchors();
   Set<String> _guideSeenTips = {};
 
   /// 判断の「今月の必須／任意・繰越」の記録（画面だけの状態）.
@@ -466,6 +465,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   late final PublicDemoAgendaStore _agendaStore = PublicDemoAgendaStore(
     persistent: _guideStore.persistent,
   );
+
+  /// 直前の締めの入金の内訳（締める直前の見込みから。月末の経営結果に出す）.
+  List<PublicDemoMoneyShare> _closedIncomeShares = const [];
   String? _guideFailureLine;
 
   /// 解放の告知で、設定タブを入口のカードまで送り終えた鍵（1回だけ送る）.
@@ -597,6 +599,12 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     final waitTip = next.state.month != _game.state.month
         ? _guideHint?.tipKey
         : null;
+    // この変更で月を締めたら、締める前の見込みから入金の内訳を控える.
+    if (next.state.latestMonthlyCashFlow?.month !=
+        _game.state.latestMonthlyCashFlow?.month) {
+      _closedIncomeShares =
+          _game.moneyOutlook?.incomeThisMonthShares ?? const [];
+    }
     setState(() => _game = next);
     if (waitTip != null && PublicDemoGuide.waitKeys.contains(waitTip)) {
       _markGuideTipSeen(waitTip);
@@ -701,6 +709,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
               PublicDemoClientBook.isLostToOtherLine(event.text))
             event.text,
       ],
+      incomeShares: _closedIncomeShares,
       money: switch (_game.latestMoneyResult) {
         final money? when money.actual.month == closedMonth => money,
         _ => null,

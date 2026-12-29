@@ -194,7 +194,7 @@ void main() {
     expect(_hint(game, const {})?.target, isNot(PublicDemoGuideTarget.entry));
   });
 
-  testWidgets('ホームは事業の札を光らせて告知、設定タブは入口のカードを矢印で指し、開くと出し終える（360×800）', (
+  testWidgets('ホームは事業の札を光らせて告知、設定タブは入口のカードを光らせ、開くと出し終える（360×800）', (
     tester,
   ) async {
     final game = _contractScene();
@@ -211,10 +211,10 @@ void main() {
     );
     expect(_bubbleText(tester), contains('ホームの「受託案件」の札'));
     expect(tester.takeException(), isNull);
-    // 設定タブ: 入口のカードを矢印で指す.
+    // 設定タブ: 入口のカードを光らせる.
     await tester.tap(find.byKey(const Key('public-demo-settings')));
     await tester.pumpAndSettle();
-    expect(_bubbleText(tester), contains('このカードを押してください'));
+    expect(_bubbleText(tester), contains('光っているカードを押してください'));
     final card = find.byKey(const Key('public-demo-menu-contract-work-card'));
     expect(card, findsOneWidget);
     expect(
@@ -224,7 +224,6 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byKey(const Key('public-demo-guide-arrow')), findsOneWidget);
     // カードは画面の中に見えている（矢印が指せる位置）.
     final rect = tester.getRect(card);
     expect(rect.top, greaterThanOrEqualTo(0));
@@ -309,7 +308,7 @@ void main() {
     // 設定タブでは入口のカードを指す.
     await tester.tap(find.byKey(const Key('public-demo-settings')));
     await tester.pumpAndSettle();
-    expect(_bubbleText(tester), contains('このカードを押してください'));
+    expect(_bubbleText(tester), contains('光っているカードを押してください'));
     // 入口を開くと出し終え、ガイドはオフのまま.
     await tester.tap(
       find.byKey(const Key('public-demo-menu-contract-work-card-open')),

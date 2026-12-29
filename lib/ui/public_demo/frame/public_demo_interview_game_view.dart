@@ -287,7 +287,7 @@ class _PublicDemoInterviewGameViewState
           ? null
           : '同席していれば補足できた場面：「${run.missedSupport!.text}」',
       rateLowered: run.rateLowered,
-      reasonLines: [for (final f in _plan.reasonFactors) f.text],
+      reasonLines: [for (final f in run.reasonFactors) f.text],
       clientOutlook: widget.clientOutlook,
       onReceive: widget.onReceiveClientResult,
       onDone: (outcome) => Navigator.of(context).pop(outcome),
@@ -373,7 +373,11 @@ class _PublicDemoInterviewGameViewState
                 '（${partnerRun.gauge >= PublicDemoInterviewPlan.passLine ? '届いた' : '届かず'}）。'
                 '${partnerRun.plan.advice.contextLine}',
           ),
-          for (final f in partnerRun.plan.reasonFactors.take(1)) ...[
+          // 見送りの1行（outcome.line）が同じ理由を言っていれば、繰り返さない.
+          for (final f
+              in partnerRun.reasonFactors
+                  .where((f) => !(outcome?.line ?? '').contains(f.text))
+                  .take(1)) ...[
             const SizedBox(height: 6),
             _NoteLine(
               key: const Key('public-demo-interview-advice-reason'),

@@ -443,13 +443,19 @@ void main() {
                     case PublicDemoAttendFit.either:
                       expect(tilt.abs(), lessThan(3), reason: reason);
                   }
-                  // 結果の理由1行は、勧めた理由1行（同席シートの見出し）と同じ.
-                  for (final plan in [attended, alone]) {
-                    expect(
-                      plan.reasonFactors.map((f) => f.text).toList(),
-                      [advice.headline],
-                      reason: reason,
-                    );
+                  // 結果の理由は、合否を決めた進行と同じ向き. 勧めの1行が
+                  // 理由に出るときは、同席シートの見出しと同じ文.
+                  for (final run in [
+                    attended.play(attended.bestMoves),
+                    alone.play(alone.autoMoves),
+                  ]) {
+                    expect(run.reasonFactors, isNotEmpty, reason: reason);
+                    for (final f in run.reasonFactors) {
+                      expect(f.good, run.passed, reason: reason);
+                      if (f.text.contains('向き：')) {
+                        expect(f.text, advice.headline, reason: reason);
+                      }
+                    }
                   }
                   // 勧めた側のほうが、実際に合格率が高い（逆にならない）.
                   if (advice.fit == PublicDemoAttendFit.alone) {
@@ -504,9 +510,6 @@ void main() {
           contains(advice.headline),
           reason: 'seed $seed',
         );
-        // 結果の理由1行も同じ.
-        expect(attended.reasonFactors.single.text, advice.headline);
-        expect(alone.reasonFactors.single.text, advice.headline);
         // どちらでもの面談で、「同席しましょう」とも「本人だけで十分」とも
         // 言わない。向きと逆の勧めの文が、助言にもカードにも出ない.
         if (advice.fit != PublicDemoAttendFit.attend) {

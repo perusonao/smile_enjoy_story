@@ -167,7 +167,11 @@ extension _SAccountingTab on _S {
                           icon: Icons.arrow_downward,
                           iconColor: const Color(0xFFB3261E),
                           label: '今月の支出',
-                          primaryText: formatYen(flow.totalOutflow),
+                          // 下の内訳の「支出合計」と同じ値.
+                          primaryText: formatYen(
+                            _game.latestMoneyResult?.actual.paidOut ??
+                                flow.totalOutflow,
+                          ),
                         ),
                       ),
                     ],

@@ -226,7 +226,7 @@ void main() {
         1: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 888000,
+          finalCash: 1088000,
         ),
         42: (
           reachedMarch: true,
@@ -263,7 +263,7 @@ void main() {
         1: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -1061500,
+          finalCash: -1011500,
         ),
         42: (
           reachedMarch: true,

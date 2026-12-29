@@ -166,7 +166,9 @@ void main() {
         seed,
         PublicDemoStrategyPolicy.growthWithLoan,
         onMonthStart: (a) {
+          // 12月は冬の賞与の強制判断が先に並ぶので、追加融資だけの月を選ぶ.
           if (found == null &&
+              a.state.month != 12 &&
               a.randomEventIsOpen &&
               a.currentRandomEvent?.kind ==
                   PublicDemoRandomEventKind.extraLoan) {

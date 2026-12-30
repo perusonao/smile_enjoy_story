@@ -834,6 +834,8 @@ class PublicDemoDecisions {
         '客先との関係${publicDemoRelationLabel(relation)}・満足度$sat/100${repActive ? '・営業担当あり' : ''}';
     return PublicDemoDecisionSpec(
       id: decision.id,
+      // 終了の見込みの内訳と高・中・低の境目の両方を、スクロールせずに出す.
+      tall: true,
       title: '${assignment.engineerName}の契約をどうするか',
       situation:
           '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}（$line）が今月末で期限$gapNote。決めなければ同条件で更新を申し込む',

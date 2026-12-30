@@ -46,6 +46,15 @@ Report: `docs/reports/2026-12-29_client_slots_bonus_proration.md` / Draft PR: br
 
 ---
 
+## Owner指示（2026-12-29）— 面談・判定の分かりにくさ（前倒し最優先）
+
+成功率とバー、同席で下がる理由、「もったいない（格が上）」、表情ラベル、
+高・中・低の境目を分かるようにする。実施はDraft PR（ブランチ
+`claude/lucid-fermat-6waka7`、未マージ、PR #280は取り込まない）、結果は
+`docs/reports/2026-12-29_interview_clarity.md`。
+
+---
+
 ## Owner指示（2026-12-29）— 中・低優先度の改善を前倒し
 
 逆文・開拓先説明の矛盾・進路給与文・出来事の集中・スライダー操作・文字はみ出し。

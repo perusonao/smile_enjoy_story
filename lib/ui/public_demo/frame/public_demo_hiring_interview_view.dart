@@ -389,6 +389,7 @@ class _PublicDemoHiringInterviewViewState
         _resumeStrip(),
         const SizedBox(height: 8),
         _Gauge(value: run.gauge, from: last?.gaugeBefore ?? run.gauge),
+        const _GaugeLegend(),
         const SizedBox(height: 8),
         _applicantPanel(
           mood: run.mood,
@@ -428,6 +429,7 @@ class _PublicDemoHiringInterviewViewState
         _resumeStrip(),
         const SizedBox(height: 8),
         _Gauge(value: turn.gaugeAfter, from: turn.gaugeBefore, delta: delta),
+        const _GaugeLegend(),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerRight,
@@ -508,6 +510,7 @@ class _PublicDemoHiringInterviewViewState
       children: [
         const SizedBox(height: 4),
         _Gauge(value: run.gauge, from: run.gauge),
+        const _GaugeLegend(),
         const SizedBox(height: 10),
         _applicantPanel(
           mood: run.mood,
@@ -1036,6 +1039,23 @@ class _Gauge extends StatelessWidget {
   }
 }
 
+/// 手応えゲージの黒い2本の線が何の境目か.
+class _GaugeLegend extends StatelessWidget {
+  const _GaugeLegend();
+
+  @override
+  Widget build(BuildContext context) => const FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(
+      '手応えの黒線：${PublicDemoHiringInterview.goodGauge}以上で入社の見込み↑・'
+      '${PublicDemoHiringInterview.badGauge}以下で↓',
+      key: Key('public-demo-hiring-gauge-legend'),
+      maxLines: 1,
+      style: TextStyle(fontSize: 10.5, color: Colors.black54),
+    ),
+  );
+}
+
 class _MoodChip extends StatelessWidget {
   const _MoodChip({required this.mood});
 
@@ -1276,6 +1296,13 @@ class _OfferPanel extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          Text(
+            sales
+                ? '成功率の目安：高=70%以上・中=40〜69%・低=39%以下'
+                : '高=受けてくれそう・中=迷いながら受けそう・低=断られそう',
+            key: const Key('public-demo-hiring-offer-chance-legend'),
+            style: const TextStyle(fontSize: 10.5, color: Colors.black54),
           ),
           Text(
             '＝月給${PublicDemoAnnualIncome.monthlyMan(outlook.monthly)}'

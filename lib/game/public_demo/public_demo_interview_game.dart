@@ -62,7 +62,11 @@ class PublicDemoInterviewTurn {
     required this.gaugeAfter,
     required this.mood,
     required this.reaction,
+    this.penaltyNote,
   });
+
+  /// 同席の振る舞いが手応えを下げた理由（下げていなければ null）. 表示専用.
+  final String? penaltyNote;
 
   final PublicDemoInterviewQuestion question;
 
@@ -643,38 +647,57 @@ class PublicDemoInterviewPlan {
       final isStrong = strong[i];
       final move = used[i];
       var choice = 0;
+      final penalties = <String>[];
       var overSupport = false;
       var overAdjust = false;
       if (attended) {
         switch (move) {
           case PublicDemoInterviewMove.support:
-            if (isStrong) choice -= strongSupportPenalty;
+            if (isStrong) {
+              choice -= strongSupportPenalty;
+              penalties.add('本人が答えられる質問に口を挟んだ');
+            }
             // 帰社日（2026-12-17）: 補足はオンラインだと伝わりにくく、
             // 対面だと表情ごと伝わる（上位会社面談だけ）.
             if (partner) {
               // 補足を嫌がる相手には、形式や厳しさの上乗せは効かず、必ず減点.
               // 同席判断（2026-12-21）: ほかは担当のタイプと案件の厳しさで、
               // 補足の効き方が変わる.
-              choice += interviewerType.refusesSupport
+              final effect = interviewerType.refusesSupport
                   ? interviewerType.supportExtra
                   : format.supportEffect +
                         interviewerType.supportExtra +
                         strictness.supportBonus;
+              choice += effect;
+              if (effect < 0) {
+                penalties.add(
+                  interviewerType.refusesSupport
+                      ? '相手は補足を嫌がる'
+                      : 'この相手・面談形式では補足が伝わりにくい',
+                );
+              }
             }
             if (supports > 0) {
               choice -= overSupportPenalty;
               overSupport = true;
+              penalties.add('補足が2回目（しすぎ）');
             }
             supports++;
           case PublicDemoInterviewMove.adjust:
-            if (isStrong) choice -= strongAdjustPenalty;
+            if (isStrong) {
+              choice -= strongAdjustPenalty;
+              penalties.add('答えられる質問で期待値を下げた');
+            }
             if (adjusts >= freeAdjustments) {
               rateLowered = true;
               overAdjust = true;
             }
             adjusts++;
           case PublicDemoInterviewMove.leave:
-            if (!isStrong) choice -= weakLeavePenalty;
+            if (!isStrong) {
+              choice -= weakLeavePenalty;
+              penalties.add('詰まる質問を本人に任せきった');
+            }
         }
       }
       choiceTotal += choice;
@@ -708,6 +731,9 @@ class PublicDemoInterviewPlan {
           interviewerType.refusesSupport;
       final mood = isProbe || overSupport || refused
           ? PublicDemoInterviewMood.doubtful
+          // 担当が条件を下げる話をしているときは、笑顔にしない.
+          : overAdjust
+          ? PublicDemoInterviewMood.neutral
           : good
           ? (delta >= 2
                 ? PublicDemoInterviewMood.pleased
@@ -725,6 +751,9 @@ class PublicDemoInterviewPlan {
           gaugeBefore: shownBefore,
           gaugeAfter: shownAfter,
           mood: mood,
+          penaltyNote: choice < 0 && penalties.isNotEmpty
+              ? penalties.join('・')
+              : null,
           reaction: isProbe
               ? 'スキルシートの内容と、少し合わないですね…。'
               : overSupport || refused

@@ -1234,7 +1234,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             kind: PublicDemoManagementEventKind.randomEvent,
             engineerId: randomEvent.clientEngineerId,
             text:
-                '${randomEventHeading(randomEvent)}：${PublicDemoRandomEvent.bankruptcyCloseText(optionId: optionId, success: success, misfortune: misfortune)}',
+                '${randomEventHeading(randomEvent)}：${PublicDemoRandomEvent.bankruptcyCloseText(optionId: optionId, success: success, misfortune: misfortune)}'
+                '${misfortune ? '（${clientBankruptcyImpactLine(randomEvent, ended: eventEffect.endContract.isNotEmpty)}）' : ''}',
           ),
         );
       }
@@ -1251,7 +1252,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             month: month,
             kind: PublicDemoManagementEventKind.randomEvent,
             engineerId: randomEvent.targetId ?? randomEvent.clientEngineerId,
-            text: '${randomEventHeading(randomEvent)}：${eventEffect.text}',
+            text:
+                '${randomEventHeading(randomEvent)}：${eventEffect.text}'
+                '${randomEvent.kind == PublicDemoRandomEventKind.clientBankruptcy && misfortune ? '（${clientBankruptcyImpactLine(randomEvent, ended: true)}）' : ''}',
           ),
         );
       }

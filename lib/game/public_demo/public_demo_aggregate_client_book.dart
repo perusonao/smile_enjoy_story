@@ -56,6 +56,51 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     return (client: '客先', title: assignmentTitleOf(assignment));
   }
 
+  /// 取引先の倒産リスクの影響を受ける会社にいる人の名前。[target] は契約が
+  /// 終わりうる人、[others] は同じ会社に入っている他の社員・BP人材（この
+  /// 出来事では契約が変わらない）.
+  ({String target, List<String> others}) clientBankruptcyPeople(
+    PublicDemoRandomEventInstance event,
+  ) {
+    final targetId = event.clientEngineerId!;
+    String? clientOf(PublicDemoAssignment a) => a.projectId == null
+        ? null
+        : PublicDemoClientBook.parseId(a.projectId!)?.clientId;
+    final clientId = workflow.assignments
+        .where((a) => a.engineerId == targetId)
+        .map(clientOf)
+        .firstOrNull;
+    final billing = workflow.assignedEngineerIds(month: state.month);
+    return (
+      target: _engineerName(targetId),
+      others: [
+        if (clientId != null) ...[
+          for (final a in workflow.assignments)
+            if (a.engineerId != targetId &&
+                billing.contains(a.engineerId) &&
+                clientOf(a) == clientId)
+              _engineerName(a.engineerId),
+          for (final c in state.management.partnerContracts)
+            if (c.clientId == clientId && c.holdsSeatIn(state.month))
+              'BP${c.name}',
+        ],
+      ],
+    );
+  }
+
+  /// 倒産リスクの結末の後ろに付ける、人ごとの影響（[ended] は対象の人の
+  /// 契約が終わるとき）.
+  String clientBankruptcyImpactLine(
+    PublicDemoRandomEventInstance event, {
+    required bool ended,
+  }) {
+    final people = clientBankruptcyPeople(event);
+    return [
+      '${people.target}は${ended ? '来月から待機' : '契約が続く'}',
+      if (people.others.isNotEmpty) '${people.others.join('・')}の契約は変わらない',
+    ].join('、');
+  }
+
   /// 出来事の題（案件の話なら「題（客先「案件名」）」）.
   String randomEventHeading(PublicDemoRandomEventInstance event) {
     final place = switch (event.kind) {
@@ -144,7 +189,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       // BP人材（2026-12-18）: 受注したBPも枠を使う.
       state.management.partnerContracts
           .where((c) => c.projectId == projectId)
-          .length ;
+          .length;
 
   /// [projectId] の枠に今入っている人の名前（提案中〜参画・合格オファーを保持）.
   List<String> projectSeatNames(String projectId) => [
@@ -161,7 +206,8 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
             (c) =>
                 c.engineerId == e.id &&
                 c.projectId == projectId &&
-                c.stage == PublicDemoOfferCandidateStage.clientInterviewPassed &&
+                c.stage ==
+                    PublicDemoOfferCandidateStage.clientInterviewPassed &&
                 c.hasGenuineInterviewRecord &&
                 holdsOffers(c.engineerId),
           ))
@@ -289,8 +335,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   ];
 
   /// 取引先枠の人数の言い方（どの画面も同じ）.
-  static String seatCount(int taken, int capacity) =>
-      '今$taken人／上限$capacity人';
+  static String seatCount(int taken, int capacity) => '今$taken人／上限$capacity人';
 
   /// 取引先枠の1行（「今2人／上限3人（顔なじみ）」）.
   String clientSeatLine(String clientId, {String? excluding}) {
@@ -315,13 +360,13 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     if (here.length < capacity) return null;
     final name = PublicDemoCompanyCatalog.nameOf(clientId);
     final who = clientSeatNames(clientId, excluding: excluding).join('・');
-    final head =
-        '$nameの取引先枠は満員：${seatCount(here.length, capacity)}（$who）';
+    final head = '$nameの取引先枠は満員：${seatCount(here.length, capacity)}（$who）';
     if (short) return head;
     if (clientId == PublicDemoClientBook.directClientId) {
       return '$head。直契約先の上限はLv4の人数';
     }
-    final level = clientBook.trustOf(clientId) ?? PublicDemoClientTrust.firstDeal;
+    final level =
+        clientBook.trustOf(clientId) ?? PublicDemoClientTrust.firstDeal;
     final nextAt = level.nextAt;
     final next = PublicDemoClientTrust.values
         .where((t) => t.minPoints == nextAt)
@@ -649,10 +694,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   int get remoteApplicantRollBonus {
     bool isRemote(String? projectId) =>
         projectId != null &&
-        PublicDemoWorkStyle.ofProject(
-              runSeed: runSeed,
-              projectId: projectId,
-            ) ==
+        PublicDemoWorkStyle.ofProject(runSeed: runSeed, projectId: projectId) ==
             PublicDemoWorkStyle.remote;
     final working = workflow
         .assignedEngineerIds(month: state.month)
@@ -885,8 +927,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
             a.value.actualExperienceMonths,
           ),
         );
-    final held =
-        runtime.languageSkills[language]?.actualExperienceMonths ?? 0;
+    final held = runtime.languageSkills[language]?.actualExperienceMonths ?? 0;
     final longest = skills.firstOrNull;
     return PublicDemoInterviewExperience(
       projectLanguageMonths: held,
@@ -1158,14 +1199,14 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
 
   /// 開拓の月末ごとの進み（営業担当がいると増える）.
   int get prospectPace =>
-      1 +
-      PublicDemoSalesRep.developmentBonusIn(state, month: state.month);
+      1 + PublicDemoSalesRep.developmentBonusIn(state, month: state.month);
 
   /// 開拓が開通するまでに、月末の締めをあと何回迎えるか. 開拓中でなければ、
   /// 今月始めた場合の回数（始めた月の月末から進む）.
   int get prospectClosesToOpen {
     final left =
-        PublicDemoClientBook.prospectGoal - (clientBook.prospect?.progress ?? 0);
+        PublicDemoClientBook.prospectGoal -
+        (clientBook.prospect?.progress ?? 0);
     return left <= 0 ? 0 : (left / prospectPace).ceil();
   }
 

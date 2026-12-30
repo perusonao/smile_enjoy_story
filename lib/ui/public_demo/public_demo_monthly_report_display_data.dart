@@ -375,6 +375,15 @@ String publicDemoMonthlyReportHiyoriLine(
     return '応募者が他社に決まりました。人手が要るなら、求人を出して補充するか決めましょう。';
   }
   final waiting = data.placeableCount;
+  // 赤字の理由で分ける. 毎月の収支は黒字の月は、一時的な出費の名前を言う.
+  final money = data.operatingCashChange < 0 ? data.money?.actual : null;
+  if (money != null) {
+    final oneOff = _largestOneOffIfRegularSurplus(money);
+    if (oneOff != null) {
+      final next = waiting > 0 ? '待機の$waiting人も案件に入れましょう。' : '';
+      return '赤字です。原因は$oneOffの出費で、毎月の収支は黒字です。$next';
+    }
+  }
   // 待機の人に出せる案件がない月は、案件に入れようと言わない（2026-12-26）.
   if (waiting == 0 && data.waitingCount > 0) {
     final lead = data.operatingCashChange < 0
@@ -386,10 +395,48 @@ String publicDemoMonthlyReportHiyoriLine(
   }
   // お金の見込み統一: 黒字／赤字 follows the cash ([operatingCashChange]).
   if (data.operatingCashChange < 0) {
-    return waiting > 0 ? '赤字です。待機の$waiting人を案件に入れましょう。' : '赤字です。支出を見直しましょう。';
+    if (waiting > 0) return '赤字です。待機の$waiting人を案件に入れましょう。';
+    if (money == null) return '赤字です。支出を見直しましょう。';
+    // 今月の請求（来月入金）が毎月の支出に届いていれば、入金の時間差.
+    return money.billed >= _regularCost(money)
+        ? '赤字です。今月の売上が入るのは来月です。入金を待ちましょう。'
+        : '赤字です。人件費など毎月の支出が売上を上回っています。';
   }
   if (data.operatingCashChange > 0) {
     return waiting > 0 ? '黒字です。待機の$waiting人も案件に入れましょう。' : '黒字です。この調子でいきましょう。';
   }
   return waiting > 0 ? '待機の$waiting人を案件に入れましょう。' : '現金の増減はありませんでした。';
+}
+
+/// その月だけの出費（毎月は出ないもの）. 返済・利息・協力会社・福利厚生・
+/// 自社開発・受託は毎月の収支に入れる.
+const List<PublicDemoMoneyItemKind> _oneOffKinds = [
+  PublicDemoMoneyItemKind.bonus,
+  PublicDemoMoneyItemKind.training,
+  PublicDemoMoneyItemKind.recruitment,
+  PublicDemoMoneyItemKind.event,
+  PublicDemoMoneyItemKind.office,
+  PublicDemoMoneyItemKind.returnDay,
+  PublicDemoMoneyItemKind.referral,
+  PublicDemoMoneyItemKind.retirement,
+  PublicDemoMoneyItemKind.certification,
+];
+
+/// 毎月の支出（借りたお金は含めない）: 出金全体から、その月だけの出費と
+/// 退職の費用を除いたもの.
+int _regularCost(PublicDemoMoneyMonth money) =>
+    money.paidOut -
+    money.departureLabor -
+    _oneOffKinds.fold(0, (sum, kind) => sum + money.amountOf(kind));
+
+/// 毎月の入金が毎月の支出を上回る月の、いちばん大きい一時的な出費の名前.
+/// 毎月の収支が赤字の月は null.
+String? _largestOneOffIfRegularSurplus(PublicDemoMoneyMonth money) {
+  if (money.received < _regularCost(money)) return null;
+  final amounts = {
+    for (final kind in _oneOffKinds) kind.label: money.amountOf(kind),
+    '退職': money.departureLabor,
+  };
+  final largest = amounts.entries.reduce((a, b) => b.value > a.value ? b : a);
+  return largest.value > 0 ? largest.key : null;
 }

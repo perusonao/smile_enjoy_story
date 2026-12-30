@@ -8,6 +8,19 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2026-12-30）— 夜テストプレイ指摘12件の2バッチ目（3件）
+
+指摘12件を3件ずつ直す計画の2バッチ目。次の3件だけを直す。PR #280は取り込まない。
+Draft PR（ブランチ`claude/intelligent-hamilton-hlpqjm`、マージしない）。
+
+1. ひよりの月次コメントを赤字理由で分ける
+2. 倒産リスクの影響を全員分表示する
+3. 枠表示「枠3/3（空き1）」の表示を整理する
+
+Report: `docs/reports/2026-12-30_night_playtest_batch2.md`
+
+---
+
 ## Owner指示（2026-12-30）— 面談の振り返りと判定理由のゲージ
 
 SES面談サバイバルから採用する要素2件（承認済み）。合否の計算は変えない。

@@ -66,7 +66,8 @@ class PublicDemoSlotBreakdown extends StatelessWidget {
         Text(
           '枠を使うのは、${[for (final use in PublicDemoSlotUse.values) use.label].join('・')}の人。'
           '枠の数は取引先ごとで、初取引1人・顔なじみ2人・信頼3人'
-          '（大きな案件の会社は+1）',
+          '（大きな案件の会社は+1）'
+          '${overview.over > 0 ? '。枠外は、枠の数を超えて入っている人' : ''}',
           style: muted,
         ),
         const SizedBox(height: 8),
@@ -79,7 +80,8 @@ class PublicDemoSlotBreakdown extends StatelessWidget {
               children: [
                 Text(
                   '${client.name}（${client.trustLabel}） '
-                  '${client.used}/${client.capacity}人・空き${client.free}',
+                  '${client.seated}/${client.capacity}人・空き${client.free}'
+                  '${client.over > 0 ? '・枠外${client.over}人' : ''}',
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,

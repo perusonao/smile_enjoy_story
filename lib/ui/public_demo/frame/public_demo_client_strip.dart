@@ -32,7 +32,9 @@ class PublicDemoClientStrip extends StatelessWidget {
 
   /// 開拓があと何か月で終わるか（月単位。営業の力で進みが変わる）.
   static int monthsLeft(PublicDemoAggregate aggregate) =>
-      aggregate.clientBook.prospect == null ? 0 : aggregate.prospectClosesToOpen;
+      aggregate.clientBook.prospect == null
+      ? 0
+      : aggregate.prospectClosesToOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +84,8 @@ class PublicDemoClientStrip extends StatelessWidget {
                     showPublicDemoSlotSheet(context, aggregate.slotOverview),
                   ),
                   child: Text(
-                    '枠${slots.used}/${slots.capacity}（空き${slots.free}）',
+                    '枠${slots.seated}/${slots.capacity}'
+                    '（空き${slots.free}）${slots.overNote}',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -258,10 +261,7 @@ class _CompanyTile extends StatelessWidget {
                     : '${PublicDemoCompanyCatalog.fieldLabel(company.field)}'
                           '・${company.scale.label}',
                 maxLines: 1,
-                style: TextStyle(
-                  fontSize: 9.5,
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 9.5, color: scheme.onSurfaceVariant),
               ),
             ),
             const SizedBox(height: 2),

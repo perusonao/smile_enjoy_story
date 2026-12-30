@@ -42,6 +42,12 @@ class PublicDemoClientSlot {
 
   int get used => members.length;
   int get free => used >= capacity ? 0 : capacity - used;
+
+  /// 枠の中に入っている人数（[seated] + [free] は必ず [capacity]）.
+  int get seated => used >= capacity ? capacity : used;
+
+  /// 枠の数を超えて入っている人数（チームでの参画・入社前の決定などで起きる）.
+  int get over => used - seated;
 }
 
 class PublicDemoSlotOverview {
@@ -66,6 +72,8 @@ class PublicDemoSlotOverview {
   int get used => clients.fold(0, (a, c) => a + c.used);
   int get capacity => clients.fold(0, (a, c) => a + c.capacity);
   int get free => clients.fold(0, (a, c) => a + c.free);
+  int get seated => clients.fold(0, (a, c) => a + c.seated);
+  int get over => clients.fold(0, (a, c) => a + c.over);
 
   /// 空き枠を待っている人（待機中と、入社して待機になる人）.
   int get demand => waitingNames.length + joiningNames.length;
@@ -73,6 +81,10 @@ class PublicDemoSlotOverview {
   /// もう1人採ったとき、その人の分の枠が残るか.
   bool get hasRoomForNewHire => free > demand;
 
-  /// 「取引先の枠 3/3人（空き0）」.
-  String get countLine => '取引先の枠 $used/$capacity人（空き$free）';
+  /// 「取引先の枠 3/3人（空き0）」。枠を超えた人は分けて数える（合計を
+  /// まとめて「3/3（空き1）」と出すと、足し算が合わない）.
+  String get countLine => '取引先の枠 $seated/$capacity人（空き$free）$overNote';
+
+  /// 「・枠外1人」。枠を超えた人がいなければ空.
+  String get overNote => over > 0 ? '・枠外$over人' : '';
 }

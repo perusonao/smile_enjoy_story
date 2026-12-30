@@ -124,11 +124,29 @@ class PublicDemoRandomEventDecisions {
       PublicDemoRandomEventKind.lifeEvent =>
         '$nameから「${event.month.isEven ? '結婚します' : '子どもが生まれます'}」と報告があった',
       PublicDemoRandomEventKind.certPassed => '$nameが自分で勉強した資格試験に合格した',
-      PublicDemoRandomEventKind.clientBankruptcy =>
-        '$clientの資金繰りが危ないという噂。「$title」に${_name(aggregate, event.clientEngineerId)}が入っている',
+      PublicDemoRandomEventKind.clientBankruptcy => _bankruptcySituation(
+        aggregate,
+        event,
+        client,
+        title,
+      ),
       PublicDemoRandomEventKind.poachDrive =>
         '競合が人集めを強めている。${_people(aggregate, event)}に声がかかっている',
     };
+  }
+
+  /// 倒産リスクの状況. 同じ会社にいる全員を挙げる（契約が終わりうるのは対象の
+  /// 1人だけ。対象の人がどうなるかは「選ばない場合」の行に名前で出る）.
+  static String _bankruptcySituation(
+    PublicDemoAggregate aggregate,
+    PublicDemoRandomEventInstance event,
+    String client,
+    String title,
+  ) {
+    final people = aggregate.clientBankruptcyPeople(event);
+    final others = people.others.join('・');
+    return '$clientの資金繰りが危ないという噂。「$title」に${people.target}が入っている'
+        '${others.isEmpty ? '' : '。同じ会社の$othersの契約は、倒れても変わらない'}';
   }
 
   /// 増員の要請の1行. 決めたあとや、相手の状況が変わったあとに「待機の○○を
@@ -311,7 +329,7 @@ class PublicDemoRandomEventDecisions {
         event.kind,
       )) {
         final meaning? when declined == '何も起きない' => meaning,
-        final meaning? => '月末に$meaning（$declined）',
+        final meaning? => '月末に${_named(aggregate, event, meaning)}（$declined）',
         null when declined == '何も起きない' => 'この話は流れる（損はない）',
         null => '月末に$declined',
       },
@@ -334,11 +352,15 @@ class PublicDemoRandomEventDecisions {
                       '${_actual(aggregate, option.id, option.failOutcome, success: false)}',
             merit: _actual(aggregate, option.id, option.merit),
             // 成否のある選択肢の損は、だめだったときの値.
-            demerit: _actual(
+            demerit: _named(
               aggregate,
-              option.id,
-              option.demerit,
-              success: option.chancePercent == null,
+              event,
+              _actual(
+                aggregate,
+                option.id,
+                option.demerit,
+                success: option.chancePercent == null,
+              ),
             ),
             chance: option.chance == null ? null : _chanceOf(option.chance!),
             chanceNote: option.chancePercent == null
@@ -367,6 +389,15 @@ class PublicDemoRandomEventDecisions {
       ],
     );
   }
+
+  /// 倒産リスクの「担当の人」を、実際の名前にする.
+  static String? _named(
+    PublicDemoAggregate aggregate,
+    PublicDemoRandomEventInstance event,
+    String? text,
+  ) => event.kind == PublicDemoRandomEventKind.clientBankruptcy
+      ? text?.replaceAll('担当の人', aggregate.clientBankruptcyPeople(event).target)
+      : text;
 
   /// 選んだ選択肢を当てる.
   static PublicDemoDecisionResult apply(

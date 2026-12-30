@@ -65,7 +65,7 @@ List<double> _extents(WidgetTester tester) => [
       for (final e in PublicDemoSalesDecisions.idleEngineers(a)) {
         final o = PublicDemoSalesDecisions.idleProposalOutlook(a, e.id);
         if (o.project == null &&
-            (o.blocked ?? '').contains('枠が埋まっている') &&
+            (o.blocked ?? '').contains('取引先枠は満員') &&
             !a.state.fiscalYearCompleted) {
           found = (game: a, id: e.id);
           return;
@@ -123,8 +123,8 @@ void main() {
     final outlook = PublicDemoSalesDecisions.idleProposalOutlook(game, id);
     expect(outlook.project, isNull);
     final blocked = outlook.blocked!;
-    expect(blocked, contains('枠が埋まっている'));
-    expect(blocked, contains('同時'));
+    expect(blocked, contains('取引先枠は満員'));
+    expect(blocked, contains('／上限'));
     expect(blocked, contains('契約が終わるか'));
   });
 
@@ -135,7 +135,7 @@ void main() {
     final text = find.byKey(const Key('public-demo-decision-demerit-propose'));
     expect(text, findsOneWidget);
     final shown = (tester.widget(text) as Text).data ?? '';
-    expect(shown, contains('枠が埋まっている'));
+    expect(shown, contains('取引先枠は満員'));
     expect(_extents(tester).every((e) => e == 0), isTrue, reason: '満員の詳細 ${_extents(tester)} $shown');
   });
 }

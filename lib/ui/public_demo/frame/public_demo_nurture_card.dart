@@ -193,7 +193,7 @@ class PublicDemoNurtureCard {
         '専門適性：${quality.category.trait.label}'
             '${PublicDemoContractGrade.fitMark(quality.fit)}',
         if (quality.monthsLeft != null)
-          '契約更新：${PublicDemoExtensionTiming.label(quality.monthsLeft!)}',
+          '契約更新：${PublicDemoExtensionTiming.label(quality.monthsLeft!, month: aggregate.state.month)}',
       ] else
         '参画中ではないので、契約の質はない',
     ];

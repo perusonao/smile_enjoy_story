@@ -247,7 +247,7 @@ void main() {
       expect(PublicDemoExtensionTiming.monthsLeft(8, 10), 2);
       expect(PublicDemoExtensionTiming.label(2), contains('今が延長'));
       expect(PublicDemoExtensionTiming.label(5), contains('あと3か月後'));
-      expect(PublicDemoExtensionTiming.label(0), contains('今月で'));
+      expect(PublicDemoExtensionTiming.label(0), contains('今月末まで'));
     });
 
     test('待遇要求: 成長が大きく気持ちが低いほど見直しを望む', () {

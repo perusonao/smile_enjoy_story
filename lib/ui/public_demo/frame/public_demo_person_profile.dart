@@ -183,7 +183,10 @@ class PublicDemoCareerRow {
                 ),
           ending: end == null
               ? '契約中'
-              : PublicDemoContractPeriod.endLabel(end),
+              : PublicDemoContractPeriod.remainingLabel(
+                  aggregate.state.month,
+                  end,
+                ),
           padded:
               projectId != null &&
               aggregate.clientBook.isPadded(engineerId, projectId),

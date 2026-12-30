@@ -61,6 +61,11 @@ import 'public_demo_workflow_state.dart';
 /// 決めた出来事・社員旅行などの精算（[PublicDemoManagementState.eventCashFor]）
 /// も、その月の締めの見込みに入れる.
 ///
+/// 決定済み売上: [forecast] の `decided` に「今の決定のまま今月を締めた状態」を
+/// 渡すと、来月以降の請求はその名簿で見込む（参画が決まった人の売上が、お金の
+/// 道と資金の見込みに入る）. 画面は [PublicDemoMoneyCommands.cashForecast] を
+/// 使う.
+///
 /// Deliberately excluded: any future recruitment, interview, offer, or
 /// sales-success outcome, and any hire whose offer is not yet accepted.
 /// Those are uncertain future player/game outcomes, not confirmed
@@ -100,6 +105,7 @@ class PublicDemoCashForecast {
     required PublicDemoState state,
     required PublicDemoWorkflowState workflow,
     int monthsAhead = defaultMonthsAhead,
+    ({PublicDemoState state, PublicDemoWorkflowState workflow})? decided,
   }) {
     assert(monthsAhead > 0, 'monthsAhead must be positive');
     // 入社した人の名簿は、受け入れ済みのオファーが入社する締めのたびに進める.
@@ -144,8 +150,20 @@ class PublicDemoCashForecast {
       // 精算幅（2026-12-27）: 稼働時間は月ごとに決まっているので、先の月も
       // その月の締めと同じ精算後の額で見込む.
       var billedWorkflow = pricedWorkflow;
+      // BP・自社開発の記録（穴埋めのBPは、締めのあとの記録に入る）.
+      var billingManagement = state.management;
       for (var step = 0; step < steps; step++) {
         final closedMonth = state.month + step;
+        // 決定済み売上: 来月以降の請求は、今の決定のまま今月を締めた名簿で
+        // 見込む（参画決定・入社前の受注・チーム案件・増員・穴埋め）.
+        if (step == 1 && decided != null) {
+          assignedCount = decided.state.engineersAssigned;
+          billingManagement = decided.state.management;
+          billedWorkflow = PublicDemoAssignmentPricing.priceUnpriced(
+            state: decided.state,
+            workflow: decided.workflow,
+          );
+        }
         final applicants = roster.joinedApplicants.toList(growable: false);
         final openingCash = cash;
         final assignedRates = PublicDemoAssignmentPricing.assignedRates(
@@ -162,7 +180,7 @@ class PublicDemoCashForecast {
               rates: assignedRates,
             ) +
             // BP人材（2026-12-18）: 受注済みのBPの契約は確定した売上.
-            PublicDemoPartnerStaff.billingIn(state.management, closedMonth) +
+            PublicDemoPartnerStaff.billingIn(billingManagement, closedMonth) +
             // 自社開発（2026-12-21）: リリースした自社プロダクトの収益.
             state.management.inHouse.billingIn(closedMonth);
         final monthlyExpenses =
@@ -176,7 +194,7 @@ class PublicDemoCashForecast {
             PublicDemoSalary.otherMonthlyFixedCost +
             PublicDemoOffice.moveCashFor(state.management, closedMonth) +
             // BP人材: 協力会社への支払い.
-            PublicDemoPartnerStaff.paymentIn(state.management, closedMonth) +
+            PublicDemoPartnerStaff.paymentIn(billingManagement, closedMonth) +
             // 福利厚生パッケージ: 1人あたりの費用（今の人数で見込む）.
             PublicDemoWelfare.costFor(
               state.management,
@@ -226,6 +244,13 @@ class PublicDemoCashForecast {
                       ) ??
                       0,
                   closedMonth,
+                ),
+                tenureOf: (id) => PublicDemoBonus.tenureFor(
+                  bonusMonth: closedMonth,
+                  joinCloseMonth: PublicDemoSalary.joinCloseMonthFor(
+                    id,
+                    applicants,
+                  ),
                 ),
               )
             : closedMonth == 7 && !bonusSettled

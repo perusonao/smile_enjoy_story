@@ -93,12 +93,8 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
     )) {
       return '今月はこの案件でBPが見送られた';
     }
-    if (seatsLeft(projectId) <= 0) return 'この案件の枠は埋まった';
-    final here = clientHeadcount(parsed.clientId);
-    if (here.length >= clientCapacity(parsed.clientId)) {
-      return 'この会社は今${here.length}人で手いっぱい';
-    }
-    return null;
+    if (seatsLeft(projectId) <= 0) return projectFullReason(projectId);
+    return clientFullReason(parsed.clientId);
   }
 
   /// [projectId] の単価（BPはその案件の単価のまま出す）.

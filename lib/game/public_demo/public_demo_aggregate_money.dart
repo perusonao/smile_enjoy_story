@@ -86,21 +86,58 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     return outlook;
   }
 
-  PublicDemoMoneyOutlook? _trialOutlook() {
-    if (state.isMonthCloseBlocked) return null;
+  /// この先の資金の見込み（お金の道・会計・資金不足の案内が同じ値を使う）.
+  /// 決定済みの参画の売上を含む（[PublicDemoCashForecast] の `decided`）.
+  PublicDemoCashForecastResult cashForecast({
+    int monthsAhead = PublicDemoCashForecast.defaultMonthsAhead,
+  }) {
+    var closed = state.isMonthCloseBlocked ? null : _trialClose();
+    // 6月: 継続をまだ確かめていない人は、締めの試算では7月から外れる。
+    // 決まっていないことを減収として見せないので、その間は今の人数のまま。
+    if (closed != null &&
+        state.month == 6 &&
+        closed.state.engineersAssigned < state.engineersAssigned &&
+        workflow.assignments.any(
+          (a) => a.nextOrderStatus == PublicDemoNextOrderStatus.undecided,
+        )) {
+      closed = null;
+    }
+    return PublicDemoCashForecast.forecast(
+      state: state,
+      workflow: workflow,
+      monthsAhead: monthsAhead,
+      decided: closed == null || identical(closed, this)
+          ? null
+          : (state: closed.state, workflow: closed.workflow),
+    );
+  }
+
+  /// 何もしないまま今月を締めた場合（試算。画面の状態は変えない）.
+  PublicDemoAggregate _trialClose() {
     _moneyTrialDepth++;
     try {
-      var closed = closeMonthAsPlayed();
+      final closed = closeMonthAsPlayed();
       // July with a paid bonus the cash cannot cover: the close refuses it,
       // so show the month as it would close without the bonus.
       if (identical(closed, this) && state.month == 7) {
-        closed = PublicDemoAggregate._(
+        return PublicDemoAggregate._(
           state: state.copyWith(
             summerBonusSelection: PublicDemoSummerBonusPlan.none,
           ),
           workflow: workflow,
         ).closeMonthAsPlayed();
       }
+      return closed;
+    } finally {
+      _moneyTrialDepth--;
+    }
+  }
+
+  PublicDemoMoneyOutlook? _trialOutlook() {
+    if (state.isMonthCloseBlocked) return null;
+    _moneyTrialDepth++;
+    try {
+      final closed = _trialClose();
       final flow = closed.state.latestMonthlyCashFlow;
       if (identical(closed, this) ||
           flow == null ||

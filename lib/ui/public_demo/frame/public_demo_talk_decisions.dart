@@ -65,6 +65,36 @@ class PublicDemoTalkDecisions {
     ];
   }
 
+  /// 「現場を変える」で失う売上まで見せる（契約が終わることだけでは、損の
+  /// 大きさが分からない）.
+  static String _reassignCost(PublicDemoAggregate aggregate, String id) {
+    final rate = aggregate.workingContractOf(id)?.monthlyRate;
+    return rate == null
+        ? '今月末で契約が終わる'
+        : '今月末で契約終了・売上−${publicDemoManYen(rate)}/月';
+  }
+
+  /// 引き留めのときの、ひよりの一言（相談の理由ごと）.
+  static String hiyoriLineFor(PublicDemoConsultationReason reason) =>
+      switch (reason) {
+        PublicDemoConsultationReason.underused =>
+          '力が余っているようです。現場を変えると喜びますが、次が決まるまで売上は止まります。',
+        PublicDemoConsultationReason.padded =>
+          '盛った経歴の現場が重荷です。現場を変えて、次はそのまま出しましょう。',
+        PublicDemoConsultationReason.burnout =>
+          '今の現場で疲れきっています。売上は減りますが、離れるのが一番です。',
+        PublicDemoConsultationReason.underpaid =>
+          '自分の単価と月給を見比べたようです。昇給がいちばん伝わります。',
+        PublicDemoConsultationReason.lowPay =>
+          '月給が相場より低いと感じています。昇給はずっと続く出費です。',
+        PublicDemoConsultationReason.skillGap =>
+          '仕事についていけず困っています。研修で土台を作りましょう。',
+        PublicDemoConsultationReason.longWait =>
+          '待機が長くて不安なんです。研修で次の手ごたえを作りましょう。',
+        PublicDemoConsultationReason.growth =>
+          '成長できるか心配しています。研修で先を見せてあげましょう。',
+      };
+
   static PublicDemoDecisionSpec specFor(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
@@ -142,7 +172,7 @@ class PublicDemoTalkDecisions {
     }
     final best = c.reason.remedy;
     String cost(PublicDemoRetentionRemedy remedy) => switch (remedy) {
-      PublicDemoRetentionRemedy.reassign => '今月末で契約が終わる',
+      PublicDemoRetentionRemedy.reassign => _reassignCost(aggregate, id),
       PublicDemoRetentionRemedy.training => publicDemoManYen(
         PublicDemoContractTalks.trainingCost,
       ),
@@ -165,7 +195,7 @@ class PublicDemoTalkDecisions {
       id: decision.id,
       title: '$nameをどう引き留めるか',
       situation: '理由：${c.reason.label}。満足度$sat/100',
-      hiyoriOpinion: '理由に合う手なら、気持ちがしっかり戻ります。',
+      hiyoriOpinion: hiyoriLineFor(c.reason),
       salesOpinion: '',
       ifNothing: '話を聞いてもらえただけで満足度+${PublicDemoContractTalks.heardOnlyDelta}',
       ifNothingBad: false,

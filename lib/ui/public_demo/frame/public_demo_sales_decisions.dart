@@ -1,3 +1,4 @@
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_exact_man.dart';
 import '../../../game/public_demo/public_demo_assignment_pricing.dart';
 import '../../../game/public_demo/public_demo_bonus.dart';
@@ -366,7 +367,7 @@ class PublicDemoSalesDecisions {
     if (project != null) {
       final full = [
         for (final reason in reasons)
-          if (reason.contains('枠が埋まっている')) reason,
+          if (reason.contains('取引先枠は満員')) reason,
       ];
       return (
         project: project,
@@ -694,7 +695,7 @@ class PublicDemoSalesDecisions {
                 id: 'replace-${assignment.engineerId}',
                 kind: PublicDemoDecisionKind.replacement,
                 title: '${assignment.engineerName}の次の案件',
-                detail: '7月で今の契約が終わる。別の案件に提案する',
+                detail: '今の契約は${PublicDemoContractPeriod.endLabel(6)}。別の案件に提案する',
                 costLabel: needsTurn ? '行動1' : 'なし',
                 importance: 14,
                 engineerId: assignment.engineerId,
@@ -1811,7 +1812,7 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${_nameOf(aggregate, id)}の次の案件',
-      situation: '今の契約は6月で終わる',
+      situation: '今の契約は${PublicDemoContractPeriod.endLabel(6)}',
       hiyoriOpinion: '7月に待機が出ないようにしましょう。',
       salesOpinion: '別の案件ならすぐ当てられます。',
       salesVoiceName: _voice(aggregate),

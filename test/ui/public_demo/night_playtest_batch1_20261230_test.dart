@@ -112,6 +112,15 @@ void main() {
       await tester.tap(find.byKey(PublicDemoTab.accounting.navKey));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      for (final element in find.byType(Scrollable).evaluate()) {
+        final state = (element as StatefulElement).state as ScrollableState;
+        if (state.position.axis != Axis.vertical) continue;
+        expect(
+          state.position.maxScrollExtent,
+          0,
+          reason: '会計タブ seed ${game.state.runSeed} month ${game.state.month}',
+        );
+      }
       final v = game.enterpriseValue;
       final plus = v.earningPower + v.inHouseValue +
           (v.netCash > 0 ? v.netCash : 0);

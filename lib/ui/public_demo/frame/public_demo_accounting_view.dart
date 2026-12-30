@@ -28,7 +28,8 @@ class PublicDemoAccountingMetrics {
   /// 88 から 74 に詰めた（2026-12-20）. 社員10人以上の盤面の
   /// 19px のはみ出しを直すため 66 に詰めた（2026-12-24）. 称号の基準の1行を
   /// 足した分、同じ盤面が収まるよう 51 に詰めた（2026-12-27）.
-  static const double chartMinFillHeight = 51;
+  /// 企業価値の棒を足す分と引く分の凡例に分けた分、35 に詰めた（2026-12-30）.
+  static const double chartMinFillHeight = 35;
 }
 
 class PublicDemoCashPoint {
@@ -349,8 +350,6 @@ class PublicDemoAccountingSummary extends StatelessWidget {
   static const Color _earningColor = PublicDemoFacePalette.working;
   static const Color _waitingColor = Color(0xFF9E9E9E);
   static const Color _discountColor = Color(0xFFBCAAA4);
-  static const Color _unprovenColor = Color(0xFFD7CCC8);
-  static const Color _partnerColor = Color(0xFFA1887F);
   static const Color _inHouseColor = Color(0xFF66BB6A);
   static const Color _negativeCashColor = Color(0xFFE57373);
   static const Color _fixedCostColor = Color(0xFF8D6E63);
@@ -468,7 +467,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
               '$name ${publicDemoManYen(yen)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, height: 1.25),
+              style: const TextStyle(fontSize: 11.5, height: 1.15),
             ),
           ),
         ],
@@ -478,7 +477,25 @@ class PublicDemoAccountingSummary extends StatelessWidget {
           : PublicDemoTerm(term: term, showIcon: false, child: row);
     }
 
+    final earningDiscount =
+        value.unprovenDiscount +
+        value.retentionDiscount +
+        value.partnerShortfall;
     final runningCost = value.fixedCost + value.bonusReserve;
+    // 割引の名前は内訳の文（[PublicDemoValueBreakdownText]）と同じ.
+    final discounts = [
+      if (value.unprovenDiscount > 0)
+        '実績の浅い分 −${publicDemoManYen(value.unprovenDiscount)}',
+      if (value.retentionDiscount > 0)
+        '定着の割引 −${publicDemoManYen(value.retentionDiscount)}',
+      if (value.partnerShortfall > 0)
+        'BP契約の残り分 −${publicDemoManYen(value.partnerShortfall)}',
+    ];
+    // 1行に並べると縮んで読めないので、2項目ずつ折り返す.
+    final discountLines = [
+      for (var i = 0; i < discounts.length; i += 2)
+        discounts.sublist(i, math.min(i + 2, discounts.length)).join('・'),
+    ];
     // 足す分と引く分は別の棒と凡例にする（2026-12-30）. 以前は棒が名前なしで
     // 2本並び、割引と固定費の色は凡例になく、借入超過の純資金は「純資金」の
     // 青い丸のまま下の赤い棒に入っていた. 凡例と棒は同じ一覧から作る.
@@ -522,15 +539,9 @@ class PublicDemoAccountingSummary extends StatelessWidget {
         always: true,
       ),
       part('固定費・賞与', runningCost, _fixedCostColor, term: '固定費・賞与'),
-      // 割引の名前は内訳の文（[PublicDemoValueBreakdownText]）と同じ.
-      part('実績の浅い分', value.unprovenDiscount, _unprovenColor, term: '実績の浅い分'),
-      part('定着の割引', value.retentionDiscount, _discountColor, term: '定着の割引'),
-      part(
-        'BP契約の残り分',
-        value.partnerShortfall,
-        _partnerColor,
-        term: 'BP契約の残り分',
-      ),
+      // 実績の浅い分・定着の割引・BP契約の残り分は1項目にまとめる（内訳の
+      // 名前と額は純資金の内訳の下に出る。凡例を分けると360×800に収まらない）.
+      part('稼ぐ力の割引', earningDiscount, _discountColor),
       if (value.departureCount > 0)
         part(
           '退職${value.departureCount}名',
@@ -549,7 +560,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
     final plusTotal = plus.fold<int>(0, (a, p) => a + p.yen);
     final minusTotal = minus.fold<int>(0, (a, p) => a + p.yen);
     final scale = math.max(plusTotal, minusTotal);
-    // 1つの組: 「足す/引く 合計」と棒（2組は同じ縮尺）、その下に凡例.
+    // 1つの組: 棒（2組は同じ縮尺）と、「足す/引く 合計」で始まる凡例.
     List<Widget> side({
       required String name,
       required String total,
@@ -561,44 +572,32 @@ class PublicDemoAccountingSummary extends StatelessWidget {
     }) => [
       Row(
         children: [
-          SizedBox(
-            width: 96,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                '$name $total',
-                key: totalKey,
-                maxLines: 1,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
+          if (sum > 0)
+            Expanded(
+              flex: math.max(1, sum ~/ 10000),
+              child: bar(
+                [for (final p in parts) (p.yen, p.color)],
+                height: 8,
+                key: barKey,
               ),
             ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Row(
-              children: [
-                if (sum > 0)
-                  Expanded(
-                    flex: math.max(1, sum ~/ 10000),
-                    child: bar([
-                      for (final p in parts) (p.yen, p.color),
-                    ], key: barKey),
-                  ),
-                if (scale > sum)
-                  Spacer(flex: math.max(1, (scale - sum) ~/ 10000)),
-              ],
-            ),
-          ),
+          if (scale > sum)
+            Spacer(flex: math.max(1, (scale - sum) ~/ 10000)),
         ],
       ),
-      const SizedBox(height: 1),
       Wrap(
         spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          Text(
+            '$name $total',
+            key: totalKey,
+            style: const TextStyle(
+              fontSize: 11.5,
+              height: 1.15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           for (final p in parts)
             if (p.always || p.yen > 0)
               KeyedSubtree(
@@ -758,12 +757,13 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                                 '現金${publicDemoManYen(value.cash)}'
                                 '+売掛金${publicDemoManYen(value.pendingRevenue)}'
                                 '−借入残${publicDemoManYen(value.loanBalance)}'
-                                '${value.officeDeposit > 0 ? '+敷金${publicDemoManYen(value.officeDeposit)}' : ''}',
+                                '${value.officeDeposit > 0 ? '+敷金${publicDemoManYen(value.officeDeposit)}' : ''}'
+                                '${discountLines.isEmpty ? '' : '\n${discountLines.join('\n')}'}',
                                 key: const Key(
                                   'public-demo-accounting-net-cash',
                                 ),
                                 textAlign: TextAlign.right,
-                                maxLines: 2,
+                                maxLines: 3,
                                 softWrap: false,
                                 style: TextStyle(
                                   fontSize: 11,
@@ -829,7 +829,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   ),
                 ),
               ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             ...side(
               name: '足す',
               total: publicDemoManYen(plusTotal, signed: true),
@@ -839,7 +839,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
               barKey: const Key('public-demo-accounting-value-bar-plus'),
               totalKey: const Key('public-demo-accounting-value-plus-total'),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             ...side(
               name: '引く',
               total: publicDemoManYen(-minusTotal),

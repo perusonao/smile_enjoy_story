@@ -43,7 +43,7 @@ class PublicDemoHomeMetrics {
   /// オフィスの絵がこれより低くならない（2026-12-30）. 以前は残りの高さだけを
   /// もらい、カードが多い月は48pxまで潰れていた. 詰めても入らないときは
   /// ホームを少しスクロールする（月を進めるボタンは下に固定のまま）.
-  static const double officeMinHeight = 120;
+  static const double officeMinHeight = 96;
 
   /// ホームのスクロール部分がこれより低い画面で「お金の道」が出る月は、
   /// 余白とお金の道を詰めて、オフィスの絵の高さに回す.

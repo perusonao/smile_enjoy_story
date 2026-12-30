@@ -1,3 +1,4 @@
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_exact_man.dart';
 import '../../../game/public_demo/public_demo_assignment_pricing.dart';
 import '../../../game/public_demo/public_demo_bonus.dart';
@@ -366,7 +367,7 @@ class PublicDemoSalesDecisions {
     if (project != null) {
       final full = [
         for (final reason in reasons)
-          if (reason.contains('枠が埋まっている')) reason,
+          if (reason.contains('取引先枠は満員')) reason,
       ];
       return (
         project: project,
@@ -694,7 +695,7 @@ class PublicDemoSalesDecisions {
                 id: 'replace-${assignment.engineerId}',
                 kind: PublicDemoDecisionKind.replacement,
                 title: '${assignment.engineerName}の次の案件',
-                detail: '7月で今の契約が終わる。別の案件に提案する',
+                detail: '今の契約は${PublicDemoContractPeriod.endLabel(6)}。別の案件に提案する',
                 costLabel: needsTurn ? '行動1' : 'なし',
                 importance: 14,
                 engineerId: assignment.engineerId,
@@ -1852,7 +1853,7 @@ class PublicDemoSalesDecisions {
       id: decision.id,
       title: '${_nameOf(aggregate, id)}の次の案件',
       chanceLegend: interviewScoreLegend,
-      situation: '今の契約は6月で終わる',
+      situation: '今の契約は${PublicDemoContractPeriod.endLabel(6)}',
       hiyoriOpinion: '7月に待機が出ないようにしましょう。',
       salesOpinion: '別の案件ならすぐ当てられます。',
       salesVoiceName: _voice(aggregate),
@@ -2035,6 +2036,17 @@ class PublicDemoSalesDecisions {
         ? PublicDemoOfficeDecisions.fullWarning(aggregate)
         : null;
     final moveOption = _moveOfficeOption(aggregate);
+    // 取引先枠（2026-12-29）: 採用して待機になる見込みを、確定の前に出す.
+    final slot = applicant == null
+        ? null
+        : aggregate.hireSlotForecast(
+            inexperienced: !applicant.canEnterPreJoinSales,
+            monthlySalary: salary,
+          );
+    // 判断シートは360×800に収めるので1行だけ（内訳は営業タブの「枠」）.
+    final slotWarning = slot != null && slot.warns
+        ? '⚠ 取引先の枠が満員。採用すると待機の見込み'
+        : null;
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '${applicant?.name ?? ''}を採用するか',
@@ -2060,6 +2072,7 @@ class PublicDemoSalesDecisions {
               '人件費 月${publicDemoManYen(PublicDemoSalary.laborCostFor(salary))}',
           // PR #275再検証: 成功率の円は成否のある判断だけに出す.
           outcome: '来月入社。営業に出せる',
+          warning: slotWarning,
           ifDeclined: '人件費は増えない',
           // 採用面談ミニゲーム: 本音を聞けていない人は、断られるかどうかを
           // 先に教えない（提示して初めて分かる）.

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
-import '../../../game/public_demo/public_demo_cash_forecast.dart';
 import '../../../game/public_demo/public_demo_enterprise_value.dart';
 import '../../../game/public_demo/public_demo_money_outlook.dart';
 import '../../../game/public_demo/public_demo_office.dart';
@@ -73,11 +72,7 @@ class PublicDemoAccountingDisplay {
     final state = aggregate.state;
     final history = aggregate.management.cashHistory;
     final outlook = aggregate.moneyOutlook;
-    final forecast = PublicDemoCashForecast.forecast(
-      state: state,
-      workflow: aggregate.workflow,
-      monthsAhead: 12,
-    );
+    final forecast = aggregate.cashForecast(monthsAhead: 12);
     // The dotted line starts at the outlook's month-end (the same number as
     // the home and the breakdown); the later months keep the forecast's own
     // month-to-month changes from there.

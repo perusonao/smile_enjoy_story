@@ -360,9 +360,17 @@ extension _SMonthFlow on _S {
 
   Future<void> offer(int i) async {
     final a = workflow.applicants[i];
+    final slot = _game.hireSlotForecast(
+      inexperienced: !a.canEnterPreJoinSales,
+      monthlySalary: a.requestedMonthlySalary,
+    );
     final result = await showDialog(
       context: context,
-      builder: (context) => PublicDemoSalaryOfferDialog(applicant: a),
+      builder: (context) => PublicDemoSalaryOfferDialog(
+        applicant: a,
+        slotWarns: slot.warns,
+        slotLines: slot.lines,
+      ),
     );
     if (!mounted || result == null) return;
     // WORKFLOW-STATE-1 §11: the UI only chose which candidate salary to

@@ -8,6 +8,7 @@ import '../../../game/public_demo/public_demo_hiring_interview.dart';
 import '../../../game/public_demo/public_demo_hiring_offer_outlook.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_sales_rep.dart';
+import 'public_demo_slot_sheet.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
@@ -638,6 +639,8 @@ class _PublicDemoHiringInterviewViewState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (applicant != null && view != null)
+                      _slotNote(applicant, view.monthlySalary),
                     ..._offerContent(
                       run: run,
                       views: views,
@@ -765,6 +768,23 @@ class _PublicDemoHiringInterviewViewState
   }
 
   /// 提示できない理由（現金不足・オフィス満員）と、移転先を選ぶボタン.
+  /// 取引先枠が足りないとき、採用すると待機になる見込みを提示の前に出す.
+  Widget _slotNote(PublicDemoApplicant applicant, int monthlySalary) {
+    final forecast = _game.hireSlotForecast(
+      inexperienced: !applicant.canEnterPreJoinSales,
+      monthlySalary: monthlySalary,
+    );
+    // 空きがあるときは何も足さない（360×800に収める）.
+    if (!forecast.warns) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: PublicDemoHireSlotNote(
+        warns: forecast.warns,
+        lines: forecast.lines,
+      ),
+    );
+  }
+
   Widget _offerBlockerNote(String blocker) => Padding(
     padding: const EdgeInsets.only(top: 6, bottom: 6),
     child: Column(

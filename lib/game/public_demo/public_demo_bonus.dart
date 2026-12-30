@@ -14,6 +14,9 @@ import 'public_demo_summer_bonus_plan.dart';
 /// * 年収を安く約束した人ほど下がりやすく、退職予兆に近づく（昇給相談は
 ///   既存の「月給が相場より低い」相談につながる）.
 /// * 2回続けて減額・なしの人がいると、評判が下がって応募が減る.
+/// * 賞与額は在籍期間で按分する（Owner決定 2026-12-29）. 対象期間は前回の
+///   賞与の翌月から今回の賞与の月まで（1回目は4月から）。期間の途中で入社した
+///   人は、給与を払った月数ぶんだけ受け取る.
 abstract final class PublicDemoBonus {
   /// 賞与の月（7月と12月. 2年目以降も同じ）.
   static bool isBonusMonth(int month) {
@@ -59,16 +62,60 @@ abstract final class PublicDemoBonus {
   static const int raiseWordOfMouth = 1;
   static const int maxRaiseWordOfMouth = 3;
 
-  /// 賞与額の合計: 各人の月給 × 段階の月数.
+  /// 賞与額の合計: 各人の月給 × 段階の月数 × 在籍した割合.
   static int amountFor({
     required Map<String, PublicDemoSummerBonusPlan> decision,
     required int Function(String engineerId) monthlySalaryOf,
+    required PublicDemoBonusTenure Function(String engineerId) tenureOf,
   }) {
     var total = 0;
     decision.forEach((id, plan) {
-      total += (monthlySalaryOf(id) * plan.months).round();
+      total += tenureOf(id).amountOf(monthlySalaryOf(id), plan);
     });
     return total;
+  }
+
+  // -------------------------------------------------------------------------
+  // 対象期間と在籍期間
+  // -------------------------------------------------------------------------
+
+  /// 会社が始まる月（内部の月番号）.
+  static const int firstMonth = 4;
+
+  /// [month] 以降で最初の賞与の月.
+  static int nextBonusMonthFrom(int month) {
+    var m = month;
+    while (!isBonusMonth(m)) {
+      m++;
+    }
+    return m;
+  }
+
+  /// [bonusMonth] に払う賞与の対象期間の最初の月（前回の賞与の翌月。1回目は
+  /// 4月）.
+  static int periodStartFor(int bonusMonth) {
+    var m = bonusMonth - 1;
+    while (m >= firstMonth && !isBonusMonth(m)) {
+      m--;
+    }
+    return m < firstMonth ? firstMonth : m + 1;
+  }
+
+  /// [bonusMonth] の賞与に対する在籍. [joinCloseMonth] は入社した月末の締め
+  /// （給与は翌月から）. null は創業メンバー（最初から在籍）.
+  static PublicDemoBonusTenure tenureFor({
+    required int bonusMonth,
+    required int? joinCloseMonth,
+  }) {
+    final start = periodStartFor(bonusMonth);
+    final from = joinCloseMonth == null || joinCloseMonth + 1 < start
+        ? start
+        : joinCloseMonth + 1;
+    final worked = bonusMonth - from + 1;
+    return PublicDemoBonusTenure(
+      workedMonths: worked < 0 ? 0 : worked,
+      periodMonths: bonusMonth - start + 1,
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -271,6 +318,27 @@ abstract final class PublicDemoBonus {
     }
     return what;
   }
+}
+
+/// 1回の賞与の対象期間のうち、在籍して給与を受けた月数.
+class PublicDemoBonusTenure {
+  const PublicDemoBonusTenure({
+    required this.workedMonths,
+    required this.periodMonths,
+  });
+
+  final int workedMonths;
+  final int periodMonths;
+
+  bool get isFull => workedMonths >= periodMonths;
+
+  /// 月給 [monthlySalary] の人が段階 [plan] で受け取る額（円）.
+  int amountOf(int monthlySalary, PublicDemoSummerBonusPlan plan) => isFull
+      ? (monthlySalary * plan.months).round()
+      : (monthlySalary * plan.months * workedMonths / periodMonths).round();
+
+  /// 「在籍2/4か月分」.
+  String get label => '在籍$workedMonths/$periodMonthsか月分';
 }
 
 /// 期内の活躍の度合い.

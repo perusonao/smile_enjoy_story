@@ -333,10 +333,7 @@ extension _SAccountingTab on _S {
   /// since it directly explains next month's [PublicDemoCashForecastMonth
   /// .cashReceived].
   Widget _accountingForecastSection() {
-    final forecast = PublicDemoCashForecast.forecast(
-      state: s,
-      workflow: workflow,
-    );
+    final forecast = _game.cashForecast();
     if (forecast.months.isEmpty) return const SizedBox.shrink();
     final status = PublicDemoCashStatusPresentation.fromForecast(forecast);
     final isShortage = status.status == PublicDemoCashStatus.shortage;

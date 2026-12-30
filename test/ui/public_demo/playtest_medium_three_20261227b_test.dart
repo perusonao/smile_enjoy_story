@@ -189,7 +189,7 @@ void main() {
       }
     });
 
-    test('参画中のボードと社員シートは同じ終わりの月を「末まで」で出す', () {
+    test('参画中のボードと社員シートは同じ契約期間の言い方を出す', () {
       final game = _staffBoard();
       final board = PublicDemoDispatchBoard.of(game);
       var checked = 0;
@@ -197,11 +197,11 @@ void main() {
         final end = game.workingContractOf(entry.engineerId)?.contractEndMonth;
         if (end == null) continue;
         checked++;
-        final label = PublicDemoContractPeriod.endLabel(end);
-        expect(
-          entry.remainingLabel,
-          PublicDemoContractPeriod.remainingLabel(game.state.month, end),
+        final label = PublicDemoContractPeriod.remainingLabel(
+          game.state.month,
+          end,
         );
+        expect(entry.remainingLabel, label);
         final row = PublicDemoCareerRow.of(game, entry.engineerId).first;
         expect(row.ending, label);
         // 開始の月と、シートの「Nか月〜」が食い違わない.

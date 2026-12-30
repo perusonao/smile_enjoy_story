@@ -63,7 +63,16 @@ class PublicDemoInterviewTurn {
     required this.mood,
     required this.reaction,
     this.penaltyNote,
+    this.handled = false,
+    this.probe = false,
   });
+
+  /// 社員がこの質問をしのげたか（答えられる質問を任せた／詰まる質問を支えた）.
+  /// 表示専用（振り返り）。合否の計算には使わない.
+  final bool handled;
+
+  /// 盛った経歴を突っ込まれた質問. 表示専用.
+  final bool probe;
 
   /// 同席の振る舞いが手応えを下げた理由（下げていなければ null）. 表示専用.
   final String? penaltyNote;
@@ -751,6 +760,8 @@ class PublicDemoInterviewPlan {
           gaugeBefore: shownBefore,
           gaugeAfter: shownAfter,
           mood: mood,
+          handled: good,
+          probe: isProbe,
           penaltyNote: choice < 0 && penalties.isNotEmpty
               ? penalties.join('・')
               : null,

@@ -8,6 +8,18 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2026-12-30）— 面談の振り返りと判定理由のゲージ
+
+SES面談サバイバルから採用する要素2件（承認済み）。合否の計算は変えない。
+PR #280は取り込まない。Draft PR（ブランチ`claude/intelligent-heisenberg-m08ogq`）。
+
+1. 面談結果の振り返り（何を聞かれ何を切り抜けたか、単価は給料ではない注意）
+2. 印象・つじつま・営業の機嫌の3ゲージで判定の理由を表示
+
+Report: `docs/reports/2026-12-30_interview_review.md`
+
+---
+
 ## Owner決定（2026-12-29）— 終盤バランス高優先度（取引先枠の待機・賞与の按分と積立）
 
 終盤バランス高優先度4件のうち2件を実施（残り2件＝企業価値の稼ぐ力へのコスト反映、単価交渉失敗時の扱いは別セッション）。PR #280は取り込まない。

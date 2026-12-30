@@ -1062,11 +1062,16 @@ extension _SFrame on _S {
     if (partner == null) return false;
     PublicDemoDecisionResult? partnerResult;
     PublicDemoDecisionOutcome? clientOutcome;
+    PublicDemoInterviewRun? clientRun;
     final before = _game;
+    final review = _interviewReviewInputs(engineerId);
     await showPublicDemoInterviewGame(
       context,
       engineerId: engineerId,
       partner: partner,
+      payNote: review.payNote,
+      padded: review.padded,
+      clientRun: () => clientRun,
       clientOutlook: () =>
           PublicDemoSalesDecisions.clientOutlookLine(_game, engineerId),
       onPartnerFinished: (moves) {
@@ -1085,6 +1090,8 @@ extension _SFrame on _S {
         return partnerResult?.outcome;
       },
       onReceiveClientResult: () {
+        // 受ける前の状態から、判定と同じ客先の進行を残す（振り返り用）.
+        clientRun = _game.bookInterviewRunFor(engineerId, partner: false);
         final received = PublicDemoSalesDecisions.receiveClientResult(
           _game,
           engineerId,
@@ -1110,6 +1117,10 @@ extension _SFrame on _S {
       attended: true,
     );
     PublicDemoDecisionOutcome? received;
+    // 再開時は上位面談の選び方が残っていないので、客先の分だけ振り返る.
+    final review = _interviewReviewInputs(engineerId);
+    final partnerGauge = _game.partnerInterviewGaugeFor(engineerId);
+    PublicDemoInterviewRun? clientRun;
     final outcome = await showPublicDemoClientResult(
       context,
       engineerId: engineerId,
@@ -1118,7 +1129,23 @@ extension _SFrame on _S {
           partner?.interviewerId ?? PublicDemoInterviewPlan.clientInterviewerId,
       clientOutlook: () =>
           PublicDemoSalesDecisions.clientOutlookLine(_game, engineerId),
+      onReview: () {
+        final run = clientRun;
+        if (run == null) return;
+        showPublicDemoInterviewReview(
+          context,
+          sections: [
+            PublicDemoInterviewReviewSection.of(
+              run,
+              padded: review.padded,
+              partnerGauge: partnerGauge,
+            ),
+          ],
+          payNote: review.payNote,
+        );
+      },
       onReceive: () {
+        clientRun = _game.bookInterviewRunFor(engineerId, partner: false);
         final result = PublicDemoSalesDecisions.receiveClientResult(
           _game,
           engineerId,
@@ -1132,6 +1159,37 @@ extension _SFrame on _S {
     );
     if (!mounted) return;
     await _afterInterview(engineerId, outcome ?? received);
+  }
+
+  /// 振り返り（2026-12-30）に使う、面談前の単価・月給と盛りの有無.
+  ({PublicDemoInterviewPayNote? payNote, bool padded}) _interviewReviewInputs(
+    String engineerId,
+  ) {
+    final projectId = workflow.matchingProposalFor(engineerId)?.projectId;
+    final padded =
+        projectId != null &&
+        _game.management.clientBook.isPadded(engineerId, projectId);
+    final price = PublicDemoAssignmentPricing.bookContractPrice(
+      state: _game.state,
+      engineerId: engineerId,
+      projectId: projectId,
+      withNegotiation: false,
+    );
+    final salary = PublicDemoFrameDisplay.monthlySalaryOf(_game, engineerId);
+    return (
+      padded: padded,
+      payNote: price == null || salary <= 0
+          ? null
+          : PublicDemoInterviewPayNote(
+              engineerName: PublicDemoSalesDecisions.nameOf(_game, engineerId),
+              monthlyRate: price.$2,
+              monthlySalary: salary,
+              monthlyLaborCost: PublicDemoFrameDisplay.laborCostOf(
+                _game,
+                engineerId,
+              ),
+            ),
+    );
   }
 
   /// 面談のあと: 見送りなら理由を1行残し、客先も合格なら参画先を決める.

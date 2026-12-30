@@ -54,6 +54,16 @@ Report: `docs/reports/2026-12-29_client_slots_bonus_proration.md` / Draft PR: br
 
 ---
 
+## Owner決定（2026-12-29）— 終盤バランス高優先度のうち2件（企業価値・単価交渉）
+
+結果と仕様にない判断は `docs/reports/2026-12-29_endgame_balance_value_and_negotiation.md`（Draft PR、PR #280は取り込まない）。
+
+1. 企業価値の稼ぐ力に、管理費・家賃・賞与積立・待機コストを反映する。採用直後・参画直後の収益を過大に評価しない。
+2. 単価交渉の失敗は、同条件更新へのフォールバックなどで理不尽にならないようにする。
+3. 称号ラインは全ての年で一律300万円下げる（1年目 S1200／A900／B600／C300万円）。目的達成の目標も同じ額だけ下げる（入門2200万／本命2700万／挑戦3700万）。企業価値の節目（500万・1000万…）は変えていない。
+
+---
+
 ## Owner指示（2026-12-29）— 経営判断の損得表示の改善（前倒し最優先）
 
 実施はDraft PR（ブランチ `claude/practical-knuth-5pvlb0`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-29_decision_gain_loss_display.md`。
@@ -73,6 +83,9 @@ Report: `docs/reports/2026-12-29_client_slots_bonus_proration.md` / Draft PR: br
 年齢を採用の合否に使わない方針は変えない。仕様と仕様にない判断は
 `docs/decisions/SES_RETIREMENT-REEMPLOYMENT_2026-12-29.md`、結果は
 `docs/reports/2026-12-29_retirement_reemployment.md`（Draft PR、PR #280は取り込まない）。
+
+---
+
 
 ## Owner決定（2026-12-28）— 夜テストプレイ高優先度1件目: 判断キュー圧縮
 

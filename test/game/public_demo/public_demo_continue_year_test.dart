@@ -56,7 +56,7 @@ void main() {
         year: 2,
       );
       expect(title, isNotNull);
-      expect(PublicDemoCompanyTitle.sThresholdForYear(2), 35000000);
+      expect(PublicDemoCompanyTitle.sThresholdForYear(2), 32000000);
     }
   });
 

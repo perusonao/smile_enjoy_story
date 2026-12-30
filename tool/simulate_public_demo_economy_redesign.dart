@@ -116,7 +116,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_welfare.dart';
 
 import '../test/game/public_demo/test_support/public_demo_strategy_bot.dart';
 
-const sThresholds = [15000000, 17000000];
+const sThresholds = [12000000, 15000000];
 
 Future<void> main(List<String> args) async {
   final seedCount = args.isNotEmpty ? int.parse(args[0]) : 1000;
@@ -1985,10 +1985,11 @@ String _summarize(
     netCashSum += ev.netCash;
     earningSum +=
         ev.earningPower -
+        ev.unprovenDiscount -
         ev.retentionDiscount -
         ev.partnerShortfall +
         ev.inHouseValue;
-    waitingSum += ev.waitingCost;
+    waitingSum += ev.waitingCost + ev.fixedCost + ev.bonusReserve;
   }
   String man(num yen) => '${(yen / 10000).round()}万';
   String pct(int a, int b) =>
@@ -2008,7 +2009,7 @@ String _summarize(
     ..writeln(
       '完走時内訳平均: 純資金 ${completed == 0 ? "-" : man(netCashSum / completed)} '
       '+ 稼ぐ力 ${completed == 0 ? "-" : man(earningSum / completed)} '
-      '- 待機 ${completed == 0 ? "-" : man(waitingSum / completed)}',
+      '- 待機・固定費・賞与 ${completed == 0 ? "-" : man(waitingSum / completed)}',
     )
     ..writeln('平均採用数 ${(hires / count).toStringAsFixed(2)}')
     ..writeln(

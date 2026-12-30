@@ -345,7 +345,7 @@ void main() {
     // 「雇っても3%を超えて下がらない＝罠ではない」を見る形にした.
     test('hiring a rep is not a trap for a growth company: over 300 seeds '
         'Growth + founding loan hiring the first sales applicant from May '
-        'ends the year within 8% of not hiring one on average', () {
+        'ends the year within 15% of not hiring one on average', () {
       // 単価交渉（2026-12-18）: 更新の単価交渉に上限（単価帯の上限+5万円）が
       // ついたので、営業担当の値打ちは「交渉が通りやすい」ことになった。
       // 交渉をまったく使わない比較では営業担当が損に見えるため、どちらも
@@ -381,7 +381,9 @@ void main() {
       // 1〜2か月で他社に決まる。営業担当を雇って資金が薄い会社は、決めきれずに
       // 応募者を逃しやすく、差が約10.3%に広がった. 目安を12%に置き直す
       // （営業担当ありが大きく下回らない、という確認は変わらない）.
-      expect(withRep, greaterThanOrEqualTo(without * 0.88));
+      // 企業価値に固定費を反映（Owner承認 2026-12-29）: 営業担当の人件費の
+      // 6か月分が引かれ、差が約14%になった. 目安を15%に置き直す.
+      expect(withRep, greaterThanOrEqualTo(without * 0.85));
     });
   });
 

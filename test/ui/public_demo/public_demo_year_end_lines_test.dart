@@ -33,16 +33,16 @@ PublicDemoYearEndDisplayData _data({int? previous}) =>
 /// （Owner決定 2026-12-21）.
 void main() {
   group('称号の線', () {
-    test('C・B・A・S は、その年の S の4割・6割・8割・10割', () {
+    test('C・B・A・S は、緩和前の S の4割・6割・8割・10割から300万円引いた額', () {
       final one = PublicDemoCompanyTitle.linesForYear(1);
       expect(
         [for (final l in one) l.$2],
-        [6000000, 9000000, 12000000, 15000000],
+        [3000000, 6000000, 9000000, 12000000],
       );
       final five = PublicDemoCompanyTitle.linesForYear(5);
       expect(
         [for (final l in five) l.$2],
-        [50000000, 75000000, 100000000, 125000000],
+        [47000000, 72000000, 97000000, 122000000],
       );
       // 判定（forYearValue）と同じ線.
       for (final year in [1, 2, 5, 10]) {
@@ -62,7 +62,7 @@ void main() {
     });
 
     test('次の線までの不足は、いまの称号の1つ上', () {
-      final next = PublicDemoCompanyTitle.nextLine(7000000, year: 1)!;
+      final next = PublicDemoCompanyTitle.nextLine(4000000, year: 1)!;
       expect(next.$1, PublicDemoCompanyTitle.b);
       expect(next.$2, 2000000);
       expect(PublicDemoCompanyTitle.nextLine(20000000, year: 1), isNull);
@@ -96,7 +96,7 @@ void main() {
     test('1年目のDは前年なし。苦しいと決めつけず、線までの距離を言う', () {
       final text = publicDemoYearEndHiyoriLine(
         title: PublicDemoCompanyTitle.d,
-        value: 5000000,
+        value: 2000000,
         year: 1,
       );
       expect(text, isNot(contains('苦しい')));

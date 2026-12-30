@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_interview_game.dart';
 import '../../../game/public_demo/public_demo_interview_judgement.dart';
+import '../../../game/public_demo/public_demo_interview_review.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
+import '../../../game/public_demo/public_demo_skill_sheet_padding.dart';
 import 'public_demo_client_result_view.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_interview_review_view.dart';
 import 'public_demo_return_day_view.dart' show PublicDemoInterviewFormatBadge;
 
 /// 面談ミニゲームの画面（Owner決定 2026-12-17）.
@@ -36,6 +39,9 @@ Future<PublicDemoDecisionOutcome?> showPublicDemoInterviewGame(
   onPartnerFinished,
   required PublicDemoDecisionOutcome? Function() onReceiveClientResult,
   String? Function()? clientOutlook,
+  PublicDemoInterviewPayNote? payNote,
+  bool padded = false,
+  PublicDemoInterviewRun? Function()? clientRun,
 }) => showGeneralDialog<PublicDemoDecisionOutcome?>(
   context: context,
   barrierDismissible: false,
@@ -46,6 +52,9 @@ Future<PublicDemoDecisionOutcome?> showPublicDemoInterviewGame(
     onPartnerFinished: onPartnerFinished,
     onReceiveClientResult: onReceiveClientResult,
     clientOutlook: clientOutlook,
+    payNote: payNote,
+    padded: padded,
+    clientRun: clientRun,
   ),
 );
 
@@ -58,7 +67,19 @@ class PublicDemoInterviewGameView extends StatefulWidget {
     required this.onPartnerFinished,
     required this.onReceiveClientResult,
     this.clientOutlook,
+    this.payNote,
+    this.padded = false,
+    this.clientRun,
   });
+
+  /// 振り返り（2026-12-30）: 単価と月給の注意（出さないなら null）.
+  final PublicDemoInterviewPayNote? payNote;
+
+  /// スキルシートを盛って出したか.
+  final bool padded;
+
+  /// 客先面談の結果を受けたあとの、客先の進行（受ける前は null）.
+  final PublicDemoInterviewRun? Function()? clientRun;
 
   final String engineerId;
   final PublicDemoInterviewPlan partner;
@@ -311,6 +332,30 @@ class _PublicDemoInterviewGameViewState
       clientOutlook: widget.clientOutlook,
       onReceive: widget.onReceiveClientResult,
       onDone: (outcome) => Navigator.of(context).pop(outcome),
+      onReview: () => _openReview(run),
+    );
+  }
+
+  /// 面談の振り返り（2026-12-30）。客先の結果を受けたあとは客先の分も出す.
+  void _openReview(PublicDemoInterviewRun run) {
+    final client = widget.clientRun?.call();
+    final note = widget.payNote;
+    showPublicDemoInterviewReview(
+      context,
+      sections: [
+        PublicDemoInterviewReviewSection.of(run, padded: widget.padded),
+        if (client != null)
+          PublicDemoInterviewReviewSection.of(
+            client,
+            padded: widget.padded,
+            partnerGauge: run.gauge,
+          ),
+      ],
+      payNote: note == null || !run.rateLowered
+          ? note
+          : note.withRate(
+              note.monthlyRate - PublicDemoSkillSheetPadding.rateBump,
+            ),
     );
   }
 
@@ -329,13 +374,14 @@ class _PublicDemoInterviewGameViewState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Spacer(),
-          Center(
-            child: PublicDemoFace(
+          PublicDemoInterviewReviewBeside(
+            face: PublicDemoFace(
               personId: widget.engineerId,
               size: 100,
               mouth: success ? PublicDemoMouth.smile : PublicDemoMouth.frown,
               showMoodBand: true,
             ),
+            onReview: () => _openReview(partnerRun),
           ),
           const SizedBox(height: 12),
           Text(

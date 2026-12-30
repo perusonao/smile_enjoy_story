@@ -900,6 +900,23 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     );
   }
 
+  /// 客先面談の結果を受ける前の、上位会社面談の手応え（保存済みの点から戻す）.
+  /// 上位面談に合格して客先の結果待ちでなければ null.
+  int? partnerInterviewGaugeFor(String engineerId) {
+    final score = _partnerScoreOf(engineerId);
+    final projectId = workflow.matchingProposalFor(engineerId)?.projectId;
+    if (score == null || projectId == null) return null;
+    return PublicDemoInterviewPlan.partnerGaugeFromScore(
+      partnerScore: score,
+      roll: PublicDemoInterviewPlan.partnerRollFor(
+        runSeed: runSeed,
+        month: state.month,
+        engineerId: engineerId,
+        projectId: projectId,
+      ),
+    );
+  }
+
   /// 客先判定の理由（2026-12-21）: 客先面談の結果を受ける前に、何が判定に
   /// 効いたかを短い文で返す（上位面談の手応え・案件の厳しさ・担当の型）.
   /// 帳簿の案件でなければ空.

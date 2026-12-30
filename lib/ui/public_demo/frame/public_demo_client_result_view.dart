@@ -4,6 +4,7 @@ import '../../../game/public_demo/public_demo_interview_game.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_interview_review_view.dart';
 import 'public_demo_interview_game_view.dart'
     show PublicDemoInterviewGameView, PublicDemoInterviewGauge;
 
@@ -30,6 +31,7 @@ Future<PublicDemoDecisionOutcome?> showPublicDemoClientResult(
   String? missedLine,
   bool rateLowered = false,
   String? Function()? clientOutlook,
+  VoidCallback? onReview,
 }) => showGeneralDialog<PublicDemoDecisionOutcome?>(
   context: context,
   barrierDismissible: false,
@@ -49,6 +51,7 @@ Future<PublicDemoDecisionOutcome?> showPublicDemoClientResult(
           rateLowered: rateLowered,
           clientOutlook: clientOutlook,
           onReceive: onReceive,
+          onReview: onReview,
           onDone: (outcome) => Navigator.of(dialogContext).pop(outcome),
         ),
       ),
@@ -71,7 +74,11 @@ class PublicDemoClientResultFlow extends StatefulWidget {
     this.rateLowered = false,
     this.reasonLines = const [],
     this.clientOutlook,
+    this.onReview,
   });
+
+  /// 面談の振り返りを開く（結果を受けたあとの画面に置く。null なら出さない）.
+  final VoidCallback? onReview;
 
   final String engineerId;
   final String engineerName;
@@ -127,6 +134,7 @@ class _PublicDemoClientResultFlowState
         reasonLines: widget.reasonLines,
         clientOutlookLine: widget.clientOutlook?.call(),
         onReceive: _receive,
+        onReview: widget.onReview,
       );
     }
     return PublicDemoClientContactScene(
@@ -135,6 +143,7 @@ class _PublicDemoClientResultFlowState
       interviewerId: widget.interviewerId,
       outcome: _outcome,
       onClose: () => widget.onDone(_outcome),
+      onReview: widget.onReview,
     );
   }
 }
@@ -152,7 +161,10 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
     this.rateLowered = false,
     this.reasonLines = const [],
     this.clientOutlookLine,
+    this.onReview,
   });
+
+  final VoidCallback? onReview;
 
   final String engineerId;
   final String engineerName;
@@ -260,14 +272,15 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Center(
-            child: PublicDemoFace(
+          PublicDemoInterviewReviewBeside(
+            face: PublicDemoFace(
               key: const Key('public-demo-partner-passed-engineer'),
               personId: engineerId,
               size: 56,
               mouth: PublicDemoMouth.smile,
               showMoodBand: true,
             ),
+            onReview: onReview,
           ),
           if (gauge != null) ...[
             const SizedBox(height: 14),
@@ -351,7 +364,10 @@ class PublicDemoClientContactScene extends StatefulWidget {
     required this.interviewerId,
     required this.outcome,
     required this.onClose,
+    this.onReview,
   });
+
+  final VoidCallback? onReview;
 
   final String engineerId;
   final String engineerName;
@@ -442,14 +458,15 @@ class _PublicDemoClientContactSceneState
             ),
           ),
           const Spacer(),
-          Center(
-            child: PublicDemoFace(
+          PublicDemoInterviewReviewBeside(
+            face: PublicDemoFace(
               key: const Key('public-demo-client-contact-caller'),
               personId: widget.interviewerId,
               size: 96,
               mouth: success ? PublicDemoMouth.smile : PublicDemoMouth.frown,
               showMoodBand: true,
             ),
+            onReview: widget.onReview,
           ),
           const SizedBox(height: 12),
           // メッセージ1: 連絡のはじまり.

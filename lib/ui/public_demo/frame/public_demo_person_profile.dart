@@ -5,7 +5,6 @@ import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_employee_traits.dart';
 import '../../../game/public_demo/public_demo_contract_period.dart';
-import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_skill_sheet_padding.dart';
 import '../../../game/public_demo/public_demo_price_tier.dart'
@@ -216,7 +215,7 @@ class PublicDemoCareerRow {
             rate: e.monthlyRate == null ? '単価の記録なし' : _man(e.monthlyRate!),
             period:
                 '${e.experienceMonths}か月'
-                '${end == null ? '' : '（${publicDemoMonthLabel(end)}まで）'}',
+                '${end == null ? '' : '（${PublicDemoContractPeriod.endLabel(end)}）'}',
             workStyle: _style(e.workStyle),
             ending: e.endReason ?? '契約終了',
             padded: e.padded,

@@ -2070,7 +2070,7 @@ extension _SFrameTabs on _S {
               Text(
                 c.startMonth > s.month
                     ? '${publicDemoMonthLabel(c.startMonth)}から'
-                    : '粗利${PublicDemoNumbers.grossMan(c.rate, c.payment)}万円/月・${publicDemoMonthLabel(c.endMonth)}まで',
+                    : '粗利${PublicDemoNumbers.grossMan(c.rate, c.payment)}万円/月・${PublicDemoContractPeriod.remainingLabel(s.month, c.endMonth)}',
                 style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
             ],

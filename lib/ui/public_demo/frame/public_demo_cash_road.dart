@@ -226,6 +226,27 @@ class PublicDemoCashRoadData {
   }
 }
 
+/// ホームが狭い月に「お金の道」を詰めて出すための指定（2026-12-30）.
+class PublicDemoCashRoadDensity extends InheritedWidget {
+  const PublicDemoCashRoadDensity({
+    super.key,
+    required this.compact,
+    required super.child,
+  });
+
+  final bool compact;
+
+  static bool of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<PublicDemoCashRoadDensity>()
+          ?.compact ??
+      false;
+
+  @override
+  bool updateShouldNotify(PublicDemoCashRoadDensity old) =>
+      old.compact != compact;
+}
+
 /// 「お金の道」の帯: 3つの駅（色つきの丸・月・月末の現金の棒）を矢印でつなぎ、
 /// 下に5月の融資と待機の人件費の札を並べる。押すと内訳シートが開く.
 class PublicDemoCashRoad extends StatelessWidget {
@@ -240,14 +261,15 @@ class PublicDemoCashRoad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = PublicDemoCashRoadDensity.of(context);
     final scheme = Theme.of(context).colorScheme;
     final maxCash = [
       data.cashNow,
       for (final s in data.stations) s.monthEndCash,
     ].reduce((a, b) => a > b ? a : b);
     final chips = <Widget>[
-      if (data.loan case final loan?) _loanChip(loan),
-      if (data.waitingCount > 0) _waitingChip(),
+      if (data.loan case final loan?) _loanChip(loan, compact),
+      if (data.waitingCount > 0) _waitingChip(compact),
     ];
     return Semantics(
       container: true,
@@ -262,7 +284,10 @@ class PublicDemoCashRoad extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+            padding: EdgeInsets.symmetric(
+              horizontal: 4,
+              vertical: compact ? 1 : 4,
+            ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: scheme.outlineVariant),
@@ -284,13 +309,14 @@ class PublicDemoCashRoad extends StatelessWidget {
                               ? data.cashNow
                               : data.stations[i - 1].monthEndCash,
                           maxCash: maxCash,
+                          compact: compact,
                         ),
                       ),
                     ],
                   ],
                 ),
                 if (chips.isNotEmpty) ...[
-                  const SizedBox(height: 3),
+                  SizedBox(height: compact ? 1 : 3),
                   Row(
                     children: [
                       for (var i = 0; i < chips.length; i++) ...[
@@ -318,6 +344,7 @@ class PublicDemoCashRoad extends StatelessWidget {
     PublicDemoRoadStation station, {
     required int previousCash,
     required int maxCash,
+    required bool compact,
   }) {
     final color = station.step.color;
     final now = station.mark == PublicDemoRoadMark.now;
@@ -339,7 +366,7 @@ class PublicDemoCashRoad extends StatelessWidget {
     };
     return Container(
       key: Key('public-demo-cash-road-step-$index'),
-      padding: const EdgeInsets.fromLTRB(3, 2, 3, 2),
+      padding: EdgeInsets.symmetric(horizontal: 3, vertical: compact ? 0 : 2),
       decoration: BoxDecoration(
         color: now ? color.withValues(alpha: 0.14) : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
@@ -402,7 +429,9 @@ class PublicDemoCashRoad extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 2),
+          // 詰めるときは棒を省く（月末の現金は下の数字と色で分かる）.
+          if (!compact) ...[
+            const SizedBox(height: 2),
           ClipRRect(
             borderRadius: BorderRadius.circular(3),
             child: Stack(
@@ -415,6 +444,7 @@ class PublicDemoCashRoad extends StatelessWidget {
               ],
             ),
           ),
+          ],
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -440,10 +470,11 @@ class PublicDemoCashRoad extends StatelessWidget {
     required String text,
     required Color color,
     required bool filled,
+    required bool compact,
     Color? iconColor,
   }) => Container(
     key: key,
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+    padding: EdgeInsets.symmetric(horizontal: 6, vertical: compact ? 0 : 3),
     decoration: BoxDecoration(
       color: filled ? color : color.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(8),
@@ -476,11 +507,12 @@ class PublicDemoCashRoad extends StatelessWidget {
     ),
   );
 
-  Widget _loanChip(PublicDemoRoadLoan loan) {
+  Widget _loanChip(PublicDemoRoadLoan loan, bool compact) {
     final month = publicDemoMonthLabel(data.loanMonth!);
     final principal = publicDemoManYen(PublicDemoFoundingLoan.principal);
     return switch (loan) {
       PublicDemoRoadLoan.undecided => _chip(
+        compact: compact,
         key: const Key('public-demo-cash-road-loan'),
         icon: Icons.account_balance,
         text: '$month 創業融資$principalを決める',
@@ -488,6 +520,7 @@ class PublicDemoCashRoad extends StatelessWidget {
         filled: true,
       ),
       PublicDemoRoadLoan.taken => _chip(
+        compact: compact,
         key: const Key('public-demo-cash-road-loan'),
         icon: Icons.account_balance,
         text: '創業融資 借りた',
@@ -495,6 +528,7 @@ class PublicDemoCashRoad extends StatelessWidget {
         filled: false,
       ),
       PublicDemoRoadLoan.skipped => _chip(
+        compact: compact,
         key: const Key('public-demo-cash-road-loan'),
         icon: Icons.account_balance,
         text: '創業融資 見送り',
@@ -504,7 +538,8 @@ class PublicDemoCashRoad extends StatelessWidget {
     };
   }
 
-  Widget _waitingChip() => _chip(
+  Widget _waitingChip(bool compact) => _chip(
+    compact: compact,
     key: const Key('public-demo-cash-road-waiting'),
     icon: Icons.event_busy,
     text:

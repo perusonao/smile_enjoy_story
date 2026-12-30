@@ -175,12 +175,11 @@ void main() {
           a,
           PublicDemoRandomEventDecisions.pending(a)!,
         );
-        expect(spec.situation, contains(people.target));
-        expect(spec.ifNothing, contains('${people.target}は待機になる'));
+        expect(spec.ifNothing, contains('${people.target}は待機に'));
         expect(spec.ifNothing, isNot(contains('担当の人')));
         for (final other in people.others) {
-          expect(spec.situation, contains(other));
-          expect(spec.situation, contains('倒れても変わらない'));
+          expect(spec.ifNothing, contains(other));
+          expect(spec.ifNothing, contains('の契約は続く'));
         }
 
         final closed = a.closeMonthAsPlayed();

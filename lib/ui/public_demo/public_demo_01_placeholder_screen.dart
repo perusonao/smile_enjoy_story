@@ -92,6 +92,7 @@ import 'frame/public_demo_guide.dart';
 import 'frame/public_demo_guide_widgets.dart';
 import '../../game/public_demo/public_demo_client_book.dart';
 import '../../game/public_demo/public_demo_contract.dart';
+import '../../game/public_demo/public_demo_contract_period.dart';
 import '../../game/public_demo/public_demo_assignment_pricing.dart';
 import '../../game/public_demo/public_demo_interview_game.dart';
 import '../../game/public_demo/public_demo_interview_review.dart';

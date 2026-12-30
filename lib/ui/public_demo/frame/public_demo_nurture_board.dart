@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_age.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_employee_traits.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_nurture.dart';
@@ -300,9 +301,21 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
 
   // ---- BP試用 ----
 
+  /// 始まる前・終わった契約は期間、続いている契約は残り（ほかの画面と同じ）.
+  static String _bpTerm(int month, int start, int end) {
+    if (start > month) {
+      return '${publicDemoMonthLabel(start)}から・'
+          '${PublicDemoContractPeriod.endLabel(end)}';
+    }
+    return end < month
+        ? PublicDemoContractPeriod.endLabel(end)
+        : PublicDemoContractPeriod.remainingLabel(month, end);
+  }
+
   Widget _bp() {
     final a = _a;
     final trials = a.bpTrials;
+    final month = a.state.month;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -335,8 +348,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
                       ),
                       Text(
                         '契約の質 ${t.grade.label}・${t.contract.projectName}・'
-                        '${publicDemoMonthLabel(t.contract.startMonth)}〜'
-                        '${publicDemoMonthLabel(t.contract.endMonth)}',
+                        '${_bpTerm(month, t.contract.startMonth, t.contract.endMonth)}',
                         style: const TextStyle(fontSize: 11),
                       ),
                     ],

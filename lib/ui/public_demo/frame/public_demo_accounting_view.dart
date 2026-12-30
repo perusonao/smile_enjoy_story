@@ -320,6 +320,16 @@ class _CashChartPainter extends CustomPainter {
       old.points != points || old.line != line;
 }
 
+/// 企業価値の棒と凡例の1項目（[yen] は0以上。[always] は0でも凡例に出す）.
+typedef _ValuePart = ({
+  String name,
+  int yen,
+  Color color,
+  String? term,
+  Key? key,
+  bool always,
+});
+
 /// 会計タブ（第3.5段階・見た目はモックv3）: グラフと大きな数字が中心。
 /// 現金の推移、今月末の現金と内訳（ホームの内訳シートと同じ）、企業価値
 /// （大きな数字＋内訳の積み上げ棒）.
@@ -339,6 +349,10 @@ class PublicDemoAccountingSummary extends StatelessWidget {
   static const Color _earningColor = PublicDemoFacePalette.working;
   static const Color _waitingColor = Color(0xFF9E9E9E);
   static const Color _discountColor = Color(0xFFBCAAA4);
+  static const Color _unprovenColor = Color(0xFFD7CCC8);
+  static const Color _partnerColor = Color(0xFFA1887F);
+  static const Color _inHouseColor = Color(0xFF66BB6A);
+  static const Color _negativeCashColor = Color(0xFFE57373);
   static const Color _fixedCostColor = Color(0xFF8D6E63);
   static const Color _departureColor = PublicDemoFacePalette.danger;
 
@@ -454,7 +468,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
               '$name ${publicDemoManYen(yen)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: 12, height: 1.25),
             ),
           ),
         ],
@@ -464,44 +478,141 @@ class PublicDemoAccountingSummary extends StatelessWidget {
           : PublicDemoTerm(term: term, showIcon: false, child: row);
     }
 
-    final earningDiscount =
-        value.unprovenDiscount +
-        value.retentionDiscount +
-        value.partnerShortfall;
     final runningCost = value.fixedCost + value.bonusReserve;
-    // 割引の名前は内訳の文（[PublicDemoValueBreakdownText]）と同じ.
-    final extras = [
-      if (value.unprovenDiscount > 0)
-        '実績の浅い分 −${publicDemoManYen(value.unprovenDiscount)}',
-      if (value.retentionDiscount > 0)
-        '定着の割引 −${publicDemoManYen(value.retentionDiscount)}',
-      if (value.partnerShortfall > 0)
-        'BP契約の残り分 −${publicDemoManYen(value.partnerShortfall)}',
-      if (runningCost > 0) '固定費・賞与 −${publicDemoManYen(runningCost)}',
-      if (value.inHouseValue > 0)
-        '自社開発 +${publicDemoManYen(value.inHouseValue)}',
+    // 足す分と引く分は別の棒と凡例にする（2026-12-30）. 以前は棒が名前なしで
+    // 2本並び、割引と固定費の色は凡例になく、借入超過の純資金は「純資金」の
+    // 青い丸のまま下の赤い棒に入っていた. 凡例と棒は同じ一覧から作る.
+    _ValuePart part(
+      String name,
+      int yen,
+      Color color, {
+      String? term,
+      Key? key,
+      bool always = false,
+    }) => (
+      name: name,
+      yen: yen,
+      color: color,
+      term: term,
+      key: key,
+      always: always,
+    );
+    final netCashName = value.officeDeposit > 0 ? '純資金（敷金込み）' : '純資金';
+    final plus = [
+      if (value.netCash >= 0)
+        part(netCashName, value.netCash, _netCashColor, always: true),
+      part(
+        '稼ぐ力',
+        value.earningPower,
+        _earningColor,
+        term: '稼ぐ力',
+        always: true,
+      ),
+      part('自社開発', value.inHouseValue, _inHouseColor),
     ];
-    // 1行に並べると縮んで読めないので、2項目ずつ折り返す.
-    final extraLines = [
-      for (var i = 0; i < extras.length; i += 2)
-        extras.sublist(i, math.min(i + 2, extras.length)).join('・'),
+    // 引く分（[yen] は引く大きさ. 凡例には「−」を付けて出す）.
+    final minus = [
+      if (value.netCash < 0)
+        part(netCashName, -value.netCash, _negativeCashColor),
+      part(
+        '待機',
+        value.waitingCost,
+        _waitingColor,
+        term: '待機コスト',
+        always: true,
+      ),
+      part('固定費・賞与', runningCost, _fixedCostColor, term: '固定費・賞与'),
+      // 割引の名前は内訳の文（[PublicDemoValueBreakdownText]）と同じ.
+      part('実績の浅い分', value.unprovenDiscount, _unprovenColor, term: '実績の浅い分'),
+      part('定着の割引', value.retentionDiscount, _discountColor, term: '定着の割引'),
+      part(
+        'BP契約の残り分',
+        value.partnerShortfall,
+        _partnerColor,
+        term: 'BP契約の残り分',
+      ),
+      if (value.departureCount > 0)
+        part(
+          '退職${value.departureCount}名',
+          value.departureLoss,
+          _departureColor,
+          key: const Key('public-demo-accounting-departure-loss'),
+          always: true,
+        ),
+      part(
+        '資金ショート歴',
+        value.creditPenalty,
+        _departureColor,
+        key: const Key('public-demo-accounting-credit-penalty'),
+      ),
     ];
-    final positives = [
-      (math.max(0, value.netCash), _netCashColor),
-      (math.max(0, value.earningPower), _earningColor),
-      (value.inHouseValue, _earningColor),
+    final plusTotal = plus.fold<int>(0, (a, p) => a + p.yen);
+    final minusTotal = minus.fold<int>(0, (a, p) => a + p.yen);
+    final scale = math.max(plusTotal, minusTotal);
+    // 1つの組: 「足す/引く 合計」と棒（2組は同じ縮尺）、その下に凡例.
+    List<Widget> side({
+      required String name,
+      required String total,
+      required List<_ValuePart> parts,
+      required int sum,
+      required bool negative,
+      required Key barKey,
+      required Key totalKey,
+    }) => [
+      Row(
+        children: [
+          SizedBox(
+            width: 96,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '$name $total',
+                key: totalKey,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Row(
+              children: [
+                if (sum > 0)
+                  Expanded(
+                    flex: math.max(1, sum ~/ 10000),
+                    child: bar([
+                      for (final p in parts) (p.yen, p.color),
+                    ], key: barKey),
+                  ),
+                if (scale > sum)
+                  Spacer(flex: math.max(1, (scale - sum) ~/ 10000)),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 1),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final p in parts)
+            if (p.always || p.yen > 0)
+              KeyedSubtree(
+                key: p.key,
+                child: legend(
+                  p.color,
+                  p.name,
+                  negative ? -p.yen : p.yen,
+                  term: p.term,
+                ),
+              ),
+        ],
+      ),
     ];
-    final negatives = [
-      (math.max(0, -value.netCash), _departureColor),
-      (earningDiscount, _discountColor),
-      (value.waitingCost, _waitingColor),
-      (runningCost, _fixedCostColor),
-      (value.departureLoss, _departureColor),
-      (value.creditPenalty, _departureColor),
-    ];
-    final positiveTotal = positives.fold<int>(0, (a, p) => a + p.$1);
-    final negativeTotal = negatives.fold<int>(0, (a, p) => a + p.$1);
-    final scale = math.max(positiveTotal, negativeTotal);
     final chartBox = box(
       key: const Key('public-demo-accounting-chart-box'),
       grow: fill,
@@ -647,15 +758,12 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                                 '現金${publicDemoManYen(value.cash)}'
                                 '+売掛金${publicDemoManYen(value.pendingRevenue)}'
                                 '−借入残${publicDemoManYen(value.loanBalance)}'
-                                '${value.officeDeposit > 0 ? '+敷金${publicDemoManYen(value.officeDeposit)}' : ''}'
-                                // 稼ぐ力（月額×6）から引く分（定着係数・BP）と
-                                // 自社開発の分. 凡例を増やすと行が増えるのでここに書く.
-                                '${extraLines.isEmpty ? '' : '\n${extraLines.join('\n')}'}',
+                                '${value.officeDeposit > 0 ? '+敷金${publicDemoManYen(value.officeDeposit)}' : ''}',
                                 key: const Key(
                                   'public-demo-accounting-net-cash',
                                 ),
                                 textAlign: TextAlign.right,
-                                maxLines: 4,
+                                maxLines: 2,
                                 softWrap: false,
                                 style: TextStyle(
                                   fontSize: 11,
@@ -722,67 +830,24 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 4),
-            // 積み上げ棒: 上段が足す分（純資金・稼ぐ力）、下段が引く分
-            // （待機コスト・退職の損失）。同じ縮尺で並べる。
-            Row(
-              children: [
-                Expanded(
-                  flex: math.max(1, positiveTotal ~/ 10000),
-                  child: bar(
-                    positives,
-                    key: const Key('public-demo-accounting-value-bar-plus'),
-                  ),
-                ),
-                if (scale > positiveTotal)
-                  Spacer(flex: math.max(1, (scale - positiveTotal) ~/ 10000)),
-              ],
-            ),
-            const SizedBox(height: 3),
-            Row(
-              children: [
-                if (negativeTotal > 0)
-                  Expanded(
-                    flex: math.max(1, negativeTotal ~/ 10000),
-                    child: bar(
-                      negatives,
-                      height: 8,
-                      key: const Key('public-demo-accounting-value-bar-minus'),
-                    ),
-                  ),
-                Spacer(flex: math.max(1, (scale - negativeTotal) ~/ 10000)),
-              ],
+            ...side(
+              name: '足す',
+              total: publicDemoManYen(plusTotal, signed: true),
+              parts: plus,
+              sum: plusTotal,
+              negative: false,
+              barKey: const Key('public-demo-accounting-value-bar-plus'),
+              totalKey: const Key('public-demo-accounting-value-plus-total'),
             ),
             const SizedBox(height: 4),
-            Wrap(
-              spacing: 10,
-              runSpacing: 2,
-              children: [
-                legend(
-                  _netCashColor,
-                  value.officeDeposit > 0 ? '純資金（敷金込み）' : '純資金',
-                  value.netCash,
-                ),
-                legend(_earningColor, '稼ぐ力', value.earningPower, term: '稼ぐ力'),
-                legend(_waitingColor, '待機', -value.waitingCost, term: '待機コスト'),
-                if (value.departureCount > 0)
-                  KeyedSubtree(
-                    key: const Key('public-demo-accounting-departure-loss'),
-                    child: legend(
-                      _departureColor,
-                      '退職${value.departureCount}名',
-                      -value.departureLoss,
-                    ),
-                  ),
-                if (value.creditPenalty > 0)
-                  KeyedSubtree(
-                    key: const Key('public-demo-accounting-credit-penalty'),
-                    child: legend(
-                      _departureColor,
-                      '資金ショート歴',
-                      -value.creditPenalty,
-                    ),
-                  ),
-              ],
+            ...side(
+              name: '引く',
+              total: publicDemoManYen(-minusTotal),
+              parts: minus,
+              sum: minusTotal,
+              negative: true,
+              barKey: const Key('public-demo-accounting-value-bar-minus'),
+              totalKey: const Key('public-demo-accounting-value-minus-total'),
             ),
           ],
         ),

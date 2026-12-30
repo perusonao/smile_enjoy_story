@@ -683,19 +683,40 @@ class PublicDemoFillViewport extends StatelessWidget {
 /// column without it (a [LayoutBuilder] cannot answer intrinsics). Use it
 /// under an [Expanded] that fills whatever height is left.
 class PublicDemoNoIntrinsicHeight extends SingleChildRenderObjectWidget {
-  const PublicDemoNoIntrinsicHeight({super.key, required super.child});
+  const PublicDemoNoIntrinsicHeight({
+    super.key,
+    this.minHeight = 0,
+    required super.child,
+  });
+
+  /// 中身に関係なく、親の高さの計算に申告する高さ. 0より大きいと、
+  /// `IntrinsicHeight` の中の `Expanded` はこの高さより低くならない.
+  final double minHeight;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderNoIntrinsicHeight();
+      _RenderNoIntrinsicHeight(minHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderNoIntrinsicHeight).minHeight = minHeight;
 }
 
 class _RenderNoIntrinsicHeight extends RenderProxyBox {
-  @override
-  double computeMinIntrinsicHeight(double width) => 0;
+  _RenderNoIntrinsicHeight(this._minHeight);
+
+  double _minHeight;
+  set minHeight(double value) {
+    if (value == _minHeight) return;
+    _minHeight = value;
+    markNeedsLayout();
+  }
 
   @override
-  double computeMaxIntrinsicHeight(double width) => 0;
+  double computeMinIntrinsicHeight(double width) => _minHeight;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _minHeight;
 
   @override
   double computeMinIntrinsicWidth(double height) => 0;

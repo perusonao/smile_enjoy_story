@@ -21,6 +21,7 @@ import 'public_demo_dispatch_board.dart';
 import 'public_demo_face.dart';
 import 'public_demo_random_event_decisions.dart';
 import 'public_demo_sales_decisions.dart';
+import 'public_demo_cash_road.dart';
 import 'public_demo_cert_frame.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
@@ -38,6 +39,15 @@ class PublicDemoHomeMetrics {
   static const double nextActionMaxHeight = 236;
   static const double decisionRowMaxHeight = 44;
   static const double monthButtonHeight = 56;
+
+  /// オフィスの絵がこれより低くならない（2026-12-30）. 以前は残りの高さだけを
+  /// もらい、カードが多い月は48pxまで潰れていた. 詰めても入らないときは
+  /// ホームを少しスクロールする（月を進めるボタンは下に固定のまま）.
+  static const double officeMinHeight = 120;
+
+  /// ホームのスクロール部分がこれより低い画面で「お金の道」が出る月は、
+  /// 余白とお金の道を詰めて、オフィスの絵の高さに回す.
+  static const double compactBelowViewport = 600;
 }
 
 /// The 山場カード of the month.
@@ -533,7 +543,11 @@ class PublicDemoNextActionCard extends StatelessWidget {
     this.steps = const [],
     this.stepIndex = 0,
     this.glow = false,
+    this.compact = false,
   });
+
+  /// 余白とボタンの高さを詰める（中身の文は減らさない）.
+  final bool compact;
 
   final PublicDemoNextActionData data;
   final VoidCallback onPressed;
@@ -634,7 +648,9 @@ class PublicDemoNextActionCard extends StatelessWidget {
             excludeFromSemantics: true,
             onTap: onPressed,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              padding: compact
+                  ? const EdgeInsets.fromLTRB(12, 4, 12, 4)
+                  : const EdgeInsets.fromLTRB(12, 8, 12, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -701,7 +717,7 @@ class PublicDemoNextActionCard extends StatelessWidget {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: compact ? 2 : 4),
                   Row(
                     children: [
                       SizedBox(
@@ -801,16 +817,20 @@ class PublicDemoNextActionCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     PublicDemoMissionProgress(steps: steps, index: stepIndex),
                   ],
-                  const SizedBox(height: 8),
+                  SizedBox(height: compact ? 4 : 8),
                   PublicDemoGuideGlow(
                     active: glow,
                     radius: 23,
                     child: SizedBox(
-                      height: 46,
+                      height: compact ? 40 : 46,
                       child: FilledButton(
                         key: const Key('public-demo-next-action-button'),
                         style: FilledButton.styleFrom(
                           backgroundColor: PublicDemoNextActionCard.orange,
+                          // 低くしたときに、テーマの上下の余白で文字が縮まない.
+                          padding: compact
+                              ? const EdgeInsets.symmetric(horizontal: 16)
+                              : null,
                         ),
                         onPressed: onPressed,
                         child: FittedBox(
@@ -1188,7 +1208,15 @@ class PublicDemoHomeView extends StatelessWidget {
             children: [
               ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: IntrinsicHeight(child: _content(context)),
+                child: IntrinsicHeight(
+                  child: _content(
+                    context,
+                    compact:
+                        cashRoad != null &&
+                        constraints.maxHeight <
+                            PublicDemoHomeMetrics.compactBelowViewport,
+                  ),
+                ),
               ),
             ],
           ),
@@ -1198,7 +1226,7 @@ class PublicDemoHomeView extends StatelessWidget {
     ],
   );
 
-  Widget _content(BuildContext context) {
+  Widget _content(BuildContext context, {required bool compact}) {
     final scheme = Theme.of(context).colorScheme;
     if (terminal) {
       return Padding(
@@ -1212,16 +1240,14 @@ class PublicDemoHomeView extends StatelessWidget {
     // 序盤の選択肢を絞る（Owner決定 2026-12-16）: ホームはオフィスの絵が主役。
     // 今月のミッション1件と「ほかの判断」の入口だけを出し、説明カード（山場・
     // 見込み・みんなの様子）は出さない。360×800 でスクロールしない.
+    final gap = compact ? 3.0 : 6.0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: compact ? 4 : 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ...alerts,
-          if (newsStrip case final strip?) ...[
-            strip,
-            const SizedBox(height: 6),
-          ],
+          if (newsStrip case final strip?) ...[strip, SizedBox(height: gap)],
           Expanded(
             child: PublicDemoOfficePicture(
               faces: roster?.faces ?? const [],
@@ -1241,7 +1267,7 @@ class PublicDemoHomeView extends StatelessWidget {
               onOpenCert: onOpenCert,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: compact ? 4 : 8),
           if (next case final next?)
             PublicDemoNextActionCard(
               data: next,
@@ -1253,6 +1279,7 @@ class PublicDemoHomeView extends StatelessWidget {
                   : const [],
               stepIndex: mission?.stepIndex ?? 0,
               glow: glowNext,
+              compact: compact,
             )
           else
             Container(
@@ -1289,19 +1316,19 @@ class PublicDemoHomeView extends StatelessWidget {
           // 現金の見込みのカードも、吹き出しが覆ってはいけない場所（2026-12-22）.
           // ミッションのカードの下に置き、吹き出しが上から指しても覆わない.
           if (cashRoad case final road?) ...[
-            const SizedBox(height: 6),
-            road,
+            SizedBox(height: gap),
+            PublicDemoCashRoadDensity(compact: compact, child: road),
           ],
           // 解放カード（受託案件・自社開発の札）は、吹き出しが覆ってはいけない
           // 場所（2026-12-25 テストプレイ夜の回）。吹き出しはミッションの上に
           // 出るので、札はミッションより下に置く.
           if (business.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            SizedBox(height: gap),
             PublicDemoBusinessRow(entries: business),
           ],
           if (carryCount > 0 ||
               (requiredCount > 0 && otherCount > (cardUnlisted ? 0 : 1))) ...[
-            const SizedBox(height: 6),
+            SizedBox(height: gap),
             ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: publicDemoScaledMaxHeight(
@@ -1897,6 +1924,7 @@ class PublicDemoOfficePicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PublicDemoNoIntrinsicHeight(
+    minHeight: PublicDemoHomeMetrics.officeMinHeight,
     child: Semantics(
       button: onTap != null,
       label: 'オフィス',

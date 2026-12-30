@@ -1,4 +1,5 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import 'public_demo_decision_sheet.dart';
@@ -135,7 +136,7 @@ class PublicDemoPartnerDecisions {
         detail: contract == null
             ? null
             : '${publicDemoMonthLabel(contract.startMonth)}から'
-                  '${publicDemoMonthLabel(contract.endMonth)}まで働く',
+                  '${PublicDemoContractPeriod.endLabel(contract.endMonth)}働く',
       ),
     );
   }

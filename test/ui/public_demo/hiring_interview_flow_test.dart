@@ -247,6 +247,25 @@ void main() {
       find.byKey(const Key('public-demo-hiring-offer-slider')),
       findsOneWidget,
     );
+    // 左右のボタンでも1段ずつ動かせる（2026-12-29）.
+    double sliderValue() => tester
+        .widget<Slider>(
+          find.byKey(const Key('public-demo-hiring-offer-slider')),
+        )
+        .value;
+    final start = sliderValue();
+    await _setSlider(tester, 1);
+    await tester.tap(
+      find.byKey(const Key('public-demo-hiring-offer-step-up')),
+    );
+    await tester.pumpAndSettle();
+    expect(sliderValue(), 2);
+    await tester.tap(
+      find.byKey(const Key('public-demo-hiring-offer-step-down')),
+    );
+    await tester.pumpAndSettle();
+    expect(sliderValue(), 1);
+    await _setSlider(tester, start.round());
     expect(
       find.byWidgetPredicate(
         (w) =>

@@ -42,7 +42,7 @@ class PublicDemoReturnDayDecisions {
       id: decisionId,
       kind: PublicDemoDecisionKind.returnDay,
       title: '今月の帰社日を決める',
-      detail: '強制・任意・オンライン併用・廃止から選ぶ（決めたあとは毎月自動で続く。変えたい時だけ帰社日の札から）',
+      detail: '強制・任意・併用・廃止から選ぶ（毎月自動で続く。変更は帰社日の札から）',
       costLabel: '行動なし',
       importance: importance,
       buttonLabel: '帰社日を決める',

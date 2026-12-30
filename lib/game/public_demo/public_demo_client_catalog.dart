@@ -1,4 +1,5 @@
 import '../../domain/domain.dart';
+import 'public_demo_position.dart';
 
 /// 取引先カタログ（Owner決定 2026-12-20）: 開拓できる具体的な会社（架空）.
 ///
@@ -33,6 +34,8 @@ class PublicDemoCompanyProfile {
     this.contactName = '担当者',
     this.role = '',
     this.memo = '',
+    this.rateNote,
+    this.strictNote,
   });
 
   /// 上位会社は `client-…`、BP協力会社は [partnerIdPrefix] + 会社名.
@@ -61,6 +64,12 @@ class PublicDemoCompanyProfile {
   final String role;
   final String memo;
 
+  /// 特徴の欄の単価・面談の言葉. 最初の4社は会社の補正（[ratePercent]・
+  /// [strictness]）が0でも、開拓タイプの案件そのものが高単価・厳しい
+  /// （または低単価・通りやすい）ので、紹介の傾向と同じ言葉を出す.
+  final String? rateNote;
+  final String? strictNote;
+
   bool get isPartner => kind == PublicDemoCompanyKind.partner;
 
   /// 「単価やや高め」「単価やや低め」「標準的な単価」.
@@ -85,9 +94,25 @@ class PublicDemoCompanyProfile {
       ? '面談はやや通りやすい'
       : '面談は標準';
 
-  /// 開拓候補の1行（得意分野・規模・単価・厳しさ）.
-  String get traitLine =>
-      '${PublicDemoCompanyCatalog.fieldLabel(field)}・${scale.label}・$rateLabel・$strictLabel';
+  /// BP協力会社の取り分（単価のうち協力会社へ払う割合）の言葉.
+  String get shareLabel => ratePercent > 0
+      ? 'BPの取り分は高め'
+      : ratePercent < 0
+      ? 'BPの取り分は低め'
+      : 'BPの取り分は標準';
+
+  /// 開拓候補の1行（得意分野・規模・単価・厳しさ。BPは取り分で、面談の
+  /// 厳しさはない）.
+  String get traitLine => [
+    PublicDemoCompanyCatalog.fieldLabel(field),
+    scale.label,
+    if (isPartner)
+      shareLabel
+    else ...[
+      rateNote ?? rateLabel,
+      strictNote ?? strictLabel,
+    ],
+  ].join('・');
 }
 
 /// 上位会社の開拓タイプ（既存の「通りやすいが低単価／高単価だが厳しい／人数で
@@ -104,16 +129,8 @@ class PublicDemoCompanyCatalog {
 
   static bool isPartnerId(String id) => id.startsWith(partnerIdPrefix);
 
-  static String fieldLabel(Industry field) => switch (field) {
-    Industry.finance => '金融',
-    Industry.manufacturing => '製造',
-    Industry.logistics => '物流',
-    Industry.publicSector => '官公庁',
-    Industry.telecom => '通信',
-    Industry.ecommerce => 'EC・小売',
-    Industry.healthcare => '医療',
-    Industry.other => 'その他',
-  };
+  /// 分野の呼び方は、取引先の「得意分野」・案件と同じ（[PublicDemoField]）.
+  static String fieldLabel(Industry field) => PublicDemoField.label(field);
 
   /// 上位会社: 最初の4社（既存。単価・厳しさの補正は0で、従来の経済のまま）と、
   /// 新しく開拓できる4社.
@@ -138,6 +155,8 @@ class PublicDemoCompanyCatalog {
       ratePercent: 0,
       strictness: 0,
       referral: '高単価の立ち上げ案件が中心。面談は厳しいが、通れば大きい',
+      rateNote: '単価高め',
+      strictNote: '面談は厳しい',
       upperType: PublicDemoCompanyUpperType.premium,
     ),
     PublicDemoCompanyProfile(
@@ -160,6 +179,8 @@ class PublicDemoCompanyCatalog {
       ratePercent: 0,
       strictness: 0,
       referral: '経験が浅くても通りやすい入口の会社。単価は低め',
+      rateNote: '単価低め',
+      strictNote: '面談は通りやすい',
       upperType: PublicDemoCompanyUpperType.easy,
     ),
     PublicDemoCompanyProfile(
@@ -220,7 +241,7 @@ class PublicDemoCompanyCatalog {
       languages: (ProgrammingLanguage.typescript, ProgrammingLanguage.python),
       contactName: '堀内 千春',
       role: '医療系ベンチャーの開発責任者',
-      memo: '新サービスを急いでいる。若手の伸びしろを買ってくれる',
+      memo: '新サービスを急いでいる。分野の経験がある人を求めている',
     ),
   ];
 

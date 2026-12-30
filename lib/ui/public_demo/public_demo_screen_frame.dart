@@ -1900,11 +1900,14 @@ extension _SFrameTabs on _S {
             Text(trailing, maxLines: 1, style: const TextStyle(fontSize: 12))
           else
             Flexible(
-              child: Text(
-                trailing,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  trailing,
+                  maxLines: 1,
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
             ),
         ],

@@ -784,12 +784,8 @@ class PublicDemoNextActionCard extends StatelessWidget {
                             Text(
                               decision.detail,
                               key: const Key('public-demo-next-action-reason'),
-                              // 提案できない理由は切らさない（2026-12-27）.
-                              maxLines:
-                                  decision.kind ==
-                                      PublicDemoDecisionKind.idleBlocked
-                                  ? 2
-                                  : 1,
+                              // 理由や期限は切らさない（2026-12-29）.
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12,
@@ -2378,17 +2374,21 @@ class PublicDemoBusinessRow extends StatelessWidget {
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              Text(
-                                entries[i].status,
-                                key: Key(
-                                  'public-demo-business-${entries[i].id}-status',
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  height: 1.15,
-                                  color: Colors.black54,
+                              // 状態は切らさず、幅に合わせて縮める.
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  entries[i].status,
+                                  key: Key(
+                                    'public-demo-business-${entries[i].id}-status',
+                                  ),
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    height: 1.15,
+                                    color: Colors.black54,
+                                  ),
                                 ),
                               ),
                             ],

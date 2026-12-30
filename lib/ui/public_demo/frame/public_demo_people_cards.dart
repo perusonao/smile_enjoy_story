@@ -623,17 +623,20 @@ class PublicDemoEmployeeRow extends StatelessWidget {
                         ),
                       ],
                     ),
-                    Text(
-                      comment,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.25,
-                        fontWeight: waiting ? FontWeight.w700 : null,
-                        color: waiting
-                            ? const Color(0xFFE65100)
-                            : scheme.onSurfaceVariant,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        comment,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.25,
+                          fontWeight: waiting ? FontWeight.w700 : null,
+                          color: waiting
+                              ? const Color(0xFFE65100)
+                              : scheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ],
@@ -1032,12 +1035,16 @@ class PublicDemoPeopleCostPanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      label,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: scheme.onSurfaceVariant,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                     FittedBox(
@@ -2198,11 +2205,14 @@ class PublicDemoSalesPipeline extends StatelessWidget {
             ),
           const SizedBox(width: 4),
           Expanded(
-            child: Text(
-              names,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: scheme.onSurface),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                names,
+                maxLines: 1,
+                style: TextStyle(fontSize: 12, color: scheme.onSurface),
+              ),
             ),
           ),
         ],

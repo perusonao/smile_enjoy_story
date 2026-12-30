@@ -548,48 +548,60 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   label('オフィス'),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      office.currentLine,
-                      key: const Key('public-demo-accounting-office-current'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        office.currentLine,
+                        key: const Key('public-demo-accounting-office-current'),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        office.nextLine,
+                        key: const Key('public-demo-accounting-office-next'),
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: office.headcount >= office.stage.capacity
+                              ? const Color(0xFFE65100)
+                              : scheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),
                   if (display.certLine case final cert?) ...[
                     const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        '認証：$cert',
-                        key: const Key('public-demo-accounting-cert'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 140),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '認証：$cert',
+                          key: const Key('public-demo-accounting-cert'),
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ],
-              ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  office.nextLine,
-                  key: const Key('public-demo-accounting-office-next'),
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: office.headcount >= office.stage.capacity
-                        ? const Color(0xFFE65100)
-                        : scheme.onSurfaceVariant,
-                  ),
-                ),
               ),
             ],
           ),

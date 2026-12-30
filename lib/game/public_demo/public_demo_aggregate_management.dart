@@ -2701,6 +2701,14 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             )
             .map((e) => e.kind),
         reputation: m.reputation,
+        busyIds: {
+          for (final t in m.troubles.items)
+            if (t.month == nextState.month) t.engineerId,
+          for (final e in m.nurture.episodes)
+            if (e.month == nextState.month) e.engineerId,
+          for (final e in m.journey.life.items)
+            if (e.month == nextState.month) e.engineerId,
+        },
       );
       if (drawn != null) {
         m = m.copyWith(

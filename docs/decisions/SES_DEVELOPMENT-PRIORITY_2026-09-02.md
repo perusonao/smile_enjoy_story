@@ -55,6 +55,14 @@ Report: `docs/reports/2026-12-29_client_slots_bonus_proration.md` / Draft PR: br
 
 ---
 
+## Owner指示（2026-12-29）— 中・低優先度の改善を前倒し
+
+逆文・開拓先説明の矛盾・進路給与文・出来事の集中・スライダー操作・文字はみ出し。
+面談・判定の表示改善は別セッション。結果は
+`docs/reports/2026-12-29_low_priority_text_slider_overflow.md`（Draft PR、未マージ、PR #280は取り込まない）。
+
+---
+
 ## Owner決定（2026-12-29）— 終盤バランス高優先度のうち2件（企業価値・単価交渉）
 
 結果と仕様にない判断は `docs/reports/2026-12-29_endgame_balance_value_and_negotiation.md`（Draft PR、PR #280は取り込まない）。

@@ -316,7 +316,17 @@ class PublicDemoMoneyBreakdown extends StatelessWidget {
         _MoneyBar(outlook: outlook),
         if (laborLine != null) ...[
           const SizedBox(height: 4),
-          small(laborLine, key: const Key('public-demo-money-labor-parts')),
+          // 高さを増やさず、切らさないように縮める（360×800）.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              laborLine,
+              key: const Key('public-demo-money-labor-parts'),
+              maxLines: 1,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ),
         ],
         if (otherNames.isNotEmpty) ...[
           const SizedBox(height: 4),

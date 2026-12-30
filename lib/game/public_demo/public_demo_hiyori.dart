@@ -10,8 +10,9 @@ import 'public_demo_sales_team.dart';
 ///   営業の行動は増えず、給与の伸びは一番ゆるやか.
 /// - 営業へ: 営業の能力を持つ人になり、月の行動と取引先の開拓・関係構築に効く.
 ///   営業成績3軸の評価の対象で、総務としての下支えはなくなる.
+///   給与の伸びは一番大きい.
 /// - マネージャーへ: 社員の満足度の低下と退職予兆を早く察知し、1on1と相談への
-///   対応が楽になる. 給与の伸びは一番大きい.
+///   対応が楽になる. 給与の伸びは総務より大きく、営業より小さい.
 ///
 /// 成長段階（1〜4）は節目で進む（選んでからの月数と会社の人数が条件）。
 /// ひよりは退職しない。給与は進路と段階で上がり、毎年2月の評価の対象になる.
@@ -190,7 +191,7 @@ class PublicDemoHiyoriRules {
   /// ひよりの月給の元（総務のまま・段階0）.
   static const int baseSalary = 200000;
 
-  /// 進路ごとの月給（段階1〜4）。総務はゆるやか、マネージャーは大きく伸びる.
+  /// 進路ごとの月給（段階1〜4）。総務はゆるやか、営業が一番大きく伸びる.
   static const Map<PublicDemoHiyoriPath, List<int>> salaryByStage = {
     PublicDemoHiyoriPath.general: [205000, 212000, 225000, 240000],
     PublicDemoHiyoriPath.sales: [270000, 300000, 345000, 395000],
@@ -292,7 +293,6 @@ class PublicDemoHiyoriRules {
       proposal: PublicDemoTraitBand.low,
     ),
   ];
-
 
   /// [month] に営業として動いているなら、その能力（動いていなければ null）.
   static PublicDemoSalesProfile? salesProfileIn(PublicDemoHiyori h, int month) {

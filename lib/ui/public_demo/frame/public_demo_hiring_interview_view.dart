@@ -1311,21 +1311,49 @@ class _OfferPanel extends StatelessWidget {
             key: const Key('public-demo-hiring-offer-breakdown'),
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
           ),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 5,
-              activeTrackColor: const Color(0xFFFF8F00),
-              thumbColor: const Color(0xFFFF8F00),
-            ),
-            child: Slider(
-              key: const Key('public-demo-hiring-offer-slider'),
-              value: index.toDouble(),
-              min: 0,
-              max: (count - 1).clamp(1, 1000).toDouble(),
-              divisions: (count - 1).clamp(1, 1000),
-              label: PublicDemoAnnualIncome.man(view.annualIncome),
-              onChanged: (v) => onChanged(v.round()),
-            ),
+          // つまみを大きくし、左右の −／＋ で1段ずつ動かせる（指では
+          // 1段ぶん＝年収10万円を狙いにくかった）.
+          Row(
+            children: [
+              _StepButton(
+                key: const Key('public-demo-hiring-offer-step-down'),
+                icon: Icons.remove_circle_outline,
+                tooltip: '提示年収を1段下げる',
+                onPressed: index > 0 ? () => onChanged(index - 1) : null,
+              ),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 6,
+                    activeTrackColor: const Color(0xFFFF8F00),
+                    thumbColor: const Color(0xFFFF8F00),
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 13,
+                    ),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 22,
+                    ),
+                  ),
+                  child: Slider(
+                    key: const Key('public-demo-hiring-offer-slider'),
+                    value: index.toDouble(),
+                    min: 0,
+                    max: (count - 1).clamp(1, 1000).toDouble(),
+                    divisions: (count - 1).clamp(1, 1000),
+                    label: PublicDemoAnnualIncome.man(view.annualIncome),
+                    onChanged: (v) => onChanged(v.round()),
+                  ),
+                ),
+              ),
+              _StepButton(
+                key: const Key('public-demo-hiring-offer-step-up'),
+                icon: Icons.add_circle_outline,
+                tooltip: '提示年収を1段上げる',
+                onPressed: index < count - 1
+                    ? () => onChanged(index + 1)
+                    : null,
+              ),
+            ],
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1382,6 +1410,30 @@ class _OfferPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// スライダーを1段ずつ動かすボタン.
+class _StepButton extends StatelessWidget {
+  const _StepButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    icon: Icon(icon, size: 30),
+    tooltip: tooltip,
+    color: const Color(0xFFEF6C00),
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+    onPressed: onPressed,
+  );
 }
 
 /// 希望の8割未満のときの、ひよりの止める一言（止めはしない）.

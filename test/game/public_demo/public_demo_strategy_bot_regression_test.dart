@@ -179,6 +179,9 @@ void main() {
     // 入社前の案件をプレイヤーが選ぶ（Owner決定 2026-12-28）: ボットは受かる
     // 案件のうち単価のいちばん高いものを選び、なければ見送る（以前は受注時の
     // 抽選）. 参画する人と単価が変わるため測り直した.
+    // 単価交渉の失敗は同条件の更新にフォールバックする（Owner承認
+    // 2026-12-29）: 交渉で契約が切れなくなり、現金を測り直した。完走・破綻の
+    // 結果はどのシードも変わらない.
     const expected = {
       PublicDemoStrategyKind.conservative: {
         0: (
@@ -251,7 +254,7 @@ void main() {
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2894442,
+          finalCash: 3804442,
         ),
       },
       PublicDemoStrategyKind.growthWithLoan: {
@@ -283,19 +286,19 @@ void main() {
         315: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 944735,
+          finalCash: 840706,
         ),
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 6208824,
+          finalCash: 6988824,
         ),
       },
       PublicDemoStrategyKind.poorDecisions: {
         0: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 5193777,
+          finalCash: 5133777,
         ),
         1: (
           reachedMarch: false,
@@ -305,7 +308,7 @@ void main() {
         42: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 3333666,
+          finalCash: 2455238,
         ),
         13: (
           reachedMarch: false,
@@ -347,7 +350,7 @@ void main() {
         13: (
           reachedMarch: false,
           terminal: PublicDemoFinancialStatus.bankruptcy,
-          finalCash: -183834,
+          finalCash: -523834,
         ),
         666: (
           reachedMarch: true,
@@ -362,7 +365,7 @@ void main() {
         2147483000: (
           reachedMarch: true,
           terminal: null,
-          finalCash: 2256458,
+          finalCash: 3066458,
         ),
       },
       PublicDemoStrategyKind.balanced: {

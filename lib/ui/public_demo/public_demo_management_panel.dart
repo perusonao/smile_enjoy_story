@@ -68,7 +68,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
           style: const TextStyle(fontSize: 12),
         ),
         const SizedBox(height: 8),
-        _renewals(),
+        _renewals(context),
         _satisfaction(context),
         _teamProjects(),
         _salesRep(),
@@ -91,7 +91,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
     ),
   );
 
-  Widget _renewals() {
+  Widget _renewals(BuildContext context) {
     final ending = aggregate.contractsEndingThisMonth;
     if (ending.isEmpty) {
       return _block('契約の更新', const [
@@ -144,6 +144,16 @@ class PublicDemoManagementPanel extends StatelessWidget {
                     ),
                 ],
               ),
+              if (aggregate.renewalChoiceFor(assignment.engineerId) ==
+                  PublicDemoRenewalChoice.negotiateRaise)
+                Text(
+                  '交渉が通らなくても同条件の更新を申し込みます'
+                  '（終了しやすさは同条件で更新と同じ）。通らないと客先との関係が下がります。',
+                  key: Key(
+                    'public-demo-renewal-fallback-${assignment.engineerId}',
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
             ],
           ),
         ),

@@ -109,7 +109,7 @@ void main() {
           )
           .text
           .toPlainText();
-      expect(text, 'ランク（万円） S1500〜 A1200〜 B900〜 C600〜 D600未満');
+      expect(text, 'ランク（万円） S1200〜 A900〜 B600〜 C300〜 D300未満');
       expect(tester.takeException(), isNull);
       expect(tester.getRect(line).right, lessThanOrEqualTo(size.width));
     }

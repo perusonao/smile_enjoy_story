@@ -61,10 +61,10 @@ void main() {
       );
     });
 
-    test('目的達成の目標は入門2500万・本命3000万・挑戦4000万', () {
+    test('目的達成の目標は入門2200万・本命2700万・挑戦3700万', () {
       expect(
         [for (final g in PublicDemoGoalLevel.values) g.targetValue],
-        [25000000, 30000000, 40000000],
+        [22000000, 27000000, 37000000],
       );
     });
 
@@ -83,45 +83,45 @@ void main() {
   });
 
   group('調整5: 称号と目標の年数別の閾値', () {
-    test('2年目S3500万、3年目S6500万、A・B・CはSの8・6・4割', () {
-      expect(PublicDemoCompanyTitle.sThresholdForYear(1), 15000000);
-      expect(PublicDemoCompanyTitle.sThresholdForYear(2), 35000000);
-      expect(PublicDemoCompanyTitle.sThresholdForYear(3), 65000000);
+    test('2年目S3200万、3年目S6200万、全ての線は緩和前から300万円下げる', () {
+      expect(PublicDemoCompanyTitle.sThresholdForYear(1), 12000000);
+      expect(PublicDemoCompanyTitle.sThresholdForYear(2), 32000000);
+      expect(PublicDemoCompanyTitle.sThresholdForYear(3), 62000000);
       expect(
-        PublicDemoCompanyTitle.forYearValue(35000000, year: 2),
+        PublicDemoCompanyTitle.forYearValue(32000000, year: 2),
         PublicDemoCompanyTitle.s,
       );
       expect(
-        PublicDemoCompanyTitle.forYearValue(28000000, year: 2),
+        PublicDemoCompanyTitle.forYearValue(25000000, year: 2),
         PublicDemoCompanyTitle.a,
       );
       expect(
-        PublicDemoCompanyTitle.forYearValue(39000000, year: 3),
+        PublicDemoCompanyTitle.forYearValue(36000000, year: 3),
         PublicDemoCompanyTitle.b,
       );
       expect(
-        PublicDemoCompanyTitle.forYearValue(25000000, year: 3),
+        PublicDemoCompanyTitle.forYearValue(22000000, year: 3),
         PublicDemoCompanyTitle.d,
       );
     });
 
     test('後半の緩和: 5年目までは3,000万円ずつ、6年目からは2,500万円ずつ', () {
-      expect(PublicDemoCompanyTitle.sThresholdForYear(4), 95000000);
-      expect(PublicDemoCompanyTitle.sThresholdForYear(5), 125000000);
-      expect(PublicDemoCompanyTitle.sThresholdForYear(6), 150000000);
-      expect(PublicDemoCompanyTitle.sThresholdForYear(10), 250000000);
+      expect(PublicDemoCompanyTitle.sThresholdForYear(4), 92000000);
+      expect(PublicDemoCompanyTitle.sThresholdForYear(5), 122000000);
+      expect(PublicDemoCompanyTitle.sThresholdForYear(6), 147000000);
+      expect(PublicDemoCompanyTitle.sThresholdForYear(10), 247000000);
       expect(
-        PublicDemoCompanyTitle.forYearValue(250000000, year: 10),
+        PublicDemoCompanyTitle.forYearValue(247000000, year: 10),
         PublicDemoCompanyTitle.s,
       );
       expect(
-        PublicDemoCompanyTitle.forYearValue(249999999, year: 10),
+        PublicDemoCompanyTitle.forYearValue(246999999, year: 10),
         PublicDemoCompanyTitle.a,
       );
     });
 
-    test('1年目の称号は今までと同じ', () {
-      for (final value in [0, 6000000, 9000000, 12000000, 15000000]) {
+    test('1年目はS1200・A900・B600・C300万円', () {
+      for (final value in [0, 3000000, 6000000, 9000000, 12000000]) {
         expect(
           PublicDemoCompanyTitle.forYearValue(value, year: 1),
           PublicDemoCompanyTitle.forValue(value),

@@ -433,26 +433,30 @@ void main() {
 
     test('終わった案件は単価・終わり方つきで残り、1年の通しで壊れない', () {
       var withHistory = 0;
-      PublicDemoStrategyBot.run(
-        7,
-        PublicDemoStrategyPolicy.growthWithLoan,
-        onMonthStart: (a) {
-          for (final r in a.state.engineerRuntimes) {
-            for (final e in r.careerHistory) {
-              expect(e.monthlyRate, isNotNull);
-              expect(e.endReason, isNotNull);
-              withHistory++;
+      // 単価交渉の失敗は同条件の更新にフォールバックする（2026-12-29）ので、
+      // 契約が終わる回はシードによって違う. 終わる回が出るまで通しで遊ぶ.
+      for (var seed = 7; seed < 27 && withHistory == 0; seed++) {
+        PublicDemoStrategyBot.run(
+          seed,
+          PublicDemoStrategyPolicy.growthWithLoan,
+          onMonthStart: (a) {
+            for (final r in a.state.engineerRuntimes) {
+              for (final e in r.careerHistory) {
+                expect(e.monthlyRate, isNotNull);
+                expect(e.endReason, isNotNull);
+                withHistory++;
+              }
+              for (final e in r.careerHistory) {
+                final back = CareerHistoryEntry.fromJson(
+                  jsonDecode(jsonEncode(e.toJson())) as Map<String, dynamic>,
+                );
+                expect(back.monthlyRate, e.monthlyRate);
+                expect(back.endReason, e.endReason);
+              }
             }
-            for (final e in r.careerHistory) {
-              final back = CareerHistoryEntry.fromJson(
-                jsonDecode(jsonEncode(e.toJson())) as Map<String, dynamic>,
-              );
-              expect(back.monthlyRate, e.monthlyRate);
-              expect(back.endReason, e.endReason);
-            }
-          }
-        },
-      );
+          },
+        );
+      }
       expect(withHistory, greaterThan(0), reason: '1年のうちに契約が終わる案件がある');
     });
   });

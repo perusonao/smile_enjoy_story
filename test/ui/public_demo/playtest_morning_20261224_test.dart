@@ -289,10 +289,13 @@ void main() {
           v.value,
           v.netCash +
               v.earningPower -
+              v.unprovenDiscount -
               v.retentionDiscount -
               v.partnerShortfall +
               v.inHouseValue -
               v.waitingCost -
+              v.fixedCost -
+              v.bonusReserve -
               v.departureLoss -
               v.creditPenalty,
         );

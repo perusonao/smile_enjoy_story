@@ -144,9 +144,7 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
           flow.month != state.month) {
         return null;
       }
-      return PublicDemoMoneyOutlook(
-        cashNow: state.cash,
-        month: _moneyMonthOf(
+      final month = _moneyMonthOf(
           flow,
           before: state.management,
           names: this,
@@ -154,7 +152,11 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
           returnDayCash: closed.management.returnDayCostFor(flow.month),
           welfareCost: closed.management.welfareCostPaidIn(flow.month),
           referralCost: referralCostFor(flow.month),
-        ),
+      );
+      return PublicDemoMoneyOutlook(
+        cashNow: state.cash,
+        month: month,
+        bonusReserve: bonusReserve(cashAtMonthEnd: month.closingCash),
       );
     } finally {
       _moneyTrialDepth--;

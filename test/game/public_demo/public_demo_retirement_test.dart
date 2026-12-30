@@ -241,6 +241,16 @@ void main() {
     expect(_salaryPaid(june), _salaryPaid(without) + 300000);
   });
 
+  test('賞与の積立は、支払う月より前に定年退職する人を数えない', () {
+    final before = _start();
+    final after = before.decideRetirement('eng-01', reemploy: false);
+    expect(
+      before.bonusReserve(cashAtMonthEnd: 0)!.expected -
+          after.bonusReserve(cashAtMonthEnd: 0)!.expected,
+      300000,
+    );
+  });
+
   group('セーブ互換', () {
     const codec = PublicDemoSaveCodec();
 

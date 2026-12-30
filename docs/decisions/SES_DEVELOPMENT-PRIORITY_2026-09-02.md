@@ -8,6 +8,17 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-29）— 終盤バランス高優先度（取引先枠の待機・賞与の按分と積立）
+
+終盤バランス高優先度4件のうち2件を実施（残り2件＝企業価値の稼ぐ力へのコスト反映、単価交渉失敗時の扱いは別セッション）。PR #280は取り込まない。
+
+- 取引先枠：採用前の待機警告、枠の数え方と使用状況の表示、新規開拓の見通し表示。枠のルールと開拓期間（4か月）は変えていない。3か月案は未決（報告書の表を参照）。
+- 賞与：在籍月数で按分、月次の積立と資金不足の警告を表示（現金・会計・企業価値は変えない）。
+
+Report: `docs/reports/2026-12-29_client_slots_bonus_proration.md` / Draft PR: branch `claude/loving-volta-vmm9b8`
+
+---
+
 ## Primary Goal — First Fun Year
 
 現在の最優先目標は100人テストではない。

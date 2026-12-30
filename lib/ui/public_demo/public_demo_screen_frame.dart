@@ -1627,6 +1627,31 @@ extension _SFrame on _S {
               onConfirm: () => unawaited(_runRescueEvent()),
             ),
           ),
+        // 賞与の支払いで資金が足りなくなる見込み（2026-12-29）.
+        if (_game.moneyOutlook case final outlook?
+            when !s.isFinanciallyTerminal &&
+                (outlook.bonusReserve?.isShortfall ?? false))
+          // ホームは360×800に収めるので1行。積立の内訳はタップした先で出す.
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: InkWell(
+              key: const Key('public-demo-bonus-shortage-alert'),
+              onTap: () => unawaited(showPublicDemoMoneySheet(c, outlook)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  PublicDemoBonusReserveLines.homeLine(outlook.bonusReserve!),
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: PublicDemoFacePalette.danger,
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (s.isFinanciallyTerminal)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),

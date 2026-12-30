@@ -1263,6 +1263,36 @@ class PublicDemoDecisions {
 
   /// Whether choosing [optionId] closes [decision] for this month even when
   /// the aggregate did not change (the "見送る／様子を見る" options).
+  /// [decision] が、面接の始まっている応募者のもの（面接の途中・採否の判断
+  /// 待ち）なら、その人の名前. そうでなければ null.
+  static String? openInterviewName(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) {
+    String? applicantName(String? id) => aggregate.workflow.applicants
+        .where((a) => a.id == id)
+        .firstOrNull
+        ?.name;
+    switch (decision.kind) {
+      case PublicDemoDecisionKind.hireDecision:
+        return applicantName(decision.applicantId);
+      case PublicDemoDecisionKind.candidateInterview:
+        final id = decision.applicantId;
+        return id != null && aggregate.hiringInterviewPending(id)
+            ? applicantName(id)
+            : null;
+      case PublicDemoDecisionKind.salesRep:
+        final applicant = aggregate.management.salesApplicant;
+        return decision.id == 'sales-candidate' &&
+                applicant != null &&
+                applicant.interviewed
+            ? applicant.name
+            : null;
+      default:
+        return null;
+    }
+  }
+
   static bool dismisses(PublicDemoPendingDecision decision, String optionId) =>
       optionId == _skip || optionId == 'wait' || optionId == 'decline';
 

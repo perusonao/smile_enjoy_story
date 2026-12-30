@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../game/public_demo/public_demo_bonus.dart';
+import '../../../game/public_demo/public_demo_bonus_reserve.dart';
 import '../../../game/public_demo/public_demo_money_outlook.dart';
 import '../../../game/public_demo/public_demo_numbers.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
@@ -95,6 +97,9 @@ class PublicDemoMoneyBreakdown extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final change = outlook.changeFromNow;
     final month = publicDemoMonthLabel(outlook.monthNumber);
+    final reserve = (outlook.bonusReserve?.expected ?? 0) > 0
+        ? outlook.bonusReserve
+        : null;
     Widget small(String text, {Key? key}) => Text(
       text,
       key: key,
@@ -221,7 +226,35 @@ class PublicDemoMoneyBreakdown extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        small('$month末の現金（見込み・万円は四捨五入）'),
+        // 会計タブは360×800に収めるので、賞与の積立は見出しの右に1行で出す
+        // （内訳シートには下の2行で出す）.
+        if (incomeTotals && reserve != null)
+          Row(
+            children: [
+              small('$month末の現金'),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    PublicDemoBonusReserveLines.chipLine(reserve),
+                    key: const Key('public-demo-bonus-reserve-chip'),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: reserve.hasWarning ? FontWeight.w700 : null,
+                      color: reserve.hasWarning
+                          ? PublicDemoFacePalette.danger
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          )
+        else
+          small('$month末の現金（見込み・万円は四捨五入）'),
         if (incomeTotals)
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -309,6 +342,93 @@ class PublicDemoMoneyBreakdown extends StatelessWidget {
             key: const Key('public-demo-money-settled'),
           ),
         ],
+        if (!incomeTotals && reserve != null) ...[
+          const SizedBox(height: 4),
+          PublicDemoBonusReserveLines(reserve: reserve),
+        ],
+      ],
+    );
+  }
+}
+
+/// 賞与の積立の2行（内訳シート・会計タブ・査定シートで共通）と、資金が
+/// 足りなくなりそうなときの警告.
+class PublicDemoBonusReserveLines extends StatelessWidget {
+  const PublicDemoBonusReserveLines({super.key, required this.reserve});
+
+  final PublicDemoBonusReserve reserve;
+
+  /// 「夏の賞与（7月末）」.
+  static String payLabel(PublicDemoBonusReserve reserve) =>
+      '${PublicDemoBonus.seasonLabel(reserve.payMonth)}の賞与'
+      '（${publicDemoMonthLabel(reserve.payMonth)}末）';
+
+  static String summaryLine(PublicDemoBonusReserve reserve) =>
+      '賞与の積立：今月${publicDemoManYen(reserve.monthly)}・'
+      '累計${publicDemoManYen(reserve.accrued)}／'
+      '${payLabel(reserve)}の${reserve.decided ? '決定額' : '見込み'}'
+      '${publicDemoManYen(reserve.expected)}';
+
+  /// ホームの注意の1行（資金が足りない見込みのときだけ使う）.
+  static String homeLine(PublicDemoBonusReserve reserve) =>
+      '⚠ ${payLabel(reserve)}で資金が'
+      '${publicDemoManYen(-reserve.cashAfterPayment)}不足の見込み';
+
+  /// 会計タブの見出しの右に出す短い1行.
+  static String chipLine(PublicDemoBonusReserve reserve) {
+    final base =
+        '賞与積立 月${publicDemoManYen(reserve.monthly)}・'
+        '計${publicDemoManYen(reserve.accrued)}';
+    if (reserve.isShortfall || reserve.isUnderFunded) return '⚠ $base 不足';
+    if (reserve.isTight) return '⚠ $base 残少';
+    return base;
+  }
+
+  /// 警告の1行（なければ null）.
+  static String? warningLine(PublicDemoBonusReserve reserve) {
+    if (reserve.isShortfall) {
+      return '⚠ ${payLabel(reserve)}を払うと資金が'
+          '${publicDemoManYen(-reserve.cashAfterPayment)}足りない見込み'
+          '（決まっている入出金だけ）';
+    }
+    if (reserve.isUnderFunded) {
+      return '⚠ 積立不足：月末の現金が積立累計'
+          '${publicDemoManYen(reserve.accrued)}を下回る見込み';
+    }
+    if (reserve.isTight) {
+      return '⚠ ${payLabel(reserve)}の支払い後の残りは'
+          '${publicDemoManYen(reserve.cashAfterPayment)}。'
+          '1か月分の支出を下回る見込み';
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final warning = warningLine(reserve);
+    return Column(
+      key: const Key('public-demo-bonus-reserve'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          summaryLine(reserve),
+          key: const Key('public-demo-bonus-reserve-summary'),
+          maxLines: 2,
+          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+        ),
+        if (warning != null)
+          Text(
+            warning,
+            key: const Key('public-demo-bonus-reserve-warning'),
+            maxLines: 2,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: PublicDemoFacePalette.danger,
+            ),
+          ),
       ],
     );
   }

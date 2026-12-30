@@ -82,7 +82,8 @@ void main() {
           applicants: [joined],
           month: 7,
         ),
-        870000,
+        // 5月締めの入社は4〜7月のうち6・7月の2か月分（2026-12-29 按分）.
+        550000 + 160000,
       );
       expect(
         PublicDemoSummerBonusPayment.calculateSummerBonus(
@@ -114,7 +115,8 @@ void main() {
         applicants: [raised],
         month: 7,
       ),
-      930000,
+      // 4月締めの入社は4か月のうち3か月分（昇給後の38万円の3/4）.
+      550000 + 285000,
     );
   });
 
@@ -252,7 +254,8 @@ void main() {
       final result = july(
         cash: 3000000,
       ).advanceToAugust(monthlyExpenses: expense, applicants: [joined]);
-      expect(result.totalOutflow, expense + 870000);
+      // 中途の人は2/4か月分（32万円の半分）.
+      expect(result.totalOutflow, expense + 550000 + 160000);
       expect(result.cashAfter - result.cashBefore, -result.totalOutflow);
     },
   );

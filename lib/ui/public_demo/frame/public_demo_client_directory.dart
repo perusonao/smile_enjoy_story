@@ -155,11 +155,11 @@ class PublicDemoUpperClientEntry {
               for (final a in mine)
                 '${a.engineerName}・${game.assignmentTitleOf(a)}'
                     '${a.monthlyRate == null ? '' : '・${(a.monthlyRate! / 10000).round()}万円'}'
-                    '${a.contractEndMonth == null ? '' : '・${PublicDemoContractPeriod.endLabel(a.contractEndMonth!)}'}',
+                    '${a.contractEndMonth == null ? '' : '・${PublicDemoContractPeriod.remainingLabel(month, a.contractEndMonth!)}'}',
               for (final c in game.state.management.partnerContracts)
                 if (c.clientId == id && c.worksIn(month))
                   'BP ${c.name}・${c.projectName}・${(c.rate / 10000).round()}万円'
-                      '・${PublicDemoContractPeriod.endLabel(c.endMonth)}',
+                      '・${PublicDemoContractPeriod.remainingLabel(month, c.endMonth)}',
             ],
             past: past,
             recentDeclines: book.recentDeclines(id, month),
@@ -622,7 +622,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
             key: Key('public-demo-trust-bar-${u.clientId}'),
           ),
           _kv('次に開く', u.nextLine),
-          _kv('受け入れ枠', u.seatLine),
+          _kv('取引先枠', u.seatLine),
           if (u.fullReason != null) _kv('満員の理由', u.fullReason!),
           _kv('得意分野', u.fieldLabel),
           if (u.traitLine.isNotEmpty) _kv('特徴', u.traitLine),

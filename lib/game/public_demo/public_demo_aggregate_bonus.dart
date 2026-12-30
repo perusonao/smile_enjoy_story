@@ -11,6 +11,7 @@ class PublicDemoBonusMember {
     required this.line,
     required this.suggested,
     required this.cheapPercent,
+    required this.tenure,
   });
 
   final String id;
@@ -30,8 +31,11 @@ class PublicDemoBonusMember {
   /// 月給が相場の何%か（安く約束した人ほど減額・なしで下がりやすい）.
   final int cheapPercent;
 
+  /// この回の対象期間のうち、在籍した月数（按分）.
+  final PublicDemoBonusTenure tenure;
+
   int amountFor(PublicDemoSummerBonusPlan plan) =>
-      (monthlySalary * plan.months).round();
+      tenure.amountOf(monthlySalary, plan);
 }
 
 /// 賞与の査定（7月・12月の強制イベント）.
@@ -62,6 +66,17 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
         0,
     state.month,
   );
+
+  /// [engineerId] の、[bonusMonth] の賞与に対する在籍.
+  PublicDemoBonusTenure bonusTenureOf(String engineerId, {int? bonusMonth}) =>
+      PublicDemoBonus.tenureFor(
+        bonusMonth:
+            bonusMonth ?? PublicDemoBonus.nextBonusMonthFrom(state.month),
+        joinCloseMonth: PublicDemoSalary.joinCloseMonthFor(
+          engineerId,
+          workflow.joinedApplicants,
+        ),
+      );
 
   /// 期内の営業利益（賞与を引く前の合計）と、その見立て.
   int get bonusPeriodProfit => management.bonus.periodProfit;
@@ -117,6 +132,7 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
                 fortune: fortune,
               ),
               cheapPercent: _bonusCheapPercent(engineer.id),
+              tenure: bonusTenureOf(engineer.id),
             );
           }(),
     ];
@@ -132,6 +148,7 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
       PublicDemoBonus.amountFor(
         decision: plans,
         monthlySalaryOf: _bonusSalaryOf,
+        tenureOf: bonusTenureOf,
       );
 
   /// 査定 [plans] で払ったあとの現金の見込み（実際の締めと同じ計算）.
@@ -154,6 +171,85 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
       monthlyExpenses: bonusMonthlyExpenses,
       bonusAmount: amount,
       assignedRates: billingRates,
+    );
+  }
+
+  /// 次の賞与の積立（表示用）。今月末の現金の見込みは [cashAtMonthEnd]
+  /// （お金の見込みと同じ）. 次の賞与がこのプレイの終わりより先なら null.
+  PublicDemoBonusReserve? bonusReserve({required int cashAtMonthEnd}) {
+    if (state.isMonthCloseBlocked) return null;
+    final month = state.month;
+    final payMonth = PublicDemoBonus.nextBonusMonthFrom(month);
+    if (payMonth > state.runEndMonth && !state.playMode.canContinueAfterYearEnd) {
+      return null;
+    }
+    final periodStart = PublicDemoBonus.periodStartFor(payMonth);
+    // 在籍している人と、今月の締めで入社する人（内定を受けた人）.
+    final members = <({int salary, int? joinClose})>[
+      for (final engineer in workflow.engineers)
+        // 定年・再雇用: 支払う月より前に雇用が終わる人には払わない.
+        if (_bonusSalaryOf(engineer.id) > 0 &&
+            (management.retirements[engineer.id]?.endMonth ?? payMonth) >=
+                payMonth)
+          (
+            salary: _bonusSalaryOf(engineer.id),
+            joinClose: PublicDemoSalary.joinCloseMonthFor(
+              engineer.id,
+              workflow.joinedApplicants,
+            ),
+          ),
+      for (final applicant in workflow.applicants)
+        if (!applicant.hasJoined &&
+            applicant.bindingOffer?.fiscalCloseId.internalMonth == month &&
+            PublicDemoMoneyCommands._acceptedBeforeJoining(applicant))
+          (salary: applicant.acceptedMonthlySalary ?? 0, joinClose: month),
+    ];
+    var expected = 0;
+    var monthly = 0.0;
+    var accrued = 0.0;
+    for (final member in members) {
+      final tenure = PublicDemoBonus.tenureFor(
+        bonusMonth: payMonth,
+        joinCloseMonth: member.joinClose,
+      );
+      expected += tenure.amountOf(member.salary, PublicDemoSummerBonusPlan.one);
+      final from = payMonth - tenure.workedMonths + 1;
+      final elapsed = (month - from + 1).clamp(0, tenure.workedMonths);
+      final share = member.salary / (payMonth - periodStart + 1);
+      if (elapsed > 0) {
+        monthly += share;
+        accrued += share * elapsed;
+      }
+    }
+    final decided = month == payMonth ? assessedBonusAmount : null;
+    final forecast = PublicDemoCashForecast.forecast(
+      state: state,
+      workflow: workflow,
+      monthsAhead: payMonth - month + 1,
+    );
+    var after = cashAtMonthEnd;
+    var expenses = bonusMonthlyExpenses;
+    final first = forecast.months.firstOrNull;
+    final last = forecast.months.where((m) => m.month == payMonth).firstOrNull;
+    if (first != null && last != null) {
+      // 見通しの起点を、今月の見込みの月末にそろえる（会計タブの折れ線と同じ）.
+      after =
+          last.closingCash +
+          (cashAtMonthEnd - first.closingCash) +
+          (payMonth == month ? first.bonusPaid : last.bonusPaid) -
+          (decided ?? expected);
+      expenses = last.monthlyExpenses;
+    }
+    return PublicDemoBonusReserve(
+      payMonth: payMonth,
+      monthsToPayment: payMonth - month,
+      expected: decided ?? expected,
+      monthly: monthly.round(),
+      accrued: accrued.round(),
+      decided: decided != null,
+      cashAtMonthEnd: cashAtMonthEnd,
+      cashAfterPayment: after,
+      payMonthExpenses: expenses,
     );
   }
 

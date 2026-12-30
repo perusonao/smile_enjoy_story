@@ -287,6 +287,15 @@ class _PublicDemoBonusAssessmentSheetState
                         ),
                       ],
                     ),
+                    if (!member.tenure.isFull)
+                      Text(
+                        '${member.tenure.label}で按分',
+                        key: Key('public-demo-bonus-tenure-${member.id}'),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     Text(
                       member.line,
                       key: Key('public-demo-bonus-line-${member.id}'),

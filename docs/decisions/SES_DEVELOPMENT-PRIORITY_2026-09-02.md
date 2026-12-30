@@ -8,6 +8,17 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner決定（2026-12-29）— 終盤バランス高優先度（取引先枠の待機・賞与の按分と積立）
+
+終盤バランス高優先度4件のうち2件を実施（残り2件＝企業価値の稼ぐ力へのコスト反映、単価交渉失敗時の扱いは別セッション）。PR #280は取り込まない。
+
+- 取引先枠：採用前の待機警告、枠の数え方と使用状況の表示、新規開拓の見通し表示。枠のルールと開拓期間（4か月）は変えていない。3か月案は未決（報告書の表を参照）。
+- 賞与：在籍月数で按分、月次の積立と資金不足の警告を表示（現金・会計・企業価値は変えない）。
+
+Report: `docs/reports/2026-12-29_client_slots_bonus_proration.md` / Draft PR: branch `claude/loving-volta-vmm9b8`
+
+---
+
 ## Primary Goal — First Fun Year
 
 現在の最優先目標は100人テストではない。
@@ -40,6 +51,21 @@ This document is the current single source of truth for **how development is pri
 逆文・開拓先説明の矛盾・進路給与文・出来事の集中・スライダー操作・文字はみ出し。
 面談・判定の表示改善は別セッション。結果は
 `docs/reports/2026-12-29_low_priority_text_slider_overflow.md`（Draft PR、未マージ、PR #280は取り込まない）。
+
+---
+
+## Owner指示（2026-12-29）— 経営判断の損得表示の改善（前倒し最優先）
+
+実施はDraft PR（ブランチ `claude/practical-knuth-5pvlb0`、未マージ、PR #280は取り込まない）、結果と仕様にない判断は `docs/reports/2026-12-29_decision_gain_loss_display.md`。
+
+1. 「現場を変える」に売上喪失を表示する。
+2. まとめて見送りで面接を閉じる。
+3. 取引先枠の説明を統一し、「今○人／上限」を表示する。
+4. 契約期間の表示を統一する。
+5. お金の道に決定済み売上を反映する。
+6. ひよりのコメントを理由ごとに分ける。
+
+---
 
 ## Owner決定（2026-12-29）— 定年・再雇用
 

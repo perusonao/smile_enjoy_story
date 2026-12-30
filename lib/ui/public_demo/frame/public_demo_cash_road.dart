@@ -133,10 +133,7 @@ class PublicDemoCashRoadData {
     }
 
     // 月末の現金: 今月は見込み（上部バーと同じ）、先は確定情報の増減を足す.
-    final forecast = PublicDemoCashForecast.forecast(
-      state: state,
-      workflow: aggregate.workflow,
-    );
+    final forecast = aggregate.cashForecast();
     final cash = <int>[outlook.closingCash];
     for (var i = 1; i < 3; i++) {
       final delta = i < forecast.months.length

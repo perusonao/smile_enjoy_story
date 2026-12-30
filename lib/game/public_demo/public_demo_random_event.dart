@@ -1290,7 +1290,7 @@ class PublicDemoRandomEvent {
               ? PublicDemoRandomEventEffect(
                   endContract: {c!},
                   lossAfterClose: bankruptcyLoss,
-                  text: '取引先が倒産した。30万円が入らず、契約も今月で終わる',
+                  text: '取引先が倒産した。30万円が入らず、契約も今月末で終わる',
                 )
               : const PublicDemoRandomEventEffect(text: '取引先はなんとか持ちこたえた'),
         PublicDemoRandomEventKind.poachDrive => PublicDemoRandomEventEffect(
@@ -1628,8 +1628,8 @@ class PublicDemoRandomEvent {
       return '取引先が倒産した。前倒しの話がついていたので、引き継ぎ先と契約が続く';
     }
     return optionId == 'insurance'
-        ? '取引先が倒産した。保険でお金の損はないが、契約は今月で終わる'
-        : '取引先が倒産した。30万円が入らず、契約も今月で終わる';
+        ? '取引先が倒産した。保険でお金の損はないが、契約は今月末で終わる'
+        : '取引先が倒産した。30万円が入らず、契約も今月末で終わる';
   }
 
   static String _man(int yen) => '${(yen / 10000).round()}万円';

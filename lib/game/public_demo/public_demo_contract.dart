@@ -8,8 +8,8 @@ enum PublicDemoRenewalChoice {
   /// 同条件で更新を打診する.
   renewSame('同条件で更新'),
 
-  /// 単価+5万円で更新を交渉する（失敗すると客先関係が下がり、同条件更新も
-  /// 通りにくくなる）.
+  /// 単価+5万円で更新を交渉する（失敗すると同条件で更新を申し込み、客先
+  /// 関係が下がる。契約が終わりやすくはならない）.
   negotiateRaise('単価+5万円/月で交渉'),
 
   /// 契約を終える（参画者は待機に戻る）.
@@ -143,11 +143,29 @@ class PublicDemoContract {
   /// Percentage points a sales rep adds to a same-terms renewal.
   static const int salesRepRenewalBonus = 10;
 
-  /// After a failed negotiation the client may still keep the engineer on
-  /// the old terms, but less readily.
-  static const int afterFailedNegotiationPenalty = 15;
+  /// 同条件で更新を打診したときに、客先が更新する見込み（%）. 営業担当が
+  /// いれば [salesRepRenewalBonus] を足す.
+  static int sameTermsChance({
+    required int clientRelation,
+    required int satisfaction,
+    required bool salesRepActive,
+    int newsPoints = 0,
+  }) =>
+      (renewSameChance(
+                clientRelation: clientRelation,
+                satisfaction: satisfaction,
+              ) +
+              (salesRepActive ? salesRepRenewalBonus : 0) +
+              newsPoints)
+          .clamp(15, 97);
 
   /// Resolves [choice] for [assignment] at its last month's close.
+  ///
+  /// 終盤バランス（Owner承認 2026-12-29）: 単価交渉が通らなくても、同条件の
+  /// 更新にフォールバックする。乱数は1回だけ引くので、同じ盤面で「同条件で
+  /// 更新」なら続いた契約は、交渉しても必ず続く（交渉で契約終了が増えない）.
+  /// 交渉の代償は行動1と客先との関係
+  /// （[failedNegotiationRelationPenalty]）だけ.
   static PublicDemoRenewalOutcome resolve({
     required int runSeed,
     required int month,
@@ -172,16 +190,15 @@ class PublicDemoContract {
           '${assignment.projectId ?? assignment.projectName}:'
           '${assignment.renewalCount}',
     );
-    // A sales rep keeps the client relationship warm: same-terms renewals
-    // and the fallback after a failed negotiation both get easier.
-    final repActive = salesRepBonus > 0;
-    final same =
-        (renewSameChance(clientRelation: relation, satisfaction: satisfaction) +
-                (repActive ? salesRepRenewalBonus : 0) +
-                newsPoints)
-            .clamp(15, 97);
+    final same = sameTermsChance(
+      clientRelation: relation,
+      satisfaction: satisfaction,
+      salesRepActive: salesRepBonus > 0,
+      newsPoints: newsPoints,
+    );
+    final roll = rng.nextInt(100);
     if (choice == PublicDemoRenewalChoice.renewSame) {
-      return rng.nextInt(100) < same
+      return roll < same
           ? PublicDemoRenewalOutcome.renewed
           : PublicDemoRenewalOutcome.notRenewed;
     }
@@ -193,17 +210,8 @@ class PublicDemoContract {
       padded: padded,
       newsPoints: newsPoints,
     );
-    if (rng.nextInt(100) < negotiate) return PublicDemoRenewalOutcome.raised;
-    final fallback = repActive
-        ? same
-        : (renewSameChance(
-                    clientRelation: relation - failedNegotiationRelationPenalty,
-                    satisfaction: satisfaction,
-                  ) -
-                  afterFailedNegotiationPenalty +
-              newsPoints)
-              .clamp(5, 95);
-    return rng.nextInt(100) < fallback
+    if (roll < negotiate) return PublicDemoRenewalOutcome.raised;
+    return roll < same
         ? PublicDemoRenewalOutcome.negotiationFailedButRenewed
         : PublicDemoRenewalOutcome.notRenewed;
   }

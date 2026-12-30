@@ -339,9 +339,10 @@ class PublicDemoAccountingSummary extends StatelessWidget {
   static const Color _earningColor = PublicDemoFacePalette.working;
   static const Color _waitingColor = Color(0xFF9E9E9E);
   static const Color _discountColor = Color(0xFFBCAAA4);
+  static const Color _fixedCostColor = Color(0xFF8D6E63);
   static const Color _departureColor = PublicDemoFacePalette.danger;
 
-  /// 「ランク（万円） S1500〜 A1200〜 B900〜 C600〜 D600未満」. 線は年度結果と
+  /// 「ランク（万円） S1200〜 A900〜 B600〜 C300〜 D300未満」. 線は年度結果と
   /// 同じ [PublicDemoCompanyTitle.linesForYear]（年で変わる）。今の段階は太字.
   /// 360幅で縮まずに読めるよう、単位は先頭に1回だけ出す.
   static TextSpan _titleLines(
@@ -463,15 +464,27 @@ class PublicDemoAccountingSummary extends StatelessWidget {
           : PublicDemoTerm(term: term, showIcon: false, child: row);
     }
 
-    final earningDiscount = value.retentionDiscount + value.partnerShortfall;
+    final earningDiscount =
+        value.unprovenDiscount +
+        value.retentionDiscount +
+        value.partnerShortfall;
+    final runningCost = value.fixedCost + value.bonusReserve;
     // 割引の名前は内訳の文（[PublicDemoValueBreakdownText]）と同じ.
     final extras = [
+      if (value.unprovenDiscount > 0)
+        '実績の浅い分 −${publicDemoManYen(value.unprovenDiscount)}',
       if (value.retentionDiscount > 0)
         '定着の割引 −${publicDemoManYen(value.retentionDiscount)}',
       if (value.partnerShortfall > 0)
         'BP契約の残り分 −${publicDemoManYen(value.partnerShortfall)}',
+      if (runningCost > 0) '固定費・賞与 −${publicDemoManYen(runningCost)}',
       if (value.inHouseValue > 0)
         '自社開発 +${publicDemoManYen(value.inHouseValue)}',
+    ];
+    // 1行に並べると縮んで読めないので、2項目ずつ折り返す.
+    final extraLines = [
+      for (var i = 0; i < extras.length; i += 2)
+        extras.sublist(i, math.min(i + 2, extras.length)).join('・'),
     ];
     final positives = [
       (math.max(0, value.netCash), _netCashColor),
@@ -482,6 +495,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
       (math.max(0, -value.netCash), _departureColor),
       (earningDiscount, _discountColor),
       (value.waitingCost, _waitingColor),
+      (runningCost, _fixedCostColor),
       (value.departureLoss, _departureColor),
       (value.creditPenalty, _departureColor),
     ];
@@ -593,7 +607,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                     children: [
                       PublicDemoTerm(
                         term: '企業価値',
-                        child: label('企業価値（稼ぐ力・待機は6か月分）'),
+                        child: label('企業価値（稼ぐ力・費用は6か月分）'),
                       ),
                       // 純資金の内訳（2026-12-24 定期テストプレイ）は、大きな
                       // 数字の横に置いて高さを増やさない（360×800）.
@@ -624,12 +638,12 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                                 '${value.officeDeposit > 0 ? '+敷金${publicDemoManYen(value.officeDeposit)}' : ''}'
                                 // 稼ぐ力（月額×6）から引く分（定着係数・BP）と
                                 // 自社開発の分. 凡例を増やすと行が増えるのでここに書く.
-                                '${extras.isEmpty ? '' : '\n${extras.join('・')}'}',
+                                '${extraLines.isEmpty ? '' : '\n${extraLines.join('\n')}'}',
                                 key: const Key(
                                   'public-demo-accounting-net-cash',
                                 ),
                                 textAlign: TextAlign.right,
-                                maxLines: 3,
+                                maxLines: 4,
                                 softWrap: false,
                                 style: TextStyle(
                                   fontSize: 11,

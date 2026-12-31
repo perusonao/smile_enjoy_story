@@ -32,7 +32,7 @@
 | 項目 | 結果 |
 | --- | --- |
 | `flutter analyze`（3.44.9） | No issues found |
-| `flutter test`（全件） | @@TEST@@ |
+| `flutter test`（全件） | 4094件すべて成功 |
 | 1000シード（`dart run tool/simulate_public_demo_economy_redesign.dart 1000 0 stage4`） | main（c022e57）と出力が完全に一致（その後の修正は `lib/ui` のみ） |
 | 実ブラウザ（Playwright） | 実行していない |
 | iOSビルド・CIの再実行 | していない（指示どおり） |

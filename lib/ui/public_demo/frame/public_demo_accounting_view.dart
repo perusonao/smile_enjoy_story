@@ -601,7 +601,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
             '$name $total',
             key: totalKey,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 11.5,
               height: 1.15,
               fontWeight: FontWeight.w800,
             ),
@@ -735,28 +735,28 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // 企業価値の式（足す合計 − 引く合計）. 見出しの位置で大きく
+                      // 出し、下の大きな数字が答えになる.
                       PublicDemoTerm(
                         term: '企業価値',
-                        // 固定費の内訳は見出しの行に並べて、高さを増やさない.
-                        child: value.fixedCost > 0
-                            ? FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  '企業価値（6か月分・固定費＝管理費'
-                                  '${publicDemoManYen(value.monthlyIndirectCost)}'
-                                  '＋家賃${publicDemoManYen(value.monthlyRent)}/月）',
-                                  key: const Key(
-                                    'public-demo-accounting-fixed-cost-detail',
-                                  ),
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              )
-                            : label('企業価値（稼ぐ力・費用は6か月分）'),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '足す ${publicDemoManYen(plusTotal)} − '
+                            '引く ${publicDemoManYen(minusTotal)} '
+                            '$formulaSign 企業価値',
+                            key: const Key(
+                              'public-demo-accounting-value-formula',
+                            ),
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              height: 1.1,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
                       ),
                       // 純資金の内訳（2026-12-24 定期テストプレイ）は、大きな
                       // 数字の横に置いて高さを増やさない（360×800）.
@@ -856,23 +856,6 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   ),
                 ),
               ),
-            // 企業価値の式: 足す合計 − 引く合計 ＝ 企業価値. 大きく出す.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                '足す ${publicDemoManYen(plusTotal)} − '
-                '引く ${publicDemoManYen(minusTotal)} $formulaSign '
-                '${publicDemoManYen(value.value)}',
-                key: const Key('public-demo-accounting-value-formula'),
-                maxLines: 1,
-                style: const TextStyle(
-                  fontSize: 17,
-                  height: 1.15,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
             ...side(
               name: '足す',
               total: publicDemoManYen(plusTotal, signed: true),

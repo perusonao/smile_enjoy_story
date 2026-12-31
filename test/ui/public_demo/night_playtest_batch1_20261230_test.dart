@@ -143,12 +143,8 @@ void main() {
         find.byKey(const Key('public-demo-accounting-value-formula')),
       );
       expect(formula.style!.fontSize, greaterThanOrEqualTo(16));
-      expect(formula.data, endsWith(' ${publicDemoManYen(v.value)}'));
+      expect(formula.data, endsWith('企業価値'));
       if (v.fixedCost > 0) {
-        expect(
-          find.byKey(const Key('public-demo-accounting-fixed-cost-detail')),
-          findsOneWidget,
-        );
         expect(find.textContaining('固定費 −'), findsOneWidget);
       }
       if (v.bonusReserve > 0) {

@@ -32,7 +32,8 @@ class PublicDemoUpperClientEntry {
     required this.trust,
     required this.fieldLabel,
     required this.relation,
-    required this.relationIsEstimate,
+    required this.relationTierLabel,
+    required this.siteRelations,
     required this.current,
     required this.past,
     required this.recentDeclines,
@@ -55,9 +56,14 @@ class PublicDemoUpperClientEntry {
   final PublicDemoClientTrust trust;
   final String fieldLabel;
 
-  /// 関係値（0〜100）. 参画中の人がいなければ信頼度からの目安.
+  /// 担当者との関係（0〜100）. 接待の判断シートと同じ値.
   final int relation;
-  final bool relationIsEstimate;
+
+  /// 担当者との関係の段階（「面識なし」「顔見知り」など）.
+  final String relationTierLabel;
+
+  /// 客先との関係（参画中の社員ごと. 「佐藤 健 76」）.
+  final List<String> siteRelations;
   final List<String> current;
   final List<String> past;
   final int recentDeclines;
@@ -79,9 +85,13 @@ class PublicDemoUpperClientEntry {
   /// 「信頼度 42/100」.
   String get pointsLabel => '信頼度 $points/100';
 
-  /// 「担当者との関係 65」「担当者との関係 約55（目安）」.
-  String get relationLabel =>
-      relationIsEstimate ? '担当者との関係 約$relation（目安）' : '担当者との関係 $relation';
+  /// 「35/100（顔見知り）」.
+  String get relationLabel => '$relation/100（$relationTierLabel）';
+
+  /// 「佐藤 健 76・鈴木 葵 52」. 参画中の人がいなければ、ないと書く.
+  String get siteRelationLabel => siteRelations.isEmpty
+      ? '参画中の人がいないので、まだない'
+      : siteRelations.join('・');
 
   /// 断りの説明（1行）.
   String get declineLine => recentDeclines == 0
@@ -116,12 +126,6 @@ class PublicDemoUpperClientEntry {
                   PublicDemoAssignmentPricing.clientIdFor(game.state, a) == id)
                 a,
           ];
-          final relations = [
-            for (final a in mine)
-              if (a.clientRelation != null) a.clientRelation!,
-          ];
-          // 関係値の目安は、信頼度の数値から（段階ごとの固定値をやめた）.
-          final estimate = 20 + book.pointsOf(id) ~/ 2;
           final company = PublicDemoCompanyCatalog.byId(id);
           final past = <String>[];
           for (final e in game.workflow.engineers) {
@@ -150,11 +154,13 @@ class PublicDemoUpperClientEntry {
             fieldLabel: PublicDemoField.label(
               PublicDemoClientBook.specialtyFieldFor(id),
             ),
-            relation: relations.isEmpty
-                ? estimate
-                : (relations.reduce((a, b) => a + b) / relations.length)
-                      .round(),
-            relationIsEstimate: relations.isEmpty,
+            relation: game.contactRelationOf(id),
+            relationTierLabel: game.contactTierOf(id).label,
+            siteRelations: [
+              for (final a in mine)
+                if (a.clientRelation != null)
+                  '${a.engineerName} ${a.clientRelation}',
+            ],
             current: [
               for (final a in mine)
                 '${a.engineerName}・${game.assignmentTitleOf(a)}'
@@ -575,6 +581,15 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
         ),
       );
 
+  /// 数字が何を表すかの1行.
+  Widget _note(String text) => Padding(
+    padding: const EdgeInsets.only(left: 84, bottom: 2),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 11, color: Colors.black54),
+    ),
+  );
+
   Widget _kv(String k, String v) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
     child: Row(
@@ -620,18 +635,27 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
             ],
           ),
           const SizedBox(height: 10),
+          const Text(
+            '関係の数字は3つ（0〜100）',
+            key: Key('public-demo-client-relation-numbers'),
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
           _kv('信頼度', '${u.points}/100（${u.trust.label}）'),
           PublicDemoTrustBar(
             points: u.points,
             key: Key('public-demo-trust-bar-${u.clientId}'),
           ),
+          _note('会社どうし。取引先枠の人数と、面談の通りやすさ'),
+          _kv('担当者', u.relationLabel),
+          _note('担当者個人。接待・帰社日で上がる。面談と単価交渉'),
+          _kv('客先', u.siteRelationLabel),
+          _note('参画中の社員ごと。契約更新と単価交渉'),
           _kv('次に開く', u.nextLine),
           _kv('取引先枠', u.seatLine),
           if (u.fullReason != null) _kv('満員の理由', u.fullReason!),
           _kv('得意分野', u.fieldLabel),
           if (u.traitLine.isNotEmpty) _kv('特徴', u.traitLine),
           if (u.referral.isNotEmpty) _kv('紹介の傾向', u.referral),
-          _kv('担当者との関係', u.relationLabel.replaceFirst('担当者との関係 ', '')),
           _kv('断り', u.declineLine),
           if (u.memo.isNotEmpty) _kv('メモ', u.memo),
         ],

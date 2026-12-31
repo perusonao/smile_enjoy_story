@@ -8,6 +8,19 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2026-12-31）— 優先度「中」3件（残り6件の2バッチ目）
+
+次の3件だけを直す。表示のみで、ルール・経済・セーブ形式は変えない。PR #280は取り込まない。
+Draft PR（ブランチ`claude/busy-newton-sjo0kb`、マージしない）。
+
+1. 提案画面に取引先ごとの枠表示
+2. 判断キューの件数の意味表示
+3. 客先との関係の数字3種類の整理
+
+Report: `docs/reports/2026-12-31_medium_priority_display_three.md`
+
+---
+
 ## Owner指示（2026-12-31）— 朝テストプレイの優先度「高」3件
 
 次の3件だけを直す。PR #280は取り込まない。Draft PR（ブランチ`claude/inspiring-feynman-a2sdg0`、マージしない）。

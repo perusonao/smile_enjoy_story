@@ -1358,6 +1358,7 @@ class PublicDemoHomeView extends StatelessWidget {
                         labelKey: 'public-demo-decisions-label',
                         countKey: 'public-demo-decisions-count',
                         count: requiredCount,
+                        unit: '枚',
                         label: '今月の必須',
                         color: requiredUrgent
                             ? PublicDemoFacePalette.danger
@@ -1375,6 +1376,7 @@ class PublicDemoHomeView extends StatelessWidget {
                         labelKey: 'public-demo-carry-label',
                         countKey: 'public-demo-carry-count',
                         count: carryCount,
+                        unit: '件',
                         label: '任意・繰越',
                         color: Colors.black54,
                         onTap: onOpenCarry,
@@ -1395,6 +1397,7 @@ class PublicDemoHomeView extends StatelessWidget {
     required String labelKey,
     required String countKey,
     required int count,
+    required String unit,
     required String label,
     required Color color,
     required VoidCallback? onTap,
@@ -1421,14 +1424,27 @@ class PublicDemoHomeView extends StatelessWidget {
                   color: color,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
-                  '$count',
-                  key: Key(countKey),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
+                // 「枚」はカードの数、「件」は判断の数（数字だけでは区別できない）.
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$count',
+                      key: Key(countKey),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                    Text(
+                      unit,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 6),
@@ -1630,6 +1646,14 @@ Future<PublicDemoPendingDecision?> showPublicDemoPendingListSheet(
                 ),
               ),
             ),
+            if (decisionCount != rows.length)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text(
+                  '「枚」はカードの数、「件」は判断の数です。',
+                  style: TextStyle(fontSize: 11.5, color: Colors.black54),
+                ),
+              ),
             for (final row in rows) ...[
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),

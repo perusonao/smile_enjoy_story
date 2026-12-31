@@ -227,21 +227,41 @@ class PublicDemoSalesDecisions {
         PublicDemoOfferOutlook.low => PublicDemoChance.low,
       };
 
-  /// 「アクシスソフト（初取引）・SE／単価62万円・金融・出社」.
+  /// 「取引先枠 今1人／上限2人」（提案画面の取引先ごとの枠）. 帳簿の取引先の
+  /// 案件でなければ空。[excluding] はこれから提案する本人（数えない）.
+  static String seatNote(
+    PublicDemoAggregate aggregate,
+    String projectId, {
+    String? excluding,
+  }) {
+    final clientId = PublicDemoClientBook.parseId(projectId)?.clientId;
+    if (clientId == null) return '';
+    final taken = aggregate
+        .clientHeadcount(clientId, excluding: excluding)
+        .length;
+    final capacity = aggregate.clientCapacity(clientId);
+    return '取引先枠 '
+        '${PublicDemoClientBookCommands.seatCount(taken, capacity)}';
+  }
+
+  /// 「アクシスソフト（初取引）・SE／単価62万円・金融・出社・取引先枠 今0人／上限1人」.
   static String clientLine(
     PublicDemoAggregate aggregate,
-    PublicDemoProjectCandidate project,
-  ) {
+    PublicDemoProjectCandidate project, {
+    String? excluding,
+  }) {
     final parsed = PublicDemoClientBook.parseId(project.id);
     final trust = parsed == null
         ? null
         : aggregate.clientBook.trustOf(parsed.clientId);
     // 帰社日（2026-12-17）: 勤務形態（出社／ハイブリッド／リモート）も添える.
+    final seat = seatNote(aggregate, project.id, excluding: excluding);
     return '${project.clientName}${trust == null ? '' : '（${trust.label}）'}'
         '・${PublicDemoPosition.lineFor(aggregate.quotedRateOf(project.id, project.monthlyRate), position: PublicDemoClientBook.positionFor(project.id, project.monthlyRate), range: project.project.settlementRange)}'
         '${aggregate.rateNewsTagOf(project.id)}'
         '・${PublicDemoField.label(project.project.industry)}'
-        '・${PublicDemoWorkStyle.of(project.project.remotePolicy).label}';
+        '・${PublicDemoWorkStyle.of(project.project.remotePolicy).label}'
+        '${seat.isEmpty ? '' : '・$seat'}';
   }
 
   static PublicDemoChance chanceOfScore(int score) => score >= 70
@@ -487,7 +507,9 @@ class PublicDemoSalesDecisions {
         id: 'project:${candidate.id}',
         label: candidate.title,
         cost: '提案は無料',
-        outcome: blockedReason ?? clientLine(aggregate, candidate),
+        outcome:
+            blockedReason ??
+            clientLine(aggregate, candidate, excluding: engineerId),
         chance: blockedReason != null || fit == null
             ? null
             : chanceOfOffer(fit),
@@ -1771,6 +1793,9 @@ class PublicDemoSalesDecisions {
             chanceNote: '${offer.score}点',
             chanceReason: [
               project.clientName,
+              if (seatNote(aggregate, project.id, excluding: applicant?.id)
+                  case final seat when seat.isNotEmpty)
+                seat,
               offer.languageMonths > 0
                   ? '${PublicDemoClientBook.languageLabel(offer.language)} '
                         '${PublicDemoClientBook.yearsLabel(offer.languageMonths)}'

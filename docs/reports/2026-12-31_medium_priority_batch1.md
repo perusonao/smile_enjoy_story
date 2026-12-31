@@ -32,4 +32,15 @@
 
 ## 検証
 
-（実行後に記入）
+Flutter 3.44.9（CI と同じ版）。起点は `main` の c022e57。
+
+- `flutter analyze`: 指摘なし
+- `flutter test`（全件）: 4091件すべて通過
+- 1000シード経済検証
+  （`dart run tool/simulate_public_demo_economy_redesign.dart 1000 0 stage4`）:
+  出力が起点の `main` と完全一致（表示だけの変更の確認）
+- `SES_SEEDS=1000` で `interview_explanation_test.dart`、`night_playtest_four_20261229_test.dart`、
+  `interview_review_test.dart`、`decision_gain_loss_display_test.dart`: 24件すべて通過
+- 会計タブは社員10人以上の盤面の 360×800 描画（代替フォント）を目で確認。
+  面談の結果画面と月次の知らせは画像で確認していない。実機・ブラウザ（Playwright）は未確認
+- iOS ビルドと CI の再実行はしていない

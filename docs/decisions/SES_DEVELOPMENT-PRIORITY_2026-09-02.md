@@ -8,6 +8,16 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2026-12-31）— チーム案件の開始待ちの人も企業価値では参画決定
+
+受注したチーム案件の開始待ちの人も、企業価値の観点では参画決定済みとして扱う
+（待機に数えず、稼ぐ力に含める）。PR #280は取り込まない。Draft PR
+（ブランチ`claude/beautiful-mccarthy-wuuii0`、マージしない）。iOSビルドは起動しない。
+
+Report: `docs/reports/2026-12-31_team_pending_enterprise_value.md`
+
+---
+
 ## Owner指示（2026-12-31）— 夜テストプレイ6件の1件目（企業価値・増員まわり3件）
 
 次の3件だけを直す。PR #280は取り込まない。2件目とはPRを分ける。iOSビルドとCIの再実行は起動しない。

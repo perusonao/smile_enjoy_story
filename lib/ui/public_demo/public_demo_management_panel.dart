@@ -150,7 +150,8 @@ class PublicDemoManagementPanel extends StatelessWidget {
                   PublicDemoRenewalChoice.negotiateRaise)
                 Text(
                   '交渉が通らなくても同条件の更新を申し込みます'
-                  '（終了しやすさは同条件で更新と同じ）。通らないと客先との関係が下がります。',
+                  '（終了しやすさは同条件で更新と同じ）。通らないと客先との関係が下がります'
+                  '（会社の信頼度・担当者との関係は下がりません）。',
                   key: Key(
                     'public-demo-renewal-fallback-${assignment.engineerId}',
                   ),

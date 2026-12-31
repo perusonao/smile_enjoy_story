@@ -884,7 +884,8 @@ class PublicDemoDecisions {
           cost: '行動1',
           outcome:
               '通れば$raisedRateLineで更新。だめでも更新を申し込む（$sameLine・$sameAfterFail%、'
-              '終了$negotiateEnds%）。通らないと客先との関係が下がる（−${PublicDemoContract.failedNegotiationRelationPenalty}）',
+              '終了$negotiateEnds%）。通らないと客先との関係が下がる（−${PublicDemoContract.failedNegotiationRelationPenalty}。'
+              '会社の信頼度・担当者との関係は下がらない）',
           chance: PublicDemoChance.ofPercent(negotiate),
           chanceNote: '$negotiate%',
           chanceReason: outlook.reason,

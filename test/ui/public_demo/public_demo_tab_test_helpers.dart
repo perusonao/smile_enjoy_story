@@ -186,3 +186,19 @@ Finder bandFaces(String state) => find.byWidgetPredicate((widget) {
       key.value.startsWith('public-demo-face-') &&
       key.value.endsWith('-$state');
 });
+
+/// 会計タブの企業価値の式を押して、内訳の詳細を開く.
+Future<void> openPublicDemoValueDetail(WidgetTester tester) async {
+  await tester.tap(
+    find.byKey(const Key('public-demo-accounting-value-breakdown')),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// [openPublicDemoValueDetail] で開いた詳細を閉じる.
+Future<void> closePublicDemoValueDetail(WidgetTester tester) async {
+  Navigator.of(
+    tester.element(find.byKey(const Key('public-demo-accounting-value-sheet'))),
+  ).pop();
+  await tester.pumpAndSettle();
+}

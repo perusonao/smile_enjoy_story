@@ -344,6 +344,7 @@ void main() {
       await _pump(tester, board);
       await tester.tap(find.byKey(PublicDemoTab.accounting.navKey));
       await tester.pumpAndSettle();
+      await openPublicDemoValueDetail(tester);
       final text = tester.widget<Text>(
         find.byKey(const Key('public-demo-accounting-net-cash')),
       );

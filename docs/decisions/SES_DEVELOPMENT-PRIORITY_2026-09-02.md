@@ -33,6 +33,18 @@ Report: `docs/reports/2026-12-30_night_playtest_batch2.md`
 
 ---
 
+## Owner指示（2026-12-31）— 面談の振り返りに「決め手の仕事」
+
+承認済みフィードバック2件中の2件目。合否の計算は変えない。PR #280は取り込まない。
+Draft PR（ブランチ`claude/magical-bardeen-dn6wj1`）。
+
+1. 面談の振り返りの一番上に「決め手はこの仕事でした：…」を1行で出す
+2. ゲージはその下の裏付けとして残す
+
+Report: `docs/reports/2026-12-31_interview_decisive_work.md`
+
+---
+
 ## Owner指示（2026-12-30）— 面談の振り返りと判定理由のゲージ
 
 SES面談サバイバルから採用する要素2件（承認済み）。合否の計算は変えない。

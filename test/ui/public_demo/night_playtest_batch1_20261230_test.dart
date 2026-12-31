@@ -126,6 +126,32 @@ void main() {
           (v.netCash > 0 ? v.netCash : 0);
       final minus = plus - v.value;
       final reason = 'seed ${game.state.runSeed} month ${game.state.month}';
+      // カードは式の1行だけ. 内訳は押して開く詳細に出る.
+      final card = find.byKey(
+        const Key('public-demo-accounting-value-breakdown'),
+      );
+      expect(
+        find.descendant(of: card, matching: find.byType(Text)),
+        findsOneWidget,
+        reason: reason,
+      );
+      final formula = tester.widget<Text>(
+        find.byKey(const Key('public-demo-accounting-value-formula')),
+      );
+      expect(formula.style!.fontSize, greaterThanOrEqualTo(16));
+      final sign = _man(plus) - _man(minus) == _man(v.value) ? '＝' : '≒';
+      expect(
+        formula.data,
+        '足す${publicDemoManYen(plus)}−引く${publicDemoManYen(minus)}'
+        '$sign企業価値${publicDemoManYen(v.value)}',
+        reason: reason,
+      );
+      expect(
+        find.byKey(const Key('public-demo-accounting-net-cash')),
+        findsNothing,
+      );
+      await openPublicDemoValueDetail(tester);
+      expect(tester.takeException(), isNull, reason: reason);
       String textOf(String side) => tester
           .widget<Text>(
             find.byKey(Key('public-demo-accounting-value-$side-total')),
@@ -138,12 +164,7 @@ void main() {
       );
       expect(textOf('minus'), '引く ${publicDemoManYen(-minus)}', reason: reason);
       expect(_man(plus) - _man(minus), closeTo(_man(v.value), 1));
-      // 式は大きく、固定費と賞与の積立は別々に出す.
-      final formula = tester.widget<Text>(
-        find.byKey(const Key('public-demo-accounting-value-formula')),
-      );
-      expect(formula.style!.fontSize, greaterThanOrEqualTo(16));
-      expect(formula.data, endsWith('企業価値'));
+      // 固定費と賞与の積立は別々に出す.
       if (v.fixedCost > 0) {
         expect(find.textContaining('固定費 −'), findsOneWidget);
       }
@@ -174,6 +195,7 @@ void main() {
         // 凡例が少ない月は、引く側の合計と同じ行に並ぶ（Wrap）.
         expect(legend.dy, greaterThanOrEqualTo(total.dy), reason: reason);
       }
+      await closePublicDemoValueDetail(tester);
     }
     expect(negativeNetCash, greaterThan(0));
   });

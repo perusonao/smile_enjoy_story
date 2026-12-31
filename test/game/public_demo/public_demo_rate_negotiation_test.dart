@@ -225,6 +225,17 @@ void main() {
                 PublicDemoRateNegotiation.newContractFailRelationPenalty,
           );
           expect(result.outcome!.title, '交渉は通らず。受注');
+          // 画面の説明（2026-12-31）: 減るのは客先との関係だけで、会社の
+          // 信頼度と担当者との関係は、そのまま受けた場合と同じ.
+          final clientId = PublicDemoClientBook.parseId(projectId)!.clientId;
+          expect(
+            next.clientBook.pointsOf(clientId),
+            accepted.clientBook.pointsOf(clientId),
+          );
+          expect(
+            next.contactRelationOf(clientId),
+            accepted.contactRelationOf(clientId),
+          );
         }
         // 同じ seed なら、何度やっても結果は同じ.
         final again = PublicDemoSalesDecisions.decideRateOffer(

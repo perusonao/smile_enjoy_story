@@ -334,7 +334,7 @@ typedef _ValuePart = ({
 
 /// 会計タブ（第3.5段階・見た目はモックv3）: グラフと大きな数字が中心。
 /// 現金の推移、今月末の現金と内訳（ホームの内訳シートと同じ）、企業価値
-/// （大きな数字＋内訳の積み上げ棒）.
+/// （式の1行。内訳の積み上げ棒は押して開くシート）.
 class PublicDemoAccountingSummary extends StatelessWidget {
   const PublicDemoAccountingSummary({
     super.key,
@@ -392,21 +392,6 @@ class PublicDemoAccountingSummary extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
     );
-    Widget big(String text, {Key? key, Color? color, double size = 22}) =>
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            text,
-            key: key,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: size,
-              fontWeight: FontWeight.w800,
-              color: color,
-            ),
-          ),
-        );
     Widget box({
       required Key key,
       required List<Widget> children,
@@ -620,6 +605,127 @@ class PublicDemoAccountingSummary extends StatelessWidget {
         ],
       ),
     ];
+    // 企業価値の詳細（カードを押して開く）. カードには式の1行だけを出し、
+    // 内訳・称号の線はここに置く（Owner承認 2026-12-31）.
+    final detail = <Widget>[
+      Row(
+        children: [
+          const Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: PublicDemoTerm(
+                term: '企業価値',
+                child: Text(
+                  '企業価値の内訳',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ),
+          Container(
+            key: const Key('public-demo-accounting-title'),
+            width: 52,
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: scheme.primary,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              value.title.label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+      // 称号（ランク）の線。丸の1文字だけでは、何で決まるか分からない.
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text.rich(
+          key: const Key('public-demo-accounting-title-lines'),
+          _titleLines(value, scheme),
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: 11,
+            height: 1.2,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+      if (display.modeLine case final line?)
+        Text(
+          line,
+          key: const Key('public-demo-accounting-mode-line'),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: scheme.primary,
+          ),
+        ),
+      const SizedBox(height: 6),
+      // 純資金の内訳（2026-12-24 定期テストプレイ）.
+      Text(
+        '純資金 ${publicDemoManYen(value.netCash)}＝\n'
+        '現金${publicDemoManYen(value.cash)}'
+        '+売掛金${publicDemoManYen(value.pendingRevenue)}'
+        '−借入残${publicDemoManYen(value.loanBalance)}'
+        '${value.officeDeposit > 0 ? '+敷金${publicDemoManYen(value.officeDeposit)}' : ''}'
+        '${discountLines.isEmpty ? '' : '\n${discountLines.join('\n')}'}',
+        key: const Key('public-demo-accounting-net-cash'),
+        style: TextStyle(
+          fontSize: 12,
+          height: 1.3,
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 6),
+      ...side(
+        name: '足す',
+        total: publicDemoManYen(plusTotal, signed: true),
+        parts: plus,
+        sum: plusTotal,
+        negative: false,
+        barKey: const Key('public-demo-accounting-value-bar-plus'),
+        totalKey: const Key('public-demo-accounting-value-plus-total'),
+      ),
+      const SizedBox(height: 6),
+      ...side(
+        name: '引く',
+        total: publicDemoManYen(-minusTotal),
+        parts: minus,
+        sum: minusTotal,
+        negative: true,
+        barKey: const Key('public-demo-accounting-value-bar-minus'),
+        totalKey: const Key('public-demo-accounting-value-minus-total'),
+      ),
+    ];
+    void openDetail() {
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        constraints: const BoxConstraints(
+          maxWidth: PublicDemoSheetMetrics.maxWidth,
+        ),
+        builder: (_) => SafeArea(
+          child: SingleChildScrollView(
+            key: const Key('public-demo-accounting-value-sheet'),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: detail,
+            ),
+          ),
+        ),
+      );
+    }
+
     final chartBox = box(
       key: const Key('public-demo-accounting-chart-box'),
       grow: fill,
@@ -725,157 +831,49 @@ class PublicDemoAccountingSummary extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 4),
-        box(
-          key: const Key('public-demo-accounting-value-breakdown'),
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+        // 企業価値の式（足す合計 − 引く合計）の1行だけ. 押すと内訳を開く.
+        Semantics(
+          button: true,
+          label:
+              '企業価値の内訳を開く。足す${publicDemoManYen(plusTotal)}、'
+              '引く${publicDemoManYen(minusTotal)}、'
+              '企業価値${publicDemoManYen(value.value)}',
+          excludeSemantics: true,
+          onTap: openDetail,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: openDetail,
+            child: box(
+              key: const Key('public-demo-accounting-value-breakdown'),
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 企業価値の式（足す合計 − 引く合計）. 見出しの位置で大きく
-                      // 出し、下の大きな数字が答えになる.
-                      PublicDemoTerm(
-                        term: '企業価値',
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            '足す ${publicDemoManYen(plusTotal)} − '
-                            '引く ${publicDemoManYen(minusTotal)} '
-                            '$formulaSign 企業価値',
-                            key: const Key(
-                              'public-demo-accounting-value-formula',
-                            ),
-                            maxLines: 1,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              height: 1.1,
-                              fontWeight: FontWeight.w900,
-                            ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '足す${publicDemoManYen(plusTotal)}'
+                          '−引く${publicDemoManYen(minusTotal)}'
+                          '$formulaSign企業価値${publicDemoManYen(value.value)}',
+                          key: const Key(
+                            'public-demo-accounting-value-formula',
+                          ),
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            height: 1.6,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
                       ),
-                      // 純資金の内訳（2026-12-24 定期テストプレイ）は、大きな
-                      // 数字の横に置いて高さを増やさない（360×800）.
-                      Row(
-                        children: [
-                          // 文字を大きくしても横にはみ出さないように縮める.
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 160),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: big(
-                                publicDemoManYen(value.value),
-                                key: const Key('public-demo-accounting-value'),
-                                size: 38,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerRight,
-                              child: Text(
-                                '純資金 ${publicDemoManYen(value.netCash)}＝\n'
-                                '現金${publicDemoManYen(value.cash)}'
-                                '+売掛金${publicDemoManYen(value.pendingRevenue)}'
-                                '−借入残${publicDemoManYen(value.loanBalance)}'
-                                '${value.officeDeposit > 0 ? '+敷金${publicDemoManYen(value.officeDeposit)}' : ''}'
-                                '${discountLines.isEmpty ? '' : '\n${discountLines.join('\n')}'}',
-                                key: const Key(
-                                  'public-demo-accounting-net-cash',
-                                ),
-                                textAlign: TextAlign.right,
-                                maxLines: 3,
-                                softWrap: false,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  height: 1.2,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  key: const Key('public-demo-accounting-title'),
-                  width: 52,
-                  height: 52,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: scheme.primary,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    value.title.label,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
                     ),
-                  ),
+                    Icon(Icons.chevron_right, color: scheme.outline),
+                  ],
                 ),
               ],
             ),
-            // 称号（ランク）の線。丸の1文字だけでは、何で決まるか分からない.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text.rich(
-                key: const Key('public-demo-accounting-title-lines'),
-                _titleLines(value, scheme),
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 11,
-                  height: 1.2,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            if (display.modeLine case final line?)
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  line,
-                  key: const Key('public-demo-accounting-mode-line'),
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary,
-                  ),
-                ),
-              ),
-            ...side(
-              name: '足す',
-              total: publicDemoManYen(plusTotal, signed: true),
-              parts: plus,
-              sum: plusTotal,
-              negative: false,
-              barKey: const Key('public-demo-accounting-value-bar-plus'),
-              totalKey: const Key('public-demo-accounting-value-plus-total'),
-            ),
-            const SizedBox(height: 2),
-            ...side(
-              name: '引く',
-              total: publicDemoManYen(-minusTotal),
-              parts: minus,
-              sum: minusTotal,
-              negative: true,
-              barKey: const Key('public-demo-accounting-value-bar-minus'),
-              totalKey: const Key('public-demo-accounting-value-minus-total'),
-            ),
-          ],
+          ),
         ),
       ],
     );

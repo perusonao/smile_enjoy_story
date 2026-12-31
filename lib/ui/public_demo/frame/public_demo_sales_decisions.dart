@@ -3503,7 +3503,8 @@ class PublicDemoSalesDecisions {
           cost: '行動1',
           outcome:
               '通れば$raisedで受注。だめなら$offeredのままで、'
-              '客先との関係が少し下がる（−${PublicDemoRateNegotiation.newContractFailRelationPenalty}）',
+              '客先との関係が少し下がる（−${PublicDemoRateNegotiation.newContractFailRelationPenalty}。'
+              '会社の信頼度・担当者との関係は下がらない）',
           chance: chance,
           chanceNote: '${offer.chance}%',
           chanceReason: offer.reason,

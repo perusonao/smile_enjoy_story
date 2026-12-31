@@ -101,6 +101,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(PublicDemoTab.accounting.navKey));
       await tester.pumpAndSettle();
+      await openPublicDemoValueDetail(tester);
       final line = find.byKey(const Key('public-demo-accounting-title-lines'));
       expect(line, findsOneWidget);
       final text = tester
@@ -112,6 +113,7 @@ void main() {
       expect(text, 'ランク（万円） S1200〜 A900〜 B600〜 C300〜 D300未満');
       expect(tester.takeException(), isNull);
       expect(tester.getRect(line).right, lessThanOrEqualTo(size.width));
+      await closePublicDemoValueDetail(tester);
     }
   });
 

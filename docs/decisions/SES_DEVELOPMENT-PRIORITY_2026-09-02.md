@@ -8,6 +8,18 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2026-12-31）— 企業価値の式の1行化と、信頼の数字の区別
+
+承認済みの改善2件だけを直す。表示のみで、ルール・経済・セーブ形式は変えない。PR #280は取り込まない。
+Draft PR（ブランチ`claude/serene-mendel-arbny9`、マージしない）。iOSビルドとCIの再実行はしない。
+
+1. 会計タブの企業価値のカードは式の1行だけにし、内訳は押して開く詳細へ移す
+2. 会社としての信頼と担当者個人との関係を分けて表示し、単価交渉で減るものを明記する
+
+Report: `docs/reports/2026-12-31_value_formula_and_trust_numbers.md`
+
+---
+
 ## Owner指示（2026-12-31）— 優先度「中」3件（残り6件の2バッチ目）
 
 次の3件だけを直す。表示のみで、ルール・経済・セーブ形式は変えない。PR #280は取り込まない。

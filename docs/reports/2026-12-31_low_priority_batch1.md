@@ -47,8 +47,11 @@ Webビルドを Chromium（360×640・360×800・320×568）で表示して確�
 | 項目 | 結果 |
 |---|---|
 | `flutter analyze` | 指摘なし |
-| `flutter test`（全件） | 実行中（完了後に追記） |
-| 1000シード（`dart run tool/simulate_public_demo_economy_redesign.dart 1000 0 stage4`） | 実行中（完了後に追記） |
+| `flutter test`（全件） | 4103件すべて成功（Flutter 3.44.9） |
+| 1000シード（`dart run tool/simulate_public_demo_economy_redesign.dart 1000 0 stage4`） | 1000シード（0〜999）。出力が `main`（919dfb1）と完全一致。完走率は conservative 99.5%・standard 97.7%・growthWithLoan 85.2%・poorDecisions 25.1%・growth 74.0%・balanced 92.0% |
+
+途中の失敗（解決済み）: 1回目の全件テストは4102件成功・1件失敗。`public_demo_play_modes_screen_test.dart` が
+「360×800ではScrollableがない」を条件にしていたため、「スクロール量が0」に直して全件を流し直した。
 
 ## 未実施
 

@@ -36,7 +36,12 @@
 
 ## 検証
 
-`flutter analyze`（3.44.9）は指摘なし。全件テストと1000シード比較は実行中（結果は後で追記する）。
+| 項目 | 結果 |
+| --- | --- |
+| `flutter analyze`（3.44.9、CI の e2e と同じ版） | 指摘なし |
+| `flutter test`（全件） | 4095件すべて通過 |
+| 1000シード経済検証（`dart run tool/simulate_public_demo_economy_redesign.dart 1000 0 stage4`） | 起点の `main`（919dfb1）と出力が完全に一致 |
+| `SES_SEEDS=1000`（`interview_explanation`・`night_playtest_four_20261229`・`interview_review`・`decision_gain_loss_display` の各テスト） | 24件すべて通過 |
 
 iOSビルドと CI の再実行はしていない。実機・ブラウザ（Playwright）は未確認。
 会計タブ・詳細シート・取引先詳細は、360×800 のウィジェット描画（IPAゴシック）を画像で確認した。

@@ -62,7 +62,14 @@ void main() {
   testWidgets('新しく始めると遊び方を選ぶ（360×800でスクロールなし）', (tester) async {
     await _pump(tester);
     expect(find.byKey(const Key('public-demo-mode-select')), findsOneWidget);
-    expect(find.byType(Scrollable), findsNothing);
+    // 低い画面向けのスクロールはあるが、360×800 では動かない.
+    expect(
+      tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .maxScrollExtent,
+      0,
+    );
     for (final key in [
       'public-demo-mode-fixed-1',
       'public-demo-mode-fixed-2',

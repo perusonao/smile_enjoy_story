@@ -1605,6 +1605,7 @@ class PublicDemoSalesDecisions {
               ? null
               : [honest.conditionLine, ?honest.riskLine].join('・'),
           ifDeclined: '盛った経歴で出す',
+          pass: true,
         ),
         PublicDemoDecisionOption(
           id: 'pad',
@@ -1653,6 +1654,7 @@ class PublicDemoSalesDecisions {
           cost: 'なし',
           outcome: '経歴どおりに出す',
           ifDeclined: '盛ったまま出す',
+          pass: true,
         ),
         PublicDemoDecisionOption(
           id: 'pad',
@@ -2214,6 +2216,7 @@ class PublicDemoSalesDecisions {
             cost: 'なし',
             outcome: '人件費は増えない。あとから求人を出せる（2回目以降は任意）',
             ifDeclined: '求人を出す',
+            pass: true,
           )
         else
           const PublicDemoDecisionOption(
@@ -2303,6 +2306,7 @@ class PublicDemoSalesDecisions {
           cost: 'なし',
           outcome: '取引先は今のまま。あとから開拓できる（2回目以降は任意）',
           ifDeclined: '取引先を増やす',
+          pass: true,
         ),
       ],
     );
@@ -3492,6 +3496,7 @@ class PublicDemoSalesDecisions {
           cost: 'なし',
           outcome: '$offeredで受注。客先との関係はそのまま',
           ifDeclined: '単価を交渉する',
+          pass: true,
           warning: publicDemoDeficitWarning(
             monthlyRate: offer.offeredRate,
             laborCost: PublicDemoFrameDisplay.laborCostOf(aggregate, id),

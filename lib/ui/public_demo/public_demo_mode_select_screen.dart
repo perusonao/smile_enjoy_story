@@ -6,7 +6,8 @@ import '../../game/public_demo/public_demo_play_mode.dart';
 /// 製品版3モード: 新しく始めるときの遊び方の選択.
 ///
 /// 製品版（`SES_PRODUCT_BUILD`）だけで出る. 体験版（公開デモ）は今までどおり
-/// 1年目から始まる. 360×800 でスクロールせずに収まる大きさにしている.
+/// 1年目から始まる. 360×800 でスクロールせずに収まる大きさにしている。
+/// 入りきらない画面ではスクロールする.
 class PublicDemoModeSelectScreen extends StatelessWidget {
   const PublicDemoModeSelectScreen({super.key, required this.onSelect});
 
@@ -88,7 +89,9 @@ class PublicDemoModeSelectScreen extends StatelessWidget {
     return Scaffold(
       key: const Key('public-demo-mode-select'),
       body: SafeArea(
-        child: Padding(
+        // 低い画面や大きい文字では、下の「始める」が画面の外にはみ出すので、
+        // 入らないときだけスクロールする（360×800 は収まる）.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

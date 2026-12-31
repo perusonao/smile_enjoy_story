@@ -107,6 +107,52 @@ void main() {
     expect(problems, isEmpty);
   });
 
+  testWidgets('低い画面・横向き・大きい文字・下の安全領域でも、案内は下のタブに重ならない', (tester) async {
+    addTearDown(tester.view.reset);
+    PublicDemo01PlaceholderScreen.legacyTabDetailsForTesting = false;
+    final scene = _scenes().values.firstWhere((a) => a.state.month == 4);
+    for (final (size, inset) in const [
+      (Size(360, 800), 34.0),
+      (Size(360, 640), 0.0),
+      (Size(320, 568), 0.0),
+      (Size(667, 375), 0.0),
+    ]) {
+      for (final scale in const [1.0, 1.3]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = FakeViewPadding(bottom: inset);
+        tester.view.viewPadding = FakeViewPadding(bottom: inset);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: SesTheme.build(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: PublicDemo01PlaceholderScreen(
+              key: UniqueKey(),
+              saveService: _Service(scene),
+              guideStore: PublicDemoGuideStore(enabledByDefault: true),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final at = '$size 文字$scale倍 下$inset';
+        expect(tester.takeException(), isNull, reason: at);
+        final bubble = tester.getRect(
+          find.byKey(const Key('public-demo-guide-bubble')),
+        );
+        final nav = tester.getRect(
+          find.byKey(const Key('public-demo-bottom-nav')),
+        );
+        expect(bubble.bottom, lessThanOrEqualTo(nav.top), reason: at);
+      }
+    }
+  });
+
   test('10月から先は、ガイドの案内（番号つき）を返さない', () {
     var late = 0;
     for (final scene in _scenes().values) {

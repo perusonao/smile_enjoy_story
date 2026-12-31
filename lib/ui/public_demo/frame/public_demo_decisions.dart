@@ -1089,7 +1089,9 @@ class PublicDemoDecisions {
             storyOption(
               options[2],
               outcome: '満足度はそのまま',
-              ifDeclined: '行動か来期の昇給を使って引き留める',
+              // 「任せる」は何もしない側。「選ばないと：引き留める」は逆向き
+              // になるので出さない.
+              ifDeclined: '',
             ),
           ],
         );

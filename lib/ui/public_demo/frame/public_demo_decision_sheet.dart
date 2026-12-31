@@ -700,7 +700,8 @@ class _OptionButton extends StatelessWidget {
                             'public-demo-decision-warning-${option.id}',
                           ),
                         ),
-                      if (option.merit case final merit?)
+                      // 2行目と同じ文の「＋」の行は出さない（二度読ませない）.
+                      if (option.merit case final merit? when merit != second)
                         _ProsConsLine(
                           textKey: Key(
                             'public-demo-decision-merit-${option.id}',

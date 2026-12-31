@@ -12,6 +12,7 @@ import '../../game/public_demo/public_demo_sales.dart';
 import '../asset_paths.dart';
 import '../theme.dart';
 import 'frame/public_demo_face.dart';
+import 'frame/public_demo_person_name.dart';
 
 /// CORE-GAMEPLAY Phase 6 (Project Interview Gameplay) / Issue #245 Phase B2
 /// (Partner Interview Gameplay): the interactive 案件面談/上位会社面談 that
@@ -168,7 +169,6 @@ class _PublicDemoProjectInterviewDialogState
     final maxHeight = media.size.height - media.padding.vertical - 48;
     return Dialog(
       key: Key('$_keyPrefix-dialog'),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: maxHeight < 320 ? 320 : maxHeight,
@@ -343,13 +343,12 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              PublicDemoPersonName(
                 engineerName,
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14.5,
                 ),
-                overflow: TextOverflow.ellipsis,
               ),
               Text(
                 '$projectTitle ・ $interviewLabel',

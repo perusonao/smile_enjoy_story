@@ -5,6 +5,7 @@ import '../../../game/public_demo/public_demo_one_on_one_game.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_toast.dart';
+import 'public_demo_person_name.dart';
 
 /// 1on1ミニゲームの画面（Owner決定 2026-12-19）.
 ///
@@ -118,10 +119,8 @@ class _PublicDemoOneOnOneViewState extends State<PublicDemoOneOnOneView> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: PublicDemoPersonName(
                       '${_subject.name}さんと1on1',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,

@@ -449,10 +449,9 @@ extension _SSalesTab on _S {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: PublicDemoPersonName(
                   a.engineerName,
                   style: const TextStyle(fontWeight: FontWeight.bold),
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 8),

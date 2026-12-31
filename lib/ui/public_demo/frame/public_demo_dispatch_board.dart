@@ -12,6 +12,7 @@ import '../../../game/public_demo/public_demo_settlement.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_sales_decisions.dart';
+import 'public_demo_person_name.dart';
 
 /// 出向先ボード（Owner決定 2026-12-18、パワプロ・ファイプロ風の第1弾）.
 ///
@@ -644,10 +645,8 @@ class _Row extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
+                          child: PublicDemoPersonName(
                             entry.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w900,

@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_management_state.dart';
 import '../../../game/public_demo/public_demo_play_mode.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_person_name.dart';
 
 /// 退職の記録（Owner決定 2026-12-21）: 退職した人を、あとから確認できる.
 ///
@@ -139,10 +140,8 @@ class PublicDemoDepartedRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 )
               else ...[
-                Text(
+                PublicDemoPersonName(
                   data.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,

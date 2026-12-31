@@ -6,6 +6,7 @@ import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_guide.dart';
 import 'public_demo_home_view.dart';
+import '../../theme.dart';
 
 /// 判断のイベント画面（Owner決定 2026-12-20）: 判断をホームに一覧で積まず、
 /// 「判断N件」から1件ずつカードで出して、選んだら次の1件へ進む.
@@ -105,10 +106,6 @@ List<PublicDemoPendingDecision> publicDemoDecisionQueue(
   }
 
   return [...filtered]..sort(compare);
-}
-
-abstract final class PublicDemoDecisionEventMetrics {
-  static const double maxWidth = 340;
 }
 
 /// 判断を1件ずつ（束は1件として）出すカード。閉じる（外を押す・×）と null
@@ -262,10 +259,9 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
     final tierColor = _tierColor(tier, scheme);
     final batch = _batchButton(context);
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(
-          maxWidth: PublicDemoDecisionEventMetrics.maxWidth,
+          maxWidth: SesTheme.dialogWidth,
         ),
         // テストと読み上げのために、束の中身の id を1つのキーに持たせる.
         child: KeyedSubtree(

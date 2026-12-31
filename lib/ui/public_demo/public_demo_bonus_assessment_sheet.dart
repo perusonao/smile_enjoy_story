@@ -6,6 +6,7 @@ import '../../game/public_demo/public_demo_summer_bonus_payment.dart';
 import '../../game/public_demo/public_demo_summer_bonus_plan.dart';
 import '../theme.dart';
 import 'frame/public_demo_face.dart';
+import 'frame/public_demo_person_name.dart';
 
 /// 賞与の査定画面（Owner決定 2026-12-21）: 夏（7月）と冬（12月）に、月を進める
 /// 前に必ず開く。まず会社の業績と総額の目安を見て、メンバーごとに期内の活躍を
@@ -266,11 +267,9 @@ class _PublicDemoBonusAssessmentSheetState
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
+                          child: PublicDemoPersonName(
                             member.name,
                             style: const TextStyle(fontWeight: FontWeight.bold),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         const SizedBox(width: 6),

@@ -118,7 +118,6 @@ class _PublicDemoRecruitmentInterviewDialogState
     final maxHeight = media.size.height - media.padding.vertical - 48;
     return Dialog(
       key: const Key('public-demo-interview-dialog'),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: maxHeight < 320 ? 320 : maxHeight,

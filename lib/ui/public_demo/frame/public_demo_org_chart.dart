@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_organization.dart';
 import 'public_demo_face.dart';
+import 'public_demo_person_name.dart';
 
 /// 組織図（Owner決定 2026-12-20）.
 ///
@@ -679,10 +680,8 @@ class _PublicDemoOrgGroupSheetState extends State<PublicDemoOrgGroupSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                PublicDemoPersonName(
                   isLeader ? '${g.title}・${p.name}' : p.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: isLeader ? FontWeight.w800 : FontWeight.w500,

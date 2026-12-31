@@ -1578,3 +1578,11 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 - 原則2〜3時間/タスク、5時間超は分割するルールを追加。
 - HOME完成→年間プレイ→Blocker→面白さ改善の実行順を明文化。
 - 計画変更時にこの文書を都度更新するLiving Source of Truth運用を明文化。
+
+---
+
+## Owner指示（2026-12-31）— 低優先度19件の第2バッチ（4〜6件目）
+
+名前欠け・ポップアップ文面重複・ダイアログ幅不揃い。Draft PR（ブランチ
+`claude/practical-brown-zwrnku`、未マージ、PR #280は取り込まない）、結果は
+`docs/reports/2026-12-31_low_priority_batch2.md`。

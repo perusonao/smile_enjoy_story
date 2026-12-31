@@ -273,7 +273,7 @@ extension _SMonthFlow on _S {
         title: '採用は求人媒体から始まります',
         imageAsset: AssetPaths.eventRecruitmentApplication,
         imageKey: Key('public-demo-recruitment-application-image'),
-        message: '応募者は求人媒体を使うと集まります。',
+        message: '募集をしないと、応募者は来ません。',
         nextAction: '5月からホームで求人を出すか決められます。',
       ),
     );
@@ -541,7 +541,7 @@ extension _SMonthFlow on _S {
           imageAsset: joinImage,
           imageKey: const Key('public-demo-first-assignment-image'),
           message: [
-            '${first.first.name}さんが入社し、案件への参画を開始しました。',
+            '${[for (final a in first) '${a.name}さん'].join('と')}が入社し、案件への参画を開始しました。',
             // 決まった取引先・案件・単価（Owner決定 2026-12-27）.
             for (final a in first)
               '${first.length > 1 ? '${a.name}さん\n' : ''}'

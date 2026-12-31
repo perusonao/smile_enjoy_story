@@ -34,7 +34,9 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
 
   /// 帳簿の取引先（担当者がいる取引先）.
   List<String> get contactClientIds => [
-    for (final id in clientBook.trust.keys) id,
+    for (final id in clientBook.trust.keys)
+      // 取引先の倒産: 倒れた会社の担当者はもういない.
+      if (!clientBook.bankruptMonths.containsKey(id)) id,
   ];
 
   /// 取引先の会社名（担当者が勤める会社）.
@@ -204,6 +206,7 @@ extension PublicDemoContactCommands on PublicDemoAggregate {
     // 担当者の異動.
     if (!yearEnd && month + 1 < state.runEndMonth) {
       for (final id in m.clientBook.trust.keys) {
+        if (m.clientBook.bankruptMonths.containsKey(id)) continue;
         if (!book.transfers(runSeed: runSeed, month: month, clientId: id)) {
           continue;
         }

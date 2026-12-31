@@ -542,7 +542,11 @@ class PublicDemoContractRules {
 
   /// オファーを出す取引先（信頼度40以上。なければ取引のある会社）.
   static List<String> sourceClients(PublicDemoClientBook book) {
-    final ids = book.trust.keys.toList()..sort();
+    // 取引先の倒産: 兆しの出た会社・倒れた会社からはオファーが来ない.
+    final ids = [
+      for (final id in book.trust.keys)
+        if (!book.omenMonths.containsKey(id)) id,
+    ]..sort();
     final trusted = [for (final id in ids) if (book.pointsOf(id) >= 40) id];
     return trusted.isNotEmpty ? trusted : ids;
   }

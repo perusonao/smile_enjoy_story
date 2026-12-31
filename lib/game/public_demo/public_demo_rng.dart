@@ -91,6 +91,9 @@ enum PublicDemoRngNamespace {
 
   /// 紹介手当（2026-12-27）: 紹介が来るか、だれが紹介するか.
   referral,
+
+  /// 取引先の倒産: 兆しが始まるか、どの取引先か.
+  clientBankruptcy,
 }
 
 /// Public Demo's adapter onto the main game's authoritative seeded-RNG

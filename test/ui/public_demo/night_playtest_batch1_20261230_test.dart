@@ -159,7 +159,8 @@ void main() {
         final legend = tester.getTopLeft(find.textContaining(
           RegExp('^純資金.*${publicDemoManYen(v.netCash)}\$'),
         ));
-        expect(legend.dy, greaterThan(total.dy), reason: reason);
+        // 凡例が少ない月は、引く側の合計と同じ行に並ぶ（Wrap）.
+        expect(legend.dy, greaterThanOrEqualTo(total.dy), reason: reason);
       }
     }
     expect(negativeNetCash, greaterThan(0));

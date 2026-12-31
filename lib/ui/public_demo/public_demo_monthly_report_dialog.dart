@@ -408,6 +408,27 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
               color: scheme.onSurfaceVariant,
             ),
           ),
+          // 取引先の倒産: 兆しと倒産の知らせ（見落とさないよう枠つき）.
+          if (data.clientAlertLines.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              key: const Key('public-demo-monthly-report-client-alerts'),
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                data.clientAlertLines.join('\n'),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onErrorContainer,
+                ),
+              ),
+            ),
+          ],
           if (data.renewalLines.isNotEmpty) ...[
             const SizedBox(height: 8),
             Container(

@@ -60,6 +60,9 @@ enum PublicDemoManagementEventKind {
   /// 再設計 第4段階: the company's reputation moved at a close.
   reputation,
 
+  /// 取引先の倒産: 兆し（支払いの遅れ・噂）と倒産.
+  clientBankruptcy,
+
   /// オフィス4段階: the company moved to a bigger office.
   officeMove,
 

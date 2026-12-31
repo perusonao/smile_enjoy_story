@@ -27,6 +27,7 @@ PublicDemoMonthlyReportDisplayData _fixture({
   bool isFinanciallyTerminal = false,
   bool isFiscalYearCompleted = false,
   List<String> lostApplicantLines = const [],
+  List<String> clientAlertLines = const [],
 }) => PublicDemoMonthlyReportDisplayData(
   closedMonth: closedMonth,
   openingCash: 1000000,
@@ -49,6 +50,7 @@ PublicDemoMonthlyReportDisplayData _fixture({
   isFinanciallyTerminal: isFinanciallyTerminal,
   nextActionHeadline: nextActionHeadline,
   lostApplicantLines: lostApplicantLines,
+  clientAlertLines: clientAlertLines,
 );
 
 Future<void> _pump(
@@ -88,6 +90,23 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets('取引先の倒産: the warning is shown on a phone-width report without '
+      'overflow, and Hiyori points to it', (tester) async {
+    const notice =
+        '取引先の倒産：アクシスソフト株式会社の破産手続きが始まりました。'
+        '準委任契約は終了し、佐藤 健・鈴木 葵は来月から待機です';
+    final data = _fixture(clientAlertLines: const [notice]);
+    expect(publicDemoMonthlyReportHiyoriLine(data), contains('取引先の知らせ'));
+    await _pump(tester, data, size: const Size(390, 844));
+
+    expect(
+      find.byKey(const Key('public-demo-monthly-report-client-alerts')),
+      findsOneWidget,
+    );
+    expect(find.text(notice), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   group('1. 大きな数字3つと棒（第3.5段階プレイ検証の補足4）', () {
     testWidgets('売上・支出・月末の現金を万円で大きく出し、棒を2本添える', (tester) async {
       await _pump(tester, _fixture());

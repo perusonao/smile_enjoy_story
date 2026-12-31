@@ -15,7 +15,9 @@ const _codec = PublicDemoSaveCodec();
 
 /// 外国籍だけ採る方針で遊んだ盤面のうち、[test] を満たす最初の月のはじめ.
 PublicDemoAggregate _scene(bool Function(PublicDemoAggregate a) test) {
-  for (var seed = 0; seed < 80; seed++) {
+  // 取引先の倒産の追加（2026-12-31）で抽選が変わり、条件に合う盤面が
+  // seed 94 からになったので、探す範囲を広げた.
+  for (var seed = 0; seed < 200; seed++) {
     PublicDemoAggregate? found;
     PublicDemoStrategyBot.run(
       seed,

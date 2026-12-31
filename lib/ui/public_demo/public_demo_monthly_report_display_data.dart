@@ -61,6 +61,7 @@ class PublicDemoMonthlyReportDisplayData {
     this.renewalLines = const [],
     this.reputationLines = const [],
     this.lostApplicantLines = const [],
+    this.clientAlertLines = const [],
     this.proposableWaitingCount,
     this.waitingLabor = 0,
   });
@@ -72,6 +73,9 @@ class PublicDemoMonthlyReportDisplayData {
   /// 応募者が他社に決まった月の通知（2026-12-22 再テストプレイ）:
   /// 「◯◯さんは他社に決まりました」を1人1行. 流れた人がいない月は空.
   final List<String> lostApplicantLines;
+
+  /// 取引先の倒産: この月の兆し（支払いの遅れ・噂）と倒産の知らせ.
+  final List<String> clientAlertLines;
 
   /// 評判が動いた月の内訳（2026-12-22）: 「評判 52→50：退職1人 −10／…」.
   /// 評判が動かなかった月は空.
@@ -227,6 +231,7 @@ class PublicDemoMonthlyReportDisplayData {
     List<String> renewalLines = const [],
     List<String> reputationLines = const [],
     List<String> lostApplicantLines = const [],
+    List<String> clientAlertLines = const [],
     int? proposableWaitingCount,
     int waitingLabor = 0,
   }) {
@@ -267,6 +272,7 @@ class PublicDemoMonthlyReportDisplayData {
       renewalLines: renewalLines,
       reputationLines: reputationLines,
       lostApplicantLines: lostApplicantLines,
+      clientAlertLines: clientAlertLines,
     );
   }
 }
@@ -377,6 +383,9 @@ String publicDemoMonthlyReportHiyoriLine(
 ) {
   if (data.isFinanciallyTerminal) return '今月の結果を振り返りましょう。';
   if (data.isFiscalYearCompleted) return '1年間の経営結果を確認しましょう。';
+  if (data.clientAlertLines.isNotEmpty) {
+    return '取引先の知らせがあります。ほかの営業先と、今後の資金を確認しましょう。';
+  }
   // 応募者が他社に決まった月は、求人の判断を促す（2026-12-22 再テストプレイ）.
   if (data.lostApplicantLines.isNotEmpty) {
     return '応募者が他社に決まりました。人手が要るなら、求人を出して補充するか決めましょう。';

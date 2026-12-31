@@ -438,6 +438,7 @@ class PublicDemoVacancy {
     this.projectId,
     this.tier,
     this.fill,
+    this.linkedClientId,
   });
 
   /// 辞めた社員のid（同じ月に同じ人の穴は1つ）.
@@ -454,6 +455,9 @@ class PublicDemoVacancy {
   final String? clientId;
   final String? projectId;
   final PublicDemoPosition? tier;
+
+  /// 取引先の倒産: 案件の id がない契約（[clientId] なし）の参画先.
+  final String? linkedClientId;
 
   /// 当てた人（'staff:社員id' か 'partner:候補id'）.
   final String? fill;
@@ -477,6 +481,7 @@ class PublicDemoVacancy {
     projectId: projectId,
     tier: tier,
     fill: fill,
+    linkedClientId: linkedClientId,
   );
 
   Map<String, dynamic> toJson() => {
@@ -492,6 +497,7 @@ class PublicDemoVacancy {
     if (projectId != null) 'projectId': projectId,
     if (tier != null) 'tier': tier!.saveName,
     if (fill != null) 'fill': fill,
+    if (linkedClientId != null) 'linkedClientId': linkedClientId,
   };
 
   factory PublicDemoVacancy.fromJson(Object? raw) {
@@ -509,7 +515,9 @@ class PublicDemoVacancy {
     final tierRaw = raw['tier'];
     final tier = PublicDemoPosition.fromName(tierRaw);
     final fill = raw['fill'];
-    if (key is! String ||
+    final linked = raw['linkedClientId'];
+    if ((linked != null && linked is! String) ||
+        key is! String ||
         month is! int ||
         quitter is! String ||
         project is! String ||
@@ -535,6 +543,7 @@ class PublicDemoVacancy {
       clientId: clientId as String?,
       projectId: projectId as String?,
       tier: tier,
+      linkedClientId: linked as String?,
       fill: fill as String?,
     );
   }

@@ -6,6 +6,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
 
+import 'test_support/client_bankruptcy_boards.dart';
 import 'test_support/public_demo_strategy_bot.dart';
 
 /// ランダムイベント残り8件（Owner承認 2026-12-17）.
@@ -25,6 +26,13 @@ void main() {
       if (kind.index >= PublicDemoRandomEvent.firstAddedKindIndex &&
           kind != PublicDemoRandomEventKind.companyTrip)
         kind,
+  ];
+
+  /// 月の抽選で出るもの. 取引先の倒産リスクは抽選から外した（兆しから始まる
+  /// 倒産 [PublicDemoClientBankruptcy] に置き換えた）.
+  final drawn = [
+    for (final kind in added)
+      if (kind != PublicDemoRandomEventKind.clientBankruptcy) kind,
   ];
 
   /// The first month start (seed order) whose open event satisfies [test].
@@ -73,7 +81,7 @@ void main() {
         }
       }
     }
-    expect(seen, containsAll(added));
+    expect(seen, containsAll(drawn));
   });
 
   test('every option of the added kinds says what it gains and what it '
@@ -106,7 +114,7 @@ void main() {
         );
       }
     }
-    expect(checked, added.toSet());
+    expect(checked, drawn.toSet());
   });
 
   test('a bad added event can be avoided or softened by an action or by '
@@ -117,7 +125,7 @@ void main() {
         e.reputation * 5 -
         e.lossAfterClose ~/ 10000 -
         e.endContract.length * 20;
-    for (final kind in added.where((k) => k.isBad)) {
+    for (final kind in drawn.where((k) => k.isBad)) {
       final aggregate = firstEvent(
         (a) => a.currentRandomEvent!.kind == kind,
         policy: PublicDemoStrategyPolicy.growthWithLoan,
@@ -246,15 +254,22 @@ void main() {
     '取引先の倒産: when the client does fall, leaving it costs 30万円 at '
     'the next close and the contract ends; the insurance keeps the money',
     () {
-      final aggregate = firstEvent((a) {
-        final event = a.currentRandomEvent!;
-        return event.kind == PublicDemoRandomEventKind.clientBankruptcy &&
-            event.month != 7 &&
-            PublicDemoRandomEvent.misfortuneOf(
-              runSeed: a.state.runSeed,
-              event: event,
-            );
-      });
+      // この判断は新しくは出ない（[PublicDemoClientBankruptcy] に置き換えた）。
+      // 出ていた時点のセーブが、これまでどおり決着することを確かめる.
+      PublicDemoAggregate? aggregate;
+      for (final a in botMonthStarts(seeds: 100)) {
+        if (a.state.month < 8 || a.state.month >= 14) continue;
+        for (final id in billingByClient(a).values.expand((ids) => ids)) {
+          final saved = withSavedBankruptcyRisk(a, id);
+          if (PublicDemoRandomEvent.misfortuneOf(
+            runSeed: saved.state.runSeed,
+            event: saved.currentRandomEvent!,
+          )) {
+            aggregate = saved;
+          }
+        }
+        if (aggregate != null) break;
+      }
       expect(aggregate, isNotNull);
       final event = aggregate!.currentRandomEvent!;
       final month = event.month;
@@ -363,34 +378,15 @@ void main() {
     });
   }
 
-  test('取引先の倒産: only comes to a company with two or more contracts '
-      'running past this month, so it never takes away the only sales', () {
-    var seen = 0;
-    for (var seed = 0; seed < 300; seed++) {
-      for (final policy in [
-        PublicDemoStrategyPolicy.conservative,
-        PublicDemoStrategyPolicy.standard,
-      ]) {
-        for (final a in monthStarts(seed, policy)) {
-          if (!a.randomEventIsOpen) continue;
-          final event = a.currentRandomEvent!;
-          if (event.kind != PublicDemoRandomEventKind.clientBankruptcy) {
-            continue;
-          }
-          seen++;
-          final running = a.workflow.assignments.where(
-            (x) =>
-                x.monthlyRate != null &&
-                (x.contractEndMonth ?? 0) > event.month,
-          );
-          expect(
-            running.length,
-            greaterThanOrEqualTo(2),
-            reason: 'seed $seed ${policy.kind.name} month ${event.month}',
-          );
-        }
-      }
-    }
-    expect(seen, greaterThan(0));
+  test('the old 取引先の倒産リスク decision is never drawn any more (取引先の倒産 '
+      'now comes with warnings and ends every contract)', () {
+    expect(
+      botMonthStarts(seeds: 150).where(
+        (a) =>
+            a.currentRandomEvent?.kind ==
+            PublicDemoRandomEventKind.clientBankruptcy,
+      ),
+      isEmpty,
+    );
   });
 }

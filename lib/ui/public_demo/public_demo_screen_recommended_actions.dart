@@ -273,6 +273,13 @@ extension _SRecommendedActions on _S {
     void emit(HomeRecommendedActionKind kind, VoidCallback invoke) =>
         add(kind, invoke, subjectName: e.name, targetId: e.id);
 
+    // 参画決定済みの人には、営業（スキルシート確認・営業開始・案件紹介・
+    // 再営業）を勧めない.
+    if (_game.isNextPlacementCommitted(e.id) &&
+        e.stage != PublicDemoSalesStage.ordered) {
+      return;
+    }
+
     switch (e.stage) {
       case PublicDemoSalesStage.waiting:
         if (readyForFieldSales(e.id) && !_game.isInHouseDeveloper(e.id)) {

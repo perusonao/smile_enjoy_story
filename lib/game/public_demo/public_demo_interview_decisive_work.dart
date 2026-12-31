@@ -15,6 +15,10 @@ abstract final class PublicDemoDecisiveWork {
   /// 仕事がまだない人（実務未経験）の1行.
   static const String noWorkLine = '決め手にできる仕事はまだありません';
 
+  /// 案件の技術の経験が条件の年数に届かない人の1行（届かない経験は決め手に
+  /// しない）.
+  static const String shortExperienceLine = '条件に届く経験の仕事はまだありません';
+
   /// 盛った経歴を突っ込まれる面談の仕事.
   static const String paddedWork = 'スキルシートに足した経験';
 
@@ -28,11 +32,21 @@ abstract final class PublicDemoDecisiveWork {
     final work = projectId == null
         ? null
         : workFor(aggregate, engineerId, projectId);
-    return work == null ? noWorkLine : '決め手はこの仕事でした：$work';
+    if (work == null) return noWorkLine;
+    if (work != paddedWork &&
+        isShort(aggregate.offerFitFor(engineerId, projectId!)!)) {
+      return shortExperienceLine;
+    }
+    return '決め手はこの仕事でした：$work';
   }
 
+  /// スキルシートに書く案件の技術の経験が、案件の条件に届かないか（未経験を
+  /// 含む）. 面談の理由の「経験が足りない」と同じ数え方.
+  static bool isShort(PublicDemoOfferFit fit) =>
+      fit.relevantMonths < fit.requiredYears * 12;
+
   /// [engineerId] の、面談で見る仕事を選ぶ. 盛った経歴を突っ込まれるなら、その
-  /// 足した経験. 仕事がなければ null.
+  /// 足した経験. 仕事がなければ null. 条件に届くかは見ない（[lineFor] が見る）.
   static String? workFor(
     PublicDemoAggregate aggregate,
     String engineerId,

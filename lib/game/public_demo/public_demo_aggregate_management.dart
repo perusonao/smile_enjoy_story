@@ -380,6 +380,13 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       ? null
       : management.staffRequestCommittedIdIn(state.month);
 
+  /// 来月からの参画が決まっていて、営業を勧めない人（増員の要請に出すと決まった
+  /// 人・受注したチーム案件の開始待ちの人）. 段階は待機・スキルシートのまま
+  /// なので、段階だけでは分からない（2026-12-31: 参画決定済みの人に
+  /// スキルシート確認・営業開始を出さない）.
+  bool isNextPlacementCommitted(String engineerId) =>
+      staffRequestCommittedId == engineerId || _isPendingTeamMember(engineerId);
+
   /// 増員の要請の相手 [engineerId] を、今は出せない理由（出せるなら null）.
   /// 出来事は前の月の締めで引くので、当月の営業で状況が変わっていることがある.
   String? staffRequestUnavailableReason(String engineerId) {

@@ -64,6 +64,7 @@ PublicDemoOfferSummary _offer(int i, {int rate = 60}) => PublicDemoOfferSummary(
   rate: (rate + i) * 10000,
   style: PublicDemoWorkStyle.values[i % 3],
   termMonths: i.isEven ? 3 : 6,
+  periodLabel: i.isEven ? '5月〜9月末' : '5月〜12月末',
 );
 
 PublicDemoAggregate _holding() {
@@ -206,7 +207,7 @@ void main() {
           expect(
             find.descendant(
               of: card,
-              matching: find.text('${o.termMonths}か月'),
+              matching: find.text(o.periodLabel),
             ),
             findsOneWidget,
           );

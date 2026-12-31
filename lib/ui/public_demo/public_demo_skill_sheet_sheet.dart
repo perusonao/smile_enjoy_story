@@ -34,6 +34,7 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
     required this.runtime,
     required this.currentAssignment,
     this.currentProjectTitle,
+    this.currentContractPeriod,
     this.profileLine,
     this.age,
   });
@@ -52,6 +53,9 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
   /// 参画中の案件の本当の名前（保存された仮名ではなく、提案のときと同じ名前）.
   final String? currentProjectTitle;
 
+  /// 参画中の契約期間（開始月・終了月）.
+  final String? currentContractPeriod;
+
   /// Opens the sheet and returns the same `Future<bool?>` shape the #117
   /// `showDialog<bool>` call used to: `true` on explicit confirm, `false` on
   /// Back, `null` on barrier dismiss.
@@ -62,6 +66,7 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
     required PublicDemoEngineerRuntime? runtime,
     required PublicDemoAssignment? currentAssignment,
     String? currentProjectTitle,
+    String? currentContractPeriod,
     String? profileLine,
     int? age,
   }) {
@@ -76,6 +81,7 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
         runtime: runtime,
         currentAssignment: currentAssignment,
         currentProjectTitle: currentProjectTitle,
+        currentContractPeriod: currentContractPeriod,
         profileLine: profileLine,
         age: age,
       ),
@@ -90,6 +96,7 @@ class PublicDemoSkillSheetSheet extends StatelessWidget {
       runtime: runtime,
       currentAssignment: currentAssignment,
       currentProjectTitle: currentProjectTitle,
+      currentContractPeriod: currentContractPeriod,
       profileLine: profileLine,
       age: age,
     );

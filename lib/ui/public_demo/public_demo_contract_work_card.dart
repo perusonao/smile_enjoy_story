@@ -1,9 +1,9 @@
+import '../../game/public_demo/public_demo_contract_period.dart';
 import 'package:flutter/material.dart';
 
 import '../../game/public_demo/public_demo_aggregate.dart';
 import '../../game/public_demo/public_demo_client_catalog.dart';
 import '../../game/public_demo/public_demo_contract_work.dart';
-import '../../game/public_demo/public_demo_month_label.dart';
 import 'frame/public_demo_frame_display.dart';
 
 /// 受託案件の入口（Owner決定 2026-12-21）: 営業タブに置くカード。
@@ -76,7 +76,7 @@ class PublicDemoContractWorkCard extends StatelessWidget {
               '依頼が届いています：${offer.title}'
               '（${PublicDemoCompanyCatalog.nameOf(offer.clientId)}・'
               '${publicDemoManYen(offer.fee)}・${offer.headcount}名・'
-              '${offer.durationMonths}か月）',
+              '${PublicDemoContractPeriod.range(offer.startMonth, offer.deadlineMonth)}）',
               key: Key('$cardKey-offer'),
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             )
@@ -141,7 +141,7 @@ class PublicDemoContractWorkCard extends StatelessWidget {
       const SizedBox(height: 4),
       Text(
         '進捗${project.progressPercent}％（予定${project.scheduledPercent}％）'
-        '${behind ? '・遅れ気味' : ''}・納期${publicDemoMonthLabel(project.deadlineMonth)}',
+        '${behind ? '・遅れ気味' : ''}・期間${PublicDemoContractPeriod.range(project.startMonth, project.deadlineMonth)}',
         style: TextStyle(
           fontSize: 12,
           color: behind ? scheme.error : Colors.black87,

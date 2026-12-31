@@ -304,6 +304,17 @@ class PublicDemoFrameDisplay {
   }
 
   /// Monthly labour cost of [engineerId] at [month] (給与 × 1.15).
+  /// 今月の請求がなく、待機している社員の人件費の合計（円）. 参画決定・営業へ
+  /// の配置転換・自社開発の担当は「待機」に数えない.
+  static int waitingLaborOf(PublicDemoAggregate aggregate) => [
+    for (final face in facesOf(aggregate))
+      if ((face.workState == PublicDemoFaceState.waiting ||
+              face.workState == PublicDemoFaceState.danger) &&
+          !isInSales(aggregate, face.engineerId) &&
+          !aggregate.isInHouseDeveloper(face.engineerId))
+        laborCostOf(aggregate, face.engineerId),
+  ].fold(0, (sum, labor) => sum + labor);
+
   static int laborCostOf(PublicDemoAggregate aggregate, String engineerId) =>
       PublicDemoSalary.laborCostFor(monthlySalaryOf(aggregate, engineerId));
 

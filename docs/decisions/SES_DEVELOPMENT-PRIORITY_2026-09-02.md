@@ -8,6 +8,18 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2026-12-31）— 朝テストプレイの優先度「高」3件
+
+次の3件だけを直す。PR #280は取り込まない。Draft PR（ブランチ`claude/inspiring-feynman-a2sdg0`、マージしない）。
+
+1. ひよりの赤字理由は大きい支出（移転・賞与など）を金額順に出す。「待機」は費用が出た月だけ
+2. 契約更新の「同条件」と単価上昇の不一致を直し、更新前後の単価を出す
+3. 契約期間の数え方を統一し、開始月・終了月を全画面で出す
+
+Report: `docs/reports/2026-12-31_morning_playtest_high_priority.md`
+
+---
+
 ## Owner指示（2026-12-30）— 夜テストプレイ指摘12件の2バッチ目（3件）
 
 指摘12件を3件ずつ直す計画の2バッチ目。次の3件だけを直す。PR #280は取り込まない。

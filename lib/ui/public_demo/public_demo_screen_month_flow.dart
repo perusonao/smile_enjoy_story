@@ -758,7 +758,9 @@ extension _SMonthFlow on _S {
         PublicDemoMonthGuardCandidate(
           id: decision.id,
           actionName: decision.title,
-          note: '決めないと、同条件で更新を申し込みます',
+          note: decision.ratePriceChanges
+              ? '決めないと更新を申し込みます（${decision.rateLine}）'
+              : '決めないと、同条件で更新を申し込みます（${decision.rateLine}）',
         ),
     for (final candidate in _recommendedActionCandidates)
       if (!candidate.action.kind.isInformational &&

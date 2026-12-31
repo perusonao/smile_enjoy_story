@@ -4,9 +4,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:smile_enjoy_story/game/public_demo/public_demo_contract_period.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_service.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
-import 'package:smile_enjoy_story/game/public_demo/public_demo_month_label.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_partner_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
@@ -227,7 +227,9 @@ void main() {
     expect(rect.right, lessThanOrEqualTo(_size.width));
     expect(find.textContaining(contract.name), findsWidgets);
     expect(
-      find.textContaining('${publicDemoMonthLabel(contract.startMonth)}から'),
+      find.textContaining(
+        PublicDemoContractPeriod.range(contract.startMonth, contract.endMonth),
+      ),
       findsWidgets,
     );
   });

@@ -695,7 +695,8 @@ class PublicDemoSalesDecisions {
                 id: 'replace-${assignment.engineerId}',
                 kind: PublicDemoDecisionKind.replacement,
                 title: '${assignment.engineerName}の次の案件',
-                detail: '今の契約は${PublicDemoContractPeriod.endLabel(6)}。別の案件に提案する',
+                detail:
+                    '今の契約は${PublicDemoContractPeriod.range(aggregate.contractStartMonthOf(assignment), 6)}。別の案件に提案する',
                 costLabel: needsTurn ? '行動1' : 'なし',
                 importance: 14,
                 engineerId: assignment.engineerId,
@@ -1809,7 +1810,7 @@ class PublicDemoSalesDecisions {
       title: '${_nameOf(aggregate, id)}の7月以降',
       situation: assignment == null
           ? ''
-          : assignmentTitle(aggregate, assignment),
+          : '${assignmentTitle(aggregate, assignment)}${assignment.contractEndMonth == null ? '' : '（${aggregate.contractPeriodRangeOf(assignment)}）'}',
       hiyoriOpinion: '続けられるなら一番安心です。',
       salesOpinion: '断られたらすぐ次を探しましょう。',
       salesVoiceName: _voice(aggregate),
@@ -1853,7 +1854,9 @@ class PublicDemoSalesDecisions {
       id: decision.id,
       title: '${_nameOf(aggregate, id)}の次の案件',
       chanceLegend: interviewScoreLegend,
-      situation: '今の契約は${PublicDemoContractPeriod.endLabel(6)}',
+      situation: assignment == null
+          ? '今の契約は6月末まで'
+          : '今の契約は${PublicDemoContractPeriod.range(aggregate.contractStartMonthOf(assignment), 6)}',
       hiyoriOpinion: '7月に待機が出ないようにしましょう。',
       salesOpinion: '別の案件ならすぐ当てられます。',
       salesVoiceName: _voice(aggregate),
@@ -2711,13 +2714,16 @@ class PublicDemoSalesDecisions {
     final contract = aggregate.workingContractOf(id);
     final end = contract?.contractEndMonth;
     final endLabel = end == null ? '' : publicDemoMonthLabel(end);
+    final period = contract == null || end == null
+        ? ''
+        : '契約期間${aggregate.contractPeriodRangeOf(contract)}。';
     return [
       if (aggregate.isNonRenewal(id))
         PublicDemoDecisionOption(
           id: 'keepRenewal',
           label: '「延長しない」を取り消す',
           cost: 'なし',
-          outcome: '$endLabel末の更新はふつうに判断する',
+          outcome: '$period$endLabel末の更新はふつうに判断する',
           ifDeclined: '$endLabel末で契約を終えて待機に戻る',
         )
       else
@@ -2726,7 +2732,7 @@ class PublicDemoSalesDecisions {
           label: '契約を延長しない',
           destructive: true,
           cost: 'なし',
-          outcome: '$endLabel末の満了で終わり、待機に戻る（評判は下がらない）',
+          outcome: '$period$endLabel末の満了で終わり、待機に戻る（評判は下がらない）',
           ifDeclined: '期限の月に更新するか決める',
           disabledReason: aggregate.nonRenewalBlockReason(id),
         ),

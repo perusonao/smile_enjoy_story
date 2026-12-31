@@ -1,4 +1,4 @@
-import 'public_demo_contract_period.dart';
+import 'public_demo_month_label.dart';
 import 'dart:math';
 
 import 'public_demo_employee_traits.dart';
@@ -883,13 +883,15 @@ class PublicDemoExtensionTiming {
   /// [endMonth] まであと何か月（今月を含めず）.
   static int monthsLeft(int month, int endMonth) => endMonth - month;
 
-  /// [month]（今月）を渡すと、期限はほかの画面と同じ「あと3か月（9月末まで）」
-  /// の形で出す.
+  /// [month]（今月）を渡すと、期限は「あと3か月（9月末まで）」の形で出す
+  /// （開始月を含む期間は、呼ぶ側が並べて出す）.
   static String label(int monthsLeft, {int? month}) {
     // 表示の残りは今月を含めて数える（参画中のボードと同じ）.
     final remaining = month == null
         ? (monthsLeft <= 0 ? '今月末まで' : 'あと${monthsLeft + 1}か月')
-        : PublicDemoContractPeriod.remainingLabel(month, month + monthsLeft);
+        : monthsLeft <= 0
+        ? '今月末まで'
+        : 'あと${monthsLeft + 1}か月（${publicDemoMonthLabel(month + monthsLeft)}末まで）';
     return monthsLeft <= 0
         ? '契約は$remaining'
         : monthsLeft <= talkWindowMonths

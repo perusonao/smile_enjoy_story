@@ -165,12 +165,14 @@ void main() {
         // Mission-2-completing action `ec(i)`'s own button offers a
         // not-yet-assigned engineer — see `activeProjectStatusCard`'s own
         // doc) — an eighth Text widget, still not a new fact line.
+        //
+        // 2026-12-31: 契約期間（開始月・終了月）の行が加わり、9つになる.
         expect(
           find.descendant(
             of: find.byKey(cardKey),
             matching: find.byType(Text),
           ),
-          findsNWidgets(8),
+          findsNWidgets(9),
         );
       },
     );

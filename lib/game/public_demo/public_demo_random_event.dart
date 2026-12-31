@@ -1,3 +1,4 @@
+import 'public_demo_contract_period.dart';
 import 'public_demo_assignment.dart';
 import 'public_demo_candidate_archetype.dart';
 import 'public_demo_company_trip.dart';
@@ -882,9 +883,11 @@ class PublicDemoRandomEvent {
             usesTurn: true,
             chancePercent: relation >= 65 ? 85 : 60,
             chanceReason: relationReason,
-            outcome: '来月から3か月、入門単価で参画',
+            outcome:
+                '${PublicDemoContractPeriod.range(event.month + 1, event.month + staffRequestTermMonths)}、入門単価で参画',
             failOutcome: '今回は見送られた（客先との関係が少し悪くなる）',
-            merit: '来月から3か月、入門単価で参画',
+            merit:
+                '${PublicDemoContractPeriod.range(event.month + 1, event.month + staffRequestTermMonths)}、入門単価で参画',
             demerit: '行動1回使う。見送られると客先との関係が少し悪くなる',
           ),
           const PublicDemoRandomEventOption(
@@ -1399,7 +1402,9 @@ class PublicDemoRandomEvent {
         return PublicDemoRandomEventEffect(
           relation: success ? const {} : {c!: -1},
           startStaffContract: success,
-          text: success ? '増員を受けた（来月から3か月）' : '増員の提案は見送られた',
+          text: success
+              ? '増員を受けた（${PublicDemoContractPeriod.range(event.month + 1, event.month + staffRequestTermMonths)}）'
+              : '増員の提案は見送られた',
         );
       case (PublicDemoRandomEventKind.staffRequest, 'decline'):
         return PublicDemoRandomEventEffect(

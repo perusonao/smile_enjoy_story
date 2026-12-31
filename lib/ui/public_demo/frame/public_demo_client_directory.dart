@@ -155,11 +155,11 @@ class PublicDemoUpperClientEntry {
               for (final a in mine)
                 '${a.engineerName}・${game.assignmentTitleOf(a)}'
                     '${a.monthlyRate == null ? '' : '・${(a.monthlyRate! / 10000).round()}万円'}'
-                    '${a.contractEndMonth == null ? '' : '・${PublicDemoContractPeriod.remainingLabel(month, a.contractEndMonth!)}'}',
+                    '${a.contractEndMonth == null ? '' : '・${game.contractPeriodLabelOf(a)}'}',
               for (final c in game.state.management.partnerContracts)
                 if (c.clientId == id && c.worksIn(month))
                   'BP ${c.name}・${c.projectName}・${(c.rate / 10000).round()}万円'
-                      '・${PublicDemoContractPeriod.remainingLabel(month, c.endMonth)}',
+                      '・${PublicDemoContractPeriod.label(month, c.startMonth, c.endMonth)}',
             ],
             past: past,
             recentDeclines: book.recentDeclines(id, month),
@@ -298,13 +298,13 @@ class PublicDemoPartnerCompanyEntry {
               for (final c in myContracts)
                 if (c.worksIn(month))
                   '${c.name}・${c.projectName}・${(c.rate / 10000).round()}万円'
-                      '・${PublicDemoContractPeriod.endLabel(c.endMonth)}',
+                      '・${PublicDemoContractPeriod.label(month, c.startMonth, c.endMonth)}',
             ],
             past: [
               for (final c in myContracts.reversed)
                 if (c.endMonth < month)
                   '${c.name}・${c.projectName}・${(c.rate / 10000).round()}万円'
-                      '・${c.endMonth - c.startMonth + 1}か月・契約満了',
+                      '・${PublicDemoContractPeriod.range(c.startMonth, c.endMonth)}・契約満了',
             ],
             available: mine.length,
             points: game.clientBook.pointsOf(

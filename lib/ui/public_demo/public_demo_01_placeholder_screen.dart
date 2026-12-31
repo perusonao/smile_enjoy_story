@@ -472,6 +472,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
 
   /// 直前の締めの入金の内訳（締める直前の見込みから。月末の経営結果に出す）.
   List<PublicDemoMoneyShare> _closedIncomeShares = const [];
+
+  /// 締めた月の、待機の人の人件費（締める直前の盤面から控える）.
+  int _closedWaitingLabor = 0;
   String? _guideFailureLine;
 
   /// 解放の告知で、設定タブを入口のカードまで送り終えた鍵（1回だけ送る）.
@@ -608,6 +611,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         _game.state.latestMonthlyCashFlow?.month) {
       _closedIncomeShares =
           _game.moneyOutlook?.incomeThisMonthShares ?? const [];
+      _closedWaitingLabor = PublicDemoFrameDisplay.waitingLaborOf(_game);
     }
     setState(() => _game = next);
     if (waitTip != null && PublicDemoGuide.waitKeys.contains(waitTip)) {
@@ -714,6 +718,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
             event.text,
       ],
       incomeShares: _closedIncomeShares,
+      waitingLabor: _closedWaitingLabor,
       money: switch (_game.latestMoneyResult) {
         final money? when money.actual.month == closedMonth => money,
         _ => null,

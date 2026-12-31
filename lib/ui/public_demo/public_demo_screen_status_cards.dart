@@ -503,6 +503,12 @@ extension _SStatusCards on _S {
             style: const TextStyle(fontSize: 13),
             overflow: TextOverflow.ellipsis,
           ),
+          if (_game.contractPeriodLabelOf(a) case final period?)
+            Text(
+              '契約期間：$period',
+              key: Key('public-demo-active-project-period-${a.engineerId}'),
+              style: const TextStyle(fontSize: 13),
+            ),
           const SizedBox(height: 8),
           _assignmentMetricBar(label: '納期プレッシャー', value: a.deliveryPressure),
           const SizedBox(height: 6),

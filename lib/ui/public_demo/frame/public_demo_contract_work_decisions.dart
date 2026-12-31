@@ -1,3 +1,4 @@
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_catalog.dart';
 import '../../../game/public_demo/public_demo_contract_work.dart';
@@ -48,7 +49,7 @@ class PublicDemoContractWorkDecisions {
         title: '受託の依頼：${offer.title}',
         detail:
             '${_clientName(offer.clientId)}・${_man(offer.fee)}・'
-            '${offer.durationMonths}か月・${offer.headcount}名',
+            '${PublicDemoContractPeriod.range(offer.startMonth, offer.deadlineMonth)}・${offer.headcount}名',
         costLabel: 'なし',
         importance: importance,
         buttonLabel: '条件を見る',
@@ -131,11 +132,11 @@ class PublicDemoContractWorkDecisions {
       situation:
           '${_clientName(offer.clientId)}から「${offer.title}」の依頼。'
           '報酬${_man(offer.fee)}（人月${_man(offer.feePerPersonMonth)}）・'
-          '${offer.headcount}名で${offer.durationMonths}か月・納期は$deadline。'
+          '${offer.headcount}名で${PublicDemoContractPeriod.range(offer.startMonth, offer.deadlineMonth)}（${offer.durationMonths}か月）・納期は$deadline。'
           '納品できれば$payoutに一括で入金。間に合わなければ違約金${_man(offer.penalty)}'
           'と、評判・信頼度が下がる',
       hiyoriOpinion:
-          '担当の${offer.headcount}名は${offer.durationMonths}か月、SESの案件に出せません。'
+          '担当の${offer.headcount}名は${PublicDemoContractPeriod.range(offer.startMonth, offer.deadlineMonth)}、SESの案件に出せません。'
           '遅れたら残業・増員・納期交渉で立て直す必要があります。'
           '単価が高い案件ほど要求が重い傾向があります。',
       salesOpinion: '納品できれば一括で大きな利益になり、取引先の信頼度も上がります。',

@@ -6,7 +6,6 @@ import '../../../game/public_demo/public_demo_age.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_employee_traits.dart';
-import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_nurture.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
@@ -301,17 +300,6 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
 
   // ---- BP試用 ----
 
-  /// 始まる前・終わった契約は期間、続いている契約は残り（ほかの画面と同じ）.
-  static String _bpTerm(int month, int start, int end) {
-    if (start > month) {
-      return '${publicDemoMonthLabel(start)}から・'
-          '${PublicDemoContractPeriod.endLabel(end)}';
-    }
-    return end < month
-        ? PublicDemoContractPeriod.endLabel(end)
-        : PublicDemoContractPeriod.remainingLabel(month, end);
-  }
-
   Widget _bp() {
     final a = _a;
     final trials = a.bpTrials;
@@ -348,7 +336,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
                       ),
                       Text(
                         '契約の質 ${t.grade.label}・${t.contract.projectName}・'
-                        '${_bpTerm(month, t.contract.startMonth, t.contract.endMonth)}',
+                        '${PublicDemoContractPeriod.label(month, t.contract.startMonth, t.contract.endMonth)}',
                         style: const TextStyle(fontSize: 11),
                       ),
                     ],
@@ -424,7 +412,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
                   style: const TextStyle(fontSize: 11),
                 ),
                 Text(
-                  '契約更新：${PublicDemoExtensionTiming.label(quality.monthsLeft ?? 99, month: a.state.month)}',
+                  '契約更新：${a.contractPeriodRangeOf(a.workingContractOf(e.id)!)}・${PublicDemoExtensionTiming.label(quality.monthsLeft ?? 99, month: a.state.month)}',
                   key: Key('public-demo-extension-${e.id}'),
                   style: TextStyle(
                     fontSize: 11,

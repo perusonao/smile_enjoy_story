@@ -71,7 +71,7 @@ class PublicDemoPartnerDecisions {
       tall: true,
       title: '協力会社のBPを提案するか',
       situation:
-          '単価から支払いを引いた差額が粗利。来月から3か月か6か月で契約は終わる${working > 0 ? '（今働いているBP $working人）' : ''}',
+          '単価から支払いを引いた差額が粗利。契約は${publicDemoMonthLabel(aggregate.state.month + 1)}〜${publicDemoMonthLabel(aggregate.state.month + 3)}末か${publicDemoMonthLabel(aggregate.state.month + 6)}末まで${working > 0 ? '（今働いているBP $working人）' : ''}',
       hiyoriOpinion: '粗利は社員より薄いですが、採用も待機のお金もいりません。',
       // 360×800 に収めるため営業の一言は出さない（通りにくさは成功率の
       // 理由に書く）.
@@ -135,8 +135,7 @@ class PublicDemoPartnerDecisions {
         line: line.startsWith('BP：') ? line.substring(3) : line,
         detail: contract == null
             ? null
-            : '${publicDemoMonthLabel(contract.startMonth)}から'
-                  '${PublicDemoContractPeriod.endLabel(contract.endMonth)}働く',
+            : '${PublicDemoContractPeriod.range(contract.startMonth, contract.endMonth)}で働く',
       ),
     );
   }

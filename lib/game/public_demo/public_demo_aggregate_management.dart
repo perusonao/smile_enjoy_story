@@ -104,6 +104,79 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     );
   }
 
+  /// 今月の出来事が、月末の締めで [engineerId] の単価に与える増減（未回答
+  /// なら「選ばない場合」の分）. 更新の前後の単価を締める前に出すのに使う.
+  int pendingRateDeltaFor(String engineerId) {
+    if (!PublicDemoRandomEvent.enabled || state.month >= state.runEndMonth) {
+      return 0;
+    }
+    final event = management.randomEventFor(state.month);
+    if (event == null || event.kind == PublicDemoRandomEventKind.companyTrip) {
+      return 0;
+    }
+    final choice = management.randomEventChoiceFor(state.month);
+    final effect = PublicDemoRandomEvent.effectFor(
+      event: event,
+      optionId: choice?.split(':').first,
+      success:
+          choice != null && !choice.endsWith(PublicDemoRandomEvent.failSuffix),
+      targetWorking: workflow
+          .assignedEngineerIds(month: state.month)
+          .contains(event.targetId),
+      misfortune: PublicDemoRandomEvent.misfortuneOf(
+        runSeed: state.runSeed,
+        event: event,
+      ),
+      trip: null,
+    );
+    return effect.rate[engineerId] ?? 0;
+  }
+
+  /// 更新の前後の単価（今の単価・交渉しない場合の更新後・交渉が通った場合）.
+  ({int before, int delta, int sameAfter, int raisedAfter})
+  renewalRatePreviewOf(PublicDemoAssignment assignment) {
+    final before = assignment.monthlyRate ?? 0;
+    final delta = pendingRateDeltaFor(assignment.engineerId);
+    return (
+      before: before,
+      delta: delta,
+      sameAfter: before + delta,
+      raisedAfter: renewalRaisedRateFor(assignment) + delta,
+    );
+  }
+
+  /// この契約の開始月（試用期間を含む、請求の始まる月）.
+  int contractStartMonthOf(PublicDemoAssignment assignment) =>
+      PublicDemoContractPeriod.startMonth(
+        month: state.month,
+        monthsCredited: assignment.monthsCredited,
+        working: workflow
+            .assignedEngineerIds(month: state.month)
+            .contains(assignment.engineerId),
+        monthClosed: state.fiscalYearCompleted,
+      );
+
+  /// 「5月〜9月末（あと3か月）」. 期限のない契約は null.
+  String? contractPeriodLabelOf(PublicDemoAssignment assignment) {
+    final end = assignment.contractEndMonth;
+    if (end == null) return null;
+    return PublicDemoContractPeriod.label(
+      state.month,
+      contractStartMonthOf(assignment),
+      end,
+    );
+  }
+
+  /// 「5月〜9月末」（残りを付けない形）. 期限のない契約は null.
+  String? contractPeriodRangeOf(PublicDemoAssignment assignment) {
+    final end = assignment.contractEndMonth;
+    if (end == null) return null;
+    return PublicDemoContractPeriod.range(
+      contractStartMonthOf(assignment),
+      end,
+    );
+  }
+
   /// 単価交渉（2026-12-18）: 「単価交渉して更新」が通ったときの単価.
   int renewalRaisedRateFor(PublicDemoAssignment assignment) =>
       (assignment.monthlyRate ?? 0) + _renewalRaiseFor(assignment);
@@ -767,7 +840,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             PublicDemoManagementEvent(
               month: state.month,
               kind: PublicDemoManagementEventKind.teamProjectWon,
-              text: '${kind.label}を受注（$names、来月から6か月$keyFactor）',
+              text:
+                  '${kind.label}を受注（$names、${PublicDemoContractPeriod.range(state.month + 1, state.month + PublicDemoTeamProject.termMonths)}$keyFactor）',
             ),
           );
     } else {
@@ -1461,6 +1535,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     final billedIds = workflow.assignedEngineerIds(month: month);
     final relationDeltas = <String, int>{};
     final renewals = <String, int>{};
+    // 更新の結果の表示: 変更前の単価と結果（単価が確定したあとで文を作る）.
+    final renewalFacts = <String, (PublicDemoRenewalOutcome, int, String)>{};
     final endedIds = <String>{};
     // スキルシートの案件履歴（2026-12-20）: 契約の終わり方.
     final endReasons = <String, String>{};
@@ -1589,12 +1665,20 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         endedIds.add(assignment.engineerId);
         endReasons[assignment.engineerId] = '更新せず契約満了';
       }
+      final heading = '$name（${assignmentTitleOf(assignment)}）';
+      if (outcome.continues && assignment.monthlyRate != null) {
+        renewalFacts[assignment.engineerId] = (
+          outcome,
+          assignment.monthlyRate!,
+          heading,
+        );
+      }
       events.add(
         PublicDemoManagementEvent(
           month: month,
           kind: PublicDemoManagementEventKind.renewal,
           engineerId: assignment.engineerId,
-          text: '$name（${assignmentTitleOf(assignment)}）: ${outcome.label}',
+          text: '$heading: ${outcome.label}',
         ),
       );
     }
@@ -1875,6 +1959,28 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         endedIds: endedIds,
         rateDeltas: rateDeltas,
       );
+      // 更新の結果に、実際の更新前後の単価を書く.
+      for (var i = 0; i < events.length; i++) {
+        final event = events[i];
+        final fact = renewalFacts[event.engineerId];
+        if (fact == null ||
+            event.kind != PublicDemoManagementEventKind.renewal) {
+          continue;
+        }
+        final after = nextWorkflow.assignments
+            .where((a) => a.engineerId == event.engineerId)
+            .firstOrNull
+            ?.monthlyRate;
+        if (after == null) continue;
+        final (outcome, before, heading) = fact;
+        events[i] = PublicDemoManagementEvent(
+          month: event.month,
+          kind: event.kind,
+          engineerId: event.engineerId,
+          text:
+              '$heading: ${PublicDemoContract.renewalResultText(outcome: outcome, before: before, after: after, raise: renewals[event.engineerId] ?? 0, eventDelta: rateDeltas[event.engineerId] ?? 0)}',
+        );
+      }
       // 案件履歴に残す「盛り」は、印を外す前に控える.
       final paddedEnded = {
         for (final a in ended)

@@ -139,10 +139,9 @@ class PublicDemoEmployeeCardData {
               place: PublicDemoFrameDisplay.isInSales(aggregate, engineer.id)
                   ? PublicDemoFrameDisplay.salesPlaceOf(aggregate, engineer.id)
                   : working && assignment != null
-                  ? PublicDemoSalesDecisions.assignmentTitle(
-                      aggregate,
-                      assignment,
-                    )
+                  ? '${aggregate.contractPeriodRangeOf(assignment) ?? ''} '
+                            '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}'
+                        .trim()
                   : face?.workState == PublicDemoFaceState.pending
                   ? PublicDemoEmployeeCardData.pendingPlace
                   : aggregate.isInHouseDeveloper(engineer.id)
@@ -2012,10 +2011,13 @@ enum PublicDemoSalesPhase {
                 ? PublicDemoFrameDisplay.salesPlaceOf(aggregate, engineer.id)
                 : assignment == null
                 ? null
-                : PublicDemoSalesDecisions.assignmentTitle(
-                    aggregate,
-                    assignment,
-                  ),
+                : [
+                    ?aggregate.contractPeriodRangeOf(assignment),
+                    PublicDemoSalesDecisions.assignmentTitle(
+                      aggregate,
+                      assignment,
+                    ),
+                  ].join(' '),
           ),
         );
         continue;

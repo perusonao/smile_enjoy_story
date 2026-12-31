@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_contract.dart';
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_exact_man.dart';
 import '../../../game/public_demo/public_demo_project_generator.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
@@ -30,6 +31,7 @@ class PublicDemoOfferSummary {
     required this.rate,
     required this.style,
     required this.termMonths,
+    required this.periodLabel,
     this.fieldLabel = '',
     this.position,
     this.gapLabel = '',
@@ -71,6 +73,9 @@ class PublicDemoOfferSummary {
   final int rate;
   final PublicDemoWorkStyle style;
   final int termMonths;
+
+  /// 参画した場合の契約期間（「8月〜10月末」）.
+  final String periodLabel;
 
   /// [engineerId] が保持している合格オファーを、比べやすい形で.
   static List<PublicDemoOfferSummary> heldOf(
@@ -114,6 +119,12 @@ class PublicDemoOfferSummary {
     final labor = PublicDemoFrameDisplay.laborCostOf(aggregate, engineerId);
     final rate =
         aggregate.offeredRateOf(engineerId, projectId) ?? project.monthlyRate;
+    final month = aggregate.state.month;
+    final term = PublicDemoContract.termFor(
+      runSeed: aggregate.state.runSeed,
+      startMonth: PublicDemoContract.termStartFor(month),
+      contractIdentity: '$engineerId:$projectId',
+    );
     return PublicDemoOfferSummary(
       deficit: labor > 0 && rate < labor
           ? '赤字：粗利${publicDemoExactManYen(rate - labor)}/月'
@@ -142,10 +153,11 @@ class PublicDemoOfferSummary {
       preference: aggregate.workPreferenceFor(engineerId),
       fieldLabel: PublicDemoField.label(project.project.industry),
       settlement: project.project.settlementRange,
-      termMonths: PublicDemoContract.termFor(
-        runSeed: aggregate.state.runSeed,
-        startMonth: PublicDemoContract.termStartFor(aggregate.state.month),
-        contractIdentity: '$engineerId:$projectId',
+      termMonths: term,
+      // 7月より前の受注は翌月から働き（試用）、契約は7月からの1期.
+      periodLabel: PublicDemoContractPeriod.range(
+        month >= PublicDemoContract.firstTermMonth ? month : month + 1,
+        PublicDemoContract.termStartFor(month) + term - 1,
       ),
     );
   }
@@ -531,7 +543,7 @@ class _OfferCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: Text(
-                        '${offer.termMonths}か月',
+                        offer.periodLabel,
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,

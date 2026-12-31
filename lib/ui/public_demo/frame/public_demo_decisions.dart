@@ -4,6 +4,7 @@ import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_assignment.dart';
 import '../../../game/public_demo/public_demo_contract.dart';
+import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_founding_loan.dart';
 import '../../../game/public_demo/public_demo_management_state.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
@@ -220,7 +221,15 @@ class PublicDemoPendingDecision {
     this.applicantId,
     this.buttonLabel = '決める',
     this.forced = false,
+    this.rateLine,
+    this.ratePriceChanges = false,
   });
+
+  /// 契約更新: 更新前後の単価（「単価74万円→74万円/月」）.
+  final String? rateLine;
+
+  /// 契約更新: 交渉しなくても単価が動く（出来事の増減が乗る）.
+  final bool ratePriceChanges;
 
   final String id;
   final PublicDemoDecisionKind kind;
@@ -454,13 +463,20 @@ class PublicDemoDecisions {
           aggregate.isNonRenewal(assignment.engineerId)) {
         continue;
       }
+      final preview = aggregate.renewalRatePreviewOf(assignment);
+      final rateLine = PublicDemoContract.rateLine(
+        preview.before,
+        preview.sameAfter,
+      );
       items.add(
         PublicDemoPendingDecision(
           id: 'renewal-${assignment.engineerId}',
           kind: PublicDemoDecisionKind.renewal,
           title: '${assignment.engineerName}の契約更新',
+          rateLine: rateLine,
+          ratePriceChanges: preview.delta != 0,
           detail:
-              '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}・単価${publicDemoManYen(assignment.monthlyRate ?? 0)}/月${PublicDemoSettlement.suffix(PublicDemoSettlement.rangeFor(runSeed: aggregate.state.runSeed, caseId: assignment.projectId ?? assignment.projectName))}。今月末で期限',
+              '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}・${aggregate.contractPeriodRangeOf(assignment)}・$rateLine${PublicDemoSettlement.suffix(PublicDemoSettlement.rangeFor(runSeed: aggregate.state.runSeed, caseId: assignment.projectId ?? assignment.projectName))}。今月末で期限',
           costLabel: '交渉は行動1',
           importance: 30,
           engineerId: assignment.engineerId,
@@ -803,7 +819,19 @@ class PublicDemoDecisions {
     final negotiateEnds = 100 - (negotiate > same ? negotiate : same);
     final sameAfterFail = 100 - negotiate - negotiateEnds;
     final rate = assignment.monthlyRate ?? 0;
-    final raised = aggregate.renewalRaisedRateFor(assignment);
+    final preview = aggregate.renewalRatePreviewOf(assignment);
+    final raised = preview.raisedAfter;
+    final sameLine = PublicDemoContract.rateLine(rate, preview.sameAfter);
+    final raisedRateLine = PublicDemoContract.rateLine(rate, raised);
+    final period = aggregate.contractPeriodRangeOf(assignment)!;
+    final nextPeriod = PublicDemoContractPeriod.range(
+      aggregate.contractStartMonthOf(assignment),
+      assignment.contractEndMonth! + assignment.contractTermMonths!,
+    );
+    final eventNote = preview.delta == 0
+        ? ''
+        : '（今月の出来事で${publicDemoManYen(preview.delta, signed: true)}）';
+    final raiseStep = raised - preview.sameAfter;
     // ポジションと単価を並べる（2026-12-20）.
     final position =
         assignment.priceTier ??
@@ -814,11 +842,6 @@ class PublicDemoDecisions {
     );
     final line = PublicDemoPosition.lineFor(
       rate,
-      position: position,
-      range: range,
-    );
-    final raisedLine = PublicDemoPosition.lineFor(
-      raised,
       position: position,
       range: range,
     );
@@ -838,16 +861,18 @@ class PublicDemoDecisions {
       tall: true,
       title: '${assignment.engineerName}の契約をどうするか',
       situation:
-          '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}（$line）が今月末で期限$gapNote。決めなければ同条件で更新を申し込む',
-      hiyoriOpinion: '交渉が通らなくても同条件で申し込めます。ただ、客先との関係は下がります。',
-      salesOpinion: '+5万円は半年で30万円の差です。関係が良いうちに単価を上げましょう。',
+          '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}（$line）$periodが今月末で期限$gapNote。決めなければ${preview.delta == 0 ? '同条件で' : ''}更新を申し込む',
+      hiyoriOpinion:
+          '交渉が通らなくても${preview.delta == 0 ? '同条件で' : ''}更新は申し込めます。ただ、客先との関係は下がります。',
+      salesOpinion:
+          '+${publicDemoManYen(raiseStep)}は半年で${publicDemoManYen(raiseStep * 6)}の差です。関係が良いうちに単価を上げましょう。',
       salesVoiceName: salesVoiceNameFor(aggregate),
       options: [
         PublicDemoDecisionOption(
           id: PublicDemoRenewalChoice.renewSame.name,
-          label: '同条件で更新',
+          label: preview.delta == 0 ? '同条件で更新' : '交渉せず更新',
           cost: 'なし',
-          outcome: '$lineのまま続ける（終了${100 - same}%）',
+          outcome: '$sameLine$eventNote・更新後$nextPeriod（終了${100 - same}%）',
           chance: PublicDemoChance.ofPercent(same),
           chanceNote: '$same%',
           chanceReason: reason,
@@ -858,7 +883,7 @@ class PublicDemoDecisions {
           label: '単価交渉して更新',
           cost: '行動1',
           outcome:
-              '通れば$raisedLineで更新。だめでも同条件の更新を申し込む（同条件で更新$sameAfterFail%・'
+              '通れば$raisedRateLineで更新。だめでも更新を申し込む（$sameLine・$sameAfterFail%、'
               '終了$negotiateEnds%）。通らないと客先との関係が下がる（−${PublicDemoContract.failedNegotiationRelationPenalty}）',
           chance: PublicDemoChance.ofPercent(negotiate),
           chanceNote: '$negotiate%',
@@ -916,7 +941,8 @@ class PublicDemoDecisions {
           id: 'propose',
           label: '提案する',
           cost: '行動1',
-          outcome: '受注すれば来月から6か月の契約',
+          outcome:
+              '受注すれば${PublicDemoContractPeriod.range(aggregate.state.month + 1, aggregate.state.month + PublicDemoTeamProject.termMonths)}の契約',
           chance: PublicDemoChance.ofPercent(chance),
           chanceNote: '$chance%',
           chanceReason: '${kind.label}の基本の見込み${repActive ? '+営業担当' : ''}',

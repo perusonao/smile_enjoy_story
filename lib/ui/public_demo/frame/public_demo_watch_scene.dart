@@ -44,6 +44,7 @@ class PublicDemoWatchActor {
     this.monthlyRate,
     this.billedAmount,
     this.remainingMonths,
+    this.periodLabel,
     this.chance,
     this.personality,
     this.growthSteps = 0,
@@ -65,6 +66,9 @@ class PublicDemoWatchActor {
   /// 今月の精算後の請求額（円）.
   final int? billedAmount;
   final int? remainingMonths;
+
+  /// 「5月〜9月末（あと3か月）」（参画中だけ）.
+  final String? periodLabel;
 
   /// 面談の見込み（%）.
   final int? chance;
@@ -232,6 +236,9 @@ class PublicDemoWatchScene {
           monthlyRate: entry?.monthlyRate,
           billedAmount: entry?.billedAmount,
           remainingMonths: entry?.remainingMonths,
+          periodLabel: entry?.remainingMonths == null
+              ? null
+              : entry?.remainingLabel,
           chance: chance,
           personality: aggregate.personalityOf(id),
           growthSteps: aggregate.growthStepsOf(id),

@@ -2,6 +2,7 @@ import 'public_demo_assignment.dart';
 import 'public_demo_assignment_pricing.dart';
 import 'public_demo_client_book.dart';
 import 'public_demo_client_catalog.dart';
+import 'public_demo_numbers.dart';
 import 'public_demo_rng.dart';
 import 'public_demo_stage4_rules.dart';
 import 'public_demo_state.dart';
@@ -104,13 +105,44 @@ class PublicDemoClientBankruptcy {
     return targets[random.nextInt(targets.length)];
   }
 
-  static String paymentDelayText(String clientId, int working) =>
-      '気になる兆し：${PublicDemoCompanyCatalog.nameOf(clientId)}の支払いが遅れています'
-      '（参画中$working人）。新しい案件の募集も止まりました';
+  /// 兆しの知らせ（最初の知らせから、影響を受ける全員と未入金の内訳を出す）.
+  static String paymentDelayText(
+    String clientId, {
+    required List<String> people,
+    required List<({String name, int yen})> unpaid,
+  }) =>
+      '気になる兆し：${PublicDemoCompanyCatalog.nameOf(clientId)}の支払いが遅れています。'
+      '新しい案件の募集も止まりました'
+      '${exposureText(people: people, unpaid: unpaid)}';
 
-  static String rumorText(String clientId, int working) =>
+  static String rumorText(
+    String clientId, {
+    required List<String> people,
+    required List<({String name, int yen})> unpaid,
+  }) =>
       '気になる噂：${PublicDemoCompanyCatalog.nameOf(clientId)}は資金繰りが厳しいらしい。'
-      '倒産すると参画中の$working人の契約が同時に終わります';
+      '倒産すると参画中の${people.length}人の契約が同時に終わります'
+      '${exposureText(people: people, unpaid: unpaid)}';
+
+  /// 影響を受ける全員の名前と、まだ入金されていない今月分の売上の内訳.
+  /// このゲームでは締めた月の売上は倒産しても翌月入るので、そう書く.
+  static String exposureText({
+    required List<String> people,
+    required List<({String name, int yen})> unpaid,
+  }) {
+    // 内訳を足すと合計になるように、1人ずつ万円に丸めてから足す.
+    final total = unpaid.fold<int>(
+      0,
+      (sum, u) => sum + PublicDemoNumbers.man(u.yen),
+    );
+    return '\n影響を受ける全員（${people.length}人）：'
+        '${people.isEmpty ? 'なし' : people.join('・')}'
+        '${unpaid.isEmpty ? '' : '\n未入金 $total万円（来月入金予定）＝'
+                  '${unpaid.map((u) => '${u.name} ${_man(u.yen)}').join('・')}'
+                  '\n※倒産しても、締めた月の分は入金されます'}';
+  }
+
+  static String _man(int yen) => '${PublicDemoNumbers.man(yen)}万円';
 
   static String bankruptcyText(String clientId, List<String> names) =>
       '取引先の倒産：${PublicDemoCompanyCatalog.nameOf(clientId)}の破産手続きが始まりました。'

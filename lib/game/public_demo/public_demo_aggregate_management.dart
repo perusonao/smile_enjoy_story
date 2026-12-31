@@ -1140,8 +1140,37 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         if (billing.contains(a.engineerId))
           ?PublicDemoClientBankruptcy.clientOf(nextState, a),
     ];
-    int countAt(String clientId) =>
-        working.where((id) => id == clientId).length;
+    // 影響を受ける全員: 来月も参画している社員と、席のあるBP人材.
+    List<String> peopleAt(String clientId) => [
+      for (final a in nextWorkflow.assignments)
+        if (billing.contains(a.engineerId) &&
+            PublicDemoClientBankruptcy.clientOf(nextState, a) == clientId)
+          _engineerName(a.engineerId),
+      for (final c in m.partnerContracts)
+        if (c.clientId == clientId && c.holdsSeatIn(month + 1)) 'BP${c.name}',
+    ];
+    // 未入金: 締めた月にこの取引先へ請求した分（翌月入金）.
+    List<({String name, int yen})> unpaidAt(String clientId) {
+      final clientByEngineer = {
+        for (final a in workflow.assignments)
+          a.engineerId: PublicDemoClientBankruptcy.clientOf(state, a),
+      };
+      return [
+        for (final b in PublicDemoAssignmentPricing.assignedBillings(
+          state: state,
+          workflow: workflow,
+        ))
+          if (b.engineerId case final id?)
+            if (clientByEngineer[id] == clientId)
+              (name: _engineerName(id), yen: b.amount),
+        for (final c in PublicDemoPartnerStaff.activeIn(
+          state.management,
+          month,
+        ))
+          if (c.clientId == clientId) (name: 'BP${c.name}', yen: c.rate),
+      ];
+    }
+
     void note(String text) => events.add(
       PublicDemoManagementEvent(
         month: month,
@@ -1156,7 +1185,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         note(
           PublicDemoClientBankruptcy.rumorText(
             omen.clientId,
-            countAt(omen.clientId),
+            people: peopleAt(omen.clientId),
+            unpaid: unpaidAt(omen.clientId),
           ),
         );
       }
@@ -1169,7 +1199,13 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       workingClientIds: working.toSet(),
     );
     if (target == null) return m;
-    note(PublicDemoClientBankruptcy.paymentDelayText(target, countAt(target)));
+    note(
+      PublicDemoClientBankruptcy.paymentDelayText(
+        target,
+        people: peopleAt(target),
+        unpaid: unpaidAt(target),
+      ),
+    );
     return m.copyWith(
       clientBook: m.clientBook.copyWith(
         omenMonths: {...m.clientBook.omenMonths, target: month},

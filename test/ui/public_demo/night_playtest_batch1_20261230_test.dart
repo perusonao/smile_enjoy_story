@@ -138,6 +138,22 @@ void main() {
       );
       expect(textOf('minus'), '引く ${publicDemoManYen(-minus)}', reason: reason);
       expect(_man(plus) - _man(minus), closeTo(_man(v.value), 1));
+      // 式は大きく、固定費と賞与の積立は別々に出す.
+      final formula = tester.widget<Text>(
+        find.byKey(const Key('public-demo-accounting-value-formula')),
+      );
+      expect(formula.style!.fontSize, greaterThanOrEqualTo(16));
+      expect(formula.data, endsWith(' ${publicDemoManYen(v.value)}'));
+      if (v.fixedCost > 0) {
+        expect(
+          find.byKey(const Key('public-demo-accounting-fixed-cost-detail')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('固定費 −'), findsOneWidget);
+      }
+      if (v.bonusReserve > 0) {
+        expect(find.textContaining('賞与の積立 −'), findsOneWidget);
+      }
       if (plus > 0) {
         expect(
           find.byKey(const Key('public-demo-accounting-value-bar-plus')),

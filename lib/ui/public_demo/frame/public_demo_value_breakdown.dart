@@ -22,7 +22,7 @@ class PublicDemoValueBreakdownText {
   ].join();
 
   /// 企業価値の内訳（1文）: 純資金（内訳）+稼ぐ力（月額×6）−実績の浅い分
-  /// −定着の割引−待機−固定費・賞与−退職−資金ショート歴.
+  /// −定着の割引−待機−固定費−賞与の積立−退職−資金ショート歴.
   /// 0の項目は出さない（純資金・稼ぐ力・待機は常に出す）.
   static String line(
     PublicDemoEnterpriseValueBreakdown v,
@@ -35,7 +35,8 @@ class PublicDemoValueBreakdownText {
       '${v.partnerShortfall != 0 ? ' − BP契約の残り分 ${fmt(v.partnerShortfall)}' : ''}'
       '${v.inHouseValue != 0 ? ' + 自社開発 ${fmt(v.inHouseValue)}' : ''}'
       ' − 待機 ${fmt(v.waitingCost)}'
-      '${v.fixedCost + v.bonusReserve != 0 ? ' − 固定費・賞与 ${fmt(v.fixedCost + v.bonusReserve)}' : ''}'
+      '${v.fixedCost != 0 ? ' − 固定費 ${fmt(v.fixedCost)}' : ''}'
+      '${v.bonusReserve != 0 ? ' − 賞与の積立 ${fmt(v.bonusReserve)}' : ''}'
       '${v.departureLoss != 0 ? ' − 退職 ${fmt(v.departureLoss)}' : ''}'
       '${v.creditPenalty != 0 ? ' − 資金ショート歴 ${fmt(v.creditPenalty)}' : ''}';
 }

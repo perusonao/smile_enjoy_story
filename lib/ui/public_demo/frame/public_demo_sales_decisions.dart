@@ -3293,6 +3293,7 @@ class PublicDemoSalesDecisions {
     final fit = aggregate.proposedOfferFitFor(engineerId);
     // 客先判定の理由（2026-12-21）: 結果を受ける前の状態から求める.
     final basis = aggregate.clientJudgementLinesFor(engineerId);
+    final rate = _clientPassRate(aggregate, engineerId);
     if (stageOf() == PublicDemoSalesStage.partnerInterviewPassed) {
       current = current.recordEngineerInterviewResult(
         engineerId: engineerId,
@@ -3309,7 +3310,7 @@ class PublicDemoSalesDecisions {
             title: '客先面談で見送り',
             line: failureLine(current, engineerId, fit),
             personId: engineerId,
-            basis: basis,
+            basis: [?clientMissLine(rate), ...basis],
           ),
         );
       }
@@ -3534,15 +3535,36 @@ class PublicDemoSalesDecisions {
     PublicDemoAggregate aggregate,
     String engineerId,
   ) {
+    final rate = _clientPassRate(aggregate, engineerId);
+    if (rate == null) return null;
+    final risk = aggregate.proposedOfferFitFor(engineerId)?.riskLine;
+    // 88%でも100回に12回は見送り。「ほぼ受かる」と読めないように、外れる
+    // 回数も並べて出す.
+    return '客先の合格率 $rate%（見送りも100回中${100 - rate}回）'
+        '${risk == null ? '' : '\n$risk'}';
+  }
+
+  /// 客先面談の結果を決める合格率（%。判定と同じ進行）.
+  static int? _clientPassRate(
+    PublicDemoAggregate aggregate,
+    String engineerId,
+  ) {
     final plan = aggregate.interviewPlanFor(
       engineerId,
       partner: false,
       attended: false,
     );
-    if (plan == null) return null;
-    final rate = plan.play(plan.autoMoves).effectiveRate;
-    final risk = aggregate.proposedOfferFitFor(engineerId)?.riskLine;
-    return '客先の合格率 $rate%${risk == null ? '' : '（$risk）'}';
+    return plan?.play(plan.autoMoves).effectiveRate;
+  }
+
+  /// 見送りになったとき、判定の理由の先頭に出す1行. 見込みが高めだった
+  /// 見送り（[PublicDemoChance.high]）は、外れる回数に入ったと分かるように書く.
+  static String? clientMissLine(int? rate) {
+    if (rate == null ||
+        PublicDemoChance.ofPercent(rate) != PublicDemoChance.high) {
+      return null;
+    }
+    return '合格率$rate%でも100回に${100 - rate}回は見送り。今回はその${100 - rate}回に入った';
   }
 
   static String failureLine(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_enterprise_value.dart';
+import '../../../game/public_demo/public_demo_numbers.dart';
 import '../../../game/public_demo/public_demo_money_outlook.dart';
 import '../../../game/public_demo/public_demo_office.dart';
 import '../../../game/public_demo/public_demo_play_mode_result.dart';
@@ -353,6 +354,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
   static const Color _inHouseColor = Color(0xFF66BB6A);
   static const Color _negativeCashColor = Color(0xFFE57373);
   static const Color _fixedCostColor = Color(0xFF8D6E63);
+  static const Color _bonusColor = Color(0xFFFFA726);
   static const Color _departureColor = PublicDemoFacePalette.danger;
 
   /// 「ランク（万円） S1200〜 A900〜 B600〜 C300〜 D300未満」. 線は年度結果と
@@ -481,7 +483,6 @@ class PublicDemoAccountingSummary extends StatelessWidget {
         value.unprovenDiscount +
         value.retentionDiscount +
         value.partnerShortfall;
-    final runningCost = value.fixedCost + value.bonusReserve;
     // 割引の名前は内訳の文（[PublicDemoValueBreakdownText]）と同じ.
     final discounts = [
       if (value.unprovenDiscount > 0)
@@ -538,7 +539,8 @@ class PublicDemoAccountingSummary extends StatelessWidget {
         term: '待機コスト',
         always: true,
       ),
-      part('固定費・賞与', runningCost, _fixedCostColor, term: '固定費・賞与'),
+      part('固定費', value.fixedCost, _fixedCostColor, term: '固定費・賞与'),
+      part('賞与の積立', value.bonusReserve, _bonusColor, term: '固定費・賞与'),
       // 実績の浅い分・定着の割引・BP契約の残り分は1項目にまとめる（内訳の
       // 名前と額は純資金の内訳の下に出る。凡例を分けると360×800に収まらない）.
       part('稼ぐ力の割引', earningDiscount, _discountColor),
@@ -560,6 +562,12 @@ class PublicDemoAccountingSummary extends StatelessWidget {
     final plusTotal = plus.fold<int>(0, (a, p) => a + p.yen);
     final minusTotal = minus.fold<int>(0, (a, p) => a + p.yen);
     final scale = math.max(plusTotal, minusTotal);
+    // 万円に丸めた足し引きが合わない月は、「＝」ではなく「≒」にする.
+    final formulaSign =
+        PublicDemoNumbers.man(plusTotal) - PublicDemoNumbers.man(minusTotal) ==
+            PublicDemoNumbers.man(value.value)
+        ? '＝'
+        : '≒';
     // 1つの組: 棒（2組は同じ縮尺）と、「足す/引く 合計」で始まる凡例.
     List<Widget> side({
       required String name,
@@ -593,7 +601,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
             '$name $total',
             key: totalKey,
             style: const TextStyle(
-              fontSize: 11.5,
+              fontSize: 13,
               height: 1.15,
               fontWeight: FontWeight.w800,
             ),
@@ -729,7 +737,26 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                     children: [
                       PublicDemoTerm(
                         term: '企業価値',
-                        child: label('企業価値（稼ぐ力・費用は6か月分）'),
+                        // 固定費の内訳は見出しの行に並べて、高さを増やさない.
+                        child: value.fixedCost > 0
+                            ? FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  '企業価値（6か月分・固定費＝管理費'
+                                  '${publicDemoManYen(value.monthlyIndirectCost)}'
+                                  '＋家賃${publicDemoManYen(value.monthlyRent)}/月）',
+                                  key: const Key(
+                                    'public-demo-accounting-fixed-cost-detail',
+                                  ),
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              )
+                            : label('企業価値（稼ぐ力・費用は6か月分）'),
                       ),
                       // 純資金の内訳（2026-12-24 定期テストプレイ）は、大きな
                       // 数字の横に置いて高さを増やさない（360×800）.
@@ -829,7 +856,23 @@ class PublicDemoAccountingSummary extends StatelessWidget {
                   ),
                 ),
               ),
-            const SizedBox(height: 2),
+            // 企業価値の式: 足す合計 − 引く合計 ＝ 企業価値. 大きく出す.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '足す ${publicDemoManYen(plusTotal)} − '
+                '引く ${publicDemoManYen(minusTotal)} $formulaSign '
+                '${publicDemoManYen(value.value)}',
+                key: const Key('public-demo-accounting-value-formula'),
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 17,
+                  height: 1.15,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
             ...side(
               name: '足す',
               total: publicDemoManYen(plusTotal, signed: true),

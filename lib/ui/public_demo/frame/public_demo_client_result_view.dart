@@ -325,7 +325,7 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
               clientOutlookLine!,
               key: const Key('public-demo-client-outlook'),
               textAlign: TextAlign.center,
-              maxLines: 2,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
             ),

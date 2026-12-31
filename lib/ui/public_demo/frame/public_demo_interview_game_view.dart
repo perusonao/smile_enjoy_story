@@ -39,6 +39,7 @@ Future<PublicDemoDecisionOutcome?> showPublicDemoInterviewGame(
   onPartnerFinished,
   required PublicDemoDecisionOutcome? Function() onReceiveClientResult,
   String? Function()? clientOutlook,
+  required String decisiveWorkLine,
   PublicDemoInterviewPayNote? payNote,
   bool padded = false,
   PublicDemoInterviewRun? Function()? clientRun,
@@ -52,6 +53,7 @@ Future<PublicDemoDecisionOutcome?> showPublicDemoInterviewGame(
     onPartnerFinished: onPartnerFinished,
     onReceiveClientResult: onReceiveClientResult,
     clientOutlook: clientOutlook,
+    decisiveWorkLine: decisiveWorkLine,
     payNote: payNote,
     padded: padded,
     clientRun: clientRun,
@@ -66,11 +68,15 @@ class PublicDemoInterviewGameView extends StatefulWidget {
     required this.partner,
     required this.onPartnerFinished,
     required this.onReceiveClientResult,
+    required this.decisiveWorkLine,
     this.clientOutlook,
     this.payNote,
     this.padded = false,
     this.clientRun,
   });
+
+  /// 振り返りの一番上の1行（[PublicDemoDecisiveWork.lineFor]。面談の前に作る）.
+  final String decisiveWorkLine;
 
   /// 振り返り（2026-12-30）: 単価と月給の注意（出さないなら null）.
   final PublicDemoInterviewPayNote? payNote;
@@ -342,6 +348,7 @@ class _PublicDemoInterviewGameViewState
     final note = widget.payNote;
     showPublicDemoInterviewReview(
       context,
+      decisiveWorkLine: widget.decisiveWorkLine,
       sections: [
         PublicDemoInterviewReviewSection.of(run, padded: widget.padded),
         if (client != null)

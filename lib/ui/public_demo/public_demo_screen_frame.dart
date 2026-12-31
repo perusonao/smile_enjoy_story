@@ -1069,6 +1069,7 @@ extension _SFrame on _S {
       context,
       engineerId: engineerId,
       partner: partner,
+      decisiveWorkLine: review.decisiveWorkLine,
       payNote: review.payNote,
       padded: review.padded,
       clientRun: () => clientRun,
@@ -1134,6 +1135,7 @@ extension _SFrame on _S {
         if (run == null) return;
         showPublicDemoInterviewReview(
           context,
+          decisiveWorkLine: review.decisiveWorkLine,
           sections: [
             PublicDemoInterviewReviewSection.of(
               run,
@@ -1161,10 +1163,9 @@ extension _SFrame on _S {
     await _afterInterview(engineerId, outcome ?? received);
   }
 
-  /// 振り返り（2026-12-30）に使う、面談前の単価・月給と盛りの有無.
-  ({PublicDemoInterviewPayNote? payNote, bool padded}) _interviewReviewInputs(
-    String engineerId,
-  ) {
+  /// 振り返り（2026-12-30）に使う、面談前の単価・月給・盛りの有無・決め手の仕事.
+  ({String decisiveWorkLine, PublicDemoInterviewPayNote? payNote, bool padded})
+  _interviewReviewInputs(String engineerId) {
     final projectId = workflow.matchingProposalFor(engineerId)?.projectId;
     final padded =
         projectId != null &&
@@ -1177,6 +1178,11 @@ extension _SFrame on _S {
     );
     final salary = PublicDemoFrameDisplay.monthlySalaryOf(_game, engineerId);
     return (
+      decisiveWorkLine: PublicDemoDecisiveWork.lineFor(
+        _game,
+        engineerId,
+        projectId,
+      ),
       padded: padded,
       payNote: price == null || salary <= 0
           ? null

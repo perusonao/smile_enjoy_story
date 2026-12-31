@@ -2,7 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/domain/domain.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_engineer_runtime.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_decisive_work.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_game.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_interview_review.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_client_result_view.dart';
@@ -124,6 +127,11 @@ void main() {
         home: PublicDemoInterviewGameView(
           engineerId: 'eng-01',
           partner: plan,
+          decisiveWorkLine: PublicDemoDecisiveWork.lineFor(
+            game,
+            'eng-01',
+            game.workflow.matchingProposalFor('eng-01')!.projectId,
+          ),
           payNote: const PublicDemoInterviewPayNote(
             engineerName: '佐藤 健',
             monthlyRate: 600000,
@@ -173,6 +181,101 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
+  group('決め手の仕事', () {
+    const runtime = PublicDemoEngineerRuntime(
+      engineerId: 'eng-01',
+      primaryLanguage: ProgrammingLanguage.java,
+      languageSkills: {
+        ProgrammingLanguage.java: LanguageSkill(
+          language: ProgrammingLanguage.java,
+          displayedExperienceMonths: 36,
+          actualExperienceMonths: 36,
+          actualSkill: 70,
+        ),
+      },
+      techSkills: TechSkillLevels.zero(),
+      hidden: HiddenParameters(
+        growthPotential: 3,
+        stressTolerance: 3,
+        retention: 3,
+        projectInterviewSkill: 3,
+        turnoverIntent: 50,
+      ),
+      totalItExperienceMonths: 36,
+    );
+    CareerHistoryEntry job(
+      String name,
+      int months, {
+      ProgrammingLanguage language = ProgrammingLanguage.java,
+      Industry? industry,
+    }) => CareerHistoryEntry(
+      id: name,
+      projectName: name,
+      experienceMonths: months,
+      languages: [language],
+      industry: industry,
+    );
+    String? pick(
+      List<CareerHistoryEntry> jobs, {
+      ProgrammingLanguage language = ProgrammingLanguage.java,
+      Industry? industry,
+      PublicDemoEngineerRuntime person = runtime,
+    }) => PublicDemoDecisiveWork.pick(
+      runtime: person,
+      language: language,
+      industry: industry,
+      jobs: jobs,
+    );
+
+    test('案件の技術を使った仕事を、分野・長さ・新しさの順で選ぶ', () {
+      final jobs = [
+        job('会計', 8, industry: Industry.finance),
+        job('在庫', 10),
+        job('画面', 20, language: ProgrammingLanguage.javascript),
+      ];
+      expect(pick(jobs), '在庫（10か月）');
+      expect(pick(jobs, industry: Industry.finance), '会計（8か月）');
+      expect(pick([job('古い', 6), job('新しい', 6)]), '新しい（6か月）');
+    });
+
+    test('参画の仕事がなければ入社前、未経験の技術なら一番長い仕事', () {
+      expect(pick(const []), '入社前のJavaの開発（3年）');
+      expect(
+        pick(const [], language: ProgrammingLanguage.php),
+        '入社前のJavaの開発（3年）',
+      );
+      expect(
+        pick([job('在庫', 10)], language: ProgrammingLanguage.php),
+        '在庫（10か月）',
+      );
+    });
+
+    test('実務未経験なら仕事を作らない', () {
+      const newcomer = PublicDemoEngineerRuntime(
+        engineerId: 'new',
+        primaryLanguage: ProgrammingLanguage.java,
+        languageSkills: {},
+        techSkills: TechSkillLevels.zero(),
+        hidden: HiddenParameters(
+          growthPotential: 3,
+          stressTolerance: 3,
+          retention: 3,
+          projectInterviewSkill: 3,
+          turnoverIntent: 50,
+        ),
+      );
+      expect(pick(const [], person: newcomer), isNull);
+      expect(
+        PublicDemoDecisiveWork.lineFor(
+          PublicDemoAggregate.initial(runSeed: 1),
+          'eng-01',
+          null,
+        ),
+        PublicDemoDecisiveWork.noWorkLine,
+      );
+    });
+  });
+
   testWidgets('不合格の結果から振り返りを開ける（360×800）', (tester) async {
     final run = await playThrough(tester, pass: false);
     await openReview(tester);
@@ -181,6 +284,29 @@ void main() {
     expect(find.textContaining('月給は28万円'), findsOneWidget);
     expect(find.textContaining(run.plan.questions.first.text), findsOneWidget);
     expect(find.text('営業の機嫌'), findsOneWidget);
+
+    // 決め手の仕事が一番上の1行で、ゲージはその下の裏付け.
+    final line = find.byKey(
+      const Key('public-demo-interview-review-decisive-work'),
+    );
+    final text = tester.widget<Text>(line).data!;
+    // 4月の佐藤は参画の履歴がないので、入社前の開発が決め手.
+    expect(text, '決め手はこの仕事でした：入社前のJavaの開発（3年）');
+    final texts = find.descendant(
+      of: find.byType(SingleChildScrollView),
+      matching: find.byType(Text),
+    );
+    expect(tester.widget<Text>(texts.first).data, text);
+    expect(tester.getSize(line).height, lessThan(30), reason: '1行');
+    final bottom = tester.getBottomLeft(line).dy;
+    expect(tester.getTopLeft(find.text('裏付け')).dy, greaterThan(bottom));
+    for (final label in ['印象', 'つじつま', '営業の機嫌']) {
+      final gauge = find.byKey(
+        Key('public-demo-interview-review-gauge-$label'),
+      );
+      expect(gauge, findsOneWidget);
+      expect(tester.getTopLeft(gauge).dy, greaterThan(bottom));
+    }
     await tester.tap(
       find.byKey(const Key('public-demo-interview-review-close')),
     );

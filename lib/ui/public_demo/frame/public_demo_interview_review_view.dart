@@ -8,12 +8,16 @@ import 'public_demo_frame_widgets.dart';
 /// 面談の振り返り画面（Owner指示 2026-12-30）. スクロールして読む.
 Future<void> showPublicDemoInterviewReview(
   BuildContext context, {
+  required String decisiveWorkLine,
   required List<PublicDemoInterviewReviewSection> sections,
   PublicDemoInterviewPayNote? payNote,
 }) => showDialog<void>(
   context: context,
-  builder: (context) =>
-      PublicDemoInterviewReviewView(sections: sections, payNote: payNote),
+  builder: (context) => PublicDemoInterviewReviewView(
+    decisiveWorkLine: decisiveWorkLine,
+    sections: sections,
+    payNote: payNote,
+  ),
 );
 
 /// 結果の画面の顔の横に置く「振り返り」ボタン。顔の行に並べて、結果の画面の
@@ -62,10 +66,13 @@ class PublicDemoInterviewReviewBeside extends StatelessWidget {
 class PublicDemoInterviewReviewView extends StatelessWidget {
   const PublicDemoInterviewReviewView({
     super.key,
+    required this.decisiveWorkLine,
     required this.sections,
     this.payNote,
   });
 
+  /// 振り返りの一番上に出す「決め手の仕事」の1行。下のゲージはその裏付け.
+  final String decisiveWorkLine;
   final List<PublicDemoInterviewReviewSection> sections;
   final PublicDemoInterviewPayNote? payNote;
 
@@ -101,6 +108,25 @@ class PublicDemoInterviewReviewView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // 長い案件名でも1行に収める.
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        decisiveWorkLine,
+                        key: const Key(
+                          'public-demo-interview-review-decisive-work',
+                        ),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
                   for (final section in sections) _Section(section: section),
                   const Text(
                     'ゲージは受け答えの内訳の目安です。合否は手応え'
@@ -144,8 +170,13 @@ class _Section extends StatelessWidget {
           ),
         ),
         if (section.mainReason case final reason?)
-          Text('決め手：$reason', style: const TextStyle(fontSize: 13)),
+          Text('理由：$reason', style: const TextStyle(fontSize: 13)),
         const SizedBox(height: 8),
+        const Text(
+          '裏付け',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 4),
         for (final gauge in section.gauges) _Gauge(gauge: gauge),
         const SizedBox(height: 4),
         const Text(

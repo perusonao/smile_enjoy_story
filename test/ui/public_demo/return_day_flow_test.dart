@@ -354,6 +354,7 @@ void main() {
             key: UniqueKey(),
             engineerId: 'eng-01',
             partner: partner,
+            decisiveWorkLine: '決め手はこの仕事でした：入社前のJavaの開発（3年）',
             onPartnerFinished: (_) => null,
             onReceiveClientResult: () => null,
           ),

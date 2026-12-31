@@ -56,6 +56,20 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     return (client: '客先', title: assignmentTitleOf(assignment));
   }
 
+  /// 今月、[clientId] に入っている社員とBP人材の名前（取引先の倒産の影響を
+  /// 受ける全員）.
+  List<String> peopleAtClient(String clientId) {
+    final billing = workflow.assignedEngineerIds(month: state.month);
+    return [
+      for (final a in workflow.assignments)
+        if (billing.contains(a.engineerId) &&
+            PublicDemoClientBankruptcy.clientOf(state, a) == clientId)
+          _engineerName(a.engineerId),
+      for (final c in state.management.partnerContracts)
+        if (c.clientId == clientId && c.holdsSeatIn(state.month)) 'BP${c.name}',
+    ];
+  }
+
   /// 取引先の倒産リスクの影響を受ける会社にいる人の名前。[target] は契約が
   /// 終わりうる人、[others] は同じ会社に入っている他の社員・BP人材（この
   /// 出来事では契約が変わらない）.

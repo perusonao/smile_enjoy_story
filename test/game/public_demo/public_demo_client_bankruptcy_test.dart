@@ -60,7 +60,29 @@ void main() {
 
     // 兆し1: 支払いの遅れ。まだ倒れていない.
     expect(omen.since, first.state.month - 1);
-    expect(notices(first, omen.since).single, contains('支払いが遅れています'));
+    final firstNotice = notices(first, omen.since).single;
+    expect(firstNotice, contains('支払いが遅れています'));
+    // 最初の知らせから、影響を受ける全員の名前と未入金の内訳を出す.
+    final names = first.peopleAtClient(omen.clientId);
+    expect(names, isNotEmpty);
+    expect(firstNotice, contains('影響を受ける全員（${names.length}人）'));
+    for (final name in names) {
+      expect(firstNotice, contains(name));
+    }
+    final total = RegExp(r'未入金 (\d+)万円').firstMatch(firstNotice);
+    expect(total, isNotNull);
+    final parts = [
+      for (final m in RegExp(
+        r' (\d+)万円',
+      ).allMatches(firstNotice.split('＝').last))
+        int.parse(m.group(1)!),
+    ];
+    expect(int.parse(total!.group(1)!), parts.fold(0, (a, b) => a + b));
+    // 未入金は、締めた月の請求（翌月入金）の一部.
+    expect(
+      int.parse(total.group(1)!) * 10000,
+      lessThanOrEqualTo(first.state.pendingRevenue + parts.length * 5000),
+    );
     expect(first.clientBook.bankruptMonths, isEmpty);
     // 兆しの出た取引先は、新しい案件を出さない.
     expect(

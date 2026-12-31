@@ -316,9 +316,11 @@ class PublicDemoHiyoriLines {
     // 取引先の倒産: 兆しが出ているあいだは、毎月知らせる.
     if (PublicDemoClientBankruptcy.activeOmen(aggregate.clientBook)
         case final omen?) {
+      final names = aggregate.peopleAtClient(omen.clientId);
       lines.add(
         '${PublicDemoCompanyCatalog.nameOf(omen.clientId)}の支払いが遅れています。'
-        '倒産すると、参画中の全員が同時に待機になります。ほかの営業先を用意しておきましょう。',
+        '倒産すると、参画中の${names.isEmpty ? '全員' : '全員（${names.join('・')}）'}'
+        'が同時に待機になります。ほかの営業先を用意しておきましょう。',
       );
     }
     // 2年目以降も、ひよりが「今年の採用目安」を案内し続ける（Owner決定 2026-12-21）.

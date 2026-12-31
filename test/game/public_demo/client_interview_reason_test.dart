@@ -34,7 +34,7 @@ void main() {
         );
         if (line == null) continue;
         outlooks++;
-        expect(line, matches(RegExp(r'^客先の合格率 \d+%')));
+        expect(line, matches(RegExp(r'^客先の合格率 \d+%（見送りも100回中\d+回）')));
         final outcome = PublicDemoSalesDecisions.receiveClientResult(
           current,
           'eng-01',
@@ -46,5 +46,14 @@ void main() {
     }
     expect(outlooks, greaterThan(0));
     expect(rejections, greaterThan(0));
+  });
+
+  test('見込みが高めの見送りは、判定の理由の先頭で外れる回数に入ったと伝える', () {
+    expect(PublicDemoSalesDecisions.clientMissLine(null), isNull);
+    expect(PublicDemoSalesDecisions.clientMissLine(69), isNull);
+    expect(
+      PublicDemoSalesDecisions.clientMissLine(88),
+      '合格率88%でも100回に12回は見送り。今回はその12回に入った',
+    );
   });
 }

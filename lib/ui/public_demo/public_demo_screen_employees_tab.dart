@@ -234,13 +234,12 @@ extension _SEmployeesTab on _S {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  PublicDemoPersonName(
                     a.name,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
                     ),
-                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -406,13 +405,12 @@ extension _SEmployeesTab on _S {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: PublicDemoPersonName(
                         e.name,
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 8),

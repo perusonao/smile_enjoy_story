@@ -11,6 +11,7 @@ import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_interview_review_view.dart';
 import 'public_demo_return_day_view.dart' show PublicDemoInterviewFormatBadge;
+import 'public_demo_person_name.dart';
 
 /// 面談ミニゲームの画面（Owner決定 2026-12-17）.
 ///
@@ -772,11 +773,9 @@ class _SpeakerState extends State<_Speaker> {
         const SizedBox(height: 2),
         SizedBox(
           width: 104,
-          child: Text(
+          child: PublicDemoPersonName(
             name.isEmpty ? '担当者' : name,
             textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 11, color: Colors.black54),
           ),
         ),

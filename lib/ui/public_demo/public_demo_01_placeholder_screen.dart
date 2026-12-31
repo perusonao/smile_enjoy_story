@@ -154,6 +154,7 @@ import 'public_demo_year_end_display_data.dart';
 import 'public_demo_year_end_result_card.dart';
 import '../../game/public_demo/public_demo_numbers.dart';
 import 'frame/public_demo_toast.dart';
+import 'frame/public_demo_person_name.dart';
 
 part 'public_demo_screen_frame.dart';
 part 'public_demo_screen_commands.dart';

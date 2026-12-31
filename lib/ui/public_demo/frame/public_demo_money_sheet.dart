@@ -9,6 +9,7 @@ import '../../../game/public_demo/public_demo_numbers.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart' show publicDemoManYen;
+import 'public_demo_person_name.dart';
 
 /// お金の見込み統一（2026-12-17）: the one breakdown of this month's money,
 /// drawn the same way in the 内訳シート (ホーム上部の現金を押す) and on the
@@ -570,10 +571,8 @@ class _IncomeList extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
+            child: PublicDemoPersonName(
               name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13),
             ),
           ),

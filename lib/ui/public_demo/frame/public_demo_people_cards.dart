@@ -24,6 +24,7 @@ import 'public_demo_portraits.dart';
 import 'public_demo_return_day_view.dart' show PublicDemoWorkStyleBadge;
 import '../../../game/public_demo/public_demo_numbers.dart';
 import '../../../game/public_demo/public_demo_money_outlook.dart';
+import 'public_demo_person_name.dart';
 
 /// 第3.5段階（見た目はモックv3）: 社員カード・候補者カード・案件カード・
 /// 営業のパイプライン。顔と色が主役で、文字は1行まで。
@@ -217,10 +218,8 @@ class PublicDemoEmployeeCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
+                    PublicDemoPersonName(
                       data.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -248,10 +247,8 @@ class PublicDemoEmployeeCard extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
+                          child: PublicDemoPersonName(
                             data.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -545,10 +542,8 @@ class PublicDemoEmployeeRow extends StatelessWidget {
           )
         : null;
     final nameText = Flexible(
-      child: Text(
+      child: PublicDemoPersonName(
         data.name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: compact ? 13 : 14,
           height: 1.2,
@@ -827,10 +822,8 @@ class PublicDemoStaffRow extends StatelessWidget {
                       ? Row(
                           children: [
                             Flexible(
-                              child: Text(
+                              child: PublicDemoPersonName(
                                 name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
@@ -878,10 +871,8 @@ class PublicDemoStaffRow extends StatelessWidget {
                                 Row(
                                   children: [
                                     Flexible(
-                                      child: Text(
+                                      child: PublicDemoPersonName(
                                         name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w800,
@@ -1339,10 +1330,8 @@ class PublicDemoCandidateCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
+                      PublicDemoPersonName(
                         data.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,

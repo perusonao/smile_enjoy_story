@@ -6,6 +6,7 @@ import 'public_demo_face.dart';
 import 'public_demo_nurture_card.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_person_profile.dart';
+import 'public_demo_person_name.dart';
 
 /// 社員詳細シートの「パラメータ」「スキルシート」欄（Owner決定 2026-12-18）.
 ///
@@ -514,11 +515,9 @@ class PublicDemoResumeSheet extends StatelessWidget {
                         color: Colors.black45,
                       ),
                     ),
-                    Text(
+                    PublicDemoPersonName(
                       data.name,
-                      key: const Key('public-demo-resume-name'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      textKey: const Key('public-demo-resume-name'),
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,

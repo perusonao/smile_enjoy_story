@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../game/public_demo/public_demo_enterprise_value.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
+import 'public_demo_person_name.dart';
 
 /// 「今月の稼ぐ力」の内訳: 誰の「単価 − 人件費」を足した数字かを見せる.
 Future<void> showPublicDemoEarningSheet(
@@ -89,10 +90,8 @@ class _EarningRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              PublicDemoPersonName(
                 line.partner ? '${line.name}（BP）' : line.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,

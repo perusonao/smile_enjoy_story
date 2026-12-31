@@ -97,7 +97,7 @@ class PublicDemoRescueEffectDialog extends StatelessWidget {
     final interest = PublicDemoEmergencyLoan.interestFor(principal);
     return Dialog(
       key: const Key('public-demo-rescue-effect'),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      insetPadding: SesTheme.dialogInset(vertical: 16),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
         child: Column(

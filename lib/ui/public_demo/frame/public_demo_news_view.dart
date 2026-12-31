@@ -172,7 +172,6 @@ class PublicDemoNewsSheet extends StatelessWidget {
     final items = aggregate.activeNews;
     return Dialog(
       key: const Key('public-demo-news-sheet'),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
         child: Column(

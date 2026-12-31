@@ -481,13 +481,12 @@ extension _SStatusCards on _S {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
+                child: PublicDemoPersonName(
                   a.engineerName,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
                   ),
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 8),

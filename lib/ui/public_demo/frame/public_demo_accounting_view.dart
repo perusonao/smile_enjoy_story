@@ -16,6 +16,7 @@ import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_glossary.dart';
 import 'public_demo_money_sheet.dart';
+import 'public_demo_person_name.dart';
 
 /// 会計タブ: 現金推移・収支・企業価値の内訳.
 class PublicDemoAccountingMetrics {
@@ -450,10 +451,8 @@ class PublicDemoAccountingSummary extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Flexible(
-            child: Text(
+            child: PublicDemoPersonName(
               '$name ${publicDemoManYen(yen)}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 11.5, height: 1.15),
             ),
           ),

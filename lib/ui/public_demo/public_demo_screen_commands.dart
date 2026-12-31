@@ -446,7 +446,7 @@ extension _SCommands on _S {
         title: '案件を受注しました',
         imageAsset: AssetPaths.eventOrderDecision,
         imageKey: const Key('public-demo-order-decision-image'),
-        message: '${e.name}さんの5月分案件を受注しました。',
+        message: '${e.name}さんの5月分の案件が決まりました。',
         nextAction: '翌月からの参画に備え、残りの営業状況も確認しましょう。',
       ),
     );
@@ -546,7 +546,7 @@ extension _SCommands on _S {
         imageKey: const Key(
           'public-demo-offer-comparison-order-decision-image',
         ),
-        message: '${engineer.name}さんの案件を受注しました。',
+        message: '${engineer.name}さんが参画する案件が決まりました。',
         nextAction: '翌月からの参画に備え、残りの営業状況も確認しましょう。',
       ),
     );
@@ -566,7 +566,7 @@ extension _SCommands on _S {
         imageAsset: AssetPaths.eventOrderDecision,
         imageKey: const Key('public-demo-order-decision-image'),
         message:
-            '${a.name}さんの6月分案件を受注しました。'
+            '${a.name}さんの6月分の案件が決まりました。'
             '\n${_game.preEntryOrderLine(a.id) ?? ''}',
         nextAction: '入社と初参画に向けて6月へ進みましょう。',
       ),

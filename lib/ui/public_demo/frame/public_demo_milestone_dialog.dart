@@ -7,6 +7,7 @@ import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
 import 'public_demo_value_breakdown.dart';
+import '../../theme.dart';
 
 /// 節目演出（Owner決定 2026-12-20）: ひよりの言葉＋社員の顔＋数字の小さな
 /// ダイアログ。数字の達成を祝う場で、選ぶことはない（閉じるだけ）.
@@ -74,7 +75,7 @@ class PublicDemoMilestoneDialog extends StatelessWidget {
     final more = scene.lines.length - lines.length;
     return Dialog(
       key: Key('public-demo-milestone-${scene.key}'),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      insetPadding: SesTheme.dialogInset(vertical: 16),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
         child: Column(

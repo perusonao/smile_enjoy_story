@@ -22,6 +22,14 @@ class SesTheme {
   /// asset that's already on disk, so fallback is never triggered.
   static const String fontFamily = 'NotoSansJP';
 
+  /// ダイアログの幅をそろえる: どのダイアログも画面の左右 [dialogSideInset]
+  /// を残した同じ幅にする（広い画面では [dialogWidth] まで）.
+  static const double dialogSideInset = 12;
+  static const double dialogWidth = 420;
+
+  static EdgeInsets dialogInset({double vertical = 24}) =>
+      EdgeInsets.symmetric(horizontal: dialogSideInset, vertical: vertical);
+
   static ThemeData build() {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: primaryBlue,
@@ -33,6 +41,10 @@ class SesTheme {
       colorScheme: colorScheme,
       fontFamily: fontFamily,
       scaffoldBackgroundColor: background,
+      dialogTheme: DialogThemeData(
+        insetPadding: dialogInset(),
+        constraints: const BoxConstraints.tightFor(width: dialogWidth),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: primaryBlue,
         foregroundColor: Colors.white,

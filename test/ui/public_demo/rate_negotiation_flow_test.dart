@@ -163,6 +163,8 @@ void main() {
     _expectSheetFits(tester, sheet, 'rate offer');
     _expectOptionsOnScreen(tester, ['accept', 'negotiate']);
     expect(find.textContaining('提示単価のまま受ける'), findsOneWidget);
+    // そのまま受ける側に「選ばないと：単価を交渉する」を出さない（逆向き）.
+    expect(find.textContaining('選ばないと'), findsNothing);
     expect(find.text('単価を交渉する'), findsOneWidget);
     expect(find.textContaining('${offer.chance}%'), findsOneWidget);
 

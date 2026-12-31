@@ -167,7 +167,9 @@ class PublicDemoCareerRow {
         PublicDemoCareerRow(
           status: billed.contains(engineerId) ? '参画中' : '参画決定',
           clientName:
-              project?.clientName ?? PublicDemoOrderDisplay.unknownClientLabel,
+              project?.clientName ??
+              aggregate.clientNameOfAssignment(a) ??
+              PublicDemoOrderDisplay.unknownClientLabel,
           title: project?.title ?? a.projectName,
           rate: rate == null ? '単価の記録なし' : _man(rate),
           period: end == null

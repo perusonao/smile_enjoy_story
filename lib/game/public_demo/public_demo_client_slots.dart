@@ -11,6 +11,7 @@ enum PublicDemoSlotUse {
   inSelection('提案・面談中'),
   heldOffer('合格オファー保持'),
   preEntry('入社前に決定'),
+  staffRequest('増員で参画決定'),
   partner('BP人材');
 
   const PublicDemoSlotUse(this.label);

@@ -52,12 +52,13 @@ void main() {
     expect(a.slotOutlookLine, contains('か月'));
   });
 
-  test('枠の理由の名前は5つ', () {
+  test('枠の理由の名前は6つ', () {
     expect(PublicDemoSlotUse.values.map((u) => u.label), [
       '参画中',
       '提案・面談中',
       '合格オファー保持',
       '入社前に決定',
+        '増員で参画決定',
       'BP人材',
     ]);
   });

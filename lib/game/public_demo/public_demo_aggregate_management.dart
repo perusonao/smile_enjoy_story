@@ -2649,7 +2649,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         final start = month + 1;
         nextWorkflow = nextWorkflow.startTeamContract(
           memberIds: [id],
-          projectName: client?.projectName ?? '増員案件',
+          // 案件名は、声をかけてきた現場の案件名（仮の行の名前にしない）.
+          projectName:
+              assignmentPlaceOf(randomEvent.clientEngineerId)?.title ??
+              client?.projectName ??
+              '増員案件',
           tier: tier,
           rates: {
             id: PublicDemoRandomEvent.staffRequestRate(

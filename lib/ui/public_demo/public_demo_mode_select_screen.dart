@@ -111,7 +111,8 @@ class PublicDemoModeSelectScreen extends StatelessWidget {
               section(
                 key: const Key('public-demo-mode-fixed'),
                 title: '年数を決める',
-                description: '決めた年数の最後の3月の企業価値（現金+これから稼げる力）で称号が決まります。',
+                description:
+                    '決めた年数の最後の3月の企業価値（純資金+稼ぐ力−待機・固定費など）で称号が決まります。',
                 buttons: [
                   for (final years in PublicDemoPlayMode.fixedYearChoices)
                     choice(

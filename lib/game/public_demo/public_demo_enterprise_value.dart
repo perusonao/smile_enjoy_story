@@ -3,7 +3,9 @@ import 'public_demo_hiyori.dart';
 import 'public_demo_numbers.dart';
 import 'public_demo_office.dart';
 import 'public_demo_organization_effects.dart';
+import 'public_demo_offer_candidate.dart';
 import 'public_demo_partner_staff.dart';
+import 'public_demo_random_event.dart';
 import 'public_demo_reputation.dart';
 import 'public_demo_assignment.dart';
 import 'public_demo_assignment_pricing.dart';
@@ -18,7 +20,8 @@ import 'public_demo_workflow_state.dart';
 
 /// 再設計 第1段階（2026-12-15 Owner決定 1）: 年度末評価 = 企業価値.
 ///
-/// 企業価値 = 純資金 + 稼ぐ力（月の参画粗利 × 6）− 実績の浅い分 − 定着の割引
+/// 企業価値 = 純資金 + 稼ぐ力（月の参画粗利 × 6。参画決定の人を含む）−
+/// 実績の浅い分 − 定着の割引
 /// − 待機コスト − 固定費（管理費・家賃）− 賞与の積立
 /// （BPの契約の残り・自社開発の収益は別に調整する）
 ///
@@ -85,12 +88,16 @@ class PublicDemoEnterpriseValue {
   }
 
   /// 参画が決まっていて、まだ請求が始まっていない社員（来月から稼働）。
-  /// 待機コストに数えない（2026-12-24 定期テストプレイ）。契約が終わって
-  /// 続かないと決まった人（次の受注もない）は含めない.
-  static Set<String> pendingJoinIdsOf(
-    PublicDemoWorkflowState workflow, {
-    required int month,
+  /// 待機コストに数えず（2026-12-24 定期テストプレイ）、稼ぐ力に含める
+  /// （2026-12-31 夜テストプレイ）。増員の要請に出すと決めた人（契約は今月の
+  /// 締めでできる）も含める。契約が終わって続かないと決まった人（次の受注も
+  /// ない）は含めない.
+  static Set<String> pendingJoinIdsOf({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
   }) {
+    final month = state.month;
+    final staffRequestId = _staffRequestIdOf(state);
     final billing = workflow.assignedEngineerIds(month: month);
     bool released(String id) => workflow.assignments.any(
       (a) =>
@@ -108,7 +115,79 @@ class PublicDemoEnterpriseValue {
         if (a.replacementStage == PublicDemoReplacementStage.ordered &&
             !billing.contains(a.engineerId))
           a.engineerId,
+      if (staffRequestId != null &&
+          !billing.contains(staffRequestId) &&
+          workflow.engineers.any((e) => e.id == staffRequestId))
+        staffRequestId,
     };
+  }
+
+  static String? _staffRequestIdOf(PublicDemoState state) =>
+      state.isCloseBlocked
+      ? null
+      : state.management.staffRequestCommittedIdIn(state.month);
+
+  /// 参画決定の社員の「単価 − 人件費」の行（社員の並び順）. 単価は、契約が
+  /// まだできていなければ、締めで付く単価と同じ元から引く.
+  static List<PublicDemoEarningLine> pendingJoinLinesOf({
+    required PublicDemoState state,
+    required PublicDemoWorkflowState workflow,
+  }) {
+    final pending = pendingJoinIdsOf(state: state, workflow: workflow);
+    final applicants = workflow.joinedApplicants.toList(growable: false);
+    final staffRequestId = _staffRequestIdOf(state);
+    int rateOf(PublicDemoEngineerSales engineer) {
+      if (engineer.id == staffRequestId) {
+        return PublicDemoRandomEvent.staffRequestRate(
+          runSeed: state.runSeed,
+          startMonth: state.month + 1,
+          engineerId: engineer.id,
+        );
+      }
+      final row = workflow.assignments
+          .where((a) => a.engineerId == engineer.id)
+          .firstOrNull;
+      final projectId =
+          engineer.genuineInterviewProjectId ??
+          workflow.offerCandidates
+              .where(
+                (c) =>
+                    c.engineerId == engineer.id &&
+                    c.stage == PublicDemoOfferCandidateStage.ordered,
+              )
+              .lastOrNull
+              ?.projectId ??
+          row?.projectId;
+      final rowRate = row?.projectId == projectId ? row?.monthlyRate : null;
+      return rowRate ??
+          PublicDemoAssignmentPricing.bookContractPrice(
+            state: state,
+            engineerId: engineer.id,
+            projectId: projectId,
+          )?.$2 ??
+          PublicDemoAssignmentPricing.unpricedAssignmentRate;
+    }
+
+    return [
+      for (final engineer in workflow.engineers)
+        if (pending.contains(engineer.id))
+          PublicDemoEarningLine(
+            name: engineer.name,
+            rate: rateOf(engineer),
+            cost: PublicDemoSalary.laborCostFor(
+              state.management.salaryAfterRetirement(
+                engineer.id,
+                PublicDemoSalary.currentMonthlySalaryFor(
+                      engineer.id,
+                      applicants: applicants,
+                      month: state.month,
+                    ) ??
+                    0,
+                state.month,
+              ),
+            ),
+          ),
+    ];
   }
 
   /// Months of earning power the value counts.
@@ -299,6 +378,17 @@ class PublicDemoEnterpriseValue {
                   monthClosed: state.fiscalYearCompleted,
                 ));
     }
+    // 参画決定の人: まだ請求していないので、実績の月数は0か月の扱い
+    // （参画した最初の月と同じ数え方）.
+    var pendingGross = 0;
+    for (final line in pendingJoinLinesOf(state: state, workflow: workflow)) {
+      pendingGross += line.gross;
+      provenGross +=
+          line.gross *
+          (line.gross < 0
+              ? earningPowerMonths
+              : provenMonthsFor(0, monthClosed: state.fiscalYearCompleted));
+    }
     var bonusReserve = 0;
     for (final engineer in workflow.engineers) {
       bonusReserve += roundToMan(
@@ -320,7 +410,7 @@ class PublicDemoEnterpriseValue {
       for (final engineer in workflow.engineers) engineer.id,
       for (final applicant in applicants) applicant.id,
     };
-    final pendingJoin = pendingJoinIdsOf(workflow, month: state.month);
+    final pendingJoin = pendingJoinIdsOf(state: state, workflow: workflow);
     var waitingMonthlyCost = 0;
     for (final id in rosterIds) {
       // 営業へ配置転換した社員は、雇った営業担当と同じく待機に数えない.
@@ -376,6 +466,7 @@ class PublicDemoEnterpriseValue {
       creditPenalty: creditPenalty,
       officeDeposit: deposit,
       monthlyGrossProfit: grossProfit,
+      monthlyPendingGross: pendingGross,
       monthlyWaitingCost: waitingMonthlyCost,
       provenGrossProfit: provenGross,
       monthlyIndirectCost: monthlyIndirectCostOf(
@@ -432,6 +523,7 @@ class PublicDemoEnterpriseValueBreakdown {
     this.partnerEarningPower = 0,
     this.inHouseEarningPower = 0,
     this.monthlyPartnerGross = 0,
+    this.monthlyPendingGross = 0,
     this.year = 1,
     this.provenGrossProfit,
     this.monthlyIndirectCost = 0,
@@ -440,7 +532,7 @@ class PublicDemoEnterpriseValueBreakdown {
   });
 
   /// 自社社員の粗利を、請求した月数（最大6）ずつ足した合計. null なら全員が
-  /// 6か月分の実績あり（[monthlyGrossProfit] × 6）.
+  /// 6か月分の実績あり（[monthlyGrossProfit] と [monthlyPendingGross] の × 6）.
   final int? provenGrossProfit;
 
   /// 月々の管理費（総務・営業の人件費、福利厚生、手当）.
@@ -467,6 +559,10 @@ class PublicDemoEnterpriseValueBreakdown {
 
   /// 参画粗利（月額）.
   final int monthlyGrossProfit;
+
+  /// 参画決定（来月から稼働）の社員の粗利（月額）. 今月の請求はないので、
+  /// 今月の稼ぐ力（[monthlyEarningPower]）には入れない.
+  final int monthlyPendingGross;
 
   /// 待機中エンジニアの人件費（月額）.
   final int monthlyWaitingCost;
@@ -504,11 +600,13 @@ class PublicDemoEnterpriseValueBreakdown {
 
   int get _provenGross =>
       provenGrossProfit ??
-      monthlyGrossProfit * PublicDemoEnterpriseValue.earningPowerMonths;
+      (monthlyGrossProfit + monthlyPendingGross) *
+          PublicDemoEnterpriseValue.earningPowerMonths;
 
   /// 参画の実績が浅く、まだ数えない分.
   int get unprovenDiscount =>
-      monthlyGrossProfit * PublicDemoEnterpriseValue.earningPowerMonths -
+      (monthlyGrossProfit + monthlyPendingGross) *
+          PublicDemoEnterpriseValue.earningPowerMonths -
       _provenGross;
 
   /// 固定費（管理費＋家賃の6か月分）.
@@ -532,10 +630,11 @@ class PublicDemoEnterpriseValueBreakdown {
   /// この1つの値を使う（2026-12-24: 画面ごとに違う数字を出さない）.
   int get monthlyEarningPower => monthlyGrossProfit + monthlyPartnerGross;
 
-  /// 稼ぐ力（6か月分）: 必ず [monthlyEarningPower] × 6. 定着係数・BPの契約の
-  /// 残りの分は、別の行で差し引く.
+  /// 稼ぐ力（6か月分）: 今月の稼ぐ力に参画決定の人の粗利を足した月額 × 6.
+  /// 実績の浅い分・定着係数・BPの契約の残りの分は、別の行で差し引く.
   int get earningPower =>
-      monthlyEarningPower * PublicDemoEnterpriseValue.earningPowerMonths;
+      (monthlyEarningPower + monthlyPendingGross) *
+      PublicDemoEnterpriseValue.earningPowerMonths;
 
   /// 定着の割引: 自社社員の稼ぐ力のうち、定着係数で数えない分.
   int get retentionDiscount => _provenGross - ownEarningPower;

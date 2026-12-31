@@ -118,6 +118,8 @@ Future<PublicDemoQueueAnswer?> showPublicDemoDecisionEventCard(
   required PublicDemoDecisionGroup group,
   required int position,
   required int total,
+  int? remainingCards,
+  int? remainingDecisions,
   bool canDefer = true,
   bool canPickFromList = false,
 }) => showDialog<PublicDemoQueueAnswer>(
@@ -126,6 +128,8 @@ Future<PublicDemoQueueAnswer?> showPublicDemoDecisionEventCard(
     group: group,
     position: position,
     total: total,
+    remainingCards: remainingCards,
+    remainingDecisions: remainingDecisions,
     canDefer: canDefer,
     canPickFromList: canPickFromList,
   ),
@@ -137,6 +141,8 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
     required this.group,
     required this.position,
     required this.total,
+    this.remainingCards,
+    this.remainingDecisions,
     this.canDefer = true,
     this.canPickFromList = false,
   });
@@ -149,6 +155,15 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
 
   final int position;
   final int total;
+
+  /// このカードを含む、残りのカードの枚数と判断の件数（束は中身の数）.
+  final int? remainingCards;
+  final int? remainingDecisions;
+
+  /// 「枚」と「件」の意味を1行で示す.
+  String get countMeaning =>
+      'このカードは判断${group.count}件'
+      '${remainingCards == null || remainingDecisions == null ? '' : '。残りは$remainingCards枚で判断$remainingDecisions件'}';
 
   /// 「あとで」を出すか。月を進める前の確認（必須の判断だけ）では出さない.
   /// 判断そのものが必須（[PublicDemoPendingDecision.mustDecide]）のときは「あとで」
@@ -335,7 +350,17 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
                       minHeight: 6,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 4),
+                  Text(
+                    countMeaning,
+                    key: const Key('public-demo-queue-count-meaning'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.black54,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Center(
                     child: decision.personId != null && group.isSingle
                         ? PublicDemoFace(personId: decision.personId!, size: 68)

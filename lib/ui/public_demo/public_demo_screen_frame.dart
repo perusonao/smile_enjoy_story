@@ -1492,6 +1492,8 @@ extension _SFrame on _S {
               group: group,
               position: done + 1,
               total: total,
+              remainingCards: rest.length,
+              remainingDecisions: rest.fold<int>(0, (n, g) => n + g.count),
               canDefer: !mustOnly,
               canPickFromList:
                   !mustOnly && rest.fold<int>(0, (n, g) => n + g.count) >= 2,

@@ -168,6 +168,11 @@ class PublicDemoForcedSales {
               label: project.title,
               cost: '提案は無料',
               outcome: PublicDemoSalesDecisions.clientLine(aggregate, project),
+              slotNote: PublicDemoSalesDecisions.seatNote(
+                aggregate,
+                project.id,
+                excluding: engineerId,
+              ),
               chance: fit == null
                   ? null
                   : PublicDemoSalesDecisions.chanceOfOffer(fit),

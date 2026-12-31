@@ -227,6 +227,21 @@ class PublicDemoSalesDecisions {
         PublicDemoOfferOutlook.low => PublicDemoChance.low,
       };
 
+  /// 「枠1/2人」（提案画面の取引先ごとの枠: 今の人数／上限）. 帳簿の取引先の
+  /// 案件でなければ null。[excluding] はこれから提案する本人（数えない）.
+  static String? seatNote(
+    PublicDemoAggregate aggregate,
+    String projectId, {
+    String? excluding,
+  }) {
+    final clientId = PublicDemoClientBook.parseId(projectId)?.clientId;
+    if (clientId == null) return null;
+    final taken = aggregate
+        .clientHeadcount(clientId, excluding: excluding)
+        .length;
+    return '枠$taken/${aggregate.clientCapacity(clientId)}人';
+  }
+
   /// 「アクシスソフト（初取引）・SE／単価62万円・金融・出社」.
   static String clientLine(
     PublicDemoAggregate aggregate,
@@ -488,6 +503,7 @@ class PublicDemoSalesDecisions {
         label: candidate.title,
         cost: '提案は無料',
         outcome: blockedReason ?? clientLine(aggregate, candidate),
+        slotNote: seatNote(aggregate, candidate.id, excluding: engineerId),
         chance: blockedReason != null || fit == null
             ? null
             : chanceOfOffer(fit),
@@ -1160,7 +1176,10 @@ class PublicDemoSalesDecisions {
       title: project?.title ?? decision.title,
       situation: project == null
           ? '今月の案件ではありません'
-          : clientLine(aggregate, project),
+          : [
+              clientLine(aggregate, project),
+              ?seatNote(aggregate, projectId),
+            ].join('・'),
       hiyoriOpinion: _proposalPeopleOpinion(aggregate, [
         for (final engineer in shown)
           if (project != null &&
@@ -1765,6 +1784,11 @@ class PublicDemoSalesDecisions {
           PublicDemoDecisionOption(
             id: '$preEntryOptionPrefix${project.id}',
             label: project.title,
+            slotNote: seatNote(
+              aggregate,
+              project.id,
+              excluding: applicant?.id,
+            ),
             cost: free ? '行動は使わない' : '行動を1回使います',
             outcome: preEntryMoneyLine(offer),
             chance: preEntryChance(offer),

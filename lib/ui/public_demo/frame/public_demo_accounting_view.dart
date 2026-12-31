@@ -11,6 +11,7 @@ import '../../../game/public_demo/public_demo_play_mode_result.dart';
 import '../../../game/public_demo/public_demo_privacy_cert.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_state.dart';
+import 'public_demo_value_breakdown.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_frame_widgets.dart';
@@ -674,6 +675,7 @@ class PublicDemoAccountingSummary extends StatelessWidget {
         '+売掛金${publicDemoManYen(value.pendingRevenue)}'
         '−借入残${publicDemoManYen(value.loanBalance)}'
         '${value.officeDeposit > 0 ? '+敷金${publicDemoManYen(value.officeDeposit)}' : ''}'
+        '${value.monthlyPendingGross == 0 ? '' : '\n稼ぐ力＝${PublicDemoValueBreakdownText.monthlyDetail(value, publicDemoManYen)}×6'}'
         '${discountLines.isEmpty ? '' : '\n${discountLines.join('\n')}'}',
         key: const Key('public-demo-accounting-net-cash'),
         style: TextStyle(

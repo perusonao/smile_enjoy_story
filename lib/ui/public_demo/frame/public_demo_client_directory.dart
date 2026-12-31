@@ -613,7 +613,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
             children: [
               PublicDemoFace(
                 personId: u.clientId,
-                size: 72,
+                size: 52,
                 ringColor: PublicDemoClientColors.of(u.clientId),
               ),
               const SizedBox(width: 12),
@@ -634,7 +634,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           const Text(
             '関係の数字は3つ（0〜100）',
             key: Key('public-demo-client-relation-numbers'),
@@ -645,11 +645,11 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
             points: u.points,
             key: Key('public-demo-trust-bar-${u.clientId}'),
           ),
-          _note('会社どうし。取引先枠の人数と、面談の通りやすさ'),
+          _note('会社どうし。取引先枠と面談に効く'),
           _kv('担当者', u.relationLabel),
-          _note('担当者個人。接待・帰社日で上がる。面談と単価交渉'),
+          _note('担当者個人。面談と単価交渉に効く'),
           _kv('客先', u.siteRelationLabel),
-          _note('参画中の社員ごと。契約更新と単価交渉'),
+          _note('社員ごと。契約更新と単価交渉に効く'),
           _kv('次に開く', u.nextLine),
           _kv('取引先枠', u.seatLine),
           if (u.fullReason != null) _kv('満員の理由', u.fullReason!),

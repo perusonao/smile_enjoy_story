@@ -29,23 +29,21 @@ PublicDemoAggregate _midGame() {
 }
 
 void main() {
-  test('1. 提案の案件の行に、取引先ごとの枠（今の人数／上限）が出る', () {
+  test('1. 提案の案件に、取引先ごとの枠（今の人数／上限）が出る', () {
     final game = _midGame();
     var booked = 0;
     for (final project in game.projectCandidatesForMonth(game.state.month)) {
       final clientId = PublicDemoClientBook.parseId(project.id)?.clientId;
-      final line = PublicDemoSalesDecisions.clientLine(game, project);
+      final note = PublicDemoSalesDecisions.seatNote(game, project.id);
       if (clientId == null) {
-        expect(line, isNot(contains('取引先枠')));
+        expect(note, isNull);
         continue;
       }
       booked++;
       expect(
-        line,
-        endsWith(
-          '取引先枠 今${game.clientHeadcount(clientId).length}人'
-          '／上限${game.clientCapacity(clientId)}人',
-        ),
+        note,
+        '枠${game.clientHeadcount(clientId).length}'
+        '/${game.clientCapacity(clientId)}人',
       );
     }
     expect(booked, greaterThan(0));
@@ -85,6 +83,47 @@ void main() {
           .data,
       'このカードは判断2件。残りは3枚で判断5件',
     );
+  });
+
+  testWidgets('3. どの取引先の詳細も360×800で収まる', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final month in [6, 9, 12, 22]) {
+      PublicDemoAggregate? game;
+      PublicDemoStrategyBot.run(
+        1,
+        PublicDemoStrategyPolicy.growthWithLoan,
+        continueYears: 2,
+        onMonthStart: (a) {
+          if (a.state.month == month) game ??= a;
+        },
+      );
+      for (final entry in PublicDemoUpperClientEntry.of(game!)) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                height: 800 * 0.92,
+                child: PublicDemoClientDirectory(
+                  key: ValueKey('$month-${entry.clientId}'),
+                  game: game!,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(
+          find.byKey(Key('public-demo-client-row-${entry.clientId}')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '$month月 ${entry.name}',
+        );
+      }
+    }
   });
 
   test('3. 担当者との関係は接待と同じ値で、客先との関係は社員ごとに分けて出る', () {

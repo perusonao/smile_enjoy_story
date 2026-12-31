@@ -67,7 +67,12 @@ class PublicDemoDecisionOption {
     this.payment,
     this.warning,
     this.lowerNote,
+    this.slotNote,
   });
+
+  /// 提案先の取引先の枠（「枠1/2人」）. 見出しの行の右に出す（カードの高さを
+  /// 増やさない. 360×800）.
+  final String? slotNote;
 
   /// 同席などで成功率が下がるときの理由（赤の−の1行）.
   final String? lowerNote;
@@ -150,6 +155,7 @@ class PublicDemoDecisionOption {
     payment: payment,
     warning: warning,
     lowerNote: lowerNote,
+    slotNote: slotNote,
   );
 }
 
@@ -640,6 +646,18 @@ class _OptionButton extends StatelessWidget {
                               ),
                             ),
                           ),
+                          if (option.slotNote case final slot?)
+                            Text(
+                              slot,
+                              key: Key(
+                                'public-demo-decision-slot-${option.id}',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black54,
+                              ),
+                            ),
                           if (option.payment case final payment?)
                             Text(
                               payment.label,

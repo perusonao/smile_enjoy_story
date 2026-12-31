@@ -167,9 +167,10 @@ class PublicDemoForcedSales {
               id: 'propose:${project.id}',
               label: project.title,
               cost: '提案は無料',
-              outcome: PublicDemoSalesDecisions.clientLine(
+              outcome: PublicDemoSalesDecisions.clientLine(aggregate, project),
+              slotNote: PublicDemoSalesDecisions.seatNote(
                 aggregate,
-                project,
+                project.id,
                 excluding: engineerId,
               ),
               chance: fit == null

@@ -192,7 +192,8 @@ class PublicDemoRandomEventDecisions {
       ),
       PublicDemoRandomEventKind.staffRequest => (
         '$nameさんにはまだ早いかもしれません。断っても関係は少し下がるだけです。',
-        '待機の人を出せる好機です。入門の単価でも給与分は稼げます。',
+        '待機の人を出せる好機です。'
+            '単価${publicDemoManYen(PublicDemoRandomEvent.staffRequestRate(runSeed: aggregate.state.runSeed, startMonth: event.month + 1, engineerId: event.targetId!))}/月でも給与分は稼げます。',
       ),
       PublicDemoRandomEventKind.fireSupport => (
         '残業させると満足度が下がります。待機の人がいるならそちらを。',

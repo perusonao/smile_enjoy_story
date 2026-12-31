@@ -248,7 +248,8 @@ class PublicDemoDispatchBoard {
       );
       if (project != null) return project.clientName;
     }
-    return assignment.projectName;
+    return aggregate.clientNameOfAssignment(assignment) ??
+        assignment.projectName;
   }
 }
 

@@ -531,6 +531,8 @@ class PublicDemoAggregate {
         .where((candidate) => candidate.id == engineerId)
         .firstOrNull;
     if (engineer == null) return false;
+    // 増員の要請に出すと決めた人（契約は今月の締めでできる）.
+    if (staffRequestCommittedId == engineerId) return true;
     if (engineer.stage == PublicDemoSalesStage.clientInterviewPassed ||
         engineer.stage == PublicDemoSalesStage.ordered) {
       return true;
@@ -2174,7 +2176,8 @@ class PublicDemoAggregate {
       languages: [runtime.primaryLanguage],
       technologies: project == null ? const [] : _technologiesFor(project),
       industry: project?.industry,
-      clientNameSnapshot: candidate?.client.name,
+      clientNameSnapshot:
+          candidate?.client.name ?? clientNameOfAssignment(assignment),
       summary: '$projectNameに$experienceMonthsか月間参画し、実務経験を積んだ。',
       monthlyRate: assignment.monthlyRate,
       endMonth: state.month,

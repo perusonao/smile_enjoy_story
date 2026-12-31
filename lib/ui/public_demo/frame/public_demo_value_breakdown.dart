@@ -21,6 +21,15 @@ class PublicDemoValueBreakdownText {
     if (v.officeDeposit != 0) '+敷金 ${fmt(v.officeDeposit)}',
   ].join();
 
+  /// 稼ぐ力の月額の内訳: 参画決定の人がいれば、今月の分と分けて出す.
+  static String monthlyDetail(
+    PublicDemoEnterpriseValueBreakdown v,
+    String Function(int yen) fmt,
+  ) => v.monthlyPendingGross == 0
+      ? '月${fmt(v.monthlyEarningPower)}'
+      : '月（今月${fmt(v.monthlyEarningPower)}+参画決定'
+            '${fmt(v.monthlyPendingGross)}）';
+
   /// 企業価値の内訳（1文）: 純資金（内訳）+稼ぐ力（月額×6）−実績の浅い分
   /// −定着の割引−待機−固定費−賞与の積立−退職−資金ショート歴.
   /// 0の項目は出さない（純資金・稼ぐ力・待機は常に出す）.
@@ -29,7 +38,7 @@ class PublicDemoValueBreakdownText {
     String Function(int yen) fmt,
   ) =>
       '純資金 ${fmt(v.netCash)}（${netCashDetail(v, fmt)}）'
-      ' + 稼ぐ力 ${fmt(v.earningPower)}（月${fmt(v.monthlyEarningPower)}×6）'
+      ' + 稼ぐ力 ${fmt(v.earningPower)}（${monthlyDetail(v, fmt)}×6）'
       '${v.unprovenDiscount != 0 ? ' − 実績の浅い分 ${fmt(v.unprovenDiscount)}' : ''}'
       '${v.retentionDiscount != 0 ? ' − 定着の割引 ${fmt(v.retentionDiscount)}' : ''}'
       '${v.partnerShortfall != 0 ? ' − BP契約の残り分 ${fmt(v.partnerShortfall)}' : ''}'

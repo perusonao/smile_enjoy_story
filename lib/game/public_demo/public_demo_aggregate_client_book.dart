@@ -53,7 +53,18 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
         if (hit != null) return (client: hit.clientName, title: hit.title);
       }
     }
-    return (client: '客先', title: assignmentTitleOf(assignment));
+    return (
+      client: clientNameOfAssignment(assignment) ?? '客先',
+      title: assignmentTitleOf(assignment),
+    );
+  }
+
+  /// 案件の id がない契約（増員の要請）の取引先名. ほかの契約は null.
+  String? clientNameOfAssignment(PublicDemoAssignment assignment) {
+    final clientId = assignment.clientId;
+    return assignment.projectId != null || clientId == null
+        ? null
+        : PublicDemoCompanyCatalog.nameOf(clientId);
   }
 
   /// 今月、[clientId] に入っている社員とBP人材の名前（取引先の倒産の影響を
@@ -290,9 +301,21 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     final ids = <String>{};
     for (final assignment in workflow.assignments) {
       final projectId = assignment.projectId;
-      if (projectId == null) continue;
-      if (PublicDemoClientBook.parseId(projectId)?.clientId == clientId) {
-        ids.add(assignment.engineerId);
+      // 案件の id がない契約（増員の要請）は、契約の取引先で数える.
+      final at = projectId == null
+          ? assignment.clientId
+          : PublicDemoClientBook.parseId(projectId)?.clientId;
+      if (at == clientId) ids.add(assignment.engineerId);
+    }
+    // 増員の要請に出すと決めた人（契約は今月の締めでできる）.
+    final committed = staffRequestCommittedId;
+    if (committed != null) {
+      final site = workflow.assignments
+          .where((a) => a.engineerId == currentRandomEvent!.clientEngineerId)
+          .firstOrNull;
+      if (site != null &&
+          PublicDemoClientBankruptcy.clientOf(state, site) == clientId) {
+        ids.add(committed);
       }
     }
     for (final engineer in workflow.engineers) {

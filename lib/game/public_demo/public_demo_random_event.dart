@@ -874,6 +874,10 @@ class PublicDemoRandomEvent {
         ];
       case PublicDemoRandomEventKind.staffRequest:
         final name = nameOf(workflow, event.targetId);
+        // 締めで付く単価と同じ元（[staffRequestRate]）を金額で出す.
+        final terms =
+            '${PublicDemoContractPeriod.range(event.month + 1, event.month + staffRequestTermMonths)}、'
+            '単価${_man(staffRequestRate(runSeed: state.runSeed, startMonth: event.month + 1, engineerId: event.targetId!))}/月で参画';
         return [
           PublicDemoRandomEventOption(
             id: 'send',
@@ -881,11 +885,9 @@ class PublicDemoRandomEvent {
             usesTurn: true,
             chancePercent: relation >= 65 ? 85 : 60,
             chanceReason: relationReason,
-            outcome:
-                '${PublicDemoContractPeriod.range(event.month + 1, event.month + staffRequestTermMonths)}、入門単価で参画',
+            outcome: terms,
             failOutcome: '今回は見送られた（客先との関係が少し悪くなる）',
-            merit:
-                '${PublicDemoContractPeriod.range(event.month + 1, event.month + staffRequestTermMonths)}、入門単価で参画',
+            merit: terms,
             demerit: '行動1回使う。見送られると客先との関係が少し悪くなる',
           ),
           const PublicDemoRandomEventOption(

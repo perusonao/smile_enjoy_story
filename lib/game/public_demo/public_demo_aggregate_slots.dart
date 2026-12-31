@@ -57,6 +57,8 @@ extension PublicDemoSlotCommands on PublicDemoAggregate {
     final PublicDemoSlotUse use;
     if (applicant != null) {
       use = PublicDemoSlotUse.preEntry;
+    } else if (staffRequestCommittedId == id) {
+      use = PublicDemoSlotUse.staffRequest;
     } else if (workflow.assignments.any((a) => a.engineerId == id)) {
       use = PublicDemoSlotUse.working;
     } else if (heldOffersFor(id).isNotEmpty) {

@@ -279,12 +279,14 @@ void main() {
   });
 
   group('2. 稼ぐ力', () {
-    test('上部の月額×6 ＝ 企業価値の内訳の稼ぐ力', () {
+    test('（上部の月額＋参画決定の人の粗利）×6 ＝ 企業価値の内訳の稼ぐ力', () {
       var discounted = 0;
       for (final a in boards) {
         final v = a.enterpriseValue;
         final header = PublicDemoFrameDisplay.of(a).earningPower;
-        expect(v.earningPower, header * 6);
+        // 参画決定の人の分は、上部の帯（今月の稼ぐ力）に足して数える
+        // （2026-12-31 夜テストプレイ）.
+        expect(v.earningPower, (header + v.monthlyPendingGross) * 6);
         expect(
           v.value,
           v.netCash +

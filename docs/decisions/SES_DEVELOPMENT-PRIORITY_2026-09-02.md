@@ -8,6 +8,19 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2026-12-31）— 夜テストプレイ6件の1件目（企業価値・増員まわり3件）
+
+次の3件だけを直す。PR #280は取り込まない。2件目とはPRを分ける。iOSビルドとCIの再実行は起動しない。
+Draft PR（ブランチ`claude/gifted-pasteur-jpzwhf`、マージしない）。
+
+1. 企業価値: 参画決定済みの人を待機から外し、稼ぐ力へ含める。スタート画面の目標と式を統一する
+2. 増員の要請: 入門単価を金額で出す
+3. 増員の人を、取引先枠の内訳と案件名に正しく出す
+
+Report: `docs/reports/2026-12-31_night_playtest_value_and_staff.md`
+
+---
+
 ## Owner指示（2026-12-31）— 夜テストプレイ6件の2バッチ目（営業・面接・振り返り）
 
 次の3件だけを直す。PR #280は取り込まない。今夜はiOSビルドとCI再実行を起動しない。

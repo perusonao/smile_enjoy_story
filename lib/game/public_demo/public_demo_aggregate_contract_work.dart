@@ -134,7 +134,7 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
                 text:
                     '受託案件「${offer.title}」を受けた（'
                     '${PublicDemoCompanyCatalog.nameOf(offer.clientId)}・'
-                    '${_manYen(offer.fee)}・${offer.durationMonths}か月・'
+                    '${_manYen(offer.fee)}・${PublicDemoContractPeriod.range(offer.startMonth, offer.deadlineMonth)}・'
                     '${offer.headcount}名）',
               ),
             ),

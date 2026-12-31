@@ -159,6 +159,44 @@ class PublicDemoContract {
               newsPoints)
           .clamp(15, 97);
 
+  /// 単価の表示（万円。端数があるときは小数1桁）.
+  static String rateMan(int yen) => yen % 10000 == 0
+      ? '${yen ~/ 10000}万円'
+      : '${(yen / 10000).toStringAsFixed(1)}万円';
+
+  /// 「単価74万円→74万円/月」. 更新の前後の単価はいつもこの形で出す.
+  static String rateLine(int before, int after) =>
+      '単価${rateMan(before)}→${rateMan(after)}/月';
+
+  static String _signedMan(int yen) =>
+      '${yen < 0 ? '−' : '+'}${rateMan(yen.abs())}';
+
+  /// 月末の経営結果に出す更新の結果。単価が動いたときは「同条件」と呼ばず、
+  /// 動いた内訳を添える（2026-12-31: 「同条件」と出て単価が上がる不一致の
+  /// 修正）. [raise] は交渉の上げ幅、[eventDelta] は今月の出来事の増減.
+  static String renewalResultText({
+    required PublicDemoRenewalOutcome outcome,
+    required int before,
+    required int after,
+    int raise = 0,
+    int eventDelta = 0,
+  }) {
+    final line = rateLine(before, after);
+    if (outcome == PublicDemoRenewalOutcome.raised) {
+      final parts = eventDelta == 0
+          ? ''
+          : '。交渉${_signedMan(raise)}・出来事${_signedMan(eventDelta)}';
+      return '単価交渉が通って更新（$line$parts）';
+    }
+    final failed =
+        outcome == PublicDemoRenewalOutcome.negotiationFailedButRenewed
+        ? '交渉は不成立、'
+        : '';
+    return before == after
+        ? '$failed同条件で更新（$line）'
+        : '$failed更新（$line。出来事で${_signedMan(after - before)}）';
+  }
+
   /// Resolves [choice] for [assignment] at its last month's close.
   ///
   /// 終盤バランス（Owner承認 2026-12-29）: 単価交渉が通らなくても、同条件の

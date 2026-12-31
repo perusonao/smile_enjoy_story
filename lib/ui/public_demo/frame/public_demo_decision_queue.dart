@@ -175,10 +175,17 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
           final ok = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
-              title: const Text('同条件でまとめて更新'),
+              title: Text(
+                group.members.any((d) => d.ratePriceChanges)
+                    ? 'まとめて更新'
+                    : '同条件でまとめて更新',
+              ),
               content: Text(
-                '期限の契約更新${group.count}件を、今の条件のまま更新を申し込みます。'
-                '単価の交渉はしません。',
+                [
+                  '期限の契約更新${group.count}件の更新を申し込みます。単価の交渉はしません。',
+                  for (final d in group.members)
+                    if (d.rateLine case final line?) '${d.title}：$line',
+                ].join('\n'),
               ),
               actions: [
                 TextButton(
@@ -199,7 +206,9 @@ class PublicDemoDecisionEventCard extends StatelessWidget {
           }
         },
         child: Text(
-          'まとめて同条件で更新（${group.count}件）',
+          group.members.any((d) => d.ratePriceChanges)
+              ? 'まとめて更新（${group.count}件）'
+              : 'まとめて同条件で更新（${group.count}件）',
           style: const TextStyle(fontSize: 14),
         ),
       );

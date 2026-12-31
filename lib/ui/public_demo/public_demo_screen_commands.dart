@@ -64,6 +64,7 @@ extension _SCommands on _S {
       runtime: s.runtimeForOrNull(engineer.id),
       currentAssignment: _assignmentForOrNull(engineer.id),
       currentProjectTitle: _projectTitleOrNull(engineer.id),
+      currentContractPeriod: _contractPeriodOrNull(engineer.id),
       profileLine: _game.profileLineOfEngineer(engineer.id),
       age: _game.ageOfEngineer(engineer.id),
     );
@@ -134,6 +135,7 @@ extension _SCommands on _S {
       runtime: s.runtimeForOrNull(engineer.id),
       currentAssignment: _assignmentForOrNull(engineer.id),
       currentProjectTitle: _projectTitleOrNull(engineer.id),
+      currentContractPeriod: _contractPeriodOrNull(engineer.id),
       profileLine: _game.profileLineOfEngineer(engineer.id),
       age: _game.ageOfEngineer(engineer.id),
     );
@@ -172,6 +174,11 @@ extension _SCommands on _S {
   /// than a `firstWhereOrNull` helper — no assumption made about which
   /// collection-extension packages/imports are already in scope elsewhere
   /// in this file.
+  String? _contractPeriodOrNull(String engineerId) {
+    final assignment = _assignmentForOrNull(engineerId);
+    return assignment == null ? null : _game.contractPeriodLabelOf(assignment);
+  }
+
   /// 参画中の案件の本当の名前（なければ null）. 保存された仮名は出さない.
   String? _projectTitleOrNull(String engineerId) {
     final assignment = _assignmentForOrNull(engineerId);

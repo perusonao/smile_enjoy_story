@@ -205,8 +205,9 @@ void main() {
       find.descendant(
         of: row,
         matching: find.textContaining(
-          PublicDemoContractPeriod.remainingLabel(
+          PublicDemoContractPeriod.label(
             game.state.month,
+            contract.startMonth,
             contract.endMonth,
           ),
         ),

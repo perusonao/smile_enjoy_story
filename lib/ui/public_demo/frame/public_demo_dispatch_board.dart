@@ -138,12 +138,10 @@ class PublicDemoDispatchBoard {
   ) {
     final end = assignment?.contractEndMonth;
     final hasTerm = assignment != null && assignment.hasContractTerm;
-    // 開始は、この現場で実際に働いた月数から（社員シートの「2か月〜」と同じ
-    // 数え方）。契約の期限と期間からの逆算は、途中で契約し直した人や欠員に
-    // 入った人で、実際とずれる.
-    final start = hasTerm
-        ? (month - assignment.monthsCredited).clamp(1, month).toInt()
-        : null;
+    // 開始は、この現場で実際に働いた月数から（全画面で同じ
+    // [PublicDemoContractPeriod.startMonth]）。契約の期限と期間からの逆算は、
+    // 途中で契約し直した人や欠員に入った人で、実際とずれる.
+    final start = hasTerm ? aggregate.contractStartMonthOf(assignment) : null;
     final remaining = hasTerm
         ? PublicDemoContractPeriod.remainingMonths(month, end!)
         : null;
@@ -165,7 +163,7 @@ class PublicDemoDispatchBoard {
       remainingMonths: remaining,
       remainingLabel: remaining == null
           ? '—'
-          : PublicDemoContractPeriod.remainingLabel(month, end!),
+          : PublicDemoContractPeriod.label(month, start!, end!),
       mood: face.mood,
     );
   }
@@ -195,9 +193,11 @@ class PublicDemoDispatchBoard {
           engineerId: face.engineerId,
         ),
         startLabel: '来月（${publicDemoMonthLabel(month + 1)}）から',
-        remainingLabel:
-            '${PublicDemoRandomEvent.staffRequestTermMonths}か月'
-            '（${PublicDemoContractPeriod.endLabel(month + PublicDemoRandomEvent.staffRequestTermMonths)}）',
+        remainingLabel: PublicDemoContractPeriod.label(
+          month,
+          month + 1,
+          month + PublicDemoRandomEvent.staffRequestTermMonths,
+        ),
         mood: face.mood,
       );
     }
@@ -705,9 +705,11 @@ class _Row extends StatelessWidget {
                             '${s.hours}h → ${PublicDemoSettlement.amountLabel(s.amount)}'
                             '${s.adjustment == 0 ? '' : '（${s.adjustment > 0 ? '超過+' : '控除−'}${PublicDemoSettlement.amountLabel(s.adjustment.abs())}）'}',
                       ),
-                    _Line(label: '開始', value: entry.startLabel),
+                    // 参画中・期間の決まった人は「契約期間」1行で開始と終了を出す.
+                    if (entry.pending)
+                      _Line(label: '開始', value: entry.startLabel),
                     _Line(
-                      label: '残り',
+                      label: '期間',
                       value: entry.remainingLabel,
                       color: remainingColor,
                       bold: entry.expiringSoon,

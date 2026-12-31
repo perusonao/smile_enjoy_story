@@ -336,6 +336,8 @@ class _AssignmentSection extends StatelessWidget {
       children: [
         Text(assignment.projectName, softWrap: true),
         const SizedBox(height: 4),
+        if (assignment.contractPeriod case final period?)
+          SkillSheetMetricRow('契約期間', period),
         SkillSheetMetricRow('納期プレッシャー', '${assignment.deliveryPressure}'),
         SkillSheetMetricRow('予算健全性', '${assignment.budgetHealth}'),
         SkillSheetMetricRow('現場との相性', '${assignment.humanity}'),

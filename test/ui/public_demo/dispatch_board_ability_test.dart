@@ -339,7 +339,7 @@ void main() {
       for (final text in [
         first.name,
         first.clientName,
-        first.startLabel,
+        // 参画中の人は「期間」1行で開始月と終了月を出す（開始の行はない）.
         first.remainingLabel,
       ]) {
         expect(

@@ -249,7 +249,7 @@ extension PublicDemoPartnerCommands on PublicDemoAggregate {
               kind: PublicDemoManagementEventKind.partnerStaff,
               text:
                   'BP：$whoが${plan.projectName}に決まった'
-                  '（来月から$termか月・粗利${PublicDemoNumbers.grossMan(plan.rate, plan.payment)}万円/月）',
+                  '（${PublicDemoContractPeriod.range(start, start + term - 1)}・粗利${PublicDemoNumbers.grossMan(plan.rate, plan.payment)}万円/月）',
             ),
           );
     } else {

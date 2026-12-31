@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_watch_scene.dart';
@@ -290,11 +289,7 @@ class _PublicDemoWatchViewState extends State<PublicDemoWatchView>
     final bits = <String>[
       _roleLabel(a),
       if (a.monthlyRate != null) '単価${publicDemoManYen(a.monthlyRate!)}/月',
-      if (a.remainingMonths case final left?)
-        PublicDemoContractPeriod.remainingLabel(
-          widget.aggregate.state.month,
-          widget.aggregate.state.month + left - 1,
-        ),
+      if (a.periodLabel case final period?) period,
       if (a.chance != null) '面談の見込み${a.chance}%',
       '成長+${a.growthSteps}段',
     ];

@@ -17,6 +17,7 @@ void main() {
       int billed = 0,
       int waiting = 0,
       int? proposable,
+      int waitingLabor = 0,
       List<PublicDemoMoneyItem> items = const [],
     }) {
       const rent = 100000;
@@ -55,6 +56,7 @@ void main() {
           assignedCount: 2,
           waitingCount: waiting,
           proposableWaitingCount: proposable,
+          waitingLabor: waitingLabor,
           nextMonthJoinNames: const [],
           isFiscalYearCompleted: false,
           isFinanciallyTerminal: false,
@@ -64,27 +66,35 @@ void main() {
       );
     }
 
-    test('毎月の収支は黒字で、一時的な出費が原因', () {
+    test('毎月の収支は黒字で、一時的な出費が原因。金額の大きい順に挙げる', () {
       final text = line(
         received: 1500000,
         labor: 1000000,
         items: const [
-          PublicDemoMoneyItem(PublicDemoMoneyItemKind.bonus, 900000),
           PublicDemoMoneyItem(PublicDemoMoneyItemKind.recruitment, 100000),
+          PublicDemoMoneyItem(PublicDemoMoneyItemKind.office, 1200000),
+          PublicDemoMoneyItem(PublicDemoMoneyItemKind.bonus, 900000),
         ],
       );
-      expect(text, contains('原因は賞与の出費'));
+      expect(text, contains('大きい順に移転120万円・賞与90万円の出費'));
       expect(text, contains('毎月の収支は黒字'));
     });
 
-    test('待機の人がいるときは、待機を理由にする', () {
+    test('待機は、その月に費用が出たときだけ理由にする', () {
+      expect(
+        line(
+          received: 500000,
+          labor: 1000000,
+          waiting: 1,
+          waitingLabor: 400000,
+        ),
+        '赤字です。大きい支出は順に待機の人件費40万円。'
+        '毎月の支出も売上を上回っています。待機の1人を案件に入れましょう。',
+      );
+      // 費用が出ていない待機（締めのあとに入社した人など）は理由にしない.
       expect(
         line(received: 500000, labor: 1000000, waiting: 1),
-        '赤字です。待機の1人を案件に入れましょう。',
-      );
-      expect(
-        line(received: 500000, labor: 1000000, waiting: 1, proposable: 0),
-        '赤字です。待機の1人に出せる案件がありません。',
+        '赤字です。人件費など毎月の支出が売上を上回っています。',
       );
     });
 

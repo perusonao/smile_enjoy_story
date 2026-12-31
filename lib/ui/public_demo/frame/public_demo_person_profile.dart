@@ -5,6 +5,7 @@ import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_employee_traits.dart';
 import '../../../game/public_demo/public_demo_contract_period.dart';
+import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_skill_sheet_padding.dart';
 import '../../../game/public_demo/public_demo_price_tier.dart'
@@ -169,9 +170,9 @@ class PublicDemoCareerRow {
               project?.clientName ?? PublicDemoOrderDisplay.unknownClientLabel,
           title: project?.title ?? a.projectName,
           rate: rate == null ? '単価の記録なし' : _man(rate),
-          period: billed.contains(engineerId)
-              ? (a.monthsCredited > 0 ? '${a.monthsCredited}か月〜' : '今月から')
-              : '来月から',
+          period: end == null
+              ? '${publicDemoMonthLabel(aggregate.contractStartMonthOf(a))}から'
+              : aggregate.contractPeriodRangeOf(a)!,
           workStyle: projectId == null
               ? ''
               : _style(
@@ -182,10 +183,9 @@ class PublicDemoCareerRow {
                 ),
           ending: end == null
               ? '契約中'
-              : PublicDemoContractPeriod.remainingLabel(
-                  aggregate.state.month,
-                  end,
-                ),
+              : end <= aggregate.state.month
+              ? '今月まで'
+              : 'あと${PublicDemoContractPeriod.remainingMonths(aggregate.state.month, end)}か月',
           padded:
               projectId != null &&
               aggregate.clientBook.isPadded(engineerId, projectId),
@@ -213,9 +213,10 @@ class PublicDemoCareerRow {
                 PublicDemoOrderDisplay.unknownClientLabel,
             title: e.projectName,
             rate: e.monthlyRate == null ? '単価の記録なし' : _man(e.monthlyRate!),
-            period:
-                '${e.experienceMonths}か月'
-                '${end == null ? '' : '（${PublicDemoContractPeriod.endLabel(end)}）'}',
+            period: end == null
+                ? '${e.experienceMonths}か月'
+                : '${PublicDemoContractPeriod.range(end - e.experienceMonths + 1, end)}'
+                      '（${e.experienceMonths}か月）',
             workStyle: _style(e.workStyle),
             ending: e.endReason ?? '契約終了',
             padded: e.padded,

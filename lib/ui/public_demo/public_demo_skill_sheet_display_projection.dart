@@ -95,6 +95,7 @@ class PublicDemoSkillSheetExperienceComparison {
 class PublicDemoSkillSheetAssignmentDisplay {
   const PublicDemoSkillSheetAssignmentDisplay({
     required this.projectName,
+    this.contractPeriod,
     required this.deliveryPressure,
     required this.budgetHealth,
     required this.humanity,
@@ -102,6 +103,9 @@ class PublicDemoSkillSheetAssignmentDisplay {
   });
 
   final String projectName;
+
+  /// 「5月〜9月末（あと3か月）」.
+  final String? contractPeriod;
   final int deliveryPressure;
   final int budgetHealth;
   final int humanity;
@@ -168,6 +172,7 @@ class PublicDemoSkillSheetDisplayFactory {
     required PublicDemoEngineerRuntime? runtime,
     required PublicDemoAssignment? currentAssignment,
     String? currentProjectTitle,
+    String? currentContractPeriod,
     String? profileLine,
     int? age,
   }) {
@@ -259,6 +264,7 @@ class PublicDemoSkillSheetDisplayFactory {
           ? null
           : PublicDemoSkillSheetAssignmentDisplay(
               projectName: currentProjectTitle ?? currentAssignment.projectName,
+              contractPeriod: currentContractPeriod,
               deliveryPressure: currentAssignment.deliveryPressure,
               budgetHealth: currentAssignment.budgetHealth,
               humanity: currentAssignment.humanity,

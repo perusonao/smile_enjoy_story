@@ -1,9 +1,9 @@
 import 'public_demo_month_label.dart';
+import 'public_demo_play_mode.dart';
 
-/// 契約期間の言い方（どの画面も同じ数え方にする）.
-///
-/// 残りの月数は「今月を含めて」数える。以前は参画中のボードが今月を含み、
-/// 育成の「契約更新」は含まなかったので、同じ契約が画面によって1か月違った.
+/// 契約期間の表示（2026-12-31 朝テストプレイで統一）: どの画面でも
+/// **開始月と終了月**を「5月〜9月末」の形で出す. 残りの月数は今月を含めて
+/// 数える。開始月は、実際に請求が始まる（始まった）月で、試用期間を含む.
 class PublicDemoContractPeriod {
   const PublicDemoContractPeriod._();
 
@@ -13,13 +13,42 @@ class PublicDemoContractPeriod {
     return left < 1 ? 1 : left;
   }
 
-  /// 「9月末まで」.
-  static String endLabel(int endMonth) =>
-      '${publicDemoMonthLabel(endMonth)}末まで';
+  /// 「5月〜9月末」. 1年以上にわたる期間は年目も付ける.
+  static String range(int startMonth, int endMonth) {
+    if (endMonth - startMonth >= 12) {
+      String withYear(int m) =>
+          '${PublicDemoCalendar.yearOf(m)}年目${publicDemoMonthLabel(m)}';
+      return '${withYear(startMonth)}〜${withYear(endMonth)}末';
+    }
+    return '${publicDemoMonthLabel(startMonth)}〜'
+        '${publicDemoMonthLabel(endMonth)}末';
+  }
 
-  /// 「あと3か月（9月末まで）」。今月で終わるなら「今月末まで」.
-  static String remainingLabel(int month, int endMonth) {
+  /// [month]（今月）から見た期間. 続いている契約は「5月〜9月末（あと3か月）」、
+  /// 今月で終わるなら「（今月まで）」、これから始まるなら「（来月から）」、
+  /// 終わった契約は期間だけ.
+  static String label(int month, int startMonth, int endMonth) {
+    final base = range(startMonth, endMonth);
+    if (month > endMonth) return base;
+    if (month < startMonth) {
+      return startMonth - month == 1 ? '$base（来月から）' : base;
+    }
     final left = remainingMonths(month, endMonth);
-    return left <= 1 ? '今月末まで' : 'あと$leftか月（${endLabel(endMonth)}）';
+    return left <= 1 ? '$base（今月まで）' : '$base（あと$leftか月）';
+  }
+
+  /// 契約の開始月. [monthsCredited] はこれまでに請求した月数、[working] は
+  /// 今月が請求の対象か、[monthClosed] は今月の締めが済んでいる（年度末）か.
+  static int startMonth({
+    required int month,
+    required int monthsCredited,
+    required bool working,
+    bool monthClosed = false,
+  }) {
+    if (monthsCredited > 0) {
+      final start = month - monthsCredited + (monthClosed ? 1 : 0);
+      return start < 1 ? 1 : start;
+    }
+    return working ? month : month + 1;
   }
 }

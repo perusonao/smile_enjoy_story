@@ -168,9 +168,10 @@ void main() {
   group('契約期間の言い方', () {
     test('今月を含めて数え、今月で終わる契約は「今月末まで」', () {
       expect(PublicDemoContractPeriod.remainingMonths(4, 5), 2);
-      expect(PublicDemoContractPeriod.remainingLabel(4, 5), 'あと2か月（5月末まで）');
-      expect(PublicDemoContractPeriod.remainingLabel(5, 5), '今月末まで');
-      expect(PublicDemoContractPeriod.endLabel(9), '9月末まで');
+      expect(PublicDemoContractPeriod.label(4, 4, 5), '4月〜5月末（あと2か月）');
+      expect(PublicDemoContractPeriod.label(5, 4, 5), '4月〜5月末（今月まで）');
+      expect(PublicDemoContractPeriod.label(6, 7, 9), '7月〜9月末（来月から）');
+      expect(PublicDemoContractPeriod.label(10, 7, 9), '7月〜9月末');
     });
 
     test('育成の「契約更新」は、参画中のボードと同じ月数を出す', () {
@@ -197,19 +198,16 @@ void main() {
         final end = game.workingContractOf(entry.engineerId)?.contractEndMonth;
         if (end == null) continue;
         checked++;
-        final label = PublicDemoContractPeriod.remainingLabel(
-          game.state.month,
-          end,
-        );
-        expect(entry.remainingLabel, label);
-        final row = PublicDemoCareerRow.of(game, entry.engineerId).first;
-        expect(row.ending, label);
-        // 開始の月と、シートの「Nか月〜」が食い違わない.
         final worked = game.workingContractOf(entry.engineerId)!.monthsCredited;
+        final start = game.state.month - worked;
         expect(
-          entry.startLabel,
-          '${publicDemoMonthLabel(game.state.month - worked)}から',
+          entry.remainingLabel,
+          PublicDemoContractPeriod.label(game.state.month, start, end),
         );
+        final row = PublicDemoCareerRow.of(game, entry.engineerId).first;
+        // 社員シートも同じ開始月・終了月.
+        expect(row.period, PublicDemoContractPeriod.range(start, end));
+        expect(entry.startLabel, '${publicDemoMonthLabel(start)}から');
       }
       expect(checked, greaterThan(0));
     });
@@ -232,7 +230,7 @@ void main() {
       await _shot(tester, 'term_nurture');
       await tester.tap(find.byKey(const Key('public-demo-profile-tab-sheet')));
       await _shot(tester, 'term_sheet');
-      expect(find.textContaining('末まで'), findsWidgets);
+      expect(find.textContaining('月末'), findsWidgets);
 
       await _pump(tester, game);
       await tester.tap(find.byKey(PublicDemoTab.employees.navKey));
@@ -289,7 +287,11 @@ void main() {
       expect(entry.monthlyRate, isNotNull);
       expect(
         entry.remainingLabel,
-        startsWith('${PublicDemoRandomEvent.staffRequestTermMonths}か月'),
+        PublicDemoContractPeriod.label(
+          after.state.month,
+          after.state.month + 1,
+          after.state.month + PublicDemoRandomEvent.staffRequestTermMonths,
+        ),
       );
     });
 
@@ -314,14 +316,12 @@ void main() {
       );
       expect(
         working.remainingLabel,
-        startsWith('あと${PublicDemoRandomEvent.staffRequestTermMonths}か月'),
+        contains('あと${PublicDemoRandomEvent.staffRequestTermMonths}か月'),
       );
       expect(
         planned.remainingLabel,
         contains(
-          PublicDemoContractPeriod.endLabel(
-            next.workingContractOf(id)!.contractEndMonth!,
-          ),
+          '〜${publicDemoMonthLabel(next.workingContractOf(id)!.contractEndMonth!)}末',
         ),
       );
     });

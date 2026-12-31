@@ -55,6 +55,7 @@ import 'public_demo_client_slots.dart';
 import 'public_demo_company_trip.dart';
 import '../../domain/models/programming_language.dart';
 import 'public_demo_contract.dart';
+import 'public_demo_contract_period.dart';
 import 'public_demo_contract_talks.dart';
 import 'public_demo_client_contacts.dart';
 import 'public_demo_life_events.dart';

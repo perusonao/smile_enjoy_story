@@ -62,7 +62,12 @@ class PublicDemoMonthlyReportDisplayData {
     this.reputationLines = const [],
     this.lostApplicantLines = const [],
     this.proposableWaitingCount,
+    this.waitingLabor = 0,
   });
+
+  /// 締めた月に実際に出た「待機の人の人件費」（円）. 0なら、その月の赤字の
+  /// 理由に待機を挙げない（2026-12-31 朝テストプレイ）.
+  final int waitingLabor;
 
   /// 応募者が他社に決まった月の通知（2026-12-22 再テストプレイ）:
   /// 「◯◯さんは他社に決まりました」を1人1行. 流れた人がいない月は空.
@@ -223,6 +228,7 @@ class PublicDemoMonthlyReportDisplayData {
     List<String> reputationLines = const [],
     List<String> lostApplicantLines = const [],
     int? proposableWaitingCount,
+    int waitingLabor = 0,
   }) {
     final flow = snapshot.cashFlow!;
     final nameById = {
@@ -246,6 +252,7 @@ class PublicDemoMonthlyReportDisplayData {
       assignedCount: snapshot.assignedEngineers.length,
       waitingCount: snapshot.waitingEngineers.length,
       proposableWaitingCount: proposableWaitingCount,
+      waitingLabor: waitingLabor,
       nextMonthJoinNames: [
         for (final id in snapshot.confirmedNextMonthJoinApplicantIds)
           nameById[id] ?? id,
@@ -375,27 +382,35 @@ String publicDemoMonthlyReportHiyoriLine(
     return '応募者が他社に決まりました。人手が要るなら、求人を出して補充するか決めましょう。';
   }
   final waiting = data.placeableCount;
-  // 赤字の理由で分ける. 毎月の収支は黒字の月は、一時的な出費の名前を言う.
+  // 赤字の理由は、支出の大きい要因を金額順に挙げる（移転・賞与など。待機は
+  // その月に人件費が出たときだけ。2026-12-31 朝テストプレイ）.
   final money = data.operatingCashChange < 0 ? data.money?.actual : null;
   if (money != null) {
-    final oneOff = _largestOneOffIfRegularSurplus(money);
-    if (oneOff != null) {
-      final next = waiting > 0 ? '待機の$waiting人も案件に入れましょう。' : '';
-      return '赤字です。原因は$oneOffの出費で、毎月の収支は黒字です。$next';
+    final factors = _lossFactors(money, waitingLabor: data.waitingLabor);
+    if (factors.isNotEmpty) {
+      final listed = [
+        for (final f in factors.take(2)) '${f.$1}${publicDemoManYen(f.$2)}',
+      ].join('・');
+      final advice = data.waitingLabor > 0 && waiting > 0
+          ? '待機の$waiting人を案件に入れましょう。'
+          : '';
+      if (money.received >= _regularCost(money)) {
+        return '赤字です。原因は大きい順に$listedの出費で、毎月の収支は黒字です。$advice';
+      }
+      final rest = money.billed >= _regularCost(money)
+          ? '今月の売上の入金は来月です。'
+          : '毎月の支出も売上を上回っています。';
+      return '赤字です。大きい支出は順に$listed。$rest$advice';
     }
   }
   // 待機の人に出せる案件がない月は、案件に入れようと言わない（2026-12-26）.
-  if (waiting == 0 && data.waitingCount > 0) {
-    final lead = data.operatingCashChange < 0
-        ? '赤字です。'
-        : data.operatingCashChange > 0
-        ? '黒字です。'
-        : '';
+  // 赤字の月は、待機の費用が出ていなければ待機を理由にしない.
+  if (waiting == 0 && data.waitingCount > 0 && data.operatingCashChange >= 0) {
+    final lead = data.operatingCashChange > 0 ? '黒字です。' : '';
     return '$lead待機の${data.waitingCount}人に出せる案件がありません。';
   }
   // お金の見込み統一: 黒字／赤字 follows the cash ([operatingCashChange]).
   if (data.operatingCashChange < 0) {
-    if (waiting > 0) return '赤字です。待機の$waiting人を案件に入れましょう。';
     if (money == null) return '赤字です。支出を見直しましょう。';
     // 今月の請求（来月入金）が毎月の支出に届いていれば、入金の時間差.
     return money.billed >= _regularCost(money)
@@ -429,14 +444,22 @@ int _regularCost(PublicDemoMoneyMonth money) =>
     money.departureLabor -
     _oneOffKinds.fold(0, (sum, kind) => sum + money.amountOf(kind));
 
-/// 毎月の入金が毎月の支出を上回る月の、いちばん大きい一時的な出費の名前.
-/// 毎月の収支が赤字の月は null.
-String? _largestOneOffIfRegularSurplus(PublicDemoMoneyMonth money) {
-  if (money.received < _regularCost(money)) return null;
-  final amounts = {
-    for (final kind in _oneOffKinds) kind.label: money.amountOf(kind),
-    '退職': money.departureLabor,
-  };
-  final largest = amounts.entries.reduce((a, b) => b.value > a.value ? b : a);
-  return largest.value > 0 ? largest.key : null;
+/// 赤字の要因（名前と円）を金額の大きい順に. その月だけの出費と退職、
+/// それに費用が出た場合の待機の人件費. 出費のないものは入れない.
+List<(String, int)> _lossFactors(
+  PublicDemoMoneyMonth money, {
+  required int waitingLabor,
+}) {
+  final factors = <(String, int)>[
+    for (final kind in _oneOffKinds) (kind.label, money.amountOf(kind)),
+    ('退職', money.departureLabor),
+    ('待機の人件費', waitingLabor),
+  ].where((f) => f.$2 > 0).toList();
+  // 同じ金額なら上の並び順（List.sort は安定でないので順番を使う）.
+  final order = {for (var i = 0; i < factors.length; i++) factors[i].$1: i};
+  factors.sort((a, b) {
+    final byAmount = b.$2.compareTo(a.$2);
+    return byAmount != 0 ? byAmount : order[a.$1]!.compareTo(order[b.$1]!);
+  });
+  return factors;
 }

@@ -107,6 +107,7 @@ extension _SStatusCards on _S {
     isActivelyAssignedAtWaitingStage:
         engineer.stage == PublicDemoSalesStage.waiting &&
         _hasActiveAssignmentDespiteWaitingStage(engineer.id),
+    isNextPlacementCommitted: _game.isNextPlacementCommitted(engineer.id),
   );
 
   /// PR #233 Codex review (P2): [_employeeStatusDisplayFor]'s '営業可能'

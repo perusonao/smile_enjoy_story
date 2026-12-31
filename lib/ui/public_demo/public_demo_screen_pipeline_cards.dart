@@ -153,6 +153,7 @@ extension _SPipelineCards on _S {
 
   Widget ec(int i, {bool showTrainingCard = true}) {
     final e = workflow.engineers[i];
+    final committed = _game.isNextPlacementCommitted(e.id);
     final capability = capabilityFor(e.id);
     final fieldSalesRequirement =
         PublicDemoEngineerRuntime.fieldSalesCapabilityRequirement;
@@ -334,6 +335,11 @@ extension _SPipelineCards on _S {
                 '自社開発中（終わるまで参画に出せません）',
                 style: TextStyle(fontSize: 12),
               )
+            else if (committed && e.stage != PublicDemoSalesStage.ordered)
+              const Text(
+                PublicDemoEmployeeCardData.pendingPlace,
+                style: TextStyle(fontSize: 12),
+              )
             else if (e.stage == PublicDemoSalesStage.waiting &&
                 readyForFieldSales(e.id)) ...[
               const Text('営業準備完了', style: TextStyle(fontSize: 12)),
@@ -349,6 +355,7 @@ extension _SPipelineCards on _S {
               ),
             ],
             if (e.stage == PublicDemoSalesStage.skillSheet &&
+                !committed &&
                 readyForFieldSales(e.id))
               FilledButton(
                 onPressed: () => _beginSelling(e.id),
@@ -370,7 +377,7 @@ extension _SPipelineCards on _S {
                   label: const Text('スキルシートを編集'),
                 ),
               ),
-            if (e.stage == PublicDemoSalesStage.selling)
+            if (e.stage == PublicDemoSalesStage.selling && !committed)
               FilledButton(
                 onPressed: () => _introduceProject(e.id),
                 child: const Text('案件紹介'),
@@ -416,7 +423,8 @@ extension _SPipelineCards on _S {
                 onPressed: () => _recoverAssignment(e.id),
                 child: const Text('案件へ復帰'),
               ),
-            if (_game.canResumeSelling(e.id) &&
+            if (!committed &&
+                _game.canResumeSelling(e.id) &&
                 PublicDemoSalesDecisions.bestProjectFor(_game, e.id) != null)
               FilledButton(
                 onPressed: () => _beginSelling(e.id),

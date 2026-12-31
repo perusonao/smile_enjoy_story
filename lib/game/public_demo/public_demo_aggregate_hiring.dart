@@ -125,6 +125,7 @@ extension PublicDemoHiringInterviewCommands on PublicDemoAggregate {
       skillBand: traits.bandOf(skillTrait),
       requestedMonthlySalary: applicant.requestedMonthlySalary,
       baseAcceptanceScore: applicant.acceptanceScore,
+      inexperienced: applicant.isInexperienced,
     );
   }
 

@@ -121,6 +121,7 @@ class PublicDemoHiringSubject {
     this.expectation = PublicDemoHiringSalaryExpectation.fair,
     this.baseOfferPercent = 0,
     this.reputationNote,
+    this.inexperienced = false,
   });
 
   final PublicDemoHiringKind kind;
@@ -149,6 +150,9 @@ class PublicDemoHiringSubject {
 
   /// 評判が低いときの一言（理由に添える）. なければ null.
   final String? reputationNote;
+
+  /// 実務未経験の技術者の応募者。仕事の経験があるようには答えない.
+  final bool inexperienced;
 
   /// 第一印象の一言（表情から社交性を推し量れるように。性格ヒントと見比べる）.
   String get firstImpression => switch (sociability) {
@@ -682,6 +686,7 @@ class PublicDemoHiringInterview {
     skillBand: subject.skillBand,
     requestedMonthlySalary: subject.requestedMonthlySalary,
     baseAcceptanceScore: base,
+    inexperienced: subject.inexperienced,
   );
 
   /// 技術者への提示年収 [annual]（円・賞与込み）の成功率と理由.
@@ -986,6 +991,13 @@ class PublicDemoHiringInterview {
     final sales = subject.kind == PublicDemoHiringKind.sales;
     switch (topic) {
       case PublicDemoHiringTopic.skill:
+        if (subject.inexperienced && !sales && fit >= 0) {
+          return switch (fit) {
+            2 => '「実務はこれからですが、勉強した内容は細かいところまで説明できます」',
+            1 => '「実務の経験はありませんが、勉強した範囲の基本は分かります」',
+            _ => '「えっと…勉強は、一通りやってきました」',
+          };
+        }
         return switch (fit) {
           2 =>
             sales

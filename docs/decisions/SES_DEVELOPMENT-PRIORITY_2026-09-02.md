@@ -8,6 +8,19 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2026-12-31）— 夜テストプレイ6件の2バッチ目（営業・面接・振り返り）
+
+次の3件だけを直す。PR #280は取り込まない。今夜はiOSビルドとCI再実行を起動しない。
+Draft PR（ブランチ`claude/zen-maxwell-jiaiq1`、1件目のPRとは分ける）。
+
+1. 参画決定済みの人に、スキルシート確認・営業開始を出さない
+2. 実務未経験の応募者が、面接で「前の現場」と答えない
+3. 面談の振り返りで、条件に届かない経験を決め手にしない
+
+Report: `docs/reports/2026-12-31_night_playtest_sales_interview_review.md`
+
+---
+
 ## Owner指示（2026-12-31）— 企業価値の式の1行化と、信頼の数字の区別
 
 承認済みの改善2件だけを直す。表示のみで、ルール・経済・セーブ形式は変えない。PR #280は取り込まない。

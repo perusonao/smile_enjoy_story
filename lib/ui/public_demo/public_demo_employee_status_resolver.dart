@@ -146,13 +146,26 @@ class PublicDemoEmployeeStatusResolver {
   /// [PublicDemoAssignment.nextOrderStatus] itself, staying a pure function
   /// of exactly the facts its caller already computed. Defaults `false` so
   /// every pre-existing caller/test keeps its exact prior behavior.
+  ///
+  /// [isNextPlacementCommitted]（2026-12-31）: 増員の要請・チーム案件で来月
+  /// からの参画が決まっている人は、段階が待機や営業の途中でも **参画予定**.
   static PublicDemoEmployeeStatusDisplay resolve({
     required PublicDemoSalesStage stage,
     required bool isCurrentlyAssigned,
     required bool isReadyForFieldSales,
     required bool fieldSalesActionReachableThisMonth,
     bool isActivelyAssignedAtWaitingStage = false,
+    bool isNextPlacementCommitted = false,
   }) {
+    if (isNextPlacementCommitted &&
+        stage != PublicDemoSalesStage.ordered &&
+        !isActivelyAssignedAtWaitingStage &&
+        !isCurrentlyAssigned) {
+      return const PublicDemoEmployeeStatusDisplay(
+        label: '参画予定',
+        tone: PublicDemoEmployeeStatusTone.waiting,
+      );
+    }
     switch (stage) {
       case PublicDemoSalesStage.ordered:
         return isCurrentlyAssigned

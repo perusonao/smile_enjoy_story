@@ -290,8 +290,8 @@ void main() {
       const Key('public-demo-interview-review-decisive-work'),
     );
     final text = tester.widget<Text>(line).data!;
-    // 4月の佐藤は参画の履歴がないので、入社前の開発が決め手.
-    expect(text, '決め手はこの仕事でした：入社前のJavaの開発（3年）');
+    // この面談の案件は4年必要で、佐藤のJavaは3年。届かない経験は決め手にしない.
+    expect(text, PublicDemoDecisiveWork.shortExperienceLine);
     final texts = find.descendant(
       of: find.byType(SingleChildScrollView),
       matching: find.byType(Text),

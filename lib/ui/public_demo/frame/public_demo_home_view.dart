@@ -15,6 +15,8 @@ import '../../../game/public_demo/public_demo_return_day.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
+import '../../../game/public_demo/public_demo_client_bankruptcy.dart';
+import '../../../game/public_demo/public_demo_client_catalog.dart';
 import 'public_demo_decision_groups.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_dispatch_board.dart';
@@ -309,6 +311,14 @@ class PublicDemoHiyoriLines {
           state.month,
           noMore: true,
         ),
+      );
+    }
+    // 取引先の倒産: 兆しが出ているあいだは、毎月知らせる.
+    if (PublicDemoClientBankruptcy.activeOmen(aggregate.clientBook)
+        case final omen?) {
+      lines.add(
+        '${PublicDemoCompanyCatalog.nameOf(omen.clientId)}の支払いが遅れています。'
+        '倒産すると、参画中の全員が同時に待機になります。ほかの営業先を用意しておきましょう。',
       );
     }
     // 2年目以降も、ひよりが「今年の採用目安」を案内し続ける（Owner決定 2026-12-21）.

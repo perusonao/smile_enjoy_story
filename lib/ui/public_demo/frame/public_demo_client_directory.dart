@@ -141,7 +141,11 @@ class PublicDemoUpperClientEntry {
             name: name,
             contactName: persona?.contactName ?? company?.contactName ?? '担当者',
             role: persona?.role ?? company?.role ?? '',
-            memo: persona?.memo ?? company?.memo ?? '',
+            memo: book.bankruptMonths.containsKey(id)
+                ? '倒産した会社（取引は終了）'
+                : book.omenMonths.containsKey(id)
+                ? '支払いが遅れている。新しい案件の募集は止まっている'
+                : persona?.memo ?? company?.memo ?? '',
             trust: trust,
             fieldLabel: PublicDemoField.label(
               PublicDemoClientBook.specialtyFieldFor(id),

@@ -1124,6 +1124,59 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     );
   }
 
+  /// 取引先の倒産の兆し: 1か月目の兆しの次の締めで噂を出し、兆しがなければ
+  /// まれに新しい兆し（支払いの遅れ）を始める.
+  PublicDemoManagementState _closeClientOmen({
+    required PublicDemoManagementState m,
+    required int month,
+    required PublicDemoState nextState,
+    required PublicDemoWorkflowState nextWorkflow,
+    required List<PublicDemoManagementEvent> events,
+  }) {
+    // 来月も参画している人の、参画先.
+    final billing = nextWorkflow.assignedEngineerIds(month: month + 1);
+    final working = [
+      for (final a in nextWorkflow.assignments)
+        if (billing.contains(a.engineerId))
+          ?PublicDemoClientBankruptcy.clientOf(nextState, a),
+    ];
+    int countAt(String clientId) =>
+        working.where((id) => id == clientId).length;
+    void note(String text) => events.add(
+      PublicDemoManagementEvent(
+        month: month,
+        kind: PublicDemoManagementEventKind.clientBankruptcy,
+        text: text,
+      ),
+    );
+
+    final omen = PublicDemoClientBankruptcy.activeOmen(m.clientBook);
+    if (omen != null) {
+      if (month == omen.since + 1) {
+        note(
+          PublicDemoClientBankruptcy.rumorText(
+            omen.clientId,
+            countAt(omen.clientId),
+          ),
+        );
+      }
+      return m;
+    }
+    final target = PublicDemoClientBankruptcy.drawOmen(
+      state: nextState,
+      book: m.clientBook,
+      month: month,
+      workingClientIds: working.toSet(),
+    );
+    if (target == null) return m;
+    note(PublicDemoClientBankruptcy.paymentDelayText(target, countAt(target)));
+    return m.copyWith(
+      clientBook: m.clientBook.copyWith(
+        omenMonths: {...m.clientBook.omenMonths, target: month},
+      ),
+    );
+  }
+
   /// The month-end management step. `this` is the aggregate before the
   /// close; [closed] is the close's result. Applies, for the month just
   /// closed: satisfaction changes, client-relation drift, contract
@@ -1552,9 +1605,28 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                 nextWorkflow.engineers.any((e) => e.id == runtime.engineerId))
               runtime.engineerId,
     };
+    // 取引先の倒産（準委任契約は委任者の破産手続開始で終了）: 参画中の全員の
+    // 契約が、更新などより先にまとめて終わる.
+    final bankruptClientId = !yearEnd && PublicDemoClientBankruptcy.enabled
+        ? PublicDemoClientBankruptcy.bankruptAtCloseOf(m.clientBook, month)
+        : null;
+    final bankruptEnded = <String>{};
+    if (bankruptClientId != null) {
+      for (final assignment in nextWorkflow.assignments) {
+        if (billedIds.contains(assignment.engineerId) &&
+            PublicDemoClientBankruptcy.clientOf(state, assignment) ==
+                bankruptClientId) {
+          bankruptEnded.add(assignment.engineerId);
+          endedIds.add(assignment.engineerId);
+          endReasons[assignment.engineerId] =
+              PublicDemoClientBankruptcy.endReason;
+        }
+      }
+    }
     for (final assignment in nextWorkflow.assignments) {
       if (!billedIds.contains(assignment.engineerId) ||
-          !assignment.hasContractTerm) {
+          !assignment.hasContractTerm ||
+          bankruptEnded.contains(assignment.engineerId)) {
         continue;
       }
       final sat = satisfaction[assignment.engineerId] ?? 50;
@@ -1803,8 +1875,41 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         return members.length + partnersEnded;
       }
 
+      // 取引先の倒産: BP人材の契約も同じ月末で終わる.
+      if (bankruptClientId != null) {
+        final bpEnded = [
+          for (final c in m.partnerContracts)
+            if (c.clientId == bankruptClientId && c.endMonth > month) c.name,
+        ];
+        endClientContracts(bankruptClientId);
+        vacancyClients.add(bankruptClientId);
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.clientBankruptcy,
+            text: PublicDemoClientBankruptcy.bankruptcyText(bankruptClientId, [
+              for (final id in bankruptEnded) _engineerName(id),
+              for (final name in bpEnded) 'BP$name',
+            ]),
+          ),
+        );
+        m = m.copyWith(
+          clientBook: m.clientBook.copyWith(
+            bankruptMonths: {
+              ...m.clientBook.bankruptMonths,
+              bankruptClientId: month,
+            },
+          ),
+        );
+      }
+
       for (final vacancy in talks.vacancies) {
         if (vacancy.month != month) continue;
+        // 倒れた取引先の空き現場は、当てても始まらない（信頼度も動かさない）.
+        if (bankruptClientId != null &&
+            (vacancy.clientId ?? vacancy.linkedClientId) == bankruptClientId) {
+          continue;
+        }
         final filled = vacancy.fill != null;
         if (filled) filledVacancies.add(vacancy);
         final clientId = vacancy.clientId;
@@ -2194,6 +2299,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                   termMonths: site.contractTermMonths ?? 3,
                   clientRelation: site.clientRelation ?? 50,
                   clientId: clientId,
+                  linkedClientId: site.clientId,
                   projectId: site.projectId,
                   tier: site.priceTier,
                 ),
@@ -2485,7 +2591,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     if (eventEffect != null &&
         eventEffect.startStaffContract &&
         !yearEnd &&
-        randomEvent!.targetId != null) {
+        !bankruptEnded.contains(randomEvent!.clientEngineerId) &&
+        randomEvent.targetId != null) {
       final id = randomEvent.targetId!;
       final stillWaiting =
           nextWorkflow.engineers.any((e) => e.id == id) &&
@@ -2511,6 +2618,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           endMonth: start + PublicDemoRandomEvent.staffRequestTermMonths - 1,
           termMonths: PublicDemoRandomEvent.staffRequestTermMonths,
           clientRelation: client?.clientRelation ?? 60,
+          clientId: client == null
+              ? null
+              : PublicDemoClientBankruptcy.clientOf(state, client),
         );
         nextState = nextState.copyWith(
           trainingSelections: {
@@ -2559,6 +2669,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           endMonth: endMonth,
           termMonths: vacancy.termMonths,
           clientRelation: relation,
+          clientId: vacancy.clientId ?? vacancy.linkedClientId,
         );
         nextState = nextState.copyWith(
           trainingSelections: {
@@ -2743,6 +2854,24 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
 
     // 客先担当者（2026-12-20）: 帰社日の報告と、担当者の異動.
     m = _closeContacts(m: m, month: month, yearEnd: yearEnd, events: events);
+
+    // 取引先の倒産: 兆しを進める（倒れた取引先の未参画の営業はなくす）.
+    if (bankruptClientId != null) {
+      nextWorkflow = nextWorkflow.dropPendingWorkFor(
+        (projectId) =>
+            PublicDemoClientBook.parseId(projectId)?.clientId ==
+            bankruptClientId,
+      );
+    }
+    if (!yearEnd && PublicDemoClientBankruptcy.enabled) {
+      m = _closeClientOmen(
+        m: m,
+        month: month,
+        nextState: nextState.withManagement(m),
+        nextWorkflow: nextWorkflow,
+        events: events,
+      );
+    }
 
     // 第4段階: the company's reputation.
     var reputation = m.reputationValue;

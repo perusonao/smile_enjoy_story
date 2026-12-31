@@ -295,7 +295,8 @@ void main() {
 
     testWidgets('6人（小さなオフィス）', (tester) async {
       // 面談の同席判断（2026-12-21）で抽選が変わり、6人の9月は seed 8 になった.
-      final game = _botMonth(8, PublicDemoStrategyPolicy.growthWithLoan, 9);
+      // 取引先の倒産の追加（2026-12-31）で抽選が変わり、seed 4 になった.
+      final game = _botMonth(4, PublicDemoStrategyPolicy.growthWithLoan, 9);
       expect(game.officeHeadcount, 6);
       expect(game.officeStage, PublicDemoOfficeStage.smallOffice);
       await _pump(tester, game);
@@ -354,7 +355,8 @@ void main() {
       // 同じ案件の単価・勤務形態の固定（2026-12-24 夜）で seed 5 の3月になった.
       // 年齢でエンジニア歴を打ち切らない変更（2026-12-27）で seed 44 の3月になった.
       // 入社前の案件をプレイヤーが選ぶ変更（2026-12-28）で seed 5 の3月になった.
-      final game = _botMonth(5, _hireEveryMonth, 15);
+      // 取引先の倒産の追加（2026-12-31）で seed 25 の3月になった.
+      final game = _botMonth(25, _hireEveryMonth, 15);
       expect(game.officeHeadcount, 14);
       expect(game.officeStage, PublicDemoOfficeStage.buildingFloor);
       await _pump(tester, game);

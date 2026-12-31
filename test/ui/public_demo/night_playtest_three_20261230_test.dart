@@ -6,6 +6,7 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_random_event_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_monthly_report_display_data.dart';
 
+import '../../game/public_demo/test_support/client_bankruptcy_boards.dart';
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 
 /// 夜テストプレイ指摘（2026-12-30、2バッチ目）の3件.
@@ -150,28 +151,29 @@ void main() {
   });
 
   group('取引先の倒産リスクは、同じ会社の全員の影響を出す', () {
+    // この出来事は新しく抽選しない（予兆つきの倒産に置き換えた）ので、
+    // 抽選していた頃のセーブと同じ形を、遊んでいる月に入れて確かめる.
     PublicDemoAggregate find({required bool coworker}) {
-      for (var seed = 0; seed < 600; seed++) {
-        PublicDemoAggregate? hit;
-        PublicDemoStrategyBot.run(
-          seed,
-          PublicDemoStrategyPolicy.standard,
-          onMonthStart: (a) {
-            final event = a.currentRandomEvent;
-            if (hit == null &&
-                a.randomEventIsOpen &&
-                event!.kind == PublicDemoRandomEventKind.clientBankruptcy &&
-                event.month != 7 &&
+      for (final a in botMonthStarts(
+        seeds: 600,
+        policies: const [PublicDemoStrategyPolicy.standard],
+      )) {
+        if (a.state.month == 7) continue;
+        for (final ids in billingByClient(a).values) {
+          for (final id in ids) {
+            final saved = withSavedBankruptcyRisk(a, id);
+            final event = saved.currentRandomEvent!;
+            if (saved.randomEventIsOpen &&
                 PublicDemoRandomEvent.misfortuneOf(
-                  runSeed: a.state.runSeed,
+                  runSeed: saved.state.runSeed,
                   event: event,
                 ) &&
-                a.clientBankruptcyPeople(event).others.isNotEmpty == coworker) {
-              hit = a;
+                saved.clientBankruptcyPeople(event).others.isNotEmpty ==
+                    coworker) {
+              return saved;
             }
-          },
-        );
-        if (hit != null) return hit!;
+          }
+        }
       }
       throw StateError('not found (coworker: $coworker)');
     }

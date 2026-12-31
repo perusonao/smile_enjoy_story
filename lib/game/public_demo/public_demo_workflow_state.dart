@@ -1795,6 +1795,7 @@ class PublicDemoWorkflowState {
     required int termMonths,
     required int clientRelation,
     String? projectId,
+    String? clientId,
   }) {
     final members = memberIds.toSet();
     final newRows = [
@@ -1805,6 +1806,7 @@ class PublicDemoWorkflowState {
             engineerName: engineer.name,
             projectName: projectName,
             projectId: projectId,
+            clientId: projectId == null ? clientId : null,
             deliveryPressure: 55,
             budgetHealth: 80,
             humanity: engineer.interviewProfile.humanity,
@@ -1859,6 +1861,58 @@ class PublicDemoWorkflowState {
                 proposedMonth: 0,
                 legacyStage: PublicDemoOfferCandidateStage.ordered,
               ),
+      ],
+    );
+  }
+
+  /// 取引先の倒産: 倒れた取引先の案件（[isLost]）の、まだ参画していない
+  /// 提案・合格オファー・受注をなくす。その案件を受注・合格していた人は
+  /// 待機へ戻る（倒れた会社の案件には、もう入れない）.
+  PublicDemoWorkflowState dropPendingWorkFor(
+    bool Function(String projectId) isLost,
+  ) {
+    final billed = {for (final a in assignments) a.engineerId};
+    bool lostFor(PublicDemoEngineerSales e) {
+      final ids = [
+        ?e.genuineInterviewProjectId,
+        ?matchingProposalFor(e.id)?.projectId,
+        if (e.stage == PublicDemoSalesStage.ordered)
+          ?_orderedOfferCandidateFor(e.id)?.projectId,
+      ];
+      return !billed.contains(e.id) && ids.any(isLost);
+    }
+
+    final reset = {
+      for (final e in engineers)
+        if (const {
+              PublicDemoSalesStage.introduced,
+              PublicDemoSalesStage.partnerInterviewPassed,
+              PublicDemoSalesStage.clientInterviewPassed,
+              PublicDemoSalesStage.ordered,
+            }.contains(e.stage) &&
+            lostFor(e))
+          e.id,
+    };
+    return _copyWith(
+      engineers: [
+        for (final e in engineers)
+          reset.contains(e.id) ? e.withdrawnToWaiting() : e,
+      ],
+      matchingProposals: [
+        for (final p in matchingProposals)
+          if (!isLost(p.projectId)) p,
+      ],
+      // 受注の記録（ordered）は、参画していた人の分は事実として残す.
+      offerCandidates: [
+        for (final c in offerCandidates)
+          if (!(isLost(c.projectId) &&
+              (c.stage != PublicDemoOfferCandidateStage.ordered ||
+                  reset.contains(c.engineerId))))
+            c,
+      ],
+      projectInterviewSessions: [
+        for (final s in projectInterviewSessions)
+          if (!isLost(s.projectId)) s,
       ],
     );
   }

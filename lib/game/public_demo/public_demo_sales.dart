@@ -503,6 +503,21 @@ class PublicDemoEngineerSales {
     salesProfileEditConfirmed: salesProfileEditConfirmed,
   );
 
+  /// 取引先の倒産: 進んでいた営業がなくなり、待機へ戻る.
+  PublicDemoEngineerSales withdrawnToWaiting() => PublicDemoEngineerSales(
+    id: id,
+    name: name,
+    summary: summary,
+    interviewProfile: interviewProfile,
+    stage: PublicDemoSalesStage.waiting,
+    lastInterviewScore: lastInterviewScore,
+    interviewRecord: null,
+    mental: mental,
+    trust: trust,
+    founderFollowUpMonth: founderFollowUpMonth,
+    salesProfileEditConfirmed: salesProfileEditConfirmed,
+  );
+
   PublicDemoEngineerSales releaseFromAssignment() {
     if (stage != PublicDemoSalesStage.ordered) return this;
     return PublicDemoEngineerSales(

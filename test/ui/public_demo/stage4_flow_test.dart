@@ -25,6 +25,7 @@ import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dar
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 import 'package:smile_enjoy_story/ui/theme.dart';
 
+import '../../game/public_demo/test_support/client_bankruptcy_boards.dart';
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 import 'public_demo_tab_test_helpers.dart';
 
@@ -249,6 +250,19 @@ PublicDemoAggregate _calmEventBoard(PublicDemoRandomEventKind kind) {
   throw StateError('no ${kind.name}');
 }
 
+/// 「取引先の倒産リスク」は新しく抽選しないので、抽選していた頃のセーブと
+/// 同じ形を、遊んでいる月に入れる.
+PublicDemoAggregate _savedBankruptcyRiskBoard() {
+  for (final a in botMonthStarts(seeds: 300)) {
+    if (a.state.cash <= 0 || a.state.isFinanciallyRestricted) continue;
+    for (final ids in billingByClient(a).values) {
+      final saved = withSavedBankruptcyRisk(a, ids.first);
+      if (saved.randomEventIsOpen) return saved;
+    }
+  }
+  throw StateError('no saved clientBankruptcy');
+}
+
 /// ホームの今月のミッションか「ほかの判断」の一覧から、題名が [title] の
 /// 判断を開く（序盤の選択肢を絞る: 山場カードは出さない）.
 Future<void> _openTitled(WidgetTester tester, String title) async {
@@ -388,7 +402,9 @@ void main() {
         if (kind.index >= PublicDemoRandomEvent.firstAddedKindIndex) kind,
     ];
     for (final kind in added) {
-      final game = _calmEventBoard(kind);
+      final game = kind == PublicDemoRandomEventKind.clientBankruptcy
+          ? _savedBankruptcyRiskBoard()
+          : _calmEventBoard(kind);
       // 前の出来事の結果シートを閉じてから開き直す.
       await tester.pumpWidget(const SizedBox());
       await _pump(tester, game);

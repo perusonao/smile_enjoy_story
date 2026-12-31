@@ -491,6 +491,8 @@ class PublicDemoClientBook {
     this.failedNegotiations = const {},
     this.declinedMonths = const {},
     this.trustPoints = const {},
+    this.omenMonths = const {},
+    this.bankruptMonths = const {},
   });
 
   static const PublicDemoClientBook initial = PublicDemoClientBook();
@@ -568,6 +570,19 @@ class PublicDemoClientBook {
   /// 持たない（古いセーブは空のまま、二重管理にならない）。BP協力会社
   /// （`partner:` で始まる id）は段階を持たず、数値だけを持つ.
   final Map<String, int> trustPoints;
+
+  /// 取引先の倒産: 取引先 → 兆し（支払いの遅れ）が始まった締めの月.
+  /// この翌月から、その取引先は新しい案件を出さない.
+  final Map<String, int> omenMonths;
+
+  /// 取引先の倒産: 取引先 → 倒産した締めの月.
+  final Map<String, int> bankruptMonths;
+
+  /// [month] に [clientId] の案件が出るか（兆し・倒産のあとは出ない）.
+  bool offersIn(String clientId, int month) {
+    final since = omenMonths[clientId];
+    return since == null || month <= since;
+  }
 
   /// 新規開拓で加わった取引先 → 選んだタイプ.
   final Map<String, PublicDemoProspectType> clientTypes;
@@ -756,7 +771,9 @@ class PublicDemoClientBook {
       negotiatedRates.isEmpty &&
       failedNegotiations.isEmpty &&
       declinedMonths.isEmpty &&
-      trustPoints.isEmpty;
+      trustPoints.isEmpty &&
+      omenMonths.isEmpty &&
+      bankruptMonths.isEmpty;
 
   bool hasOrdered(String engineerId) => orderedEngineerIds.contains(engineerId);
 
@@ -864,7 +881,11 @@ class PublicDemoClientBook {
     Map<String, String>? failedNegotiations,
     Map<String, List<int>>? declinedMonths,
     Map<String, int>? trustPoints,
+    Map<String, int>? omenMonths,
+    Map<String, int>? bankruptMonths,
   }) => PublicDemoClientBook(
+    omenMonths: Map.unmodifiable(omenMonths ?? this.omenMonths),
+    bankruptMonths: Map.unmodifiable(bankruptMonths ?? this.bankruptMonths),
     trust: Map.unmodifiable(trust ?? this.trust),
     clientTypes: Map.unmodifiable(clientTypes ?? this.clientTypes),
     prospect: clearProspect ? null : (prospect ?? this.prospect),
@@ -1045,8 +1066,9 @@ class PublicDemoClientBook {
     PublicDemoNewsLog log = PublicDemoNewsLog.empty,
   }) => [
     for (final clientId in clientIds)
-      for (final kind in kindsWithNews(clientId, month, runSeed, log))
-        idFor(month, clientId, kind),
+      if (offersIn(clientId, month))
+        for (final kind in kindsWithNews(clientId, month, runSeed, log))
+          idFor(month, clientId, kind),
   ];
 
   /// [kindsFor] に、[month] の業界ニュースの案件数の増減を重ねたもの.
@@ -1539,6 +1561,9 @@ class PublicDemoClientBook {
     if (declinedMonths.isNotEmpty) 'declinedMonths': declinedMonths,
     // 信頼度の数値（2026-12-20）: これより前のセーブにはない（空のまま）.
     if (trustPoints.isNotEmpty) 'trustPoints': trustPoints,
+    // 取引先の倒産: これより前のセーブにはない（空のまま）.
+    if (omenMonths.isNotEmpty) 'omenMonths': omenMonths,
+    if (bankruptMonths.isNotEmpty) 'bankruptMonths': bankruptMonths,
   };
 
   factory PublicDemoClientBook.fromJson(Map<String, dynamic> json) {
@@ -1632,6 +1657,8 @@ class PublicDemoClientBook {
       }),
       trust: Map.unmodifiable(trust),
       trustPoints: Map.unmodifiable(intMap(json['trustPoints'])),
+      omenMonths: Map.unmodifiable(intMap(json['omenMonths'])),
+      bankruptMonths: Map.unmodifiable(intMap(json['bankruptMonths'])),
       clientTypes: Map.unmodifiable(types),
       prospect: prospectRaw == null
           ? null

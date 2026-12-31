@@ -707,6 +707,11 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         for (final event in _game.management.eventsFor(closedMonth))
           if (event.kind == PublicDemoManagementEventKind.renewal) event.text,
       ],
+      clientAlertLines: [
+        for (final event in _game.management.eventsFor(closedMonth))
+          if (event.kind == PublicDemoManagementEventKind.clientBankruptcy)
+            event.text,
+      ],
       reputationLines: [
         for (final event in _game.management.eventsFor(closedMonth))
           if (event.kind == PublicDemoManagementEventKind.reputation)

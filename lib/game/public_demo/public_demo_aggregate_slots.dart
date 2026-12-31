@@ -7,6 +7,8 @@ extension PublicDemoSlotCommands on PublicDemoAggregate {
     final seated = <String>{};
     for (final id in clientBook.clientIds) {
       if (id == PublicDemoClientBook.directClientId) continue;
+      // 取引先の倒産: 倒れた会社の枠は出さない.
+      if (clientBook.bankruptMonths.containsKey(id)) continue;
       final ids = clientHeadcount(id);
       seated.addAll(ids);
       clients.add(

@@ -665,12 +665,10 @@ class PublicDemoRandomEvent {
           client: continuing.contains(target) ? target : null,
         );
       case PublicDemoRandomEventKind.clientBankruptcy:
-        if (month >= state.runEndMonth) return null;
-        // 稼働中の契約が1件だけの会社には出さない（唯一の売上が消えて
-        // 立て直せなくなる詰みを避ける）.
-        if (continuing.length < 2) return null;
-        final client = pick(continuing);
-        return client == null ? null : make(client: client);
+        // 取引先の倒産は、兆しから始まる [PublicDemoClientBankruptcy] に
+        // 置き換えた（全員の契約が終わる）。月の抽選ではもう出さない。
+        // 保存済みの出来事は、これまでどおり決着させる.
+        return null;
       case PublicDemoRandomEventKind.companyTrip:
         final everyone = [
           for (final engineer in workflow.engineers)

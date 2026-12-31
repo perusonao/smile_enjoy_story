@@ -33,6 +33,7 @@ class PublicDemoAssignment {
     this.contractTermMonths,
     this.clientRelation,
     this.renewalCount = 0,
+    this.clientId,
   });
   final String engineerId, engineerName, projectName;
   final int deliveryPressure, budgetHealth, humanity;
@@ -105,6 +106,10 @@ class PublicDemoAssignment {
 
   /// 再設計 第2段階: how many times this contract has been renewed.
   final int renewalCount;
+
+  /// 取引先の倒産: 案件の id がない契約（増員の要請など）の参画先の取引先.
+  /// [projectId] のある契約では null（取引先は案件の id から分かる）.
+  final String? clientId;
 
   bool get hasContractTerm =>
       contractEndMonth != null &&
@@ -190,6 +195,7 @@ class PublicDemoAssignment {
         ? null
         : (clientRelation ?? this.clientRelation),
     renewalCount: clearPricing ? 0 : (renewalCount ?? this.renewalCount),
+    clientId: clientId,
   );
 
   bool willOfferNextMonthFor(int actualCapability) =>
@@ -237,6 +243,7 @@ class PublicDemoAssignment {
     contractTermMonths: contractTermMonths,
     clientRelation: clientRelation,
     renewalCount: renewalCount,
+    clientId: clientId,
   );
 
   Map<String, dynamic> toJson() => {
@@ -263,6 +270,8 @@ class PublicDemoAssignment {
     if (contractTermMonths != null) 'contractTermMonths': contractTermMonths,
     if (clientRelation != null) 'clientRelation': clientRelation,
     if (renewalCount != 0) 'renewalCount': renewalCount,
+    // Additive: only for a contract with a client but no project id.
+    if (clientId != null) 'clientId': clientId,
   };
 
   factory PublicDemoAssignment.fromJson(Map<String, dynamic> json) {
@@ -362,6 +371,10 @@ class PublicDemoAssignment {
     if (renewalRaw is! int || renewalRaw < 0 || renewalRaw > _maxRenewals) {
       throw const FormatException('Invalid assignment renewalCount');
     }
+    final clientId = json['clientId'];
+    if (clientId != null && clientId is! String) {
+      throw const FormatException('Invalid assignment clientId');
+    }
     return PublicDemoAssignment(
       engineerId: required<String>('engineerId'),
       engineerName: required<String>('engineerName'),
@@ -386,6 +399,7 @@ class PublicDemoAssignment {
       contractTermMonths: termRaw as int?,
       clientRelation: relationRaw as int?,
       renewalCount: renewalRaw,
+      clientId: clientId as String?,
     );
   }
 

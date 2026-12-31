@@ -491,6 +491,8 @@ void main() {
     // 年齢でエンジニア歴を打ち切らない（Owner指示 2026-12-27）: 生成される応募者の
     // 経験・給与（と求人媒体で選ばれる人）が変わり、測り直した.
     // seed 0 は5月に入る人が変わり、資金ショートせず3月に届く.
+    // 取引先の倒産（2026-12-31）: 古い「取引先の倒産リスク」を抽選から外し、
+    // seed 0 と 13 の現金を測り直した（完走・破綻はどのシードも変わらない）.
     const bankrupt = PublicDemoFinancialStatus.bankruptcy;
     // オフィス4段階: 家賃8万円（月3万円増）で再計測.
     // ランダムイベント残り8件（2026-12-17）: 抽選の顔ぶれが変わり、
@@ -505,7 +507,7 @@ void main() {
         reachedMarch: true,
         terminal: null,
         joinedInMay: 1,
-        finalCash: 2716,
+        finalCash: 302716,
       ),
       1: (
         reachedMarch: false,
@@ -523,7 +525,7 @@ void main() {
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -10500,
+        finalCash: -72500,
       ),
       666: (
         reachedMarch: false,
@@ -574,12 +576,11 @@ void main() {
       }
     });
 
-    // seed 0 は3月まで届くようになり、契約終了後の3月（内部15月）だけ受注が
-    // ない. 4月はどのシードも受注する.
+    // seed 0 の3月（内部15月）の受注なしは、取引先の倒産の追加（2026-12-31）で
+    // 抽選が変わり、なくなった.
     test('Sato (eng-01) is ordered in April in every required seed — the '
         'generic-path partner+client interview always passes immediately '
-        'given the fixed founding profile; the only no-order month is March '
-        'on seed 0, the one run that survives that long', () {
+        'given the fixed founding profile; no seed has a no-order month', () {
       for (final seed in requiredSeeds) {
         final result = PublicDemoSeededPlaythroughBot.run(seed);
         final byMonth = result.engagementByEngineerMonth['eng-01']!;
@@ -589,7 +590,7 @@ void main() {
             for (final e in byMonth.entries)
               if (!e.value) e.key,
           ],
-          seed == 0 ? [15] : isEmpty,
+          isEmpty,
           reason: 'seed $seed',
         );
       }

@@ -9,6 +9,7 @@ import '../../domain/models/sales_profile.dart' show EmployeeAbility, Industry;
 import '../models/client_interview.dart';
 import '../models/recruitment_interview.dart';
 import 'public_demo_cash_forecast.dart';
+import 'public_demo_client_bankruptcy.dart';
 import 'public_demo_age.dart';
 import 'public_demo_assignment.dart';
 import 'public_demo_assignment_pricing.dart';

@@ -57,7 +57,12 @@ void main() {
           seen.addAll(events.values.map((e) => e.kind));
         }
       }
-      expect(seen, PublicDemoRandomEventKind.values.toSet());
+      // 「取引先の倒産リスク」は、予兆つきの倒産に置き換えて抽選から外した.
+      expect(
+        seen,
+        PublicDemoRandomEventKind.values.toSet()
+          ..remove(PublicDemoRandomEventKind.clientBankruptcy),
+      );
     });
 
     test('every event offers at most 3 options; an option that always '

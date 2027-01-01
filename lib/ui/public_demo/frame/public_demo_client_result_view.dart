@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../game/public_demo/public_demo_skill_sheet_padding.dart';
 import '../../../game/public_demo/public_demo_interview_game.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_face.dart';
@@ -181,9 +182,8 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
   static const Color passColor = PublicDemoInterviewGameView.passColor;
 
   /// 担当の一言（手応えが高いほど前向き）.
-  static String lineFor(int? gauge) => (gauge ?? 0) >= 80
-      ? 'ぜひ客先に推薦したい人材です！'
-      : 'いい面談でした。客先へ推薦します。';
+  static String lineFor(int? gauge) =>
+      (gauge ?? 0) >= 80 ? 'ぜひ客先に推薦したい人材です！' : 'いい面談でした。客先へ推薦します。';
 
   @override
   Widget build(BuildContext context) {
@@ -301,7 +301,7 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
               key: Key('public-demo-partner-passed-rate-lowered'),
               icon: Icons.trending_down,
               color: PublicDemoInterviewGameView.belowColor,
-              text: '期待値を下げすぎたので、単価が1段下がった',
+              text: PublicDemoSkillSheetPadding.loweredRateNotice,
             ),
           ],
           if (missedLine != null) ...[

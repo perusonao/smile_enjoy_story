@@ -59,6 +59,7 @@ class PublicDemoMonthlyReportDisplayData {
     this.runEndMonth = 15,
     this.yearEndSummary,
     this.renewalLines = const [],
+    this.rateChangeLines = const [],
     this.reputationLines = const [],
     this.lostApplicantLines = const [],
     this.clientAlertLines = const [],
@@ -80,6 +81,9 @@ class PublicDemoMonthlyReportDisplayData {
   /// 評判が動いた月の内訳（2026-12-22）: 「評判 52→50：退職1人 −10／…」.
   /// 評判が動かなかった月は空.
   final List<String> reputationLines;
+
+  /// 単価が動いた人の通知（誰・前後の単価・増減・理由）.
+  final List<String> rateChangeLines;
 
   /// 2026-12-20: 今月が期限だった契約更新の成否（「木村 大輔（案件）: 同条件で
   /// 更新」）。期限の契約がなければ空.
@@ -229,6 +233,7 @@ class PublicDemoMonthlyReportDisplayData {
     int runEndMonth = 15,
     String? yearEndSummary,
     List<String> renewalLines = const [],
+    List<String> rateChangeLines = const [],
     List<String> reputationLines = const [],
     List<String> lostApplicantLines = const [],
     List<String> clientAlertLines = const [],
@@ -270,6 +275,7 @@ class PublicDemoMonthlyReportDisplayData {
       runEndMonth: runEndMonth,
       yearEndSummary: yearEndSummary,
       renewalLines: renewalLines,
+      rateChangeLines: rateChangeLines,
       reputationLines: reputationLines,
       lostApplicantLines: lostApplicantLines,
       clientAlertLines: clientAlertLines,

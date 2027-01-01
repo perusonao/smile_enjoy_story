@@ -723,6 +723,20 @@ class PublicDemoRandomEvent {
   static const int lifeGift = 50000;
   static const int certBonus = 30000;
   static const int certRaise = 20000;
+
+  /// 出来事で単価が動いた理由（単価の変更の通知に出す. 2027-01-01）.
+  /// [optionId] は選んだ答え（未回答なら null）.
+  static String rateCauseLabel(
+    PublicDemoRandomEventKind kind,
+    String? optionId,
+  ) => switch ((kind, optionId)) {
+    (PublicDemoRandomEventKind.budgetCut, null) => '客先の予算削減（回答なしで受け入れ）',
+    (PublicDemoRandomEventKind.budgetCut, 'negotiate') => '客先の予算削減（交渉は不調）',
+    (PublicDemoRandomEventKind.budgetCut, _) => '客先の予算削減（値下げ幅を抑えて合意）',
+    (PublicDemoRandomEventKind.certification, _) => '資格試験に合格',
+    (PublicDemoRandomEventKind.certPassed, _) => '資格の合格を客先が評価',
+    _ => kind.title,
+  };
   static const int bankruptcyLoss = 300000;
   static const int bankruptcyInsurance = 50000;
   static const int poachBonusPerPerson = 20000;

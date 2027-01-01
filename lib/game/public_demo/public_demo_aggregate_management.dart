@@ -2130,6 +2130,12 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         for (final assignment in nextWorkflow.assignments)
           if (endedIds.contains(assignment.engineerId)) assignment,
       ];
+      // 単価の変更の通知（2027-01-01）: 出来事で動く前の単価を控える.
+      final ratesBefore = {
+        for (final a in nextWorkflow.assignments)
+          if (rateDeltas.containsKey(a.engineerId) && a.monthlyRate != null)
+            a.engineerId: a.monthlyRate!,
+      };
       nextWorkflow = nextWorkflow.applyContractChanges(
         relationDeltas: relationDeltas,
         renewals: renewals,
@@ -2156,6 +2162,36 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           engineerId: event.engineerId,
           text:
               '$heading: ${PublicDemoContract.renewalResultText(outcome: outcome, before: before, after: after, raise: renewals[event.engineerId] ?? 0, eventDelta: rateDeltas[event.engineerId] ?? 0)}',
+        );
+      }
+      for (final MapEntry(key: id, value: before) in ratesBefore.entries) {
+        final after = nextWorkflow.assignments
+            .where((a) => a.engineerId == id)
+            .firstOrNull
+            ?.monthlyRate;
+        if (after == null || after == before) continue;
+        final raise = renewals[id] ?? 0;
+        events.add(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.rateChange,
+            engineerId: id,
+            text: PublicDemoContract.rateChangeText(
+              name: _engineerName(id),
+              before: before,
+              after: after,
+              causes: [
+                if (raise != 0) ('単価交渉が成立', raise),
+                (
+                  PublicDemoRandomEvent.rateCauseLabel(
+                    randomEvent!.kind,
+                    m.randomEventChoiceFor(month)?.split(':').first,
+                  ),
+                  rateDeltas[id]!,
+                ),
+              ],
+            ),
+          ),
         );
       }
       // 案件履歴に残す「盛り」は、印を外す前に控える.

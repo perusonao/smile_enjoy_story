@@ -269,13 +269,14 @@ void main() {
           .first,
     );
     await tester.pumpAndSettle();
-    await tapAndSettle(tester, '上位会社面談');
-    // 行動を1回使う面談は、確認なしに実行しない（2026-12-25）.
-    expect(find.text('行動を1回使います。結果はすぐ出ます。'), findsOneWidget);
-    await tapAndSettle(tester, '行動を使って受ける');
-    await dismissInterviewResult(tester, '上位会社面談');
-    await tapAndSettle(tester, '客先面談');
-    await dismissInterviewResult(tester, '客先面談');
+    await tapAndSettle(tester, '上位会社の書類選考');
+    // 行動を1回使う選考は、確認なしに実行しない（2026-12-25）。入社前は
+    // 面談なし・書類選考のみと出す（2027-01-01）.
+    expect(find.textContaining('面談がなく、書類選考のみ'), findsOneWidget);
+    await tapAndSettle(tester, '行動を使って出す');
+    await dismissInterviewResult(tester, '上位会社の書類選考');
+    await tapAndSettle(tester, '客先の書類選考');
+    await dismissInterviewResult(tester, '客先の書類選考');
     await tapAndSettle(tester, '6月受注');
     await dismissEvent(
       tester,

@@ -598,7 +598,7 @@ void main() {
     () {
       testWidgets(
         'a genuine preEntryPartnerFailed applicant renders under '
-        '結果待ち・入社予定, not 結果確定, and keeps its own 上位面談不合格 '
+        '結果待ち・入社予定, not 結果確定, and keeps its own 上位会社の書類選考不合格 '
         'sales-failure badge/tone unchanged',
         (tester) async {
           final aggregate = _mayWithOnePreEntryPartnerFailedApplicant();
@@ -608,7 +608,7 @@ void main() {
           expect(find.textContaining(_closedHeader), findsNothing);
           expect(find.textContaining(_activeHeader), findsNothing);
           expect(
-            find.text('上位会社面談不合格'),
+            find.text('上位会社の書類選考不合格'),
             findsOneWidget,
             reason: 'the sales-failure status itself must stay exactly as '
                 'it was -- only the group header changes',
@@ -622,7 +622,7 @@ void main() {
 
       testWidgets(
         'a genuine preEntryClientFailed applicant renders under '
-        '結果待ち・入社予定, not 結果確定, and keeps its own 客先面談不合格 '
+        '結果待ち・入社予定, not 結果確定, and keeps its own 客先の書類選考不合格 '
         'sales-failure badge/tone unchanged',
         (tester) async {
           final aggregate = _mayWithOnePreEntryClientFailedApplicant();
@@ -631,7 +631,7 @@ void main() {
           expect(find.text('$_awaitingHeader（1名）'), findsOneWidget);
           expect(find.textContaining(_closedHeader), findsNothing);
           expect(find.textContaining(_activeHeader), findsNothing);
-          expect(find.text('客先面談不合格'), findsOneWidget);
+          expect(find.text('客先の書類選考不合格'), findsOneWidget);
         },
       );
 

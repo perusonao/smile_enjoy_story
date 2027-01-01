@@ -811,7 +811,7 @@ class PublicDemoSalesDecisions {
           id: 'preentry-${applicant.id}',
           kind: PublicDemoDecisionKind.preEntrySales,
           title: '入社前の${applicant.name}を案件に提案する',
-          detail: '入社と同時に稼働できれば待機がない',
+          detail: '書類選考のみ（面談なし）。入社と同時に稼働できる',
           costLabel: needsTurn ? '行動1' : 'なし',
           importance: 16,
           applicantId: applicant.id,
@@ -1714,7 +1714,7 @@ class PublicDemoSalesDecisions {
   /// 入社前の提案で、一度に見せる案件の数.
   static const int preEntryChoices = 3;
 
-  /// 入社前の提案の案件（見込みの高い順、同じなら単価の高い順）。面談まで
+  /// 入社前の提案の案件（見込みの高い順、同じなら単価の高い順）。選考まで
   /// 進んでいて案件が決まっている人は、その案件だけ.
   static List<(PublicDemoProjectCandidate, PublicDemoPreEntryOffer)>
   preEntryCandidates(PublicDemoAggregate aggregate, String applicantId) {
@@ -1778,15 +1778,15 @@ class PublicDemoSalesDecisions {
       id: decision.id,
       title: '入社前の${applicant?.name ?? ''}を案件に提案するか',
       chanceLegend:
-          '面談の点数：高=70点以上・中=${PublicDemoWorkflowState.preEntryPassScore}〜69点'
+          '書類選考の点数：高=70点以上・中=${PublicDemoWorkflowState.preEntryPassScore}〜69点'
           '・低=${PublicDemoWorkflowState.preEntryPassScore - 1}点以下'
           '（未経験の技術は中まで）',
       situation: candidates.isEmpty
           ? (aggregate.preEntryUnavailableReason(decision.applicantId ?? '') ??
                 '今月は入社前に出せる案件がない')
-          : '受かれば$joinMonthから稼働。'
+          : '面談はなく書類選考のみ。受かれば$joinMonthから稼働。'
                 '${labor == null ? '' : '人件費は月${publicDemoExactManYen(labor)}'}',
-      hiyoriOpinion: '入社前の面談は少し厳しめです。粗利も確かめましょう。',
+      hiyoriOpinion: '入社前の書類選考は少し厳しめです。粗利も確かめましょう。',
       salesOpinion: '待機なしで入れば一番得です。',
       salesVoiceName: _voice(aggregate),
       tall: true,
@@ -3714,7 +3714,7 @@ class PublicDemoSalesDecisions {
       PublicDemoDecisionFollowUp.none,
       PublicDemoDecisionOutcome(
         success: success,
-        title: success ? '受注！' : '面談で見送り',
+        title: success ? '受注！' : '書類選考で見送り',
         line: success
             ? '${publicDemoMonthLabel(current.state.month + 1)}の入社月から'
                   '「$title」で稼働します'

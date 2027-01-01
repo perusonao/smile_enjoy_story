@@ -636,10 +636,13 @@ extension _SPipelineCards on _S {
               onPressed: s.salesRemaining > 0
                   ? () => unawaited(_confirmThenPartnerInterview(i))
                   : null,
-              child: const Text('上位会社面談'),
+              child: const Text('上位会社の書類選考'),
             ),
           if (a.stage == PublicDemoApplicantStage.preEntryPartnerPassed)
-            FilledButton(onPressed: () => ci(i), child: const Text('客先面談')),
+            FilledButton(
+              onPressed: () => ci(i),
+              child: const Text('客先の書類選考'),
+            ),
           if (a.stage == PublicDemoApplicantStage.preEntryClientPassed)
             FilledButton(
               onPressed: () => _recordApplicantJuneOrder(a),
@@ -677,13 +680,16 @@ extension _SPipelineCards on _S {
     );
   }
 
-  /// 上位会社面談は行動を1回使う。確認なしに実行しない（2026-12-25）.
+  /// 上位会社の書類選考は行動を1回使う。確認なしに実行しない（2026-12-25）。
+  /// 入社前の提案は面談なし・書類選考のみ（Owner指示 2027-01-01）.
   Future<void> _confirmThenPartnerInterview(int i) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('上位会社面談を受けますか？'),
-        content: const Text('行動を1回使います。結果はすぐ出ます。'),
+        title: const Text('上位会社の書類選考に出しますか？'),
+        content: const Text(
+          '入社前は面談がなく、書類選考のみです。行動を1回使います。結果はすぐ出ます。',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -692,7 +698,7 @@ extension _SPipelineCards on _S {
           FilledButton(
             key: const Key('public-demo-pre-entry-partner-confirm'),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('行動を使って受ける'),
+            child: const Text('行動を使って出す'),
           ),
         ],
       ),

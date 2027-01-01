@@ -326,7 +326,7 @@ class _PublicDemoInterviewGameViewState
   /// ゲージの下の1行: 答える前は合格の条件、答えた後は上げ下げとその理由.
   static String _gaugeNote(PublicDemoInterviewTurn? turn) {
     if (turn == null) {
-      return '手応え：3問の後に経験・難しさの見込みを足し、'
+      return '手応え：3問の後に経験や運などの調整を足し、'
           '${PublicDemoInterviewPlan.passLine}以上で合格';
     }
     final change = _signed(turn.delta);
@@ -357,9 +357,9 @@ class _PublicDemoInterviewGameViewState
     );
   }
 
-  /// 「受け答え68・見込み−15」.
+  /// 「受け答え68・調整−15」.
   static String _breakdown(PublicDemoInterviewRun run) =>
-      '受け答え${run.answerGauge}・経験と難しさの見込み${_signed(run.outlookDelta)}';
+      '受け答え${run.answerGauge}・経験や運などの調整${_signed(run.outlookDelta)}';
 
   /// 面談の振り返り（2026-12-30）。客先の結果を受けたあとは客先の分も出す.
   void _openReview(PublicDemoInterviewRun run) {

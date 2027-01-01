@@ -72,6 +72,16 @@ class PublicDemoContract {
   static int termStartFor(int month) =>
       month < firstTermMonth ? firstTermMonth : month;
 
+  /// [orderMonth] に決まった営業の案件が稼働（＝請求）し始める月。1年目の
+  /// 4〜6月は翌月から、7月以降は決まった月から.
+  static int workStartMonthFor(int orderMonth) =>
+      orderMonth < firstTermMonth ? orderMonth + 1 : orderMonth;
+
+  /// [workStartMonthFor] がその月になる理由（画面に出す一言）.
+  static String workStartReason(int orderMonth) => orderMonth < firstTermMonth
+      ? '1年目の4〜6月は、決まった翌月から稼働'
+      : '7月以降は、決まった月から稼働';
+
   /// 3 or 6 months, drawn once per contract from `(runSeed, start month,
   /// contract identity)`.
   static int termFor({

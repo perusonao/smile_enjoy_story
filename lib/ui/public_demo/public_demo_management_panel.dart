@@ -108,9 +108,10 @@ class PublicDemoManagementPanel extends StatelessWidget {
             children: [
               Text(
                 '${assignment.engineerName}｜${aggregate.assignmentTitleOf(assignment)}'
-                '｜契約期間${aggregate.contractPeriodLabelOf(assignment)}'
+                '｜今の契約${aggregate.contractPeriodLabelOf(assignment)}'
+                '${aggregate.joinedNoteOf(assignment)}'
                 '｜単価${formatYen(assignment.monthlyRate ?? 0)}'
-                '｜更新後${PublicDemoContract.rateLine(assignment.monthlyRate ?? 0, aggregate.renewalRatePreviewOf(assignment).sameAfter)}'
+                '｜更新後${aggregate.renewalPeriodRangeOf(assignment)}・${PublicDemoContract.rateLine(assignment.monthlyRate ?? 0, aggregate.renewalRatePreviewOf(assignment).sameAfter)}'
                 '｜客先との関係${assignment.clientRelation ?? 50}/100'
                 '｜満足度${satisfaction[assignment.engineerId] ?? 50}/100',
                 style: const TextStyle(fontSize: 12),

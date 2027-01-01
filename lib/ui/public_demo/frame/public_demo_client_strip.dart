@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_client_catalog.dart';
+import '../../../game/public_demo/public_demo_client_slots.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import 'public_demo_client_directory.dart' show PublicDemoTrustBar;
 import 'public_demo_face.dart';
@@ -50,6 +51,12 @@ class PublicDemoClientStrip extends StatelessWidget {
     final prospect = book.prospect;
     final block = aggregate.prospectBlockReason();
     final slots = aggregate.slotOverview;
+    final slotById = {for (final c in slots.clients) c.clientId: c};
+    // カードに並ばない会社の内訳（合計と足し算が合うように同じ画面に出す）.
+    final otherSlots = [
+      for (final c in slots.clients)
+        if (!shown.contains(c.clientId)) '${c.name} ${c.countLabel}',
+    ];
     return Column(
       key: const Key('public-demo-client-strip'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -111,12 +118,24 @@ class PublicDemoClientStrip extends StatelessWidget {
                   clientId: id,
                   points: book.pointsOf(id),
                   prospecting: prospect?.clientId == id,
+                  slot: slotById[id],
                   onTap: onOpenDirectory,
                 ),
               ),
             ],
           ],
         ),
+        if (otherSlots.isNotEmpty)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'ほかの枠 ${otherSlots.join('／')}',
+              key: const Key('public-demo-client-strip-other-slots'),
+              maxLines: 1,
+              style: const TextStyle(fontSize: 10.5),
+            ),
+          ),
         if (prospect != null) ...[
           const SizedBox(height: 4),
           Row(
@@ -212,12 +231,16 @@ class _CompanyTile extends StatelessWidget {
     required this.clientId,
     required this.points,
     required this.prospecting,
+    required this.slot,
     required this.onTap,
   });
 
   final String clientId;
   final int points;
   final bool prospecting;
+
+  /// この会社の枠（倒産で枠が出ない会社は null）.
+  final PublicDemoClientSlot? slot;
   final VoidCallback onTap;
 
   @override
@@ -252,17 +275,40 @@ class _CompanyTile extends StatelessWidget {
                 ),
               ),
             ),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                company == null
-                    ? ''
-                    : '${PublicDemoCompanyCatalog.fieldLabel(company.field)}'
-                          '・${company.scale.label}',
-                maxLines: 1,
-                style: TextStyle(fontSize: 9.5, color: scheme.onSurfaceVariant),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      company == null
+                          ? ''
+                          : '${PublicDemoCompanyCatalog.fieldLabel(company.field)}'
+                                '・${company.scale.label}',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+                if (slot case final slot?)
+                  Text(
+                    '枠${slot.seated}/${slot.capacity}'
+                    '${slot.over > 0 ? '+${slot.over}' : ''}',
+                    key: Key('public-demo-client-tile-slot-$clientId'),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: slot.free == 0
+                          ? PublicDemoFrameColors.danger
+                          : scheme.primary,
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 2),
             Row(

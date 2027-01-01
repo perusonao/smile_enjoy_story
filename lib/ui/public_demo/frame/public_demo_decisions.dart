@@ -824,10 +824,7 @@ class PublicDemoDecisions {
     final sameLine = PublicDemoContract.rateLine(rate, preview.sameAfter);
     final raisedRateLine = PublicDemoContract.rateLine(rate, raised);
     final period = aggregate.contractPeriodRangeOf(assignment)!;
-    final nextPeriod = PublicDemoContractPeriod.range(
-      aggregate.contractStartMonthOf(assignment),
-      assignment.contractEndMonth! + assignment.contractTermMonths!,
-    );
+    final nextPeriod = aggregate.renewalPeriodRangeOf(assignment)!;
     final eventNote = preview.delta == 0
         ? ''
         : '（今月の出来事で${publicDemoManYen(preview.delta, signed: true)}）';
@@ -861,7 +858,7 @@ class PublicDemoDecisions {
       tall: true,
       title: '${assignment.engineerName}の契約をどうするか',
       situation:
-          '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}（$line）$periodが今月末で期限$gapNote。決めなければ${preview.delta == 0 ? '同条件で' : ''}更新を申し込む',
+          '${PublicDemoSalesDecisions.assignmentTitle(aggregate, assignment)}（$line）今の契約$period${aggregate.joinedNoteOf(assignment)}が今月末で期限$gapNote。決めなければ${preview.delta == 0 ? '同条件で' : ''}更新を申し込む',
       hiyoriOpinion:
           '交渉が通らなくても${preview.delta == 0 ? '同条件で' : ''}更新は申し込めます。ただ、客先との関係は下がります。',
       salesOpinion:

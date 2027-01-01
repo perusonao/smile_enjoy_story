@@ -812,9 +812,16 @@ class PublicDemoNextActionCard extends StatelessWidget {
                             Text(
                               decision.detail,
                               key: const Key('public-demo-next-action-reason'),
-                              // 理由や期限は切らさない（2026-12-29）.
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                              // 理由や期限は切らさない（2026-12-29）. 提案できない理由は、
+                              // 埋めている人の名前まで全部出す.
+                              maxLines:
+                                  decision.kind == PublicDemoDecisionKind.idleBlocked
+                                  ? null
+                                  : 2,
+                              overflow:
+                                  decision.kind == PublicDemoDecisionKind.idleBlocked
+                                  ? null
+                                  : TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: scheme.onSurfaceVariant,

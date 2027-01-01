@@ -145,7 +145,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     );
   }
 
-  /// この契約の開始月（試用期間を含む、請求の始まる月）.
+  /// この人がこの参画先で参画を始めた月（試用期間を含む、請求の始まる月）.
   int contractStartMonthOf(PublicDemoAssignment assignment) =>
       PublicDemoContractPeriod.startMonth(
         month: state.month,
@@ -156,26 +156,55 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         monthClosed: state.fiscalYearCompleted,
       );
 
-  /// 「5月〜9月末（あと3か月）」. 期限のない契約は null.
+  /// 今の契約の開始月. 1回目の契約は参画開始の月. 更新したあとは、今の
+  /// 期間の最初の月（前の期間とつなげて「5月〜12月末」と出さない）.
+  int contractTermStartMonthOf(PublicDemoAssignment assignment) {
+    final joined = contractStartMonthOf(assignment);
+    final end = assignment.contractEndMonth;
+    final term = assignment.contractTermMonths;
+    if (assignment.renewalCount == 0 || end == null || term == null) {
+      return joined;
+    }
+    final renewed = end - term + 1;
+    return renewed > joined ? renewed : joined;
+  }
+
+  /// 今の契約の「5月〜9月末（あと3か月）」. 期限のない契約は null.
   String? contractPeriodLabelOf(PublicDemoAssignment assignment) {
     final end = assignment.contractEndMonth;
     if (end == null) return null;
     return PublicDemoContractPeriod.label(
       state.month,
-      contractStartMonthOf(assignment),
+      contractTermStartMonthOf(assignment),
       end,
     );
   }
 
-  /// 「5月〜9月末」（残りを付けない形）. 期限のない契約は null.
+  /// 今の契約の「5月〜9月末」（残りを付けない形）. 期限のない契約は null.
   String? contractPeriodRangeOf(PublicDemoAssignment assignment) {
     final end = assignment.contractEndMonth;
     if (end == null) return null;
     return PublicDemoContractPeriod.range(
-      contractStartMonthOf(assignment),
+      contractTermStartMonthOf(assignment),
       end,
     );
   }
+
+  /// 更新した場合の次の期間（今の契約の翌月から。「10月〜12月末」）.
+  /// 期限のない契約は null.
+  String? renewalPeriodRangeOf(PublicDemoAssignment assignment) {
+    final end = assignment.contractEndMonth;
+    final term = assignment.contractTermMonths;
+    if (end == null || term == null) return null;
+    return PublicDemoContractPeriod.range(end + 1, end + term);
+  }
+
+  /// 更新した契約に添える「（参画開始5月）」. 1回目の契約は期間の最初の月が
+  /// 参画開始なので空.
+  String joinedNoteOf(PublicDemoAssignment assignment) =>
+      contractTermStartMonthOf(assignment) == contractStartMonthOf(assignment)
+      ? ''
+      : '（参画開始${publicDemoMonthLabel(contractStartMonthOf(assignment))}）';
 
   /// 単価交渉（2026-12-18）: 「単価交渉して更新」が通ったときの単価.
   int renewalRaisedRateFor(PublicDemoAssignment assignment) =>

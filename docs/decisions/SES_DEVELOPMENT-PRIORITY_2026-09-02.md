@@ -81,6 +81,16 @@ Report: `docs/reports/2026-12-31_morning_playtest_high_priority.md`
 
 ---
 
+## Owner指示（2027-01-01）— 任意の判断が残っても月送りは1回で進める
+
+任意の判断しか残っていないときは、月末の確認シートを出さず、1回の押下で月を進める。
+「今月の必須」が残るときは今までどおり確かめる。経済・セーブ形式は変えない。iOSビルドは起動しない。
+Draft PR（ブランチ`claude/lucid-meitner-av0gx8-month-advance`、マージしない）。
+
+Report: `docs/reports/2027-01-01_month_advance_one_press.md`
+
+---
+
 ## Owner指示（2026-12-30）— 夜テストプレイ指摘12件の2バッチ目（3件）
 
 指摘12件を3件ずつ直す計画の2バッチ目。次の3件だけを直す。PR #280は取り込まない。

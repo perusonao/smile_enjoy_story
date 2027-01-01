@@ -869,10 +869,21 @@ extension _SMonthFlow on _S {
   /// is never passed to this: the caller (`july()`) resolves it first and
   /// never reaches this check while one remains.
   Future<bool> _confirmMonthCloseIfRecommendedOutstanding() async {
+    // 任意の判断しか残っていなければ、1回の押下で月を進める（Owner指示
+    // 2027-01-01）:
+    //  * 今月見送りにした行動は、聞き直さない.
+    //  * 「今月の必須」が空（残りは「任意・繰越」と見送りだけ）なら聞かない。
+    //    見送る内容は、月を進めるボタンの上の「未決定（…）は今月見送り」で
+    //    先に出ている.
+    final dismissed = _dismissedThisMonth;
     final recommended = _monthGuardItems
-        .where((item) => item.level == PublicDemoMonthGuardLevel.recommended)
+        .where(
+          (item) =>
+              item.level == PublicDemoMonthGuardLevel.recommended &&
+              !dismissed.contains('month-task:${item.id}'),
+        )
         .toList();
-    if (recommended.isEmpty) return true;
+    if (recommended.isEmpty || _agendaPlan.required.isEmpty) return true;
     final proceed = await showPublicDemoMonthGuardSheet(context, recommended);
     if (!mounted) return false;
     return proceed;

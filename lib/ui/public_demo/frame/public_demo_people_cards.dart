@@ -1650,6 +1650,19 @@ class PublicDemoProjectCard extends StatelessWidget {
   /// ホームの「次にやること」から来た案件（橙の縁）.
   final bool highlighted;
 
+  /// 赤い札の文. 満員は「枠満員：佐藤 健・鈴木 葵」の形にして、埋めている
+  /// 人の名前を全部残す（会社名はカードの見出しにある）. ほかは最初の1文.
+  static String _gapLabel(String reason) {
+    final full = RegExp(
+      r'(取引先枠は満員|募集は満員)：今\d+人／上限\d+人（([^（）]+)）',
+    ).firstMatch(reason);
+    if (full != null) {
+      final head = full.group(1) == '募集は満員' ? '募集満員' : '枠満員';
+      return '$head：${full.group(2)}';
+    }
+    return reason.split('。').first;
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -1800,19 +1813,7 @@ class PublicDemoProjectCard extends StatelessWidget {
                                     ),
                                   )
                               else
-                                // 出せない理由を1つの赤いバッジにまとめる.
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 110,
-                                  ),
-                                  child: chip(
-                                    data.gap ?? '今月は提案不可',
-                                    color: PublicDemoFacePalette.danger,
-                                    key: Key(
-                                      'public-demo-project-short-${data.projectId}',
-                                    ),
-                                  ),
-                                ),
+                                const SizedBox.shrink(),
                               // 条件の札の下に、分野と勤務形態を重ねる（単価の
                               // 行は精算幅に譲る）.
                               const SizedBox(width: 4),
@@ -1821,6 +1822,20 @@ class PublicDemoProjectCard extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
+                                    // 出せない理由を1つの赤いバッジにまとめる.
+                                    // 名前は切らず、入らないときは縮める.
+                                    if (!data.staffable)
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: chip(
+                                          _gapLabel(data.gap ?? '今月は提案不可'),
+                                          color: PublicDemoFacePalette.danger,
+                                          key: Key(
+                                            'public-demo-project-short-${data.projectId}',
+                                          ),
+                                        ),
+                                      ),
                                     if (data.staffable)
                                       FittedBox(
                                         fit: BoxFit.scaleDown,

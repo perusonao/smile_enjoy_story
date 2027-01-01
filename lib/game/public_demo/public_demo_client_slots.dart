@@ -49,6 +49,9 @@ class PublicDemoClientSlot {
 
   /// 枠の数を超えて入っている人数（チームでの参画・入社前の決定などで起きる）.
   int get over => used - seated;
+
+  /// 「2/2」。枠を超えた人がいれば「2/2・枠外1」.
+  String get countLabel => '$seated/$capacity${over > 0 ? '・枠外$over' : ''}';
 }
 
 class PublicDemoSlotOverview {
@@ -85,6 +88,11 @@ class PublicDemoSlotOverview {
   /// 「取引先の枠 3/3人（空き0）」。枠を超えた人は分けて数える（合計を
   /// まとめて「3/3（空き1）」と出すと、足し算が合わない）.
   String get countLine => '取引先の枠 $seated/$capacity人（空き$free）$overNote';
+
+  /// 取引先ごとの内訳「Axis Soft 2/2・枠外1／Bright Solutions 0/1」.
+  /// 合計（[countLine]）と同じ画面に出す.
+  String get breakdownLine =>
+      [for (final c in clients) '${c.name} ${c.countLabel}'].join('／');
 
   /// 「・枠外1人」。枠を超えた人がいなければ空.
   String get overNote => over > 0 ? '・枠外$over人' : '';

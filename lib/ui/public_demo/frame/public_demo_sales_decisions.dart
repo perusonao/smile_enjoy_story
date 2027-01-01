@@ -419,22 +419,11 @@ class PublicDemoSalesDecisions {
     );
   }
 
-  /// ホームのカード用の短い理由. 取引先枠の満員は「今○人／上限○人」を省き
-  /// （満員なので同じ意味）、埋めている人は姓だけにする（題名と同じ）. 外国籍の
-  /// 下の名前は「・」を含むので、区切りではなく名前そのものを置き換える.
-  static String _cardReason(PublicDemoAggregate aggregate, String reason) {
-    var short = reason
-        .replaceFirst(RegExp(r'（[^（）]*まで）$'), '')
-        .replaceFirst(RegExp(r'：今\d+人／上限\d+人（'), '（');
-    if (!short.contains('満員（')) return short;
-    for (final name in [
-      for (final e in aggregate.workflow.engineers) e.name,
-      for (final a in aggregate.workflow.applicants) a.name,
-    ]) {
-      short = short.replaceAll(name, name.split(' ').first);
-    }
-    return short;
-  }
+  /// ホームのカードに出す理由. 満員の人数は省き、誰で埋まっているかは
+  /// 名前を姓名とも出す（2026-12-31: 姓だけ・「…」にしない）.
+  static String _cardReason(String reason) => reason
+      .replaceFirst(RegExp(r'（[^（）]*まで）$'), '')
+      .replaceFirst(RegExp(r'：今\d+人／上限\d+人（'), '（');
 
   /// 待機中の社員を今月提案できないときの、ホームのミッションのカード（理由つき。
   /// 2026-12-27）. 提案できる人は [pending] の「提案する」判断が出るので、ここは
@@ -466,7 +455,7 @@ class PublicDemoSalesDecisions {
       // カードは2行なので、枠の決まり方の括弧は省き、満員の説明は名前が切れない
       // 長さにする（詳しくはシート）.
       reason = outlook.project == null
-          ? _cardReason(aggregate, outlook.blockedShort!)
+          ? _cardReason(outlook.blockedShort!)
           : '見込みの低い案件しかない';
     }
     return PublicDemoPendingDecision(

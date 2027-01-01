@@ -143,6 +143,10 @@ class PublicDemoDispatchBoard {
     // [PublicDemoContractPeriod.startMonth]）。契約の期限と期間からの逆算は、
     // 途中で契約し直した人や欠員に入った人で、実際とずれる.
     final start = hasTerm ? aggregate.contractStartMonthOf(assignment) : null;
+    // 残りと期間は今の契約（更新後は更新した期間）.
+    final termStart = hasTerm
+        ? aggregate.contractTermStartMonthOf(assignment)
+        : null;
     final remaining = hasTerm
         ? PublicDemoContractPeriod.remainingMonths(month, end!)
         : null;
@@ -164,7 +168,7 @@ class PublicDemoDispatchBoard {
       remainingMonths: remaining,
       remainingLabel: remaining == null
           ? '—'
-          : PublicDemoContractPeriod.label(month, start!, end!),
+          : PublicDemoContractPeriod.label(month, termStart!, end!),
       mood: face.mood,
     );
   }
@@ -707,7 +711,7 @@ class _Row extends StatelessWidget {
                       ),
                     // 参画中・期間の決まった人は「契約期間」1行で開始と終了を出す.
                     if (entry.pending)
-                      _Line(label: '開始', value: entry.startLabel),
+                      _Line(label: '参画開始', value: entry.startLabel),
                     _Line(
                       label: '期間',
                       value: entry.remainingLabel,

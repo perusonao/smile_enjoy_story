@@ -174,7 +174,7 @@ class PublicDemoCareerRow {
           rate: rate == null ? '単価の記録なし' : _man(rate),
           period: end == null
               ? '${publicDemoMonthLabel(aggregate.contractStartMonthOf(a))}から'
-              : aggregate.contractPeriodRangeOf(a)!,
+              : '${aggregate.contractPeriodRangeOf(a)!}${aggregate.joinedNoteOf(a)}',
           workStyle: projectId == null
               ? ''
               : _style(

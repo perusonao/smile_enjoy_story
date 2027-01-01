@@ -101,7 +101,10 @@ extension PublicDemoSlotCommands on PublicDemoAggregate {
     if (slots.hasRoomForNewHire) {
       return (
         warns: false,
-        lines: ['${slots.countLine}。参画先を待っている人は${slots.demand}人'],
+        lines: [
+          '${slots.countLine}。参画先を待っている人は${slots.demand}人',
+          '内訳：${slots.breakdownLine}',
+        ],
       );
     }
     final wait = publicDemoExactManYen(
@@ -113,6 +116,7 @@ extension PublicDemoSlotCommands on PublicDemoAggregate {
         '⚠ ${slots.countLine}'
             '${slots.demand > 0 ? '・空き待ち${slots.demand}人' : ''}。'
             '採用すると待機になる見込み（待機でも人件費 月$wait）',
+        '内訳：${slots.breakdownLine}',
         inexperienced ? '未経験の人は入社前の提案ができず、入社後に枠が必要' : '入社前の提案で決まれば、枠が満員でも参画できる',
         slots.outlookLine,
       ],

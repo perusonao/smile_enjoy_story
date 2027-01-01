@@ -73,19 +73,16 @@ extension PublicDemoSlotCommands on PublicDemoAggregate {
   String get slotOutlookLine {
     const capacity = '新しい取引先は初取引で同時1人（大きな案件の会社は2人）';
     final prospect = clientBook.prospect;
-    final month = publicDemoMonthLabel(prospectOpenMonth);
-    final next = publicDemoMonthLabel(prospectOpenMonth + 1);
     if (prospect != null) {
       if (!prospectOpensInTime) return prospectStallNote ?? '';
       return '開拓中の${PublicDemoCompanyCatalog.nameOf(prospect.clientId)}は'
-          '$month末に開通し、$nextから提案できる。$capacity';
+          '$prospectProposableLabel。$capacity';
     }
     final block = prospectBlockReason();
     if (block == null) {
-      return '新規開拓は行動1。今月始めると$month末に開通し、$nextから提案できる。'
-          '$capacity';
+      return '新規開拓は行動1。今月始めると$prospectProposableLabel。$capacity';
     }
-    return '新規開拓は今はできない（$block）。始めた月から開通まで'
+    return '新規開拓は今はできない（$block）。始めた月から提案できるまで'
         '$prospectClosesToOpenか月。$capacity';
   }
 

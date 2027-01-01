@@ -14,6 +14,7 @@ import '../../../game/public_demo/public_demo_satisfaction.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import '../../../game/public_demo/public_demo_team_project.dart';
 import 'public_demo_decision_sheet.dart';
+import 'public_demo_loan_advice.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_office_decisions.dart';
 import 'public_demo_hiyori_decisions.dart';
@@ -1001,23 +1002,24 @@ class PublicDemoDecisions {
     );
     switch (kind) {
       case PublicDemoStoryEventKind.foundingLoan:
+        final advice = PublicDemoLoanAdvice.founding(aggregate);
         return PublicDemoDecisionSpec(
           id: decision.id,
           title: '創業融資を借りるか',
           situation:
               '${publicDemoManYen(PublicDemoFoundingLoan.principal)}を利息なしで。11月から毎月${publicDemoManYen(PublicDemoFoundingLoan.monthlyRepayment)}返す',
-          hiyoriOpinion: '採用しないなら借りなくても回ります。返済は年度末に250万円残ります。',
+          hiyoriOpinion: advice.hiyori,
           salesOpinion: '借りて今のうちに人を採りましょう。上の単価帯は人数がないと受けられません。',
           salesVoiceName: voice,
-          options: const [
+          options: [
             PublicDemoDecisionOption(
               id: 'borrow',
               label: '300万円を借りる',
               cost: '借入300万円（11月から月10万円返済）',
-              outcome: '9月の資金の谷を越えて採用できる',
-              ifDeclined: '採用を増やすと9月ごろに資金が尽きることがある',
+              outcome: advice.borrowOutcome,
+              ifDeclined: advice.ifNotBorrowed,
             ),
-            PublicDemoDecisionOption(
+            const PublicDemoDecisionOption(
               id: _skip,
               label: '融資は借りない',
               cost: 'なし',

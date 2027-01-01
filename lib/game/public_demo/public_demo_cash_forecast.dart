@@ -106,6 +106,9 @@ class PublicDemoCashForecast {
     required PublicDemoWorkflowState workflow,
     int monthsAhead = defaultMonthsAhead,
     ({PublicDemoState state, PublicDemoWorkflowState workflow})? decided,
+    // まだ査定を決めていない次の賞与の見込み（全員が標準）. 賞与不足の警告と
+    // 同じ額を、お金の道・会計の見込みにも入れる.
+    ({int month, int amount})? assumedBonus,
   }) {
     assert(monthsAhead > 0, 'monthsAhead must be positive');
     // 入社した人の名簿は、受け入れ済みのオファーが入社する締めのたびに進める.
@@ -232,6 +235,13 @@ class PublicDemoCashForecast {
         // 賞与の査定（2026-12-21）: 決めた査定があればそれ、昔の一律の選択は
         // 7月だけ. 決めていない賞与の月は、確定した情報ではないので見込まない.
         final decidedBonus = state.management.bonus.decisionIn(closedMonth);
+        // すでに払った7月賞与と、決めてある査定は見込みで置き換えない.
+        final assumed =
+            decidedBonus == null &&
+                assumedBonus?.month == closedMonth &&
+                !(closedMonth == 7 && bonusSettled)
+            ? assumedBonus!.amount
+            : 0;
         final bonusPaid = decidedBonus != null
             ? PublicDemoBonus.amountFor(
                 decision: decidedBonus,
@@ -253,6 +263,8 @@ class PublicDemoCashForecast {
                   ),
                 ),
               )
+            : assumed > 0
+            ? assumed
             : closedMonth == 7 && !bonusSettled
             ? PublicDemoSummerBonusPayment.calculateSummerBonus(
                 plan: state.summerBonusSelection,
@@ -293,6 +305,7 @@ class PublicDemoCashForecast {
             revenueRecognized: revenueRecognized,
             monthlyExpenses: monthlyExpenses,
             bonusPaid: bonusPaid,
+            assumedBonus: assumed,
             loanRepaid: loanRepaid + emergencyRepaid,
             interestPaid: emergencyInterest,
             closingCash: closingCash,
@@ -359,6 +372,7 @@ class PublicDemoCashForecastMonth {
     required this.revenueRecognized,
     required this.monthlyExpenses,
     required this.bonusPaid,
+    this.assumedBonus = 0,
     this.loanRepaid = 0,
     this.interestPaid = 0,
     required this.closingCash,
@@ -377,6 +391,11 @@ class PublicDemoCashForecastMonth {
   final int revenueRecognized;
   final int monthlyExpenses;
   final int bonusPaid;
+
+  /// [bonusPaid] のうち、査定前の見込み（全員が標準）の額. 決まっていなければ
+  /// 0。今月の見込み（締めの試算）には入らないので、そちらに合わせるときは
+  /// この分を戻す.
+  final int assumedBonus;
   final int closingCash;
 
   bool get isNegative => closingCash < 0;

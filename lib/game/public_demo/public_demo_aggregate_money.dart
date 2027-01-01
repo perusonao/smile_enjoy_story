@@ -102,7 +102,11 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
         )) {
       closed = null;
     }
+    final bonus = _nextBonusEstimate;
     return PublicDemoCashForecast.forecast(
+      assumedBonus: bonus == null
+          ? null
+          : (month: bonus.payMonth, amount: bonus.expected),
       state: state,
       workflow: workflow,
       monthsAhead: monthsAhead,

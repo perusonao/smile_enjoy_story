@@ -2188,12 +2188,16 @@ class PublicDemoSalesDecisions {
       );
     }
     final first = decision.forced;
+    // 資金不足の月は求人を出せない（無料も）. 押せるのに何も起きない状態にしない.
+    final restricted = aggregate.state.isFinanciallyRestricted
+        ? '資金不足の月は出せない'
+        : null;
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: first ? '募集を始めますか？' : '求人を出すか',
       situation: first
           ? '2人とも参画しました。人を増やすなら求人を出します。初回だけ、始める／まだしないを必ず選びます。求人は月に1回まで、来ない月もある'
-          : '月に1回まで。応募は来月までに届き、来ない月もある',
+          : '月に1回まで。応募はすぐ届く。来ない月もある',
       hiyoriOpinion: '採っても案件がないと待機になります。',
       salesOpinion: '人が増えれば稼ぐ力が上がります。',
       salesVoiceName: _voice(aggregate),
@@ -2207,9 +2211,9 @@ class PublicDemoSalesDecisions {
               ? '応募は0〜1名（閑散期）'
               : '応募は0〜3名',
           ifDeclined: '応募者は増えない',
-          disabledReason: affordable
-              ? null
-              : publicDemoShortCashReason(paid.cost),
+          disabledReason:
+              restricted ??
+              (affordable ? null : publicDemoShortCashReason(paid.cost)),
         ),
         PublicDemoDecisionOption(
           id: 'recruit:free',
@@ -2217,6 +2221,7 @@ class PublicDemoSalesDecisions {
           cost: 'なし',
           outcome: '応募は0〜2名',
           ifDeclined: '応募者は増えない',
+          disabledReason: restricted,
         ),
         if (first)
           const PublicDemoDecisionOption(
@@ -2965,9 +2970,18 @@ class PublicDemoSalesDecisions {
         if (!result.isSuccess || result.aggregate == null) {
           return PublicDemoDecisionResult(aggregate);
         }
+        // 営業の求人と同じく、何人来たか（来なかったか）をその場で知らせる.
+        final arrived = result.generatedApplicants;
         return PublicDemoDecisionResult(
           result.aggregate!.answerFirstAsk(PublicDemoFirstAsk.recruitment),
           PublicDemoDecisionFollowUp.openPeople,
+          PublicDemoDecisionOutcome(
+            success: arrived.isNotEmpty,
+            title: arrived.isEmpty ? '応募は来なかった' : '応募が${arrived.length}人来た',
+            line: arrived.isEmpty
+                ? '求人に応募はなかった。来月また出せる'
+                : '${arrived.map((a) => a.name).join('、')}。社員タブで面接できる',
+          ),
         );
       case PublicDemoDecisionKind.prospect:
         if (optionId == 'prospect:none') {

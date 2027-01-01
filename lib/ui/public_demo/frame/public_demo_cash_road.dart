@@ -57,6 +57,7 @@ class PublicDemoRoadStation {
     required this.monthEndCash,
     this.people = 0,
     this.amount,
+    this.includesBonus = false,
   });
 
   final PublicDemoRoadStep step;
@@ -73,6 +74,9 @@ class PublicDemoRoadStation {
 
   /// 「入金」の駅に、わかっている入金額（なければ null）.
   final int? amount;
+
+  /// この月末の現金から、査定前の賞与の見込みを引いている.
+  final bool includesBonus;
 
   String get monthLabel => publicDemoMonthLabel(month);
 }
@@ -164,6 +168,10 @@ class PublicDemoCashRoadData {
           mark: i == 0 ? first : PublicDemoRoadMark.todo,
           monthEndCash: cash[i],
           people: steps[i] == decide ? pending : 0,
+          includesBonus:
+              i > 0 &&
+              i < forecast.months.length &&
+              forecast.months[i].assumedBonus > 0,
           // 入金の駅: その月に確定している入金（なければ0＝「入金なし」）.
           amount: steps[i] != pay
               ? null
@@ -219,7 +227,8 @@ class PublicDemoCashRoadData {
                 : s.mark == PublicDemoRoadMark.done
                 ? '（済み）'
                 : ''}'
-            '、月末の現金${publicDemoManYen(s.monthEndCash)}',
+            '、月末の現金${publicDemoManYen(s.monthEndCash)}'
+            '${s.includesBonus ? '（賞与の見込み込み）' : ''}',
     ];
     return [
       'お金の道。${parts.join('。')}',

@@ -351,7 +351,7 @@ class PublicDemoGuide {
       add(
         7,
         find((d) => d.kind == PublicDemoDecisionKind.recruit),
-        '社員の募集を出すなら、$pressThis（来月に応募が届きます）',
+        '社員の募集を出すなら、$pressThis（応募はすぐ届きます。来ない月もあります）',
       );
     }
 

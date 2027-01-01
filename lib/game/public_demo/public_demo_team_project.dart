@@ -42,6 +42,20 @@ class PublicDemoTeamProject {
 
   static const int termMonths = PublicDemoContract.stableTermMonths;
 
+  /// 受注したチーム案件で [engineerId] に付く単価（[startMonth] からの契約）.
+  /// 締めで契約を作るときと、企業価値の参画決定の見込みで同じ値を使う.
+  static int contractRateFor({
+    required PublicDemoTeamProjectKind kind,
+    required int runSeed,
+    required int startMonth,
+    required String engineerId,
+  }) => PublicDemoPriceTierRate.draw(
+    tier: tierFor(kind),
+    runSeed: runSeed,
+    month: startMonth,
+    contractIdentity: '${kind.name}:$engineerId',
+  );
+
   /// Base chance (0–100) the client accepts a proposal.
   static int baseChanceFor(PublicDemoTeamProjectKind kind) => switch (kind) {
     PublicDemoTeamProjectKind.lead => 75,

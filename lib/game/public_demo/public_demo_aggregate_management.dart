@@ -2593,11 +2593,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           tier: tier,
           rates: {
             for (final id in members)
-              id: PublicDemoPriceTierRate.draw(
-                tier: tier,
+              id: PublicDemoTeamProject.contractRateFor(
+                kind: pending.kind,
                 runSeed: state.runSeed,
-                month: start,
-                contractIdentity: '${pending.kind.name}:$id',
+                startMonth: start,
+                engineerId: id,
               ),
           },
           endMonth: start + PublicDemoTeamProject.termMonths - 1,

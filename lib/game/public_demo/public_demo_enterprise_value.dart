@@ -1,5 +1,6 @@
 import 'public_demo_emergency_loan.dart';
 import 'public_demo_hiyori.dart';
+import 'public_demo_management_state.dart';
 import 'public_demo_numbers.dart';
 import 'public_demo_office.dart';
 import 'public_demo_organization_effects.dart';
@@ -15,6 +16,7 @@ import 'public_demo_salary.dart';
 import 'public_demo_sales_rep.dart';
 import 'public_demo_satisfaction.dart';
 import 'public_demo_state.dart';
+import 'public_demo_team_project.dart';
 import 'public_demo_welfare.dart';
 import 'public_demo_workflow_state.dart';
 
@@ -89,7 +91,8 @@ class PublicDemoEnterpriseValue {
 
   /// 参画が決まっていて、まだ請求が始まっていない社員（来月から稼働）。
   /// 待機コストに数えず（2026-12-24 定期テストプレイ）、稼ぐ力に含める
-  /// （2026-12-31 夜テストプレイ）。増員の要請に出すと決めた人（契約は今月の
+  /// （2026-12-31 夜テストプレイ）。増員の要請に出すと決めた人と、受注した
+  /// チーム案件の開始待ちの人（2026-12-31 Owner決定。契約はどちらも今月の
   /// 締めでできる）も含める。契約が終わって続かないと決まった人（次の受注も
   /// ない）は含めない.
   static Set<String> pendingJoinIdsOf({
@@ -119,8 +122,14 @@ class PublicDemoEnterpriseValue {
           !billing.contains(staffRequestId) &&
           workflow.engineers.any((e) => e.id == staffRequestId))
         staffRequestId,
+      for (final id in _pendingTeamOf(state)?.memberIds ?? const <String>[])
+        if (!billing.contains(id) && workflow.engineers.any((e) => e.id == id))
+          id,
     };
   }
+
+  static PublicDemoPendingTeamContract? _pendingTeamOf(PublicDemoState state) =>
+      state.isCloseBlocked ? null : state.management.pendingTeamContract;
 
   static String? _staffRequestIdOf(PublicDemoState state) =>
       state.isCloseBlocked
@@ -136,7 +145,17 @@ class PublicDemoEnterpriseValue {
     final pending = pendingJoinIdsOf(state: state, workflow: workflow);
     final applicants = workflow.joinedApplicants.toList(growable: false);
     final staffRequestId = _staffRequestIdOf(state);
+    final team = _pendingTeamOf(state);
     int rateOf(PublicDemoEngineerSales engineer) {
+      // 締めではチーム案件の契約が増員より先にできるので、ここも先に見る.
+      if (team != null && team.memberIds.contains(engineer.id)) {
+        return PublicDemoTeamProject.contractRateFor(
+          kind: team.kind,
+          runSeed: state.runSeed,
+          startMonth: state.month + 1,
+          engineerId: engineer.id,
+        );
+      }
       if (engineer.id == staffRequestId) {
         return PublicDemoRandomEvent.staffRequestRate(
           runSeed: state.runSeed,

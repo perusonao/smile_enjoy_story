@@ -28,6 +28,7 @@ PublicDemoMonthlyReportDisplayData _fixture({
   bool isFiscalYearCompleted = false,
   List<String> lostApplicantLines = const [],
   List<String> clientAlertLines = const [],
+  List<String> rateChangeLines = const [],
 }) => PublicDemoMonthlyReportDisplayData(
   closedMonth: closedMonth,
   openingCash: 1000000,
@@ -51,6 +52,7 @@ PublicDemoMonthlyReportDisplayData _fixture({
   nextActionHeadline: nextActionHeadline,
   lostApplicantLines: lostApplicantLines,
   clientAlertLines: clientAlertLines,
+  rateChangeLines: rateChangeLines,
 );
 
 Future<void> _pump(
@@ -391,5 +393,22 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+  });
+
+  testWidgets('単価が動いた月は、金額と理由を出す（動かない月は出さない）', (tester) async {
+    const key = Key('public-demo-monthly-report-rate-changes');
+    await _pump(tester, _fixture());
+    expect(find.byKey(key), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    const line = '佐藤 健：単価74万円→71万円/月（−3万円）。理由：客先の予算削減（交渉は不調）';
+    await _pump(
+      tester,
+      _fixture(rateChangeLines: const [line]),
+      size: const Size(360, 800),
+    );
+    expect(find.byKey(key), findsOneWidget);
+    expect(find.text(line), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

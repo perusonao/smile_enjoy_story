@@ -424,7 +424,7 @@ class _PublicDemoInterviewGameViewState
               key: Key('public-demo-interview-rate-lowered'),
               icon: Icons.trending_down,
               color: PublicDemoInterviewGameView.belowColor,
-              text: '期待値を下げすぎたので、単価が1段下がった',
+              text: PublicDemoSkillSheetPadding.loweredRateNotice,
             ),
           ],
           if (missed != null) ...[

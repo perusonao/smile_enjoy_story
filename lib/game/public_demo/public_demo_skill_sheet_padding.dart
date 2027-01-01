@@ -25,6 +25,10 @@ class PublicDemoSkillSheetPadding {
   /// 単価帯1段ぶん（円）.
   static const int rateBump = 50000;
 
+  /// 面談で期待値を下げすぎたときの通知（理由と金額。2027-01-01）.
+  static const String loweredRateNotice =
+      '期待値を下げすぎたので、単価が1段下がった（−${rateBump ~/ 10000}万円/月）';
+
   /// 上位会社面談で経歴を突っ込まれる確率（%）.
   static const int probeChance = 20;
 

@@ -8,6 +8,16 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2027-01-01）— 朝テストプレイ5件のうち前倒しの3件
+
+次の3件を1件ずつDraft PRにする（マージしない）。iOSビルドはまとめ回しのため起動しない。
+
+1. 単価変更の理由と金額を通知する — `docs/reports/2027-01-01_rate_change_notice.md`
+2. 開拓月と提案可能月の統一 — `docs/reports/2027-01-01_prospect_month.md`
+3. ひよりコメントは金額順に主因判定する — `docs/reports/2027-01-01_hiyori_main_cause.md`
+
+---
+
 ## Owner指示（2026-12-31）— チーム案件の開始待ちの人も企業価値では参画決定
 
 受注したチーム案件の開始待ちの人も、企業価値の観点では参画決定済みとして扱う

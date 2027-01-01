@@ -5,13 +5,20 @@ import '../../game/public_demo/public_demo_play_mode.dart';
 
 /// 製品版3モード: 新しく始めるときの遊び方の選択.
 ///
-/// 製品版（`SES_PRODUCT_BUILD`）だけで出る. 体験版（公開デモ）は今までどおり
+/// 製品版（購入済み、または `SES_PRODUCT_BUILD`）だけで出る. 体験版は今までどおり
 /// 1年目から始まる. 360×800 でスクロールせずに収まる大きさにしている。
 /// 入りきらない画面ではスクロールする.
 class PublicDemoModeSelectScreen extends StatelessWidget {
-  const PublicDemoModeSelectScreen({super.key, required this.onSelect});
+  const PublicDemoModeSelectScreen({
+    super.key,
+    required this.onSelect,
+    this.onBack,
+  });
 
   final ValueChanged<PublicDemoPlayMode> onSelect;
+
+  /// 遊んでいる途中で開いたときの「今の会社に戻る」. 新規開始では null.
+  final VoidCallback? onBack;
 
   static String _man(int yen) {
     final man = yen ~/ 10000;
@@ -96,6 +103,16 @@ class PublicDemoModeSelectScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (onBack != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('public-demo-mode-select-back'),
+                    onPressed: onBack,
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('今の会社に戻る'),
+                  ),
+                ),
               Text(
                 '遊び方を選ぶ',
                 style: theme.textTheme.headlineSmall?.copyWith(

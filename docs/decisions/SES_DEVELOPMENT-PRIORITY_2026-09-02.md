@@ -1701,3 +1701,12 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 名前欠け・ポップアップ文面重複・ダイアログ幅不揃い。Draft PR（ブランチ
 `claude/practical-brown-zwrnku`、未マージ、PR #280は取り込まない）、結果は
 `docs/reports/2026-12-31_low_priority_batch2.md`。
+
+## Owner指示（2027-01-01）— 製品版の買い切り課金
+
+1. 買い切り800円の非消耗型アプリ内課金を入れる。
+2. 体験版は1年制限（`SES_TRIAL_UNLIMITED_YEARS` の既定を `false` にする。テストプレイは `--dart-define=SES_TRIAL_UNLIMITED_YEARS=true`）。
+3. 購入後は製品版の3モード（年数を決める／目的達成／破産まで）を解放する。
+4. ストアの製品登録・実課金は行わない。製品IDは仮（`com.perusonao.sesstory.full_version`）。
+
+実施結果: `docs/reports/2027-01-01_in_app_purchase.md`。

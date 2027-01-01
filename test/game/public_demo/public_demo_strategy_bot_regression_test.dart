@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_enterprise_value.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_financial_status.dart';
 
@@ -43,6 +44,11 @@ import 'test_support/public_demo_strategy_bot.dart';
 /// 一部を測り直した. 1000シードの確認は
 /// docs/reports/2026-12-27_medium_priority_rounding_bonus_prospect.md.
 void main() {
+  // 体験版を年度末以降も続けるテストプレイ版（SES_TRIAL_UNLIMITED_YEARS=true）の
+  // 動きを確かめる. 既定（リリース）は体験版1年.
+  setUp(() => PublicDemoPlayMode.trialUnlimitedYearsForTesting = true);
+  tearDown(() => PublicDemoPlayMode.trialUnlimitedYearsForTesting = null);
+
   const requiredSeeds = [0, 1, 42, 13, 666, 315, 2147483000];
 
   group('determinism: byte-identical on a second run, per policy', () {

@@ -730,10 +730,14 @@ extension _SCommands on _S {
       context: context,
       builder: (dialogContext) => AlertDialog(
         key: const Key('public-demo-restart-april-dialog'),
-        title: const Text('Public Demoを4月からやり直しますか？'),
-        content: const Text(
-          '現在のPublic Demo 0.1の進行と保存データを削除し、'
-          '1年目4月の初期状態へ戻します。通常ゲームの保存データは変更しません。',
+        title: Text(
+          _modeSelectEnabled ? '遊び方を選び直しますか？' : 'Public Demoを4月からやり直しますか？',
+        ),
+        content: Text(
+          _modeSelectEnabled
+              ? '今の会社の進行と保存データを削除して、遊び方の選択に戻ります。'
+              : '現在のPublic Demo 0.1の進行と保存データを削除し、'
+                    '1年目4月の初期状態へ戻します。通常ゲームの保存データは変更しません。',
         ),
         actions: [
           TextButton(
@@ -744,7 +748,7 @@ extension _SCommands on _S {
           FilledButton(
             key: const Key('public-demo-restart-april-confirm'),
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('4月からやり直す'),
+            child: Text(_modeSelectEnabled ? '選び直す' : '4月からやり直す'),
           ),
         ],
       ),
@@ -852,6 +856,7 @@ extension _SCommands on _S {
         );
       }
       _showModeSelect = nextMode == null && _modeSelectEnabled;
+      _modeSelectOverGame = false;
       _hiyoriExpanded = false;
       _tabDetails = false;
       _dismissedDecisionKeys.clear();

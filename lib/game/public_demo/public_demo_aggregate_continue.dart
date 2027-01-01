@@ -12,6 +12,7 @@ extension PublicDemoContinueCommands on PublicDemoAggregate {
       state.fiscalYearCompleted &&
       !state.isFinanciallyTerminal &&
       state.month == state.runEndMonth &&
+      // [体験版1年制限] docs/TRIAL_BUILD_SWITCHES.md
       state.playMode.canContinueAfterYearEnd;
 
   /// 次の年（[PublicDemoState.year] + 1 年目）の4月へ進む. 進めなければ `this`.

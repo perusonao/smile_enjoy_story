@@ -18,6 +18,26 @@ Report: `docs/reports/2027-01-01_guide_hesitation_three.md`
 
 ---
 
+## Owner指示（2027-01-01）— 体験版の切り替え箇所の明記と、ブラウザ体験版の表示
+
+1年制限の値は変えず、切り替え箇所を目印とドキュメントで明記する。ブラウザ版に
+「ブラウザ体験版」の札とアプリ版への導線を足す（配信ページのURLは未定のため
+「準備中」）。iOSビルドは起動しない。Draft PR（ブランチ`claude/vigilant-feynman-jv869z`）。
+
+Report: `docs/reports/2027-01-01_browser_trial_badge.md`
+
+---
+
+## Owner指示（2027-01-01）— 残りの低2件（デスクトップ余白・支払い後の現金見込み）
+
+広い画面で全画面の画面だけが横いっぱいに広がる点と、賞与の査定の「支払い後の現金見込み」の意味を直す。
+表示のみで、計算・経済・セーブ形式は変えない。iOSビルドは起動しない。Draft PR
+（ブランチ`claude/quirky-wozniak-rwzhnd`、マージしない）。
+
+Report: `docs/reports/2027-01-01_low_priority_desktop_margin_cash_note.md`
+
+---
+
 ## Owner指示（2027-01-01）— 増員の候補から参画決定済みの人を除く
 
 朝テストプレイ5件の残りの1件。経済の数値・セーブ形式は変えない。iOSビルドは起動しない。
@@ -1691,3 +1711,18 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 名前欠け・ポップアップ文面重複・ダイアログ幅不揃い。Draft PR（ブランチ
 `claude/practical-brown-zwrnku`、未マージ、PR #280は取り込まない）、結果は
 `docs/reports/2026-12-31_low_priority_batch2.md`。
+
+## Owner決定（2027-01-01）— 月の出来事4件の追加
+
+Owner決定（2027-01-01）。月1件の出来事に「客先の単価改定」「社員の副業相談」「取引先の支払い遅延」「採用市場の変化」の4件を足す。実施はDraft PR（ブランチ `claude/clever-maxwell-009dse`、未マージ）、iOSビルドは起動しない。結果は `docs/reports/SES_MONTHLY-EVENTS-4_Result.md`。
+
+---
+
+## Owner指示（2027-01-01）— 製品版の買い切り課金
+
+1. 買い切り800円の非消耗型アプリ内課金を入れる。
+2. 体験版は1年制限（`SES_TRIAL_UNLIMITED_YEARS` の既定を `false` にする。テストプレイは `--dart-define=SES_TRIAL_UNLIMITED_YEARS=true`）。
+3. 購入後は製品版の3モード（年数を決める／目的達成／破産まで）を解放する。
+4. ストアの製品登録・実課金は行わない。製品IDは仮（`com.perusonao.sesstory.full_version`）。
+
+実施結果: `docs/reports/2027-01-01_in_app_purchase.md`。

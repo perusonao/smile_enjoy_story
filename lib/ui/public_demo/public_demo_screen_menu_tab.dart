@@ -70,6 +70,36 @@ extension _SMenuTab on _S {
       padding: const EdgeInsets.all(16),
       children: [
         _sectionHeader('メニュー', icon: Icons.menu_outlined),
+        if (_fullVersionEntryVisible) ...[
+          _playerMenuRow(
+            const Key('public-demo-menu-full-version'),
+            widget.fullVersion!.isOwned
+                ? Icons.verified_outlined
+                : Icons.lock_open_outlined,
+            widget.fullVersion!.isOwned
+                ? '製品版 購入済み（遊び方を選ぶ）'
+                : '製品版を購入・復元',
+            () => unawaited(_openFullVersion()),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (BrowserTrial.isBrowserTrial) ...[
+          const PublicDemoMenuCard(
+            key: Key('public-demo-menu-browser-trial'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  PublicDemoBrowserTrialBadge.label,
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                SizedBox(height: 4),
+                PublicDemoAppVersionLink(),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         // 1年目のガイド: 開始画面の切り替え・吹き出しの「案内を閉じる」と同じ設定.
         _guideSettingCard(
           Material(

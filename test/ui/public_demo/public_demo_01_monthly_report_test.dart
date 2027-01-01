@@ -130,6 +130,11 @@ Future<void> _proceedPastGuardOnly(WidgetTester tester) async {
 }
 
 void main() {
+  // 体験版を年度末以降も続けるテストプレイ版（SES_TRIAL_UNLIMITED_YEARS=true）の
+  // 動きを確かめる. 既定（リリース）は体験版1年.
+  setUp(() => PublicDemoPlayMode.trialUnlimitedYearsForTesting = true);
+  tearDown(() => PublicDemoPlayMode.trialUnlimitedYearsForTesting = null);
+
   group('1. all five close handlers show the report', () {
     testWidgets('April: tapping the CTA, then the event dialog\'s own '
         '"確認", shows the report', (tester) async {

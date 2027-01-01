@@ -1701,3 +1701,7 @@ Result Reportは履歴・証拠であり、この文書の代わりにはしな�
 名前欠け・ポップアップ文面重複・ダイアログ幅不揃い。Draft PR（ブランチ
 `claude/practical-brown-zwrnku`、未マージ、PR #280は取り込まない）、結果は
 `docs/reports/2026-12-31_low_priority_batch2.md`。
+
+## Owner決定（2027-01-01）— 月の出来事4件の追加
+
+Owner決定（2027-01-01）。月1件の出来事に「客先の単価改定」「社員の副業相談」「取引先の支払い遅延」「採用市場の変化」の4件を足す。実施はDraft PR（ブランチ `claude/clever-maxwell-009dse`、未マージ）、iOSビルドは起動しない。結果は `docs/reports/SES_MONTHLY-EVENTS-4_Result.md`。

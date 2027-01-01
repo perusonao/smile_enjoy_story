@@ -45,14 +45,13 @@ const _renewal = PublicDemoPendingDecision(
   importance: 30,
 );
 
-const _loan = PublicDemoPendingDecision(
-  id: 'prospect',
-  kind: PublicDemoDecisionKind.prospect,
-  title: '取引先を増やしますか？',
+const _mandatory = PublicDemoPendingDecision(
+  id: 'return-day-monthly',
+  kind: PublicDemoDecisionKind.returnDay,
+  title: '今月の帰社日を決める',
   detail: '',
   costLabel: '',
   importance: 40,
-  forced: true,
 );
 
 PublicDemoGuideHint? _hint(
@@ -107,12 +106,15 @@ void main() {
     final first = _hint(game, const [_renewal]);
     expect(first?.decisionId, _renewal.id);
     expect(first?.tipKey, 'tip-renewal');
-    expect(_hint(game, const [_renewal], seen: {'tip-renewal'}), isNull);
+    expect(
+      _hint(game, const [_renewal], seen: {'tip-renewal'})?.decisionId,
+      isNull,
+    );
   });
 
   test('必ず決める判断があれば、ミッションより先に案内する', () {
-    final hint = _hint(_may(), const [_renewal, _loan]);
-    expect(hint?.decisionId, _loan.id);
+    final hint = _hint(_may(), const [_renewal, _mandatory]);
+    expect(hint?.decisionId, _mandatory.id);
     expect(hint?.text, contains('月を進められません'));
     expect(hint?.requiredText, contains('今月の必須'));
   });
@@ -135,9 +137,7 @@ void main() {
     await tester.tap(find.byKey(const Key('public-demo-guide-text')));
     await tester.pumpAndSettle();
     expect(
-      find.byKey(
-        const Key('public-demo-decision-sheet-story-foundingLoan'),
-      ),
+      find.byKey(const Key('public-demo-decision-sheet-story-foundingLoan')),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

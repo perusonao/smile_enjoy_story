@@ -12,6 +12,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 class _Service extends PublicDemoSaveService {
   _Service(this._aggregate);
@@ -59,7 +60,7 @@ PublicDemoAggregate _juneScene() {
 
 void main() {
   testWidgets('6月: 社員タブに応募者のカードがあり、案内がそのカードを指す（360×800）', (tester) async {
-    final game = _juneScene();
+    final game = withMandatoryAnswered(_juneScene());
     tester.view.physicalSize = _size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);

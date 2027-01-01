@@ -122,7 +122,7 @@ Flutter 3.44.9。
 
 | 項目 | 結果 |
 |---|---|
-| `flutter analyze` | RESULT_ANALYZE |
-| `flutter test`（全件） | RESULT_TEST |
-| 1000シード経済検証（stage4） | 変更前後で出力が同一 |
+| `flutter analyze` | 指摘なし（main の PR 418 取り込み後） |
+| `flutter test`（全件） | 4202件すべて成功（main の PR 418 取り込み後） |
+| 1000シード経済検証（stage4） | 変更前後で出力が同一（main 取り込み前の 9c42103 を基準） |
 | iOSビルド | 起動していない |

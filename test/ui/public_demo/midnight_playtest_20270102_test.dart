@@ -96,8 +96,9 @@ List<String> _officeOverlaps(WidgetTester tester) {
     for (var i = 0; i < a.length; i++) {
       for (var j = self ? i + 1 : 0; j < b.length; j++) {
         final o = a[i].$2.intersect(b[j].$2);
-        if (o.width > 1 && o.height > 1)
+        if (o.width > 1 && o.height > 1) {
           problems.add('${a[i].$1} × ${b[j].$1}');
+        }
       }
     }
   }

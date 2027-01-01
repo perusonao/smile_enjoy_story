@@ -105,16 +105,15 @@ class PublicDemoPlayMode {
     runEndMonth: PublicDemoCalendar.firstYearLastMonth,
   );
 
-  /// リリース時に体験版を1年制限へ切り替えるためのフラグ（Owner決定 2026-12-21）.
+  /// 体験版の1年制限を外すテスト用のフラグ（Owner決定 2026-12-21）.
   ///
-  /// - `true`（テスト版・既定）: 公開版（体験版）でも年度末から次期へ進み続けられ、
-  ///   最大3年の上限も外して5年・10年以上までテストプレイできる。
-  /// - `false`（リリース時: `--dart-define=SES_TRIAL_UNLIMITED_YEARS=false` または
-  ///   この定数の `defaultValue` を `false` に変更）: 体験版（[PublicDemoPlayModeKind.trial]）は
+  /// - `false`（既定・リリース）: 体験版（[PublicDemoPlayModeKind.trial]）は
   ///   1年目の年度末で終了し、2年目へ進めない。
+  /// - `true`（テストプレイ用: `--dart-define=SES_TRIAL_UNLIMITED_YEARS=true`）:
+  ///   年度末から次期へ進み続けられ、最大3年の上限も外れる。
   static const bool trialUnlimitedYears = bool.fromEnvironment(
     'SES_TRIAL_UNLIMITED_YEARS',
-    defaultValue: true,
+    defaultValue: false,
   );
 
   /// テスト用の上書き（null なら [trialUnlimitedYears] を使う）.

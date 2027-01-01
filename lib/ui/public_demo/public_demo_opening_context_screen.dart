@@ -28,6 +28,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
     required this.onStart,
     this.guideEnabled = true,
     this.onGuideChanged,
+    this.productModeLabel,
   });
 
   /// `PublicDemoState.aprilStart().cash` のまま.
@@ -46,6 +47,9 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
   /// null なら切り替えは出さない.
   final bool guideEnabled;
   final ValueChanged<bool>? onGuideChanged;
+
+  /// 製品版の周回の遊び方の名前. 体験版は null.
+  final String? productModeLabel;
 
   static const Color blue = Color(0xFF3F5A8C);
   static const Color orange = Color(0xFFEF6C00);
@@ -229,7 +233,9 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                PublicDemoPlayMode.isTrialUnlimitedYears
+                productModeLabel != null
+                    ? '製品版「$productModeLabel」（赤字続きで倒産）'
+                    : PublicDemoPlayMode.isTrialUnlimitedYears
                     ? 'テスト版のため年数制限なし（年度末から継続可／赤字続きで倒産）'
                     : '体験版は1年経営（3月決算で終了／赤字続きで倒産）',
                 textAlign: TextAlign.center,

@@ -1,3 +1,4 @@
+import '../../app/purchase/full_version_controller.dart';
 import '../../game/public_demo/public_demo_age.dart';
 import '../../game/public_demo/public_demo_settlement.dart';
 import '../../game/public_demo/public_demo_exact_man.dart';
@@ -75,6 +76,7 @@ import 'frame/public_demo_privacy_decisions.dart';
 import 'frame/public_demo_contract_work_decisions.dart';
 import 'frame/public_demo_rescue.dart';
 import '../../game/public_demo/public_demo_in_house.dart';
+import 'public_demo_full_version_sheet.dart';
 import 'public_demo_in_house_card.dart';
 import 'public_demo_in_house_sheet.dart';
 import 'public_demo_privacy_card.dart';
@@ -315,11 +317,16 @@ class PublicDemo01PlaceholderScreen extends StatefulWidget {
     this.debugSeed,
     this.guideStore,
     this.modeSelect,
+    this.fullVersion,
   });
 
+  /// 製品版の購入状態. 課金が使えないビルド（Web など）とテストの既定は null
+  /// で、購入の入口を出さない.
+  final FullVersionController? fullVersion;
+
   /// 製品版3モード: 新しく始めるとき遊び方を選ぶ画面を出すか. null なら
-  /// 製品版ビルド（[PublicDemoGuideStore.productBuild]）のときだけ出す.
-  /// 体験版（公開デモ）は出さず、今までどおり1年目から始まる.
+  /// 製品版を購入済みか、製品版ビルド（[PublicDemoGuideStore.productBuild]）
+  /// のときだけ出す. 未購入の体験版は出さず、今までどおり1年目から始まる.
   final bool? modeSelect;
 
   /// 1年目のガイドの設定（オン/オフと初めての判断の案内）. null なら
@@ -424,6 +431,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   /// 製品版3モード: 遊び方の選択を出している間 true.
   bool _showModeSelect = false;
 
+  /// 購入のあと、遊んでいる途中で遊び方の選択を開いた（今の会社へ戻れる）.
+  bool _modeSelectOverGame = false;
+
   /// 序盤の強制イベント（Owner決定 2026-12-19）: 実行中 true（二重に開かない）.
   bool _forcedSalesBusy = false;
 
@@ -440,7 +450,70 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
   bool _gameOverPending = false;
 
   bool get _modeSelectEnabled =>
-      widget.modeSelect ?? PublicDemoGuideStore.productBuild;
+      widget.modeSelect ??
+      (PublicDemoGuideStore.productBuild ||
+          (widget.fullVersion?.isOwned ?? false));
+
+  /// 購入の入口（設定タブ・年度結果）を出すか.
+  bool get _fullVersionEntryVisible =>
+      widget.fullVersion != null && !PublicDemoGuideStore.productBuild;
+
+  /// 年度結果に購入の入口を出すのは、未購入で体験版を終えたときだけ.
+  bool get _upgradeOfferVisible =>
+      _fullVersionEntryVisible &&
+      !widget.fullVersion!.isOwned &&
+      s.playMode.isTrial;
+
+  void _onFullVersionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openFullVersion() async {
+    final controller = widget.fullVersion;
+    if (controller == null) return;
+    final chooseMode = await showPublicDemoFullVersionSheet(
+      context,
+      controller,
+    );
+    if (!mounted || !chooseMode || _isRestoring || _isRestarting) return;
+    setState(() {
+      _showModeSelect = true;
+      _modeSelectOverGame = true;
+    });
+  }
+
+  void _closeModeSelect() {
+    setState(() {
+      _showModeSelect = false;
+      _modeSelectOverGame = false;
+    });
+  }
+
+  /// 遊んでいる途中の選び直し: 今の会社が消えるので確認してから始める.
+  Future<void> _confirmModeSwitch(PublicDemoPlayMode mode) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('public-demo-mode-switch-dialog'),
+        title: Text('「${mode.label}」を始めますか？'),
+        content: const Text('今の会社の進行と保存データは消え、1年目4月から新しく始まります。'),
+        actions: [
+          TextButton(
+            key: const Key('public-demo-mode-switch-cancel'),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('やめる'),
+          ),
+          FilledButton(
+            key: const Key('public-demo-mode-switch-confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('始める'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    await _restartGame(nextMode: mode);
+  }
 
   /// Codex P2-2 fix (PR #214): true from the moment [_openProjectInterview]
   /// is entered until its dialog route (however it ends — a genuine
@@ -490,6 +563,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     // matching every other new-game/restart call site's `_game =
     // PublicDemoAggregate.initial(runSeed: widget.debugSeed)` below.
     _game = PublicDemoAggregate.initial(runSeed: widget.debugSeed);
+    widget.fullVersion?.addListener(_onFullVersionChanged);
     unawaited(_restoreAggregate());
   }
 
@@ -523,6 +597,11 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     }
     final guide = await _guideStore.load();
     final agenda = await _agendaStore.load();
+    // 購入済みの記録を読んでから、遊び方の選択を出すか決める.
+    await widget.fullVersion?.start().timeout(
+      const Duration(milliseconds: 1200),
+      onTimeout: () {},
+    );
     if (!mounted) return;
     setState(() {
       _game =
@@ -772,6 +851,9 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       policyLine: option == null || s.year > 1 ? null : '来期の方針：${option.label}',
       isReplaying: _isRestarting,
       onReplay: _confirmRestartFromApril,
+      onUpgrade: _upgradeOfferVisible
+          ? () => unawaited(_openFullVersion())
+          : null,
       onContinue: _game.canContinueToNextYear ? _continueToNextYear : null,
       onNextTerm: _game.canContinueToNextYear ? null : _confirmStartNextTerm,
       nextTermLabel: s.playMode.label,
@@ -1010,6 +1092,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
 
   @override
   void dispose() {
+    widget.fullVersion?.removeListener(_onFullVersionChanged);
     _scrollController.dispose();
     super.dispose();
   }
@@ -1022,7 +1105,12 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
     // [_restoreAggregate]/[_restartGame]), so this never races the restore
     // spinner above.
     if (_showModeSelect) {
-      return PublicDemoModeSelectScreen(onSelect: _selectPlayMode);
+      return PublicDemoModeSelectScreen(
+        onSelect: _modeSelectOverGame
+            ? (mode) => unawaited(_confirmModeSwitch(mode))
+            : _selectPlayMode,
+        onBack: _modeSelectOverGame ? _closeModeSelect : null,
+      );
     }
     if (_showOpening) {
       return PublicDemoOpeningContextScreen(
@@ -1039,6 +1127,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
         onStart: _acknowledgeOpeningContext,
         guideEnabled: _guideEnabled,
         onGuideChanged: _setGuideEnabled,
+        productModeLabel: s.playMode.isProduct ? s.playMode.label : null,
       );
     }
     _rememberPortraitNames();

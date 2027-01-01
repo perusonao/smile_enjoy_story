@@ -9,6 +9,11 @@ import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode.dart';
 import 'test_support/public_demo_strategy_bot.dart';
 
 void main() {
+  // 体験版を年度末以降も続けるテストプレイ版（SES_TRIAL_UNLIMITED_YEARS=true）の
+  // 動きを確かめる. 既定（リリース）は体験版1年.
+  setUp(() => PublicDemoPlayMode.trialUnlimitedYearsForTesting = true);
+  tearDown(() => PublicDemoPlayMode.trialUnlimitedYearsForTesting = null);
+
   PublicDemoAggregate finished(int seed, {int continueYears = 1}) =>
       PublicDemoStrategyBot.run(
         seed,

@@ -16,7 +16,7 @@ import 'public_demo_browser_trial.dart';
 /// - 大きな橙の「経営を始める」ボタンは、画面の縦の真ん中に置く.
 /// - そのすぐ下にガイドのオン/オフ（設定画面と同じ設定）.
 /// - その下に目標（1年の目標と「4月：佐藤を案件に入れる」）と、お金
-///   （資金と毎月の出費、何もしないときの来月末）.
+///   （資金と毎月の出費、何もしないときの4月末）.
 ///
 /// 表示する数字（[startingCash]・[monthlyFixedCost]・[founders]）は今までどおり
 /// 呼び出し側が Finance/Payroll/名簿から渡す。この画面は計算し直さず、
@@ -30,6 +30,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
     required this.onStart,
     this.guideEnabled = true,
     this.onGuideChanged,
+    this.productModeLabel,
   });
 
   /// `PublicDemoState.aprilStart().cash` のまま.
@@ -49,6 +50,9 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
   final bool guideEnabled;
   final ValueChanged<bool>? onGuideChanged;
 
+  /// 製品版の周回の遊び方の名前. 体験版は null.
+  final String? productModeLabel;
+
   static const Color blue = Color(0xFF3F5A8C);
   static const Color orange = Color(0xFFEF6C00);
   static const Color red = Color(0xFFD32F2F);
@@ -61,7 +65,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nextMonthEnd = startingCash - monthlyFixedCost;
+    final aprilEnd = startingCash - monthlyFixedCost;
     return Scaffold(
       key: const Key('public-demo-opening-context-screen'),
       backgroundColor: const Color(0xFFF5F7FB),
@@ -71,7 +75,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
             // 縦が足りない画面（横向き・小さい窓）は、設計の高さで組んでから
             // 全体を縮める（はみ出しもスクロールも出さない）.
             if (constraints.maxHeight >= minDesignHeight) {
-              return _content(nextMonthEnd, constraints.maxHeight);
+              return _content(aprilEnd, constraints.maxHeight);
             }
             final scale = constraints.maxHeight / minDesignHeight;
             return FittedBox(
@@ -79,7 +83,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
               child: SizedBox(
                 width: constraints.maxWidth / scale,
                 height: minDesignHeight,
-                child: _content(nextMonthEnd, minDesignHeight),
+                child: _content(aprilEnd, minDesignHeight),
               ),
             );
           },
@@ -92,7 +96,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
   static const double minDesignHeight = 700;
 
   /// ボタンの中心が画面の縦の真ん中に来るよう、上の青地の高さを決める.
-  Widget _content(int nextMonthEnd, double height) => Column(
+  Widget _content(int aprilEnd, double height) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       SizedBox(height: height / 2 - startButtonHeight / 2 - 14, child: _hero()),
@@ -139,7 +143,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
               ],
               Expanded(flex: 4, child: _goals()),
               const SizedBox(height: 8),
-              Expanded(flex: 5, child: _money(nextMonthEnd)),
+              Expanded(flex: 5, child: _money(aprilEnd)),
             ],
           ),
         ),
@@ -233,7 +237,9 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
               ),
               // [体験版1年制限] docs/TRIAL_BUILD_SWITCHES.md
               child: Text(
-                PublicDemoPlayMode.isTrialUnlimitedYears
+                productModeLabel != null
+                    ? '製品版「$productModeLabel」（赤字続きで倒産）'
+                    : PublicDemoPlayMode.isTrialUnlimitedYears
                     ? 'テスト版のため年数制限なし（年度末から継続可／赤字続きで倒産）'
                     : '体験版は1年経営（3月決算で終了／赤字続きで倒産）',
                 textAlign: TextAlign.center,
@@ -515,7 +521,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
   );
 
   /// 資金と毎月の出費を大きな数字と棒で.
-  Widget _money(int nextMonthEnd) => _card(
+  Widget _money(int aprilEnd) => _card(
     key: const Key('public-demo-opening-money'),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -544,9 +550,9 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
             key: const Key('public-demo-opening-risk'),
             TextSpan(
               children: [
-                const TextSpan(text: '何もしないと、来月末は'),
+                const TextSpan(text: '何もしないと、4月末は'),
                 TextSpan(
-                  text: manYen(nextMonthEnd),
+                  text: manYen(aprilEnd),
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
                     color: red,

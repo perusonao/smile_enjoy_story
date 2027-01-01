@@ -36,6 +36,9 @@ dependencies:
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.5.5
   web: ^1.1.0
+  # 製品版の買い切り（lib/app/purchase/）. _android は保留中の購入の判別に使う.
+  in_app_purchase: ^3.3.2
+  in_app_purchase_android: ^0.5.5
 
 dev_dependencies:
   flutter_test:

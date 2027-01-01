@@ -206,7 +206,7 @@ class _PublicDemoInterviewGameViewState
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              '${turn?.penaltyNote == null ? '手応え（成功率とは別）：3問後に黒線の合格ライン${PublicDemoInterviewPlan.passLine}以上で合格' : '同席の振る舞いで減点：${turn!.penaltyNote}'}'
+              '${_gaugeNote(turn)}'
               '\n${plan.advice.contextLine}',
               key: const Key('public-demo-interview-pass-line-note'),
               maxLines: 2,
@@ -323,6 +323,19 @@ class _PublicDemoInterviewGameViewState
     );
   }
 
+  /// ゲージの下の1行: 答える前は合格の条件、答えた後は上げ下げとその理由.
+  static String _gaugeNote(PublicDemoInterviewTurn? turn) {
+    if (turn == null) {
+      return '手応え：3問の後に経験や運などの調整を足し、'
+          '${PublicDemoInterviewPlan.passLine}以上で合格';
+    }
+    final change = _signed(turn.delta);
+    if (turn.penaltyNote case final note?) return '同席の振る舞いで減点（$change）：$note';
+    return turn.delta < 0 ? '手応え$change：答えに詰まった' : '手応え$change：よい受け答え';
+  }
+
+  static String _signed(int value) => value < 0 ? '−${-value}' : '+$value';
+
   /// 上位面談に合格 → 「客先面談の結果を受ける」→ 担当からの連絡.
   Widget _buildPassed() {
     final run = _partnerRun!;
@@ -331,6 +344,7 @@ class _PublicDemoInterviewGameViewState
       engineerName: widget.partner.engineerName,
       interviewerId: widget.partner.interviewerId,
       gauge: run.gauge,
+      breakdownLine: _breakdown(run),
       missedLine: run.missedSupport == null
           ? null
           : '同席していれば補足できた場面：「${run.missedSupport!.text}」',
@@ -342,6 +356,10 @@ class _PublicDemoInterviewGameViewState
       onReview: () => _openReview(run),
     );
   }
+
+  /// 「受け答え68・調整−15」.
+  static String _breakdown(PublicDemoInterviewRun run) =>
+      '受け答え${run.answerGauge}・経験や運などの調整${_signed(run.outlookDelta)}';
 
   /// 面談の振り返り（2026-12-30）。客先の結果を受けたあとは客先の分も出す.
   void _openReview(PublicDemoInterviewRun run) {
@@ -436,25 +454,35 @@ class _PublicDemoInterviewGameViewState
               text: '同席していれば補足できた場面：「${missed.text}」',
             ),
           ],
-          // 合否の理由（2026-12-21）: 合格ラインと、効いたこと.
+          // 合否の理由（2026-12-21）: 手応えの内訳と、効いたこと.
           const SizedBox(height: 6),
+          if (!success)
+            const Text(
+              '不合格の理由',
+              key: Key('public-demo-interview-fail-heading'),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+            ),
           _NoteLine(
             key: const Key('public-demo-interview-reason'),
             icon: Icons.fact_check,
             color: Colors.black87,
             text:
-                '合格ライン${PublicDemoInterviewPlan.passLine}：手応え${partnerRun.gauge}'
-                '（${partnerRun.gauge >= PublicDemoInterviewPlan.passLine ? '届いた' : '届かず'}）。'
+                '${_breakdown(partnerRun)}＝手応え${partnerRun.gauge}'
+                '（合格ライン${PublicDemoInterviewPlan.passLine}に'
+                '${partnerRun.gauge >= PublicDemoInterviewPlan.passLine ? '届いた' : '届かず'}）。'
                 '${partnerRun.plan.advice.contextLine}',
           ),
           // 見送りの1行（outcome.line）が同じ理由を言っていれば、繰り返さない.
-          for (final f
+          for (final (i, f)
               in partnerRun.reasonFactors
                   .where((f) => !(outcome?.line ?? '').contains(f.text))
-                  .take(1)) ...[
+                  .take(success ? 1 : 2)
+                  .indexed) ...[
             const SizedBox(height: 6),
             _NoteLine(
-              key: const Key('public-demo-interview-advice-reason'),
+              key: Key(
+                'public-demo-interview-advice-reason${i == 0 ? '' : '-$i'}',
+              ),
               icon: f.good ? Icons.thumb_up : Icons.thumb_down,
               color: f.good
                   ? PublicDemoInterviewGameView.passColor

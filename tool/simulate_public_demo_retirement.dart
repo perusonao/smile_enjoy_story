@@ -115,6 +115,9 @@ Future<void> main(List<String> args) async {
     }
   }
 
+  // 体験版を2年目以降も回すので、テストプレイ版の動きにする（Isolate ごと）.
+  PublicDemoPlayMode.trialUnlimitedYearsForTesting = true;
+
   for (var seed = 0; seed < seeds; seed++) {
     var pendingBefore = <String>{};
     try {

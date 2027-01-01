@@ -202,12 +202,18 @@ class PublicDemoCashRoadData {
     );
   }
 
+  /// 駅の見出し. まだ誰も決まっていない今月は「決定」と言わない.
+  static String labelOf(PublicDemoRoadStation s) =>
+      s.step == PublicDemoRoadStep.decide && s.mark != PublicDemoRoadMark.done
+      ? '参画を決める'
+      : s.step.label;
+
   /// 画面を読み上げるときの文.
   String get semanticLabel {
     final parts = [
       for (final s in stations)
         '${s.monthLabel}${s.step == PublicDemoRoadStep.pay ? '末' : ''}'
-            '${s.step.label}'
+            '${labelOf(s)}'
             '${s.mark == PublicDemoRoadMark.now
                 ? '（今ここ）'
                 : s.mark == PublicDemoRoadMark.done
@@ -400,7 +406,7 @@ class PublicDemoCashRoad extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    station.step.label,
+                    PublicDemoCashRoadData.labelOf(station),
                     maxLines: 1,
                     style: TextStyle(
                       fontSize: 12,
@@ -432,18 +438,18 @@ class PublicDemoCashRoad extends StatelessWidget {
           // 詰めるときは棒を省く（月末の現金は下の数字と色で分かる）.
           if (!compact) ...[
             const SizedBox(height: 2),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: Stack(
-              children: [
-                Container(height: 5, color: const Color(0x1F000000)),
-                FractionallySizedBox(
-                  widthFactor: fraction,
-                  child: Container(height: 5, color: barColor),
-                ),
-              ],
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: Stack(
+                children: [
+                  Container(height: 5, color: const Color(0x1F000000)),
+                  FractionallySizedBox(
+                    widthFactor: fraction,
+                    child: Container(height: 5, color: barColor),
+                  ),
+                ],
+              ),
             ),
-          ),
           ],
           FittedBox(
             fit: BoxFit.scaleDown,

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_cash_forecast.dart';
@@ -35,6 +36,11 @@ PublicDemoAggregate? _edited(
 }
 
 void main() {
+  // 体験版を年度末以降も続けるテストプレイ版（SES_TRIAL_UNLIMITED_YEARS=true）の
+  // 動きを確かめる. 既定（リリース）は体験版1年.
+  setUp(() => PublicDemoPlayMode.trialUnlimitedYearsForTesting = true);
+  tearDown(() => PublicDemoPlayMode.trialUnlimitedYearsForTesting = null);
+
   group('配分', () {
     test('10万円は3万＋7万、30万円は10万＋20万。総額は変えない', () {
       const standard = PublicDemoReferralAllowance.standard;

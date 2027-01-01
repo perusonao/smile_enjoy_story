@@ -9,6 +9,8 @@ import 'app/game_controller.dart';
 import 'app/game_scope.dart';
 import 'app/nav_scope.dart';
 import 'app/public_demo_session_marker.dart';
+import 'app/purchase/full_version_controller.dart';
+import 'app/purchase/store_purchase_gateway.dart';
 import 'game/game.dart';
 import 'game/persistence/public_demo_guide_store.dart';
 import 'game/persistence/public_demo_opening_marker.dart';
@@ -49,8 +51,16 @@ void main() {
   final seedParam = launchParams['seed'];
   final debugSeed = seedParam != null ? int.tryParse(seedParam) : null;
 
+  // 製品版の買い切り（iOS / Android だけ）. 起動直後に受け取り始める.
+  FullVersionController? fullVersion;
+  if (StorePurchaseGateway.isSupportedPlatform) {
+    fullVersion = FullVersionController(StorePurchaseGateway());
+    unawaited(fullVersion.start());
+  }
+
   runApp(
     SesApp(
+      fullVersion: fullVersion,
       experience: experience,
       controller: GameController(
         debugSeed: debugSeed,
@@ -84,11 +94,15 @@ class SesApp extends StatelessWidget {
     this.experience = AppExperience.development,
     this.openingMarker = const PublicDemoOpeningMarker.persistent(),
     PublicDemoGuideStore? guideStore,
+    this.fullVersion,
   }) : guideStore = guideStore ?? PublicDemoGuideStore();
 
   /// 1年目のガイドの設定（オン/オフ）. 既定は保存しない（ガイドはオフ）で、
   /// 本番の入口 `main()` だけが [PublicDemoGuideStore.persistent] を渡す.
   final PublicDemoGuideStore guideStore;
+
+  /// 製品版の購入状態（課金が使えないビルドは null）.
+  final FullVersionController? fullVersion;
 
   final GameController controller;
   final AppExperience experience;
@@ -117,6 +131,7 @@ class SesApp extends StatelessWidget {
             experience: experience,
             openingMarker: openingMarker,
             guideStore: guideStore,
+            fullVersion: fullVersion,
           ),
         ),
       ),
@@ -145,9 +160,11 @@ class _GameRoot extends StatefulWidget {
     required this.experience,
     required this.openingMarker,
     required this.guideStore,
+    required this.fullVersion,
   });
 
   final AppExperience experience;
+  final FullVersionController? fullVersion;
   final PublicDemoOpeningMarker openingMarker;
   final PublicDemoGuideStore guideStore;
 
@@ -225,6 +242,7 @@ class _GameRootState extends State<_GameRoot> {
               child: PublicDemo01PlaceholderScreen(
                 openingMarker: widget.openingMarker,
                 guideStore: widget.guideStore,
+                fullVersion: widget.fullVersion,
               ),
             ),
           );

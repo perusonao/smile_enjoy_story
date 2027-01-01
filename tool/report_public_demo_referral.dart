@@ -12,6 +12,7 @@
 // Run with: dart run tool/report_public_demo_referral.dart [seedCount] [years]
 import 'dart:io';
 
+import 'package:smile_enjoy_story/game/public_demo/public_demo_play_mode.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
@@ -22,6 +23,8 @@ import '../test/game/public_demo/test_support/public_demo_strategy_bot.dart';
 final _paid = RegExp(r'紹介手当(\d+)万円を払った（(入社時|6か月後)）');
 
 void main(List<String> args) {
+  // 体験版を2年目以降も回すので、テストプレイ版の動きにする.
+  PublicDemoPlayMode.trialUnlimitedYearsForTesting = true;
   final seeds = args.isEmpty ? 1000 : int.parse(args.first);
   final years = args.length > 1 ? int.parse(args[1]) : 1;
   const codec = PublicDemoSaveCodec();

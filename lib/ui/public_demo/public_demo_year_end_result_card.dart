@@ -260,6 +260,7 @@ class PublicDemoYearEndPager extends StatefulWidget {
     super.key,
     required this.data,
     required this.onReplay,
+    this.onUpgrade,
     this.enterpriseValue,
     this.policyLine,
     this.termNumber = 1,
@@ -284,6 +285,9 @@ class PublicDemoYearEndPager extends StatefulWidget {
   final VoidCallback? onNextTerm;
   final String? nextTermLabel;
   final VoidCallback onReplay;
+
+  /// 未購入で体験版を終えたときの、製品版の購入の入口. それ以外は null.
+  final VoidCallback? onUpgrade;
   final String replayLabel;
   final bool isReplaying;
   final Key cardKey;
@@ -621,6 +625,14 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (w.onUpgrade != null) ...[
+          FilledButton.tonal(
+            key: const Key('public-demo-year-end-upgrade-button'),
+            onPressed: w.isReplaying ? null : w.onUpgrade,
+            child: const Text('製品版で遊び方を増やす'),
+          ),
+          const SizedBox(height: 6),
+        ],
         if (continueCb != null) ...[
           FilledButton(
             key: const Key('public-demo-year-end-continue-button'),
@@ -723,6 +735,7 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
     super.key,
     required this.data,
     required this.onReplay,
+    this.onUpgrade,
     this.onOpenResult,
     this.onContinue,
     this.onNextTerm,
@@ -738,6 +751,9 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
   final PublicDemoEnterpriseValueBreakdown? enterpriseValue;
   final PublicDemoYearEndDisplayData data;
   final VoidCallback onReplay;
+
+  /// 未購入で体験版を終えたときの、製品版の購入の入口. それ以外は null.
+  final VoidCallback? onUpgrade;
 
   /// ページ送りの結果を開く.
   final VoidCallback? onOpenResult;
@@ -771,6 +787,17 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 12),
+            if (onUpgrade != null) ...[
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonal(
+                  key: const Key('public-demo-year-end-upgrade-button'),
+                  onPressed: isReplaying ? null : onUpgrade,
+                  child: const Text('製品版で遊び方を増やす'),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             if (onOpenResult != null)
               SizedBox(
                 width: double.infinity,
@@ -843,6 +870,7 @@ Future<void> showPublicDemoYearEndSheet(
   required String? policyLine,
   required VoidCallback onReplay,
   required bool isReplaying,
+  VoidCallback? onUpgrade,
   VoidCallback? onContinue,
   VoidCallback? onNextTerm,
   String? nextTermLabel,
@@ -894,6 +922,12 @@ Future<void> showPublicDemoYearEndSheet(
                 Navigator.of(sheetContext).pop();
                 onReplay();
               },
+              onUpgrade: onUpgrade == null
+                  ? null
+                  : () {
+                      Navigator.of(sheetContext).pop();
+                      onUpgrade();
+                    },
             ),
           ),
         ],

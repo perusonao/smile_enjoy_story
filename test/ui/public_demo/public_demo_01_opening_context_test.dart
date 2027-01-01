@@ -224,7 +224,7 @@ void main() {
       expect(find.textContaining(man(cash)), findsOneWidget);
       expect(find.textContaining('−${man(expense)}'), findsOneWidget);
       expect(
-        find.textContaining('何もしないと、来月末は${man(cash - expense)}'),
+        find.textContaining('何もしないと、4月末は${man(cash - expense)}'),
         findsOneWidget,
       );
       expect(find.textContaining('¥'), findsNothing);

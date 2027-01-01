@@ -532,6 +532,9 @@ extension _SAccountingTab on _S {
               enterpriseValue: _game.enterpriseValue,
               isReplaying: _isRestarting,
               onReplay: _confirmRestartFromApril,
+              onUpgrade: _upgradeOfferVisible
+                  ? () => unawaited(_openFullVersion())
+                  : null,
               onOpenResult: () => unawaited(_showYearEndResult()),
               onContinue: _game.canContinueToNextYear
                   ? _continueToNextYear

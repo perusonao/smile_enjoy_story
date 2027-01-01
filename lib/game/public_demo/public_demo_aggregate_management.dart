@@ -550,7 +550,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         .map(
           (o) => PublicDemoRandomEvent.scaledOption(
             o,
-            PublicDemoRandomEvent.moneyScalePercentFor(state),
+            PublicDemoRandomEvent.moneyScalePercentOf(event.kind, state),
           ),
         )
         .toList();
@@ -579,7 +579,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         ),
         trip: trip,
       ),
-      PublicDemoRandomEvent.moneyScalePercentFor(state),
+      PublicDemoRandomEvent.moneyScalePercentOf(event.kind, state),
     );
   }
 
@@ -699,6 +699,15 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     }
     if (effect.loan > 0) {
       next = next.takeExtraLoan(effect.loan);
+    }
+    if (effect.declaresSideJob) {
+      m = m.copyWith(
+        troubles: m.troubles.withMark(
+          PublicDemoTroubles.markDeclared,
+          event.targetId!,
+          state.month,
+        ),
+      );
     }
     m = m.withEvent(
       PublicDemoManagementEvent(
@@ -1471,7 +1480,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                 )
               : null,
         ),
-        PublicDemoRandomEvent.moneyScalePercentFor(state),
+        PublicDemoRandomEvent.moneyScalePercentOf(randomEvent.kind, state),
       );
       // 残り8件: 取引先の倒産で入らなくなるお金は来月の締めで引く.
       if (!yearEnd && eventEffect.lossAfterClose != 0) {
@@ -3112,11 +3121,25 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           for (final e in m.journey.life.items)
             if (e.month == nextState.month) e.engineerId,
         },
+        billedIds: billedIds,
       );
       if (drawn != null) {
         m = m.copyWith(
           randomEvents: {...m.randomEvents, '${drawn.month}': drawn},
         );
+        // 支払い遅延: 今月入るはずの代金の一部が翌月になる（起きた時点で確定し、
+        // 資金の見込みにも出る。回収の対応を選ぶと取り消される）.
+        if (drawn.kind == PublicDemoRandomEventKind.latePayment) {
+          m = m
+              .withEventCash(
+                drawn.month,
+                PublicDemoRandomEvent.latePaymentAmount,
+              )
+              .withEventCash(
+                drawn.month + 1,
+                -PublicDemoRandomEvent.latePaymentAmount,
+              );
+        }
       }
     }
     // 節目演出は、締めの最後（[_afterBookClose]）で足す（2026-12-23）. ここ

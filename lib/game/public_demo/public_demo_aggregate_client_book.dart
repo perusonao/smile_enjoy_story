@@ -134,6 +134,8 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       PublicDemoRandomEventKind.fireSupport ||
       PublicDemoRandomEventKind.earlyEnd ||
       PublicDemoRandomEventKind.clientReorg ||
+      PublicDemoRandomEventKind.rateRevision ||
+      PublicDemoRandomEventKind.latePayment ||
       PublicDemoRandomEventKind.clientBankruptcy => assignmentPlaceOf(
         event.clientEngineerId,
       ),

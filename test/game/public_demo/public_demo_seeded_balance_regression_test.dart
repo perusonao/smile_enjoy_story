@@ -502,18 +502,20 @@ void main() {
     // #376（年齢の影響をなくす）と精算幅・紹介手当を合わせた状態で、現金を
     // 測り直した。完走・破綻は #376 の結果のまま。上の「8→9か月」は年齢の変更
     // 前の値で、合わせた状態のシード13は8か月.
+    // 追加の出来事4件（2027-01-01）: 月1件の抽選の顔ぶれが変わり測り直した
+    // （docs/reports/SES_MONTHLY-EVENTS-4_Result.md）.
     const expected = {
       0: (
         reachedMarch: true,
         terminal: null,
         joinedInMay: 1,
-        finalCash: 302716,
+        finalCash: 1472073,
       ),
       1: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -833500,
+        finalCash: -893500,
       ),
       42: (
         reachedMarch: false,
@@ -525,25 +527,25 @@ void main() {
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -72500,
+        finalCash: -10500,
       ),
       666: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 1,
-        finalCash: -326334,
+        finalCash: -359667,
       ),
       315: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -725000,
+        finalCash: -665000,
       ),
       2147483000: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -927167,
+        finalCash: -508667,
       ),
     };
 

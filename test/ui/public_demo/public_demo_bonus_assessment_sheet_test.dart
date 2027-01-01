@@ -134,6 +134,35 @@ void main() {
     expect(confirm.right, lessThanOrEqualTo(360));
   });
 
+  testWidgets('現金見込みの下に、何を足し引きしたかを出す（借入の返済は、ある月だけ）', (tester) async {
+    final july = _toJuly();
+    await _pump(tester, july);
+    expect(
+      _text(tester, 'public-demo-bonus-projected-cash'),
+      contains('月末の支払い後の現金見込み'),
+    );
+    final note = _text(tester, 'public-demo-bonus-projected-cash-note');
+    expect(note, '今の現金+今月の入金（前月の売上）−今月の支出（給与・固定費など）−この賞与');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('借入の返済がある12月は、返済・利息も引くと書く', (tester) async {
+    final december = _crowdedDecember()!;
+    expect(december.state.month, greaterThanOrEqualTo(11));
+    await _pump(tester, december);
+    final loanDue =
+        december.state.foundingLoanRepaymentDue +
+        december.state.emergencyLoanInterestDue +
+        december.state.emergencyLoanRepaymentDue;
+    expect(
+      _text(tester, 'public-demo-bonus-projected-cash-note').contains(
+        '−借入の返済・利息',
+      ),
+      loanDue > 0,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('増額を付けると、その人の額・総額・支払い後の現金見込みがその場で変わる', (tester) async {
     final game = _toJuly();
     await _pump(tester, game);

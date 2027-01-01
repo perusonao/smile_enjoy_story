@@ -89,8 +89,8 @@ void main() {
           waiting: 1,
           waitingLabor: 400000,
         ),
-        '赤字です。大きい支出は順に待機の人件費40万円。'
-        '毎月の支出も売上を上回っています。待機の1人を案件に入れましょう。',
+        '赤字です。大きい原因は順に待機の人件費40万円・毎月の支出超過20万円。'
+        '待機の1人を案件に入れましょう。',
       );
       // 費用が出ていない待機（締めのあとに入社した人など）は理由にしない.
       expect(
@@ -103,6 +103,31 @@ void main() {
       expect(
         line(received: 500000, labor: 1000000, billed: 1500000),
         '赤字です。今月の売上が入るのは来月です。入金を待ちましょう。',
+      );
+    });
+
+    test('主因は金額の順。小さい出費より大きい支出超過が先', () {
+      expect(
+        line(
+          received: 500000,
+          labor: 2400000,
+          billed: 600000,
+          items: const [
+            PublicDemoMoneyItem(PublicDemoMoneyItemKind.recruitment, 100000),
+          ],
+        ),
+        '赤字です。大きい原因は順に毎月の支出超過200万円・求人10万円。',
+      );
+      expect(
+        line(
+          received: 500000,
+          labor: 1000000,
+          billed: 1500000,
+          items: const [
+            PublicDemoMoneyItem(PublicDemoMoneyItemKind.office, 1200000),
+          ],
+        ),
+        '赤字です。大きい原因は順に移転120万円・入金の時間差60万円。',
       );
     });
 

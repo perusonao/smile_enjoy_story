@@ -12,8 +12,19 @@ This document is the current single source of truth for **how development is pri
 
 朝テストプレイ5件の残りの1件。経済の数値・セーブ形式は変えない。iOSビルドは起動しない。
 Draft PR（ブランチ`claude/lucid-meitner-av0gx8-staff-candidates`、マージしない）。
+追記: PR #409は、Ownerの承認を受けて競合解消後にCI通過を条件にマージする。
 
 Report: `docs/reports/2027-01-01_staff_candidates_exclude_decided.md`
+
+---
+
+## Owner指示（2027-01-01）— 朝テストプレイ5件のうち前倒しの3件
+
+次の3件を1件ずつDraft PRにする（マージしない）。iOSビルドはまとめ回しのため起動しない。
+
+1. 単価変更の理由と金額を通知する — `docs/reports/2027-01-01_rate_change_notice.md`
+2. 開拓月と提案可能月の統一 — `docs/reports/2027-01-01_prospect_month.md`
+3. ひよりコメントは金額順に主因判定する — `docs/reports/2027-01-01_hiyori_main_cause.md`
 
 ---
 

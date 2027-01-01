@@ -6,7 +6,6 @@ import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_client_catalog.dart';
 import '../../../game/public_demo/public_demo_client_persona.dart';
 import '../../../game/public_demo/public_demo_contract_period.dart';
-import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_partner_staff.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../domain/models/sales_profile.dart' show Industry;
@@ -446,7 +445,7 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
             child: Text(
               '開拓中：${PublicDemoCompanyCatalog.nameOf(prospect.clientId)}'
               '（${prospect.progress}/${PublicDemoClientBook.prospectGoal}・'
-              '${publicDemoMonthLabel(widget.game.prospectOpenMonth)}末に開通）\n'
+              '${widget.game.prospectProposableLabel}）\n'
               '${widget.game.prospectStallNote ?? widget.game.prospectConditionLine}',
               style: const TextStyle(fontSize: 12),
             ),

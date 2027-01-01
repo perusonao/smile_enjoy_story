@@ -6,7 +6,6 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_client_catalog.dart';
 import '../../../game/public_demo/public_demo_client_slots.dart';
-import '../../../game/public_demo/public_demo_month_label.dart';
 import 'public_demo_client_directory.dart' show PublicDemoTrustBar;
 import 'public_demo_face.dart';
 import 'public_demo_frame_widgets.dart' show PublicDemoFrameColors;
@@ -170,10 +169,10 @@ class PublicDemoClientStrip extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              // 進み（n/4）と開通する月. 営業担当がいると進みが増えて早く開通する.
+              // 進み（n/4）と提案できる月. 営業担当がいると進みが増えて早く開通する.
               Text(
                 '${prospect.progress}/${PublicDemoClientBook.prospectGoal}'
-                '・${publicDemoMonthLabel(aggregate.prospectOpenMonth)}末に開通',
+                '・${aggregate.prospectProposableLabel}',
                 key: const Key('public-demo-prospect-months'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

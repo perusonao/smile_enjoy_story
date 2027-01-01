@@ -140,7 +140,10 @@ enum PublicDemoManagementEventKind {
   inHouse,
 
   /// 受託案件（2026-12-21）: 受注・遅れの判断・納品・失敗の記録.
-  contractWork;
+  contractWork,
+
+  /// 単価の変更: 参画中の契約の単価が動いた理由と金額（2027-01-01）.
+  rateChange;
 
   static PublicDemoManagementEventKind? fromName(Object? name) =>
       values.where((value) => value.name == name).firstOrNull;

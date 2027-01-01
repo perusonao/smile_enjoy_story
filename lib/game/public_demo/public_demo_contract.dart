@@ -168,6 +168,21 @@ class PublicDemoContract {
   static String rateLine(int before, int after) =>
       '単価${rateMan(before)}→${rateMan(after)}/月';
 
+  /// 単価が動いた通知. [causes] は理由と増減（円）で、金額は更新前後の差.
+  static String rateChangeText({
+    required String name,
+    required int before,
+    required int after,
+    required List<(String, int)> causes,
+  }) {
+    final listed = [
+      for (final (label, delta) in causes)
+        causes.length == 1 ? label : '$label ${_signedMan(delta)}',
+    ].join('・');
+    return '$name：${rateLine(before, after)}（${_signedMan(after - before)}）。'
+        '理由：$listed';
+  }
+
   static String _signedMan(int yen) =>
       '${yen < 0 ? '−' : '+'}${rateMan(yen.abs())}';
 

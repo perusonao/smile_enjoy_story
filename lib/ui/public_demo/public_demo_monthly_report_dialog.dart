@@ -452,6 +452,30 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
               ),
             ),
           ],
+          // 単価の変更の通知（2027-01-01）: 誰の単価が、何円、なぜ動いたか.
+          if (data.rateChangeLines.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              key: const Key('public-demo-monthly-report-rate-changes'),
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '単価の変更',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  ),
+                  for (final line in data.rateChangeLines)
+                    Text(line, style: const TextStyle(fontSize: 13)),
+                ],
+              ),
+            ),
+          ],
           // 評判が動いた月の内訳（2026-12-22）: 何が何点動いたかを1〜2行で.
           // 月次レポートの高さを増やしすぎないよう、見出しも枠も付けない.
           if (data.reputationLines.isNotEmpty) ...[

@@ -59,6 +59,7 @@ class PublicDemoMonthlyReportDisplayData {
     this.runEndMonth = 15,
     this.yearEndSummary,
     this.renewalLines = const [],
+    this.rateChangeLines = const [],
     this.reputationLines = const [],
     this.lostApplicantLines = const [],
     this.clientAlertLines = const [],
@@ -80,6 +81,9 @@ class PublicDemoMonthlyReportDisplayData {
   /// 評判が動いた月の内訳（2026-12-22）: 「評判 52→50：退職1人 −10／…」.
   /// 評判が動かなかった月は空.
   final List<String> reputationLines;
+
+  /// 単価が動いた人の通知（誰・前後の単価・増減・理由）.
+  final List<String> rateChangeLines;
 
   /// 2026-12-20: 今月が期限だった契約更新の成否（「木村 大輔（案件）: 同条件で
   /// 更新」）。期限の契約がなければ空.
@@ -229,6 +233,7 @@ class PublicDemoMonthlyReportDisplayData {
     int runEndMonth = 15,
     String? yearEndSummary,
     List<String> renewalLines = const [],
+    List<String> rateChangeLines = const [],
     List<String> reputationLines = const [],
     List<String> lostApplicantLines = const [],
     List<String> clientAlertLines = const [],
@@ -270,6 +275,7 @@ class PublicDemoMonthlyReportDisplayData {
       runEndMonth: runEndMonth,
       yearEndSummary: yearEndSummary,
       renewalLines: renewalLines,
+      rateChangeLines: rateChangeLines,
       reputationLines: reputationLines,
       lostApplicantLines: lostApplicantLines,
       clientAlertLines: clientAlertLines,
@@ -391,12 +397,14 @@ String publicDemoMonthlyReportHiyoriLine(
     return '応募者が他社に決まりました。人手が要るなら、求人を出して補充するか決めましょう。';
   }
   final waiting = data.placeableCount;
-  // 赤字の理由は、支出の大きい要因を金額順に挙げる（移転・賞与など。待機は
-  // その月に人件費が出たときだけ。2026-12-31 朝テストプレイ）.
+  // 赤字の主因は金額の大きい順に決める。その月の出費（移転・賞与など）、
+  // 待機の人件費（費用が出た月だけ）、毎月の収支の不足を同じ並びで比べる
+  // （2027-01-01 朝テストプレイ: 小さい出費が大きい不足より先に出ていた）.
   final money = data.operatingCashChange < 0 ? data.money?.actual : null;
   if (money != null) {
     final factors = _lossFactors(money, waitingLabor: data.waitingLabor);
-    if (factors.isNotEmpty) {
+    // 毎月の収支の不足だけの月は、下の「入金の時間差／支出超過」の一言.
+    if (factors.any((f) => !_shortfallLabels.contains(f.$1))) {
       final listed = [
         for (final f in factors.take(2)) '${f.$1}${publicDemoManYen(f.$2)}',
       ].join('・');
@@ -406,10 +414,7 @@ String publicDemoMonthlyReportHiyoriLine(
       if (money.received >= _regularCost(money)) {
         return '赤字です。原因は大きい順に$listedの出費で、毎月の収支は黒字です。$advice';
       }
-      final rest = money.billed >= _regularCost(money)
-          ? '今月の売上の入金は来月です。'
-          : '毎月の支出も売上を上回っています。';
-      return '赤字です。大きい支出は順に$listed。$rest$advice';
+      return '赤字です。大きい原因は順に$listed。$advice';
     }
   }
   // 待機の人に出せる案件がない月は、案件に入れようと言わない（2026-12-26）.
@@ -453,8 +458,15 @@ int _regularCost(PublicDemoMoneyMonth money) =>
     money.departureLabor -
     _oneOffKinds.fold(0, (sum, kind) => sum + money.amountOf(kind));
 
-/// 赤字の要因（名前と円）を金額の大きい順に. その月だけの出費と退職、
-/// それに費用が出た場合の待機の人件費. 出費のないものは入れない.
+/// 毎月の収支の不足の呼び方: 今月の請求（来月入金）が毎月の支出に届いて
+/// いれば入金の時間差、届かなければ支出超過.
+const String _timingGapLabel = '入金の時間差';
+const String _overspendLabel = '毎月の支出超過';
+const List<String> _shortfallLabels = [_timingGapLabel, _overspendLabel];
+
+/// 赤字の要因（名前と円）を金額の大きい順に. その月だけの出費と退職、費用が
+/// 出た場合の待機の人件費、毎月の収支の不足（待機の人件費の分は除く）.
+/// 金額のないものは入れない.
 List<(String, int)> _lossFactors(
   PublicDemoMoneyMonth money, {
   required int waitingLabor,
@@ -463,6 +475,10 @@ List<(String, int)> _lossFactors(
     for (final kind in _oneOffKinds) (kind.label, money.amountOf(kind)),
     ('退職', money.departureLabor),
     ('待機の人件費', waitingLabor),
+    (
+      money.billed >= _regularCost(money) ? _timingGapLabel : _overspendLabel,
+      _regularCost(money) - waitingLabor - money.received,
+    ),
   ].where((f) => f.$2 > 0).toList();
   // 同じ金額なら上の並び順（List.sort は安定でないので順番を使う）.
   final order = {for (var i = 0; i < factors.length; i++) factors[i].$1: i};

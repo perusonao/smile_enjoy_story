@@ -1264,13 +1264,26 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     return left < 0 ? 0 : left;
   }
 
+  /// 開拓した会社の案件に提案できる最初の月（開通の翌月）. 画面で開拓の月を
+  /// 出すときは、開通の月ではなくこの月にそろえる（2027-01-01 朝テストプレイ:
+  /// 「7月末に開通」と「8月から提案できる」の2つの月が並んでいた）.
+  int get prospectProposableMonth => prospectOpenMonth + 1;
+
+  /// 「8月から提案できる」. 開通が最後の月で、提案できる月が残らないときは
+  /// その旨を書く.
+  String get prospectProposableLabel =>
+      state.playMode.canContinueAfterYearEnd ||
+          prospectProposableMonth <= state.runEndMonth
+      ? '${publicDemoMonthLabel(prospectProposableMonth)}から提案できる'
+      : '提案できる月がない';
+
   /// 開拓中の会社が、終わりの月までに開通しないときの知らせ（開通できる、
   /// または開拓中でなければ null）.
   String? get prospectStallNote {
     final prospect = clientBook.prospect;
     if (prospect == null || prospectOpensInTime) return null;
-    return '${PublicDemoCompanyCatalog.nameOf(prospect.clientId)}の開通は'
-        '${publicDemoMonthLabel(prospectOpenMonth)}末で、終了に間に合わない';
+    return '${PublicDemoCompanyCatalog.nameOf(prospect.clientId)}の開拓は'
+        '終了に間に合わない（提案できる月がない）';
   }
 
   /// 開通の条件を1行で（開拓の判断シート・取引先の画面で共通）.
@@ -1278,8 +1291,8 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     const goal = PublicDemoClientBook.prospectGoal;
     final rep = prospectPace > 1;
     return '月末ごとに進み$prospectPace${rep ? '（営業担当）' : ''}、'
-        '$goalたまると開通（最短${(goal / prospectPace).ceil()}か月）。'
-        '開通するとその会社の案件に提案できる';
+        '$goalたまると開通し、翌月からその会社の案件に提案できる'
+        '（最短${(goal / prospectPace).ceil()}か月後）';
   }
 
   /// 新規開拓を始められない理由（始められるなら null）.

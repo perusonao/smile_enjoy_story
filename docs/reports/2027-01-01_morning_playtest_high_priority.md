@@ -48,8 +48,8 @@ Flutter 3.44.8（CIと同じ版）。
 | 項目 | 結果 |
 |---|---|
 | `flutter analyze` | 指摘なし |
-| `flutter test`（全件） | 実行中 |
-| 1000シード経済検証（`simulate_public_demo_economy_redesign.dart 1000 0 stage4`） | 実行中 |
+| `flutter test`（全件） | 4124件すべて成功 |
+| 1000シード経済検証（`simulate_public_demo_economy_redesign.dart 1000 0 stage4`） | main（15aa99c）と出力が完全に一致 |
 | 1000シードの期間の一致（新規テスト: 参画開始・今の契約・更新後） | 成功 |
 
 追加したテスト: `test/game/public_demo/morning_playtest_high_priority_20270101_test.dart`

@@ -178,8 +178,14 @@ extension _SFrame on _S {
               _monthMission,
               hint,
             );
-            if (decision == null || card?.id != decision.id) return null;
-            return _GuideFocus(hint.text, _GuideSpot.homeNext);
+            if (decision != null && card?.id == decision.id) {
+              return _GuideFocus(hint.text, _GuideSpot.homeNext);
+            }
+            // 必須の判断がカードにないときは「今月の必須」を指す.
+            if (hint.requiredText case final text?) {
+              return _GuideFocus(text, _GuideSpot.homeRequired);
+            }
+            return null;
         }
       // 解放の告知: 設定タブでは入口のカードを矢印で指す.
       case _S._menuTabIndex when hint.target == PublicDemoGuideTarget.entry:
@@ -336,6 +342,21 @@ extension _SFrame on _S {
     if (!mounted) return;
     _commitAggregate(_game.acknowledgeScene());
     _scheduleForcedSales();
+  }
+
+  /// 「月を進める」を押しても月が進まない理由のうち、必須の判断の一覧
+  /// （[PublicDemoHomeView.forcedLabels]）では言えないもの. 順番は
+  /// [_stoppedByForcedDecision] と同じ.
+  String? get _monthBlockReason {
+    if (_game.isRescuePending) return '資金の不足への対応を決めてから月を進めます';
+    if (!_forcedSalesPending) return null;
+    String name(String? id) =>
+        id == null ? '' : PublicDemoGuide.surnameOf(_game, id);
+    if (PublicDemoForcedSales.nextProposal(_game) case final proposal?) {
+      return '${name(proposal.engineerId)}さんの案件提案を済ませてから月を進めます';
+    }
+    final interview = PublicDemoForcedSales.nextInterview(_game);
+    return '${name(interview?.engineerId)}さんの面談を済ませてから月を進めます';
   }
 
   /// 強制の場面を開ける状態か（開始画面・ほかのダイアログの上では開かない）.
@@ -651,6 +672,12 @@ extension _SFrame on _S {
   }
 
   Future<void> _openDecisionSheet(PublicDemoPendingDecision decision) async {
+    // 1年目のガイド: ミッション・初めての判断の案内は、その判断を開いたら
+    // 出し終える.
+    final hint = _guideHint;
+    if (hint?.tipKey case final tip? when hint!.decisionId == decision.id) {
+      _markGuideTipSeen(tip);
+    }
     // 最初の2人の提案・面談（強制）は、ミッションのボタンを押したときに開く.
     if ((decision.kind == PublicDemoDecisionKind.placeIdle ||
             decision.kind == PublicDemoDecisionKind.attendInterview) &&
@@ -686,12 +713,6 @@ extension _SFrame on _S {
             PublicDemoSalesStage.partnerInterviewPassed) {
       await _resumeClientResult(decision.engineerId!);
       return;
-    }
-    // 1年目のガイド: 初めての判断の1行は、その判断を開いたら出し終える.
-    final hint = _guideHint;
-    if (hint?.tipKey case final tip? when hint!.decisionId == decision.id) {
-      _setState(() => _guideSeenTips = {..._guideSeenTips, tip});
-      unawaited(_guideStore.markTipSeen(tip));
     }
     if (!PublicDemoDecisions.hasSheet(decision)) {
       switch (decision.kind) {
@@ -1613,6 +1634,9 @@ extension _SFrame on _S {
       monthReady: mission.buttonReady,
       glowNext: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeNext,
       glowMonth: !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeMonth,
+      glowRequired:
+          !terminal && _guideFocus(hint)?.spot == _GuideSpot.homeRequired,
+      blockReason: terminal ? null : _monthBlockReason,
       otherCount: terminal ? 0 : requiredGroups.length,
       cardUnlisted: next != null && !next.listed,
       onNext: () => unawaited(_openDecision(next!)),
@@ -1899,8 +1923,14 @@ extension _SFrame on _S {
     PublicDemoGuideHint? guideHint,
     _GuideFocus? focus,
   ) {
-    // 1行が「次は「〇〇」」なら、押すとその判断へ.
-    final VoidCallback? onGo = switch (_headDecision) {
+    // 1行が「次は「〇〇」」なら、押すとその判断へ. 必須の判断を案内して
+    // いる間は、案内を押すとその判断へ.
+    final guided = guideHint?.requiredText == null || focus == null
+        ? null
+        : _listedDecisions
+              .where((d) => d.id == guideHint!.decisionId)
+              .firstOrNull;
+    final VoidCallback? onGo = switch (guided ?? _headDecision) {
       final next? => () {
         if (_hiyoriExpanded) _toggleHiyori();
         _goToDecision(next);
@@ -2900,6 +2930,9 @@ enum _GuideSpot {
 
   /// ホームの月を進めるボタン.
   homeMonth,
+
+  /// ホームの「今月の必須」ボタン.
+  homeRequired,
 
   /// 営業タブの一番上の「次にやること」の帯.
   salesBand,

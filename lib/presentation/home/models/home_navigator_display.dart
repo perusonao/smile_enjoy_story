@@ -191,17 +191,25 @@ _guidanceCopyFor(HomeRecommendedActionKind kind) => switch (kind) {
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.employeeClientInterview ||
-  HomeRecommendedActionKind.assignmentReplacementClientInterview ||
-  HomeRecommendedActionKind.applicantClientInterview => (
+  HomeRecommendedActionKind.assignmentReplacementClientInterview => (
     message: '客先面談の準備を進めましょう。',
     explanation: '客先面談は、案件への参画に向けて条件や適性を確認する機会です。表示される内容を確認して進めます。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.employeePartnerInterview ||
-  HomeRecommendedActionKind.assignmentReplacementPartnerInterview ||
-  HomeRecommendedActionKind.applicantPartnerInterview => (
+  HomeRecommendedActionKind.assignmentReplacementPartnerInterview => (
     message: '上位会社との面談を進めましょう。',
     explanation: '上位会社との面談は、案件紹介の次の確認手続きです。必要な情報を確認して進めます。',
+    semantic: HomeNavigatorAdviceSemantic.neutral,
+  ),
+  HomeRecommendedActionKind.applicantClientInterview => (
+    message: '客先の書類選考に進みましょう。',
+    explanation: '入社前は面談がなく、書類選考のみです。表示される内容を確認して進めます。',
+    semantic: HomeNavigatorAdviceSemantic.neutral,
+  ),
+  HomeRecommendedActionKind.applicantPartnerInterview => (
+    message: '上位会社の書類選考に進みましょう。',
+    explanation: '入社前は面談がなく、書類選考のみです。表示される内容を確認して進めます。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.employeeIntroduceProject ||
@@ -233,7 +241,7 @@ _guidanceCopyFor(HomeRecommendedActionKind kind) => switch (kind) {
   HomeRecommendedActionKind.applicantPreEntryProposal => (
     message: '入社前の提案を決めましょう。',
     explanation:
-        '入社前の提案は、入社と同時に稼働できるよう案件へ出す手続きです。行動を1回使います。見送ると今月は提案しません。',
+        '入社前の提案は、入社と同時に稼働できるよう案件へ出す手続きです。面談はなく書類選考のみです。行動を1回使います。見送ると今月は提案しません。',
     semantic: HomeNavigatorAdviceSemantic.neutral,
   ),
   HomeRecommendedActionKind.applicantSalaryOffer => (

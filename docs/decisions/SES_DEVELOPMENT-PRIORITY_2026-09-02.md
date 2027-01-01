@@ -69,6 +69,15 @@ Report: `docs/reports/2026-12-31_medium_priority_display_three.md`
 
 ---
 
+## Owner指示（2027-01-01）— 入社前提案は面談なし・書類選考のみと明記する
+
+表示と文言だけの変更。合否の計算・経済・セーブ形式は変えない。iOSビルドは起動しない。
+Draft PR（ブランチ`claude/lucid-meitner-av0gx8-preentry-docscreen`、マージしない）。
+
+Report: `docs/reports/2027-01-01_preentry_document_screening.md`
+
+---
+
 ## Owner指示（2026-12-31）— 朝テストプレイの優先度「高」3件
 
 次の3件だけを直す。PR #280は取り込まない。Draft PR（ブランチ`claude/inspiring-feynman-a2sdg0`、マージしない）。

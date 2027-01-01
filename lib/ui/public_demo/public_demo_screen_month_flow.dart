@@ -453,19 +453,19 @@ extension _SMonthFlow on _S {
     await showDialog<void>(
       context: context,
       builder: (context) => PublicDemoInterviewResultDialog(
-        interviewName: '上位会社面談',
+        interviewName: '上位会社の書類選考',
         personName: a.name,
         score: score,
         passed: passed,
-        imageAsset: _interviewSceneAsset(true),
-        fallbackIcon: _interviewSceneFallbackIcon(true),
+        imageAsset: AssetPaths.eventRecruitmentApplication,
+        fallbackIcon: Icons.description_outlined,
         points: [
-          '入社前スキルシートと案件要件の適合度を確認',
+          '面談はなく、入社前スキルシートと案件要件の適合度で判定',
           passed
               ? '基準点$_preEntryPassScore点をクリア'
               : '基準点$_preEntryPassScore点に届かず',
         ],
-        nextAction: passed ? '次は客先面談へ進みます' : '別案件へ再営業しましょう',
+        nextAction: passed ? '次は客先の書類選考へ進みます' : '別案件へ再営業しましょう',
       ),
     );
   }
@@ -484,19 +484,19 @@ extension _SMonthFlow on _S {
     await showDialog<void>(
       context: context,
       builder: (context) => PublicDemoInterviewResultDialog(
-        interviewName: '客先面談',
+        interviewName: '客先の書類選考',
         personName: a.name,
         score: score,
         passed: passed,
-        imageAsset: _interviewSceneAsset(false),
-        fallbackIcon: _interviewSceneFallbackIcon(false),
+        imageAsset: AssetPaths.eventRecruitmentApplication,
+        fallbackIcon: Icons.description_outlined,
         points: [
-          '入社前の技術力と案件適合度を確認',
+          '面談はなく、入社前の技術力と案件適合度で判定',
           passed
               ? '入社前営業の通過基準$_preEntryPassScore点をクリア'
               : '入社前営業の通過基準$_preEntryPassScore点に届かず',
         ],
-        nextAction: passed ? '面談通過。6月受注へ進めます' : '別案件へ再営業しましょう',
+        nextAction: passed ? '書類選考通過。6月受注へ進めます' : '別案件へ再営業しましょう',
       ),
     );
   }

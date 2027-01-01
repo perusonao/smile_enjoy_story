@@ -243,7 +243,7 @@ enum HomeRecommendedActionKind {
   // Month-5 recruitment / pre-entry sales, closest-to-done first.
 
   /// 入社前の提案（2026-12-25）: 入社前スキルシート〜営業〜案件紹介〜上位会社
-  /// 面談〜客先面談〜受注の連続ボタンを、確認つきの1画面（判断シート）に
+  /// の書類選考〜客先の書類選考〜受注の連続ボタンを、確認つきの1画面（判断シート）に
   /// まとめた入口。今月「見送る」を選んだ人には出さない.
   applicantPreEntryProposal(
     presentationPriority: 39,
@@ -257,13 +257,13 @@ enum HomeRecommendedActionKind {
   ),
   applicantClientInterview(
     presentationPriority: 41,
-    ctaLabel: '客先面談へ',
-    headline: '{name}の客先面談',
+    ctaLabel: '客先の書類選考へ',
+    headline: '{name}の客先の書類選考',
   ),
   applicantPartnerInterview(
     presentationPriority: 42,
-    ctaLabel: '上位会社面談へ',
-    headline: '{name}の上位会社面談',
+    ctaLabel: '上位会社の書類選考へ',
+    headline: '{name}の上位会社の書類選考',
   ),
   applicantIntroduceProject(
     presentationPriority: 43,

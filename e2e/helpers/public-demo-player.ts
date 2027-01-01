@@ -556,7 +556,7 @@ async function runOneApplicantThroughInterview(page: Page): Promise<string | nul
  * `PublicDemoSalaryOfferEvaluator` also weighs the candidate's own
  * `acceptanceScore`) the odds of acceptance. Then runs the full pre-entry
  * sales pipeline (入社前スキルシートへ -> 入社前営業を開始 -> 案件を紹介 ->
- * 上位会社面談へ -> 客先面談へ -> 6月分を受注), the same shape
+ * 上位会社の書類選考へ -> 客先の書類選考へ -> 6月分を受注), the same shape
  * `public_demo_01_success_playthrough_test.dart` already exercises for the
  * generated-applicant route. Returns `true` only once `6月分を受注` was
  * actually reached; `false` at the first genuine dead end (offer declined,
@@ -589,11 +589,11 @@ async function offerAndRunPreEntryPipeline(page: Page): Promise<boolean> {
   await clickButton(page, '入社前営業を開始', true);
   await clickButton(page, '案件を紹介', true);
 
-  await clickButton(page, '上位会社面談へ', true);
-  const clientInterviewCta = page.getByRole('button', { name: '客先面談へ', exact: true });
+  await clickButton(page, '上位会社の書類選考へ', true);
+  const clientInterviewCta = page.getByRole('button', { name: '客先の書類選考へ', exact: true });
   if ((await clientInterviewCta.count()) === 0) return false; // salesSkillFit < 60
 
-  await clickButton(page, '客先面談へ', true);
+  await clickButton(page, '客先の書類選考へ', true);
   const juneOrderCta = page.getByRole('button', { name: '6月分を受注', exact: true });
   if ((await juneOrderCta.count()) === 0) return false; // salesSkillFit < 65
 

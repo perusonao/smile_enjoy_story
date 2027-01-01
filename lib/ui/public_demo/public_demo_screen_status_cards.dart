@@ -52,7 +52,7 @@ extension _SStatusCards on _S {
   ///    still fell back to the caller-supplied raw `engineerStatus` label
   ///    for every sales-pipeline sub-stage and for an `ordered`-but-not-yet-
   ///    assigned engineer, so the roster/SkillSheet kept showing the
-  ///    un-collapsed raw text (営業準備/案件紹介済/各面談通過・不合格/翌月参画予定)
+  ///    un-collapsed raw text (営業準備/案件紹介済/各選考通過・不合格/翌月参画予定)
   ///    instead of Fresh Audit §4's actual six-value taxonomy. Fixed inside
   ///    [PublicDemoEmployeeStatusResolver.resolve] itself — see that
   ///    method's own doc — with no change needed here beyond dropping the
@@ -147,17 +147,17 @@ extension _SStatusCards on _S {
     PublicDemoApplicantStage.preEntrySkillSheet => '入社前営業準備',
     PublicDemoApplicantStage.preEntrySelling => '入社前営業中',
     PublicDemoApplicantStage.preEntryIntroduced => '案件紹介済',
-    PublicDemoApplicantStage.preEntryPartnerPassed => '上位会社面談通過',
-    PublicDemoApplicantStage.preEntryPartnerFailed => '上位会社面談不合格',
-    PublicDemoApplicantStage.preEntryClientPassed => '客先面談通過',
-    PublicDemoApplicantStage.preEntryClientFailed => '客先面談不合格',
+    PublicDemoApplicantStage.preEntryPartnerPassed => '上位会社の書類選考通過',
+    PublicDemoApplicantStage.preEntryPartnerFailed => '上位会社の書類選考不合格',
+    PublicDemoApplicantStage.preEntryClientPassed => '客先の書類選考通過',
+    PublicDemoApplicantStage.preEntryClientFailed => '客先の書類選考不合格',
     PublicDemoApplicantStage.juneOrdered => '入社・参画予定',
   };
 
   /// SES SALES Visual Complete: the badge color for [applicantStatus]'s own
-  /// verbatim label — a closed/won stage (内定承諾, 各面談通過,
+  /// verbatim label — a closed/won stage (内定承諾, 各選考通過,
   /// 入社・参画予定) reads positive, a closed/lost stage (不採用, 内定辞退,
-  /// 各面談不合格) reads negative, and everything still moving through the
+  /// 各選考不合格) reads negative, and everything still moving through the
   /// pipeline reads inProgress. Reads only [a.stage] — the same fact
   /// [applicantStatus] itself switches on — so the two can never disagree.
   PublicDemoSalesStatusTone _applicantStatusTone(PublicDemoApplicant a) =>
@@ -223,7 +223,7 @@ extension _SStatusCards on _S {
   /// project in advance; the offer itself was never at risk). Moved to
   /// `awaitingJoin`, which already covers "no button, not closed, will
   /// become an employee". The card's own sales-failure status/tone
-  /// (`applicantStatus`'s "上位面談不合格"/"客先面談不合格",
+  /// (`applicantStatus`'s "上位会社の書類選考不合格"/"客先の書類選考不合格",
   /// [_applicantStatusTone]'s negative tone, [applicantStep]'s progress
   /// position) is deliberately left byte-for-byte unchanged — that label is
   /// still a true statement about the sales attempt, only which lifecycle

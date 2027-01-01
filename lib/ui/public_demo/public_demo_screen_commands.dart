@@ -381,7 +381,7 @@ extension _SCommands on _S {
           id: 'preentry-$applicantId',
           kind: PublicDemoDecisionKind.preEntrySales,
           title: '入社前の${applicant.name}を案件に提案する',
-          detail: '入社と同時に稼働できれば待機がない',
+          detail: '書類選考のみ（面談なし）。入社と同時に稼働できる',
           costLabel: '行動1',
           importance: 16,
           applicantId: applicantId,

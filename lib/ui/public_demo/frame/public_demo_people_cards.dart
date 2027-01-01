@@ -2064,6 +2064,7 @@ enum PublicDemoSalesPhase {
           personId: applicant.id,
           name: applicant.name,
           phase: phase,
+          documentOnly: true,
           projectTitle: applicant.preEntryProjectId == null
               ? '入社前の営業'
               : PublicDemoSalesDecisions.projectById(
@@ -2086,6 +2087,7 @@ class PublicDemoSalesRow {
     required this.phase,
     this.projectTitle,
     this.clientName,
+    this.documentOnly = false,
   });
 
   final String personId;
@@ -2093,6 +2095,21 @@ class PublicDemoSalesRow {
   final PublicDemoSalesPhase phase;
   final String? projectTitle;
   final String? clientName;
+
+  /// 入社前の提案の人（面談なし・書類選考のみ、Owner指示 2027-01-01）.
+  final bool documentOnly;
+
+  String get label => documentOnly && phase == PublicDemoSalesPhase.clientInterview
+      ? '書類選考'
+      : phase.label;
+
+  String get note => !documentOnly
+      ? phase.note
+      : switch (phase) {
+          PublicDemoSalesPhase.proposing => '次：上位会社の書類選考',
+          PublicDemoSalesPhase.clientInterview => '上位会社の書類選考は合格',
+          _ => phase.note,
+        };
 }
 
 class PublicDemoSalesPipeline extends StatelessWidget {
@@ -2256,7 +2273,7 @@ class PublicDemoSalesPipeline extends StatelessWidget {
               _ => PublicDemoFaceRing.waiting,
             },
             size: 24,
-            semanticLabel: '${row.name}（${row.phase.label}）',
+            semanticLabel: '${row.name}（${row.label}）',
           ),
           const SizedBox(width: 6),
           Container(
@@ -2266,7 +2283,7 @@ class PublicDemoSalesPipeline extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              row.phase.label,
+              row.label,
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
@@ -2286,12 +2303,12 @@ class PublicDemoSalesPipeline extends StatelessWidget {
                   if (row.clientName case final client?)
                     '客先 $client'
                   else if (project.isEmpty)
-                    row.phase.note
+                    row.note
                   else
                     project,
                 ].join('　');
                 final full =
-                    '${row.name}　${project.isEmpty ? row.phase.note : project}';
+                    '${row.name}　${project.isEmpty ? row.note : project}';
                 final painter = TextPainter(
                   text: TextSpan(text: full, style: style),
                   maxLines: 1,

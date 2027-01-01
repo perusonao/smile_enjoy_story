@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../game/public_demo/public_demo_aggregate.dart';
 import '../../game/public_demo/public_demo_bonus.dart';
+import '../../game/public_demo/public_demo_state.dart';
 import '../../game/public_demo/public_demo_summer_bonus_payment.dart';
 import '../../game/public_demo/public_demo_summer_bonus_plan.dart';
 import '../theme.dart';
@@ -198,12 +199,20 @@ class _PublicDemoBonusAssessmentSheetState
                     style: TextStyle(fontSize: 12, color: Colors.black54),
                   ),
                   Text(
-                    '支払い後の現金見込み ${formatYen(preview.projectedCash)}',
+                    '月末の支払い後の現金見込み ${formatYen(preview.projectedCash)}',
                     key: const Key('public-demo-bonus-projected-cash'),
                     style: TextStyle(
                       color: preview.projectedCash < 0
                           ? const Color(0xFFC62828)
                           : null,
+                    ),
+                  ),
+                  Text(
+                    _projectedCashNote(game.state),
+                    key: const Key('public-demo-bonus-projected-cash-note'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.black54,
                     ),
                   ),
                   if (!canConfirm)
@@ -230,6 +239,17 @@ class _PublicDemoBonusAssessmentSheetState
         ),
       ),
     );
+  }
+
+  /// 「支払い後の現金見込み」に何を足し引きしたか（計算は
+  /// [PublicDemoAggregate.previewBonus]）. 借入の返済・利息は、ある月だけ書く.
+  static String _projectedCashNote(PublicDemoState state) {
+    final loanDue =
+        state.foundingLoanRepaymentDue +
+        state.emergencyLoanInterestDue +
+        state.emergencyLoanRepaymentDue;
+    return '今の現金+今月の入金（前月の売上）−今月の支出（給与・固定費など）'
+        '${loanDue > 0 ? '−借入の返済・利息' : ''}−この賞与';
   }
 
   static final ButtonStyle _smallButton = TextButton.styleFrom(

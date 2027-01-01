@@ -24,8 +24,8 @@ void main() {
       expect(state.monthOpeningCash, state.cash);
     });
 
-    test('normal one-hire route with no management decisions now ends '
-        'March just short of cash (office rent)', () {
+    test('normal one-hire route with no management decisions now runs '
+        'short of cash at the January close', () {
       // This is the reasonable PLAYTEST-BALANCE-1A route, not a
       // survival-optimized scenario: one founder wins an initial order,
       // one May applicant is hired at the requested salary and also wins an
@@ -162,7 +162,7 @@ void main() {
       // stage 1 — exactly what stage 2 is for.
       expect(aggregate.billingRates, isEmpty);
       expect(aggregate.state.management.departures.map((d) => d.engineerId), [
-        'eng-02',
+        'recruitment-4-engineer-1',
       ]);
       //
       // オフィス4段階（Owner決定 2026-12-16）: 固定費5万円がワンルームの家賃
@@ -175,6 +175,10 @@ void main() {
       // なる。月9万円の差で、3月末の不足は4.5万円から67.5万円に広がる.
       // 精算幅（Owner指示 2026-12-27）: 稼働時間が下限を割った月は控除される
       // （9月・12月）。3月末の不足は67.5万円から75.65万円になる.
+      // 追加の出来事4件（2027-01-01）: 抽選の顔ぶれが変わり、この道筋では
+      // 採用市場の変化（8月）と副業相談（9月）を放置することになる。5月に
+      // 入った人が11月に辞め、資金ショートは3月末から1月末に早まる（判断
+      // 待ちで止まるので2月・3月は同じ額）.
       expect(monthlyCashCheckpoints, {
         'April': 3100000,
         'May': 2015000,
@@ -184,14 +188,15 @@ void main() {
         'September': 1325000,
         'October': 1324500,
         'November': 1324000,
-        'December': 1290000,
-        'January': 1289500,
-        'February': 266500,
-        'March': -756500,
+        'December': 922000,
+        'January': -388500,
+        'February': -388500,
+        'March': -388500,
       });
-      expect(aggregate.state.cash, -756500);
-      // 月末の資金ショート（Owner決定 2026-12-20）: 3月末のマイナスも、まず
-      // 緊急融資かゲームオーバーかの判断を待つ. 受けなければ3月の資金不足.
+      expect(aggregate.state.cash, -388500);
+      // 月末の資金ショート（Owner決定 2026-12-20）: まず緊急融資かゲーム
+      // オーバーかの判断を待つ. 1月の締めなので、受けなければ破産、受ければ
+      // 続きを遊べる（行き止まりにならない）.
       expect(
         aggregate.state.financialStatus,
         PublicDemoFinancialStatus.cashShortage,
@@ -200,9 +205,11 @@ void main() {
       expect(aggregate.state.fiscalYearCompleted, isFalse);
       expect(
         aggregate.declineEmergencyLoan().state.financialStatus,
-        PublicDemoFinancialStatus.marchCashShortageFailure,
+        PublicDemoFinancialStatus.bankruptcy,
       );
-      expect(aggregate.takeEmergencyLoan().state.fiscalYearCompleted, isTrue);
+      final rescued = aggregate.takeEmergencyLoan();
+      expect(rescued.state.financialStatus.isTerminal, isFalse);
+      expect(rescued.state.cash, greaterThan(0));
     });
   });
 }

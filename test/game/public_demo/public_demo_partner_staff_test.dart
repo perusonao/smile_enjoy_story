@@ -50,7 +50,10 @@ PublicDemoAggregate _year2Start(int seed, {int month = 17}) {
     final aggregate = _year2Start(seed);
     if (aggregate.state.financialStatus.isTerminal) continue;
     final win = _firstWin(aggregate);
-    if (win != null) return win;
+    // 粗利を比べるので、自社で採った社員がいる盤面にする.
+    if (win != null && win.before.workflow.joinedApplicants.isNotEmpty) {
+      return win;
+    }
   }
   fail('BPが決まる盤面が見つからない');
 }

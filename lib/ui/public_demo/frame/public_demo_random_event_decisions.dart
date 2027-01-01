@@ -78,6 +78,10 @@ class PublicDemoRandomEventDecisions {
         PublicDemoRandomEventKind.clientBankruptcy => '−30万円',
         PublicDemoRandomEventKind.poachDrive => '満足度−6',
         PublicDemoRandomEventKind.companyTrip => '年1回の社員旅行',
+        PublicDemoRandomEventKind.rateRevision => '単価+2万円/月',
+        PublicDemoRandomEventKind.sideJobRequest => '満足度−6',
+        PublicDemoRandomEventKind.latePayment => '30万円が来月に',
+        PublicDemoRandomEventKind.hiringMarket => '満足度−3',
       };
 
   /// 状況の1行.
@@ -128,6 +132,14 @@ class PublicDemoRandomEventDecisions {
         '$clientの資金繰りが危ないという噂。「$title」に${_name(aggregate, event.clientEngineerId)}が入っている',
       PublicDemoRandomEventKind.poachDrive =>
         '競合が人集めを強めている。${_people(aggregate, event)}に声がかかっている',
+      PublicDemoRandomEventKind.rateRevision =>
+        '$clientが「$title」の単価を改定すると言ってきた。今の単価${publicDemoManYen(_rateOf(aggregate, event.clientEngineerId))}',
+      PublicDemoRandomEventKind.sideJobRequest =>
+        '$nameから「副業を始めてもいいですか」と相談があった',
+      PublicDemoRandomEventKind.latePayment =>
+        '$clientから「$title」の支払いが一部遅れると連絡があった。30万円が来月の入金になる',
+      PublicDemoRandomEventKind.hiringMarket =>
+        '採用市場が売り手に傾き、他社の待遇の話が${_people(aggregate, event)}にも届いている',
     };
   }
 
@@ -246,6 +258,22 @@ class PublicDemoRandomEventDecisions {
       PublicDemoRandomEventKind.companyTrip => (
         '行った人は辞めにくくなります。やらないと期待していた人ががっかりします。',
         '現場の人は客先との調整が要ります。費用は行った人数ぶんです。',
+      ),
+      PublicDemoRandomEventKind.rateRevision => (
+        '関係がよくないなら、改定案を受けるのが安全です。',
+        '改定の時期は値上げの好機です。実績を示して押しましょう。',
+      ),
+      PublicDemoRandomEventKind.sideJobRequest => (
+        '$nameさんは正直に相談してくれました。ルールを決めて応えたいです。',
+        '行動は営業に使いたいです。手当か、規則どおりで済ませましょう。',
+      ),
+      PublicDemoRandomEventKind.latePayment => (
+        '現金に余裕がないなら、手数料を払ってでも今月受け取りましょう。',
+        '掛け合えば払ってもらえるかもしれません。手数料はもったいないです。',
+      ),
+      PublicDemoRandomEventKind.hiringMarket => (
+        'まず今いる社員の不安を聞きましょう。',
+        '人が動く時期は、採る側にも好機です。求人を出しましょう。',
       ),
     };
   }

@@ -1829,6 +1829,18 @@ class PublicDemoStrategyBot {
         return turns ? 'prepay' : null;
       case PublicDemoRandomEventKind.companyTrip:
         return _tripChoice(policy.tripStyle, peopleCare, spareCash, options);
+      case PublicDemoRandomEventKind.rateRevision:
+        if (freeTurn && options.containsKey('propose')) return 'propose';
+        return options.containsKey('accept') ? 'accept' : null;
+      case PublicDemoRandomEventKind.sideJobRequest:
+        if (turns && options.containsKey('rules')) return 'rules';
+        return peopleCare && spareCash('allowance') ? 'allowance' : null;
+      case PublicDemoRandomEventKind.latePayment:
+        return turns && options.containsKey('chase') ? 'chase' : null;
+      case PublicDemoRandomEventKind.hiringMarket:
+        return turns && peopleCare && options.containsKey('talk')
+            ? 'talk'
+            : null;
       case PublicDemoRandomEventKind.poachDrive:
         if (!peopleCare) return null;
         if (freeTurn) return 'talkAll';

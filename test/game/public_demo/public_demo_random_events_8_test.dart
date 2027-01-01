@@ -24,7 +24,7 @@ void main() {
     for (final kind in PublicDemoRandomEventKind.values)
       // 社員旅行（2026-12-20）は毎年11月に必ず出る別の判断で、残り8件には数えない.
       if (kind.index >= PublicDemoRandomEvent.firstAddedKindIndex &&
-          kind != PublicDemoRandomEventKind.companyTrip)
+          kind.index < PublicDemoRandomEventKind.companyTrip.index)
         kind,
   ];
 

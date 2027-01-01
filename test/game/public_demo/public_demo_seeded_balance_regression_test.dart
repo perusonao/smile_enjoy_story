@@ -509,19 +509,19 @@ void main() {
         reachedMarch: true,
         terminal: null,
         joinedInMay: 1,
-        finalCash: 1472073,
+        finalCash: 1535001,
       ),
       1: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -893500,
+        finalCash: -833500,
       ),
       42: (
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -568167,
+        finalCash: -558167,
       ),
       13: (
         reachedMarch: false,
@@ -533,7 +533,7 @@ void main() {
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 1,
-        finalCash: -359667,
+        finalCash: -1169334,
       ),
       315: (
         reachedMarch: false,
@@ -545,7 +545,7 @@ void main() {
         reachedMarch: false,
         terminal: bankrupt,
         joinedInMay: 2,
-        finalCash: -508667,
+        finalCash: -927167,
       ),
     };
 

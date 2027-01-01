@@ -70,7 +70,9 @@ List<PublicDemoAggregate> _boards() {
     ..._policies,
     PublicDemoStrategyPolicy.growthWithLoan.withSalesRep(5),
   ]) {
-    for (var seed = 1; seed <= 20; seed++) {
+    // 出来事4件（2027-01-01）で抽選が変わり、早期終了の盤面が含まれるよう
+    // seed を 20 から 40 に広げた.
+    for (var seed = 1; seed <= 40; seed++) {
       PublicDemoStrategyBot.run(seed, policy, onMonthStart: boards.add);
     }
   }

@@ -188,7 +188,7 @@ class PublicDemoHighlight {
             : PublicDemoRandomEventDecisions.resolvedLineOf(aggregate) ??
                   '今回は何もしなかった',
         event: event.kind,
-        bad: event.kind.isBad,
+        bad: event.isBad,
         stake: decision == null
             ? null
             : PublicDemoRandomEventDecisions.headlineOf(event),
@@ -313,6 +313,13 @@ class PublicDemoHiyoriLines {
         ),
       );
     }
+    // 兆候のある出来事（2027-01-01）: 兆しの月は毎回知らせる.
+    if (aggregate.currentEventSign case final sign?) {
+      lines.add(
+        '気になる兆し：${aggregate.eventSignText(sign)}。'
+        '${sign.prepared ? '備えは済んでいます。' : '今月のうちに備えておけます。'}',
+      );
+    }
     // 取引先の倒産: 兆しが出ているあいだは、毎月知らせる.
     if (PublicDemoClientBankruptcy.activeOmen(aggregate.clientBook)
         case final omen?) {
@@ -334,7 +341,10 @@ class PublicDemoHiyoriLines {
     final event = aggregate.currentRandomEvent;
     if (event != null &&
         pending.any((d) => d.kind == PublicDemoDecisionKind.randomEvent)) {
-      final declined = PublicDemoRandomEvent.ifDeclinedFor(event.kind);
+      final declined = PublicDemoRandomEvent.ifDeclinedFor(
+        event.kind,
+        good: event.good,
+      );
       lines.add(
         '今月は「${event.kind.title}」が起きています。何もしないと'
         '${declined.startsWith('今月末') ? '' : '月末に'}$declined。',
@@ -470,6 +480,7 @@ class PublicDemoNextActionData {
   static IconData iconFor(PublicDemoDecisionKind kind) => switch (kind) {
     PublicDemoDecisionKind.story => Icons.flag,
     PublicDemoDecisionKind.randomEvent => Icons.bolt,
+    PublicDemoDecisionKind.eventSign => Icons.visibility,
     PublicDemoDecisionKind.departureWarning => Icons.sentiment_dissatisfied,
     PublicDemoDecisionKind.renewal => Icons.autorenew,
     PublicDemoDecisionKind.teamProposal => Icons.groups,
@@ -513,7 +524,7 @@ class PublicDemoNextActionData {
     return PublicDemoNextActionData(
       decision: decision,
       eventBad: decision.kind == PublicDemoDecisionKind.randomEvent
-          ? aggregate.currentRandomEvent?.kind.isBad
+          ? aggregate.currentRandomEvent?.isBad
           : null,
       icon: iconFor(decision.kind),
       personId: personId,

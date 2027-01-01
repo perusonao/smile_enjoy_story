@@ -53,6 +53,7 @@ PublicDemoDecisionTopic publicDemoDecisionTopicOf(
   PublicDemoDecisionKind.retirement => PublicDemoDecisionTopic.staff,
   PublicDemoDecisionKind.story ||
   PublicDemoDecisionKind.randomEvent ||
+  PublicDemoDecisionKind.eventSign ||
   PublicDemoDecisionKind.hiyoriPath => PublicDemoDecisionTopic.event,
   PublicDemoDecisionKind.summerBonus ||
   PublicDemoDecisionKind.returnDay ||
@@ -66,6 +67,7 @@ bool publicDemoExpiresThisMonth(PublicDemoPendingDecision d) =>
     switch (d.kind) {
       PublicDemoDecisionKind.contractOffer ||
       PublicDemoDecisionKind.randomEvent ||
+      PublicDemoDecisionKind.eventSign ||
       PublicDemoDecisionKind.trouble ||
       PublicDemoDecisionKind.life ||
       PublicDemoDecisionKind.episode => true,

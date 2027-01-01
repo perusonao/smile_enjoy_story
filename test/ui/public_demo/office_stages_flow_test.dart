@@ -70,8 +70,8 @@ void _expectNoScroll(WidgetTester tester, String reason) {
 PublicDemoAggregate _botMonth(int month) {
   PublicDemoAggregate? captured;
   PublicDemoStrategyBot.run(
-    // 追加の出来事4件（2027-01-01）で抽選が変わり、seed 34 から 14 に移した.
-    14,
+    // 追加の出来事4件（2027-01-01）で抽選が変わり、seed 34 から 14、兆候つきの作り直しで 34 に戻した.
+    34,
     PublicDemoStrategyPolicy.growthWithLoan,
     onMonthStart: (aggregate) {
       if (aggregate.state.month == month) captured ??= aggregate;

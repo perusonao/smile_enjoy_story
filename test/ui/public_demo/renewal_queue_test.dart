@@ -52,7 +52,7 @@ Future<_Service> _pump(WidgetTester tester, PublicDemoAggregate game) async {
 }
 
 /// 期限の契約更新が [count] 件以上残る、8月以降の月初め.
-PublicDemoAggregate _board({required int count}) {
+PublicDemoAggregate _board({required int count, bool samePrice = false}) {
   for (var seed = 0; seed < 150; seed++) {
     PublicDemoAggregate? found;
     PublicDemoStrategyBot.run(
@@ -65,7 +65,16 @@ PublicDemoAggregate _board({required int count}) {
             PublicDemoDecisions.of(a)
                     .where((d) => d.kind == PublicDemoDecisionKind.renewal)
                     .length >=
-                count) {
+                count &&
+            // 「同条件で」の文面を確かめる盤面は、単価が変わらない更新だけ.
+            (!samePrice ||
+                PublicDemoDecisions.of(a).every(
+                  (d) =>
+                      // 賞与の査定がある月は、先に賞与の画面が出る.
+                      d.kind != PublicDemoDecisionKind.summerBonus &&
+                      (d.kind != PublicDemoDecisionKind.renewal ||
+                          !d.ratePriceChanges),
+                ))) {
           found = a;
         }
       },
@@ -108,7 +117,7 @@ void main() {
 
   testWidgets('決めずに月末へ進むと、警告で「同条件で更新を申し込みます」と示し、'
       '月末結果に更新の成否が出る', (tester) async {
-    final game = _board(count: 1);
+    final game = _board(count: 1, samePrice: true);
     final month = game.state.month;
     final service = await _pump(tester, game);
     await tester.ensureVisible(find.byKey(_cta));

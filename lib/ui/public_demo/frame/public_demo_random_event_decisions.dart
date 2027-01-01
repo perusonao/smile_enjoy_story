@@ -1,4 +1,5 @@
 import '../../../game/public_demo/public_demo_aggregate.dart';
+import '../../../game/public_demo/public_demo_event_arc.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_random_event.dart';
 import '../../../game/public_demo/public_demo_reputation.dart';
@@ -55,6 +56,115 @@ class PublicDemoRandomEventDecisions {
     );
   }
 
+  /// 兆候のある出来事の、今月の兆し（備えたあと・出せないときは null）.
+  static PublicDemoPendingDecision? pendingSign(PublicDemoAggregate aggregate) {
+    final sign = aggregate.currentEventSign;
+    if (sign == null || sign.prepared) return null;
+    return PublicDemoPendingDecision(
+      id: 'sign-${sign.kind.name}',
+      kind: PublicDemoDecisionKind.eventSign,
+      title: '兆し：${sign.kind.title}',
+      detail: aggregate.eventSignText(sign),
+      costLabel: '備えは行動1',
+      importance: importance + 1,
+      personId: sign.targetId ?? sign.clientEngineerId,
+      engineerId: sign.targetId ?? sign.clientEngineerId,
+      buttonLabel: '備えを考える',
+    );
+  }
+
+  static const String prepareId = 'prepare';
+
+  static ({String label, String merit, String hiyori, String sales}) _prep(
+    PublicDemoRandomEventKind kind,
+  ) => switch (kind) {
+    PublicDemoRandomEventKind.rateRevision => (
+      label: '実績をまとめておく',
+      merit: '交渉が通りやすくなり（+20％）、好条件も出やすくなる',
+      hiyori: '噂のうちに実績をまとめておけば、慌てずに話せます。',
+      sales: '行動は営業に使う手もあります。本当に来てから考えましょう。',
+    ),
+    PublicDemoRandomEventKind.sideJobRequest => (
+      label: '先に1on1で様子を聞く',
+      merit: '本人の考えが分かり、本業に活きる形になりやすい',
+      hiyori: '相談される前に聞いておくと、本人も話しやすいはずです。',
+      sales: '本人から言ってくるのを待ってもいいと思います。',
+    ),
+    PublicDemoRandomEventKind.latePayment => (
+      label: '支払条件を確認しておく',
+      merit: '催促が通りやすくなり（+20％）、早めの支払いも出やすくなる',
+      hiyori: '請求と支払日を確認しておけば、遅れても話を進めやすいです。',
+      sales: '細かい確認で客先の機嫌を損ねないか心配です。',
+    ),
+    _ => (
+      label: '知り合いに声をかけておく',
+      merit: '優秀な人の流れをつかみやすくなる',
+      hiyori: '市場が動く前に声をかけておくと、いい人に先に会えます。',
+      sales: '今は案件が先です。募集は動き出してからでも。',
+    ),
+  };
+
+  static PublicDemoDecisionSpec signSpecFor(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision decision,
+  ) {
+    final sign = aggregate.currentEventSign!;
+    final prep = _prep(sign.kind);
+    return PublicDemoDecisionSpec(
+      id: decision.id,
+      title: '気になる兆し：${sign.kind.title}',
+      situation: '${aggregate.eventSignText(sign)}。来月、本題になりそうだ',
+      hiyoriOpinion: prep.hiyori,
+      salesOpinion: prep.sales,
+      salesVoiceName: PublicDemoDecisions.salesVoiceNameFor(aggregate),
+      ifNothing: '備えがないまま来月を迎える（好転しにくい）',
+      ifNothingBad: false,
+      options: [
+        PublicDemoDecisionOption(
+          id: prepareId,
+          label: prep.label,
+          cost: '行動1',
+          outcome: prep.merit,
+          ifDeclined: '',
+          disabledReason: aggregate.state.salesRemaining > 0
+              ? null
+              : '今月の行動は使い切り（来月回復）',
+        ),
+        const PublicDemoDecisionOption(
+          id: _skip,
+          label: '今は様子を見る',
+          cost: 'なし',
+          outcome: '行動を営業に回す',
+          ifDeclined: '',
+          pass: true,
+        ),
+      ],
+    );
+  }
+
+  static PublicDemoDecisionResult applySign(
+    PublicDemoAggregate aggregate,
+    String optionId,
+  ) {
+    final sign = aggregate.currentEventSign;
+    final next = optionId == prepareId
+        ? aggregate.prepareForEventSign()
+        : aggregate;
+    if (sign == null || identical(next, aggregate)) {
+      return PublicDemoDecisionResult(aggregate);
+    }
+    return PublicDemoDecisionResult(
+      next,
+      PublicDemoDecisionFollowUp.none,
+      PublicDemoDecisionOutcome(
+        success: true,
+        title: '${sign.kind.title}に備えた',
+        line: _prep(sign.kind).merit,
+        personId: sign.targetId ?? sign.clientEngineerId,
+      ),
+    );
+  }
+
   /// 大きく出す1つの数字（悪い出来事は放っておいたときの痛手、良い出来事は
   /// 取れたときの得）.
   static String headlineOf(PublicDemoRandomEventInstance event) =>
@@ -78,10 +188,14 @@ class PublicDemoRandomEventDecisions {
         PublicDemoRandomEventKind.clientBankruptcy => '−30万円',
         PublicDemoRandomEventKind.poachDrive => '満足度−6',
         PublicDemoRandomEventKind.companyTrip => '年1回の社員旅行',
-        PublicDemoRandomEventKind.rateRevision => '単価+2万円/月',
-        PublicDemoRandomEventKind.sideJobRequest => '満足度−6',
-        PublicDemoRandomEventKind.latePayment => '30万円が来月に',
-        PublicDemoRandomEventKind.hiringMarket => '満足度−3',
+        PublicDemoRandomEventKind.rateRevision =>
+          event.good ? '単価+2万円/月' : '単価−1万円/月',
+        PublicDemoRandomEventKind.sideJobRequest =>
+          event.good ? '経験が本業に' : '満足度−4',
+        PublicDemoRandomEventKind.latePayment =>
+          event.good ? '30万円が前倒し' : '30万円が来月に',
+        PublicDemoRandomEventKind.hiringMarket =>
+          event.good ? '有望な人が流入' : '応募増・年収上昇',
       };
 
   /// 状況の1行.
@@ -133,13 +247,21 @@ class PublicDemoRandomEventDecisions {
       PublicDemoRandomEventKind.poachDrive =>
         '競合が人集めを強めている。${_people(aggregate, event)}に声がかかっている',
       PublicDemoRandomEventKind.rateRevision =>
-        '$clientが「$title」の単価を改定すると言ってきた。今の単価${publicDemoManYen(_rateOf(aggregate, event.clientEngineerId))}',
+        event.good
+            ? '噂の予算見直しは増額だった。$clientが「$title」の単価を上げて更新したいと提示してきた（今${publicDemoManYen(_rateOf(aggregate, event.clientEngineerId))}）'
+            : '噂の予算見直しで、$clientが「$title」の単価を1万円下げて更新したいと言ってきた（今${publicDemoManYen(_rateOf(aggregate, event.clientEngineerId))}）',
       PublicDemoRandomEventKind.sideJobRequest =>
-        '$nameから「副業を始めてもいいですか」と相談があった',
+        event.good
+            ? '勉強会の話だった。$nameから「本業にも役立つ開発の副業をしたい」と相談があった'
+            : '様子が変わっていた$nameから「副業を始めてもいいですか」と相談があった',
       PublicDemoRandomEventKind.latePayment =>
-        '$clientから「$title」の支払いが一部遅れると連絡があった。30万円が来月の入金になる',
+        event.good
+            ? '心配していた$clientは資金の手当てがつき、「$title」の来月分30万円を今月まとめて払うと言ってきた'
+            : '心配していたとおり、$clientから30万円の支払いが来月になると連絡があった',
       PublicDemoRandomEventKind.hiringMarket =>
-        '採用市場が売り手に傾き、他社の待遇の話が${_people(aggregate, event)}にも届いている',
+        event.good
+            ? '予告どおり市場が動き出した。力のある人も出てきている。来月から3か月は応募が増え、希望年収は月+2万円'
+            : '予告どおり市場が動き出した。来月から3か月は応募が増え、希望年収は月+2万円になる',
     };
   }
 
@@ -260,20 +382,26 @@ class PublicDemoRandomEventDecisions {
         '現場の人は客先との調整が要ります。費用は行った人数ぶんです。',
       ),
       PublicDemoRandomEventKind.rateRevision => (
-        '関係がよくないなら、改定案を受けるのが安全です。',
-        '改定の時期は値上げの好機です。実績を示して押しましょう。',
+        event.good
+            ? '好条件のうちに受けて、関係を固めましょう。'
+            : '関係がよくないなら、受けて契約を固めるのが安全です。',
+        '条件を出せば上振れできます。合わない客先なら撤退も手です。',
       ),
       PublicDemoRandomEventKind.sideJobRequest => (
-        '$nameさんは正直に相談してくれました。ルールを決めて応えたいです。',
-        '行動は営業に使いたいです。手当か、規則どおりで済ませましょう。',
+        '$nameさんは正直に相談してくれました。上限を決めて応えたいです。',
+        '本業に響くと困ります。手当か、認めないかで済ませましょう。',
       ),
       PublicDemoRandomEventKind.latePayment => (
-        '現金に余裕がないなら、手数料を払ってでも今月受け取りましょう。',
-        '掛け合えば払ってもらえるかもしれません。手数料はもったいないです。',
+        event.good
+            ? 'せっかくなので、お礼を伝えて関係を深めましょう。'
+            : '現金が足りないなら、分割か融資で確実にしのぎましょう。',
+        event.good
+            ? '払いがいいうちに、単価の相談をしてみませんか。'
+            : '催促すれば今月入るかもしれません。続くようなら取引停止も。',
       ),
       PublicDemoRandomEventKind.hiringMarket => (
-        'まず今いる社員の不安を聞きましょう。',
-        '人が動く時期は、採る側にも好機です。求人を出しましょう。',
+        '待てば選べますが、希望年収は上がります。今の社員の不安も心配です。',
+        '値上がり前の今が好機です。席があるなら採りに行きましょう。',
       ),
     };
   }
@@ -323,7 +451,12 @@ class PublicDemoRandomEventDecisions {
     PublicDemoPendingDecision decision,
   ) {
     final event = aggregate.currentRandomEvent!;
-    final declined = PublicDemoRandomEvent.ifDeclinedFor(event.kind);
+    final declined = PublicDemoRandomEvent.ifDeclinedFor(
+      event.kind,
+      good: event.good,
+    );
+    // 兆候のある4件は選択肢が最大4つ＋「何もしない」（高さを広げる）.
+    final arc = PublicDemoEventArc.kinds.contains(event.kind);
     final noTurn = aggregate.state.salesRemaining > 0
         ? null
         : '今月の行動は使い切り（来月回復）';
@@ -344,11 +477,14 @@ class PublicDemoRandomEventDecisions {
               null when declined == '何も起きない' => 'この話は流れる（損はない）',
               null => '月末に$declined',
             },
-      ifNothingBad: declined != '何も起きない',
+      ifNothingBad: declined != '何も起きない' && !event.good,
+      tall: arc,
       options: [
         // 社員旅行（2026-12-20）だけは、行き先3つ＋「今年はやらない」の4つ.
         for (final option in options.take(
-          event.kind == PublicDemoRandomEventKind.companyTrip
+          arc
+              ? PublicDemoDecisionSpec.absoluteMaxOptions - 1
+              : event.kind == PublicDemoRandomEventKind.companyTrip
               ? PublicDemoDecisionSpec.maxOptions
               : PublicDemoDecisionSpec.maxOptions - 1,
         ))
@@ -356,12 +492,25 @@ class PublicDemoRandomEventDecisions {
             id: option.id,
             label: option.label,
             cost: _costLabel(option),
-            payment: option.cost > 0 ? PublicDemoPaymentTiming.monthEnd : null,
-            outcome: option.failOutcome == null || option.demerit != null
+            payment: option.cost <= 0
+                ? null
+                // 短期融資の利息は、返すとき（来月）に払う.
+                : option.id == 'loan'
+                ? PublicDemoPaymentTiming.nextMonth
+                : PublicDemoPaymentTiming.monthEnd,
+            // 兆候のある4件は選択肢が多いので、起きることを＋の行に出して
+            // 1行減らす（360×800 で収める）.
+            outcome: arc
+                ? null
+                : option.failOutcome == null || option.demerit != null
                 ? _actual(aggregate, option.id, option.outcome)
                 : '${_actual(aggregate, option.id, option.outcome)}。だめなら'
                       '${_actual(aggregate, option.id, option.failOutcome, success: false)}',
-            merit: _actual(aggregate, option.id, option.merit),
+            merit: _actual(
+              aggregate,
+              option.id,
+              arc ? option.outcome : option.merit,
+            ),
             // 成否のある選択肢の損は、だめだったときの値.
             demerit: _named(
               aggregate,
@@ -389,7 +538,7 @@ class PublicDemoRandomEventDecisions {
               ? '今年はやらない'
               : '何もしない',
           cost: 'なし',
-          outcome: event.kind.isBad
+          outcome: event.isBad
               ? '月末に$declined'
               : declined == '何も起きない'
               ? 'この話は見送る'

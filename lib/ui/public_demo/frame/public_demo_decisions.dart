@@ -45,6 +45,9 @@ enum PublicDemoDecisionKind {
 
   /// 再設計 第4段階: 月に1件までのランダムイベント.
   randomEvent,
+
+  /// 兆候のある出来事（2027-01-01）: 翌月の出来事に備える（任意）.
+  eventSign,
   departureWarning,
   renewal,
   teamProposal,
@@ -156,6 +159,7 @@ extension PublicDemoDecisionKindShortLabel on PublicDemoDecisionKind {
   String get shortLabel => switch (this) {
     PublicDemoDecisionKind.story => '出来事',
     PublicDemoDecisionKind.randomEvent => '急な出来事',
+    PublicDemoDecisionKind.eventSign => '気になる兆し',
     PublicDemoDecisionKind.departureWarning => '退職の相談',
     PublicDemoDecisionKind.renewal => '契約更新',
     PublicDemoDecisionKind.teamProposal => 'チーム案件',
@@ -406,6 +410,9 @@ class PublicDemoDecisions {
     // 再設計 第4段階: ランダムイベント.
     if (PublicDemoRandomEventDecisions.pending(aggregate) case final event?) {
       items.add(event);
+    }
+    if (PublicDemoRandomEventDecisions.pendingSign(aggregate) case final sign?) {
+      items.add(sign);
     }
 
     // 撤退・契約終了・相談（Owner決定 2026-12-18）: 相談と空いた現場.
@@ -668,7 +675,9 @@ class PublicDemoDecisions {
   static PublicDemoDecisionSpec specFor(
     PublicDemoAggregate aggregate,
     PublicDemoPendingDecision decision,
-  ) => decision.kind == PublicDemoDecisionKind.randomEvent
+  ) => decision.kind == PublicDemoDecisionKind.eventSign
+      ? PublicDemoRandomEventDecisions.signSpecFor(aggregate, decision)
+      : decision.kind == PublicDemoDecisionKind.randomEvent
       ? PublicDemoRandomEventDecisions.specFor(aggregate, decision)
       : decision.kind == PublicDemoDecisionKind.officeMove
       ? PublicDemoOfficeDecisions.specFor(aggregate, decision)
@@ -1146,6 +1155,9 @@ class PublicDemoDecisions {
     PublicDemoPendingDecision decision,
     String optionId,
   ) {
+    if (decision.kind == PublicDemoDecisionKind.eventSign) {
+      return PublicDemoRandomEventDecisions.applySign(aggregate, optionId);
+    }
     if (decision.kind == PublicDemoDecisionKind.randomEvent) {
       return PublicDemoRandomEventDecisions.apply(aggregate, optionId);
     }

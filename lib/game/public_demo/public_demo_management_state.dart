@@ -3,6 +3,7 @@ import 'public_demo_client_book.dart';
 import 'public_demo_contract.dart';
 import 'public_demo_contract_talks.dart';
 import 'public_demo_editor.dart';
+import 'public_demo_event_arc.dart';
 import 'public_demo_first_ask.dart';
 import 'public_demo_journey.dart';
 import 'public_demo_nurture.dart';
@@ -404,6 +405,7 @@ class PublicDemoManagementState {
     this.randomEvents = const {},
     this.randomEventChoices = const {},
     this.eventCash = const {},
+    this.eventSigns = const {},
     this.salaryPremiums = const {},
     this.clientBookValue,
     this.receivableShares = const {},
@@ -672,6 +674,10 @@ class PublicDemoManagementState {
   /// month's close (positive = paid, negative = received).
   final Map<String, int> eventCash;
 
+  /// 兆候のある出来事（2027-01-01）: 兆候の月 → 翌月の出来事の予告
+  /// （[PublicDemoEventArc]）. 今年もう出た種類の判定にも使う.
+  final Map<String, PublicDemoEventSign> eventSigns;
+
   /// 再設計 第4段階: applicant id → the extra requested salary the company's
   /// reputation added when they applied ([PublicDemoReputation]).
   final Map<String, int> salaryPremiums;
@@ -932,6 +938,7 @@ class PublicDemoManagementState {
     Map<String, PublicDemoRandomEventInstance>? randomEvents,
     Map<String, String>? randomEventChoices,
     Map<String, int>? eventCash,
+    Map<String, PublicDemoEventSign>? eventSigns,
     Map<String, int>? salaryPremiums,
     PublicDemoClientBook? clientBook,
     Map<String, int>? receivableShares,
@@ -1000,6 +1007,7 @@ class PublicDemoManagementState {
       randomEventChoices ?? this.randomEventChoices,
     ),
     eventCash: Map.unmodifiable(eventCash ?? this.eventCash),
+    eventSigns: Map.unmodifiable(eventSigns ?? this.eventSigns),
     salaryPremiums: Map.unmodifiable(salaryPremiums ?? this.salaryPremiums),
     clientBookValue: clientBook ?? clientBookValue,
     receivableShares: Map.unmodifiable(
@@ -1106,6 +1114,7 @@ class PublicDemoManagementState {
       randomEvents.isEmpty &&
       randomEventChoices.isEmpty &&
       eventCash.isEmpty &&
+      eventSigns.isEmpty &&
       salaryPremiums.isEmpty &&
       clientBookValue == null &&
       receivableShares.isEmpty &&
@@ -1176,6 +1185,11 @@ class PublicDemoManagementState {
       },
     if (randomEventChoices.isNotEmpty) 'randomEventChoices': randomEventChoices,
     if (eventCash.isNotEmpty) 'eventCash': eventCash,
+    if (eventSigns.isNotEmpty)
+      'eventSigns': {
+        for (final entry in eventSigns.entries)
+          entry.key: entry.value.toJson(),
+      },
     if (salaryPremiums.isNotEmpty) 'salaryPremiums': salaryPremiums,
     // 2026-12-16: same rule — only when present.
     if (clientBookValue != null) 'clientBook': clientBookValue!.toJson(),
@@ -1358,6 +1372,11 @@ class PublicDemoManagementState {
         )) {
       throw const FormatException('Invalid random event choices');
     }
+    final signsRaw = json['eventSigns'] ?? const {};
+    if (signsRaw is! Map ||
+        signsRaw.entries.any((e) => e.key is! String || e.value is! Map)) {
+      throw const FormatException('Invalid event signs');
+    }
     Map<String, String> returnDayChoicesOf(Object? raw) {
       if (raw == null) return const {};
       if (raw is! Map) {
@@ -1453,6 +1472,12 @@ class PublicDemoManagementState {
         eventChoicesRaw.cast<String, String>(),
       ),
       eventCash: Map.unmodifiable(intMap(json['eventCash'])),
+      eventSigns: Map.unmodifiable({
+        for (final entry in signsRaw.entries)
+          entry.key as String: PublicDemoEventSign.fromJson(
+            (entry.value as Map).cast<String, dynamic>(),
+          ),
+      }),
       salaryPremiums: Map.unmodifiable(intMap(json['salaryPremiums'])),
       clientBookValue: switch (json['clientBook']) {
         null => null,

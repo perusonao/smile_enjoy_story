@@ -42,7 +42,8 @@ enum PublicDemoChance {
 /// 出費のある選択肢の札の下に出す.
 enum PublicDemoPaymentTiming {
   now('今すぐ支払い'),
-  monthEnd('月末に支払い');
+  monthEnd('月末に支払い'),
+  nextMonth('返済は来月');
 
   const PublicDemoPaymentTiming(this.label);
   final String label;

@@ -224,10 +224,10 @@ void main() {
       // Training is employee detail, on 社員.
       await switchPublicDemoTab(tester, PublicDemoTab.employees);
       await scrollToEnd(tester);
-      // 市場の常駐化（2026-12-24）: 単価が変わって倒産が1か月遅くなり、その締めで
-      // 待機の続いた鈴木は退職する。残っている佐藤のカードでも同じことを確かめる.
+      // 出来事4件（2027-01-01）の追加で月の出来事が変わり、この通しでは待機の
+      // 続いた佐藤が退職する。残っている鈴木のカードで確かめる.
       expect(
-        find.byKey(const Key('public-demo-internal-training-eng-01')),
+        find.byKey(const Key('public-demo-internal-training-eng-02')),
         findsOneWidget,
         reason: 'the training card itself is still visible (read-only info)',
       );
@@ -239,7 +239,7 @@ void main() {
         );
       }
       // Employee names remain visible on 社員's own read-only cards.
-      expect(find.text('佐藤 健'), findsWidgets);
+      expect(find.text('鈴木 葵'), findsWidgets);
 
       // F: read-only navigation still works — cash remains visible on
       // HOME's own terminal card, and the page still scrolls.

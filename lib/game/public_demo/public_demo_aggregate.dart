@@ -67,6 +67,7 @@ import 'public_demo_troubles.dart';
 import 'public_demo_month_label.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_editor.dart';
+import 'public_demo_event_arc.dart';
 import 'public_demo_nurture.dart';
 import 'public_demo_first_ask.dart';
 import 'public_demo_hiring_interview.dart';
@@ -253,26 +254,41 @@ class PublicDemoAggregate {
   List<PublicDemoProjectCandidate> projectCandidatesForMonth(
     int month, {
     int count = PublicDemoSeededProjectGenerator.defaultSlotsPerMonth,
-  }) => [
-    for (final id in [
-      ...state.management.clientBook.projectIdsFor(
-        month,
-        runSeed: runSeed,
-        log: state.management.industryNews,
-      ),
-      // 製品版 調整1: 条件がそろうと直契約のプライム案件が出る.
-      if (month == state.month && directPrimeOpen)
-        PublicDemoClientBook.idFor(
+  }) {
+    final candidates = [
+      for (final id in [
+        ...state.management.clientBook.projectIdsFor(
           month,
-          PublicDemoClientBook.directClientId,
-          PublicDemoOfferKind.directPrime,
+          runSeed: runSeed,
+          log: state.management.industryNews,
         ),
-    ])
-      ?PublicDemoSeededProjectGenerator.regenerate(
-        runSeed: runSeed,
-        projectId: id,
-      ),
-  ];
+        // 製品版 調整1: 条件がそろうと直契約のプライム案件が出る.
+        if (month == state.month && directPrimeOpen)
+          PublicDemoClientBook.idFor(
+            month,
+            PublicDemoClientBook.directClientId,
+            PublicDemoOfferKind.directPrime,
+          ),
+      ])
+        ?PublicDemoSeededProjectGenerator.regenerate(
+          runSeed: runSeed,
+          projectId: id,
+        ),
+    ];
+    // 撤退・取引停止した客先は、しばらく案件を出さない。ほかに案件がなければ
+    // 出す（行き止まりにしない）.
+    final suspended = PublicDemoEventArc.suspendedClientIds(
+      state.management.randomEvents,
+      state.management.randomEventChoices,
+      month,
+    );
+    if (suspended.isEmpty) return candidates;
+    final open = [
+      for (final c in candidates)
+        if (!suspended.contains(c.client.id)) c,
+    ];
+    return open.isEmpty ? candidates : open;
+  }
 
   /// CORE-GAMEPLAY Phase 5 (Matching Decision Gameplay): every engineer
   /// currently eligible for the matching decision flow — every engineer
@@ -1195,10 +1211,25 @@ class PublicDemoAggregate {
             PublicDemoRecruitmentTransactionStatus.blockedByFinancialShortage,
       );
     }
+    // 採用市場の波（出来事「採用市場の変化」のあと3か月）.
+    final wave = PublicDemoEventArc.hiringWaveIn(
+      state.management.randomEvents,
+      state.management.randomEventChoices,
+      state.month,
+    );
     final calculation = PublicDemoRecruitmentCalculation(
       candidateGenerator: candidateGenerator,
       openedApplicantCounts: recruitmentUnlocked,
-      extraApplicantRollBonus: remoteApplicantRollBonus,
+      extraApplicantRollBonus:
+          remoteApplicantRollBonus +
+          (wave == null
+              ? 0
+              : PublicDemoEventArc.hiringWaveRollBonus +
+                    (wave.waited
+                        ? PublicDemoEventArc.hiringWaitRollBonus
+                        : 0)),
+      extraHiringWaveApplicants:
+          wave != null && wave.waited && wave.good ? 1 : 0,
     ).execute(state: state, medium: medium);
     if (!calculation.isSuccess) {
       return PublicDemoRecruitmentTransactionResult._(
@@ -1258,7 +1289,9 @@ class PublicDemoAggregate {
           ]);
         }
       }
-      final premium = PublicDemoReputation.salaryPremiumFor(reputation);
+      final premium =
+          PublicDemoReputation.salaryPremiumFor(reputation) +
+          (wave == null ? 0 : PublicDemoEventArc.hiringWaveSalaryPremium);
       if (premium != 0) {
         generated = List.unmodifiable([
           for (final applicant in generated)
@@ -2958,6 +2991,7 @@ class PublicDemoRecruitmentCalculation {
     PublicDemoRecruitmentCandidateGenerator? candidateGenerator,
     this.openedApplicantCounts = false,
     this.extraApplicantRollBonus = 0,
+    this.extraHiringWaveApplicants = 0,
   }) : _candidateGenerator = candidateGenerator;
 
   /// 序盤の選択肢を絞る（2026-12-16）: 募集が開いた後の本番の応募数
@@ -2966,6 +3000,9 @@ class PublicDemoRecruitmentCalculation {
 
   /// 市場の常駐化（2026-12-24）: フルリモート可の分の応募人数の抽選の点.
   final int extraApplicantRollBonus;
+
+  /// 採用市場の波で、応募が増える人数.
+  final int extraHiringWaveApplicants;
 
   /// Null means "use the production default" -- resolved inside [execute],
   /// not at construction time, because the default (CORE-GAMEPLAY Phase 2:
@@ -3029,7 +3066,8 @@ class PublicDemoRecruitmentCalculation {
             extraApplicants: PublicDemoWelfare.packageIn(
               state.management,
               state.month,
-            ).extraApplicants,
+            ).extraApplicants +
+                extraHiringWaveApplicants,
           )
         : PublicDemoRecruitmentSeason.applicantCountFor(medium, state.month);
     final applicants = generator(

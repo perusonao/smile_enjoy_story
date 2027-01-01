@@ -1530,6 +1530,14 @@ class PublicDemoStrategyBot {
         );
       }
     }
+    // 兆候のある出来事（2027-01-01）: 待機の人がいなければ備える。採用を進める
+    // 方針は、行動を面談と営業に残す.
+    if (current.currentEventSign != null &&
+        !policy.ignoreRandomEvents &&
+        policy.recruitMonths.isEmpty &&
+        current.state.engineersWaiting <= 0) {
+      current = current.prepareForEventSign();
+    }
     return current;
   }
 
@@ -1830,17 +1838,26 @@ class PublicDemoStrategyBot {
       case PublicDemoRandomEventKind.companyTrip:
         return _tripChoice(policy.tripStyle, peopleCare, spareCash, options);
       case PublicDemoRandomEventKind.rateRevision:
-        if (freeTurn && options.containsKey('propose')) return 'propose';
+        if (freeTurn && options.containsKey('negotiate')) return 'negotiate';
         return options.containsKey('accept') ? 'accept' : null;
       case PublicDemoRandomEventKind.sideJobRequest:
-        if (turns && options.containsKey('rules')) return 'rules';
+        if (freeTurn && options.containsKey('conditional')) return 'conditional';
         return peopleCare && spareCash('allowance') ? 'allowance' : null;
       case PublicDemoRandomEventKind.latePayment:
-        return turns && options.containsKey('chase') ? 'chase' : null;
-      case PublicDemoRandomEventKind.hiringMarket:
-        return turns && peopleCare && options.containsKey('talk')
-            ? 'talk'
+        if (event.good) return freeTurn ? 'thank' : null;
+        if (freeTurn && options.containsKey('chase')) return 'chase';
+        // 現金が少ないときだけ、分割で半分を今月に受け取る.
+        return state.cash < _goodEventCashFloor &&
+                options.containsKey('installment')
+            ? 'installment'
             : null;
+      case PublicDemoRandomEventKind.hiringMarket:
+        final hiring =
+            policy.recruitMonths.isNotEmpty &&
+            (policy.maxTotalHires == null ||
+                _committedHires(aggregate) < policy.maxTotalHires! * _year);
+        if (hiring && affordable('now')) return 'now';
+        return peopleCare && spareCash('care') ? 'care' : null;
       case PublicDemoRandomEventKind.poachDrive:
         if (!peopleCare) return null;
         if (freeTurn) return 'talkAll';

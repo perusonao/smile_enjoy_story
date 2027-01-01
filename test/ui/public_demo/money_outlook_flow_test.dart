@@ -324,7 +324,8 @@ void main() {
   });
 
   testWidgets('月末ボタンの結果は上部の見込みと同じ（9月）', (tester) async {
-    final game = _botMonth(3, 9);
+    // 出来事4件の兆候つきの作り直しで抽選が変わり、seed 3 から 1 に移した.
+    final game = _botMonth(1, 9);
     final outlook = game.moneyOutlook!;
     await _pump(tester, game);
     await tester.ensureVisible(

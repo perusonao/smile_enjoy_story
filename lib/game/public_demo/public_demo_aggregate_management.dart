@@ -687,16 +687,27 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       }
     }
     if (effect.addsReferral) {
-      final archetype = PublicDemoCandidateArchetype.all
-          .where((a) => a.key == event.archetypeKey)
-          .firstOrNull;
-      if (archetype != null && !m.metArchetypes.contains(archetype.key)) {
-        nextWorkflow = nextWorkflow.withGeneratedApplicants([
-          archetype.toApplicant(month: state.month),
-        ]);
-        m = m.copyWith(metArchetypes: [...m.metArchetypes, archetype.key]);
+      // 採用市場の好転する亜種は、2人に声をかける.
+      final keys = [
+        event.archetypeKey,
+        if (event.kind == PublicDemoRandomEventKind.hiringMarket && event.good)
+          PublicDemoEventArc.openArchetypes(
+            state,
+          ).where((k) => k != event.archetypeKey).firstOrNull,
+      ];
+      for (final key in keys) {
+        final archetype = PublicDemoCandidateArchetype.all
+            .where((a) => a.key == key)
+            .firstOrNull;
+        if (archetype != null && !m.metArchetypes.contains(archetype.key)) {
+          nextWorkflow = nextWorkflow.withGeneratedApplicants([
+            archetype.toApplicant(month: state.month),
+          ]);
+          m = m.copyWith(metArchetypes: [...m.metArchetypes, archetype.key]);
+        }
       }
     }
+    if (effect.losesCandidate) m = _withLostCandidate(m, event);
     if (effect.loan > 0) {
       next = next.takeExtraLoan(effect.loan);
     }
@@ -718,6 +729,65 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       ),
     );
     return _copyWith(state: next.withManagement(m), workflow: nextWorkflow);
+  }
+
+  /// 名指しの候補が他社に決まった（もう紹介されない）.
+  PublicDemoManagementState _withLostCandidate(
+    PublicDemoManagementState m,
+    PublicDemoRandomEventInstance event,
+  ) {
+    final key = event.archetypeKey;
+    return key == null || m.metArchetypes.contains(key)
+        ? m
+        : m.copyWith(metArchetypes: [...m.metArchetypes, key]);
+  }
+
+  /// 今月出ている兆候（翌月の出来事の予告。なければ null）.
+  PublicDemoEventSign? get currentEventSign => state.isCloseBlocked
+      ? null
+      : management.eventSigns['${state.month}'];
+
+  /// 兆候に備える（行動1）. 好転する亜種が出やすくなり、交渉や催促も通りやすい.
+  PublicDemoAggregate prepareForEventSign() {
+    final sign = currentEventSign;
+    if (sign == null || sign.prepared || state.salesRemaining <= 0) return this;
+    return _copyWith(
+      state: state.useSalesSlot().withManagement(
+        management
+            .copyWith(
+              eventSigns: {
+                ...management.eventSigns,
+                '${state.month}': sign.markPrepared(),
+              },
+            )
+            .withEvent(
+              PublicDemoManagementEvent(
+                month: state.month,
+                kind: PublicDemoManagementEventKind.randomEvent,
+                engineerId: sign.targetId ?? sign.clientEngineerId,
+                text: '${sign.kind.title}の兆しに備えた',
+              ),
+            ),
+      ),
+    );
+  }
+
+  /// 兆候の文（誰の・どこの話かが分かるように）.
+  String eventSignText(PublicDemoEventSign sign) {
+    final place = assignmentPlaceOf(sign.clientEngineerId);
+    final client = place?.client ?? '客先';
+    final title = place?.title ?? '案件';
+    return switch (sign.kind) {
+      PublicDemoRandomEventKind.rateRevision =>
+        '$clientで来期の予算を見直すという噂。「$title」の単価も話に出そうだ',
+      PublicDemoRandomEventKind.sideJobRequest =>
+        '${_engineerName(sign.targetId!)}が定時後に勉強会へ通い始めた。何か考えていそうだ',
+      PublicDemoRandomEventKind.latePayment =>
+        '$clientの経理の返事が遅くなってきた。「$title」の支払いが心配だ',
+      PublicDemoRandomEventKind.hiringMarket =>
+        '採用市場が動きそうだ。来月の出来事のあと3か月は、求職者が増えて希望年収も上がる見通し',
+      _ => sign.kind.title,
+    };
   }
 
   /// 営業担当の応募者と面接する（行動1）. 面接が済むと採用を提示できる.
@@ -1500,6 +1570,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         );
       }
       if (choice == null) {
+        if (eventEffect.losesCandidate) {
+          m = _withLostCandidate(m, randomEvent);
+        }
         eventEffect.satisfaction.forEach((id, delta) {
           if (deltas.containsKey(id) ||
               nextWorkflow.engineers.any((e) => e.id == id)) {
@@ -2192,9 +2265,16 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           if (endedIds.contains(assignment.engineerId)) assignment,
       ];
       // 単価の変更の通知（2027-01-01）: 出来事で動く前の単価を控える.
+      // 出来事の更新（[extendContract]）で単価が動くときも通知する.
+      final eventRenewed = {
+        for (final id in eventEffect?.extendContract.keys ?? const <String>[])
+          if (renewals.containsKey(id) && renewals[id] != 0) id,
+      };
       final ratesBefore = {
         for (final a in nextWorkflow.assignments)
-          if (rateDeltas.containsKey(a.engineerId) && a.monthlyRate != null)
+          if ((rateDeltas.containsKey(a.engineerId) ||
+                  eventRenewed.contains(a.engineerId)) &&
+              a.monthlyRate != null)
             a.engineerId: a.monthlyRate!,
       };
       nextWorkflow = nextWorkflow.applyContractChanges(
@@ -2232,6 +2312,10 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
             ?.monthlyRate;
         if (after == null || after == before) continue;
         final raise = renewals[id] ?? 0;
+        final cause = PublicDemoRandomEvent.rateCauseLabel(
+          randomEvent!.kind,
+          m.randomEventChoiceFor(month)?.split(':').first,
+        );
         events.add(
           PublicDemoManagementEvent(
             month: month,
@@ -2242,14 +2326,9 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
               before: before,
               after: after,
               causes: [
-                if (raise != 0) ('単価交渉が成立', raise),
-                (
-                  PublicDemoRandomEvent.rateCauseLabel(
-                    randomEvent!.kind,
-                    m.randomEventChoiceFor(month)?.split(':').first,
-                  ),
-                  rateDeltas[id]!,
-                ),
+                if (raise != 0)
+                  (eventRenewed.contains(id) ? cause : '単価交渉が成立', raise),
+                if (rateDeltas[id] case final delta?) (cause, delta),
               ],
             ),
           ),
@@ -3101,45 +3180,90 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     );
     // 第4段階: draw next month's random event.
     if (!yearEnd && PublicDemoRandomEvent.enabled) {
-      final drawn = PublicDemoRandomEvent.draw(
+      bool thisYear(int month) =>
+          PublicDemoCalendar.yearOf(month) ==
+          PublicDemoCalendar.yearOf(nextState.month);
+      final busyIds = {
+        for (final t in m.troubles.items)
+          if (t.month == nextState.month) t.engineerId,
+        for (final e in m.nurture.episodes)
+          if (e.month == nextState.month) e.engineerId,
+        for (final e in m.journey.life.items)
+          if (e.month == nextState.month) e.engineerId,
+      };
+      // 兆候のある4件: 先月の兆候があれば、それが今月の出来事。
+      final sign = m.eventSigns['${nextState.month - 1}'];
+      var drawn = sign == null
+          ? null
+          : PublicDemoEventArc.instanceFor(
+              sign: sign,
+              state: nextState.withManagement(m),
+              workflow: nextWorkflow,
+              billedIds: billedIds,
+              busyIds: busyIds,
+            );
+      if (sign != null && drawn == null) {
+        m = m.withEvent(
+          PublicDemoManagementEvent(
+            month: month,
+            kind: PublicDemoManagementEventKind.randomEvent,
+            text: '${sign.kind.title}の兆しは、状況が変わって立ち消えた',
+          ),
+        );
+      }
+      drawn ??= PublicDemoRandomEvent.draw(
         state: nextState.withManagement(m),
         workflow: nextWorkflow,
         // 製品版3モード: 同じ出来事は1年に1回まで（年が変われば、また起きる）.
         alreadyHappened: m.randomEvents.values
-            .where(
-              (e) =>
-                  PublicDemoCalendar.yearOf(e.month) ==
-                  PublicDemoCalendar.yearOf(nextState.month),
-            )
+            .where((e) => thisYear(e.month))
             .map((e) => e.kind),
         reputation: m.reputation,
-        busyIds: {
-          for (final t in m.troubles.items)
-            if (t.month == nextState.month) t.engineerId,
-          for (final e in m.nurture.episodes)
-            if (e.month == nextState.month) e.engineerId,
-          for (final e in m.journey.life.items)
-            if (e.month == nextState.month) e.engineerId,
-        },
-        billedIds: billedIds,
+        busyIds: busyIds,
       );
       if (drawn != null) {
         m = m.copyWith(
           randomEvents: {...m.randomEvents, '${drawn.month}': drawn},
         );
-        // 支払い遅延: 今月入るはずの代金の一部が翌月になる（起きた時点で確定し、
-        // 資金の見込みにも出る。回収の対応を選ぶと取り消される）.
+        // 支払い遅延: 今月入るはずの代金の一部が翌月になる（好転する亜種は
+        // 来月分が今月に前倒し）。起きた時点で確定し、資金の見込みにも出る.
         if (drawn.kind == PublicDemoRandomEventKind.latePayment) {
+          final shift = drawn.good
+              ? -PublicDemoRandomEvent.latePaymentAmount
+              : PublicDemoRandomEvent.latePaymentAmount;
           m = m
-              .withEventCash(
-                drawn.month,
-                PublicDemoRandomEvent.latePaymentAmount,
-              )
-              .withEventCash(
-                drawn.month + 1,
-                -PublicDemoRandomEvent.latePaymentAmount,
-              );
+              .withEventCash(drawn.month, shift)
+              .withEventCash(drawn.month + 1, -shift);
         }
+      }
+      // 翌月の兆候（この月が4件の本番なら立てない = 同じ月に重ならない）.
+      final next = PublicDemoEventArc.drawSign(
+        state: nextState.withManagement(m),
+        workflow: nextWorkflow,
+        taken: {
+          for (final e in m.randomEvents.values)
+            if (thisYear(e.month)) e.kind,
+          for (final s in m.eventSigns.values)
+            if (thisYear(s.eventMonth)) s.kind,
+        },
+        monthHasArc:
+            drawn != null && PublicDemoEventArc.kinds.contains(drawn.kind),
+      );
+      if (next != null) {
+        m = m
+            .copyWith(
+              eventSigns: {...m.eventSigns, '${nextState.month}': next},
+            )
+            .withEvent(
+              PublicDemoManagementEvent(
+                month: month,
+                kind: PublicDemoManagementEventKind.randomEvent,
+                engineerId: next.targetId ?? next.clientEngineerId,
+                text:
+                    '気になる兆し：'
+                    '${PublicDemoAggregate._(state: nextState.withManagement(m), workflow: nextWorkflow).eventSignText(next)}',
+              ),
+            );
       }
     }
     // 節目演出は、締めの最後（[_afterBookClose]）で足す（2026-12-23）. ここ

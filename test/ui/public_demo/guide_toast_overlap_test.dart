@@ -31,7 +31,9 @@ class _Service extends PublicDemoSaveService {
 const _size = Size(360, 800);
 
 PublicDemoAggregate _sceneOf(int month) {
-  for (var seed = 0; seed < 30; seed++) {
+  // 10月は解放の告知がある盤面だけ吹き出しが出る（出来事4件の追加で抽選が
+  // 変わったので、10月は seed 1 から探す）.
+  for (var seed = month == 10 ? 1 : 0; seed < 30; seed++) {
     PublicDemoAggregate? found;
     PublicDemoStrategyBot.run(
       seed,

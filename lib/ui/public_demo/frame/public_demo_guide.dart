@@ -66,6 +66,7 @@ class PublicDemoGuide {
     PublicDemoDecisionKind.salesReview: '営業の評価と給与を決めるなら、$pressThis',
     PublicDemoDecisionKind.welfare: '福利厚生を見直せる月です。段階を選ぶなら、$pressThis',
     PublicDemoDecisionKind.randomEvent: '急な出来事です。対応を選ぶなら、$pressThis',
+    PublicDemoDecisionKind.eventSign: '気になる兆しがあります。備えるなら、$pressThis',
     PublicDemoDecisionKind.consultation: '社員から相談です。話を聞くなら、$pressThis',
     PublicDemoDecisionKind.vacancy: '急に人が辞めて現場に穴が空きました。代わりを当てるなら、$pressThis',
     PublicDemoDecisionKind.trouble: '社員がトラブルを起こしました。対応を選ぶなら、$pressThis',

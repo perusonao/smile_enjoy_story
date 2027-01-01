@@ -324,8 +324,8 @@ void main() {
       // 市場の常駐化（2026-12-24）で抽選が変わり、seed 6 に移した.
       // 未経験の言語の見込みの上限（2026-12-27）で、seed 7 に移した.
       // 年齢でエンジニア歴を打ち切らない変更と合わせた状態では seed 57.
-      // 追加の出来事4件（2027-01-01）で抽選が変わり、seed 11 に移した.
-      final game = _botMonth(11, _hireEveryMonth, 11);
+      // 追加の出来事4件（2027-01-01）で抽選が変わり、seed 11、さらに兆候つきの作り直しで seed 44 に移した.
+      final game = _botMonth(44, _hireEveryMonth, 11);
       expect(game.officeHeadcount, 10);
       expect(game.officeStage, PublicDemoOfficeStage.stationOffice);
       expect(game.management.salesRepHiredMonth, isNotNull);
@@ -357,8 +357,8 @@ void main() {
       // 年齢でエンジニア歴を打ち切らない変更（2026-12-27）で seed 44 の3月になった.
       // 入社前の案件をプレイヤーが選ぶ変更（2026-12-28）で seed 5 の3月になった.
       // 取引先の倒産の追加（2026-12-31）で seed 25 の3月になった.
-      // 追加の出来事4件（2027-01-01）で seed 68 の3月になった.
-      final game = _botMonth(68, _hireEveryMonth, 15);
+      // 追加の出来事4件（2027-01-01）で seed 68、兆候つきの作り直しで seed 5 の3月になった.
+      final game = _botMonth(5, _hireEveryMonth, 15);
       expect(game.officeHeadcount, 14);
       expect(game.officeStage, PublicDemoOfficeStage.buildingFloor);
       await _pump(tester, game);

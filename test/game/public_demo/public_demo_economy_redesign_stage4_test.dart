@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_management_state.dart';
+import 'package:smile_enjoy_story/game/public_demo/public_demo_event_arc.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_random_event.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_reputation.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_stage4_rules.dart';
@@ -65,8 +66,9 @@ void main() {
       );
     });
 
-    test('every event offers at most 3 options; an option that always '
-        'works shows no success chance; a chance comes with its reason', () {
+    test('every event offers at most 3 options (4 for the events with a '
+        'sign); an option that always works shows no success chance; a chance '
+        'comes with its reason', () {
       for (var seed = 0; seed < 80; seed++) {
         for (final aggregate in monthStarts(
           seed,
@@ -78,7 +80,18 @@ void main() {
           final isTrip =
               aggregate.currentRandomEvent!.kind ==
               PublicDemoRandomEventKind.companyTrip;
-          expect(options.length, inInclusiveRange(1, 3));
+          // 兆候のある4件（2027-01-01）は、4択まで出す.
+          expect(
+            options.length,
+            inInclusiveRange(
+              1,
+              PublicDemoEventArc.kinds.contains(
+                    aggregate.currentRandomEvent!.kind,
+                  )
+                  ? 4
+                  : 3,
+            ),
+          );
           for (final option in options) {
             if (option.chancePercent == null) {
               expect(option.chance, isNull);

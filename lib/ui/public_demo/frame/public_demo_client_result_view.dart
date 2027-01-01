@@ -71,6 +71,7 @@ class PublicDemoClientResultFlow extends StatefulWidget {
     required this.onReceive,
     required this.onDone,
     this.gauge,
+    this.breakdownLine,
     this.missedLine,
     this.rateLowered = false,
     this.reasonLines = const [],
@@ -93,6 +94,9 @@ class PublicDemoClientResultFlow extends StatefulWidget {
 
   /// 上位面談の最終の手応え。保存から再開したときは分からないので null.
   final int? gauge;
+
+  /// 手応えの内訳（受け答えと見込み）。保存から再開したときは null.
+  final String? breakdownLine;
 
   /// 「同席していれば補足できた場面」の1行（同席なしのときだけ）.
   final String? missedLine;
@@ -130,6 +134,7 @@ class _PublicDemoClientResultFlowState
         engineerName: widget.engineerName,
         interviewerId: widget.interviewerId,
         gauge: widget.gauge,
+        breakdownLine: widget.breakdownLine,
         missedLine: widget.missedLine,
         rateLowered: widget.rateLowered,
         reasonLines: widget.reasonLines,
@@ -158,6 +163,7 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
     required this.interviewerId,
     required this.onReceive,
     this.gauge,
+    this.breakdownLine,
     this.missedLine,
     this.rateLowered = false,
     this.reasonLines = const [],
@@ -171,6 +177,7 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
   final String engineerName;
   final String interviewerId;
   final int? gauge;
+  final String? breakdownLine;
   final String? clientOutlookLine;
   final String? missedLine;
   final bool rateLowered;
@@ -286,6 +293,12 @@ class PublicDemoPartnerPassedScene extends StatelessWidget {
             const SizedBox(height: 14),
             PublicDemoInterviewGauge(value: gauge!),
             const SizedBox(height: 4),
+            if (breakdownLine != null)
+              Text(
+                breakdownLine!,
+                key: const Key('public-demo-partner-passed-breakdown'),
+                style: const TextStyle(fontSize: 12, color: Colors.black54),
+              ),
             Text(
               '合格ライン${PublicDemoInterviewPlan.passLine}を超えた'
               '${reasonLines.isEmpty ? '' : '：${reasonLines.first}'}',

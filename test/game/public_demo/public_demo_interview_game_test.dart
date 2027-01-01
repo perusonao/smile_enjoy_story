@@ -112,7 +112,8 @@ void main() {
             run.passed,
             reason: 'seed $seed $moves gauge ${run.gauge}',
           );
-          expect(run.turns.last.gaugeAfter, run.gauge);
+          expect(run.turns.last.gaugeAfter, run.answerGauge);
+          expect(run.gauge, run.answerGauge + run.outlookDelta);
         }
       }
     });

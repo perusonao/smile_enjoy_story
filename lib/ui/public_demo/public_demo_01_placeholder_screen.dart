@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
+import '../../app/browser_trial.dart';
 import '../../game/public_demo/public_demo_aggregate.dart';
 import '../../game/public_demo/public_demo_annual_income.dart';
 import '../../game/public_demo/public_demo_enterprise_value.dart';
@@ -155,6 +156,7 @@ import 'public_demo_year_end_result_card.dart';
 import '../../game/public_demo/public_demo_numbers.dart';
 import 'frame/public_demo_toast.dart';
 import 'frame/public_demo_person_name.dart';
+import 'public_demo_browser_trial.dart';
 
 part 'public_demo_screen_frame.dart';
 part 'public_demo_screen_commands.dart';

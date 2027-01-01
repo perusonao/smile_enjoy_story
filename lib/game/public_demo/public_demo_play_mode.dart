@@ -105,6 +105,9 @@ class PublicDemoPlayMode {
     runEndMonth: PublicDemoCalendar.firstYearLastMonth,
   );
 
+  /// [体験版1年制限] 切り替え箇所はここ（1か所）. 関係する分岐の一覧は
+  /// `docs/TRIAL_BUILD_SWITCHES.md`.
+  ///
   /// リリース時に体験版を1年制限へ切り替えるためのフラグ（Owner決定 2026-12-21）.
   ///
   /// - `true`（テスト版・既定）: 公開版（体験版）でも年度末から次期へ進み続けられ、
@@ -222,6 +225,7 @@ class PublicDemoPlayMode {
   /// - リリース時（[isTrialUnlimitedYears] == false）: 体験版は1年目の年度末で
   ///   終了し、年数モードのみ [fixedYearChoices.last] まで継続可能.
   /// 目的達成・破産までは、もともと続けて遊ぶので対象外.
+  // [体験版1年制限] docs/TRIAL_BUILD_SWITCHES.md
   bool get canContinueAfterYearEnd => isTrialUnlimitedYears
       ? (kind == PublicDemoPlayModeKind.trial ||
             kind == PublicDemoPlayModeKind.fixedYears)

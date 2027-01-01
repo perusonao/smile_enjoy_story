@@ -180,6 +180,7 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
     if (state.isMonthCloseBlocked) return null;
     final month = state.month;
     final payMonth = PublicDemoBonus.nextBonusMonthFrom(month);
+    // [体験版1年制限] docs/TRIAL_BUILD_SWITCHES.md
     if (payMonth > state.runEndMonth && !state.playMode.canContinueAfterYearEnd) {
       return null;
     }

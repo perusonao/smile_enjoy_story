@@ -8,6 +8,16 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2027-01-01）— 増員の候補から参画決定済みの人を除く
+
+朝テストプレイ5件の残りの1件。経済の数値・セーブ形式は変えない。iOSビルドは起動しない。
+Draft PR（ブランチ`claude/lucid-meitner-av0gx8-staff-candidates`、マージしない）。
+追記: PR #409は、Ownerの承認を受けて競合解消後にCI通過を条件にマージする。
+
+Report: `docs/reports/2027-01-01_staff_candidates_exclude_decided.md`
+
+---
+
 ## Owner指示（2027-01-01）— 朝テストプレイ5件のうち前倒しの3件
 
 次の3件を1件ずつDraft PRにする（マージしない）。iOSビルドはまとめ回しのため起動しない。

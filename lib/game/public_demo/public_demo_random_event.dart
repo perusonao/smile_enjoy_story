@@ -92,6 +92,18 @@ class PublicDemoRandomEventInstance {
   /// 社員旅行: 実際に行った人（選んだときに決まる。古いセーブには無い）.
   final List<String> attendeeIds;
 
+  /// 相手（[targetId]）だけを替えた同じ出来事.
+  PublicDemoRandomEventInstance withTarget(String id) =>
+      PublicDemoRandomEventInstance(
+        kind: kind,
+        month: month,
+        targetId: id,
+        clientEngineerId: clientEngineerId,
+        archetypeKey: archetypeKey,
+        memberIds: memberIds,
+        attendeeIds: attendeeIds,
+      );
+
   /// 行った人を記録した同じ出来事.
   PublicDemoRandomEventInstance withAttendees(List<String> ids) =>
       PublicDemoRandomEventInstance(

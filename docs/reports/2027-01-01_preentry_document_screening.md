@@ -24,4 +24,10 @@
 
 ## 検証
 
-VERIFY
+| 項目 | 結果 |
+|---|---|
+| `flutter analyze` | 指摘なし |
+| `flutter test`（全件） | 4124件すべて成功 |
+| 1000シード（`simulate_public_demo_economy_redesign.dart 1000 0 stage4`） | main（50d1e35）と出力が完全に一致 |
+
+iOSビルドは起動していない。実機・Playwrightは未確認。

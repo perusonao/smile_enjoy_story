@@ -126,6 +126,7 @@ class SesApp extends StatelessWidget {
           title: 'S.E.S. - Smile. Enjoy. Story.',
           debugShowCheckedModeBanner: false,
           theme: SesTheme.build(),
+          builder: (context, child) => PhoneViewport(child: child!),
           home: _GameRoot(
             experience: experience,
             openingMarker: openingMarker,

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../app/browser_trial.dart';
 import '../../game/public_demo/public_demo_play_mode.dart';
 import '../../game/public_demo/public_demo_sales.dart';
 import 'frame/public_demo_face.dart';
+import 'public_demo_browser_trial.dart';
 
 /// FIRST-FUN-YEAR P1 (Issue #229) の開始画面.
 ///
@@ -210,6 +212,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (BrowserTrial.isBrowserTrial) _browserTrialRow(),
             const Text(
               'SES会社、はじめます',
               style: TextStyle(
@@ -232,6 +235,7 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
                 color: Colors.white.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(10),
               ),
+              // [体験版1年制限] docs/TRIAL_BUILD_SWITCHES.md
               child: Text(
                 productModeLabel != null
                     ? '製品版「$productModeLabel」（赤字続きで倒産）'
@@ -268,6 +272,35 @@ class PublicDemoOpeningContextScreen extends StatelessWidget {
           ],
         ),
       ),
+    ),
+  );
+
+  /// ブラウザ体験版の札と、アプリ版の案内を開くボタン.
+  Widget _browserTrialRow() => Builder(
+    builder: (context) => Row(
+      key: const Key('public-demo-opening-browser-trial'),
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const PublicDemoBrowserTrialBadge(fontSize: 12),
+        const SizedBox(width: 4),
+        TextButton(
+          key: const Key('public-demo-opening-app-version'),
+          style: TextButton.styleFrom(
+            foregroundColor: Colors.white,
+            visualDensity: VisualDensity.compact,
+          ),
+          onPressed: () => showPublicDemoAppVersionDialog(context),
+          child: const Text(
+            'アプリ版はこちら ›',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              decoration: TextDecoration.underline,
+              decorationColor: Colors.white,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 

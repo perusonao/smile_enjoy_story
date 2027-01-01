@@ -2344,6 +2344,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
 
     // 定年・再雇用: 定年退職（断った人）と、65歳になる前の年度末を迎えた
     // 再雇用の人。年度の終わりで続けられるプレイでは、3月の締めでも行う.
+    // [体験版1年制限] docs/TRIAL_BUILD_SWITCHES.md
     if (!yearEnd || state.playMode.canContinueAfterYearEnd) {
       for (final engineer in [...nextWorkflow.engineers]) {
         final record = m.retirements[engineer.id];

@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'public_demo_client_book.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_interview_judgement.dart';
@@ -125,6 +127,7 @@ class PublicDemoInterviewRun {
     required this.plan,
     required this.turns,
     required this.gauge,
+    required this.answerGauge,
     required this.effectiveRate,
     required this.rateLowered,
   });
@@ -132,8 +135,15 @@ class PublicDemoInterviewRun {
   final PublicDemoInterviewPlan plan;
   final List<PublicDemoInterviewTurn> turns;
 
-  /// 今の手応え（0〜100）.
+  /// 今の手応え（0〜100）. 途中は受け答えだけの分、3問目のあとは
+  /// 見込み（[outlookDelta]）を足した合否判定の値.
   final int gauge;
+
+  /// 受け答えだけの手応え（問いごとの上げ下げの結果）.
+  final int answerGauge;
+
+  /// 3問のあとに足す、経験・案件の難しさなどの見込み（途中は0）.
+  int get outlookDelta => gauge - answerGauge;
 
   /// 振る舞いを反映した合格率（%）.
   final int effectiveRate;
@@ -183,11 +193,16 @@ class PublicDemoInterviewRun {
       if (plan.strictness == PublicDemoInterviewStrictness.strict) {
         texts.add('$place厳しい案件で、見込みに届かなかった');
       }
-      if (texts.isEmpty) texts.add('あと一歩、合格の見込みに届かなかった');
+      if (texts.isEmpty) {
+        texts.add(
+          outlookDelta < 0
+              ? '経験や案件の条件から見た見込みが、あと一歩届かなかった'
+              : 'あと一歩、合格の見込みに届かなかった',
+        );
+      }
     }
     return [
-      for (final text in texts)
-        PublicDemoInterviewFactor(text, good: passed),
+      for (final text in texts) PublicDemoInterviewFactor(text, good: passed),
     ];
   }
 
@@ -205,9 +220,7 @@ class PublicDemoInterviewRun {
         ? advice.fit == PublicDemoAttendFit.alone
         : advice.fit == PublicDemoAttendFit.attend;
     if (against && effectiveRate + plan.attendTilt.abs() > plan.roll) {
-      return plan.attended
-          ? '本人だけ向きの面談に同席したことが響いた'
-          : '同席向きの面談を本人だけで受けたことが響いた';
+      return plan.attended ? '本人だけ向きの面談に同席したことが響いた' : '同席向きの面談を本人だけで受けたことが響いた';
     }
     return null;
   }
@@ -299,6 +312,21 @@ class PublicDemoInterviewPlan {
 
   /// 始まりの手応え.
   static const int startGauge = 50;
+
+  /// よい答え1問で上がる手応え.
+  static const int goodAnswerGain = 8;
+
+  /// 期待値を下げすぎた答えで上がる手応え（通したが、条件は下がる）.
+  static const int overAdjustGain = 3;
+
+  /// 詰まった答え1問で下がる手応え（振る舞いの減点がないとき）.
+  static const int badAnswerLoss = 6;
+
+  /// 減点がある問いで最低限下がる手応え.
+  static const int penaltyLossFloor = 4;
+
+  /// 盛った経歴を突っ込まれたときに下がる手応え.
+  static const int probeLoss = 30;
 
   /// 答えられる質問に口を挟む（本人が答えられないと見られる）.
   static const int strongSupportPenalty = 6;
@@ -637,15 +665,15 @@ class PublicDemoInterviewPlan {
   PublicDemoInterviewRun play(List<PublicDemoInterviewMove> moves) {
     final used = attended ? moves : autoMoves;
     final count = moves.length.clamp(0, questions.length);
-    // 運の分（振る舞いを入れない最終の手応え − 始まり）を3問に配る。
-    // よい答えの問いは上がり、詰まった問いは下がる。最後の問いで残りを
-    // 合わせるので、3問目のあとの手応えは必ず合否と一致する.
+    // 問いごとの手応えは答えのよしあしだけで上げ下げする（よい答えは必ず
+    // 上がり、詰まった・減点の答えは必ず下がる）。運の分（経験・案件の
+    // 難しさなどの見込み）は3問に混ぜず、3問目のあとに別に足す。足した値は
+    // 必ず合否と一致する.
     final luck = (passLine - startGauge) + (baseRate - roll - 0.5) / 2;
     final n = questions.length;
-    var luckUsed = 0.0;
     // 盛った経歴を突っ込まれたら、1問目で大きく下がる（必ず見送り）.
     final probeDrop = probed ? (luck - 2).clamp(0, 200) + 8 : 0.0;
-    var gauge = startGauge.toDouble();
+    var gauge = startGauge;
     var choiceTotal = 0;
     var supports = 0;
     var adjusts = 0;
@@ -710,10 +738,6 @@ class PublicDemoInterviewPlan {
         }
       }
       choiceTotal += choice;
-      // 上限で合格率を切る分は、最後の手応えからも引く（手応えと合否を一致）.
-      final over = i == n - 1
-          ? (baseRate + choiceTotal - rateCap).clamp(0, 200)
-          : 0;
       final before = gauge;
       final isProbe = probed && i == 0;
       // 社員がよい答えを返せたか（答えられる質問を任せた、詰まる質問を
@@ -728,11 +752,15 @@ class PublicDemoInterviewPlan {
                   PublicDemoInterviewMove.adjust => true,
                 }
               : isStrong);
-      final share = i == n - 1 ? luck - luckUsed : luck / n + (good ? 4 : -4);
-      luckUsed += share;
-      gauge += share + choice / 2 - over / 2 - (isProbe ? probeDrop : 0);
-      final shownBefore = before.clamp(0, 100).floor();
-      final shownAfter = gauge.clamp(0, 100).floor();
+      final lowered = isProbe || !good || choice < 0 || overSupport;
+      final step = isProbe
+          ? -probeLoss
+          : lowered
+          ? (choice < 0 ? min(choice, -penaltyLossFloor) : -badAnswerLoss)
+          : overAdjust
+          ? overAdjustGain
+          : goodAnswerGain + choice ~/ 2;
+      gauge = (gauge + step).clamp(0, 100);
       final delta = gauge - before;
       final refused =
           attended &&
@@ -757,12 +785,13 @@ class PublicDemoInterviewPlan {
           move: move,
           presidentLine: attended ? _presidentLine(move, isStrong) : null,
           answer: _answer(question, move, isStrong, attended: attended),
-          gaugeBefore: shownBefore,
-          gaugeAfter: shownAfter,
+          gaugeBefore: before,
+          gaugeAfter: gauge,
           mood: mood,
           handled: good,
           probe: isProbe,
-          penaltyNote: choice < 0 && penalties.isNotEmpty
+          // 減点の理由は、手応えが実際に下がった問いにだけ出す.
+          penaltyNote: delta < 0 && penalties.isNotEmpty
               ? penalties.join('・')
               : null,
           reaction: isProbe
@@ -775,10 +804,18 @@ class PublicDemoInterviewPlan {
         ),
       );
     }
+    // 合否判定の手応え: 始まり＋見込み＋振る舞い。上限で合格率を切る分は
+    // ここからも引く（手応えと合否を一致させる）.
+    final finished = count >= n;
+    final over = (baseRate + choiceTotal - rateCap).clamp(0, 200);
+    final judged = (startGauge + luck + (choiceTotal - over) / 2 - probeDrop)
+        .clamp(0, 100)
+        .floor();
     return PublicDemoInterviewRun(
       plan: this,
       turns: List.unmodifiable(turns),
-      gauge: gauge.clamp(0, 100).floor(),
+      gauge: finished ? judged : gauge,
+      answerGauge: gauge,
       effectiveRate: (baseRate + choiceTotal).clamp(0, rateCap),
       rateLowered: rateLowered,
     );

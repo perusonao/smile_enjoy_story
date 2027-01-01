@@ -164,7 +164,7 @@ void main() {
     for (var i = 0; i < 3; i++) {
       expect(find.byKey(Key('public-demo-cash-road-step-$i')), findsOneWidget);
     }
-    expect(find.text('参画決定'), findsOneWidget);
+    expect(find.text('参画を決める'), findsOneWidget);
     expect(find.text('稼働・売上'), findsOneWidget);
     expect(find.text('入金'), findsOneWidget);
     expect(find.textContaining('4月・今ここ'), findsOneWidget);
@@ -259,7 +259,7 @@ void main() {
 
   testWidgets('読み上げ: 駅・今ここ・融資・待機を1文にまとめる', (tester) async {
     final label = PublicDemoCashRoadData.of(_botMonth(3, 4))!.semanticLabel;
-    expect(label, contains('4月参画決定（今ここ）'));
+    expect(label, contains('4月参画を決める（今ここ）'));
     expect(label, contains('6月末入金'));
     expect(label, contains('5月は創業融資300万円を決める月'));
     expect(label, contains('待機'));

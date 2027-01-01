@@ -13,18 +13,13 @@ grep -rn "\[体験版1年制限\]" lib
 
 | 値 | 体験版の動き |
 | --- | --- |
-| `true`（**現在の既定**） | 年数制限なし。年度末から次の年へ進める |
-| `false` | 1年目の3月で終了。2年目へは進めない |
+| `false`（**現在の既定**、Owner指示 2027-01-01 の課金実装） | 1年目の3月で終了。2年目へは進めない |
+| `true` | 年数制限なし。年度末から次の年へ進める（テストプレイ用） |
 
-切り替え方はどちらか一方。
-
-- ビルドごと: `flutter build ... --dart-define=SES_TRIAL_UNLIMITED_YEARS=false`
-- 全ビルドの既定: 定数の `defaultValue: true` を `false` にする
-
-定数の既定を変えると、iOS／Androidのビルドにも効く。ブラウザ版だけを制限する
-なら、Web のビルドコマンドにだけ `--dart-define` を足す。公開サイトの Web
-ビルドは `.github/workflows/e2e.yml` の「flutter build web」ステップ
-（現在は指定なし＝年数制限なし）。
+制限を外すには、ビルドに
+`--dart-define=SES_TRIAL_UNLIMITED_YEARS=true` を足す。既定は全ビルド
+（Web・iOS・Android）に効き、公開サイトの Web ビルド
+（`.github/workflows/e2e.yml`）も指定なしなので1年制限になる。
 
 テストでは `PublicDemoPlayMode.trialUnlimitedYearsForTesting` で上書きする。
 
@@ -41,6 +36,11 @@ grep -rn "\[体験版1年制限\]" lib
 
 「1年の目標」などの固定の文言と、1年目の最後の月
 （`PublicDemoCalendar.firstYearLastMonth`）は、この切り替えでは変わらない。
+
+## 製品版の解放（買い切り課金）
+
+`lib/app/purchase/`。iOS／Android で購入済みなら、遊び方の選択（3モード）が出る。
+体験版の周回そのものは上の1年制限のまま。
 
 ## ブラウザ体験版のバッジとアプリ版への導線
 

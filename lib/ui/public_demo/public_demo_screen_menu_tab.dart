@@ -70,6 +70,19 @@ extension _SMenuTab on _S {
       padding: const EdgeInsets.all(16),
       children: [
         _sectionHeader('メニュー', icon: Icons.menu_outlined),
+        if (_fullVersionEntryVisible) ...[
+          _playerMenuRow(
+            const Key('public-demo-menu-full-version'),
+            widget.fullVersion!.isOwned
+                ? Icons.verified_outlined
+                : Icons.lock_open_outlined,
+            widget.fullVersion!.isOwned
+                ? '製品版 購入済み（遊び方を選ぶ）'
+                : '製品版を購入・復元',
+            () => unawaited(_openFullVersion()),
+          ),
+          const SizedBox(height: 16),
+        ],
         if (BrowserTrial.isBrowserTrial) ...[
           const PublicDemoMenuCard(
             key: Key('public-demo-menu-browser-trial'),

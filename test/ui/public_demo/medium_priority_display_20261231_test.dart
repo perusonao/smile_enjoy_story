@@ -46,10 +46,11 @@ void main() {
         continue;
       }
       booked++;
+      final taken = game.clientHeadcount(clientId).length;
+      final capacity = game.clientCapacity(clientId);
       expect(
         note,
-        '枠${game.clientHeadcount(clientId).length}'
-        '/${game.clientCapacity(clientId)}人',
+        '枠$taken/$capacity人${taken >= capacity ? '（満員）' : ''}',
       );
     }
     expect(booked, greaterThan(0));

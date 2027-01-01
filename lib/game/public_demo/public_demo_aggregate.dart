@@ -2427,6 +2427,12 @@ class PublicDemoAggregate {
           .map((engineer) => engineer.id)
           .toSet(),
       workflow: nextWorkflow,
+      // 参画した月数を数えるのは、締めの前からあった契約だけ. この締めで
+      // できた行（5月に受注した人・入社した人の契約）は、5月は請求して
+      // いない. 数えると「参画開始5月」になり、提案時の「6月〜」と食い違う.
+      creditableEngineerIds: {
+        for (final assignment in workflow.assignments) assignment.engineerId,
+      },
     );
     final closedState = _withReceivableShares(
       PublicDemoMonthlyClose.closeMay(
@@ -2816,6 +2822,7 @@ class PublicDemoAggregate {
   ({PublicDemoState state, PublicDemoWorkflowState workflow}) _closeGrowth(
     Set<String> assignedEngineerIds, {
     PublicDemoWorkflowState? workflow,
+    Set<String>? creditableEngineerIds,
   }) {
     final effectiveWorkflow = workflow ?? this.workflow;
     final grownState = state.applyMonthlyGrowth(
@@ -2833,7 +2840,11 @@ class PublicDemoAggregate {
       state: grownState,
       workflow: identical(grownState, state)
           ? effectiveWorkflow
-          : effectiveWorkflow.creditAssignmentMonths(assignedEngineerIds),
+          : effectiveWorkflow.creditAssignmentMonths(
+              creditableEngineerIds == null
+                  ? assignedEngineerIds
+                  : assignedEngineerIds.intersection(creditableEngineerIds),
+            ),
     );
   }
 

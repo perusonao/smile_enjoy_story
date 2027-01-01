@@ -259,9 +259,11 @@ extension _SMenuTab on _S {
     builder: (dialogContext) => AlertDialog(
       key: const Key('public-demo-help-dialog'),
       title: const Text('遊び方'),
-      content: const SingleChildScrollView(
+      content: SingleChildScrollView(
         child: Text(
           '・4月から翌年3月まで、1か月ずつ会社を育てます。\n'
+          // [体験版1年制限] docs/TRIAL_BUILD_SWITCHES.md
+          '${publicDemoTrialLimitNotice(s.playMode) == null ? '' : '・${publicDemoTrialLimitNotice(s.playMode)}\n'}'
           '・ホームの「今月の必須」は区分ごとのカードの枚数、「任意・繰越」は判断の件数です。後回しできるものは「あとで」で次へ送れます。\n'
           '・社員を案件に提案し、面談に通ると売上になります（入金は翌月）。待機中は給与だけが出ていきます。\n'
           '・下の「月を進める」で今月を締めます。決める必要のある判断（融資など）が残っていれば、先に決めます。\n'

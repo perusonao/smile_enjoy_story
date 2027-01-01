@@ -2018,9 +2018,13 @@ class PublicDemoOfficePicture extends StatelessWidget {
     final full = headcount >= stage.capacity;
     final seats = <({int row, Widget child})>[];
     final overlays = <Widget>[];
+    // 隣の机との中心の間隔. 名札の幅はこれを超えない（超えると名札どうしが
+    // 重なっていた）.
+    final cell = figureWidth / (1 + columnOverlap);
+    final plates = <Rect>[];
+    final bubbles = <({String id, Rect rect})>[];
     for (var index = 0; index < stage.capacity; index++) {
       final seat = seatOf(stage, index, columns: columns);
-      final cell = figureWidth / (1 + columnOverlap);
       final stagger = rows > 1 ? figureWidth * rowStagger : 0.0;
       final gridLeft = roomLeft + (roomWidth - (cell * columns + stagger)) / 2;
       // 手前から数えて奇数の列だけ右へずらす.
@@ -2033,7 +2037,14 @@ class PublicDemoOfficePicture extends StatelessWidget {
       final top = blockTop + seat.row * rowStep;
       final member = index < members.length ? members[index] : null;
       final left = centerX - figureWidth / 2;
-      if (member != null) overlays.addAll(_labels(member, left, top, figure));
+      if (member != null) {
+        final plate = plateRect(member, left, top, figure, cell);
+        plates.add(plate);
+        overlays.add(_nameplate(member, plate, figure));
+        if (waitingIds.contains(member.id)) {
+          bubbles.add((id: member.id, rect: bubbleRect(left, top, figure)));
+        }
+      }
       seats.add((
         row: seat.row,
         child: Positioned(
@@ -2046,6 +2057,18 @@ class PublicDemoOfficePicture extends StatelessWidget {
               : _seat(member, figure),
         ),
       ));
+    }
+    // 「！」は名札を避けて置く（全員の名札の位置が決まってから）.
+    for (final bubble in bubbles) {
+      final rect = clearOfPlates(bubble.rect, plates);
+      overlays.add(
+        Positioned(
+          key: Key('public-demo-office-bubble-${bubble.id}'),
+          left: rect.left,
+          top: rect.top,
+          child: IgnorePointer(child: _bubble(figure)),
+        ),
+      );
     }
     // 奥の列から描く（手前の人が前に重なる）.
     seats.sort((a, b) => a.row.compareTo(b.row));
@@ -2088,6 +2111,10 @@ class PublicDemoOfficePicture extends StatelessWidget {
           left: joiningCount > 0 ? 6 : roomLeft + 6,
           right: 6,
           top: 5,
+          // 札の段の高さは固定（下のホワイトボードの位置が決まっている）.
+          // 文字を大きくすると札が伸びてボードに被っていたので、段の高さに
+          // 収め、入らない分は札を縮める.
+          height: chipHeight,
           child: Row(
             children: [
               Expanded(
@@ -2101,10 +2128,15 @@ class PublicDemoOfficePicture extends StatelessWidget {
               ),
               if (returnDay case final status?) ...[
                 const SizedBox(width: 4),
-                PublicDemoReturnDayChip(
-                    status: status,
-                    onTap: onOpenReturnDay,
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: PublicDemoReturnDayChip(
+                      status: status,
+                      onTap: onOpenReturnDay,
+                    ),
                   ),
+                ),
               ],
             ],
           ),
@@ -2204,39 +2236,75 @@ class PublicDemoOfficePicture extends StatelessWidget {
         PublicDemoOfficeMemberKind.joining => '${member.name}・入社予定',
       };
 
-  /// [member] の名札（机の前）と、判断待ちなら吹き出し（頭の左上）.
-  List<Widget> _labels(
+  static double _plateFontSize(double size) =>
+      size >= 100 ? 12.0 : (size >= 70 ? 10.5 : 9.0);
+
+  /// [member] の名札の場所（机の前）. 幅は机の間隔 [cell] を超えない.
+  /// 名札はこの中に収め、入らない長い姓は縮める（切らない）.
+  Rect plateRect(
     PublicDemoOfficeMember member,
     double left,
     double top,
     double size,
+    double cell,
   ) {
     final width = size * PublicDemoChibiLayout.aspect;
-    final plateSize = size >= 100 ? 12.0 : (size >= 70 ? 10.5 : 9.0);
+    final fontSize = _plateFontSize(size);
+    final plateWidth = math.max(12.0, math.min(size * 0.9, cell - 2));
+    final lines = member.kind == PublicDemoOfficeMemberKind.joining ? 2 : 1;
+    return Rect.fromLTWH(
+      left + width * PublicDemoChibiLayout.plateX - plateWidth / 2,
+      top + size * PublicDemoChibiLayout.plateY - fontSize * 0.8,
+      plateWidth,
+      lines * (fontSize * 1.15 + 4),
+    );
+  }
+
+  /// 判断待ちの吹き出し（頭の左上）の場所.
+  static Rect bubbleRect(double left, double top, double size) {
+    final width = size * PublicDemoChibiLayout.aspect;
     final bubble = _bubbleSize(size);
-    return [
-      Positioned(
-        left: left + width * PublicDemoChibiLayout.plateX - size * 0.45,
-        width: size * 0.9,
-        top: top + size * PublicDemoChibiLayout.plateY - plateSize * 0.8,
-        child: IgnorePointer(
-          child: ExcludeSemantics(
-            child: Center(
-              child: member.kind == PublicDemoOfficeMemberKind.joining
-                  ? _joiningPlate(member, plateSize)
-                  : _plate(member.plate ?? surnameOf(member.name), plateSize),
-            ),
+    return Rect.fromLTWH(
+      left + width * PublicDemoChibiLayout.bubbleX - bubble / 2,
+      top + size * PublicDemoChibiLayout.bubbleY - bubble / 2,
+      bubble,
+      bubble,
+    );
+  }
+
+  /// [bubble] が名札（たいてい奥の列の人のもの）に被るときは、名札の上へ
+  /// 逃がす.
+  static Rect clearOfPlates(Rect bubble, List<Rect> plates) {
+    var rect = bubble;
+    // 下の名札から順に見れば、上へ逃がした先の名札も拾える.
+    for (final plate in [...plates]..sort((a, b) => b.top.compareTo(a.top))) {
+      if (rect.overlaps(plate)) {
+        rect = rect.shift(Offset(0, plate.top - rect.bottom));
+      }
+    }
+    return rect.top < 0 ? rect.shift(Offset(0, -rect.top)) : rect;
+  }
+
+  Widget _nameplate(PublicDemoOfficeMember member, Rect rect, double size) {
+    final fontSize = _plateFontSize(size);
+    return Positioned(
+      key: Key('public-demo-office-plate-${member.id}'),
+      left: rect.left,
+      width: rect.width,
+      top: rect.top,
+      height: rect.height,
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topCenter,
+            child: member.kind == PublicDemoOfficeMemberKind.joining
+                ? _joiningPlate(member, fontSize)
+                : _plate(member.plate ?? surnameOf(member.name), fontSize),
           ),
         ),
       ),
-      if (waitingIds.contains(member.id))
-        Positioned(
-          key: Key('public-demo-office-bubble-${member.id}'),
-          left: left + width * PublicDemoChibiLayout.bubbleX - bubble / 2,
-          top: top + size * PublicDemoChibiLayout.bubbleY - bubble / 2,
-          child: IgnorePointer(child: _bubble(size)),
-        ),
-    ];
+    );
   }
 
   /// 入社予定の人の名札: 姓の下に「入社予定」（まだ会社にいないと分かる）.

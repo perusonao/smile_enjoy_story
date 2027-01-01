@@ -241,7 +241,9 @@ class PublicDemoSalesDecisions {
     final taken = aggregate
         .clientHeadcount(clientId, excluding: excluding)
         .length;
-    return '枠$taken/${aggregate.clientCapacity(clientId)}人';
+    final capacity = aggregate.clientCapacity(clientId);
+    // 上限に届いているかは、数字を比べなくても分かるようにする.
+    return '枠$taken/$capacity人${taken >= capacity ? '（満員）' : ''}';
   }
 
   /// 「アクシスソフト（初取引）・SE／単価62万円・金融・出社」.
@@ -1290,7 +1292,8 @@ class PublicDemoSalesDecisions {
   }
 
   static const String _overallLegend =
-      '％＝上位会社と客先の2回とも通る見込み。${PublicDemoChance.percentLegend}';
+      '％＝上位会社と客先の2回とも通る見込み（下は1回目・2回目の内訳）。'
+      '${PublicDemoChance.percentLegend}';
 
   /// 面談の点数の境目（[chanceOfScore] と同じ）.
   static const String interviewScoreLegend =
@@ -1316,29 +1319,44 @@ class PublicDemoSalesDecisions {
     // （テストプレイ 2026-12-24 夜）.
     int? percent;
     int? alonePercent;
+    // 2段階の内訳（1回目＝上位会社、2回目＝客先）. 通しの％だけを出すと、
+    // 次の客先面談の％と比べて「下がった／上がった」と読めてしまう.
+    String? stages;
+    String? aloneStages;
     final String reason;
     if (fit != null) {
       // 同席・本人だけの成功率は、判定と同じ面談の計算から出す（2026-12-24:
       // 表示と判定が食い違わないように）. 客先面談は判定そのものの合格率.
-      int percentOf(bool attended) {
+      (int, String?) percentOf(bool attended) {
         final plan = aggregate.interviewPlanFor(
           id,
           partner: !atClient,
           attended: attended && !atClient,
         );
-        if (plan == null) return chancePercentWithPadding(fit, fit.chance);
+        if (plan == null) {
+          return (chancePercentWithPadding(fit, fit.chance), null);
+        }
         final step = plan
             .play(plan.attended ? plan.bestMoves : plan.autoMoves)
             .effectiveRate;
-        if (atClient) return step;
-        return chancePercentWithPadding(
-          fit,
-          (step * fit.clientStepRate / 100).round().clamp(5, 95),
+        if (atClient) return (step, null);
+        // 2回目は、客先の判定そのものの合格率（実務未経験の上限などが
+        // かかった値）を使う. 上限のない素の値を掛けると、次の画面の
+        // 「客先の合格率」より通しの％が高く出ていた. 盛って出している分の
+        // 突っ込み（1回目で起きる）は、1回目に含める.
+        final client = _clientPassRate(aggregate, id) ?? fit.clientStepRate;
+        final first = chancePercentWithPadding(fit, step);
+        return (
+          chancePercentWithPadding(
+            fit,
+            (step * client / 100).round().clamp(5, 95),
+          ),
+          '上位$first%\n客先$client%',
         );
       }
 
-      percent = percentOf(true);
-      alonePercent = percentOf(false);
+      (percent, stages) = percentOf(true);
+      (alonePercent, aloneStages) = percentOf(false);
       // 1回の面談の合格率（%）は判定どおりに出し、札は未経験なら「中」まで.
       chance = ratingFor(fit, percent);
       aloneChance = ratingFor(fit, alonePercent);
@@ -1363,8 +1381,9 @@ class PublicDemoSalesDecisions {
         title: '$nameの客先面談',
         chanceLegend: fit == null
             ? interviewScoreLegend
-            : '％＝客先面談に通る見込み。${PublicDemoChance.percentLegend}',
-        situation: '上位会社面談は合格。次は客先面談（合格で受注）',
+            : '％＝2回目の客先面談に通る見込み（1回目の出来を反映済み）。'
+                  '${PublicDemoChance.percentLegend}',
+        situation: '1回目の上位会社面談は合格。次は2回目の客先面談（合格で受注）',
         hiyoriOpinion: '客先面談は本人だけで受けます。',
         salesOpinion: '今月決めれば早く稼げます。',
         salesVoiceName: _voice(aggregate),
@@ -1491,6 +1510,7 @@ class PublicDemoSalesDecisions {
           lowerNote: lowerNote,
           chance: chance,
           chanceNote: percent == null ? null : '$percent%',
+          chanceStages: stages,
           chanceReason: reason,
           ifDeclined: '同席なしで受けるか、取り下げる',
           disabledReason: noTurn,
@@ -1511,6 +1531,7 @@ class PublicDemoSalesDecisions {
               : null,
           chance: aloneChance,
           chanceNote: alonePercent == null ? null : '$alonePercent%',
+          chanceStages: aloneStages,
           chanceReason: reason,
           ifDeclined: '行動を使わない',
           warning: _proposedDeficit(aggregate, id),

@@ -60,6 +60,7 @@ class PublicDemoDecisionOption {
     this.disabledReason,
     this.personId,
     this.chanceNote,
+    this.chanceStages,
     this.pass = false,
     this.merit,
     this.demerit,
@@ -96,6 +97,9 @@ class PublicDemoDecisionOption {
   /// 成功率の円の下に出す短い数字（「72点」「85%」）。同じ「高」でも
   /// 選択肢ごとの差が読めるようにする（プレイ検証の指摘2）.
   final String? chanceNote;
+
+  /// 面談が2段階のときの内訳（「上位82%\n客先75%」）. [chanceNote] の下に出す.
+  final String? chanceStages;
 
   /// 見送る・閉じる側と、何もしない・そのまま受ける側の選択肢。「選ばないと：」
   /// の行を出さない（「見送る」を選ばないと「採用する」、と逆に読めてしまう
@@ -149,6 +153,7 @@ class PublicDemoDecisionOption {
     disabledReason: disabledReason,
     personId: personId,
     chanceNote: chanceNote,
+    chanceStages: chanceStages,
     pass: pass,
     merit: merit,
     demerit: demerit,
@@ -746,6 +751,7 @@ class _OptionButton extends StatelessWidget {
                     optionId: option.id,
                     chance: chance,
                     note: option.chanceNote,
+                    stages: option.chanceStages,
                     enabled: enabled,
                   ),
                 ],
@@ -803,7 +809,10 @@ class _ChanceCircle extends StatelessWidget {
     required this.chance,
     required this.note,
     required this.enabled,
+    this.stages,
   });
+
+  final String? stages;
 
   final String optionId;
   final PublicDemoChance chance;
@@ -814,7 +823,9 @@ class _ChanceCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = publicDemoChanceColor(chance);
     return Semantics(
-      label: '成功率 ${chance.label}${note == null ? '' : ' $note'}',
+      label:
+          '成功率 ${chance.label}${note == null ? '' : ' $note'}'
+          '${stages == null ? '' : ' ${stages!.replaceAll('\n', ' ')}'}',
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -856,6 +867,17 @@ class _ChanceCircle extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: enabled ? color : Colors.black38,
+              ),
+            ),
+          if (stages != null)
+            Text(
+              stages!,
+              key: Key('public-demo-decision-chance-stages-$optionId'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 9.5,
+                height: 1.2,
+                color: Colors.black54,
               ),
             ),
         ],

@@ -8,6 +8,16 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2027-01-01）— 体験版の切り替え箇所の明記と、ブラウザ体験版の表示
+
+1年制限の値は変えず、切り替え箇所を目印とドキュメントで明記する。ブラウザ版に
+「ブラウザ体験版」の札とアプリ版への導線を足す（配信ページのURLは未定のため
+「準備中」）。iOSビルドは起動しない。Draft PR（ブランチ`claude/vigilant-feynman-jv869z`）。
+
+Report: `docs/reports/2027-01-01_browser_trial_badge.md`
+
+---
+
 ## Owner指示（2027-01-01）— 残りの低2件（デスクトップ余白・支払い後の現金見込み）
 
 広い画面で全画面の画面だけが横いっぱいに広がる点と、賞与の査定の「支払い後の現金見込み」の意味を直す。

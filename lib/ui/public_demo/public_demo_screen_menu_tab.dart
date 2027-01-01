@@ -70,6 +70,23 @@ extension _SMenuTab on _S {
       padding: const EdgeInsets.all(16),
       children: [
         _sectionHeader('メニュー', icon: Icons.menu_outlined),
+        if (BrowserTrial.isBrowserTrial) ...[
+          const PublicDemoMenuCard(
+            key: Key('public-demo-menu-browser-trial'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  PublicDemoBrowserTrialBadge.label,
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                SizedBox(height: 4),
+                PublicDemoAppVersionLink(),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         // 1年目のガイド: 開始画面の切り替え・吹き出しの「案内を閉じる」と同じ設定.
         _guideSettingCard(
           Material(

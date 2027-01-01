@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../app/browser_trial.dart';
+import '../public_demo_browser_trial.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../asset_paths.dart';
@@ -133,6 +136,10 @@ class PublicDemoTopBar extends StatelessWidget {
                       color: Colors.white,
                     ),
                   ),
+                  if (BrowserTrial.isBrowserTrial)
+                    const PublicDemoBrowserTrialBadge(
+                      key: Key('public-demo-top-bar-browser-trial'),
+                    ),
                   if (display.monthProgressLabel case final progress?)
                     Text(
                       progress,

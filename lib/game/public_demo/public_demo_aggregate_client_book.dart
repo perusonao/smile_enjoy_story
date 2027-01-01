@@ -1254,6 +1254,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
   /// 開拓が、終わりの月までに開通できるか（Owner決定 2026-12-21）. 開通に
   /// 間に合わない開拓は、開拓中と表示されたまま取引が始まらない状態になるので、
   /// 始められない. 年度末から次の年へ進める遊び方は、年をまたいで開通できる.
+  // [体験版1年制限] docs/TRIAL_BUILD_SWITCHES.md
   bool get prospectOpensInTime =>
       state.playMode.canContinueAfterYearEnd ||
       prospectOpenMonth <= state.runEndMonth;
@@ -1271,6 +1272,7 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
 
   /// 「8月から提案できる」. 開通が最後の月で、提案できる月が残らないときは
   /// その旨を書く.
+  // [体験版1年制限] docs/TRIAL_BUILD_SWITCHES.md
   String get prospectProposableLabel =>
       state.playMode.canContinueAfterYearEnd ||
           prospectProposableMonth <= state.runEndMonth

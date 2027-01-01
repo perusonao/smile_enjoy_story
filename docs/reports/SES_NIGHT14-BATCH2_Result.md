@@ -57,6 +57,17 @@
 - 追加: `public_demo_industry_news_test.dart` に正反対が同時に効かない1件
 - 更新: 同ファイルの一巡のテスト、`public_demo_pre_entry_order_working_test.dart`
 
+## 結果が変わる点（Owner確認の材料）
+
+- 戦略ボットの固定シードの期待値を22件更新した（増減の両方）。完走→破綻に
+  変わったのは growth seed 315 の1件だけで、破綻→完走はない。
+- 営業担当の300シード比較: 差が約15%→約17%に広がったため、目安を16%→18%に
+  緩めた（`public_demo_economy_redesign_stage2_test.dart`）。
+- 5月に受注した人は、5月の締めで成長しない（6月から）。
+- 固定シードの画面テストは別のシードに移した（`office_chibi_test.dart`）。
+- 朝テストの開始月テストは、月の途中の受注し直し（経験月数が0に戻る）を
+  新しい契約として数えるようにした。
+
 ## analyze / test 全件
 
 PR 本文に記載。

@@ -2268,12 +2268,11 @@ class PublicDemoSalesDecisions {
       id: decision.id,
       title: '開拓する会社を選ぶ',
       // 開拓の進捗と開通条件を明示する（Owner決定 2026-12-21）: 始めたら
-      // 何月末に開通するか、間に合わないなら始められない理由もここに出す.
+      // 何月から提案できるか、間に合わないなら始められない理由もここに出す.
       situation: [
         '会社を指定して開拓する。${aggregate.prospectConditionLine}',
         if (block == null)
-          '今月始めると${publicDemoMonthLabel(aggregate.prospectOpenMonth)}末に開通'
-              '（${publicDemoMonthLabel(aggregate.prospectOpenMonth + 1)}から提案できる）'
+          '今月始めると${aggregate.prospectProposableLabel}'
         else
           block,
       ].join('\n'),
@@ -3003,8 +3002,7 @@ class PublicDemoSalesDecisions {
             title: '開拓を始めた',
             line:
                 '$startedNameを開拓中（0/${PublicDemoClientBook.prospectGoal}）。'
-                '${publicDemoMonthLabel(next.prospectOpenMonth)}末に開通して、'
-                '${publicDemoMonthLabel(next.prospectOpenMonth + 1)}から案件に提案できる',
+                '${next.prospectProposableLabel}',
           ),
         );
       case PublicDemoDecisionKind.salesRep

@@ -400,8 +400,54 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// decided (`null` when the month has none).
   PublicDemoRandomEventInstance? get currentRandomEvent {
     if (state.isCloseBlocked) return null;
-    return management.randomEventFor(state.month);
+    final event = management.randomEventFor(state.month);
+    return event == null ? null : _withStaffRequestCandidate(event);
   }
+
+  /// 増員の要請の候補から、参画決定済みの人を除く（2027-01-01）。出来事は前の
+  /// 月の締めで引くので、返事の前に候補の参画が決まることがある。そのときは
+  /// 出せる待機の人（満足度がいちばん低い人、[PublicDemoRandomEvent.draw] と
+  /// 同じ選び方）に差し替える。出せる人がいなければ元のまま（選べない理由を
+  /// 出す）。返事をしたあとは差し替えない.
+  PublicDemoRandomEventInstance _withStaffRequestCandidate(
+    PublicDemoRandomEventInstance event,
+  ) {
+    if (event.kind != PublicDemoRandomEventKind.staffRequest ||
+        management.randomEventChoiceFor(state.month) != null ||
+        !_isPlacementDecided(event.targetId!)) {
+      return event;
+    }
+    final satisfaction = satisfactionByEngineerId;
+    String? best;
+    for (final engineer in workflow.engineers) {
+      if (_isPlacementDecided(engineer.id) ||
+          staffRequestUnavailableReason(engineer.id) != null) {
+        continue;
+      }
+      if (best == null ||
+          (satisfaction[engineer.id] ?? 50) < (satisfaction[best] ?? 50)) {
+        best = engineer.id;
+      }
+    }
+    return best == null ? event : event.withTarget(best);
+  }
+
+  /// 参画中、または参画が決まっている（受注・合格・次の案件の発注・チーム
+  /// 案件の開始待ち）.
+  bool _isPlacementDecided(String engineerId) =>
+      _isPendingTeamMember(engineerId) ||
+      workflow.assignedEngineerIds(month: state.month).contains(engineerId) ||
+      workflow.engineers.any(
+        (e) =>
+            e.id == engineerId &&
+            (e.stage == PublicDemoSalesStage.clientInterviewPassed ||
+                e.stage == PublicDemoSalesStage.ordered),
+      ) ||
+      workflow.assignments.any(
+        (a) =>
+            a.engineerId == engineerId &&
+            a.replacementStage == PublicDemoReplacementStage.ordered,
+      );
 
   /// 増員の要請に出すことが決まった社員（今月の締めで契約ができ、来月から
   /// 参画）. それまでの間も、どの画面でも「参画決定」として扱う.
@@ -611,6 +657,12 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                 },
         )
         .withEventCash(state.month, effect.cashAtClose);
+    // 増員の要請で候補を差し替えたときは、返事をした相手を残す.
+    if (event.kind == PublicDemoRandomEventKind.staffRequest) {
+      m = m.copyWith(
+        randomEvents: {...m.randomEvents, '${state.month}': event},
+      );
+    }
     if (effect.laterCash != 0 && effect.laterCashMonth != null) {
       m = m.withEventCash(effect.laterCashMonth!, effect.laterCash);
     }

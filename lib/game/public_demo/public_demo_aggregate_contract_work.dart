@@ -62,6 +62,8 @@ extension PublicDemoContractWorkCommands on PublicDemoAggregate {
             !state.trainingSelections.containsKey(engineer.id) &&
             !contractWork.isStaffed(engineer.id, state.month) &&
             management.staffRequestCommittedIdIn(state.month) != engineer.id &&
+            // 受注したチーム案件の開始待ちの人は参画決定済み（2027-01-01）.
+            !_isPendingTeamMember(engineer.id) &&
             state.runtimeForOrNull(engineer.id) != null &&
             !hasSecuredPlacement(engineer.id))
           engineer,

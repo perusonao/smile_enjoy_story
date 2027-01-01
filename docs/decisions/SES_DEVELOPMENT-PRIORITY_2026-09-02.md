@@ -8,6 +8,15 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2027-01-01）— 増員の候補から参画決定済みの人を除く
+
+朝テストプレイ5件の残りの1件。経済の数値・セーブ形式は変えない。iOSビルドは起動しない。
+Draft PR（ブランチ`claude/lucid-meitner-av0gx8-staff-candidates`、マージしない）。
+
+Report: `docs/reports/2027-01-01_staff_candidates_exclude_decided.md`
+
+---
+
 ## Owner指示（2026-12-31）— チーム案件の開始待ちの人も企業価値では参画決定
 
 受注したチーム案件の開始待ちの人も、企業価値の観点では参画決定済みとして扱う

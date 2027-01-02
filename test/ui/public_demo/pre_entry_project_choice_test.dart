@@ -1,4 +1,6 @@
 // 入社前の提案で案件・単価を選ぶ／赤字の警告／未経験の見込み（2026-12-28）.
+import 'dart:math' show min;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/persistence/public_demo_save_codec.dart';
@@ -203,7 +205,13 @@ void main() {
           PublicDemoSalesDecisions.preEntryChance(offer),
           isNot(PublicDemoChance.high),
         );
-        expect(offer.score, offer.rawScore - 10);
+        // 単価の高い案件は、未経験では合格点に届かない（2027-01-02）.
+        expect(
+          offer.score,
+          offer.blockedByBand
+              ? min(offer.rawScore - 10, 64)
+              : offer.rawScore - 10,
+        );
       }
       final engineers = game.workflow.engineers;
       for (var month = 5; month <= 5; month++) {

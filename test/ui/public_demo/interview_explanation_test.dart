@@ -10,39 +10,39 @@ import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decision_shee
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 
+/// 佐藤 健を提案して、面談に同席するかの判断を開いたところ.
+Iterable<PublicDemoDecisionSpec> attendSpecsForTest(int seeds) sync* {
+  for (var seed = 0; seed < seeds; seed++) {
+    final start = PublicDemoAggregate.initial(runSeed: seed);
+    for (final project in start.projectCandidatesForMonth(4)) {
+      if (start.proposalBlockReason('eng-01', project.id) != null) continue;
+      final game = PublicDemoSalesDecisions.propose(
+        start,
+        engineerId: 'eng-01',
+        projectId: project.id,
+      ).aggregate;
+      final decision = PublicDemoSalesDecisions.pending(game)
+          .where(
+            (d) =>
+                d.kind == PublicDemoDecisionKind.attendInterview &&
+                d.engineerId == 'eng-01',
+          )
+          .firstOrNull;
+      if (decision == null) continue;
+      yield PublicDemoSalesDecisions.specFor(game, decision)!;
+    }
+  }
+}
+
 /// 面談・判定の分かりにくさの改善（Owner指示）: 表示と計算の一致.
 void main() {
   /// `SES_SEEDS=1000` で1000シード.
   final seedCount = int.parse(Platform.environment['SES_SEEDS'] ?? '300');
 
-  /// 佐藤 健を提案して、面談に同席するかの判断を開いたところ.
-  Iterable<PublicDemoDecisionSpec> attendSpecs(int seeds) sync* {
-    for (var seed = 0; seed < seeds; seed++) {
-      final start = PublicDemoAggregate.initial(runSeed: seed);
-      for (final project in start.projectCandidatesForMonth(4)) {
-        if (start.proposalBlockReason('eng-01', project.id) != null) continue;
-        final game = PublicDemoSalesDecisions.propose(
-          start,
-          engineerId: 'eng-01',
-          projectId: project.id,
-        ).aggregate;
-        final decision = PublicDemoSalesDecisions.pending(game)
-            .where(
-              (d) =>
-                  d.kind == PublicDemoDecisionKind.attendInterview &&
-                  d.engineerId == 'eng-01',
-            )
-            .firstOrNull;
-        if (decision == null) continue;
-        yield PublicDemoSalesDecisions.specFor(game, decision)!;
-      }
-    }
-  }
-
   test('同席の％が本人だけより低いときは、下がる理由が必ず出る', () {
     var lower = 0;
     var total = 0;
-    for (final spec in attendSpecs(seedCount)) {
+    for (final spec in attendSpecsForTest(seedCount)) {
       final attend = spec.options.firstWhere((o) => o.id == 'attend');
       final alone = spec.options.firstWhere((o) => o.id == 'alone');
       total++;
@@ -132,7 +132,7 @@ void main() {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final spec = attendSpecs(20).first;
+    final spec = attendSpecsForTest(20).first;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

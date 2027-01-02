@@ -143,7 +143,7 @@ void main() {
       await tapAndSettle(tester, '7月を終了して8月へ');
       await tapBonusNone(tester);
       await tester.pumpAndSettle();
-      await tapAndSettle(tester, '7月を終了して8月へ');
+      await dismissMonthlyReportIfPresent(tester);
       expect(topBarMonthLabel('8月'), findsOneWidget);
       // 12MONTH-3-FIX1 P1-2 originally asserted the paid recruitment-media
       // CTA never renders past May, since no UI flow existed past month 5

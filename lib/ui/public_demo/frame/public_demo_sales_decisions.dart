@@ -1304,7 +1304,8 @@ class PublicDemoSalesDecisions {
   }
 
   static const String _overallLegend =
-      '％＝上位会社と客先の2回とも通る見込み。${PublicDemoChance.percentLegend}';
+      '％＝上位会社と客先の2回とも通る見込み（下は1回目・2回目の内訳）。'
+      '${PublicDemoChance.percentLegend}';
 
   /// 面談の点数の境目（[chanceOfScore] と同じ）.
   static const String interviewScoreLegend =
@@ -1330,29 +1331,44 @@ class PublicDemoSalesDecisions {
     // （テストプレイ 2026-12-24 夜）.
     int? percent;
     int? alonePercent;
+    // 2段階の内訳（1回目＝上位会社、2回目＝客先）. 通しの％だけを出すと、
+    // 次の客先面談の％と比べて「下がった／上がった」と読めてしまう.
+    String? stages;
+    String? aloneStages;
     final String reason;
     if (fit != null) {
       // 同席・本人だけの成功率は、判定と同じ面談の計算から出す（2026-12-24:
       // 表示と判定が食い違わないように）. 客先面談は判定そのものの合格率.
-      int percentOf(bool attended) {
+      (int, String?) percentOf(bool attended) {
         final plan = aggregate.interviewPlanFor(
           id,
           partner: !atClient,
           attended: attended && !atClient,
         );
-        if (plan == null) return chancePercentWithPadding(fit, fit.chance);
+        if (plan == null) {
+          return (chancePercentWithPadding(fit, fit.chance), null);
+        }
         final step = plan
             .play(plan.attended ? plan.bestMoves : plan.autoMoves)
             .effectiveRate;
-        if (atClient) return step;
-        return chancePercentWithPadding(
-          fit,
-          (step * fit.clientStepRate / 100).round().clamp(5, 95),
+        if (atClient) return (step, null);
+        // 2回目は、客先の判定そのものの合格率（実務未経験の上限などが
+        // かかった値）を使う. 上限のない素の値を掛けると、次の画面の
+        // 「客先の合格率」より通しの％が高く出ていた. 盛って出している分の
+        // 突っ込み（1回目で起きる）は、1回目に含める.
+        final client = _clientPassRate(aggregate, id) ?? fit.clientStepRate;
+        final first = chancePercentWithPadding(fit, step);
+        return (
+          chancePercentWithPadding(
+            fit,
+            (step * client / 100).round().clamp(5, 95),
+          ),
+          '上位$first%\n客先$client%',
         );
       }
 
-      percent = percentOf(true);
-      alonePercent = percentOf(false);
+      (percent, stages) = percentOf(true);
+      (alonePercent, aloneStages) = percentOf(false);
       // 1回の面談の合格率（%）は判定どおりに出し、札は未経験なら「中」まで.
       chance = ratingFor(fit, percent);
       aloneChance = ratingFor(fit, alonePercent);
@@ -1377,8 +1393,9 @@ class PublicDemoSalesDecisions {
         title: '$nameの客先面談',
         chanceLegend: fit == null
             ? interviewScoreLegend
-            : '％＝客先面談に通る見込み。${PublicDemoChance.percentLegend}',
-        situation: '上位会社面談は合格。次は客先面談（合格で受注）',
+            : '％＝2回目の客先面談に通る見込み（1回目の出来を反映済み）。'
+                  '${PublicDemoChance.percentLegend}',
+        situation: '1回目の上位会社面談は合格。次は2回目の客先面談（合格で受注）',
         hiyoriOpinion: '客先面談は本人だけで受けます。',
         salesOpinion: '今月決めれば早く稼げます。',
         salesVoiceName: _voice(aggregate),
@@ -1505,6 +1522,7 @@ class PublicDemoSalesDecisions {
           lowerNote: lowerNote,
           chance: chance,
           chanceNote: percent == null ? null : '$percent%',
+          chanceStages: stages,
           chanceReason: reason,
           ifDeclined: '同席なしで受けるか、取り下げる',
           disabledReason: noTurn,
@@ -1525,6 +1543,7 @@ class PublicDemoSalesDecisions {
               : null,
           chance: aloneChance,
           chanceNote: alonePercent == null ? null : '$alonePercent%',
+          chanceStages: aloneStages,
           chanceReason: reason,
           ifDeclined: '行動を使わない',
           warning: _proposedDeficit(aggregate, id),
@@ -2202,12 +2221,16 @@ class PublicDemoSalesDecisions {
       );
     }
     final first = decision.forced;
+    // 資金不足の月は求人を出せない（無料も）. 押せるのに何も起きない状態にしない.
+    final restricted = aggregate.state.isFinanciallyRestricted
+        ? '資金不足の月は出せない'
+        : null;
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: first ? '募集を始めますか？' : '求人を出すか',
       situation: first
           ? '2人とも参画しました。人を増やすなら求人を出します。初回だけ、始める／まだしないを必ず選びます。求人は月に1回まで、来ない月もある'
-          : '月に1回まで。応募は来月までに届き、来ない月もある',
+          : '月に1回まで。応募はすぐ届く。来ない月もある',
       hiyoriOpinion: '採っても案件がないと待機になります。',
       salesOpinion: '人が増えれば稼ぐ力が上がります。',
       salesVoiceName: _voice(aggregate),
@@ -2221,9 +2244,9 @@ class PublicDemoSalesDecisions {
               ? '応募は0〜1名（閑散期）'
               : '応募は0〜3名',
           ifDeclined: '応募者は増えない',
-          disabledReason: affordable
-              ? null
-              : publicDemoShortCashReason(paid.cost),
+          disabledReason:
+              restricted ??
+              (affordable ? null : publicDemoShortCashReason(paid.cost)),
         ),
         PublicDemoDecisionOption(
           id: 'recruit:free',
@@ -2231,6 +2254,7 @@ class PublicDemoSalesDecisions {
           cost: 'なし',
           outcome: '応募は0〜2名',
           ifDeclined: '応募者は増えない',
+          disabledReason: restricted,
         ),
         if (first)
           const PublicDemoDecisionOption(
@@ -2979,9 +3003,18 @@ class PublicDemoSalesDecisions {
         if (!result.isSuccess || result.aggregate == null) {
           return PublicDemoDecisionResult(aggregate);
         }
+        // 営業の求人と同じく、何人来たか（来なかったか）をその場で知らせる.
+        final arrived = result.generatedApplicants;
         return PublicDemoDecisionResult(
           result.aggregate!.answerFirstAsk(PublicDemoFirstAsk.recruitment),
           PublicDemoDecisionFollowUp.openPeople,
+          PublicDemoDecisionOutcome(
+            success: arrived.isNotEmpty,
+            title: arrived.isEmpty ? '応募は来なかった' : '応募が${arrived.length}人来た',
+            line: arrived.isEmpty
+                ? '求人に応募はなかった。来月また出せる'
+                : '${arrived.map((a) => a.name).join('、')}。社員タブで面接できる',
+          ),
         );
       case PublicDemoDecisionKind.prospect:
         if (optionId == 'prospect:none') {

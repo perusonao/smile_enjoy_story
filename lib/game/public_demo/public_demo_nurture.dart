@@ -896,7 +896,7 @@ class PublicDemoExtensionTiming {
         ? '契約は$remaining'
         : monthsLeft <= talkWindowMonths
         ? '今が延長の話し合いの時期・$remaining'
-        : '延長の話はあと${monthsLeft - talkWindowMonths}か月後から';
+        : '延長の話は${monthsLeft - talkWindowMonths}か月後から';
   }
 }
 

@@ -13,6 +13,7 @@ import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
 import 'public_demo_forced_decision_test_helpers.dart';
+import 'public_demo_tab_test_helpers.dart';
 
 import 'queue_test_helpers.dart';
 
@@ -251,6 +252,45 @@ void main() {
       await _proceedPastRecommendedGuard(tester);
       expect(_sheet('recruit'), findsNothing);
       expect(service.aggregate.state.month, greaterThan(month));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('「まだしない」を選んだ月も、募集ボタンから求人を出せる', (tester) async {
+      final game = scene();
+      final month = game.state.month;
+      final service = await _pump(tester, game);
+      await tester.tap(find.byKey(_cta));
+      await tester.pumpAndSettle();
+      await confirmQueueCard(tester);
+      await tester.tap(_option('recruit:later'));
+      await tester.pumpAndSettle();
+      // 見送ると次の必須判断（5月の創業融資）が続けて開くことがある。答え切ると
+      // 同じ押下で月が締まる（2027-01-02）ので、答えずに閉じて同じ月に留まる.
+      await closeQueueCardIfAny(tester);
+      expect(service.aggregate.state.month, month);
+      // 「まだしない」のトーストが消えてから押す（出ている間は、次の結果の
+      // 知らせが順番待ちになる）.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(PublicDemoTab.employees.navKey));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('public-demo-people-recruit-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(_sheet('recruit'), findsOneWidget);
+      // 案内は実際の届き方（出した月に届く）と同じにする.
+      expect(find.textContaining('すぐ届く'), findsOneWidget);
+      expect(find.textContaining('来月までに届き'), findsNothing);
+      await tester.tap(_option('recruit:free'));
+      await tester.pumpAndSettle();
+      expect(
+        service.aggregate.state.recruitmentMediumUsedMonth,
+        game.state.month,
+      );
+      // 何人来たか（来なかったか）をその場で知らせる.
+      expect(find.textContaining('応募'), findsWidgets);
+      expect(find.textContaining(RegExp('応募は来なかった|人来た')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

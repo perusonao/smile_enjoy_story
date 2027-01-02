@@ -234,8 +234,10 @@ void main() {
           if (shown.isEmpty) return;
           months++;
           // 今月の締めは、決定済みの反映で変わらない.
+          // 査定前の賞与の月（7月）は、警告と同じ見込み額を引いて見せるので、
+          // その分は戻して比べる.
           expect(
-            shown.first.closingCash,
+            shown.first.closingCash + shown.first.assumedBonus,
             plain.first.closingCash,
             reason: 'seed $seed ${a.state.month}',
           );

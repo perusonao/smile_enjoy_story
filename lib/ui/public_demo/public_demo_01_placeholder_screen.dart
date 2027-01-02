@@ -154,6 +154,7 @@ import 'public_demo_offer_result_dialog.dart';
 import 'public_demo_salary_offer_dialog.dart';
 import 'public_demo_bonus_assessment_sheet.dart';
 import 'public_demo_year_end_display_data.dart';
+import 'public_demo_trial_limit_notice.dart';
 import 'public_demo_year_end_result_card.dart';
 import '../../game/public_demo/public_demo_numbers.dart';
 import 'frame/public_demo_toast.dart';
@@ -864,6 +865,7 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
       onUpgrade: _upgradeOfferVisible
           ? () => unawaited(_openFullVersion())
           : null,
+      limitNotice: publicDemoTrialLimitNotice(s.playMode),
       onContinue: _game.canContinueToNextYear ? _continueToNextYear : null,
       onNextTerm: _game.canContinueToNextYear ? null : _confirmStartNextTerm,
       nextTermLabel: s.playMode.label,
@@ -992,6 +994,8 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
               ? '年度末の企業価値が目標に届けば達成です。'
               : s.playMode.isProduct
               ? '最後の年の収支を確定します。'
+              : publicDemoTrialLimitNotice(s.playMode) != null
+              ? '体験版の最後の月です。締めると年度結果が出て、2年目へは進めません。'
               : '今期最後の収支を確定します。',
           enabled: true,
           onPressed: () => unawaited(closeOrdinaryMonth()),

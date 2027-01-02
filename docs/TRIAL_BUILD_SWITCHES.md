@@ -33,6 +33,7 @@ grep -rn "\[体験版1年制限\]" lib
 | `public_demo_aggregate_management.dart` | 3月の締めでの定年退職の扱い |
 | `public_demo_aggregate_bonus.dart` | プレイ終了より先の賞与の積み立てを出すか |
 | `ui/public_demo/public_demo_opening_context_screen.dart` | 開始画面の条件の1行（この値を直接読む） |
+| `ui/public_demo/public_demo_trial_limit_notice.dart` | 「体験版は1年まで」の一文。年度末の結果・会計タブの年度末カード・遊び方のダイアログ・3月の締めボタンの説明がこれを読む（2027-01-02の深夜テストプレイ対応） |
 
 「1年の目標」などの固定の文言と、1年目の最後の月
 （`PublicDemoCalendar.firstYearLastMonth`）は、この切り替えでは変わらない。

@@ -2395,7 +2395,9 @@ extension _SFrameTabs on _S {
 
   /// 社員タブの下の大きな「募集する」ボタン.
   Widget _recruitButton() {
-    final pending = _pendingDecisions
+    // 「今月は出さない」「まだしない」は今月の判断の一覧から外すだけで、
+    // 求人は出していない。募集ボタンは、その月に出せる間は押せる.
+    final pending = PublicDemoDecisions.of(_game)
         .where(
           (d) => d.kind == PublicDemoDecisionKind.recruit && d.id == 'recruit',
         )

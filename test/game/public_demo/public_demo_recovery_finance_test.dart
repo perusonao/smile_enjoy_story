@@ -54,7 +54,13 @@ void main() {
   test('cash collection follows the existing 30-day timing: the Recovered '
       'engineer\'s revenue only reaches cash at the CLOSE AFTER the one '
       'that recognized it', () {
-    var aggregate = publicDemoAggregateAtMonth(8);
+    // Cash is asserted exactly, so the seed is fixed: a clock seed can draw
+    // the late-payment event (取引先の支払い遅延) in September, which moves
+    // ¥300,000 of that month's collection to October.
+    var aggregate = publicDemoAggregateAtMonth(
+      8,
+      runSeed: publicDemoRenewalsHoldRunSeed,
+    );
     aggregate = publicDemoAdvanceEngineerToOrdered(aggregate, 'eng-01');
     aggregate = aggregate.recoverAssignment('eng-01');
 

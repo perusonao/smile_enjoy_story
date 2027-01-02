@@ -199,7 +199,12 @@ class _PublicDemoInterviewGameViewState
             total: plan.questions.length,
           ),
           const SizedBox(height: 8),
-          PublicDemoInterviewGauge(value: turn?.gaugeAfter ?? run.gauge),
+          // 3問の途中の値は受け答えの分だけで、合否を決める手応えではない.
+          // 合格ラインの色を付けない（途中で緑でも、調整で不合格になる）.
+          PublicDemoInterviewGauge(
+            value: turn?.gaugeAfter ?? run.gauge,
+            provisional: true,
+          ),
           const SizedBox(height: 4),
           // 合格ラインの開示（2026-12-21）: 線の意味と、相手・案件の傾向.
           // バーは成功率（％）ではないことと、下がった理由も同じ場所に出す.
@@ -326,12 +331,12 @@ class _PublicDemoInterviewGameViewState
   /// ゲージの下の1行: 答える前は合格の条件、答えた後は上げ下げとその理由.
   static String _gaugeNote(PublicDemoInterviewTurn? turn) {
     if (turn == null) {
-      return '手応え：3問の後に経験や運などの調整を足し、'
-          '${PublicDemoInterviewPlan.passLine}以上で合格';
+      return '受け答えの点に、3問の後で経験や運などの調整を足した'
+          '「手応え」が${PublicDemoInterviewPlan.passLine}以上で合格';
     }
     final change = _signed(turn.delta);
     if (turn.penaltyNote case final note?) return '同席の振る舞いで減点（$change）：$note';
-    return turn.delta < 0 ? '手応え$change：答えに詰まった' : '手応え$change：よい受け答え';
+    return turn.delta < 0 ? '受け答え$change：答えに詰まった' : '受け答え$change：よい受け答え';
   }
 
   static String _signed(int value) => value < 0 ? '−${-value}' : '+$value';
@@ -602,24 +607,35 @@ class _Header extends StatelessWidget {
 /// 手応えゲージ（合否ラインで色が変わる）.
 /// 結果連絡の画面（public_demo_client_result_view.dart）でも使う.
 class PublicDemoInterviewGauge extends StatelessWidget {
-  const PublicDemoInterviewGauge({super.key, required this.value});
+  const PublicDemoInterviewGauge({
+    super.key,
+    required this.value,
+    this.provisional = false,
+  });
 
   final int value;
+
+  /// 面談の途中の「受け答え」の点（合否を決める手応えではない）. 合否の色を
+  /// 付けず、名前も変える.
+  final bool provisional;
 
   @override
   Widget build(BuildContext context) {
     const line = PublicDemoInterviewPlan.passLine;
     final above = value >= line;
-    final color = above
+    final color = provisional
+        ? const Color(0xFF1565C0)
+        : above
         ? PublicDemoInterviewGameView.passColor
         : PublicDemoInterviewGameView.belowColor;
+    final name = provisional ? '受け答え' : '手応え';
     return Semantics(
-      label: '手応え $value（合格ライン $line）',
+      label: '$name $value（合格ライン $line）',
       child: Row(
         children: [
-          const Text(
-            '手応え',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+          Text(
+            name,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -646,16 +662,18 @@ class PublicDemoInterviewGauge extends StatelessWidget {
                           borderRadius: BorderRadius.circular(13),
                         ),
                       ),
-                      Positioned(
-                        left: width * line / 100 - 1.5,
-                        top: -4,
-                        bottom: -4,
-                        child: Container(
-                          key: const Key('public-demo-interview-pass-line'),
-                          width: 3,
-                          color: Colors.black87,
+                      // 途中の点に合格ラインは引かない（合否はこの点では決まらない）.
+                      if (!provisional)
+                        Positioned(
+                          left: width * line / 100 - 1.5,
+                          top: -4,
+                          bottom: -4,
+                          child: Container(
+                            key: const Key('public-demo-interview-pass-line'),
+                            width: 3,
+                            color: Colors.black87,
+                          ),
                         ),
-                      ),
                     ],
                   );
                 },

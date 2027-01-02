@@ -247,12 +247,29 @@ class PublicDemoSalesDecisions {
     return '枠$taken/$capacity人${taken >= capacity ? '（満員）' : ''}';
   }
 
-  /// 「利用中：佐藤 健・鈴木 葵」. 帳簿の取引先でなければ null、空なら null.
-  static String? _seatUsers(PublicDemoAggregate aggregate, String projectId) {
+  /// 提案の選択肢の1行「対象：佐藤 健さん　利用中：鈴木 葵」（2027-01-02:
+  /// 顔のアイコンと枠の数だけでは、誰の提案で誰が枠を使うか分からなかった）.
+  static String peopleLine(
+    PublicDemoAggregate aggregate,
+    String projectId, {
+    required String name,
+    String? excluding,
+  }) => [
+    '対象：$nameさん',
+    ?_seatUsers(aggregate, projectId, excluding: excluding),
+  ].join('　');
+
+  /// 「利用中：佐藤 健、鈴木 葵」. 帳簿の取引先でなければ null、空なら null.
+  static String? _seatUsers(
+    PublicDemoAggregate aggregate,
+    String projectId, {
+    String? excluding,
+  }) {
     final clientId = PublicDemoClientBook.parseId(projectId)?.clientId;
     if (clientId == null) return null;
-    final names = aggregate.clientSeatNames(clientId);
-    return names.isEmpty ? null : '利用中：${names.join('・')}';
+    final names = aggregate.clientSeatNames(clientId, excluding: excluding);
+    // 名前に「・」を含む人（チャン クアン・フンさん）がいるので「、」で区切る.
+    return names.isEmpty ? null : '利用中：${names.join('、')}';
   }
 
   /// 「アクシスソフト（初取引）・SE／単価62万円・金融・出社」.
@@ -524,6 +541,12 @@ class PublicDemoSalesDecisions {
         cost: '提案は無料',
         outcome: blockedReason ?? clientLine(aggregate, candidate),
         slotNote: seatNote(aggregate, candidate.id, excluding: engineerId),
+        peopleLine: peopleLine(
+          aggregate,
+          candidate.id,
+          name: name,
+          excluding: engineerId,
+        ),
         chance: blockedReason != null || fit == null
             ? null
             : chanceOfOffer(fit),
@@ -540,6 +563,7 @@ class PublicDemoSalesDecisions {
     }
 
     return PublicDemoDecisionSpec(
+      tall: true,
       id: 'employee-propose-$engineerId',
       title: '$nameを提案する案件を選ぶ',
       situation:
@@ -1813,7 +1837,7 @@ class PublicDemoSalesDecisions {
       chanceLegend:
           '書類選考の点数：高=70点以上・中=${PublicDemoWorkflowState.preEntryPassScore}〜69点'
           '・低=${PublicDemoWorkflowState.preEntryPassScore - 1}点以下'
-          '（未経験の技術は中まで）',
+          '（未経験の技術は中まで。単価の高い案件は不合格）',
       situation: candidates.isEmpty
           ? (aggregate.preEntryUnavailableReason(decision.applicantId ?? '') ??
                 '今月は入社前に出せる案件がない')
@@ -1833,6 +1857,12 @@ class PublicDemoSalesDecisions {
               project.id,
               excluding: applicant?.id,
             ),
+            peopleLine: peopleLine(
+              aggregate,
+              project.id,
+              name: applicant?.name ?? '',
+              excluding: applicant?.id,
+            ),
             cost: free ? '行動は使わない' : '行動を1回使います',
             outcome: preEntryMoneyLine(offer),
             chance: preEntryChance(offer),
@@ -1844,7 +1874,8 @@ class PublicDemoSalesDecisions {
                         '${PublicDemoClientBook.yearsLabel(offer.languageMonths)}'
                         '（求める経験${offer.requiredYears}年）'
                   : '${PublicDemoClientBook.languageLabel(offer.language)}は未経験'
-                        '（点数−${PublicDemoApplicant.preEntryUnexperiencedPenalty}）',
+                        '（点数−${PublicDemoApplicant.preEntryUnexperiencedPenalty}'
+                        '${offer.blockedByBand ? '・単価の高い案件は未経験では通らない' : ''}）',
               '合格${PublicDemoWorkflowState.preEntryPassScore}点',
             ].join('・'),
             warning: publicDemoDeficitWarning(

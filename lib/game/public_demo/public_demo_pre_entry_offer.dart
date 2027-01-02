@@ -32,9 +32,17 @@ class PublicDemoPreEntryOffer {
   bool get unexperienced => languageMonths <= 0;
 
   /// 面談で判定する点.
-  int get score =>
-      rawScore -
-      (unexperienced ? PublicDemoApplicant.preEntryUnexperiencedPenalty : 0);
+  int get score => PublicDemoApplicant.preEntryScoreFor(
+    salesSkillFit: rawScore,
+    unexperienced: unexperienced,
+    projectId: projectId,
+  );
+
+  /// 未経験のため、単価の高い案件では点にかかわらず通らない.
+  bool get blockedByBand => PublicDemoApplicant.preEntryBandBlocks(
+    unexperienced: unexperienced,
+    projectId: projectId,
+  );
 
   /// 入社前の面談は点で決まる: この案件で受かるか.
   bool get passes => score >= PublicDemoWorkflowState.preEntryPassScore;

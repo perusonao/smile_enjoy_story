@@ -80,7 +80,7 @@ void main() {
           .beginPreEntrySkillSheet(applicantId)
           .beginPreEntrySelling(applicantId);
       // 入社前の案件はプレイヤーが選ぶ（2026-12-28）: 受かる案件のうち単価の
-      // いちばん高いもの.
+      // いちばん高いもの（未経験の単価の高い案件は受からない）.
       final offers = [
         for (final c in aggregate.preEntryProjectsFor(applicantId))
           if (aggregate.preEntryOfferFor(applicantId, c.id) case final o?)
@@ -179,21 +179,23 @@ void main() {
       // 採用市場の変化（8月）と副業相談（9月）を放置することになる。5月に
       // 入った人が11月に辞め、資金ショートは3月末から1月末に早まる（判断
       // 待ちで止まるので2月・3月は同じ額）.
+      // 未経験の単価の高い案件は書類選考で受からない（2027-01-02）: この人は
+      // 単価の低い案件になり、7月以降の現金は以前より少ない.
       expect(monthlyCashCheckpoints, {
         'April': 3100000,
         'May': 2015000,
         'June': 1374500,
-        'July': 1374000,
-        'August': 1373500,
-        'September': 1325000,
-        'October': 1324500,
-        'November': 1324000,
-        'December': 922000,
-        'January': -388500,
-        'February': -388500,
-        'March': -388500,
+        'July': 1234000,
+        'August': 1093500,
+        'September': 953000,
+        'October': 812500,
+        'November': 672000,
+        'December': 130000,
+        'January': -1180500,
+        'February': -1180500,
+        'March': -1180500,
       });
-      expect(aggregate.state.cash, -388500);
+      expect(aggregate.state.cash, -1180500);
       // 月末の資金ショート（Owner決定 2026-12-20）: まず緊急融資かゲーム
       // オーバーかの判断を待つ. 1月の締めなので、受けなければ破産、受ければ
       // 続きを遊べる（行き止まりにならない）.

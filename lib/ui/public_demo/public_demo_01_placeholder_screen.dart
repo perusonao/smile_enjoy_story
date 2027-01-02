@@ -1181,9 +1181,12 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
               ? _homeTabIndex
               : _selectedTabIndex,
           onDestinationSelected: _handleBottomNavSelection,
+          // ラベルは常に出ているので、同じ文字の吹き出し（Tooltip）は出さない。
+          // タブの上に出て、すぐ上のガイドの文に重なる（2027-01-02）.
           destinations: [
             NavigationDestination(
               key: const Key('public-demo-nav-home'),
+              tooltip: '',
               icon: Badge(
                 key: const Key('public-demo-nav-home-badge'),
                 isLabelVisible: pendingBadge > 0,
@@ -1200,18 +1203,21 @@ class _S extends State<PublicDemo01PlaceholderScreen> {
             ),
             const NavigationDestination(
               key: Key('public-demo-nav-employees'),
+              tooltip: '',
               icon: Icon(Icons.groups_outlined),
               selectedIcon: Icon(Icons.groups),
               label: '社員',
             ),
             const NavigationDestination(
               key: Key('public-demo-nav-sales'),
+              tooltip: '',
               icon: Icon(Icons.storefront_outlined),
               selectedIcon: Icon(Icons.storefront),
               label: '営業',
             ),
             const NavigationDestination(
               key: Key('public-demo-nav-accounting'),
+              tooltip: '',
               icon: Icon(Icons.account_balance_outlined),
               selectedIcon: Icon(Icons.account_balance),
               label: '会計',

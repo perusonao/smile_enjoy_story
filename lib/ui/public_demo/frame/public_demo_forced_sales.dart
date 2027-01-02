@@ -146,6 +146,7 @@ class PublicDemoForcedSales {
     final nth = proposedCount(aggregate) + 1;
     return PublicDemoDecisionSpec(
       id: 'forced-propose-$engineerId',
+      tall: true,
       title: projects.length > 2
           ? '$nameをどの案件へ提案しますか？'
           : '$nameをどちらの案件へ提案しますか？',
@@ -171,6 +172,12 @@ class PublicDemoForcedSales {
               slotNote: PublicDemoSalesDecisions.seatNote(
                 aggregate,
                 project.id,
+                excluding: engineerId,
+              ),
+              peopleLine: PublicDemoSalesDecisions.peopleLine(
+                aggregate,
+                project.id,
+                name: PublicDemoSalesDecisions.nameOf(aggregate, engineerId),
                 excluding: engineerId,
               ),
               chance: fit == null

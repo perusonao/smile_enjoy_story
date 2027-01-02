@@ -156,15 +156,32 @@ class PublicDemoHighlight {
       final option = choice == null
           ? null
           : PublicDemoStoryEvent.optionFor(story, choice);
+      // 条件がそろわないチーム案件は判断に出ないので、理由を出す
+      // （「決めました」とは言わない）.
+      final unmet =
+          decision == null &&
+              choice == null &&
+              story == PublicDemoStoryEventKind.teamProject &&
+              !aggregate.management.hasWon(
+                PublicDemoStoryEvent.octoberTeamKind,
+              ) &&
+              !aggregate.management.proposedIn(
+                PublicDemoStoryEvent.octoberTeamKind,
+                month,
+              )
+          ? PublicDemoDecisions.teamStoryBlockReason(aggregate)
+          : null;
       return PublicDemoHighlight(
         eventsStartMonth: _eventsStartMonth(month),
         eyebrow: '${publicDemoMonthLabel(month)}の山場',
         title: story.title,
         story: story,
-        body: decision?.detail ?? '今月の山場は決めました。',
+        body: decision?.detail ?? unmet ?? '今月の山場は決めました。',
         decision: decision,
         resolvedLine: decision != null
             ? null
+            : unmet != null
+            ? '条件がそろっていません'
             : option?.result ??
                   (choice == PublicDemoStoryEvent.skipOptionId
                       ? '今回は見送りました'
@@ -264,6 +281,35 @@ class PublicDemoRosterCounts {
 class PublicDemoHiyoriLines {
   const PublicDemoHiyoriLines._();
 
+  /// 行動を使える判断が、残りの行動より多いときの1行（2027-01-02: 12月に
+  /// 契約更新4件・冬の賞与・引き抜きが重なり、行動が0になった理由と、
+  /// 見送るとどうなるかが分からなかった）。足りていれば null.
+  static String? actionShortageLine(
+    PublicDemoAggregate aggregate,
+    List<PublicDemoPendingDecision> listed,
+  ) {
+    final wanting = listed.where((d) => _canUseAction(aggregate, d)).length;
+    final left = aggregate.state.salesRemaining;
+    if (wanting == 0 || wanting <= left) return null;
+    final capacity = aggregate.state.salesCapacity;
+    final head = left > 0
+        ? '今月の行動はあと$left回（毎月$capacity回）。行動を使える判断は$wanting件あるので、全部には使えません。'
+        : '今月の行動$capacity回は使い切りました。来月に回復します。';
+    final renewal =
+        listed.any((d) => d.kind == PublicDemoDecisionKind.renewal)
+        ? '契約更新は、決めなければそのまま更新を申し込みます。'
+        : '';
+    return '$head$renewal見送った場合にどうなるかは、各判断の画面に出ます。';
+  }
+
+  static bool _canUseAction(
+    PublicDemoAggregate aggregate,
+    PublicDemoPendingDecision d,
+  ) => d.kind == PublicDemoDecisionKind.randomEvent
+      // 急な出来事の札は痛手の数字なので、選択肢を見る.
+      ? aggregate.randomEventOptions.any((o) => o.usesTurn)
+      : d.costLabel.contains('行動') && !d.costLabel.startsWith('行動なし');
+
   static List<String> of(
     PublicDemoAggregate aggregate,
     List<PublicDemoPendingDecision> pending, {
@@ -293,7 +339,9 @@ class PublicDemoHiyoriLines {
       lines.add(
         PublicDemoHiyoriVoice.nextLine(aggregate.hiyori, state.month, title),
       );
-      if (state.salesRemaining > 0) {
+      if (actionShortageLine(aggregate, listed) case final shortage?) {
+        lines.add(shortage);
+      } else if (state.salesRemaining > 0) {
         lines.add('今月の行動はあと${state.salesRemaining}回です。');
       }
     } else if (state.salesRemaining > 0) {

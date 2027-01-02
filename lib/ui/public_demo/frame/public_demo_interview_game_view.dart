@@ -331,12 +331,18 @@ class _PublicDemoInterviewGameViewState
   /// ゲージの下の1行: 答える前は合格の条件、答えた後は上げ下げとその理由.
   static String _gaugeNote(PublicDemoInterviewTurn? turn) {
     if (turn == null) {
-      return '受け答えの点に、3問の後で経験や運などの調整を足した'
+      return '受け答え（始まり${PublicDemoInterviewPlan.startGauge}）に、'
+          '3問の後で案件と経験・運を足した'
           '「手応え」が${PublicDemoInterviewPlan.passLine}以上で合格';
     }
     final change = _signed(turn.delta);
-    if (turn.penaltyNote case final note?) return '同席の振る舞いで減点（$change）：$note';
-    return turn.delta < 0 ? '受け答え$change：答えに詰まった' : '受け答え$change：よい受け答え';
+    if (turn.penaltyNote case final note?) return '減点（$change）：$note';
+    if (turn.delta < 0) return '受け答え$change：答えに詰まった';
+    if (turn.move == PublicDemoInterviewMove.support && turn.delta > 0) {
+      return '受け答え$change：補足が効いた';
+    }
+    if (turn.delta > 0) return '受け答え$change：よい受け答え';
+    return turn.handled ? '受け答え±0：よい受け答え（点はそのまま）' : '受け答え±0：点は変わらない';
   }
 
   static String _signed(int value) => value < 0 ? '−${-value}' : '+$value';
@@ -362,9 +368,17 @@ class _PublicDemoInterviewGameViewState
     );
   }
 
-  /// 「受け答え68・調整−15」.
-  static String _breakdown(PublicDemoInterviewRun run) =>
-      '受け答え${run.answerGauge}・経験や運などの調整${_signed(run.outlookDelta)}';
+  /// 「始まり50・受け答え−3・案件と経験＋18・運−5」. 足すと手応えになる.
+  static String _breakdown(PublicDemoInterviewRun run) => [
+    '始まり${PublicDemoInterviewPlan.startGauge}',
+    '受け答え${_signed(run.answerGauge - PublicDemoInterviewPlan.startGauge)}',
+    if (run.plan.probed)
+      '盛った経歴の影響${_signed(run.outlookDelta)}'
+    else ...[
+      '案件と経験${_signed(run.fitDelta)}',
+      '運${_signed(run.luckDelta)}',
+    ],
+  ].join('・');
 
   /// 面談の振り返り（2026-12-30）。客先の結果を受けたあとは客先の分も出す.
   void _openReview(PublicDemoInterviewRun run) {

@@ -105,14 +105,46 @@ void main() {
       expect(goodFirst, inInclusiveRange(400, 600));
     });
 
-    test('同じ側のニュースは6件を一巡するまで同じ種類が出ない', () {
+    test('同じ側のニュースは6件を一巡するまで同じ種類が出ない（正反対を避ける時を除く）', () {
       for (var seed = 0; seed < 100; seed++) {
         final good = <PublicDemoNewsKind>[];
         for (var month = 5; month < 5 + 12; month++) {
           final kind = PublicDemoIndustryNews.startingIn(seed, month)!.kind;
-          if (!kind.isBad) good.add(kind);
+          if (kind.isBad) continue;
+          if (good.contains(kind)) {
+            // 繰り返すのは、まだ出ていない種類がすべて正反対のときだけ.
+            final active = PublicDemoIndustryNews.activeIn(
+              seed,
+              month,
+            ).where((i) => i.startMonth != month);
+            for (final unused in PublicDemoNewsKind.good) {
+              if (good.contains(unused)) continue;
+              expect(
+                active.any((i) => i.kind.contradicts(unused)),
+                isTrue,
+                reason: 'seed $seed month $month ${unused.name}',
+              );
+            }
+          }
+          good.add(kind);
         }
-        expect(good.toSet().length, good.length, reason: 'seed $seed');
+      }
+    });
+
+    test('正反対のニュースは同時に効かない（景気回復と景気後退など）', () {
+      for (var seed = 0; seed < 1000; seed++) {
+        for (var month = 5; month <= 40; month++) {
+          final active = PublicDemoIndustryNews.activeIn(seed, month);
+          for (final a in active) {
+            for (final b in active) {
+              expect(
+                a.kind.contradicts(b.kind),
+                isFalse,
+                reason: 'seed $seed month $month ${a.kind.name} ${b.kind.name}',
+              );
+            }
+          }
+        }
       }
     });
   });

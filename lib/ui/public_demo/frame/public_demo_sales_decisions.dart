@@ -11,6 +11,7 @@ import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_client_catalog.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_contract_talks.dart';
+import '../../../game/public_demo/public_demo_contract.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_management_state.dart'
     show PublicDemoSecondStaffKind;
@@ -1692,7 +1693,7 @@ class PublicDemoSalesDecisions {
     return PublicDemoDecisionSpec(
       id: decision.id,
       title: '$nameを稼働させる',
-      situation: '受注済み',
+      situation: '受注済み。${PublicDemoContract.workStartReason(aggregate.state.month)}',
       hiyoriOpinion: '今月から売上になります。',
       salesOpinion: 'すぐ入ってもらいましょう。',
       salesVoiceName: _voice(aggregate),
@@ -1784,7 +1785,7 @@ class PublicDemoSalesDecisions {
       situation: candidates.isEmpty
           ? (aggregate.preEntryUnavailableReason(decision.applicantId ?? '') ??
                 '今月は入社前に出せる案件がない')
-          : '面談はなく書類選考のみ。受かれば$joinMonthから稼働。'
+          : '面談はなく書類選考のみ。受かれば$joinMonthの入社月から稼働。'
                 '${labor == null ? '' : '人件費は月${publicDemoExactManYen(labor)}'}',
       hiyoriOpinion: '入社前の書類選考は少し厳しめです。粗利も確かめましょう。',
       salesOpinion: '待機なしで入れば一番得です。',
@@ -3660,7 +3661,11 @@ class PublicDemoSalesDecisions {
             ? '${project ?? '案件'}で今月から稼働${rate == null ? '' : '（単価${publicDemoManYen(rate)}/月）'}'
             : '${project ?? '案件'}で来月から稼働',
         personId: engineerId,
-        detail: keyFactor,
+        // 稼働開始月の理由も添える.
+        detail: [
+          PublicDemoContract.workStartReason(aggregate.state.month),
+          ?keyFactor,
+        ].join('\n'),
       ),
     );
   }

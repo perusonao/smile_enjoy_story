@@ -877,32 +877,18 @@ class PublicDemoAggregate {
         : PublicDemoAggregate._(state: state, workflow: priced);
   }
 
-  /// The state a close bills from, with [workflow] priced under it and the
-  /// contract rates that state's [PublicDemoState.engineersAssigned] bills
-  /// ([PublicDemoAssignmentPricing.assignedRates]). Used by the closes that
-  /// fold this month's joins into the billed headcount before revenue, so a
-  /// newly joined engineer's pre-entry order bills its own contract price.
-  ({PublicDemoState state, PublicDemoWorkflowState workflow, List<int> rates})
-  _billing(
-    PublicDemoState billedState,
+  /// [workflow]（この締めで入社した人の配属行を含む）に単価を付ける。
+  /// 締めの請求には使わない（入社前受注の人は入社月＝翌月から請求する）.
+  /// 新しく入った人の runtime を先に足してから付けるので、入社前受注の単価は
+  /// Lv1 ではなく本人の Lv で決まる.
+  PublicDemoWorkflowState _priceWithJoiners(
+    PublicDemoState joinedState,
     PublicDemoWorkflowState workflow,
     List<PublicDemoApplicant> newlyJoined,
-  ) {
-    // Priced with the newly joined engineers' runtimes already present, so
-    // a pre-entry order is priced at the joiner's real Lv, not as Lv1.
-    final priced = PublicDemoAssignmentPricing.priceUnpriced(
-      state: _withNewEngineerRuntimes(billedState, newlyJoined),
-      workflow: workflow,
-    );
-    return (
-      state: billedState,
-      workflow: priced,
-      rates: PublicDemoAssignmentPricing.assignedRates(
-        state: billedState,
-        workflow: priced,
-      ),
-    );
-  }
+  ) => PublicDemoAssignmentPricing.priceUnpriced(
+    state: _withNewEngineerRuntimes(joinedState, newlyJoined),
+    workflow: workflow,
+  );
 
   /// Contract rates the month being closed bills
   /// ([PublicDemoAssignmentPricing.assignedRates]) — what a read-only
@@ -2421,11 +2407,12 @@ class PublicDemoAggregate {
     // from the post-join/post-assignment workflow, while moraleByEngineerId
     // is read from THIS aggregate's own pre-transition workflow — see
     // `_closeGrowth` below and its call site here.
+    // 参画の1か月分を数えるのは、5月に実際に稼働して請求した人（5月を始めた
+    // 時点の契約の行）だけ。5月中に受注した人・入社前に受注した人は6月から
+    // なので数えない。以前は受注済み全員を数えていて、契約期間の開始月が
+    // 1か月早い「5月から」になっていた（稼ぐ力の実績・経歴の月数も同じ）.
     final grown = _closeGrowth(
-      nextWorkflow.engineers
-          .where((engineer) => engineer.stage == PublicDemoSalesStage.ordered)
-          .map((engineer) => engineer.id)
-          .toSet(),
+      workflow.assignedEngineerIds(month: state.month),
       workflow: nextWorkflow,
     );
     final closedState = _withReceivableShares(
@@ -2494,13 +2481,12 @@ class PublicDemoAggregate {
     }
     final expenses = monthlyExpenses + managementExpenseAdjustmentFor(6);
     final joined = _joinAcceptedApplicants();
+    // 締める月に働いた人だけ（この締めで入社する人は翌月から）.
     final grown = _closeGrowth(
-      joined.workflow.assignments
-          .map((assignment) => assignment.engineerId)
-          .toSet(),
+      workflow.assignedEngineerIds(month: state.month),
       workflow: joined.workflow,
     );
-    final billed = _billing(
+    final priced6 = _priceWithJoiners(
       grown.state.recordNewJoins(
         joined.newlyJoined,
         joinedWithOrders: joined.newlyJoinedWithOrders,
@@ -2508,27 +2494,25 @@ class PublicDemoAggregate {
       grown.workflow,
       joined.newlyJoined,
     );
+    // 請求は入社前の名簿のまま（見込み・プレビューと同じ [billingRates]）.
+    // 入社する人は締めた後に足し、翌月から数える.
     final closedState = _withReceivableShares(
       PublicDemoMonthlyClose.closeJune(
-        state: billed.state,
+        state: grown.state,
         monthlyExpenses: expenses,
-        assignedRates: billed.rates,
-        // [advanceToJuly] (via this facade) overwrites engineersAssigned
-        // outright from this param — it never sees state.recordNewJoins's
-        // own additive engineersAssigned above — so a newly joined
-        // juneOrdered hire's assignment must be folded in here too, on top
-        // of the caller's own (pre-join) continuation-decision count, or
-        // they would be counted as waiting for this one month despite
-        // already having a real assignment on [joined.workflow.assignments].
-        assignedInJuly: assignedInJuly + joined.newlyJoinedWithOrders,
+        assignedRates: billingRates,
+        assignedInJuly: assignedInJuly,
       ).state,
-      billedState: billed.state,
-      billedWorkflow: billed.workflow,
+      billedState: grown.state,
+      billedWorkflow: workflow,
+    ).recordNewJoins(
+      joined.newlyJoined,
+      joinedWithOrders: joined.newlyJoinedWithOrders,
     );
     return _afterClose(
       _copyWith(
         state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
-        workflow: billed.workflow,
+        workflow: priced6,
       ),
     );
   }
@@ -2561,20 +2545,12 @@ class PublicDemoAggregate {
     );
     if (!preview.isEligible) return this;
     final joined = _joinAcceptedApplicants();
+    // 締める月に働いた人だけ（この締めで入社する人は翌月から）.
     final grown = _closeGrowth(
-      joined.workflow.assignments
-          .where(
-            (assignment) =>
-                assignment.nextOrderStatus ==
-                    PublicDemoNextOrderStatus.accepted ||
-                assignment.replacementStage ==
-                    PublicDemoReplacementStage.ordered,
-          )
-          .map((assignment) => assignment.engineerId)
-          .toSet(),
+      workflow.assignedEngineerIds(month: state.month),
       workflow: joined.workflow,
     );
-    final billed = _billing(
+    final pricedWorkflow = _priceWithJoiners(
       grown.state.recordNewJoins(
         joined.newlyJoined,
         joinedWithOrders: joined.newlyJoinedWithOrders,
@@ -2582,21 +2558,26 @@ class PublicDemoAggregate {
       grown.workflow,
       joined.newlyJoined,
     );
+    // 請求は入社前の名簿のまま（見込み・プレビューと同じ [billingRates]）.
+    // 入社する人は締めた後に足し、翌月から数える.
     final closedState = _withReceivableShares(
       PublicDemoMonthlyClose.closeJuly(
-        state: billed.state,
+        state: grown.state,
         monthlyExpenses: expenses,
-        assignedRates: billed.rates,
+        assignedRates: billingRates,
         applicants: workflow.joinedApplicants,
         assessedBonus: assessedBonusAmount,
       ).state,
-      billedState: billed.state,
-      billedWorkflow: billed.workflow,
+      billedState: grown.state,
+      billedWorkflow: workflow,
+    ).recordNewJoins(
+      joined.newlyJoined,
+      joinedWithOrders: joined.newlyJoinedWithOrders,
     );
     return _afterClose(
       _copyWith(
         state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
-        workflow: billed.workflow,
+        workflow: pricedWorkflow,
       ),
     );
   }
@@ -2674,11 +2655,12 @@ class PublicDemoAggregate {
     final expenses =
         monthlyExpenses + managementExpenseAdjustmentFor(state.month);
     final joined = _joinAcceptedApplicants();
+    // 締める月に働いた人だけ（この締めで入社する人は翌月から）.
     final grown = _closeGrowth(
-      joined.workflow.assignedEngineerIds(month: state.month),
+      workflow.assignedEngineerIds(month: state.month),
       workflow: joined.workflow,
     );
-    final billed = _billing(
+    final pricedWorkflow = _priceWithJoiners(
       grown.state.recordNewJoins(
         joined.newlyJoined,
         joinedWithOrders: joined.newlyJoinedWithOrders,
@@ -2686,20 +2668,25 @@ class PublicDemoAggregate {
       grown.workflow,
       joined.newlyJoined,
     );
+    // 請求は入社前の名簿のまま（見込み・プレビューと同じ [billingRates]）.
+    // 入社する人は締めた後に足し、翌月から数える.
     final closedState = _withReceivableShares(
       PublicDemoMonthlyClose.closeOrdinaryMonth(
-        state: billed.state,
+        state: grown.state,
         monthlyExpenses: expenses,
-        assignedRates: billed.rates,
+        assignedRates: billingRates,
         bonusAmount: assessedBonusAmount ?? 0,
       ).state,
-      billedState: billed.state,
-      billedWorkflow: billed.workflow,
+      billedState: grown.state,
+      billedWorkflow: workflow,
+    ).recordNewJoins(
+      joined.newlyJoined,
+      joinedWithOrders: joined.newlyJoinedWithOrders,
     );
     return _afterClose(
       _copyWith(
         state: _withNewEngineerRuntimes(closedState, joined.newlyJoined),
-        workflow: billed.workflow,
+        workflow: pricedWorkflow,
       ),
     );
   }

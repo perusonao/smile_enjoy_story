@@ -25,6 +25,9 @@ import 'public_demo_rng.dart';
 /// 案件数の減りを防ぎ、面談の通りにくさと応募者数の落ち込みを半分にできる。
 /// 単価の下落は市況なので防げない.
 ///
+/// 正反対のニュース（景気回復と景気後退など。[PublicDemoNewsKind.contradicts]）
+/// は同時に効かせない: 効いている間はその種類を後に回す.
+///
 /// ニュースの種類・月・効果は (runSeed, 月) だけで決まり、セーブには持たない。
 /// セーブに残るのは、どのニュースに対応したか（出た月）だけ.
 enum PublicDemoNewsKind {
@@ -204,6 +207,24 @@ enum PublicDemoNewsKind {
 
   bool affects(Industry field) => fields.isEmpty || fields.contains(field);
 
+  /// 見出しが正反対で、同時に効いていると矛盾する組（良い・悪い）.
+  static const List<(PublicDemoNewsKind, PublicDemoNewsKind)> _opposites = [
+    (recovery, recession),
+    (aiBoom, aiReplace),
+    (dxBoom, logisticsCrunch),
+    (healthSubsidy, budgetFreeze),
+    (lawReform, financeRegulation),
+    (lawReform, budgetFreeze),
+    (careerBoom, bigHiring),
+  ];
+
+  /// [other] と正反対か.
+  bool contradicts(PublicDemoNewsKind other) => _opposites.any(
+    (pair) =>
+        (pair.$1 == this && pair.$2 == other) ||
+        (pair.$2 == this && pair.$1 == other),
+  );
+
   /// 対応できる（悪いニュースで、防げる効きがある）.
   bool get canRespond =>
       isBad && (offerDelta != 0 || applicantRoll != 0 || chancePoints != 0);
@@ -326,32 +347,64 @@ class PublicDemoIndustryNews {
   /// [month] に出るニュース（5月より前は null）.
   static PublicDemoNewsItem? startingIn(int runSeed, int month) {
     if (month < firstMonth) return null;
-    final block = (month - firstMonth) ~/ 2;
-    final first = (month - firstMonth) % 2 == 0;
-    final goodFirst = PublicDemoRng.random(
-      runSeed: runSeed,
-      month: 0,
-      namespace: PublicDemoRngNamespace.industryNews,
-      identifier: 'order:$block',
-    ).nextBool();
-    final isGood = first == goodFirst;
-    final pool = isGood ? PublicDemoNewsKind.good : PublicDemoNewsKind.bad;
-    // 全件を一巡するまで同じ種類は出ない（巡るごとに並びを入れ替える）.
-    final cycle = block ~/ pool.length;
-    final order = [for (var i = 0; i < pool.length; i++) i]
-      ..shuffle(
-        PublicDemoRng.random(
-          runSeed: runSeed,
-          month: 0,
-          namespace: PublicDemoRngNamespace.industryNews,
-          identifier: '${isGood ? 'good' : 'bad'}:$cycle',
-        ),
-      );
-    return PublicDemoNewsItem(
-      kind: pool[order[block % pool.length]],
-      startMonth: month,
-    );
+    return _scheduleUntil(runSeed, month)[month - firstMonth];
   }
+
+  /// [runSeed] の5月から [month] まで（それ以上あることもある）のニュース。
+  /// 前の月に何が効いているかで次の種類が変わるので、順番に決める.
+  static List<PublicDemoNewsItem> _scheduleUntil(int runSeed, int month) {
+    final cached = _schedules[runSeed];
+    if (cached != null && cached.length > month - firstMonth) return cached;
+    final items = <PublicDemoNewsItem>[];
+    // 側（良い・悪い）ごとの、今の一巡でまだ出ていない種類（並び順）.
+    final remaining = <bool, List<PublicDemoNewsKind>>{true: [], false: []};
+    final cycle = <bool, int>{true: 0, false: 0};
+    for (var m = firstMonth; m <= month; m++) {
+      final block = (m - firstMonth) ~/ 2;
+      final first = (m - firstMonth) % 2 == 0;
+      final goodFirst = PublicDemoRng.random(
+        runSeed: runSeed,
+        month: 0,
+        namespace: PublicDemoRngNamespace.industryNews,
+        identifier: 'order:$block',
+      ).nextBool();
+      final isGood = first == goodFirst;
+      final pool = isGood ? PublicDemoNewsKind.good : PublicDemoNewsKind.bad;
+      final left = remaining[isGood]!;
+      // 全件を一巡するまで同じ種類は出ない（巡るごとに並びを入れ替える）.
+      if (left.isEmpty) {
+        final order = [for (var i = 0; i < pool.length; i++) i]
+          ..shuffle(
+            PublicDemoRng.random(
+              runSeed: runSeed,
+              month: 0,
+              namespace: PublicDemoRngNamespace.industryNews,
+              identifier: '${isGood ? 'good' : 'bad'}:${cycle[isGood]}',
+            ),
+          );
+        left.addAll([for (final i in order) pool[i]]);
+        cycle[isGood] = cycle[isGood]! + 1;
+      }
+      bool fits(PublicDemoNewsKind kind) => !items.any(
+        (item) => item.activeIn(m) && item.kind.contradicts(kind),
+      );
+      // 一巡の残りが全部正反対なら、その月だけ一巡の外から出す（残りは後で）.
+      final kind =
+          left.where(fits).firstOrNull ??
+          pool.firstWhere(
+            (k) => fits(k) && !items.any((i) => i.activeIn(m) && i.kind == k),
+            orElse: () => left.first,
+          );
+      left.remove(kind);
+      items.add(PublicDemoNewsItem(kind: kind, startMonth: m));
+    }
+    if (_schedules.length >= _maxCachedSchedules) _schedules.clear();
+    _schedules[runSeed] = items;
+    return items;
+  }
+
+  static final Map<int, List<PublicDemoNewsItem>> _schedules = {};
+  static const int _maxCachedSchedules = 32;
 
   /// [month] に効いているニュース（新しい順）.
   static List<PublicDemoNewsItem> activeIn(int runSeed, int month) {

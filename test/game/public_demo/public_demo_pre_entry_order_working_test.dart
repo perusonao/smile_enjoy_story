@@ -74,8 +74,12 @@ void main() {
     final rate = joined.workflow.assignments
         .firstWhere((x) => x.engineerId == setup.id)
         .monthlyRate!;
-    final next = joined.closeOrdinaryMonth(monthlyExpenses: 10000);
-    // 入社月の売上（契約単価）が現金に入る.
-    expect(next.state.cash - joined.state.cash, greaterThan(rate ~/ 2));
+    // 入社前の月（8月の締め）には、まだ請求しない.
+    expect(joined.state.pendingRevenue, setup.aggregate.state.pendingRevenue);
+    final billedMonth = joined.closeOrdinaryMonth(monthlyExpenses: 10000);
+    // 入社月（9月）の締めで売上になり、翌月の締めで現金に入る.
+    expect(billedMonth.state.pendingRevenue, greaterThanOrEqualTo(rate));
+    final paid = billedMonth.closeOrdinaryMonth(monthlyExpenses: 10000);
+    expect(paid.state.cash - billedMonth.state.cash, greaterThan(rate ~/ 2));
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import '../../domain/generation/applicant_distribution.dart';
 import '../../domain/generation/name_pool.dart';
 import '../../domain/models/employee_relationship_event.dart';
@@ -9,6 +11,8 @@ import 'public_demo_binding_offer.dart';
 import 'public_demo_candidate_archetype.dart';
 import 'public_demo_fiscal_close_id.dart';
 import 'public_demo_state.dart';
+import 'public_demo_client_book.dart';
+import 'public_demo_workflow_state.dart';
 
 enum PublicDemoRaiseDecision { hold, smallRaise, requestedRaise }
 
@@ -224,9 +228,33 @@ class PublicDemoApplicant {
   static const int preEntryUnexperiencedPenalty = 10;
 
   /// 入社前の面談（上位会社・客先）で判定する点.
-  int get preEntryScore =>
-      salesSkillFit -
-      (preEntryUnexperienced ? preEntryUnexperiencedPenalty : 0);
+  int get preEntryScore => preEntryScoreFor(
+    salesSkillFit: salesSkillFit,
+    unexperienced: preEntryUnexperienced,
+    projectId: preEntryProjectId,
+  );
+
+  /// 未経験の技術のまま単価の高い案件（上位の帯）は、書類選考で通らない
+  /// （2027-01-02: 未経験の高単価案件が、面談なしの書類選考で受かった）.
+  static bool preEntryBandBlocks({
+    required bool unexperienced,
+    required String? projectId,
+  }) =>
+      unexperienced &&
+      projectId != null &&
+      (PublicDemoClientBook.parseId(projectId)?.kind.isUpperBand ?? false);
+
+  static int preEntryScoreFor({
+    required int salesSkillFit,
+    required bool unexperienced,
+    required String? projectId,
+  }) {
+    final score =
+        salesSkillFit - (unexperienced ? preEntryUnexperiencedPenalty : 0);
+    return preEntryBandBlocks(unexperienced: unexperienced, projectId: projectId)
+        ? min(score, PublicDemoWorkflowState.preEntryPassScore - 1)
+        : score;
+  }
 
   /// 性別. 前のセーブや手書きの候補者には無く（null。セーブにも書かない）、
   /// そのときは [effectiveGender] が決める. 能力・給与・合否には使わない.

@@ -42,6 +42,9 @@ class PublicDemoTeamProject {
 
   static const int termMonths = PublicDemoContract.stableTermMonths;
 
+  /// 行動を使い切ったときの理由（来月には解ける）.
+  static const String noTurnBlocker = '今月の行動は使い切り（来月回復）';
+
   /// 受注したチーム案件で [engineerId] に付く単価（[startMonth] からの契約）.
   /// 締めで契約を作るときと、企業価値の参画決定の見込みで同じ値を使う.
   static int contractRateFor({
@@ -158,7 +161,7 @@ class PublicDemoTeamProject {
     if (management.hasWon(kind)) reasons.add('今年度はすでに受注済み');
     if (management.pendingTeamContract != null) reasons.add('開始待ちの案件がある');
     if (management.proposedIn(kind, state.month)) reasons.add('今月は提案済み');
-    if (state.salesRemaining <= 0) reasons.add('今月の行動は使い切り（来月回復）');
+    if (state.salesRemaining <= 0) reasons.add(noTurnBlocker);
     if (memberIds.toSet().length != memberIds.length) reasons.add('同じ人が重複');
     for (final id in memberIds) {
       if (!isAvailableMember(

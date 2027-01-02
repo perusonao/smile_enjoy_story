@@ -156,15 +156,32 @@ class PublicDemoHighlight {
       final option = choice == null
           ? null
           : PublicDemoStoryEvent.optionFor(story, choice);
+      // 条件がそろわないチーム案件は判断に出ないので、理由を出す
+      // （「決めました」とは言わない）.
+      final unmet =
+          decision == null &&
+              choice == null &&
+              story == PublicDemoStoryEventKind.teamProject &&
+              !aggregate.management.hasWon(
+                PublicDemoStoryEvent.octoberTeamKind,
+              ) &&
+              !aggregate.management.proposedIn(
+                PublicDemoStoryEvent.octoberTeamKind,
+                month,
+              )
+          ? PublicDemoDecisions.teamStoryBlockReason(aggregate)
+          : null;
       return PublicDemoHighlight(
         eventsStartMonth: _eventsStartMonth(month),
         eyebrow: '${publicDemoMonthLabel(month)}の山場',
         title: story.title,
         story: story,
-        body: decision?.detail ?? '今月の山場は決めました。',
+        body: decision?.detail ?? unmet ?? '今月の山場は決めました。',
         decision: decision,
         resolvedLine: decision != null
             ? null
+            : unmet != null
+            ? '条件がそろっていません'
             : option?.result ??
                   (choice == PublicDemoStoryEvent.skipOptionId
                       ? '今回は見送りました'

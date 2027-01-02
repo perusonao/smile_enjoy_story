@@ -384,7 +384,10 @@ class PublicDemoDecisions {
       state: state,
       workflow: aggregate.workflow,
     );
-    if (story != null && !_storyResolved(aggregate, story)) {
+    if (story != null &&
+        !_storyResolved(aggregate, story) &&
+        (story != PublicDemoStoryEventKind.teamProject ||
+            teamStoryBlockReason(aggregate) == null)) {
       items.add(
         PublicDemoPendingDecision(
           id: 'story-${story.key}',
@@ -601,6 +604,28 @@ class PublicDemoDecisions {
           item,
     ]..sort((a, b) => a.importance.compareTo(b.importance));
     return open;
+  }
+
+  /// 10月のチーム案件に今月提案できない理由（提案できるなら null）。
+  /// 条件（3名・Lv4のリーダーなど）がそろわない山場は、判断にもミッションにも
+  /// 出さない（2027-01-02: 受けられない案件が今月の必須になった）。行動の
+  /// 使い切りは来月回復するので、理由に数えない.
+  static String? teamStoryBlockReason(PublicDemoAggregate aggregate) {
+    const kind = PublicDemoStoryEvent.octoberTeamKind;
+    final tier = PublicDemoTeamProject.tierFor(kind);
+    final members = PublicDemoTeamProject.suggestedMembers(
+      state: aggregate.state,
+      workflow: aggregate.workflow,
+      kind: kind,
+    );
+    if (members == null) {
+      return 'Lv${tier.requiredLevel}のリーダーを含む'
+          '${tier.headcount}名がそろわないので、今回は提案できません';
+    }
+    final blockers = aggregate
+        .teamProjectBlockers(kind, members)
+        .where((b) => b != PublicDemoTeamProject.noTurnBlocker);
+    return blockers.isEmpty ? null : '今回は提案できません（${blockers.join('、')}）';
   }
 
   static bool _storyResolved(

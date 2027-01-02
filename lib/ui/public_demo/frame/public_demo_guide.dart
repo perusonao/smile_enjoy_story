@@ -129,6 +129,9 @@ class PublicDemoGuide {
         final engineerId = decision.engineerId;
         return state.salesRemaining > 0 ||
             (engineerId != null && aggregate.oneOnOnePending(engineerId));
+      case PublicDemoDecisionKind.story
+          when decision.storyKind == PublicDemoStoryEventKind.teamProject:
+        return state.salesRemaining > 0;
       case PublicDemoDecisionKind.teamProposal ||
           PublicDemoDecisionKind.partnerStaff ||
           PublicDemoDecisionKind.contact:

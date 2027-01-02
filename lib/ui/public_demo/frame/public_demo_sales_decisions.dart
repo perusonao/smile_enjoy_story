@@ -1813,7 +1813,7 @@ class PublicDemoSalesDecisions {
       chanceLegend:
           '書類選考の点数：高=70点以上・中=${PublicDemoWorkflowState.preEntryPassScore}〜69点'
           '・低=${PublicDemoWorkflowState.preEntryPassScore - 1}点以下'
-          '（未経験の技術は中まで）',
+          '（未経験の技術は中まで。単価の高い案件は不合格）',
       situation: candidates.isEmpty
           ? (aggregate.preEntryUnavailableReason(decision.applicantId ?? '') ??
                 '今月は入社前に出せる案件がない')
@@ -1844,7 +1844,8 @@ class PublicDemoSalesDecisions {
                         '${PublicDemoClientBook.yearsLabel(offer.languageMonths)}'
                         '（求める経験${offer.requiredYears}年）'
                   : '${PublicDemoClientBook.languageLabel(offer.language)}は未経験'
-                        '（点数−${PublicDemoApplicant.preEntryUnexperiencedPenalty}）',
+                        '（点数−${PublicDemoApplicant.preEntryUnexperiencedPenalty}'
+                        '${offer.blockedByBand ? '・単価の高い案件は未経験では通らない' : ''}）',
               '合格${PublicDemoWorkflowState.preEntryPassScore}点',
             ].join('・'),
             warning: publicDemoDeficitWarning(

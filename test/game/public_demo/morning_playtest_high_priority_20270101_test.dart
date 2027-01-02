@@ -50,7 +50,13 @@ void main() {
             }
             expect(
               a.contractPeriodRangeOf(x),
-              PublicDemoContractPeriod.range(termStart, end),
+              PublicDemoContractPeriod.range(
+                    termStart,
+                    a.contractShownEndMonthOf(x)!,
+                  ) +
+                  (a.awaitingContinuationOf(x)
+                      ? PublicDemoContractPeriod.trialNote
+                      : ''),
               reason: reason,
             );
             expect(

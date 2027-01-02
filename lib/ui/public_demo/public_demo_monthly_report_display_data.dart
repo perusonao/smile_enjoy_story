@@ -405,16 +405,24 @@ String publicDemoMonthlyReportHiyoriLine(
     final factors = _lossFactors(money, waitingLabor: data.waitingLabor);
     // 毎月の収支の不足だけの月は、下の「入金の時間差／支出超過」の一言.
     if (factors.any((f) => !_shortfallLabels.contains(f.$1))) {
+      // 毎月の収支が黒字の月は、その月だけの出費が原因。待機の人件費は毎月の
+      // 支出の中で賄えているので、出費に並べない（2027-01-02 朝テストプレイ:
+      // 「待機の人件費の出費で、毎月の収支は黒字」と矛盾した）.
+      final surplus = money.received >= _regularCost(money);
+      final oneOff = [
+        for (final f in factors)
+          if (!surplus || f.$1 != _waitingLaborLabel) f,
+      ];
       final listed = [
-        for (final f in factors.take(2)) '${f.$1}${publicDemoManYen(f.$2)}',
+        for (final f in oneOff.take(2)) '${f.$1}${publicDemoManYen(f.$2)}',
       ].join('・');
       final advice = data.waitingLabor > 0 && waiting > 0
           ? '待機の$waiting人を案件に入れましょう。'
           : '';
-      if (money.received >= _regularCost(money)) {
+      if (surplus && oneOff.isNotEmpty) {
         return '赤字です。原因は大きい順に$listedの出費で、毎月の収支は黒字です。$advice';
       }
-      return '赤字です。大きい原因は順に$listed。$advice';
+      if (!surplus) return '赤字です。大きい原因は順に$listed。$advice';
     }
   }
   // 待機の人に出せる案件がない月は、案件に入れようと言わない（2026-12-26）.
@@ -462,6 +470,7 @@ int _regularCost(PublicDemoMoneyMonth money) =>
 /// いれば入金の時間差、届かなければ支出超過.
 const String _timingGapLabel = '入金の時間差';
 const String _overspendLabel = '毎月の支出超過';
+const String _waitingLaborLabel = '待機の人件費';
 const List<String> _shortfallLabels = [_timingGapLabel, _overspendLabel];
 
 /// 赤字の要因（名前と円）を金額の大きい順に. その月だけの出費と退職、費用が
@@ -474,7 +483,7 @@ List<(String, int)> _lossFactors(
   final factors = <(String, int)>[
     for (final kind in _oneOffKinds) (kind.label, money.amountOf(kind)),
     ('退職', money.departureLabor),
-    ('待機の人件費', waitingLabor),
+    (_waitingLaborLabel, waitingLabor),
     (
       money.billed >= _regularCost(money) ? _timingGapLabel : _overspendLabel,
       _regularCost(money) - waitingLabor - money.received,

@@ -169,10 +169,38 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
     return renewed > joined ? renewed : joined;
   }
 
+  /// 試用期間の契約で、6月の継続の確認がまだ済んでいない.
+  bool awaitingContinuationOf(PublicDemoAssignment assignment) =>
+      _isTrialContract(assignment) &&
+      (assignment.nextOrderStatus == PublicDemoNextOrderStatus.undecided ||
+          assignment.nextOrderStatus == PublicDemoNextOrderStatus.offered);
+
+  /// 7月より前に始まり、6月末の継続の確認を控えた（または終わった）契約.
+  bool _isTrialContract(PublicDemoAssignment assignment) {
+    final end = assignment.contractEndMonth;
+    return state.month < PublicDemoContract.firstTermMonth &&
+        assignment.renewalCount == 0 &&
+        end != null &&
+        end >= PublicDemoContract.firstTermMonth &&
+        contractStartMonthOf(assignment) < PublicDemoContract.firstTermMonth;
+  }
+
+  /// 画面に出す今の契約の最後の月. 6月の確認で続かないと決まった契約は、
+  /// 決まっていた期限ではなく6月末で終わる. 期限のない契約は null.
+  int? contractShownEndMonthOf(PublicDemoAssignment assignment) =>
+      _isTrialContract(assignment) &&
+          assignment.nextOrderStatus == PublicDemoNextOrderStatus.notOffered &&
+          assignment.replacementStage != PublicDemoReplacementStage.ordered
+      ? PublicDemoContract.firstTermMonth - 1
+      : assignment.contractEndMonth;
+
   /// 今の契約の「5月〜9月末（あと3か月）」. 期限のない契約は null.
   String? contractPeriodLabelOf(PublicDemoAssignment assignment) {
-    final end = assignment.contractEndMonth;
+    final end = contractShownEndMonthOf(assignment);
     if (end == null) return null;
+    if (awaitingContinuationOf(assignment)) {
+      return contractPeriodRangeOf(assignment);
+    }
     return PublicDemoContractPeriod.label(
       state.month,
       contractTermStartMonthOf(assignment),
@@ -182,12 +210,15 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
 
   /// 今の契約の「5月〜9月末」（残りを付けない形）. 期限のない契約は null.
   String? contractPeriodRangeOf(PublicDemoAssignment assignment) {
-    final end = assignment.contractEndMonth;
+    final end = contractShownEndMonthOf(assignment);
     if (end == null) return null;
-    return PublicDemoContractPeriod.range(
+    final range = PublicDemoContractPeriod.range(
       contractTermStartMonthOf(assignment),
       end,
     );
+    return awaitingContinuationOf(assignment)
+        ? '$range${PublicDemoContractPeriod.trialNote}'
+        : range;
   }
 
   /// 更新した場合の次の期間（今の契約の翌月から。「10月〜12月末」）.

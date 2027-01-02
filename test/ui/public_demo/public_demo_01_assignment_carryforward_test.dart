@@ -153,7 +153,7 @@ void main() {
       await tapAndSettle(tester, '7月を終了して8月へ');
       await decideBonusForAll(tester, PublicDemoSummerBonusPlan.one);
       await tester.pumpAndSettle();
-      await tapAndSettle(tester, '7月を終了して8月へ');
+      await dismissMonthlyReportIfPresent(tester);
 
       // B. August: still assigned, one real month past the June decision —
       // Growth grew Sato via "assignment", matching Revenue's count.

@@ -1,3 +1,4 @@
+import 'public_demo_contract.dart';
 import 'public_demo_month_label.dart';
 import 'public_demo_play_mode.dart';
 
@@ -23,6 +24,16 @@ class PublicDemoContractPeriod {
     return '${publicDemoMonthLabel(startMonth)}〜'
         '${publicDemoMonthLabel(endMonth)}末';
   }
+
+  /// 6月末までの試用期間に添える注記. 7月より前に始まった契約は、6月の継続の
+  /// 確認を通ってから7月以降の期間に入る（2027-01-02 朝テストプレイ: 期間中の
+  /// 契約に見えるのに継続を確かめられた）.
+  static const String trialNote = '（試用6月末まで）';
+
+  /// [startMonth] から働き始めるオファーに添える短い注記（試用がなければ空）.
+  /// オファー比較の期間チップは幅が狭いので、短くする.
+  static String offerTrialNote(int startMonth) =>
+      startMonth < PublicDemoContract.firstTermMonth ? '・試用' : '';
 
   /// [month]（今月）から見た期間. 続いている契約は「5月〜9月末（あと3か月）」、
   /// 今月で終わるなら「（今月まで）」、これから始まるなら「（来月から）」、

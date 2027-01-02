@@ -161,7 +161,7 @@ class PublicDemoCareerRow {
           ? null
           : PublicDemoSalesDecisions.projectById(aggregate, projectId);
       final rate = a.monthlyRate ?? project?.monthlyRate;
-      final end = a.contractEndMonth;
+      final end = aggregate.contractShownEndMonthOf(a);
       // 取引先・単価が分からない参画も、欄を欠かさない（2026-12-27）.
       rows.add(
         PublicDemoCareerRow(

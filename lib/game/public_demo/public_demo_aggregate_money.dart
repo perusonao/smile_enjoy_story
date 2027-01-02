@@ -208,13 +208,6 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     final hiyoriSalary = PublicDemoHiyoriRules.salaryIn(hiyori, month);
     final hiyoriLabor = PublicDemoSalary.laborCostFor(hiyoriSalary);
     final saving = PublicDemoHiyoriRules.generalSavingIn(hiyori, month);
-    var raises = 0;
-    for (final id in m.contractTalks.raises.keys) {
-      final raise = m.contractTalks.raiseIn(id, month);
-      if (raise > 0 && workflow.engineers.any((e) => e.id == id)) {
-        raises += PublicDemoSalary.laborCostFor(raise);
-      }
-    }
     var left = 0;
     for (final departure in m.departures) {
       if (departure.month == month - 1) {
@@ -243,7 +236,6 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       if (saving != 0) part('経費の見直し', -saving),
       if (sales != 0) part('営業担当', sales),
       if (allowance != 0) part('リーダー手当', allowance),
-      if (raises != 0) part('引き留めの昇給', raises),
       if (left != 0) part('退職者', left),
     ];
   }

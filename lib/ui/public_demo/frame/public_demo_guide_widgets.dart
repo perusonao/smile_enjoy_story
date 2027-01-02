@@ -5,6 +5,9 @@ import 'public_demo_guide.dart';
 
 /// ガイドが次に押すボタンを光らせる（ボタンの外側だけ。文字には重ねない）.
 /// 動かない光にしてある（テストの pumpAndSettle が終わるように）.
+///
+/// 光はぼかさず [spread] 幅の縁だけにする（2027-01-02 朝テストプレイ: ぼかしが
+/// 13px ほど広がり、すぐ上の文字に重なった。部品の間は4px以上ある）.
 class PublicDemoGuideGlow extends StatelessWidget {
   const PublicDemoGuideGlow({
     super.key,
@@ -19,6 +22,9 @@ class PublicDemoGuideGlow extends StatelessWidget {
 
   static const Color glow = Color(0xFFFFB300);
 
+  /// ボタンの外側に出る光の幅.
+  static const double spread = 3;
+
   @override
   Widget build(BuildContext context) {
     if (!active) return child;
@@ -28,7 +34,7 @@ class PublicDemoGuideGlow extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         boxShadow: const [
-          BoxShadow(color: Color(0xF2FFB300), blurRadius: 10, spreadRadius: 3),
+          BoxShadow(color: Color(0xF2FFB300), spreadRadius: spread),
         ],
       ),
       child: child,
@@ -136,7 +142,9 @@ class PublicDemoGuideBar extends StatelessWidget {
                 child: Text(
                   text,
                   key: const Key('public-demo-guide-text'),
-                  maxLines: 3,
+                  // 小さい画面や大きい文字では行が増える。切らずに全部出す
+                  // （バーが上に伸びるだけで、何にも重ならない）.
+                  maxLines: 6,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12,

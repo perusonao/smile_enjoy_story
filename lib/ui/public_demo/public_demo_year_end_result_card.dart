@@ -270,7 +270,11 @@ class PublicDemoYearEndPager extends StatefulWidget {
     this.replayLabel = '4月からもう一度',
     this.isReplaying = false,
     this.cardKey = const Key('public-demo-year-end-pager'),
+    this.limitNotice,
   });
+
+  /// [体験版1年制限] 最後のページに出す一文. 制限のない遊び方では null.
+  final String? limitNotice;
 
   final PublicDemoYearEndDisplayData data;
   final PublicDemoEnterpriseValueBreakdown? enterpriseValue;
@@ -317,24 +321,23 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
   PublicDemoCompanyTitle get _title =>
       widget.enterpriseValue?.title ?? PublicDemoCompanyTitle.c;
 
-  Widget _pageShell(List<Widget> children, {String? heading}) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (heading != null) ...[
-          Text(
-            heading,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 14),
+  /// 1ページ分. 入りきるときは中央寄せ、入りきらない（画面が低い・文字を
+  /// 大きくしている・下のボタンが多い）ときは縦にスクロールする. 以前は
+  /// スクロールできない Column だったので、下が切れて読めなかった.
+  Widget _pageShell(List<Widget> children, {String? heading}) =>
+      _ScrollablePage(
+        children: [
+          if (heading != null) ...[
+            Text(
+              heading,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 14),
+          ],
+          ...children,
         ],
-        ...children,
-      ],
-    ),
-  );
+      );
 
   Widget _page1() {
     final value = widget.enterpriseValue;
@@ -625,6 +628,15 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (w.limitNotice != null) ...[
+          Text(
+            w.limitNotice!,
+            key: const Key('public-demo-year-end-limit-notice'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+        ],
         if (w.onUpgrade != null) ...[
           FilledButton.tonal(
             key: const Key('public-demo-year-end-upgrade-button'),
@@ -687,46 +699,97 @@ class _PublicDemoYearEndPagerState extends State<PublicDemoYearEndPager> {
   @override
   Widget build(BuildContext context) {
     final last = _page == PublicDemoYearEndPager.pageCount - 1;
-    return Column(
+    return LayoutBuilder(
       key: widget.cardKey,
-      children: [
-        Expanded(
-          child: PageView(
-            key: const Key('public-demo-year-end-pages'),
-            controller: _controller,
-            onPageChanged: (i) => setState(() => _page = i),
-            children: [_page1(), _page2(), _page3(), _page4()],
+      builder: (context, constraints) => Column(
+        children: [
+          Expanded(
+            child: PageView(
+              key: const Key('public-demo-year-end-pages'),
+              controller: _controller,
+              onPageChanged: (i) => setState(() => _page = i),
+              children: [_page1(), _page2(), _page3(), _page4()],
+            ),
           ),
-        ),
-        _dots(),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: last
-              ? _lastPageButtons()
-              : Row(
-                  children: [
-                    if (_page > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: OutlinedButton(
-                          key: const Key('public-demo-year-end-page-prev'),
-                          onPressed: () => _go(_page - 1),
-                          child: const Text('戻る'),
+          _dots(),
+          // 最後のページはボタンが多い. 画面が低いときにボタンが画面の外へ
+          // 出ないよう、高さの上限を決めてその中でスクロールさせる.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight * .6),
+            child: SingleChildScrollView(
+              key: const Key('public-demo-year-end-actions-scroll'),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: last
+                  ? _lastPageButtons()
+                  : Row(
+                      children: [
+                        if (_page > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: OutlinedButton(
+                              key: const Key('public-demo-year-end-page-prev'),
+                              onPressed: () => _go(_page - 1),
+                              child: const Text('戻る'),
+                            ),
+                          ),
+                        Expanded(
+                          child: FilledButton(
+                            key: const Key('public-demo-year-end-page-next'),
+                            onPressed: () => _go(_page + 1),
+                            child: const Text('次へ'),
+                          ),
                         ),
-                      ),
-                    Expanded(
-                      child: FilledButton(
-                        key: const Key('public-demo-year-end-page-next'),
-                        onPressed: () => _go(_page + 1),
-                        child: const Text('次へ'),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-        ),
-      ],
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
+
+/// 年度結果の1ページ. 高さが足りないときだけスクロールし、そのときは
+/// スクロールバーで「下がある」ことを示す.
+class _ScrollablePage extends StatefulWidget {
+  const _ScrollablePage({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  State<_ScrollablePage> createState() => _ScrollablePageState();
+}
+
+class _ScrollablePageState extends State<_ScrollablePage> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Scrollbar(
+      controller: _scroll,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: _scroll,
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: (constraints.maxHeight - 12).clamp(0, double.infinity),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: widget.children,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// 会計タブの「第N期終了」の入口（結果そのものはページ送りで見る）.
@@ -745,7 +808,11 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
     this.isReplaying = false,
     this.enterpriseValue,
     this.cardKey = const Key('public-demo-fiscal-year-complete'),
+    this.limitNotice,
   });
+
+  /// [体験版1年制限] 制限のない遊び方では null.
+  final String? limitNotice;
 
   final Key cardKey;
   final PublicDemoEnterpriseValueBreakdown? enterpriseValue;
@@ -777,6 +844,14 @@ class PublicDemoYearEndResultCard extends StatelessWidget {
             Text('第$termNumber期終了', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             const Text('1年間の経営が終了しました。'),
+            if (limitNotice != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                limitNotice!,
+                key: const Key('public-demo-year-end-card-limit-notice'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ],
             if (enterpriseValue != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -876,9 +951,13 @@ Future<void> showPublicDemoYearEndSheet(
   String? nextTermLabel,
   String replayLabel = '4月からもう一度',
   int termNumber = 1,
+  String? limitNotice,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
+  // ステータスバー・ノッチの下から始める（付けないと上の余白が消されて、
+  // 「閉じる」が隠れる端末がある）.
+  useSafeArea: true,
   enableDrag: false,
   constraints: const BoxConstraints(maxWidth: 480),
   builder: (sheetContext) => SafeArea(
@@ -906,6 +985,7 @@ Future<void> showPublicDemoYearEndSheet(
               termNumber: termNumber,
               nextTermLabel: nextTermLabel,
               replayLabel: replayLabel,
+              limitNotice: limitNotice,
               onContinue: onContinue == null
                   ? null
                   : () {

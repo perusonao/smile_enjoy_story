@@ -246,7 +246,7 @@ void main() {
     test('契約延長の時期: 終了2か月前から話し合いの時期', () {
       expect(PublicDemoExtensionTiming.monthsLeft(8, 10), 2);
       expect(PublicDemoExtensionTiming.label(2), contains('今が延長'));
-      expect(PublicDemoExtensionTiming.label(5), contains('あと3か月後'));
+      expect(PublicDemoExtensionTiming.label(5), contains('延長の話は3か月後から'));
       expect(PublicDemoExtensionTiming.label(0), contains('今月末まで'));
     });
 

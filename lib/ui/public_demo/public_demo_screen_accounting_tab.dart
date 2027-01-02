@@ -543,6 +543,7 @@ extension _SAccountingTab on _S {
                   ? null
                   : _confirmStartNextTerm,
               nextTermLabel: s.playMode.label,
+              limitNotice: publicDemoTrialLimitNotice(s.playMode),
               replayLabel: _modeSelectEnabled ? '遊び方を選び直す' : '4月からもう一度',
               termNumber: s.year,
             ),

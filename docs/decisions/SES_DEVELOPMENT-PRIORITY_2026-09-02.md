@@ -16,6 +16,16 @@ Draft PR（ブランチ`claude/intelligent-lamport-5nz1rj`、マージしない�
 
 Report: `docs/reports/2027-01-01_guide_hesitation_three.md`
 
+## Owner指示（2027-01-02）— 深夜テストプレイ5件（繰り返し指摘の4件を最優先）
+
+ガイドチップの重なり・面談の点の上がり方と二段階の成功率・契約期間・枠の表示の4件は、
+過去にも繰り返し指摘されている。表示の調整で終わらせず、再発の原因と、以前の対応で
+解消しきれなかった理由まで特定し、再発防止のテストを付ける。年度総括の下部ボタン見切れと
+1年制限の明示を含め、5件とも完了対象。iOSビルドは起動しない。Draft PR（ブランチ
+`claude/gracious-fermat-39tzr4`、マージしない）。
+
+Report: `docs/reports/2027-01-02_midnight_playtest_five.md`
+
 ---
 
 ## Owner指示（2027-01-01）— 体験版の切り替え箇所の明記と、ブラウザ体験版の表示

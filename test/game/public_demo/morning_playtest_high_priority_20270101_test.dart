@@ -21,6 +21,17 @@ void main() {
         seed,
         PublicDemoStrategyPolicy.redesign[seed %
             PublicDemoStrategyPolicy.redesign.length],
+        // 月の途中に受注し直すと、経験月数は0からの新しい契約になる.
+        onStep: (a) {
+          for (final x in a.workflow.assignments) {
+            final key = '${x.engineerId}/${x.projectId}/${x.projectName}';
+            if (x.monthsCredited == 0 && (credited[key] ?? 0) > 0) {
+              joined.remove(key);
+              credited[key] = 0;
+              renewals.remove(key);
+            }
+          }
+        },
         onMonthStart: (a) {
           final month = a.state.month;
           final live = <String>{};

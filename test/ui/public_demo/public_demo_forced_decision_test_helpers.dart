@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_return_day.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_state.dart';
+import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dart';
 import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_screen.dart';
 
 /// (判断シートの id, 見送る側の選択肢の id).
@@ -178,4 +179,18 @@ PublicDemoAggregate? withReturnDayAnswered(PublicDemoAggregate? aggregate) {
     PublicDemoReturnDayPolicy.abolished,
     markChosen: true,
   );
+}
+
+/// 必須の判断を、見送る側で答え済みにする（ガイドは必須の判断を最優先で案内
+/// するので、その先の案内を調べる画面テスト用）.
+PublicDemoAggregate withMandatoryAnswered(PublicDemoAggregate aggregate) {
+  var game = aggregate;
+  for (final (sheet, option) in _forcedSheets) {
+    final decision = PublicDemoDecisions.forcedOf(game)
+        .where((d) => d.id == sheet)
+        .firstOrNull;
+    if (decision == null) continue;
+    game = PublicDemoDecisions.apply(game, decision, option).aggregate;
+  }
+  return game;
 }

@@ -1141,6 +1141,8 @@ class PublicDemoHomeView extends StatelessWidget {
     this.monthReady = true,
     this.glowNext = false,
     this.glowMonth = false,
+    this.glowRequired = false,
+    this.blockReason,
     this.terminal = false,
     this.requiredCount = 0,
     this.requiredUrgent = false,
@@ -1183,6 +1185,10 @@ class PublicDemoHomeView extends StatelessWidget {
   /// ガイドが光らせるボタン.
   final bool glowNext;
   final bool glowMonth;
+  final bool glowRequired;
+
+  /// 月を進められない理由（[forcedLabels] より先に、月を進めるボタンの上に出す）.
+  final String? blockReason;
 
   /// 判断待ちの件数（今月のミッションのカードの1件を含む）.
   final int otherCount;
@@ -1365,7 +1371,8 @@ class PublicDemoHomeView extends StatelessWidget {
             PublicDemoBusinessRow(entries: business),
           ],
           if (carryCount > 0 ||
-              (requiredCount > 0 && otherCount > (cardUnlisted ? 0 : 1))) ...[
+              (requiredCount > 0 &&
+                  (glowRequired || otherCount > (cardUnlisted ? 0 : 1)))) ...[
             SizedBox(height: gap),
             ConstrainedBox(
               constraints: BoxConstraints(
@@ -1380,18 +1387,22 @@ class PublicDemoHomeView extends StatelessWidget {
                 children: [
                   if (requiredCount > 0)
                     Expanded(
-                      child: _decisionButton(
-                        context,
-                        key: 'public-demo-more-decisions',
-                        labelKey: 'public-demo-decisions-label',
-                        countKey: 'public-demo-decisions-count',
-                        count: requiredCount,
-                        unit: '枚',
-                        label: '今月の必須',
-                        color: requiredUrgent
-                            ? PublicDemoFacePalette.danger
-                            : scheme.primary,
-                        onTap: onOpenOthers,
+                      child: PublicDemoGuideGlow(
+                        active: glowRequired,
+                        radius: 10,
+                        child: _decisionButton(
+                          context,
+                          key: 'public-demo-more-decisions',
+                          labelKey: 'public-demo-decisions-label',
+                          countKey: 'public-demo-decisions-count',
+                          count: requiredCount,
+                          unit: '枚',
+                          label: '今月の必須',
+                          color: requiredUrgent
+                              ? PublicDemoFacePalette.danger
+                              : scheme.primary,
+                          onTap: onOpenOthers,
+                        ),
                       ),
                     ),
                   if (requiredCount > 0 && carryCount > 0)
@@ -1514,7 +1525,9 @@ class PublicDemoHomeView extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (pendingLabels.isNotEmpty || forcedLabels.isNotEmpty)
+          if (blockReason != null ||
+              pendingLabels.isNotEmpty ||
+              forcedLabels.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               // 1行に収める（ホーム中央の「みんなの様子」の高さを削らない）.
@@ -1522,9 +1535,10 @@ class PublicDemoHomeView extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   // Owner実プレイ指摘: 何が未決定かを書く.
-                  forcedLabels.isNotEmpty
-                      ? _forcedWarningText(forcedLabels)
-                      : '未決定（${pendingLabels.length <= 3 ? pendingLabels.join('・') : '${pendingLabels.take(3).join('・')}ほか${pendingLabels.length - 3}種'}）は今月見送り',
+                  blockReason ??
+                      (forcedLabels.isNotEmpty
+                          ? _forcedWarningText(forcedLabels)
+                      : '未決定（${pendingLabels.length <= 3 ? pendingLabels.join('・') : '${pendingLabels.take(3).join('・')}ほか${pendingLabels.length - 3}種'}）は今月見送り'),
                   key: const Key('public-demo-undecided-warning'),
                   maxLines: 1,
                   textAlign: TextAlign.center,

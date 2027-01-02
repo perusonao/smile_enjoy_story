@@ -222,6 +222,21 @@ void main() {
       await dismissMonthGuardIfPresent(tester);
       await dismissMonthlyReportIfPresent(tester);
 
+      // 5月に受注した人は6月から働くので、案件での成長は6月の締めで付く.
+      final juneClose = find.widgetWithText(FilledButton, '6月を終了して7月へ');
+      await switchPublicDemoTab(tester, PublicDemoTab.home);
+      await tester.scrollUntilVisible(
+        juneClose,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(juneClose);
+      await tester.pumpAndSettle();
+      await tapMonthCloseCta(tester, juneClose);
+      await tester.pumpAndSettle();
+      await dismissMonthGuardIfPresent(tester);
+      await dismissMonthlyReportIfPresent(tester);
+
       await switchPublicDemoTab(tester, PublicDemoTab.employees);
       expect(find.text('先月の成長結果'), findsOneWidget);
       expect(find.text('案件参画を通じて成長'), findsOneWidget);

@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_aggregate.dart';
 import '../../../game/public_demo/public_demo_client_book.dart';
 import '../../../game/public_demo/public_demo_position.dart';
 import '../../../game/public_demo/public_demo_contract.dart';
+import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_exact_man.dart';
 import '../../../game/public_demo/public_demo_project_generator.dart';
@@ -157,11 +158,11 @@ class PublicDemoOfferSummary {
       // 7月より前の受注は翌月から働き（試用）、契約は7月からの1期.
       periodLabel:
           PublicDemoContractPeriod.range(
-            month >= PublicDemoContract.firstTermMonth ? month : month + 1,
+            PublicDemoContract.workStartMonthFor(month),
             PublicDemoContract.termStartFor(month) + term - 1,
           ) +
           PublicDemoContractPeriod.offerTrialNote(
-            month >= PublicDemoContract.firstTermMonth ? month : month + 1,
+            PublicDemoContract.workStartMonthFor(month),
           ),
     );
   }
@@ -192,6 +193,9 @@ Future<String?> showPublicDemoJoinOffer(
           offers: PublicDemoOfferSummary.heldOf(aggregate, engineerId),
           canProposeMore: canProposeMore,
           forced: forced,
+          startNote: PublicDemoJoinOfferView.startNoteFor(
+            aggregate.state.month,
+          ),
           onPick: (id) => Navigator.of(dialogContext).pop(id),
           onClose: forced ? null : () => Navigator.of(dialogContext).pop(),
         ),
@@ -210,7 +214,17 @@ class PublicDemoJoinOfferView extends StatelessWidget {
     required this.forced,
     required this.onPick,
     this.onClose,
+    this.startNote,
   });
+
+  /// 「稼働は5月から（1年目の4〜6月は、決まった翌月から稼働）」.
+  static String startNoteFor(int month) =>
+      '稼働は'
+      '${publicDemoMonthLabel(PublicDemoContract.workStartMonthFor(month))}'
+      'から（${PublicDemoContract.workStartReason(month)}）';
+
+  /// 稼働開始月とその理由の一行（見出しに出す）.
+  final String? startNote;
 
   final String engineerId;
   final String engineerName;
@@ -261,6 +275,20 @@ class PublicDemoJoinOfferView extends StatelessWidget {
                         color: Colors.black54,
                       ),
                     ),
+                    if (startNote case final note?)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          note,
+                          key: const Key('public-demo-join-offer-start-note'),
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     // 「もったいない」の意味は、高さに余裕のある見出しに1行で
                     // （カードは360×800に収まる高さがない）.
                     if (offers.any((o) => o.gapLabel.startsWith('もったいない')))

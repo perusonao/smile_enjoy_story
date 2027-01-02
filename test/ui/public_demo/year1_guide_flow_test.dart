@@ -30,6 +30,7 @@ import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_people_cards.
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 import 'public_demo_tab_test_helpers.dart';
 
 class _FixedSaveService extends PublicDemoSaveService {
@@ -480,7 +481,7 @@ void main() {
           !a.clientBook.hasOrdered('eng-02') &&
           a.state.salesRemaining > 0,
     )!;
-    await _pump(tester, scene);
+    await _pump(tester, withMandatoryAnswered(scene));
     // 待機者がいる月は、その提案が最優先のミッション（2026-12-27）.
     expect(_monthReady(tester), isFalse);
     expect(find.text('今月のミッション'), findsOneWidget);
@@ -549,13 +550,16 @@ void main() {
       scene = _sceneWhere(
         (a) =>
             a.workflow.engineers.length <= 6 &&
-            (_hintOf(a)?.decisionId?.startsWith('candidate-') ?? false),
+            (_hintOf(withMandatoryAnswered(a))?.decisionId?.startsWith(
+                  'candidate-',
+                ) ??
+                false),
         seed: seed,
       );
       if (scene != null) break;
     }
     expect(scene, isNotNull, reason: '採用面接の案内の場面が作れなかった');
-    await _pump(tester, scene!);
+    await _pump(tester, withMandatoryAnswered(scene!));
     await _tab(tester, PublicDemoTab.employees);
     final text = _text(tester, 'public-demo-guide-text');
     expect(text, matches(RegExp(r'^.+さんの面接をするなら、光っているボタンを押してください$')));

@@ -325,7 +325,9 @@ void main() {
       // 未経験の言語の見込みの上限（2026-12-27）で、seed 7 に移した.
       // 年齢でエンジニア歴を打ち切らない変更と合わせた状態では seed 57.
       // 追加の出来事4件（2027-01-01）で抽選が変わり、seed 11 に移した.
-      final game = _botMonth(11, _hireEveryMonth, 11);
+      // 入社前受注の請求を入社月からに直し、正反対のニュースを避ける変更
+      // （2027-01-02）で抽選が変わり、seed 22 に移した.
+      final game = _botMonth(22, _hireEveryMonth, 11);
       expect(game.officeHeadcount, 10);
       expect(game.officeStage, PublicDemoOfficeStage.stationOffice);
       expect(game.management.salesRepHiredMonth, isNotNull);
@@ -358,7 +360,8 @@ void main() {
       // 入社前の案件をプレイヤーが選ぶ変更（2026-12-28）で seed 5 の3月になった.
       // 取引先の倒産の追加（2026-12-31）で seed 25 の3月になった.
       // 追加の出来事4件（2027-01-01）で seed 68 の3月になった.
-      final game = _botMonth(68, _hireEveryMonth, 15);
+      // 2027-01-02 の上の変更で seed 269 の3月になった.
+      final game = _botMonth(269, _hireEveryMonth, 15);
       expect(game.officeHeadcount, 14);
       expect(game.officeStage, PublicDemoOfficeStage.buildingFloor);
       await _pump(tester, game);

@@ -2002,8 +2002,26 @@ class PublicDemoAggregate {
     );
     if (identical(nextWorkflow, workflow)) return this;
     final assignedIds = nextWorkflow.assignedEngineerIds(month: state.month);
+    // 新しい受注で行が作り直されると月数は0からになる. それまで働いた月数は
+    // 経歴に残す（同じ行を使い回すときは月数が残るので何もしない）.
+    final previous = workflow.assignments
+        .where((a) => a.engineerId == engineerId)
+        .firstOrNull;
+    final replacedRow =
+        previous != null &&
+            previous.monthsCredited >
+                nextWorkflow.assignments
+                    .firstWhere((a) => a.engineerId == engineerId)
+                    .monthsCredited
+        ? previous
+        : null;
     return _copyWith(
       state: state.copyWith(
+        engineerRuntimes: replacedRow == null
+            ? state.engineerRuntimes
+            : _runtimesWithReplacedContracts(state.engineerRuntimes, [
+                replacedRow,
+              ]),
         engineersAssigned: assignedIds.length,
         engineersWaiting: state.engineerCount - assignedIds.length,
       ),
@@ -2125,6 +2143,38 @@ class PublicDemoAggregate {
       ),
       workflow: nextWorkflow,
     );
+  }
+
+  /// 新しい契約に置き換わる行 [rows] の働いた月数を、経歴に足した
+  /// [runtimes] を返す.
+  List<PublicDemoEngineerRuntime> _runtimesWithReplacedContracts(
+    List<PublicDemoEngineerRuntime> runtimes,
+    Iterable<PublicDemoAssignment> rows,
+  ) {
+    final byId = {for (final row in rows) row.engineerId: row};
+    return [
+      for (final runtime in runtimes)
+        if (byId[runtime.engineerId] case final row?)
+          runtime.copyWith(
+            careerHistory: [
+              ...runtime.careerHistory,
+              _careerHistoryEntryFor(
+                row,
+                runtime,
+                row.monthsCredited,
+                endReason: '次の案件へ移るため終了',
+                padded:
+                    row.projectId != null &&
+                    management.clientBook.isPadded(
+                      row.engineerId,
+                      row.projectId!,
+                    ),
+              ),
+            ],
+          )
+        else
+          runtime,
+    ];
   }
 
   /// See [endAssignment]'s own doc for exactly which facts this may/may not

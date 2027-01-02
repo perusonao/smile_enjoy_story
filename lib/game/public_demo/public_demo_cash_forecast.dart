@@ -107,9 +107,13 @@ class PublicDemoCashForecast {
     required PublicDemoWorkflowState workflow,
     int monthsAhead = defaultMonthsAhead,
     ({PublicDemoState state, PublicDemoWorkflowState workflow})? decided,
-    // まだ査定を決めていない次の賞与の見込み（全員が標準）. 賞与不足の警告と
-    // 同じ額を、お金の道・会計の見込みにも入れる.
-    ({int month, int amount})? assumedBonus,
+    // まだ査定を決めていない賞与の見込み（支払う月 → 全員が標準の額）. 次の
+    // 賞与は賞与不足の警告と同じ額. 見通しの中の後の賞与（冬の賞与など）も入れる.
+    Map<int, int> assumedBonuses = const {},
+    // 締めが足す人の費用（営業担当・引き留めの昇給・退職など。[PublicDemoAggregate]
+    // の staffExpenseAdjustmentFor）。渡さなければ0.
+    int Function(int month)? staffExpenses,
+    int Function(int month)? decidedStaffExpenses,
   }) {
     assert(monthsAhead > 0, 'monthsAhead must be positive');
     // 入社した人の名簿は、受け入れ済みのオファーが入社する締めのたびに進める.
@@ -156,6 +160,9 @@ class PublicDemoCashForecast {
       var billedWorkflow = pricedWorkflow;
       // BP・自社開発の記録（穴埋めのBPは、締めのあとの記録に入る）.
       var billingManagement = state.management;
+      var staffExpensesIn = staffExpenses;
+      // 今月の締めで辞める人. 翌月からは給与を払わない.
+      var departedIds = const <String>{};
       for (var step = 0; step < steps; step++) {
         final closedMonth = state.month + step;
         // 決定済み売上: 来月以降の請求は、今の決定のまま今月を締めた名簿で
@@ -163,12 +170,19 @@ class PublicDemoCashForecast {
         if (step == 1 && decided != null) {
           assignedCount = decided.state.engineersAssigned;
           billingManagement = decided.state.management;
+          staffExpensesIn = decidedStaffExpenses ?? staffExpensesIn;
+          departedIds = {
+            for (final d in decided.state.management.departures) d.engineerId,
+          };
           billedWorkflow = PublicDemoAssignmentPricing.priceUnpriced(
             state: decided.state,
             workflow: decided.workflow,
           );
         }
-        final applicants = roster.joinedApplicants.toList(growable: false);
+        final applicants = [
+          for (final applicant in roster.joinedApplicants)
+            if (!departedIds.contains(applicant.id)) applicant,
+        ];
         final openingCash = cash;
         final assignedRates = PublicDemoAssignmentPricing.assignedRates(
           state: state.copyWith(
@@ -204,7 +218,9 @@ class PublicDemoCashForecast {
               state.management,
               closedMonth,
               headcount:
-                  workflow.engineers.length +
+                  workflow.engineers
+                      .where((e) => !departedIds.contains(e.id))
+                      .length +
                   roster.joinedApplicants.length -
                   workflow.joinedApplicants.length,
             ) +
@@ -221,7 +237,11 @@ class PublicDemoCashForecast {
               closedMonth,
             ) -
             PublicDemoRetirementCost.salarySavingIn(
-              state.management.retirements,
+              // 辞めた人は給与ごと外しているので、再雇用の下がり分は引かない.
+              {
+                for (final entry in state.management.retirements.entries)
+                  if (!departedIds.contains(entry.key)) entry.key: entry.value,
+              },
               workflow,
               closedMonth,
             ) +
@@ -231,6 +251,8 @@ class PublicDemoCashForecast {
             state.management.inHouse.costIn(closedMonth) +
             // 受託案件（2026-12-21）: 残業代・違約金（出）と納品の報酬（入）.
             state.management.contractWork.cashIn(closedMonth) +
+            // 締めと同じ、人にかかる費用（営業担当・昇給・退職など）.
+            (staffExpensesIn?.call(closedMonth) ?? 0) +
             // 決めた出来事・社員旅行・トラブル対応などの精算（その月の締めで払う）.
             state.management.eventCashFor(closedMonth);
         // 賞与の査定（2026-12-21）: 決めた査定があればそれ、昔の一律の選択は
@@ -238,10 +260,8 @@ class PublicDemoCashForecast {
         final decidedBonus = state.management.bonus.decisionIn(closedMonth);
         // すでに払った7月賞与と、決めてある査定は見込みで置き換えない.
         final assumed =
-            decidedBonus == null &&
-                assumedBonus?.month == closedMonth &&
-                !(closedMonth == 7 && bonusSettled)
-            ? assumedBonus!.amount
+            decidedBonus == null && !(closedMonth == 7 && bonusSettled)
+            ? assumedBonuses[closedMonth] ?? 0
             : 0;
         final bonusPaid = decidedBonus != null
             ? PublicDemoBonus.amountFor(

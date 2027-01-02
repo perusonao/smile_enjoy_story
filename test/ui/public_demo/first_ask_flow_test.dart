@@ -257,14 +257,21 @@ void main() {
 
     testWidgets('「まだしない」を選んだ月も、募集ボタンから求人を出せる', (tester) async {
       final game = scene();
+      final month = game.state.month;
       final service = await _pump(tester, game);
       await tester.tap(find.byKey(_cta));
       await tester.pumpAndSettle();
       await confirmQueueCard(tester);
       await tester.tap(_option('recruit:later'));
       await tester.pumpAndSettle();
-      // 見送ると次の必須判断が続けて開くことがあるので、先に答える.
-      await answerForcedDecisionIfOpen(tester);
+      // 見送ると次の必須判断（5月の創業融資）が続けて開くことがある。答え切ると
+      // 同じ押下で月が締まる（2027-01-02）ので、答えずに閉じて同じ月に留まる.
+      await closeQueueCardIfAny(tester);
+      expect(service.aggregate.state.month, month);
+      // 「まだしない」のトーストが消えてから押す（出ている間は、次の結果の
+      // 知らせが順番待ちになる）.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(PublicDemoTab.employees.navKey));
       await tester.pumpAndSettle();
       await tester.tap(

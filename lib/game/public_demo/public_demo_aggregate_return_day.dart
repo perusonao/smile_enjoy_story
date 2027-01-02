@@ -175,13 +175,8 @@ extension PublicDemoReturnDayCommands on PublicDemoAggregate {
         ids.add(c.engineerId);
       }
     }
-    final sat = satisfactionByEngineerId;
-    for (final entry in management.warningMonths.entries) {
-      if (month >= entry.value + PublicDemoSatisfaction.graceMonths &&
-          (sat[entry.key] ?? 50) < PublicDemoSatisfaction.departureThreshold) {
-        ids.add(entry.key);
-      }
-    }
+    // 締めの判定と同じ条件（帰国の予兆・年度の退職の上限を含む）.
+    ids.addAll(management.warningMonths.keys.where(leavesAtThisClose));
     return [
       for (final e in workflow.engineers)
         if (ids.contains(e.id)) e.id,

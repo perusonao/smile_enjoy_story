@@ -1,3 +1,4 @@
+import '../../game/public_demo/public_demo_aggregate.dart';
 import '../../game/public_demo/public_demo_numbers.dart';
 import '../../game/public_demo/public_demo_money_outlook.dart';
 import '../../game/public_demo/public_demo_monthly_report_snapshot.dart';
@@ -65,7 +66,36 @@ class PublicDemoMonthlyReportDisplayData {
     this.clientAlertLines = const [],
     this.proposableWaitingCount,
     this.waitingLabor = 0,
+    this.salesDifference = const [],
+    this.previousRevenue = 0,
   });
+
+  /// 先月との売上の差の内訳（誰が・なぜ・いくら）と、先月の売上（円）.
+  final List<PublicDemoSalesDifferenceLine> salesDifference;
+  final int previousRevenue;
+
+  /// 「売上の差：先月より−4万円（佐藤 精算−2万・鈴木 参画終了−60万）」。
+  /// 理由がない月は null.
+  String? get salesDifferenceLine {
+    if (salesDifference.isEmpty) return null;
+    final diff = PublicDemoNumbers.diffYen(revenue, previousRevenue);
+    String amountOf(int yen) {
+      final man = (yen.abs() / 10000).toStringAsFixed(1);
+      final text = man.endsWith('.0') ? man.substring(0, man.length - 2) : man;
+      return '${yen < 0 ? '−' : '+'}$text万';
+    }
+
+    const limit = 3;
+    final parts = [
+      for (final line in salesDifference.take(limit))
+        '${line.name} ${line.reason.label}${amountOf(line.amount)}',
+      if (salesDifference.length > limit) 'ほか${salesDifference.length - limit}件',
+    ];
+    final head = diff == 0
+        ? '売上は先月と同じ'
+        : '売上は先月より${publicDemoManYen(diff, signed: true)}';
+    return '$head（${parts.join('・')}）';
+  }
 
   /// 締めた月に実際に出た「待機の人の人件費」（円）. 0なら、その月の赤字の
   /// 理由に待機を挙げない（2026-12-31 朝テストプレイ）.
@@ -239,6 +269,8 @@ class PublicDemoMonthlyReportDisplayData {
     List<String> clientAlertLines = const [],
     int? proposableWaitingCount,
     int waitingLabor = 0,
+    List<PublicDemoSalesDifferenceLine> salesDifference = const [],
+    int previousRevenue = 0,
   }) {
     final flow = snapshot.cashFlow!;
     final nameById = {
@@ -263,6 +295,8 @@ class PublicDemoMonthlyReportDisplayData {
       waitingCount: snapshot.waitingEngineers.length,
       proposableWaitingCount: proposableWaitingCount,
       waitingLabor: waitingLabor,
+      salesDifference: salesDifference,
+      previousRevenue: previousRevenue,
       nextMonthJoinNames: [
         for (final id in snapshot.confirmedNextMonthJoinApplicantIds)
           nameById[id] ?? id,

@@ -773,8 +773,17 @@ extension _SMonthFlow on _S {
               ? candidate.action.kind.name
               : '${candidate.action.kind.name}:${candidate.action.targetId}',
           actionName: candidate.action.headline,
+          note: _isContinuationAction(candidate.action.kind)
+              ? '確かめないと、6月末で参画が終わります'
+              : null,
         ),
   ];
+
+  /// 6月末までの試用を7月以降も続けるかの行動.
+  bool _isContinuationAction(HomeRecommendedActionKind kind) =>
+      s.month == 6 &&
+      (kind == HomeRecommendedActionKind.assignmentConfirmNextOrder ||
+          kind == HomeRecommendedActionKind.assignmentAcceptNextOrder);
 
   /// The Domain-owned Month Guard's outstanding items for the current
   /// month-close attempt (Issue #119). This is the single source of truth
@@ -883,7 +892,22 @@ extension _SMonthFlow on _S {
               !dismissed.contains('month-task:${item.id}'),
         )
         .toList();
-    if (recommended.isEmpty || _agendaPlan.required.isEmpty) return true;
+    // 継続の確認は、見送りにしていても、残したまま6月を締めると参画が終わる
+    // ので確かめる.
+    final losesAssignment = recommended.any(
+      (item) =>
+          item.id.startsWith(
+            '${HomeRecommendedActionKind.assignmentConfirmNextOrder.name}:',
+          ) ||
+          item.id.startsWith(
+            '${HomeRecommendedActionKind.assignmentAcceptNextOrder.name}:',
+          ),
+    );
+    if (recommended.isEmpty ||
+        (_agendaPlan.required.isEmpty &&
+            !(s.month == 6 && losesAssignment))) {
+      return true;
+    }
     final proceed = await showPublicDemoMonthGuardSheet(context, recommended);
     if (!mounted) return false;
     return proceed;

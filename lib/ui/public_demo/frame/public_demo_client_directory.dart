@@ -44,6 +44,7 @@ class PublicDemoUpperClientEntry {
     required this.referral,
     required this.traitLine,
     this.seatLine = '',
+    this.seatUsers = '',
     this.fullReason,
   });
 
@@ -79,6 +80,9 @@ class PublicDemoUpperClientEntry {
   /// 受け入れ枠（「枠1/2人（顔なじみ）」）と、満員のときの理由（Owner決定
   /// 2026-12-21: 取引先枠が満員の理由をその場で明示）.
   final String seatLine;
+
+  /// 枠を使っている人の名前.
+  final String seatUsers;
   final String? fullReason;
 
   /// 「信頼度 42/100」.
@@ -186,6 +190,7 @@ class PublicDemoUpperClientEntry {
             referral: company?.referral ?? persona?.memo ?? '',
             traitLine: company?.traitLine ?? '',
             seatLine: game.clientSeatLine(id),
+            seatUsers: game.clientSeatNames(id).join('・'),
             fullReason: game.clientFullReason(id),
           );
         }(),
@@ -589,6 +594,25 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
     ),
   );
 
+  Widget _oneLine(String k, String v) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 84,
+          child: Text(k, style: const TextStyle(color: Colors.black54)),
+        ),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(v, maxLines: 1),
+          ),
+        ),
+      ],
+    ),
+  );
+
   Widget _kv(String k, String v) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
     child: Row(
@@ -651,7 +675,12 @@ class _PublicDemoClientDirectoryState extends State<PublicDemoClientDirectory> {
           _note('社員ごと。単価交渉の失敗で減るのはこれ'),
           _kv('次に開く', u.nextLine),
           _kv('取引先枠', u.seatLine),
-          if (u.fullReason != null) _kv('満員の理由', u.fullReason!),
+          // 満員なら理由の行に名前が出る. 空きがあるときは、誰が使っているかを
+          // 1行で出す（1画面に収める）.
+          if (u.fullReason != null)
+            _kv('満員の理由', u.fullReason!)
+          else if (u.seatUsers.isNotEmpty)
+            _oneLine('利用中', u.seatUsers),
           _kv('得意分野', u.fieldLabel),
           if (u.traitLine.isNotEmpty) _kv('特徴', u.traitLine),
           if (u.referral.isNotEmpty) _kv('紹介の傾向', u.referral),

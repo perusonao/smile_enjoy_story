@@ -684,34 +684,37 @@ class _PersonTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            decoration: BoxDecoration(
-              color: roleColor,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  PublicDemoWorkStylePalette.iconOfRole(row.role),
-                  size: 11,
-                  color: Colors.white,
+          // 名札の段の高さは固定なので、文字を大きくすると入らない. 縮める.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  color: roleColor,
+                  borderRadius: BorderRadius.circular(6),
                 ),
-                const SizedBox(width: 2),
-                Flexible(
-                  child: Text(
-                    row.name.split(RegExp(r'[ 　]+')).first,
-                    maxLines: 1,
-                    overflow: TextOverflow.clip,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      PublicDemoWorkStylePalette.iconOfRole(row.role),
+                      size: 11,
                       color: Colors.white,
                     ),
-                  ),
+                    const SizedBox(width: 2),
+                    Text(
+                      row.name.split(RegExp(r'[ 　]+')).first,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ],

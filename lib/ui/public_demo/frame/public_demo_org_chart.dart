@@ -147,11 +147,16 @@ class _PublicDemoOrgChartSheetState extends State<PublicDemoOrgChartSheet> {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  '社員${a.orgHeadcount}人・グループ${a.organization.groups.length}/${PublicDemoOrgRules.maxGroups}',
-                  style: const TextStyle(fontSize: 12),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '社員${a.orgHeadcount}人・グループ${a.organization.groups.length}/${PublicDemoOrgRules.maxGroups}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
                 ),
-                const Spacer(),
                 IconButton(
                   key: const Key('org-chart-close'),
                   visualDensity: VisualDensity.compact,

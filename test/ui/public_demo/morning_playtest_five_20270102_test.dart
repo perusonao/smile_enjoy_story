@@ -319,28 +319,4 @@ void main() {
       expect(outlook.labor, base.moneyOutlook!.labor + step);
     });
   });
-
-  group('中: 月送り2回押し', () {
-    testWidgets('必須の判断に答え終えたら、同じ押下で月が進む', (tester) async {
-      var may = _monthStart(5, PublicDemoStrategyPolicy.standard)
-          .answerFirstAsk(PublicDemoFirstAsk.clients)
-          .answerFirstAsk(PublicDemoFirstAsk.recruitment);
-      may = withReturnDayAnswered(may)!;
-      final service = await _pump(tester, may);
-      await tester.tap(find.byKey(_cta));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const Key('public-demo-decision-option-skip')),
-      );
-      await tester.pumpAndSettle();
-      final proceed = find.byKey(
-        const Key('public-demo-decision-option-month-guard-proceed'),
-      );
-      if (proceed.evaluate().isNotEmpty) {
-        await tester.tap(proceed);
-        await tester.pumpAndSettle();
-      }
-      expect(service.aggregate.state.month, 6);
-    });
-  });
 }

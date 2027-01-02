@@ -2355,16 +2355,19 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           engineerId: id,
           name: engineer.name,
           month: month,
-          monthlySalary: m.salaryAfterRetirement(
-            id,
-            PublicDemoSalary.currentMonthlySalaryFor(
-                  id,
-                  applicants: nextWorkflow.joinedApplicants,
-                  month: month,
-                ) ??
-                0,
-            month,
-          ),
+          // 引き留めの昇給を含む（辞めた翌月の人件費・社員一覧と同じ額）.
+          monthlySalary:
+              m.salaryAfterRetirement(
+                id,
+                PublicDemoSalary.currentMonthlySalaryFor(
+                      id,
+                      applicants: nextWorkflow.joinedApplicants,
+                      month: month,
+                    ) ??
+                    0,
+                month,
+              ) +
+              m.contractTalks.raiseIn(id, month),
           wasFounder: PublicDemoSatisfaction.isFounder(id),
           reason: reason,
           joinedMonth: m.joinMonths[id],
@@ -2519,6 +2522,23 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           }
           continue;
         }
+        // 相談を放っておいた・続けるよう伝えた・トラブルの放置 → 予兆が出ると
+        // 伝えてあるので、必ず出す（2027-01-02: 満足度が30未満だと手厚い
+        // 福利厚生の抽選で外れ、帰国の芽がある人では消えていた）.
+        if (warnedAt == null && forcedWarnings.contains(id)) {
+          warnings[id] = month;
+          events.add(
+            PublicDemoManagementEvent(
+              month: month,
+              kind: PublicDemoManagementEventKind.departureWarning,
+              engineerId: id,
+              text:
+                  '${engineer.name}に退職の予兆（満足度$sat/100）。'
+                  '${PublicDemoSatisfaction.graceMonths}か月以内に${PublicDemoDepartureTerms.keepConditionFor(homeReturn: false)}へ戻さないと退職',
+            ),
+          );
+          continue;
+        }
         // 外国籍エンジニアの仕組み（2026-12-20）: 帰国・母国転職の予兆。
         // 満足度が高いと起きにくい。気持ちの芽が出た月の翌月に1on1で話せば
         // 予兆にならずに落ち着く（察知できる）。放っておくと予兆（猶予2か月）
@@ -2546,10 +2566,11 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           if (signal != null && warnedAt != null && warnedAt == signal) {
             // 予兆が出ている.
             if (month < warnedAt + PublicDemoSatisfaction.graceMonths) continue;
-            final calmed =
-                sat >= PublicDemoForeign.homeReturnKeepSatisfaction ||
-                ((talked || m.hadOneOnOne(id, month - 1)) &&
-                    sat >= PublicDemoForeign.homeReturnKeepTalkedSatisfaction);
+            final calmed = PublicDemoDepartureTerms.keeps(
+              homeReturn: true,
+              satisfaction: sat,
+              talked: talked || m.hadOneOnOne(id, month - 1),
+            );
             if (calmed) {
               warnings.remove(id);
               setLanguage((p) => p.copyWith(clearHomeReturnSignal: true));
@@ -2605,7 +2626,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                 engineerId: id,
                 text:
                     '${engineer.name}に帰国の予兆（母国で働くことを考えている・満足度$sat）。'
-                    '${PublicDemoSatisfaction.graceMonths}か月以内に持ち直さないと帰国',
+                    '${PublicDemoSatisfaction.graceMonths}か月以内に${PublicDemoDepartureTerms.keepConditionFor(homeReturn: true)}へ戻さないと帰国',
               ),
             );
             continue;
@@ -2624,22 +2645,6 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           }
         }
         if (warnedAt == null) {
-          if (forcedWarnings.contains(id) &&
-              sat >= PublicDemoSatisfaction.warningThreshold) {
-            // 相談を放っておいた・続けるよう伝えた → 退職予兆.
-            warnings[id] = month;
-            events.add(
-              PublicDemoManagementEvent(
-                month: month,
-                kind: PublicDemoManagementEventKind.departureWarning,
-                engineerId: id,
-                text:
-                    '${engineer.name}に退職の予兆（満足度$sat/100）。'
-                    '${PublicDemoSatisfaction.graceMonths}か月以内に満足度${PublicDemoSatisfaction.departureThreshold}以上へ戻さないと退職',
-              ),
-            );
-            continue;
-          }
           if (sat < PublicDemoSatisfaction.warningThreshold &&
               // 福利厚生パッケージ（2026-12-18）: 手厚いと退職予兆は半分.
               (!PublicDemoWelfare.packageIn(m, month).halvesDepartureWarnings ||
@@ -2656,14 +2661,18 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
                 engineerId: id,
                 text:
                     '${engineer.name}に退職の予兆（満足度$sat/100）。'
-                    '${PublicDemoSatisfaction.graceMonths}か月以内に満足度${PublicDemoSatisfaction.departureThreshold}以上へ戻さないと退職',
+                    '${PublicDemoSatisfaction.graceMonths}か月以内に${PublicDemoDepartureTerms.keepConditionFor(homeReturn: false)}へ戻さないと退職',
               ),
             );
           }
           continue;
         }
         if (month < warnedAt + PublicDemoSatisfaction.graceMonths) continue;
-        if (sat >= PublicDemoSatisfaction.departureThreshold) {
+        if (PublicDemoDepartureTerms.keeps(
+          homeReturn: false,
+          satisfaction: sat,
+          talked: false,
+        )) {
           warnings.remove(id);
           events.add(
             PublicDemoManagementEvent(

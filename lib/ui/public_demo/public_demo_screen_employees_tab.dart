@@ -369,15 +369,13 @@ extension _SEmployeesTab on _S {
   Widget _employeeRosterCard(PublicDemoEngineerSales e) {
     final skill = _primarySkillDisplayFor(e.id);
     final experienceMonths = s.runtimeForOrNull(e.id)?.totalItExperienceMonths;
-    final baseSalary = PublicDemoSalary.currentMonthlySalaryFor(
-      e.id,
-      applicants: workflow.applicants,
+    // 会計・社員カードと同じ給与（再雇用の給与・引き留めの昇給を含む）.
+    final monthlySalary = PublicDemoSatisfaction.salaryWithRaiseOf(
+      state: s,
+      workflow: workflow,
+      engineerId: e.id,
       month: s.month,
     );
-    // 定年・再雇用: 再雇用中は再雇用の月給を出す.
-    final monthlySalary = baseSalary == null
-        ? null
-        : _game.management.salaryAfterRetirement(e.id, baseSalary, s.month);
     final unitPriceDisplay = _currentUnitPriceDisplayFor(e.id);
     final statusDisplay = _employeeStatusDisplayFor(e);
     return Container(

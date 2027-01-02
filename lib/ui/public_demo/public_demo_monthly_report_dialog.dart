@@ -384,6 +384,15 @@ class PublicDemoMonthlyReportDialog extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
           ],
+          // 売上が単価の合計や先月と違う理由（精算・参画の増減・単価の変更）.
+          if (data.salesDifferenceLine case final line?) ...[
+            const SizedBox(height: 2),
+            Text(
+              line,
+              key: const Key('public-demo-monthly-report-sales-difference'),
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ],
           if (data.money case final money?) ...[
             const SizedBox(height: 8),
             _PlanTable(money: money),

@@ -382,16 +382,13 @@ class PublicDemoEnterpriseValue {
     var bonusReserve = 0;
     for (final engineer in workflow.engineers) {
       bonusReserve += roundToMan(
-        state.management.salaryAfterRetirement(
-              engineer.id,
-              PublicDemoSalary.currentMonthlySalaryFor(
-                    engineer.id,
-                    applicants: applicants,
-                    month: state.month,
-                  ) ??
-                  0,
-              state.month,
-            ) *
+        (PublicDemoSatisfaction.salaryWithRaiseOf(
+                  state: state,
+                  workflow: workflow,
+                  engineerId: engineer.id,
+                  month: state.month,
+                ) ??
+                0) *
             bonusReserveSalaryMonths,
       );
     }

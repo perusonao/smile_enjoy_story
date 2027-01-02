@@ -18,7 +18,11 @@ class PublicDemoMoneyShare {
     required this.engineerId,
     required this.name,
     required this.amount,
+    this.adjustment = 0,
   });
+
+  /// [amount] のうち、精算（超過は正・控除は負）の分（円）.
+  final int adjustment;
 
   /// `null` for billing the close counted without a named engineer.
   final String? engineerId;

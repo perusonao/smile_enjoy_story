@@ -6,6 +6,7 @@ import '../../../game/public_demo/public_demo_bonus.dart';
 import '../../../game/public_demo/public_demo_bonus_reserve.dart';
 import '../../../game/public_demo/public_demo_money_outlook.dart';
 import '../../../game/public_demo/public_demo_numbers.dart';
+import '../../../game/public_demo/public_demo_settlement.dart';
 import '../../../game/public_demo/public_demo_month_label.dart';
 import 'public_demo_face.dart';
 import 'public_demo_frame_display.dart' show publicDemoManYen;
@@ -41,37 +42,41 @@ Future<void> showPublicDemoMoneySheet(
       child: Padding(
         key: const Key('public-demo-money-sheet'),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PublicDemoMoneyBreakdown(outlook: outlook),
-            const SizedBox(height: 10),
-            PublicDemoMoneyIncomeLists(outlook: outlook),
-            const SizedBox(height: 8),
-            Text(
-              [
-                PublicDemoMoneyDefinitions.income,
-                PublicDemoMoneyDefinitions.labor,
-                PublicDemoMoneyDefinitions.rounding,
-              ].join('\n'),
-              key: const Key('public-demo-money-definitions'),
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.35,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+        // 低い画面・大きい文字では下の「閉じる」が切れるので、入らないとき
+        // だけスクロールする.
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PublicDemoMoneyBreakdown(outlook: outlook),
+              const SizedBox(height: 10),
+              PublicDemoMoneyIncomeLists(outlook: outlook),
+              const SizedBox(height: 8),
+              Text(
+                [
+                  PublicDemoMoneyDefinitions.income,
+                  PublicDemoMoneyDefinitions.labor,
+                  PublicDemoMoneyDefinitions.rounding,
+                ].join('\n'),
+                key: const Key('public-demo-money-definitions'),
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.35,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            FilledButton(
-              key: const Key('public-demo-money-sheet-close'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(44),
+              const SizedBox(height: 10),
+              FilledButton(
+                key: const Key('public-demo-money-sheet-close'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('閉じる'),
               ),
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('閉じる'),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),
@@ -613,6 +618,13 @@ class _IncomeList extends StatelessWidget {
         for (var i = 0; i < shown.length; i++)
           line(shown[i].name, shownMan[i] * 10000),
         if (rest > 0) line('ほか$rest人', shownMan.last * 10000),
+        // 単価と違う額になる理由（精算の超過・控除）.
+        if (maxRows > 0 && shares.any((s) => s.adjustment != 0))
+          Text(
+            '精算込み：${[for (final s in shares.where((s) => s.adjustment != 0)) '${s.name}${s.adjustment > 0 ? '超過+' : '控除−'}${PublicDemoSettlement.amountLabel(s.adjustment.abs())}'].join('・')}',
+            key: Key('$title-settlement'),
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          ),
       ],
     );
   }

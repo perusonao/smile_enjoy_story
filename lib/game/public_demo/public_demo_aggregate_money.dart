@@ -148,7 +148,10 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
           flow,
           before: state.management,
           names: this,
-          billedShares: closed._sharesOf(closed.management.receivableShares),
+          billedShares: closed._sharesOf(
+            closed.management.receivableShares,
+            adjustments: settlementAdjustmentsThisMonth,
+          ),
           returnDayCash: closed.management.returnDayCostFor(flow.month),
           welfareCost: closed.management.welfareCostPaidIn(flow.month),
           referralCost: referralCostFor(flow.month),
@@ -293,12 +296,16 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     );
   }
 
-  List<PublicDemoMoneyShare> _sharesOf(Map<String, int> shares) => [
+  List<PublicDemoMoneyShare> _sharesOf(
+    Map<String, int> shares, {
+    Map<String, int> adjustments = const {},
+  }) => [
     for (final entry in shares.entries)
       PublicDemoMoneyShare(
         engineerId: entry.key,
         name: _moneyNameOf(entry.key),
         amount: entry.value,
+        adjustment: adjustments[entry.key] ?? 0,
       ),
   ];
 

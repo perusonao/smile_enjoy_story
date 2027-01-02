@@ -7,7 +7,6 @@ import '../../../game/public_demo/public_demo_contract.dart';
 import '../../../game/public_demo/public_demo_contract_period.dart';
 import '../../../game/public_demo/public_demo_founding_loan.dart';
 import '../../../game/public_demo/public_demo_management_state.dart';
-import '../../../game/public_demo/public_demo_month_label.dart';
 import '../../../game/public_demo/public_demo_random_event.dart';
 import '../../../game/public_demo/public_demo_recruitment.dart';
 import '../../../game/public_demo/public_demo_satisfaction.dart';
@@ -448,8 +447,8 @@ class PublicDemoDecisions {
           kind: PublicDemoDecisionKind.departureWarning,
           title: '${_nameOf(aggregate, id)}の様子',
           detail: warnedAt == null
-              ? '満足度${satisfaction[id]}/100。${PublicDemoSatisfaction.warningThreshold}を下回ると退職の予兆が出る'
-              : '退職の予兆。${publicDemoMonthLabel(warnedAt + PublicDemoSatisfaction.graceMonths)}末までに満足度${PublicDemoSatisfaction.departureThreshold}以上へ戻さないと退職',
+              ? '満足度${satisfaction[id]}/100。${_unwarnedCondition(aggregate, satisfaction[id]!)}'
+              : aggregate.departureTermsOf(id)!.sentence,
           costLabel: '行動1',
           importance: 20,
           engineerId: id,
@@ -757,7 +756,7 @@ class PublicDemoDecisions {
         : PublicDemoSatisfaction.oneOnOneDelta;
     final after = sat + gain;
     final warn = PublicDemoSatisfaction.warningThreshold;
-    final line = PublicDemoSatisfaction.departureThreshold;
+    final terms = aggregate.departureTermsOf(id);
     final canTalk = aggregate.canPlayOneOnOne(id);
     final pending = aggregate.oneOnOnePending(id);
     return PublicDemoDecisionSpec(
@@ -774,8 +773,10 @@ class PublicDemoDecisions {
           label: pending ? '1on1の続き' : '1on1で話す',
           cost: pending ? '行動は使用済み' : '行動1',
           outcome:
-              '顔と様子を見て聞き方を選ぶ（途中終了可）。うまく聞けると月末に満足度が最大+$gain（満足度$after/100・$warn未満で退職の予兆・$line以上へ戻せば安心）。外すと上がらず、聞きすぎると少し下がる',
-          ifDeclined: '満足度は下がり続け、予兆から2か月で退職することがある',
+              '顔と様子を見て聞き方を選ぶ（途中終了可）。うまく聞けると月末に満足度が最大+$gain（満足度$after/100・${terms == null ? '$warn未満で退職の予兆' : '${terms.keepCondition}で予兆が消える'}）。外すと上がらず、聞きすぎると少し下がる',
+          ifDeclined: terms == null
+              ? '満足度は下がり続け、予兆から2か月で退職することがある'
+              : terms.sentence,
           disabledReason: canTalk
               ? null
               : (aggregate.oneOnOneBlockReason(id) ?? _noTurn(aggregate)),
@@ -789,6 +790,14 @@ class PublicDemoDecisions {
         ),
       ],
     );
+  }
+
+  /// 予兆が出ていない人の条件. もう30を切っている人には「下回ると」と言わない.
+  static String _unwarnedCondition(PublicDemoAggregate aggregate, int value) {
+    const line = PublicDemoSatisfaction.warningThreshold;
+    return value >= line
+        ? '$lineを下回ると退職の予兆が出る'
+        : '$lineを下回っているので、今月末に退職の予兆が出ることがある';
   }
 
   static PublicDemoDecisionSpec _renewalSpec(

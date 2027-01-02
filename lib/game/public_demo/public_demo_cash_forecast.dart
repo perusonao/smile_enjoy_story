@@ -8,6 +8,7 @@ import 'public_demo_office.dart';
 import 'public_demo_partner_staff.dart';
 import 'public_demo_privacy_cert.dart';
 import 'public_demo_salary.dart';
+import 'public_demo_satisfaction.dart';
 import 'public_demo_salary_finance.dart';
 import 'public_demo_state.dart';
 import 'public_demo_summer_bonus_payment.dart';
@@ -235,16 +236,14 @@ class PublicDemoCashForecast {
         final bonusPaid = decidedBonus != null
             ? PublicDemoBonus.amountFor(
                 decision: decidedBonus,
-                monthlySalaryOf: (id) => state.management.salaryAfterRetirement(
-                  id,
-                  PublicDemoSalary.currentMonthlySalaryFor(
-                        id,
-                        applicants: applicants,
-                        month: closedMonth,
-                      ) ??
-                      0,
-                  closedMonth,
-                ),
+                monthlySalaryOf: (id) =>
+                    PublicDemoSatisfaction.salaryWithRaiseOf(
+                      state: state,
+                      workflow: workflow,
+                      engineerId: id,
+                      month: closedMonth,
+                    ) ??
+                    0,
                 tenureOf: (id) => PublicDemoBonus.tenureFor(
                   bonusMonth: closedMonth,
                   joinCloseMonth: PublicDemoSalary.joinCloseMonthFor(

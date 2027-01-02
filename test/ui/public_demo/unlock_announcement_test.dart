@@ -14,6 +14,7 @@ import 'package:smile_enjoy_story/ui/public_demo/public_demo_01_placeholder_scre
 import 'package:smile_enjoy_story/ui/theme.dart';
 
 import '../../game/public_demo/test_support/public_demo_strategy_bot.dart';
+import 'public_demo_forced_decision_test_helpers.dart';
 
 class _Service extends PublicDemoSaveService {
   _Service(this._aggregate);
@@ -52,7 +53,7 @@ PublicDemoAggregate _contractScene() {
         }
       },
     );
-    if (found != null) return found!;
+    if (found != null) return withMandatoryAnswered(found!);
   }
   throw StateError('no scene found');
 }
@@ -74,7 +75,7 @@ PublicDemoAggregate _inHouseScene() {
         }
       },
     );
-    if (found != null) return found!;
+    if (found != null) return withMandatoryAnswered(found!);
   }
   throw StateError('no scene found');
 }

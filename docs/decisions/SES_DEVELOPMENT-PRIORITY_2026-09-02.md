@@ -8,6 +8,16 @@ This document is the current single source of truth for **how development is pri
 
 ---
 
+## Owner指示（2027-01-01）— ガイドの迷いどころ3件
+
+同じミッションの案内は一度開いたら繰り返さない。月を止める判断が残る間はガイドが最優先で案内する。
+月送りできない理由は月を進めるボタンの上に出す。経済・セーブ形式は変えない。iOSビルドは起動しない。
+Draft PR（ブランチ`claude/intelligent-lamport-5nz1rj`、マージしない）。
+
+Report: `docs/reports/2027-01-01_guide_hesitation_three.md`
+
+---
+
 ## Owner指示（2027-01-01）— 体験版の切り替え箇所の明記と、ブラウザ体験版の表示
 
 1年制限の値は変えず、切り替え箇所を目印とドキュメントで明記する。ブラウザ版に

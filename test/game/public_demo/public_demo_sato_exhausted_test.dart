@@ -11,6 +11,8 @@ import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_decisions.dar
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_guide.dart';
 import 'package:smile_enjoy_story/ui/public_demo/frame/public_demo_sales_decisions.dart';
 
+import '../../ui/public_demo/public_demo_forced_decision_test_helpers.dart';
+
 const _sato = PublicDemoClientBook.firstEngineerId;
 
 /// 4月に佐藤を、その月の案件へ順に出して、全部見送られた状態にする.
@@ -125,7 +127,8 @@ void main() {
   });
 
   test('佐藤が全案件で見送られたとき、ガイドとミッションは鈴木の提案を指す', () {
-    final g = findStuck()!;
+    // 必須の判断が残る間はガイドがそれを先に案内するので、答えた盤面で確かめる.
+    final g = withMandatoryAnswered(findStuck()!);
     final listed = PublicDemoDecisions.of(g);
     expect(listed.any((d) => d.id == 'place-eng-02'), isTrue);
     expect(listed.any((d) => d.id == 'place-$_sato'), isFalse);

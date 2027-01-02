@@ -355,6 +355,33 @@ class PublicDemoGuide {
       );
     }
 
+    // 月を進める前に必ず決める判断が残っていれば、ほかの案内より先にそれを
+    // 案内する（Owner承認 2027-01-01）. 同じ判断を指す案内があれば、その文を使う.
+    // 必須が複数あるときは、ホームのミッションの判断を先にする.
+    final blockers = listed
+        .where((d) => d.mustDecide && isActionable(aggregate, d))
+        .toList();
+    final blocker =
+        blockers.where((d) => d.id == mission.decision?.id).firstOrNull ??
+        blockers.firstOrNull;
+    if (blocker != null) {
+      final same = candidates
+          .where((c) => c.decisionId == blocker.id)
+          .firstOrNull;
+      return PublicDemoGuideHint(
+        step: same?.step ?? 0,
+        doneCount: progress.doneCount,
+        text:
+            same?.text ??
+            '「${blocker.title}」を決めるまで月を進められません。決めるなら、$pressThis',
+        target: PublicDemoGuideTarget.mission,
+        decisionId: blocker.id,
+        requiredText:
+            '「${blocker.title}」を決めるまで月を進められません。'
+            '光っている「今月の必須」を押してください',
+      );
+    }
+
     // 解放の告知: 序盤の営業の案内（1〜4）が残っていなければ、解放の入口を
     // 知らせる（開拓・融資・採用の案内より先。解放の月に知らせるため）.
     if (candidates.every((c) => c.step >= 5)) {
@@ -373,27 +400,14 @@ class PublicDemoGuide {
           .firstOrNull;
       if (matching != null) return matching;
       if (mission.buttonReady) return candidates.first;
-      return _forMission(aggregate, progress, mission) ?? candidates.first;
+      return _forMission(aggregate, progress, mission, seenTips) ??
+          candidates.first;
     }
 
     // 待機者のミッションがあるときは、吹き出しもそのカードを指す（2026-12-27）.
     if (mission.waiting && !mission.buttonReady) {
-      final hint = _forMission(aggregate, progress, mission);
+      final hint = _forMission(aggregate, progress, mission, seenTips);
       if (hint != null) return hint;
-    }
-
-    // 月を止めている判断があるのに、月送りや予告を案内しない（2026-12-26）.
-    final blocker = listed
-        .where((d) => d.mustDecide && isActionable(aggregate, d))
-        .firstOrNull;
-    if (blocker != null) {
-      return PublicDemoGuideHint(
-        step: 0,
-        doneCount: progress.doneCount,
-        text: '「${blocker.title}」を決めるまで月を進められません。決めるなら、$pressThis',
-        target: PublicDemoGuideTarget.mission,
-        decisionId: blocker.id,
-      );
     }
 
     // 6月以降: 初めての判断だけ1行（実際にできる判断だけ）.
@@ -487,15 +501,21 @@ class PublicDemoGuide {
     PublicDemoAggregate aggregate,
     PublicDemoGuideProgress progress,
     PublicDemoMonthMission mission,
+    Set<String> seenTips,
   ) {
     final decision = mission.decision;
     if (decision == null || !isActionable(aggregate, decision)) return null;
+    // 同じミッションは繰り返し案内しない: 一度開いた種類は出さない
+    // （Owner承認 2027-01-01）.
+    final key = tipKeyFor(decision.kind);
+    if (seenTips.contains(key)) return null;
     return PublicDemoGuideHint(
       step: 0,
       doneCount: progress.doneCount,
       text: tipTextFor(decision) ?? '今月のミッションに進むなら、$pressThis',
       target: PublicDemoGuideTarget.mission,
       decisionId: decision.id,
+      tipKey: key,
     );
   }
 
@@ -633,6 +653,7 @@ class PublicDemoGuideHint {
     required this.target,
     this.decisionId,
     this.tipKey,
+    this.requiredText,
   });
 
   /// 1〜7（初めての判断・予告・月送りは 0）.
@@ -646,8 +667,12 @@ class PublicDemoGuideHint {
   /// 光らせるボタンが開く判断（ホームのミッションのカードに出す）.
   final String? decisionId;
 
-  /// 初めての判断の案内なら、その印（判断を開いたら出し終える）.
+  /// ミッション・初めての判断の案内なら、その印（判断を開いたら出し終える）.
   final String? tipKey;
+
+  /// 月を進める前に必ず決める判断の案内で、その判断がホームのカードに
+  /// ないとき、「今月の必須」を指して出す文.
+  final String? requiredText;
 
   /// 「案内 3/8」: 今の案内の番号（全部済んだら 8/8）.
   String get progressLabel {

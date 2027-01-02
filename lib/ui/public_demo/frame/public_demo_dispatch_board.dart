@@ -137,16 +137,14 @@ class PublicDemoDispatchBoard {
     PublicDemoAssignment? assignment,
     int month,
   ) {
-    final end = assignment?.contractEndMonth;
+    final end = assignment == null
+        ? null
+        : aggregate.contractShownEndMonthOf(assignment);
     final hasTerm = assignment != null && assignment.hasContractTerm;
     // 開始は、この現場で実際に働いた月数から（全画面で同じ
     // [PublicDemoContractPeriod.startMonth]）。契約の期限と期間からの逆算は、
     // 途中で契約し直した人や欠員に入った人で、実際とずれる.
     final start = hasTerm ? aggregate.contractStartMonthOf(assignment) : null;
-    // 残りと期間は今の契約（更新後は更新した期間）.
-    final termStart = hasTerm
-        ? aggregate.contractTermStartMonthOf(assignment)
-        : null;
     final remaining = hasTerm
         ? PublicDemoContractPeriod.remainingMonths(month, end!)
         : null;
@@ -168,7 +166,7 @@ class PublicDemoDispatchBoard {
       remainingMonths: remaining,
       remainingLabel: remaining == null
           ? '—'
-          : PublicDemoContractPeriod.label(month, termStart!, end!),
+          : aggregate.contractPeriodLabelOf(assignment!)!,
       mood: face.mood,
     );
   }

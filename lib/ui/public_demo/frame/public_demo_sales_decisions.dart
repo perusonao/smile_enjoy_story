@@ -698,7 +698,8 @@ class PublicDemoSalesDecisions {
                 id: 'continue-${assignment.engineerId}',
                 kind: PublicDemoDecisionKind.continuation,
                 title: '${assignment.engineerName}の7月以降',
-                detail: '${assignmentTitle(aggregate, assignment)}で続けられるか確かめる',
+                detail:
+                    '試用は6月末まで。${assignmentTitle(aggregate, assignment)}で7月以降も続けるか確かめる',
                 costLabel: 'なし',
                 importance: 12,
                 engineerId: assignment.engineerId,
@@ -1856,7 +1857,7 @@ class PublicDemoSalesDecisions {
           cost: 'なし',
           // Owner実プレイ指摘: 成否のない確認には成功率の円を出さない.
           outcome: '続くなら7月以降もそのまま。断られたら次の案件を探す',
-          ifDeclined: '7月以降が決まらない',
+          ifDeclined: '確かめないまま6月を終えると、参画は6月末で終わる',
         ),
         const PublicDemoDecisionOption(
           id: _skip,

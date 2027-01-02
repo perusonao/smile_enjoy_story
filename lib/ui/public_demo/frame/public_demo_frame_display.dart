@@ -318,20 +318,19 @@ class PublicDemoFrameDisplay {
   static int laborCostOf(PublicDemoAggregate aggregate, String engineerId) =>
       PublicDemoSalary.laborCostFor(monthlySalaryOf(aggregate, engineerId));
 
-  /// Monthly salary of [engineerId] at the current month (0 if not on payroll).
+  /// Monthly salary of [engineerId] at the current month (0 if not on payroll),
+  /// 引き留めの昇給を含む.
   static int monthlySalaryOf(
     PublicDemoAggregate aggregate,
     String engineerId,
-  ) => aggregate.management.salaryAfterRetirement(
-    engineerId,
-    PublicDemoSalary.currentMonthlySalaryFor(
-          engineerId,
-          applicants: aggregate.workflow.joinedApplicants.toList(),
-          month: aggregate.state.month,
-        ) ??
-        0,
-    aggregate.state.month,
-  );
+  ) =>
+      PublicDemoSatisfaction.salaryWithRaiseOf(
+        state: aggregate.state,
+        workflow: aggregate.workflow,
+        engineerId: engineerId,
+        month: aggregate.state.month,
+      ) ??
+      0;
 }
 
 /// 万円 text for the frame: "543万円", "−37万円", "＋45万円".

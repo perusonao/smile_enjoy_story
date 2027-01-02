@@ -148,7 +148,10 @@ class PublicDemoAgendaLedger {
         if (d.mustDecide || !dismissed.contains(d.id)) d,
     ];
     bool fixed(PublicDemoPendingDecision d) =>
-        d.mustDecide || publicDemoIsDeadlineDecision(d);
+        d.mustDecide ||
+        publicDemoIsDeadlineDecision(d) ||
+        // 継続の確認は、決めずに6月を終えると参画が終わる（2027-01-02）.
+        d.kind == PublicDemoDecisionKind.continuation;
     String topicKey(PublicDemoPendingDecision d) =>
         'topic:${publicDemoDecisionTopicOf(d.kind).name}';
 

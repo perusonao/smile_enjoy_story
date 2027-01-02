@@ -83,7 +83,8 @@ class PublicDemoAccountingDisplay {
     final first = forecast.months.firstOrNull;
     final shift = outlook == null || first == null
         ? 0
-        : outlook.closingCash - first.closingCash;
+        // 今月の見込みに入らない賞与の見込みは、戻してからそろえる.
+        : outlook.closingCash - first.closingCash - first.assumedBonus;
     // 製品版3モード: 2年目からは今の年度（前の3月末〜この3月）だけを描く.
     final offset = PublicDemoCalendar.monthsPerYear * (state.year - 1);
     bool inYear(int month) => month >= offset + 3 && month <= offset + 15;

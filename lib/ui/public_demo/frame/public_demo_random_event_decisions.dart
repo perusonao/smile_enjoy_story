@@ -4,6 +4,7 @@ import '../../../game/public_demo/public_demo_random_event.dart';
 import '../../../game/public_demo/public_demo_reputation.dart';
 import '../../../game/public_demo/public_demo_story_event.dart';
 import 'public_demo_decision_sheet.dart';
+import 'public_demo_loan_advice.dart';
 import 'public_demo_decisions.dart';
 import 'public_demo_frame_display.dart';
 import 'public_demo_satisfaction_text.dart';
@@ -220,7 +221,7 @@ class PublicDemoRandomEventDecisions {
         '自分で調べれば顧問料が浮きます。行動1回で済みます。',
       ),
       PublicDemoRandomEventKind.extraLoan => (
-        '借りると返済が続きます。現金が足りているなら見送りましょう。',
+        PublicDemoLoanAdvice.extraLoanHiyori(aggregate),
         '手元の現金があれば採用を続けられます。借りておきましょう。',
       ),
       PublicDemoRandomEventKind.summerHeat => (

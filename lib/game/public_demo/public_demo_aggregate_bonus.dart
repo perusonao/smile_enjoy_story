@@ -174,9 +174,11 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
     );
   }
 
-  /// 次の賞与の積立（表示用）。今月末の現金の見込みは [cashAtMonthEnd]
-  /// （お金の見込みと同じ）. 次の賞与がこのプレイの終わりより先なら null.
-  PublicDemoBonusReserve? bonusReserve({required int cashAtMonthEnd}) {
+  /// 次の賞与の見込み額と積立（全員が標準。現金の見通しは使わない）. 次の
+  /// 賞与がこのプレイの終わりより先なら null. 警告・お金の道・会計の見込みは、
+  /// すべてこの額を使う.
+  ({int payMonth, int expected, double monthly, double accrued})?
+  get _nextBonusEstimate {
     if (state.isMonthCloseBlocked) return null;
     final month = state.month;
     final payMonth = PublicDemoBonus.nextBonusMonthFrom(month);
@@ -222,12 +224,24 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
         accrued += share * elapsed;
       }
     }
-    final decided = month == payMonth ? assessedBonusAmount : null;
-    final forecast = PublicDemoCashForecast.forecast(
-      state: state,
-      workflow: workflow,
-      monthsAhead: payMonth - month + 1,
+    return (
+      payMonth: payMonth,
+      expected: expected,
+      monthly: monthly,
+      accrued: accrued,
     );
+  }
+
+  /// 次の賞与の積立（表示用）。今月末の現金の見込みは [cashAtMonthEnd]
+  /// （お金の見込みと同じ）. 次の賞与がこのプレイの終わりより先なら null.
+  PublicDemoBonusReserve? bonusReserve({required int cashAtMonthEnd}) {
+    final estimate = _nextBonusEstimate;
+    if (estimate == null) return null;
+    final (:payMonth, :expected, :monthly, :accrued) = estimate;
+    final month = state.month;
+    final decided = month == payMonth ? assessedBonusAmount : null;
+    // お金の道・会計と同じ見通し（決定済みの参画の売上と賞与の見込みを含む）.
+    final forecast = cashForecast(monthsAhead: payMonth - month + 1);
     var after = cashAtMonthEnd;
     var expenses = bonusMonthlyExpenses;
     final first = forecast.months.firstOrNull;
@@ -236,8 +250,8 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
       // 見通しの起点を、今月の見込みの月末にそろえる（会計タブの折れ線と同じ）.
       after =
           last.closingCash +
-          (cashAtMonthEnd - first.closingCash) +
-          (payMonth == month ? first.bonusPaid : last.bonusPaid) -
+          (cashAtMonthEnd - first.closingCash - first.assumedBonus) +
+          last.bonusPaid -
           (decided ?? expected);
       expenses = last.monthlyExpenses;
     }

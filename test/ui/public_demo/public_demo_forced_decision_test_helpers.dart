@@ -2,7 +2,7 @@
 //
 // 5月の創業融資・追加融資・3月の来期の方針と、初回だけ強制の取引先拡大・採用活動は、答えるまで「月を進める」が
 // 判断シートを開いて止まる。月末処理そのものを調べる通しのテストは、その
-// シートで「見送る」側を選び、もう一度押して先へ進む.
+// シートで「見送る」側を選ぶ（答え終えれば同じ押下で月末へ進む. 2027-01-02）.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';

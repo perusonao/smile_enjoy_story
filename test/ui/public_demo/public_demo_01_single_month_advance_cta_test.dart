@@ -130,7 +130,7 @@ void main() {
   // decision UI and must NOT advance the month.
   testWidgets(
     'July (before summer bonus decision): tapping the canonical CTA opens '
-    'the summer-bonus decision and does not advance the month',
+    'the summer-bonus decision, and deciding it closes July in one press',
     (tester) async {
       final aggregate = PublicDemoAggregate.initial()
           .closeApril(monthlyExpenses: expense)
@@ -182,35 +182,10 @@ void main() {
               as PublicDemoState;
       expect(
         screenStateAfterChoice.month,
-        7,
-        reason:
-            'choosing a plan only confirms the decision; closing July still '
-            'requires a second, explicit CTA tap',
-      );
-      expect(screenStateAfterChoice.bonusDecisionConfirmed, isTrue);
-
-      _expectSingleOrNoMonthAdvanceCta(tester, blocked: false);
-      await tester.ensureVisible(find.byKey(_canonicalCtaKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(_canonicalCtaKey));
-      await tester.pumpAndSettle();
-
-      final screenStateAfterClose =
-          (tester.state(
-                        find.byType(
-                          PublicDemo01PlaceholderScreen,
-                          skipOffstage: false,
-                        ),
-                      )
-                      as dynamic)
-                  .s
-              as PublicDemoState;
-      expect(
-        screenStateAfterClose.month,
         8,
         reason:
-            'once the required decision is satisfied, the same '
-            'canonical CTA closes July into August',
+            'deciding the bonus closes July in the same press; the player '
+            'is not asked to press the CTA a second time (2027-01-02)',
       );
     },
   );

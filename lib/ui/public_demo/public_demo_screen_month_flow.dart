@@ -844,8 +844,11 @@ extension _SMonthFlow on _S {
 
   /// 強制判断（Owner決定 2026-12-19）: 月を進める前に必ず選ばせる判断が
   /// 残っていれば、その判断シートを開いて月末進行を止める（`true`）。
-  /// 選ばずにシートを閉じても月は進まない。選んだあと、もう一度「月を進める」
-  /// を押す。判断待ちに残して見送れるのは、後回し自体が選択になるものだけ.
+  /// 選ばずにシートを閉じても月は進まない。ぜんぶ選び終えたら `false` を返し、
+  /// 同じ押下でそのまま月末へ進む（2027-01-02 朝テストプレイ: もう一度「月を
+  /// 進める」を押させていた）。判断で新しい対応（応募者など）が出たときは、
+  /// 先にそれを見られるようにここで止める。判断待ちに残して見送れるのは、
+  /// 後回し自体が選択になるものだけ.
   Future<bool> _stoppedByForcedDecision() async {
     // 月末の資金ショート（2026-12-20）: 現金がマイナスで締めた直後は、緊急融資か
     // ゲームオーバーかを選ぶまで、どの月も進めない.
@@ -864,12 +867,37 @@ extension _SMonthFlow on _S {
       dismissed: _dismissedThisMonth,
     ).firstOrNull;
     if (forced == null) return false;
+    final month = s.month;
+    final before = _openDecisionIds();
     // 2026-12-20: 必須の判断が複数残っていれば、1件ずつ（n/N件目）処理する.
-    if (await _runDecisionQueue(mustOnly: true)) return true;
-    // 一覧に出ない必須の判断（念のため）は、直接シートを開く.
-    await _openDecision(forced);
-    return true;
+    if (!await _runDecisionQueue(mustOnly: true)) {
+      // 一覧に出ない必須の判断（念のため）は、直接シートを開く.
+      await _openDecision(forced);
+    }
+    return !mounted || !_canContinueClosing(month, before);
   }
+
+  /// 見送り可ではない、いま残っている判断の id.
+  Set<String> _openDecisionIds() => {
+    for (final d in PublicDemoDecisions.of(
+      _game,
+      dismissed: _dismissedThisMonth,
+    ))
+      if (d.listed &&
+          publicDemoDecisionTierOf(d) != PublicDemoDecisionTier.optional)
+        d.id,
+  };
+
+  /// 「月を進める」で開いた判断に答え終えて、そのまま月末へ進めるか.
+  bool _canContinueClosing(int month, Set<String> before) =>
+      s.month == month &&
+      !s.isCloseBlocked &&
+      _selectedTabIndex == _S._homeTabIndex &&
+      PublicDemoDecisions.forcedOf(
+        _game,
+        dismissed: _dismissedThisMonth,
+      ).isEmpty &&
+      _openDecisionIds().difference(before).isEmpty;
 
   /// Issue #119 PLAYTHROUGH-BLOCKER-1: asks before a month-close attempt
   /// proceeds while `recommended`-level items are outstanding. Returns
@@ -930,7 +958,8 @@ extension _SMonthFlow on _S {
     // — that is where the new `recommended` confirmation lives.
     if (_summerBonusDecisionRequired) {
       await decideSummerBonus();
-      return;
+      // 査定を決めたら、同じ押下で月末へ進む（2027-01-02）.
+      if (!mounted || _summerBonusDecisionRequired) return;
     }
     final closedMonth = s.month;
     _commitAggregate(_game.closeJuly(monthlyExpenses: _julyMonthlyExpenses));
@@ -956,7 +985,7 @@ extension _SMonthFlow on _S {
     // 月を締められない.
     if (_summerBonusDecisionRequired) {
       await decideSummerBonus();
-      return;
+      if (!mounted || _summerBonusDecisionRequired) return;
     }
     if (!await _confirmMonthCloseIfRecommendedOutstanding()) return;
     final closedMonth = s.month;

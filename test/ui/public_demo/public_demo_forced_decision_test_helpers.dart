@@ -2,7 +2,7 @@
 //
 // 5月の創業融資・追加融資・3月の来期の方針と、初回だけ強制の取引先拡大・採用活動は、答えるまで「月を進める」が
 // 判断シートを開いて止まる。月末処理そのものを調べる通しのテストは、その
-// シートで「見送る」側を選び、もう一度押して先へ進む.
+// シートで「見送る」側を選ぶ（答え終えれば同じ押下で月末へ進む. 2027-01-02）.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smile_enjoy_story/game/public_demo/public_demo_aggregate.dart';
@@ -150,17 +150,40 @@ Future<bool> resolveRescueIfOpen(
   return true;
 }
 
-/// 月末のボタンを押す。強制判断で止められたら答えて、もう一度押す（強制判断が
-/// 複数あれば、1つずつ答えて押し直す）。資金ショートの判断が出たら、融資を
+/// 画面が今進めている月（締め終えたかの判定に使う）.
+int? _monthOnScreen(WidgetTester tester) {
+  final screen = find.byType(
+    PublicDemo01PlaceholderScreen,
+    skipOffstage: false,
+  );
+  if (screen.evaluate().isEmpty) return null;
+  return ((tester.state(screen) as dynamic).s as PublicDemoState).month;
+}
+
+/// 月末のボタンを押す。強制判断で止められたら答える（答え終えれば同じ押下で
+/// 月が進む。新しい対応が出て止まったら、もう一度押す）。資金ショートの判断が出たら、融資を
 /// 受けて（演出を閉じて）終わる（そこから先の月へは進めない）.
 /// 答え方は [rescueAnswer].
 Future<void> tapMonthCloseCta(WidgetTester tester, Finder target) async {
+  final month = _monthOnScreen(tester);
   await tester.tap(target);
   await tester.pump();
   await tester.pumpAndSettle();
   if (await resolveRescueIfOpen(tester)) return;
   for (var i = 0; i < _forcedSheets.length; i++) {
     if (!await answerForcedDecisionIfOpen(tester)) return;
+    // 答え終えると、同じ押下で月が進む（2027-01-02）.
+    if (_monthOnScreen(tester) != month) {
+      await resolveRescueIfOpen(tester);
+      return;
+    }
+    // 同じ押下で月末の確認まで進んだら、確認はテスト側で進める.
+    if (find
+        .byKey(const Key('public-demo-month-guard-warning-dialog'))
+        .evaluate()
+        .isNotEmpty) {
+      return;
+    }
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
     await tester.tap(target);

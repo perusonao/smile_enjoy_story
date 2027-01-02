@@ -1,5 +1,6 @@
 // 強制判断（Owner決定 2026-12-19）: 創業融資（5月）・追加融資・来期の方針（3月）は、
-// 選ぶまで「月を進める」が月を進めず、判断シートを開く。選んだら次の押下で進む。
+// 選ぶまで「月を進める」が月を進めず、判断シートを開く。選んだら同じ押下のまま
+// 月末へ進む（2027-01-02。必須の行動が残っていれば月末の確認を挟む）。
 // 360×800.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,7 +85,7 @@ Future<void> _proceedPastRecommendedGuard(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('5月: 融資を選ぶまで月は進まず、選ぶと次の押下で6月へ進む', (tester) async {
+  testWidgets('5月: 融資を選ぶまで月は進まず、選ぶと同じ押下で6月へ進む', (tester) async {
     final may = _atMonthStart(5);
     final service = await _pump(tester, may);
 
@@ -115,13 +116,10 @@ void main() {
     await tester.tap(find.byKey(const Key('public-demo-decision-option-skip')));
     await tester.pumpAndSettle();
     expect(_sheet('story-foundingLoan'), findsNothing);
-    expect(service.aggregate.state.month, 5);
     expect(service.aggregate.state.foundingLoanTaken, isFalse);
     expect(service.aggregate.management.storyChoiceFor('foundingLoan'), 'skip');
 
-    // 次の押下で月が進む.
-    await tester.tap(find.byKey(_cta));
-    await tester.pumpAndSettle();
+    // 「月を進める」は押し直さない.
     await _proceedPastRecommendedGuard(tester);
     expect(_sheet('story-foundingLoan'), findsNothing);
     expect(service.aggregate.state.month, greaterThan(5));
@@ -137,9 +135,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(service.aggregate.state.foundingLoanTaken, isTrue);
-    expect(service.aggregate.state.month, 5);
-    await tester.tap(find.byKey(_cta));
-    await tester.pumpAndSettle();
     await _proceedPastRecommendedGuard(tester);
     expect(service.aggregate.state.month, greaterThan(5));
   });
@@ -194,11 +189,8 @@ void main() {
     await tester.tap(find.byKey(const Key('public-demo-decision-option-skip')));
     await tester.pumpAndSettle();
     expect(_sheet('event-extraLoan'), findsNothing);
-    expect(service.aggregate.state.month, month);
     expect(service.aggregate.state.foundingLoanBalance, greaterThan(0));
 
-    await tester.tap(find.byKey(_cta));
-    await tester.pumpAndSettle();
     await _proceedPastRecommendedGuard(tester);
     expect(_sheet('event-extraLoan'), findsNothing);
     expect(service.aggregate.state.month, greaterThan(month));

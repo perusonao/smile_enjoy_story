@@ -170,7 +170,7 @@ void main() {
       await tapAndSettle(tester, '7月を終了して8月へ');
       await tapBonusNone(tester);
       await tester.pumpAndSettle();
-      await tapAndSettle(tester, '7月を終了して8月へ');
+      await dismissMonthlyReportIfPresent(tester);
       await dismissMonthGuardIfPresent(tester);
 
       // 再設計 第1段階: no August recruitment-media purchase — May's single

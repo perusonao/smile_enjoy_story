@@ -160,7 +160,7 @@ Future<void> _driveToRescueSheet(WidgetTester tester) async {
   await _tapAndSettle(tester, '7月を終了して8月へ');
   await tapBonusNone(tester);
   await tester.pumpAndSettle();
-  await _tapAndSettle(tester, '7月を終了して8月へ');
+  await dismissMonthlyReportIfPresent(tester);
   await _dismissAnyMonthCloseDialogs(tester);
 
   // August: the close commits a negative cash and the forced decision opens.

@@ -328,7 +328,8 @@ void main() {
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await _tapAndSettle(tester, '7月を終了して8月へ');
       await tapBonusNone(tester);
-      await _tapAndSettle(tester, '7月を終了して8月へ');
+      await tester.pumpAndSettle();
+      await dismissMonthlyReportIfPresent(tester);
       await switchPublicDemoTab(tester, PublicDemoTab.employees);
       expect(find.byKey(recoveryButtonKey), findsNothing);
       expect(
@@ -397,7 +398,8 @@ void main() {
       await switchPublicDemoTab(tester, PublicDemoTab.home);
       await _tapAndSettle(tester, '7月を終了して8月へ');
       await tapBonusNone(tester);
-      await _tapAndSettle(tester, '7月を終了して8月へ');
+      await tester.pumpAndSettle();
+      await dismissMonthlyReportIfPresent(tester);
       expect(_currentState(tester).month, 8);
       expect(
         _currentState(tester).trainingSelections.containsKey(_appId),

@@ -59,11 +59,16 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
   /// 賞与の元になる月給。社員カード・会計と同じ給与（再雇用の給与・引き留めの
   /// 昇給を含む）.
   int _bonusSalaryOf(String engineerId) =>
+      _bonusSalaryIn(engineerId, state.month);
+
+  /// [month] に払う賞与の元になる月給（来月からの昇給は、支払う月の見込みに
+  /// 入る）.
+  int _bonusSalaryIn(String engineerId, int month) =>
       PublicDemoSatisfaction.salaryWithRaiseOf(
         state: state,
         workflow: workflow,
         engineerId: engineerId,
-        month: state.month,
+        month: month,
       ) ??
       0;
 
@@ -180,22 +185,46 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
   ({int payMonth, int expected, double monthly, double accrued})?
   get _nextBonusEstimate {
     if (state.isMonthCloseBlocked) return null;
-    final month = state.month;
-    final payMonth = PublicDemoBonus.nextBonusMonthFrom(month);
+    final payMonth = PublicDemoBonus.nextBonusMonthFrom(state.month);
     // [体験版1年制限] docs/TRIAL_BUILD_SWITCHES.md
     if (payMonth > state.runEndMonth && !state.playMode.canContinueAfterYearEnd) {
       return null;
     }
+    return _bonusEstimateFor(payMonth);
+  }
+
+  /// [monthsAhead] か月の見通しに入る、すべての賞与の見込み（支払う月 → 額）.
+  /// 次の1回だけを入れると、年度末までの見通し（会計の折れ線・創業融資の助言）
+  /// から冬の賞与が抜け、足りない年を「足りる」と出す.
+  Map<int, int> _assumedBonusesWithin(int monthsAhead) {
+    if (state.isMonthCloseBlocked) return const {};
+    final last = state.month + monthsAhead - 1;
+    return {
+      for (
+        var payMonth = PublicDemoBonus.nextBonusMonthFrom(state.month);
+        payMonth <= last &&
+            (payMonth <= state.runEndMonth ||
+                state.playMode.canContinueAfterYearEnd);
+        payMonth = PublicDemoBonus.nextBonusMonthFrom(payMonth + 1)
+      )
+        payMonth: _bonusEstimateFor(payMonth).expected,
+    };
+  }
+
+  /// [payMonth] に払う賞与の見込み（全員が標準）と、今月までの積立.
+  ({int payMonth, int expected, double monthly, double accrued})
+  _bonusEstimateFor(int payMonth) {
+    final month = state.month;
     final periodStart = PublicDemoBonus.periodStartFor(payMonth);
     // 在籍している人と、今月の締めで入社する人（内定を受けた人）.
     final members = <({int salary, int? joinClose})>[
       for (final engineer in workflow.engineers)
         // 定年・再雇用: 支払う月より前に雇用が終わる人には払わない.
-        if (_bonusSalaryOf(engineer.id) > 0 &&
+        if (_bonusSalaryIn(engineer.id, payMonth) > 0 &&
             (management.retirements[engineer.id]?.endMonth ?? payMonth) >=
                 payMonth)
           (
-            salary: _bonusSalaryOf(engineer.id),
+            salary: _bonusSalaryIn(engineer.id, payMonth),
             joinClose: PublicDemoSalary.joinCloseMonthFor(
               engineer.id,
               workflow.joinedApplicants,

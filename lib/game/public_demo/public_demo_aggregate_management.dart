@@ -997,15 +997,36 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
   /// rep's labor cost once they work here, minus the labor cost of a
   /// founder who already left (their salary sits in the baseline).
   int managementExpenseAdjustmentFor(int month) {
-    // 配置転換した社員の給与はもとのまま（雇った営業担当だけ足す）.
-    var adjustment = PublicDemoSalesRep.hiredLaborIn(management, month: month);
-    // 製品版 調整4: 2人目（営業2人目／マネージャー）の人件費.
-    adjustment += PublicDemoSecondStaff.laborCostIn(state, month);
+    var adjustment = staffExpenseAdjustmentFor(month);
     // BP人材（2026-12-18）: 協力会社への支払い（その月の締めで払う）.
     adjustment += PublicDemoPartnerStaff.paymentIn(management, month);
     // 第4段階: money the month's random event settles at this close.
     adjustment += management.eventCashFor(month);
     adjustment += officeExpenseAdjustmentFor(month);
+    // 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
+    adjustment += welfareCostFor(month);
+    // 紹介手当（2026-12-27）: 紹介で入社した人が働き始めた月の締めで払う.
+    adjustment += referralCostFor(month);
+    // 定年・再雇用: 再雇用の給与の下がり分と、この締めで払う退職金.
+    adjustment += retirementExpenseAdjustmentFor(month);
+    // Pマーク／ISMS（2026-12-20）: 申請費用・維持費（締めで払う）.
+    adjustment += PublicDemoPrivacy.costIn(management, month);
+    // 自社開発（2026-12-21）: 開発費（締めで払う）.
+    adjustment += management.inHouse.costIn(month);
+    // 受託案件（2026-12-21）: 残業代・違約金（出）と納品の報酬（入）.
+    adjustment += management.contractWork.cashIn(month);
+    return adjustment;
+  }
+
+  /// [managementExpenseAdjustmentFor] のうち、人にかかる分（営業担当・2人目・
+  /// ひより・帰社日・引き留めの昇給・リーダー手当・退職）. 資金の見込み
+  /// （[PublicDemoCashForecast]）も同じ値を足す. ここに足した費目は、締めと
+  /// 見込みの両方に入る.
+  int staffExpenseAdjustmentFor(int month) {
+    // 配置転換した社員の給与はもとのまま（雇った営業担当だけ足す）.
+    var adjustment = PublicDemoSalesRep.hiredLaborIn(management, month: month);
+    // 製品版 調整4: 2人目（営業2人目／マネージャー）の人件費.
+    adjustment += PublicDemoSecondStaff.laborCostIn(state, month);
     // ひよりの成長: 進路と段階で上がった月給（総務の元の給与との差）.
     adjustment +=
         PublicDemoSalary.laborCostFor(
@@ -1021,20 +1042,6 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       management.journey.hiyori,
       month,
     );
-    // 福利厚生パッケージ（2026-12-18）: 1人あたりの費用（締めで払う）.
-    adjustment += welfareCostFor(month);
-    // 紹介手当（2026-12-27）: 紹介で入社した人が働き始めた月の締めで払う.
-    adjustment += referralCostFor(month);
-    // 定年・再雇用: 再雇用の給与の下がり分と、この締めで払う退職金.
-    adjustment += retirementExpenseAdjustmentFor(month);
-    // 組織編成（2026-12-20）: リーダー手当（人件費に入る）.
-    adjustment += PublicDemoOrgEffects.allowanceCostIn(state, month);
-    // Pマーク／ISMS（2026-12-20）: 申請費用・維持費（締めで払う）.
-    adjustment += PublicDemoPrivacy.costIn(management, month);
-    // 自社開発（2026-12-21）: 開発費（締めで払う）.
-    adjustment += management.inHouse.costIn(month);
-    // 受託案件（2026-12-21）: 残業代・違約金（出）と納品の報酬（入）.
-    adjustment += management.contractWork.cashIn(month);
     // 帰社日（2026-12-17）: 来た人の交通費・会場費.
     adjustment += _returnDayCashFor(month);
     // 撤退・契約終了・相談（2026-12-18）: 引き留めの昇給（人件費）.
@@ -1064,6 +1071,8 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
         adjustment += labor;
       }
     }
+    // 組織編成（2026-12-20）: リーダー手当（人件費に入る）.
+    adjustment += PublicDemoOrgEffects.allowanceCostIn(state, month);
     return adjustment;
   }
 
@@ -2744,6 +2753,31 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       retirements = {...retirements, id: record.payingAt(month + 1)};
     }
 
+    // 受託・増員・穴埋め・チーム案件で、今の契約の行を新しい契約に置き換える前に、
+    // 働いた月数を経歴に残す（置き換えると行の月数は0から数え直す）. 参画から
+    // 外した人（段階が ordered でない）は、外した時に経歴へ書いてある.
+    void recordReplacedContracts(Iterable<String> memberIds) {
+      final ids = memberIds.toSet();
+      final replaced = {
+        for (final row in nextWorkflow.assignments)
+          if (ids.contains(row.engineerId) &&
+              row.monthsCredited > 0 &&
+              nextWorkflow.engineers.any(
+                (e) =>
+                    e.id == row.engineerId &&
+                    e.stage == PublicDemoSalesStage.ordered,
+              ))
+            row.engineerId: row,
+      };
+      if (replaced.isEmpty) return;
+      nextState = nextState.copyWith(
+        engineerRuntimes: _runtimesWithReplacedContracts(
+          nextState.engineerRuntimes,
+          replaced.values,
+        ),
+      );
+    }
+
     // 4. An accepted lead/team project starts next month.
     var pending = m.pendingTeamContract;
     if (pending != null && pending.wonMonth == month && !yearEnd) {
@@ -2754,6 +2788,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       final tier = PublicDemoTeamProject.tierFor(pending.kind);
       if (members.length >= tier.headcount) {
         final start = month + 1;
+        recordReplacedContracts(members);
         nextWorkflow = nextWorkflow.startTeamContract(
           memberIds: members,
           projectName: pending.projectName,
@@ -2814,6 +2849,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
       if (stillWaiting) {
         const tier = PublicDemoPosition.pg;
         final start = month + 1;
+        recordReplacedContracts([id]);
         nextWorkflow = nextWorkflow.startTeamContract(
           memberIds: [id],
           // 案件名は、声をかけてきた現場の案件名（仮の行の名前にしない）.
@@ -2874,6 +2910,7 @@ extension PublicDemoManagementCommands on PublicDemoAggregate {
           );
           continue;
         }
+        recordReplacedContracts([staffId]);
         nextWorkflow = nextWorkflow.startTeamContract(
           memberIds: [staffId],
           projectName: vacancy.projectName,

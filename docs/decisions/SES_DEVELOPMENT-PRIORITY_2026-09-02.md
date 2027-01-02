@@ -16,6 +16,16 @@ Draft PR（ブランチ`claude/intelligent-lamport-5nz1rj`、マージしない�
 
 Report: `docs/reports/2027-01-01_guide_hesitation_three.md`
 
+## Owner指示（2027-01-02）— 優先度の高い不具合（賞与の見込み・参画した月数）
+
+賞与の見込みと契約月数の数え方を含む優先度の高い不具合を直し、同じ型の不具合も調べる。
+経済の単価・給与の式・セーブ形式は変えない。iOSビルドは起動しない。Draft PR（ブランチ
+`claude/modest-mayer-rq4zft`、マージしない）。
+
+Report: `docs/reports/2027-01-02_priority_forecast_and_months.md`
+
+---
+
 ## Owner指示（2027-01-02）— 深夜テストプレイ5件（繰り返し指摘の4件を最優先）
 
 ガイドチップの重なり・面談の点の上がり方と二段階の成功率・契約期間・枠の表示の4件は、

@@ -1,5 +1,3 @@
-import 'dart:math' show min;
-
 import 'public_demo_client_book.dart';
 import 'public_demo_employee_traits.dart';
 import 'public_demo_interview_judgement.dart';
@@ -129,6 +127,7 @@ class PublicDemoInterviewRun {
     required this.gauge,
     required this.answerGauge,
     required this.effectiveRate,
+    required this.openingRate,
     required this.rateLowered,
   });
 
@@ -142,8 +141,22 @@ class PublicDemoInterviewRun {
   /// 受け答えだけの手応え（問いごとの上げ下げの結果）.
   final int answerGauge;
 
-  /// 3問のあとに足す、経験・案件の難しさなどの見込み（途中は0）.
+  /// 3問のあとに足す、経験・案件の難しさ・運などの見込み（途中は0）.
   int get outlookDelta => gauge - answerGauge;
+
+  /// 3問の前の合格率（詰まる質問や振る舞いを入れる前）.
+  final int openingRate;
+
+  /// [outlookDelta] のうち、案件と経験の見込みの分（合格ラインと始まりの差を
+  /// 含む）. 盛った経歴を突っ込まれた面談では見込みは効かないので0.
+  int get fitDelta => !finished || plan.probed
+      ? 0
+      : PublicDemoInterviewPlan.passLine -
+            PublicDemoInterviewPlan.startGauge +
+            ((openingRate - 50) / 2).round();
+
+  /// [outlookDelta] の残り（運）.
+  int get luckDelta => finished ? outlookDelta - fitDelta : 0;
 
   /// 振る舞いを反映した合格率（%）.
   final int effectiveRate;
@@ -254,6 +267,7 @@ class PublicDemoInterviewPlan {
     required this.strong,
     required this.baseRate,
     this.rateCap = 99,
+    this.weakPenaltyRate = 0,
     required this.roll,
     required this.probed,
     required this.prefersAlone,
@@ -313,20 +327,8 @@ class PublicDemoInterviewPlan {
   /// 始まりの手応え.
   static const int startGauge = 50;
 
-  /// よい答え1問で上がる手応え.
-  static const int goodAnswerGain = 8;
-
-  /// 期待値を下げすぎた答えで上がる手応え（通したが、条件は下がる）.
-  static const int overAdjustGain = 3;
-
-  /// 詰まった答え1問で下がる手応え（振る舞いの減点がないとき）.
-  static const int badAnswerLoss = 6;
-
-  /// 減点がある問いで最低限下がる手応え.
-  static const int penaltyLossFloor = 4;
-
-  /// 盛った経歴を突っ込まれたときに下がる手応え.
-  static const int probeLoss = 30;
+  /// 盛った経歴を突っ込まれたときに下がる手応え（合否の計算と同じ分）.
+  static const int probeNetLoss = 6;
 
   /// 答えられる質問に口を挟む（本人が答えられないと見られる）.
   static const int strongSupportPenalty = 6;
@@ -370,6 +372,10 @@ class PublicDemoInterviewPlan {
 
   /// 振る舞いを反映した合格率の上限（未経験の技術の案件は低い）.
   final int rateCap;
+
+  /// [baseRate] に入っている、詰まる質問1問ごとの下げ幅（補足がない面談だけ。
+  /// 表示の点を、詰まった問いに出すために持つ）.
+  final int weakPenaltyRate;
 
   /// 運（0〜99）。合格率がこれより大きければ合格.
   final int roll;
@@ -488,6 +494,7 @@ class PublicDemoInterviewPlan {
     strong: strong,
     baseRate: baseRate,
     rateCap: rateCap,
+    weakPenaltyRate: weakPenaltyRate,
     roll: roll,
     probed: probed,
     prefersAlone: prefersAlone,
@@ -564,6 +571,12 @@ class PublicDemoInterviewPlan {
             PublicDemoTraitBand.medium => random.nextInt(100) < 50,
           },
     ];
+    // 本人の向きで相殺する人と客先面談では、詰まる質問があっても下がらない.
+    final weakPenalty =
+        !partner || aloneSuited || (withPresident && !type.refusesSupport)
+        ? 0
+        : strict.aloneWeakPenalty;
+    final weak = strong.where((s) => !s).length;
     final int base;
     if (!partner) {
       // 客先面談は社長が同席できない場。上位会社面談に同席したかどうかで
@@ -596,15 +609,12 @@ class PublicDemoInterviewPlan {
           strict.attendAdjust -
           // 補足を嫌がる相手: 同席しても詰まる質問は補えないので、本人だけの
           // ときと同じだけ下がる（本人の向きで相殺する人は下がらない）.
-          (type.refusesSupport && !aloneSuited
-              ? strict.aloneWeakPenalty * strong.where((s) => !s).length
-              : 0);
+          weakPenalty * weak;
     } else {
       base =
           (aloneSuited
               ? fit.stepRate + preferAloneBonus
-              : fit.stepRate -
-                    strict.aloneWeakPenalty * strong.where((s) => !s).length) +
+              : fit.stepRate - weakPenalty * weak) +
           type.aloneAdjust +
           shape.aloneAdjustment(traits.bandOf(PublicDemoTrait.sociability));
     }
@@ -616,6 +626,7 @@ class PublicDemoInterviewPlan {
       strong: List.unmodifiable(strong),
       baseRate: base.clamp(1, _rateCapOf(fit)),
       rateCap: _rateCapOf(fit),
+      weakPenaltyRate: weakPenalty,
       roll: roll,
       probed: partner && probed,
       prefersAlone: aloneSuited,
@@ -665,14 +676,20 @@ class PublicDemoInterviewPlan {
   PublicDemoInterviewRun play(List<PublicDemoInterviewMove> moves) {
     final used = attended ? moves : autoMoves;
     final count = moves.length.clamp(0, questions.length);
-    // 問いごとの手応えは答えのよしあしだけで上げ下げする（よい答えは必ず
-    // 上がり、詰まった・減点の答えは必ず下がる）。運の分（経験・案件の
-    // 難しさなどの見込み）は3問に混ぜず、3問目のあとに別に足す。足した値は
-    // 必ず合否と一致する.
+    // 問いごとの点の上げ下げは、その問いが合否の手応えに実際に効く分だけ
+    // （2027-01-02: 「補足で−4点」と出るのに手応えは上がる、という食い違いを
+    // なくす）。案件と経験の見込み・運は3問に混ぜず、3問目のあとに別に足す.
     final luck = (passLine - startGauge) + (baseRate - roll - 0.5) / 2;
     final n = questions.length;
     // 盛った経歴を突っ込まれたら、1問目で大きく下がる（必ず見送り）.
     final probeDrop = probed ? (luck - 2).clamp(0, 200) + 8 : 0.0;
+    // 3問の前の合格率（詰まる質問の下げ幅を抜いたもの）.
+    final weakTotal = strong.where((s) => !s).length;
+    final openingRate = (baseRate + weakPenaltyRate * weakTotal).clamp(
+      0,
+      rateCap,
+    );
+    var weakSeen = 0;
     var gauge = startGauge;
     var choiceTotal = 0;
     var supports = 0;
@@ -738,6 +755,7 @@ class PublicDemoInterviewPlan {
         }
       }
       choiceTotal += choice;
+      if (!isStrong) weakSeen++;
       final before = gauge;
       final isProbe = probed && i == 0;
       // 社員がよい答えを返せたか（答えられる質問を任せた、詰まる質問を
@@ -752,16 +770,19 @@ class PublicDemoInterviewPlan {
                   PublicDemoInterviewMove.adjust => true,
                 }
               : isStrong);
-      final lowered = isProbe || !good || choice < 0 || overSupport;
-      final step = isProbe
-          ? -probeLoss
-          : lowered
-          ? (choice < 0 ? min(choice, -penaltyLossFloor) : -badAnswerLoss)
-          : overAdjust
-          ? overAdjustGain
-          : goodAnswerGain + choice ~/ 2;
-      gauge = (gauge + step).clamp(0, 100);
+      final rateNow =
+          (baseRate + weakPenaltyRate * (weakTotal - weakSeen) + choiceTotal)
+              .clamp(0, rateCap);
+      gauge =
+          (startGauge +
+                  ((rateNow - openingRate) / 2).round() -
+                  (probed ? probeNetLoss : 0))
+              .clamp(0, 100);
       final delta = gauge - before;
+      // 補足を嫌がる相手の前では、同席していても詰まる質問の分は下がる.
+      if (attended && !isStrong && weakPenaltyRate > 0 && delta < 0) {
+        penalties.add('詰まる質問は、この相手には補いきれない');
+      }
       final refused =
           attended &&
           move == PublicDemoInterviewMove.support &&
@@ -772,10 +793,10 @@ class PublicDemoInterviewPlan {
           : overAdjust
           ? PublicDemoInterviewMood.neutral
           : good
-          ? (delta >= 2
+          ? (delta >= 0
                 ? PublicDemoInterviewMood.pleased
                 : PublicDemoInterviewMood.neutral)
-          : (delta <= -2
+          : (delta < 0
                 ? PublicDemoInterviewMood.doubtful
                 : PublicDemoInterviewMood.neutral);
       turns.add(
@@ -817,6 +838,7 @@ class PublicDemoInterviewPlan {
       gauge: finished ? judged : gauge,
       answerGauge: gauge,
       effectiveRate: (baseRate + choiceTotal).clamp(0, rateCap),
+      openingRate: openingRate,
       rateLowered: rateLowered,
     );
   }

@@ -111,9 +111,12 @@ jobs:
         working-directory: .
         run: flutter analyze
 
+      # The default concurrency is half the cores (2 on this 4-core runner),
+      # which took the suite to 16-24 minutes against the 25-minute limit and
+      # cancelled PR runs. Same tests, run 4 at a time (local: 23m13s -> 13m10s).
       - name: flutter test
         working-directory: .
-        run: flutter test
+        run: flutter test --concurrency=4
 
       # SES-CI-SPEED-2: built with the same --base-href GitHub Pages deploys
       # (see `build` job below), so this one artifact can be reused there

@@ -69,11 +69,16 @@ class PublicDemoDecisionOption {
     this.warning,
     this.lowerNote,
     this.slotNote,
+    this.peopleLine,
   });
 
   /// 提案先の取引先の枠（「枠1/2人」）. 見出しの行の右に出す（カードの高さを
   /// 増やさない. 360×800）.
   final String? slotNote;
+
+  /// 誰の提案か・取引先の枠を誰が使っているか（2027-01-02: 顔のアイコンと
+  /// 「枠2/3人」だけでは分からない）. 見出しの下の1行.
+  final String? peopleLine;
 
   /// 同席などで成功率が下がるときの理由（赤の−の1行）.
   final String? lowerNote;
@@ -162,6 +167,7 @@ class PublicDemoDecisionOption {
     warning: warning,
     lowerNote: lowerNote,
     slotNote: slotNote,
+    peopleLine: peopleLine,
   );
 }
 
@@ -228,6 +234,7 @@ class PublicDemoDecisionSpec {
         profileActionsLabel: profileActionsLabel,
         profileAggregate: profileAggregate,
         chanceLegend: chanceLegend,
+        tall: tall,
       );
 
   PublicDemoDecisionSpec withScene(String? asset) => PublicDemoDecisionSpec(
@@ -247,6 +254,7 @@ class PublicDemoDecisionSpec {
     profileActionsLabel: profileActionsLabel,
     profileAggregate: profileAggregate,
     chanceLegend: chanceLegend,
+    tall: tall,
   );
 
   /// 成功率の円の高・中・低が何の境目かの1行. null なら ％ の目安を出す
@@ -277,7 +285,8 @@ class PublicDemoDecisionSpec {
   /// 2026-12-21. 360×800 でスクロールなしに収める）.
   static const double profileMaxHeightFactor = 0.9;
 
-  /// 案件名が長い盤面でも 360×800 でスクロールしないよう、高めに取る（BPの紹介）.
+  /// 案件名が長い盤面でも 360×800 でスクロールしないよう、高めに取る（BPの紹介、
+  /// 対象と利用中の名前の行がある提案シート）.
   final bool tall;
 
   final String id;
@@ -678,6 +687,24 @@ class _OptionButton extends StatelessWidget {
                             ),
                         ],
                       ),
+                      if (option.peopleLine case final people?)
+                        // 長い名前が並んでも1行のまま（高さを増やさない）.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            people,
+                            key: Key(
+                              'public-demo-decision-people-${option.id}',
+                            ),
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ),
                       const SizedBox(height: 2),
                       Row(
                         children: [

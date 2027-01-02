@@ -247,12 +247,29 @@ class PublicDemoSalesDecisions {
     return '枠$taken/$capacity人${taken >= capacity ? '（満員）' : ''}';
   }
 
-  /// 「利用中：佐藤 健・鈴木 葵」. 帳簿の取引先でなければ null、空なら null.
-  static String? _seatUsers(PublicDemoAggregate aggregate, String projectId) {
+  /// 提案の選択肢の1行「対象：佐藤 健さん　利用中：鈴木 葵」（2027-01-02:
+  /// 顔のアイコンと枠の数だけでは、誰の提案で誰が枠を使うか分からなかった）.
+  static String peopleLine(
+    PublicDemoAggregate aggregate,
+    String projectId, {
+    required String name,
+    String? excluding,
+  }) => [
+    '対象：$nameさん',
+    ?_seatUsers(aggregate, projectId, excluding: excluding),
+  ].join('　');
+
+  /// 「利用中：佐藤 健、鈴木 葵」. 帳簿の取引先でなければ null、空なら null.
+  static String? _seatUsers(
+    PublicDemoAggregate aggregate,
+    String projectId, {
+    String? excluding,
+  }) {
     final clientId = PublicDemoClientBook.parseId(projectId)?.clientId;
     if (clientId == null) return null;
-    final names = aggregate.clientSeatNames(clientId);
-    return names.isEmpty ? null : '利用中：${names.join('・')}';
+    final names = aggregate.clientSeatNames(clientId, excluding: excluding);
+    // 名前に「・」を含む人（チャン クアン・フンさん）がいるので「、」で区切る.
+    return names.isEmpty ? null : '利用中：${names.join('、')}';
   }
 
   /// 「アクシスソフト（初取引）・SE／単価62万円・金融・出社」.
@@ -524,6 +541,12 @@ class PublicDemoSalesDecisions {
         cost: '提案は無料',
         outcome: blockedReason ?? clientLine(aggregate, candidate),
         slotNote: seatNote(aggregate, candidate.id, excluding: engineerId),
+        peopleLine: peopleLine(
+          aggregate,
+          candidate.id,
+          name: name,
+          excluding: engineerId,
+        ),
         chance: blockedReason != null || fit == null
             ? null
             : chanceOfOffer(fit),
@@ -540,6 +563,7 @@ class PublicDemoSalesDecisions {
     }
 
     return PublicDemoDecisionSpec(
+      tall: true,
       id: 'employee-propose-$engineerId',
       title: '$nameを提案する案件を選ぶ',
       situation:
@@ -1831,6 +1855,12 @@ class PublicDemoSalesDecisions {
             slotNote: seatNote(
               aggregate,
               project.id,
+              excluding: applicant?.id,
+            ),
+            peopleLine: peopleLine(
+              aggregate,
+              project.id,
+              name: applicant?.name ?? '',
               excluding: applicant?.id,
             ),
             cost: free ? '行動は使わない' : '行動を1回使います',

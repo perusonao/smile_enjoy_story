@@ -242,7 +242,17 @@ class PublicDemoSalesDecisions {
     final taken = aggregate
         .clientHeadcount(clientId, excluding: excluding)
         .length;
-    return '枠$taken/${aggregate.clientCapacity(clientId)}人';
+    final capacity = aggregate.clientCapacity(clientId);
+    // 上限に届いているかは、数字を比べなくても分かるようにする.
+    return '枠$taken/$capacity人${taken >= capacity ? '（満員）' : ''}';
+  }
+
+  /// 「利用中：佐藤 健・鈴木 葵」. 帳簿の取引先でなければ null、空なら null.
+  static String? _seatUsers(PublicDemoAggregate aggregate, String projectId) {
+    final clientId = PublicDemoClientBook.parseId(projectId)?.clientId;
+    if (clientId == null) return null;
+    final names = aggregate.clientSeatNames(clientId);
+    return names.isEmpty ? null : '利用中：${names.join('・')}';
   }
 
   /// 「アクシスソフト（初取引）・SE／単価62万円・金融・出社」.
@@ -699,7 +709,8 @@ class PublicDemoSalesDecisions {
                 id: 'continue-${assignment.engineerId}',
                 kind: PublicDemoDecisionKind.continuation,
                 title: '${assignment.engineerName}の7月以降',
-                detail: '${assignmentTitle(aggregate, assignment)}で続けられるか確かめる',
+                detail:
+                    '試用は6月末まで。${assignmentTitle(aggregate, assignment)}で7月以降も続けるか確かめる',
                 costLabel: 'なし',
                 importance: 12,
                 engineerId: assignment.engineerId,
@@ -1189,6 +1200,8 @@ class PublicDemoSalesDecisions {
           : [
               clientLine(aggregate, project),
               ?seatNote(aggregate, projectId),
+              // 枠を誰が使っているか（2027-01-02 昼テストプレイ）.
+              ?_seatUsers(aggregate, projectId),
             ].join('・'),
       hiyoriOpinion: _proposalPeopleOpinion(aggregate, [
         for (final engineer in shown)
@@ -1857,7 +1870,7 @@ class PublicDemoSalesDecisions {
           cost: 'なし',
           // Owner実プレイ指摘: 成否のない確認には成功率の円を出さない.
           outcome: '続くなら7月以降もそのまま。断られたら次の案件を探す',
-          ifDeclined: '7月以降が決まらない',
+          ifDeclined: '確かめないまま6月を終えると、参画は6月末で終わる',
         ),
         const PublicDemoDecisionOption(
           id: _skip,

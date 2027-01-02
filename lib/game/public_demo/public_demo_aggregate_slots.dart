@@ -17,7 +17,7 @@ extension PublicDemoSlotCommands on PublicDemoAggregate {
           name: PublicDemoCompanyCatalog.nameOf(id),
           trustLabel: clientBook.trustOf(id)?.label ?? '',
           capacity: clientCapacity(id),
-          members: [for (final member in ids) _slotMember(member)],
+          members: [for (final member in ids) _slotMember(member, id)],
         ),
       );
     }
@@ -40,7 +40,7 @@ extension PublicDemoSlotCommands on PublicDemoAggregate {
     );
   }
 
-  PublicDemoSlotMember _slotMember(String id) {
+  PublicDemoSlotMember _slotMember(String id, String clientId) {
     if (id.startsWith('partner:')) {
       final name = state.management.partnerContracts
           .where((c) => 'partner:${c.candidateId}' == id)
@@ -59,7 +59,11 @@ extension PublicDemoSlotCommands on PublicDemoAggregate {
       use = PublicDemoSlotUse.preEntry;
     } else if (staffRequestCommittedId == id) {
       use = PublicDemoSlotUse.staffRequest;
-    } else if (workflow.assignments.any((a) => a.engineerId == id)) {
+    } else if (seatedAssignments.any(
+      (a) => a.engineerId == id && clientIdOfAssignment(a) == clientId,
+    )) {
+      // この会社の契約がある人だけが「参画中」. 別の会社の（終わった）契約の
+      // 行があるだけの人は、提案・面談中として出す.
       use = PublicDemoSlotUse.working;
     } else if (heldOffersFor(id).isNotEmpty) {
       use = PublicDemoSlotUse.heldOffer;

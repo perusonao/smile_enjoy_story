@@ -134,6 +134,8 @@ part 'public_demo_aggregate_one_on_one.dart';
 part 'public_demo_aggregate_bonus.dart';
 part 'public_demo_aggregate_slots.dart';
 part 'public_demo_aggregate_foreign.dart';
+part 'public_demo_aggregate_departure.dart';
+part 'public_demo_aggregate_sales_difference.dart';
 
 /// The single authoritative Public Demo 0.1 root (WORKFLOW-STATE-1AB
 /// FIX3/FIX4): atomically owns both finance/monthly-close facts ([state])

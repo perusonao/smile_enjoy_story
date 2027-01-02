@@ -134,8 +134,6 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
       PublicDemoRandomEventKind.fireSupport ||
       PublicDemoRandomEventKind.earlyEnd ||
       PublicDemoRandomEventKind.clientReorg ||
-      PublicDemoRandomEventKind.rateRevision ||
-      PublicDemoRandomEventKind.latePayment ||
       PublicDemoRandomEventKind.clientBankruptcy => assignmentPlaceOf(
         event.clientEngineerId,
       ),
@@ -297,17 +295,29 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     return left < 0 ? 0 : left;
   }
 
+  /// 今の月に、参画先の席を使っている契約の行.
+  ///
+  /// 契約の行は、続かないと決まったあとも残ることがある（6月に終了すると、
+  /// 6月分の売上のために行を消さない。[PublicDemoWorkflowState.endAssignment]
+  /// 参照。7月以降も、本人を出し直すまで行は残る）。行があるだけでは「参画中」
+  /// ではないので、7月以降は「次の受注がなく、代わりも決まっていない」行を
+  /// 数えない（[assignedEngineerIds] が請求に数えるかどうかと同じ線引き）.
+  Iterable<PublicDemoAssignment> get seatedAssignments => state.month < 7
+      ? workflow.assignments
+      : workflow.assignments.where(
+          (a) =>
+              a.nextOrderStatus != PublicDemoNextOrderStatus.notOffered ||
+              a.replacementStage == PublicDemoReplacementStage.ordered,
+        );
+
   /// [clientId] に今いる（参画中か、提案して面談中の）人。[excluding] は
   /// 数えない.
   Set<String> clientHeadcount(String clientId, {String? excluding}) {
     final ids = <String>{};
-    for (final assignment in workflow.assignments) {
-      final projectId = assignment.projectId;
-      // 案件の id がない契約（増員の要請）は、契約の取引先で数える.
-      final at = projectId == null
-          ? assignment.clientId
-          : PublicDemoClientBook.parseId(projectId)?.clientId;
-      if (at == clientId) ids.add(assignment.engineerId);
+    for (final assignment in seatedAssignments) {
+      if (clientIdOfAssignment(assignment) == clientId) {
+        ids.add(assignment.engineerId);
+      }
     }
     // 増員の要請に出すと決めた人（契約は今月の締めでできる）.
     final committed = staffRequestCommittedId;
@@ -353,6 +363,14 @@ extension PublicDemoClientBookCommands on PublicDemoAggregate {
     }
     if (excluding != null) ids.remove(excluding);
     return ids;
+  }
+
+  /// 契約の行の取引先. 案件の id がない契約（増員の要請）は契約の取引先.
+  String? clientIdOfAssignment(PublicDemoAssignment assignment) {
+    final projectId = assignment.projectId;
+    return projectId == null
+        ? assignment.clientId
+        : PublicDemoClientBook.parseId(projectId)?.clientId;
   }
 
   /// [clientId] が同時に受け入れる人数（関係が深まると増える）.

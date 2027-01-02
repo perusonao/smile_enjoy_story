@@ -156,10 +156,14 @@ class PublicDemoOfferSummary {
       settlement: project.project.settlementRange,
       termMonths: term,
       // 7月より前の受注は翌月から働き（試用）、契約は7月からの1期.
-      periodLabel: PublicDemoContractPeriod.range(
-        PublicDemoContract.workStartMonthFor(month),
-        PublicDemoContract.termStartFor(month) + term - 1,
-      ),
+      periodLabel:
+          PublicDemoContractPeriod.range(
+            PublicDemoContract.workStartMonthFor(month),
+            PublicDemoContract.termStartFor(month) + term - 1,
+          ) +
+          PublicDemoContractPeriod.offerTrialNote(
+            PublicDemoContract.workStartMonthFor(month),
+          ),
     );
   }
 }

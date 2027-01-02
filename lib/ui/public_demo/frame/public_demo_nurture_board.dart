@@ -1,3 +1,4 @@
+import '../../../game/public_demo/public_demo_salary.dart';
 import '../../../game/public_demo/public_demo_numbers.dart';
 import '../../../game/public_demo/public_demo_exact_man.dart';
 import 'package:flutter/material.dart';
@@ -380,7 +381,9 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
       );
       // 1人ずつの表示を足した値と合うように、丸めてから足す.
       if (salary != null) {
-        salaryTotal += PublicDemoNumbers.sumYen([(salary * 1.15).round()]);
+        salaryTotal += PublicDemoNumbers.sumYen([
+          PublicDemoSalary.laborCostFor(salary),
+        ]);
       }
       if (quality != null) revenueTotal += quality.rate;
       final left = quality?.monthsLeft;
@@ -432,7 +435,7 @@ class _PublicDemoNurtureBoardState extends State<PublicDemoNurtureBoard> {
                 const Text('待機中・参画決定（契約の質はまだない）', style: TextStyle(fontSize: 11)),
               if (salary != null)
                 Text(
-                  '給与${publicDemoExactManYen(salary)}→会社の負担${publicDemoManYen((salary * 1.15).round())}'
+                  '給与${publicDemoExactManYen(salary)}→会社の負担${publicDemoManYen(PublicDemoSalary.laborCostFor(salary))}'
                   '${quality == null ? '' : '／売上${publicDemoManYen(quality.rate)}'}',
                   style: const TextStyle(fontSize: 11),
                 ),

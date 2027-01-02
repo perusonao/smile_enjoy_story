@@ -1982,39 +1982,49 @@ extension _SFrameTabs on _S {
   }) => Padding(
     key: key,
     padding: const EdgeInsets.only(top: 2, bottom: 4),
-    child: Row(
-      children: [
-        Text(
-          title,
-          maxLines: 1,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-        ),
-        if (trailing != null) ...[
-          const SizedBox(width: 6),
-          // 凡例があるときは件数（短い）を詰め、残りを凡例に回す.
-          if (legend != null)
-            Text(trailing, maxLines: 1, style: const TextStyle(fontSize: 12))
-          else
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  trailing,
-                  maxLines: 1,
-                  style: const TextStyle(fontSize: 12),
+    // 右のボタンは非伸縮なので、狭い幅・大きい文字だと行がはみ出していた.
+    // 行の 7 割を上限にして、超えるときはボタンごと縮める.
+    child: LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+          if (trailing != null) ...[
+            const SizedBox(width: 6),
+            // 凡例があるときは件数（短い）を詰め、残りを凡例に回す.
+            if (legend != null)
+              Text(trailing, maxLines: 1, style: const TextStyle(fontSize: 12))
+            else
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    trailing,
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ),
               ),
+          ],
+          if (legend != null) ...[
+            const SizedBox(width: 8),
+            Expanded(
+              child: Align(alignment: Alignment.centerRight, child: legend),
             ),
+          ],
+          if (action != null) ...[
+            const SizedBox(width: 6),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * .7),
+              child: FittedBox(fit: BoxFit.scaleDown, child: action),
+            ),
+          ],
         ],
-        if (legend != null) ...[
-          const SizedBox(width: 8),
-          Expanded(
-            child: Align(alignment: Alignment.centerRight, child: legend),
-          ),
-        ],
-        if (action != null) ...[const SizedBox(width: 6), action],
-      ],
+      ),
     ),
   );
 
@@ -2431,7 +2441,7 @@ extension _SFrameTabs on _S {
             onOpen: _openReferralSheet,
           )
         : null;
-    final referralBelow = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final referralBelow = MediaQuery.textScalerOf(context).scale(10) >= 13;
     final row = Row(
       children: [
         Expanded(child: button),

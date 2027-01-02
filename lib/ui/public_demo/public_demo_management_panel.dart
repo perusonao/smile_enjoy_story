@@ -175,7 +175,7 @@ class PublicDemoManagementPanel extends StatelessWidget {
               child: Text(
                 '${engineer.name}　${satisfaction[engineer.id] ?? 50}'
                 '（${PublicDemoSatisfaction.labelFor(satisfaction[engineer.id] ?? 50)}）'
-                '${warnings.containsKey(engineer.id) ? '　退職の予兆：${publicDemoMonthLabel(warnings[engineer.id]! + PublicDemoSatisfaction.graceMonths)}末までに35以上へ' : ''}',
+                '${warnings.containsKey(engineer.id) ? '　${aggregate.departureTermsOf(engineer.id)!.sentence}' : ''}',
                 style: const TextStyle(fontSize: 12),
               ),
             ),

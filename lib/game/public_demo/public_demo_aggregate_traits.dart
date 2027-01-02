@@ -402,7 +402,7 @@ extension PublicDemoEmployeeTraitCommands on PublicDemoAggregate {
               engineerId: engineerId,
               text:
                   '$nameに退職の予兆（満足度${satisfaction ?? '?'}/100）。'
-                  '${PublicDemoSatisfaction.graceMonths}か月以内に満足度${PublicDemoSatisfaction.departureThreshold}以上へ戻さないと退職',
+                  '${PublicDemoSatisfaction.graceMonths}か月以内に${PublicDemoDepartureTerms.keepConditionFor(homeReturn: false)}へ戻さないと退職',
             ),
           );
     }

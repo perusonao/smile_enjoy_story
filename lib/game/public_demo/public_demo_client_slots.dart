@@ -52,6 +52,11 @@ class PublicDemoClientSlot {
 
   /// 「2/2」。枠を超えた人がいれば「2/2・枠外1」.
   String get countLabel => '$seated/$capacity${over > 0 ? '・枠外$over' : ''}';
+
+  /// 「2/2（佐藤 健・鈴木 葵）」. 使っている人がいなければ [countLabel] だけ.
+  String get occupancyLabel => members.isEmpty
+      ? countLabel
+      : '$countLabel（${[for (final m in members) m.name].join('・')}）';
 }
 
 class PublicDemoSlotOverview {
@@ -89,10 +94,10 @@ class PublicDemoSlotOverview {
   /// まとめて「3/3（空き1）」と出すと、足し算が合わない）.
   String get countLine => '取引先の枠 $seated/$capacity人（空き$free）$overNote';
 
-  /// 取引先ごとの内訳「Axis Soft 2/2・枠外1／Bright Solutions 0/1」.
+  /// 取引先ごとの内訳「Axis Soft 2/2（佐藤 健・鈴木 葵）／Bright Solutions 0/1」.
   /// 合計（[countLine]）と同じ画面に出す.
   String get breakdownLine =>
-      [for (final c in clients) '${c.name} ${c.countLabel}'].join('／');
+      [for (final c in clients) '${c.name} ${c.occupancyLabel}'].join('／');
 
   /// 「・枠外1人」。枠を超えた人がいなければ空.
   String get overNote => over > 0 ? '・枠外$over人' : '';

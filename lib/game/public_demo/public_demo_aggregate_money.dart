@@ -148,7 +148,10 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
           flow,
           before: state.management,
           names: this,
-          billedShares: closed._sharesOf(closed.management.receivableShares),
+          billedShares: closed._sharesOf(
+            closed.management.receivableShares,
+            adjustments: settlementAdjustmentsThisMonth,
+          ),
           returnDayCash: closed.management.returnDayCostFor(flow.month),
           welfareCost: closed.management.welfareCostPaidIn(flow.month),
           referralCost: referralCostFor(flow.month),
@@ -208,13 +211,6 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     final hiyoriSalary = PublicDemoHiyoriRules.salaryIn(hiyori, month);
     final hiyoriLabor = PublicDemoSalary.laborCostFor(hiyoriSalary);
     final saving = PublicDemoHiyoriRules.generalSavingIn(hiyori, month);
-    var raises = 0;
-    for (final id in m.contractTalks.raises.keys) {
-      final raise = m.contractTalks.raiseIn(id, month);
-      if (raise > 0 && workflow.engineers.any((e) => e.id == id)) {
-        raises += PublicDemoSalary.laborCostFor(raise);
-      }
-    }
     var left = 0;
     for (final departure in m.departures) {
       if (departure.month == month - 1) {
@@ -243,7 +239,6 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
       if (saving != 0) part('経費の見直し', -saving),
       if (sales != 0) part('営業担当', sales),
       if (allowance != 0) part('リーダー手当', allowance),
-      if (raises != 0) part('引き留めの昇給', raises),
       if (left != 0) part('退職者', left),
     ];
   }
@@ -301,12 +296,16 @@ extension PublicDemoMoneyCommands on PublicDemoAggregate {
     );
   }
 
-  List<PublicDemoMoneyShare> _sharesOf(Map<String, int> shares) => [
+  List<PublicDemoMoneyShare> _sharesOf(
+    Map<String, int> shares, {
+    Map<String, int> adjustments = const {},
+  }) => [
     for (final entry in shares.entries)
       PublicDemoMoneyShare(
         engineerId: entry.key,
         name: _moneyNameOf(entry.key),
         amount: entry.value,
+        adjustment: adjustments[entry.key] ?? 0,
       ),
   ];
 

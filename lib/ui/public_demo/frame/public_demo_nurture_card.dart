@@ -178,7 +178,7 @@ class PublicDemoNurtureCard {
     final salaryLines = <String>[
       if (salary != null) ...[
         '給与（固定）：${publicDemoExactManYen(salary)}/月',
-        '会社の負担：${publicDemoManYen((salary * 1.15).round())}/月（社会保険など+15%）',
+        '会社の負担：${publicDemoManYen(PublicDemoSalary.laborCostFor(salary))}/月（社会保険など+15%）',
         if (quality != null)
           '売上：${publicDemoManYen(quality.rate)}/月'
               '（粗利 ${publicDemoManYen(PublicDemoNumbers.grossYen(quality.rate, PublicDemoSalary.laborCostFor(salary)))}/月）'

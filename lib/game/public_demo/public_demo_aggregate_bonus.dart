@@ -56,16 +56,16 @@ extension PublicDemoBonusCommands on PublicDemoAggregate {
   int get bonusMonthlyExpenses =>
       monthEndExpenses + managementExpenseAdjustmentFor(state.month);
 
-  int _bonusSalaryOf(String engineerId) => management.salaryAfterRetirement(
-    engineerId,
-    PublicDemoSalary.currentMonthlySalaryFor(
-          engineerId,
-          applicants: workflow.joinedApplicants,
-          month: state.month,
-        ) ??
-        0,
-    state.month,
-  );
+  /// 賞与の元になる月給。社員カード・会計と同じ給与（再雇用の給与・引き留めの
+  /// 昇給を含む）.
+  int _bonusSalaryOf(String engineerId) =>
+      PublicDemoSatisfaction.salaryWithRaiseOf(
+        state: state,
+        workflow: workflow,
+        engineerId: engineerId,
+        month: state.month,
+      ) ??
+      0;
 
   /// [engineerId] の、[bonusMonth] の賞与に対する在籍.
   PublicDemoBonusTenure bonusTenureOf(String engineerId, {int? bonusMonth}) =>

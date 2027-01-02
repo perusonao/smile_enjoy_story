@@ -46,7 +46,7 @@ class PublicDemoClientStrip extends StatelessWidget {
       for (final id in ids)
         if (book.pointsOf(id) >= 40) id,
     ].length;
-    final orders = aggregate.workflow.assignments.length;
+    final orders = aggregate.seatedAssignments.length;
     final prospect = book.prospect;
     final block = aggregate.prospectBlockReason();
     final slots = aggregate.slotOverview;
@@ -54,7 +54,7 @@ class PublicDemoClientStrip extends StatelessWidget {
     // カードに並ばない会社の内訳（合計と足し算が合うように同じ画面に出す）.
     final otherSlots = [
       for (final c in slots.clients)
-        if (!shown.contains(c.clientId)) '${c.name} ${c.countLabel}',
+        if (!shown.contains(c.clientId)) '${c.name} ${c.occupancyLabel}',
     ];
     return Column(
       key: const Key('public-demo-client-strip'),
@@ -295,8 +295,10 @@ class _CompanyTile extends StatelessWidget {
                 ),
                 if (slot case final slot?)
                   Text(
+                    // 満員は色だけでなく字でも分かるようにする.
                     '枠${slot.seated}/${slot.capacity}'
-                    '${slot.over > 0 ? '+${slot.over}' : ''}',
+                    '${slot.over > 0 ? '+${slot.over}' : ''}'
+                    '${slot.free == 0 ? '満' : ''}',
                     key: Key('public-demo-client-tile-slot-$clientId'),
                     maxLines: 1,
                     style: TextStyle(

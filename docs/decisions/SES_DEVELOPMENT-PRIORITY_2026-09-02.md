@@ -1726,3 +1726,7 @@ Owner決定（2027-01-01）。月1件の出来事に「客先の単価改定」�
 4. ストアの製品登録・実課金は行わない。製品IDは仮（`com.perusonao.sesstory.full_version`）。
 
 実施結果: `docs/reports/2027-01-01_in_app_purchase.md`。
+
+## Owner指示（2027-01-02）— 昼テストプレイ 高3件・中4件
+
+ガイド重なり・契約期間中の継続確認・退職予兆の条件不一致・人件費不一致・売上差の説明なし・枠占有者不明・赤字理由。Draft PR（ブランチ `claude/elegant-lovelace-slvgwx`、未マージ）、iOSビルドは起動しない。結果は `docs/reports/2027-01-02_noon_playtest_seven.md`。
